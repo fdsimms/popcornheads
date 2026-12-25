@@ -2,7 +2,7 @@ import { type DB, newId, tx } from "./db.ts";
 import { type Ctx, contextFor, joined, tell } from "./context.ts";
 import { type ReleaseRow, type TitleRow } from "./rows.ts";
 import type { GameFacts, ShowFacts, Sources } from "./sources.ts";
-import { type Dates, fullName, gameDates, hasCome, isReady, seasonDates } from "../../shared/rules.ts";
+import { type Dates, episodeCount, fullName, gameDates, hasCome, isReady, seasonDates } from "../../shared/rules.ts";
 
 // New seasons of shows they've finished, and games that follow ones they've played. Looked up once a day for everything in
 // History. A show has one entry, for the season after the last one they finished. Something that comes out while it's being
@@ -28,10 +28,11 @@ export function nextSeason(show: ShowFacts, after: TitleRow, today: string): See
   const next = show.seasons.filter((s) => s.number > (after.season ?? 0)).sort((a, b) => a.number - b.number)[0];
   if (!next) return null;
   const before = show.seasons.find((s) => s.number === next.number - 1) ?? null;
+  const dates = seasonDates(next, before, today);
   return {
-    ...seasonDates(next, before, today),
+    ...dates,
     kind: "show", source: "tvmaze", sourceId: show.id, season: next.number, after,
-    name: show.name, art: show.art, wide: show.wide, whereOn: show.whereOn, episodes: next.order ?? (next.dates.length || null), maybe: false,
+    name: show.name, art: show.art, wide: show.wide, whereOn: show.whereOn, episodes: episodeCount(next, dates.state), maybe: false,
   };
 }
 
@@ -63,10 +64,10 @@ function finished(db: DB, groupId: string): TitleRow[] {
   return rows.filter((t) => !seen.has(`${t.source}:${t.source_id}`) && seen.add(`${t.source}:${t.source_id}`));
 }
 
-/** Looks everything up and brings the group's list up to date. `only` keeps it to one title, for something just added. */
-export async function lookUp(db: DB, sources: Sources, groupId: string, now: () => Date, only?: string): Promise<void> {
+/** Looks everything up and brings the group's list up to date. `only` keeps it to some, by their ids where they came from, for what was just added. */
+export async function lookUp(db: DB, sources: Sources, groupId: string, now: () => Date, only?: string[]): Promise<void> {
   const first = contextFor(db, groupId, null, now());
-  const past = finished(db, groupId).filter((t) => !only || t.source_id === only);
+  const past = finished(db, groupId).filter((t) => !only || only.includes(t.source_id!));
   const found: Seen[] = [];
   const looked = new Set<string>();
   let failed = 0;

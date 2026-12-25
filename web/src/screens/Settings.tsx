@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
+import { A } from "../route.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
-import { DAY_NAMES } from "../../../shared/rules.ts";
+import { DAY_NAMES, listText } from "../../../shared/rules.ts";
 import { Credits } from "./Shelf.tsx";
 
 export function Settings() {
-  const { s, act, busy, say } = useApp();
+  const { s, act, busy, say, me } = useApp();
+  const has = s.group.services[me.household];
   const [name, setName] = useState(s.people.find((p) => p.id === s.me.id)!.name);
   const [email, setEmail] = useState(s.me.email);
   const [group, setGroup] = useState(s.group.name);
@@ -51,6 +53,11 @@ export function Settings() {
           <Field label="Usual time">{(id) => <input id={id} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        <section className="stack">
+          <h2 className="big">What {s.group.households[me.household]} has</h2>
+          <p className="g">{has ? (has.length ? `${listText(has)}.` : "Nothing yet.") : "Say which streaming services you have, and an idea that's on something else will say so."}</p>
+          <A href="/services" className="btn">{has ? "Change it" : "Say what you have"}</A>
+        </section>
         <section className="stack">
           <h2 className="big">Another device</h2>
           <p className="g">Makes a link that lets a new phone or computer in. It works once, for two days.</p>

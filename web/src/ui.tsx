@@ -109,7 +109,8 @@ export function Bars({ ratings, unit }: { ratings: Record<string, number>; unit:
 }
 export const colorOf = color;
 
-export const kindText = (t: Title) => (t.kind === "game" ? "Game" : t.season ? `Season ${t.season}` : "Show");
+/** Nothing for a one-off that's neither a movie nor a game: its name says what it is. */
+export const kindText = (t: Title) => (t.kind === "game" ? "Game" : t.kind === "movie" ? "Movie" : t.kind === "other" ? "" : t.season ? `Season ${t.season}` : "Show");
 export const lengthText = (t: Title) => (t.nights ? `About ${t.nights} ${t.nights === 1 ? "night" : "nights"}` : "");
 export function useByText() {
   const { name, s } = useApp();

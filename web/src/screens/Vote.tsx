@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, go } from "../route.tsx";
+import { Fix, Where, useMissing } from "../have.tsx";
 import { Art, Back, Page, People, Send, Sure, kindText, lengthText, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -80,7 +81,7 @@ function Voting({ r }: { r: Round }) {
           <h1 style={{ marginBottom: "0.5rem" }}>{t.name}</h1>
           <span>{kindText(t)}</span>
           {lengthText(t) && <span>{lengthText(t)}</span>}
-          {t.whereOn && <span>On {t.whereOn}</span>}
+          <Where t={t} />
           <span>{by(t)}</span>
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: "0.6rem" }}>
@@ -130,6 +131,7 @@ function wantText(wants: number, nos: number, of: number): string {
 
 function Pick({ r }: { r: Round }) {
   const { s, act, busy } = useApp();
+  const missing = useMissing();
   const [id, setId] = useState<string | null>(null);
   const on = r.left.find((l) => l.title.id === id)?.title;
   const { length: of } = r.voted;
@@ -156,6 +158,7 @@ function Pick({ r }: { r: Round }) {
                 {lengthText(t) && <span>{lengthText(t)}</span>}
                 <span>{wantText(wants, nos, of)}</span>
                 {nos > 0 && <span className="b">{nos} would rather not</span>}
+                {missing(t) && <span className="b">{missing(t)}</span>}
               </span>
             </button>
           ))}
@@ -209,9 +212,9 @@ function Picked({ r }: { r: Round }) {
         <div className="tight">
           <span>{kindText(t)}</span>
           {lengthText(t) && <span>{lengthText(t)}</span>}
-          {t.whereOn && <span>On {t.whereOn}</span>}
+          <Where t={t} />
+          <Fix t={t} />
         </div>
-        {t.kind === "game" && <p>Someone needs to have it{t.whereOn ? ` on ${t.whereOn}` : ""} before the first night.</p>}
         {s.now && <p>You'll start it when you finish {title(s.now)}.</p>}
         <div className="stack" style={{ marginTop: "auto" }}>
           <Send text={`Next up: ${title(t)}.`} path="/" main={mine} />

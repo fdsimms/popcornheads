@@ -23,18 +23,19 @@ function fold(line: string): string {
 }
 
 const HOURS = 2.5;
-type Row = NightRow & { t: TitleRow };
+/** `instead` is the one-off they did or will do that night, in place of what was on. */
+type Row = NightRow & { t: TitleRow; instead: TitleRow | undefined };
 
 function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
   const start = instantOf(n.on_date, n.at_time, group.tz);
-  const what = n.state === "set" ? episodesText({ kind: n.t.kind, episodes: n.t.episodes, perNight: n.t.per_night }, n.t.watched) : "";
+  const what = n.instead ? "" : n.state === "set" ? episodesText({ kind: n.t.kind, episodes: n.t.episodes, perNight: n.t.per_night }, n.t.watched) : "";
   return [
     "BEGIN:VEVENT",
     `UID:${n.id}@nextup`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(new Date(start.getTime() + HOURS * 3_600_000))}`,
-    `SUMMARY:${text(fullName(n.t))}`,
+    `SUMMARY:${text(fullName(n.instead ?? n.t))}`,
     `DESCRIPTION:${text([what, webUrl].filter(Boolean).join("\n"))}`,
     "END:VEVENT",
   ];
@@ -44,10 +45,12 @@ function file(name: string, events: string[]): string {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Next Up//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${text(name)}`, ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 }
 
+const titleById = (db: DB, id: string | null) => (id ? db.prepare("SELECT * FROM titles WHERE id = ?").get(id) : undefined) as unknown as TitleRow | undefined;
 const rows = (db: DB, where: string, ...args: string[]): Row[] =>
   (db.prepare(`SELECT * FROM nights WHERE state <> 'asked' AND ${where} ORDER BY on_date`).all(...args) as unknown as NightRow[]).map((n) => ({
     ...n,
-    t: db.prepare("SELECT * FROM titles WHERE id = ?").get(n.title_id) as unknown as TitleRow,
+    t: titleById(db, n.title_id)!,
+    instead: titleById(db, n.instead_id),
   }));
 
 export function feed(db: DB, key: string, now: Date, webUrl: string): string | null {

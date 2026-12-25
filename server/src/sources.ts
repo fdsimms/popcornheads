@@ -1,6 +1,7 @@
 import { HttpError } from "./errors.ts";
 import type { Found, FoundSeason } from "../../shared/types.ts";
-import { type SeasonFacts, hasCome } from "../../shared/rules.ts";
+import { type SeasonFacts, episodeCount, hasCome, seasonDates } from "../../shared/rules.ts";
+import { nameKey } from "../../shared/paste.ts";
 
 // Where new seasons and sequels come from. Shows are from TVmaze (https://www.tvmaze.com/api) and games from Wikidata
 // (https://www.wikidata.org). Neither needs an account. Both are kept up by volunteers, so a date can be missing or late.
@@ -118,7 +119,10 @@ export function showFacts(s: any): ShowFacts {
 
 /** The seasons to choose from when adding a show. */
 export const seasonChoices = (s: ShowFacts, today: string): FoundSeason[] =>
-  s.seasons.map((x) => ({ number: x.number, episodes: x.order ?? (x.dates.length || null), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today) }));
+  s.seasons.map((x, i) => {
+    const { state } = seasonDates(x, s.seasons[i - 1] ?? null, today);
+    return { number: x.number, episodes: episodeCount(x, state), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today), over: state === "out" };
+  });
 
 // ===== Wikidata =====
 
@@ -161,7 +165,7 @@ export function gameFacts(e: any): GameFacts {
 
 /** What was typed exactly comes first ("hades" is Hades before Hades II), and otherwise the site's own order stands. */
 const exactFirst = (q: string) => (a: { name: string }, b: { name: string }) => {
-  const is = (x: { name: string }) => Number(x.name.toLowerCase() === q.trim().toLowerCase());
+  const is = (x: { name: string }) => Number(nameKey(x.name) === nameKey(q));
   return is(b) - is(a);
 };
 
@@ -174,6 +178,9 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
   // Someone is waiting for a search. Nobody is for the daily lookup, so it can sit out a long wait.
   const SOON = 9_000;
   const LATER = 10 * 60_000;
+  // Adding a show asks for it twice: for its seasons, then for what's next.
+  const kept = new Map<string, { at: number; show: ShowFacts }>();
+  const KEEP = 10 * 60_000;
   const wiki = (q: Record<string, string>, patience: number) => wd(`${WD}?${new URLSearchParams({ format: "json", ...q })}`, patience);
   const entities = async (ids: string[], patience: number): Promise<any[]> => {
     const out: any[] = [];
@@ -193,6 +200,8 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
         kind: "show" as const,
         name: s.name,
         about: [s.premiered?.slice(0, 4), whereOf(s), s.network?.country?.name].filter(Boolean).join(", "),
+        year: s.premiered?.slice(0, 4) ?? null,
+        weight: Number(s.weight) || 0,
         art: artOf(s),
         whereOn: whereOf(s),
       })).sort(exactFirst(q));
@@ -209,15 +218,22 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
         .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
         .map((e) => {
           const f = gameFacts(e);
-          return { source: "wikidata" as const, sourceId: e.id, kind: "game" as const, name: f.name, about: ["Game", (f.full ?? f.early)?.slice(0, 4)].filter(Boolean).join(", "), art: null, whereOn: "" };
+          const year = (f.full ?? f.early)?.slice(0, 4) ?? null;
+          return { source: "wikidata" as const, sourceId: e.id, kind: "game" as const, name: f.name, about: ["Game", year].filter(Boolean).join(", "), year, weight: 0, art: null, whereOn: "" };
         })
         .sort(exactFirst(q))
         .slice(0, 6);
     },
     async show(id) {
       if (!/^\d{1,9}$/.test(id)) return null;
+      for (const [k, v] of kept) if (Date.now() - v.at > KEEP) kept.delete(k);
+      const had = kept.get(id);
+      if (had) return had.show;
       const s = await tv(`${TV}/shows/${id}?embed[]=seasons&embed[]=episodes&embed[]=images`, LATER);
-      return s ? showFacts(s) : null;
+      if (!s) return null;
+      const show = showFacts(s);
+      kept.set(id, { at: Date.now(), show });
+      return show;
     },
     games: async (ids) => (await entities(ids, LATER)).filter((e) => label(e) && !linked(e, "P31").some((x) => EXTRAS.includes(x))).map(gameFacts),
     async inSeries(series) {

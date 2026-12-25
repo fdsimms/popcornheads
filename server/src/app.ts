@@ -14,7 +14,7 @@ import { type ReleaseRow, type TitleRow, getNow, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { stateFor } from "./views.ts";
-import type { Found, FoundShow } from "../../shared/types.ts";
+import type { FoundShow, Kind } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -41,7 +41,7 @@ export function createApp(deps: Deps) {
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(10, deps.now);
-  const looks = createLimiter(300, deps.now);
+  const looks = createLimiter(600, deps.now);
   const mails = createLimiter(5, deps.now);
   const guard = (c: Context, l: Limiter, who = clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME)) => {
     if (!l.take(who)) throw new HttpError(429, "That's a lot of tries in a row. Wait an hour, then try again.");
@@ -142,7 +142,7 @@ export function createApp(deps: Deps) {
 
   me.get("/state", state);
 
-  const lookSoon = (ctx: Ctx, sourceId: string) => void lookUp(db, sources, ctx.group.id, deps.now, sourceId).catch((e) => console.error("Couldn't look up what's next:", e));
+  const lookSoon = (ctx: Ctx, ids: string[]) => void lookUp(db, sources, ctx.group.id, deps.now, ids).catch((e) => console.error("Couldn't look up what's next:", e));
 
   // Adding things
   me.get("/find", async (c) => {
@@ -157,27 +157,40 @@ export function createApp(deps: Deps) {
     if (!s) throw new HttpError(404, "Couldn't find that show anymore. Search again.");
     return c.json({ seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
   });
-  change("/titles", async (ctx, b) => {
-    const kind = b.kind === "game" ? "game" : "show";
-    const to = b.to === "past" ? "done" : "shelf";
+  const ASK: Record<Kind, string> = { show: "the show's name", game: "the game's name", movie: "the movie's name", other: "what it is" };
+  /** Something to add, checked. Movies and other things are only ever one-offs, and a season never is. */
+  const newTitle = (b: Record<string, unknown>, spare: boolean): act.NewTitle => {
+    const kind = b.kind as Kind;
+    if (!(spare ? ["movie", "game", "other"] : ["show", "game"]).includes(kind)) throw new HttpError(400, spare ? "Pick a movie, a game or something else." : "Pick a show or a game.");
     // Anything looked up is sent back as the search gave it, so a picture can only be from where searches get them.
-    const known = b.source === (kind === "game" ? "wikidata" : "tvmaze") && typeof b.sourceId === "string" && /^Q?\d{1,12}$/.test(b.sourceId);
-    const id = act.addTitle(ctx, {
+    const from = kind === "game" ? "wikidata" : kind === "show" ? "tvmaze" : null;
+    const known = from !== null && b.source === from && typeof b.sourceId === "string" && /^Q?\d{1,12}$/.test(b.sourceId);
+    return {
       kind,
-      name: act.words(b.name, kind === "game" ? "the game's name" : "the show's name"),
+      name: act.words(b.name, ASK[kind] ?? "a name"),
       season: kind === "show" ? (act.count(b.season, 1, 100) ?? 1) : null,
       episodes: kind === "show" ? act.count(b.episodes, 1, 200) : null,
       nights: act.count(b.nights, 1, 100),
       whereOn: typeof b.whereOn === "string" ? b.whereOn.trim().slice(0, 40) : "",
       art: known && isPicture(b.art) ? b.art : null,
       wide: known && isPicture(b.wide) ? b.wide : null,
-      source: known ? (b.source as Found["source"]) : null,
+      source: known ? from : null,
       sourceId: known ? (b.sourceId as string) : null,
-    }, to);
+    };
+  };
+  change("/titles", (ctx, b) => {
+    const t = newTitle(b, b.to === "spare");
+    const id = act.addTitle(ctx, t, b.to === "past" ? "done" : b.to === "spare" ? "spare" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
-    if (to === "done" && known) lookSoon(ctx, b.sourceId as string);
+    if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
   });
+  // A whole list of what they'd already finished.
+  change("/past", (ctx, b) => {
+    const ids = act.addPast(ctx, (Array.isArray(b.titles) ? b.titles : []).map((t) => newTitle(t && typeof t === "object" ? t : {}, false)));
+    if (ids.length) lookSoon(ctx, ids);
+  });
+  change("/titles/:id/copy", (ctx, b, id) => act.sayCopy(ctx, id, b));
   change("/titles/:id/edit", (ctx, b, id) => act.editTitle(ctx, id, b));
   change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
   change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
@@ -188,7 +201,7 @@ export function createApp(deps: Deps) {
   /** After finishing something: looks up what follows it, without holding up the answer. */
   const lookPast = (ctx: Ctx, t: TitleRow | undefined) => {
     const done = t && getTitle(db, ctx.group.id, t.id);
-    if (done?.status === "done" && done.source_id) lookSoon(ctx, done.source_id);
+    if (done?.status === "done" && done.source_id) lookSoon(ctx, [done.source_id]);
   };
   change("/progress", (ctx, b) => {
     const t = getNow(db, ctx.group.id);
@@ -217,6 +230,9 @@ export function createApp(deps: Deps) {
   change("/nights/:id/rsvp", (ctx, b, id) => act.rsvp(ctx, id, b.can));
   change("/nights/:id/cancel", (ctx, _b, id) => act.cancelNight(ctx, id));
 
+  change("/nights/:id/instead", (ctx, b, id) => act.doInstead(ctx, id, b.title));
+  change("/nights/:id/done", (ctx, b, id) => lookPast(ctx, act.insteadDone(ctx, id, b.did) ?? undefined));
+
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
     const r = db.prepare("SELECT * FROM releases WHERE id = ? AND group_id = ? AND hidden = 0").get(id, ctx.group.id) as unknown as ReleaseRow | undefined;
@@ -239,6 +255,7 @@ export function createApp(deps: Deps) {
   // Settings
   change("/me", (ctx, b) => members.editMe(db, ctx.me!, b));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
+  change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
   change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b.endpoint));

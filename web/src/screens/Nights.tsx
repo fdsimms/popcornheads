@@ -7,7 +7,7 @@ import { addDays, dayText, listText, suggestNights, timeText } from "../../../sh
 
 export function Nights() {
   const { s } = useApp();
-  if (!s.now) {
+  if (!s.now && !s.night) {
     return (
       <Page>
         <Back title="Pick nights" />
@@ -21,10 +21,10 @@ export function Nights() {
   const set = s.night && !s.night.begun ? s.night : null;
   return (
     <Page>
-      <Back title={set && !s.nights.length ? "It's set" : s.now.watched ? "Pick the next night" : `When do we start ${s.now.name}?`} />
+      <Back title={set && !s.nights.length ? "It's set" : !s.now || s.now.watched ? "Pick the next night" : `When do we start ${s.now.name}?`} />
       <main>
         {set && <Set n={set} />}
-        {s.nights.length ? <Answer key={s.nights.map((n) => n.id).join()} /> : (!set || Object.values(set.answers).includes(false)) && <Suggest key="first" />}
+        {s.nights.length ? <Answer key={s.nights.map((n) => n.id).join()} /> : s.now && (!set || set.instead || Object.values(set.answers).includes(false)) && <Suggest key="first" />}
       </main>
     </Page>
   );
@@ -34,17 +34,18 @@ const when = (n: { on: string; at: string }, today: string) => `${dayText(n.on, 
 
 function Set({ n }: { n: Night }) {
   const { s, act } = useApp();
+  const what = title(n.instead ?? s.now!);
   return (
     <section className="note stack">
       <div className="tight">
         {s.nights.length > 0 && <span>Set for now</span>}
         <h2 className="big">{dayText(n.on, s.today)}</h2>
         <span>{timeText(n.at)}</span>
-        <span>{title(s.now!)}</span>
+        <span>{what}</span>
         {n.what && <span>{n.what}</span>}
       </div>
       <A href="/" className="btn main">Back to Now</A>
-      <Send text={`It's set: ${title(s.now!)}, ${when(n, s.today)}.`} path="/" />
+      <Send text={`It's set: ${what}, ${when(n, s.today)}.`} path="/" />
       <Sure ask="Call it off" warn="Everyone gets a message that this night is off." yes="Call it off" no="Keep it" onYes={() => void act(`/nights/${n.id}/cancel`)} />
     </section>
   );

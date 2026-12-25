@@ -107,7 +107,7 @@ export function nextPicker<T extends { id: string; household: number }>(people: 
 
 /** "Episodes 5 and 6", "Episodes 5 to 7", "Episode 8". Nothing for a game, or once it's over. */
 export function episodesText(t: Pick<Title, "kind" | "episodes" | "perNight">, watched: number): string {
-  if (t.kind === "game") return "";
+  if (t.kind !== "show") return "";
   const from = watched + 1;
   const to = t.episodes ? Math.min(watched + t.perNight, t.episodes) : watched + t.perNight;
   if (to < from) return "";
@@ -124,6 +124,52 @@ export const fullName = (t: { name: string; season: number | null }) => (t.seaso
 
 /** "A, B, and C" */
 export const listText = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`);
+
+// ===== Who can watch or play it =====
+
+export const SERVICES = ["Netflix", "Hulu", "Disney+", "HBO Max", "Apple TV", "Prime Video", "Peacock", "Paramount+"];
+/** What a game can be played on, for saying who has it. */
+export const PLAY_ON = ["PC", "Mac", "PlayStation", "Xbox", "Switch", "Phone"];
+
+/** Names the same service goes by, and HBO, whose shows are all on HBO Max. Other channels' shows could be anywhere. */
+const ALSO: Record<string, string> = { max: "hbomax", hbo: "hbomax", prime: "primevideo", amazon: "primevideo", amazonprime: "primevideo", amazonprimevideo: "primevideo", apple: "appletv" };
+/** "Apple TV+" and "apple tv plus" are one service. */
+export function serviceKey(name: string): string {
+  const k = name.toLowerCase().replace(/\bplus\b/g, "").replace(/[^\p{L}\p{N}]/gu, "");
+  return ALSO[k] ?? k;
+}
+
+/**
+ * Which households can't watch something, as indexes. Only what's certain: a household that hasn't said what it has is left
+ * out, and so is a show on something nobody has heard of here (TVmaze often names the channel it first aired on). When it's
+ * on more than one ("Hulu or Netflix"), either will do.
+ */
+export function missingAt(whereOn: string, services: (string[] | null)[]): number[] {
+  const on = whereOn.split(/,|\/|\bor\b|\band\b/i).map(serviceKey).filter(Boolean);
+  const heardOf = new Set([...SERVICES, ...services.flatMap((l) => l ?? [])].map(serviceKey));
+  if (!on.length || !on.every((k) => heardOf.has(k))) return [];
+  return services.flatMap((l, i) => (l && !l.some((x) => on.includes(serviceKey(x))) ? [i] : []));
+}
+
+/** "Boston doesn't have Apple TV", or nothing. */
+export function missingText(whereOn: string, services: (string[] | null)[], households: string[]): string {
+  const at = missingAt(whereOn, services);
+  return at.length ? `${listText(at.map((i) => households[i]))} ${at.length === 1 ? "doesn't" : "don't"} have ${whereOn}` : "";
+}
+
+/** "Ana and Ben have it on PC", "Cam doesn't have it". `people` are named as they should read ("You"), and anyone who hasn't said is left out. */
+export function copiesText(copies: Record<string, string | null>, people: { id: string; name: string }[]): string[] {
+  const said = people.filter((p) => p.id in copies);
+  const one = (list: { name: string }[]) => list.length === 1 && list[0].name !== "You";
+  const names = (list: { name: string }[]) => listText(list.map((p) => p.name));
+  const have = said.filter((p) => copies[p.id] !== null);
+  const on = [...new Set(have.map((p) => copies[p.id]))].map((what) => {
+    const list = have.filter((p) => copies[p.id] === what);
+    return `${names(list)} ${one(list) ? "has" : "have"} it${what ? ` on ${what}` : ""}`;
+  });
+  const not = said.filter((p) => copies[p.id] === null);
+  return not.length ? [...on, `${names(not)} ${one(not) ? "doesn't" : "don't"} have it`] : on;
+}
 
 // ===== Nights =====
 
@@ -169,7 +215,8 @@ export interface Dates {
  * Where a season has got to. The season's own end date can't be trusted: with only the first episode listed, it's the
  * same as the start (The Pitt and Silo both looked "all out" on premiere night). So it's only all out once as many
  * episodes as were announced are listed and the last has aired. When no number was announced, the last one listed has to
- * be a week old with nothing after it. Until every date is known, the end is worked out from how often episodes come.
+ * be a week old with nothing after it. Double episodes are often announced as two and listed as one (The Office), so a season
+ * that has had nothing new for a year is over too, whatever was announced. Until every date is known, the end is worked out from how often episodes come.
  */
 export function seasonDates(s: SeasonFacts, before: SeasonFacts | null, today: string): Dates {
   const dates = [...s.dates].sort();
@@ -177,12 +224,15 @@ export function seasonDates(s: SeasonFacts, before: SeasonFacts | null, today: s
   if (!startOn) return { state: "undated", startOn: null, endOn: null, endGuessed: false };
   const last = dates[dates.length - 1] ?? null;
   const complete = s.order !== null && dates.length >= s.order;
-  const settled = s.order === null && last !== null && dates.length > 1 && daysBetween(last, today) > 7;
+  const settled = last !== null && dates.length > 1 && daysBetween(last, today) > (s.order === null ? 7 : 365);
   const known = complete || settled;
   const endOn = known ? last : guessEnd(startOn, dates, s.order, before);
   const state: ReleaseState = known && hasCome(last, today) ? "out" : hasCome(startOn, today) ? "airing" : "dated";
   return { state, startOn, endOn, endGuessed: !known && endOn !== null };
 }
+
+/** How many episodes there are: the ones that aired once it's all out, and until then as many as were announced. */
+export const episodeCount = (s: SeasonFacts, state: ReleaseState): number | null => (state === "out" ? s.dates.length : (s.order ?? s.dates.length)) || s.order || null;
 
 /** The last episode's date, if this season keeps the pace of what's listed or, failing that, of the one before. */
 function guessEnd(startOn: string, dates: string[], order: number | null, before: SeasonFacts | null): string | null {

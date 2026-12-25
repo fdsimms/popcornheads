@@ -2,15 +2,15 @@ import type { Ctx } from "./context.ts";
 import { joined } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, servicesOf, titlesIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
-import { countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
+import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
 
 // Everything one person sees. Two things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), and other people's ratings until you've given your own.
 
-const titleView = (t: TitleRow): Title => ({
+const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
   kind: t.kind,
   name: t.name,
@@ -23,23 +23,27 @@ const titleView = (t: TitleRow): Title => ({
   wide: t.wide,
   addedBy: t.added_by,
   watched: t.watched,
+  // Who has a game stops mattering once it's finished.
+  copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
 });
 
 function nightView(ctx: Ctx, n: NightRow): Night {
   const t = getTitle(ctx.db, ctx.group.id, n.title_id)!;
+  const instead = getTitle(ctx.db, ctx.group.id, n.instead_id);
   return {
     id: n.id,
     on: n.on_date,
     at: n.at_time,
-    what: episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched),
+    what: instead ? "" : episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched),
     answers: answersTo(ctx.db, n.id),
     begun: instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now,
+    instead: instead ? titleView(ctx, instead) : null,
   };
 }
 
 function roundView(ctx: Ctx, r: RoundRow): Round {
   const ids = optionIds(ctx, r.id);
-  const titles = new Map(ids.map((id) => [id, titleView(getTitle(ctx.db, ctx.group.id, id)!)]));
+  const titles = new Map(ids.map((id) => [id, titleView(ctx, getTitle(ctx.db, ctx.group.id, id)!)]));
   const votes = votesIn(ctx, r.id);
   const none = { left: [], vetoed: [], dropped: [] };
   const counted = r.state === "voting" ? none : countVotes(ids, votes);
@@ -56,17 +60,21 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
     left: left.map((l) => ({ title: titles.get(l.id)!, wants: l.wants, nos: l.nos })),
     vetoed: vetoed.map(name),
     dropped: dropped.map(name),
-    picked: r.picked_id ? titleView(getTitle(ctx.db, ctx.group.id, r.picked_id)!) : null,
+    picked: r.picked_id ? titleView(ctx, getTitle(ctx.db, ctx.group.id, r.picked_id)!) : null,
   };
 }
 
 const ratingsOf = (ctx: Ctx, titleId: string) =>
   Object.fromEntries((ctx.db.prepare("SELECT person_id, stars FROM ratings WHERE title_id = ?").all(titleId) as { person_id: string; stars: number }[]).map((r) => [r.person_id, r.stars]));
 
+/** Who couldn't make the night a one-off was for. */
+const missedBy = (ctx: Ctx, t: TitleRow) =>
+  (ctx.db.prepare("SELECT a.person_id FROM night_answers a JOIN nights n ON n.id = a.night_id WHERE n.instead_id = ? AND n.state = 'done' AND a.can = 0").all(t.id) as { person_id: string }[]).map((a) => a.person_id);
+
 function pastView(ctx: Ctx, t: TitleRow): Past {
   const all = ratingsOf(ctx, t.id);
   const mine = ctx.me && ctx.me.id in all;
-  return { title: titleView(t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit" };
+  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t) };
 }
 
 function releaseView(ctx: Ctx, r: ReleaseRow): Release {
@@ -84,6 +92,7 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
     endOn: r.end_on,
     endGuessed: !!r.end_guessed,
     episodes: r.episodes,
+    whereOn: r.where_on,
     when: r.ready_when,
     maybe: !!r.maybe,
     onShelf: !!r.title_id,
@@ -100,8 +109,10 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
   const answers = asked.map((n) => answersTo(db, n.id));
   const past = (db.prepare("SELECT * FROM titles WHERE group_id = ? AND status IN ('done', 'quit') ORDER BY IFNULL(finished_on, '') DESC, created_at DESC, rowid DESC").all(group.id) as unknown as TitleRow[]).map((t) => pastView(ctx, t));
   // Only something finished while they were using this, not the years they typed in at the start.
-  const last = past.find((p) => p.finishedOn && !p.quit);
+  const since = addDays(ctx.today, -60);
+  const unrated = past.find((p) => p.finishedOn && p.finishedOn >= since && !p.quit && !p.missed.includes(me.id) && !(me.id in p.ratings));
   const releases = db.prepare("SELECT * FROM releases WHERE group_id = ? AND hidden = 0").all(group.id) as unknown as ReleaseRow[];
+  const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n));
   return {
     me: { id: me.id, email: me.email, pushOn: devicesOf(db, me.id).length > 0 },
     group: {
@@ -112,18 +123,21 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
       usualTime: group.usual_time,
       inviteUrl: `${webUrl}/join/${group.invite_code}`,
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
+      services: servicesOf(group),
     },
     people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, color: p.seat, joined: !!p.joined_at })),
     today: ctx.today,
-    now: now ? titleView(now) : null,
-    night: nightsIn(db, group.id, "set").map((n) => nightView(ctx, n))[0] ?? null,
+    now: now ? titleView(ctx, now) : null,
+    night: set[0] ?? null,
+    after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n)),
     answered: asked.length ? joined(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
-    shelf: titlesIn(db, group.id, "shelf").map(titleView),
+    shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
+    spare: titlesIn(db, group.id, "spare").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),
     round: round ? roundView(ctx, round) : null,
     nextPickerId: nextPicker(joined(ctx), group.last_picker_id).id,
-    toRate: last && !(me.id in ratingsOf(ctx, last.title.id)) ? last.title : null,
+    toRate: unrated?.title ?? null,
     history: past,
     pushKey,
     checkedAt: group.checked_at,

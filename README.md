@@ -10,7 +10,12 @@ come up at every finale: what's next, and when.
 - **Picking** goes round the group, a different household each time. The picker chooses from what's left, and everyone hears right away.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set.
-- **History**: everything you've finished, with everyone's ratings.
+- **One-offs**: movies, party games and anything else for one night. When someone can't make it, the others can do one of these instead,
+  and what you're watching waits.
+- **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
+  For a game, everyone says whether they have it, and on what.
+- **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
+  that could be more than one thing waits for you to say which.
 
 There are no passwords. One person starts the group and sends the invite link, and everyone taps their name.
 
@@ -73,3 +78,4 @@ rules both use. Nothing on the server is compiled: Node runs the TypeScript as i
 
 Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https://www.wikidata.org), looked up once a day after 6 AM.
 Only the names searched for are sent to them. Volunteers keep both up to date, so a date can be missing or late, games most of all.
+Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.

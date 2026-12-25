@@ -74,7 +74,7 @@ export function remind(db: DB, now: Date) {
     if (timeIn(ctx.group.tz, now) < REMIND_AT) continue;
     for (const n of nightsIn(db, id, "set")) {
       if (n.on_date !== dayIn(ctx.group.tz, now) || instantOf(n.on_date, n.at_time, ctx.group.tz) <= now) continue;
-      const t = getTitle(db, id, n.title_id)!;
+      const t = getTitle(db, id, n.instead_id) ?? getTitle(db, id, n.title_id)!;
       const what = episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched);
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));
       tell(ctx, joined(ctx).filter((p) => !out.has(p.id)), {

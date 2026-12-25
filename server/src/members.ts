@@ -1,9 +1,9 @@
 import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, words } from "./actions.ts";
-import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
+import { type GroupRow, type PersonRow, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
-import { isTime } from "../../shared/rules.ts";
+import { isTime, serviceKey } from "../../shared/rules.ts";
 import type { JoinView } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no accounts or passwords: someone opens the group's invite
@@ -101,6 +101,15 @@ export function editGroup(db: DB, group: GroupRow, b: Record<string, unknown>) {
   const time = "usualTime" in b ? b.usualTime : group.usual_time;
   if (day === null || !isTime(time)) throw new HttpError(400, "Pick a night and a time.");
   db.prepare("UPDATE groups SET name = ?, usual_day = ?, usual_time = ? WHERE id = ?").run(name, day, time, group.id);
+}
+/** What my household can watch. Anyone there can change it. */
+export function setServices(db: DB, group: GroupRow, me: PersonRow, value: unknown) {
+  if (!Array.isArray(value) || value.length > 30) throw new HttpError(400, "Pick what you have from the list.");
+  const list: string[] = [];
+  for (const v of value.map((x) => words(x, "the name of the service", 30))) if (!list.some((x) => serviceKey(x) === serviceKey(v))) list.push(v);
+  const all = servicesOf(group);
+  all[me.household] = list;
+  db.prepare("UPDATE groups SET services = ? WHERE id = ?").run(JSON.stringify(all), group.id);
 }
 export const newInvite = (db: DB, groupId: string) => db.prepare("UPDATE groups SET invite_code = ? WHERE id = ?").run(newKey(), groupId);
 

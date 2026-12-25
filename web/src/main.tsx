@@ -13,6 +13,9 @@ import { In, Join, Out, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
 import { Settings } from "./screens/Settings.tsx";
+import { Instead, OneOffs } from "./screens/OneOffs.tsx";
+import { Paste } from "./screens/Paste.tsx";
+import { Services } from "./screens/Services.tsx";
 import { NewSeasons, Shelf } from "./screens/Shelf.tsx";
 import { Vote } from "./screens/Vote.tsx";
 
@@ -28,9 +31,13 @@ function Screen() {
       {first === "" ? <Now />
         : first === "shelf" ? <Shelf />
         : first === "new" ? <NewSeasons />
-        : first === "add" ? <Add key={address} to={searchParams.get("to")} />
+        : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
+        : first === "paste" ? <Paste />
+        : first === "spare" ? <OneOffs />
+        : first === "instead" ? <Instead />
+        : first === "services" ? <Services />
         : first === "vote" ? <Vote />
-        : first === "finale" ? <Finale />
+        : first === "finale" ? <Finale key={address} of={second} />
         : first === "nights" ? <Nights />
         : first === "history" ? <History />
         : first === "settings" ? <Settings />

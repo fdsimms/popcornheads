@@ -15,6 +15,7 @@ export interface GroupRow {
   last_picker_id: string | null;
   checked_on: string | null;
   checked_at: string | null;
+  services: string;
 }
 export interface PersonRow {
   id: string;
@@ -40,7 +41,7 @@ export interface TitleRow {
   source: string | null;
   source_id: string | null;
   added_by: string | null;
-  status: "shelf" | "picked" | "now" | "done" | "quit";
+  status: "shelf" | "picked" | "now" | "done" | "quit" | "spare";
   watched: number;
   finished_on: string | null;
   created_at: string;
@@ -59,6 +60,7 @@ export interface NightRow {
   on_date: string;
   at_time: string;
   state: "asked" | "set" | "done";
+  instead_id: string | null;
 }
 export interface ReleaseRow {
   id: string;
@@ -94,5 +96,11 @@ export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[
 export const getRound = (db: DB, groupId: string) => db.prepare("SELECT * FROM rounds WHERE group_id = ? AND state <> 'over'").get(groupId) as unknown as RoundRow | undefined;
 export const nightsIn = (db: DB, groupId: string, state: NightRow["state"]) =>
   db.prepare("SELECT * FROM nights WHERE group_id = ? AND state = ? ORDER BY on_date, at_time").all(groupId, state) as unknown as NightRow[];
+export const copiesOf = (db: DB, titleId: string) =>
+  Object.fromEntries((db.prepare("SELECT person_id, play_on FROM copies WHERE title_id = ?").all(titleId) as { person_id: string; play_on: string | null }[]).map((c) => [c.person_id, c.play_on]));
+export const servicesOf = (group: GroupRow): (string[] | null)[] => {
+  const said = JSON.parse(group.services) as (string[] | null)[];
+  return (JSON.parse(group.households) as string[]).map((_, i) => said[i] ?? null);
+};
 export const answersTo = (db: DB, nightId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, can FROM night_answers WHERE night_id = ?").all(nightId) as { person_id: string; can: number }[]).map((a) => [a.person_id, !!a.can]));

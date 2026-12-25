@@ -3,6 +3,7 @@ import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Bars, Page, Sure, kindText, title } from "../ui.tsx";
 import type { Past } from "../../../shared/types.ts";
+import { listText } from "../../../shared/rules.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const month = (on: string) => `${MONTHS[Number(on.slice(5, 7)) - 1]} ${on.slice(0, 4)}`;
@@ -13,6 +14,7 @@ const average = (p: Past) => {
 
 export function History() {
   const { s, name } = useApp();
+  const names = (ids: string[]) => listText(ids.map((id) => (id === s.me.id ? "you" : name(id))));
   const [top, setTop] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const list = top ? [...s.history].sort((a, b) => average(b) - average(a)) : s.history;
@@ -40,6 +42,7 @@ export function History() {
                     <h2>{p.title.name}</h2>
                     <span>{kindText(p.title)}</span>
                     {p.finishedOn && <span>{month(p.finishedOn)}</span>}
+                    {p.missed.length > 0 && <span>Without {names(p.missed)}</span>}
                     {p.quit && <span>Stopped partway</span>}
                     {hidden && <span>{p.rated === 1 ? "1 rating" : `${p.rated} ratings`}, shown once you rate it</span>}
                     <button className="link" style={{ padding: 0, minHeight: "2.25rem", color: "var(--ink)" }} aria-expanded={open === p.title.id} onClick={() => setOpen(open === p.title.id ? null : p.title.id)} aria-label={`${mine ? "Change" : "Rate"} ${title(p.title)}`}>
@@ -54,7 +57,10 @@ export function History() {
           })}
         </div>
         {!s.history.length && <p className="g">Nothing here yet. Add what you've already finished, and we'll tell you when there's a new season or a sequel.</p>}
-        <A href="/add?to=past" className={`btn${s.history.length ? "" : " main"}`}>Add something you've finished</A>
+        <div className="stack">
+          <A href="/paste" className={`btn${s.history.length ? "" : " main"}`}>Paste a list of what you've finished</A>
+          <A href="/add?to=past" className="btn">Add one at a time</A>
+        </div>
       </main>
     </Page>
   );

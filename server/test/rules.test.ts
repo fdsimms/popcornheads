@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, suggestNights, timeText,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, suggestNights, timeText,
 } from "../../shared/rules.ts";
 import type { Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -128,6 +128,14 @@ describe("when a season is all out", () => {
     const s = { number: 1, startOn: "2026-12-01", endOn: null, order: null, dates: ["2026-12-01", "2026-12-08"] };
     expect(seasonDates(s, null, "2026-12-15").state).toBe("airing");
     expect(seasonDates(s, null, "2026-12-16").state).toBe("out");
+  });
+  it("counts a season with double episodes as over, once nothing has come for a year", () => {
+    // The Office, season 9: 27 announced, 25 listed.
+    const s = { number: 9, startOn: "2012-09-20", endOn: "2013-05-16", order: 4, dates: ["2012-09-20", "2013-05-09", "2013-05-16"] };
+    expect(seasonDates(s, null, "2013-09-01").state).toBe("airing");
+    const over = seasonDates(s, null, "2026-12-25");
+    expect(over).toEqual({ state: "out", startOn: "2012-09-20", endOn: "2013-05-16", endGuessed: false });
+    expect([episodeCount(s, "airing"), episodeCount(s, over.state)]).toEqual([4, 3]);
   });
   it("goes on the shelf when the group asked", () => {
     expect([isReady("airing", "all"), isReady("airing", "start"), isReady("early", "start"), isReady("out", "all"), isReady("dated", "start")]).toEqual([false, true, true, true, false]);

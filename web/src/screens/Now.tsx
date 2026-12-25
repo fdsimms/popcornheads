@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
+import { Fix, Where } from "../have.tsx";
+import { DidYou } from "./OneOffs.tsx";
 import { Art, ICONS, Icon, Page, People, Send, Stepper, Sure, kindText, title } from "../ui.tsx";
 import type { Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, timeText } from "../../../shared/rules.ts";
@@ -12,7 +14,7 @@ export function Now() {
       {s.now && <Art t={s.now} size="hero" />}
       <main>
         {s.now ? <Watching t={s.now} /> : <Nothing />}
-        {s.now && <NextNight />}
+        {(s.now || s.night) && <NextNight />}
         <Prompts />
         <div className="bar" style={{ marginTop: "auto" }}>
           <A href="/settings" className="link">
@@ -40,7 +42,7 @@ function Nothing() {
 function Watching({ t }: { t: Title }) {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
-  const asking = !!s.night?.begun;
+  const asking = !!s.night?.begun && !s.night.instead;
   const game = t.kind === "game";
   return (
     <div className="stack">
@@ -53,7 +55,8 @@ function Watching({ t }: { t: Title }) {
         <span className="g">
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>
-        {t.whereOn && <span className="g">On {t.whereOn}</span>}
+        <div className="lines"><Where t={t} /></div>
+        <Fix t={t} />
       </div>
       {asking || open ? (
         <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
@@ -129,7 +132,7 @@ function NextNight() {
       </section>
     );
   }
-  if (n.begun) return null;
+  if (n.begun) return n.instead ? <DidYou n={n} /> : null;
   const mine = n.answers[s.me.id];
   const out = s.people.filter((p) => n.answers[p.id] === false);
   return (
@@ -138,6 +141,7 @@ function NextNight() {
         <div className="tight">
           <span className="g">Next night</span>
           <h2 className="big">{dayText(n.on, s.today)}</h2>
+          {n.instead && <span className="b">{n.instead.name}</span>}
         </div>
         <div className="lines" style={{ marginLeft: "auto", textAlign: "right" }}>
           <span className="b">{timeText(n.at)}</span>
@@ -153,10 +157,22 @@ function NextNight() {
           {mine === false ? "You can't make it" : "Can't make it"}
         </button>
       </div>
-      {out.length > 0 && !s.nights.length && (
-        <A href="/nights" className="link">
-          Suggest another night
-        </A>
+      {n.instead ? (
+        <>
+          <div className="lines">
+            <Where t={n.instead} />
+            {s.now && <span>{s.after ? `Then ${s.now.name} on ${dayText(s.after.on, s.today)} at ${timeText(s.after.at)}` : `${s.now.name} waits until the next night`}</span>}
+          </div>
+          <div className="bar">
+            {s.now && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {s.now.name} after all</button>}
+            <A href="/instead" className="link">Pick something else</A>
+          </div>
+        </>
+      ) : out.length > 0 && (
+        <div className="stack">
+          <A href="/instead" className="btn">Do something else that night</A>
+          {!s.nights.length && <A href="/nights" className="btn">Suggest another night</A>}
+        </div>
       )}
     </section>
   );
@@ -188,7 +204,7 @@ function isNews(r: Release, today: string): boolean {
 
 /** What's waiting for you, most pressing first. */
 function Prompts() {
-  const { s, name } = useApp();
+  const { s, name, me } = useApp();
   const r = s.round;
   const mine = s.shelf.some((t) => t.addedBy === s.me.id);
   const adders = [...new Set(s.shelf.map((t) => t.addedBy))].filter((id) => id && id !== s.me.id).map((id) => name(id));
@@ -198,6 +214,7 @@ function Prompts() {
   const unvoted = r?.state === "voting" && !r.voted.includes(s.me.id);
   const myTurn = r?.state === "picking" && r.pickerId === s.me.id;
   const missing = s.people.filter((p) => !p.joined);
+  const home = me.household;
   const waitingOn = s.people.filter((p) => p.joined && !s.answered.includes(p.id));
   return (
     <section className="prompts">
@@ -210,7 +227,7 @@ function Prompts() {
           <Send text={`Join ${s.group.name} on Next Up:`} path={s.group.inviteUrl} label="Send the invite link" main />
         </div>
       )}
-      {s.toRate && <Prompt href="/finale" left={<Art t={s.toRate} size="thumb xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Art t={s.toRate} size="thumb xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.nights.length > 0 && (
         <Prompt
           href="/nights"
@@ -227,7 +244,8 @@ function Prompts() {
       {fresh && <Prompt href="/new" left={<Art t={fresh} size="thumb xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
       {!mine && <Prompt href="/add?to=shelf" left={<Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? `${listText(adders)} ${adders.length === 1 ? "has" : "have"} added theirs` : undefined} />}
       {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
-      {!s.history.length && <Prompt href="/add?to=past" left={<Mark d={ICONS.history} />} head="Add shows and games you've finished" text="We'll tell you when there's a new season or a sequel" />}
+      {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
+      {!s.group.services[home] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${s.group.households[home]} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
     </section>
   );
 }

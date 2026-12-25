@@ -19,7 +19,14 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **The rules live in `shared/rules.ts`** (what a vote takes off, whose turn it is, which nights to suggest, what counts as all out),
   pure and tested. A screen that shows what one decides calls it, never a second copy.
 - **"All out" is counted from the episodes that have aired**, never from a season's end date, which TVmaze often has wrong or missing.
-  Specials don't count (`seasonDates`). A game in early access isn't out (`gameDates`).
+  Specials don't count, and a season with nothing new for a year is over even when more episodes were announced than are listed
+  (`seasonDates`). A game in early access isn't out (`gameDates`).
+- **Only say what's certain about who can watch something** (`missingAt`). A household that hasn't answered, or a channel nobody here has
+  heard of, means nothing is said. TVmaze names the channel a show first aired on, so where it is can always be changed.
+- **A pasted name is never added on a guess** (`bestMatch`, `shared/paste.ts`). When it could be more than one thing, the person says which.
+  Every line ends up added, left out by them, or still on the screen.
+- **A night can be for a one-off** (`nights.instead_id`) while what's on waits. It isn't deleted when the show is finished or another night is
+  set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.

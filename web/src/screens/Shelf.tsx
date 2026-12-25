@@ -1,16 +1,18 @@
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Art, Choice, Page, Sure, kindText, lengthText, title, useByText } from "../ui.tsx";
+import { Fix, Where, useMissing } from "../have.tsx";
 import type { Release } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
 
-function Head({ on }: { on: "/shelf" | "/new" }) {
+export function Head({ on }: { on: "/shelf" | "/new" | "/spare" }) {
   return (
     <header className="top">
       <h1>Shelf</h1>
       <div className="tabs">
         <A href="/shelf" aria-current={on === "/shelf" ? "page" : undefined}>Ideas</A>
         <A href="/new" aria-current={on === "/new" ? "page" : undefined}>New seasons</A>
+        <A href="/spare" aria-current={on === "/spare" ? "page" : undefined}>One-offs</A>
       </div>
     </header>
   );
@@ -35,8 +37,9 @@ export function Shelf() {
                   <h2>{t.name}</h2>
                   <span>{kindText(t)}</span>
                   {lengthText(t) && <span>{lengthText(t)}</span>}
-                  {t.whereOn && <span>On {t.whereOn}</span>}
+                  <Where t={t} />
                   <span>{by(t)}</span>
+                  <Fix t={t} always />
                   {!s.now && <Sure ask="Start this one" warn={`${t.name} goes on Now without a vote.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
                 </div>
                 {(t.addedBy === s.me.id || t.addedBy === null) && (
@@ -75,7 +78,8 @@ export function NewSeasons() {
         {!s.releases.length && (
           <div className="stack">
             <p>{s.history.length ? "Nothing new has been announced yet. We look every morning." : "Add shows and games you've finished, and new seasons and sequels show up here."}</p>
-            <A href="/add?to=past" className="btn main">Add something you've finished</A>
+            <A href="/paste" className="btn main">Paste a list</A>
+            <A href="/add?to=past" className="btn">Add one at a time</A>
           </div>
         )}
         {part("Out now", here)}
@@ -112,6 +116,7 @@ function facts(r: Release, today: string): string[] {
 
 function One({ r }: { r: Release }) {
   const { s, act, busy } = useApp();
+  const missing = useMissing()(r);
   const out = r.state === "out";
   const wide = out && r.wide;
   const liked = r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
@@ -125,6 +130,7 @@ function One({ r }: { r: Release }) {
           <h3>{title(r)}</h3>
           {facts(r, s.today).map((f) => <span key={f}>{f}</span>)}
           {liked && <span>{liked}</span>}
+          {missing && <span className="b">{missing}</span>}
         </div>
       </div>
       {r.maybe ? (

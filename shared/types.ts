@@ -1,7 +1,8 @@
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
-export type Kind = "show" | "game";
+/** Only a one-off can be a movie or something else. */
+export type Kind = "show" | "game" | "movie" | "other";
 export type Vote = "want" | "fine" | "no" | "veto";
 /** When a new season or an early access game goes on the shelf: as soon as it begins, or once there's all of it. */
 export type When = "start" | "all";
@@ -26,6 +27,8 @@ export interface Group {
   usualTime: string;
   inviteUrl: string;
   calendarUrl: string;
+  /** What each household can watch, in the order of `households`. Null until somebody there has said. */
+  services: (string[] | null)[];
 }
 
 export interface Title {
@@ -45,6 +48,8 @@ export interface Title {
   /** Whose idea it was, or null for a new season or sequel the app put there. */
   addedBy: string | null;
   watched: number;
+  /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
+  copies: Record<string, string | null>;
 }
 
 export interface Night {
@@ -58,6 +63,8 @@ export interface Night {
   answers: Record<string, boolean>;
   /** It has started, so the app asks how far they got. */
   begun: boolean;
+  /** A one-off they're doing that night while what's on waits, because someone can't make it. */
+  instead: Title | null;
 }
 
 export interface Tally {
@@ -101,6 +108,7 @@ export interface Release {
   /** The end date is worked out from how often episodes come, rather than announced. */
   endGuessed: boolean;
   episodes: number | null;
+  whereOn: string;
   when: When;
   /** In the same series, but nothing says it's the sequel. */
   maybe: boolean;
@@ -117,6 +125,8 @@ export interface Past {
   ratings: Record<string, number>;
   rated: number;
   quit: boolean;
+  /** Who couldn't make it, for a one-off. */
+  missed: string[];
 }
 
 export interface State {
@@ -127,11 +137,15 @@ export interface State {
   today: string;
   now: Title | null;
   night: Night | null;
+  /** The night after that, when the first is for a one-off. */
+  after: Night | null;
   /** Nights somebody suggested, until one is set. */
   nights: Night[];
   /** Who has sent their answers about those nights. */
   answered: string[];
   shelf: Title[];
+  /** One-offs, for nights when someone can't make it. */
+  spare: Title[];
   releases: Release[];
   round: Round | null;
   /** Whoever picks next, for when there's no vote on. */
@@ -151,6 +165,9 @@ export interface Found {
   name: string;
   /** "2022, Apple TV", to tell apart things with the same name. */
   about: string;
+  year: string | null;
+  /** How well known a show is, 0 to 100, to tell the one everybody means from others with its name. */
+  weight: number;
   art: string | null;
   whereOn: string;
 }
@@ -165,6 +182,8 @@ export interface FoundSeason {
   number: number;
   episodes: number | null;
   out: boolean;
+  /** Every episode is out, so they could have finished it. */
+  over: boolean;
 }
 
 export interface JoinView {

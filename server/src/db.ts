@@ -156,6 +156,19 @@ export const MIGRATIONS: string[] = [
     auth TEXT NOT NULL
   );
   `,
+  `
+  -- JSON, one entry for each household: ["Netflix", "Hulu"], or null until somebody there has said.
+  ALTER TABLE groups ADD COLUMN services TEXT NOT NULL DEFAULT '[]';
+  -- Who has a game, and on what. titles.kind can now be movie or other too, and titles.status can be spare: a one-off.
+  CREATE TABLE copies (
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    play_on TEXT,                        -- null when they don't have it
+    PRIMARY KEY (title_id, person_id)
+  );
+  -- The one-off they're doing that night instead.
+  ALTER TABLE nights ADD COLUMN instead_id TEXT REFERENCES titles(id) ON DELETE SET NULL;
+  `,
 ];
 
 export function openDb(path: string): DB {
