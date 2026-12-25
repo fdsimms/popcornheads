@@ -1,0 +1,191 @@
+import { DatabaseSync } from "node:sqlite";
+import { createHash, randomBytes } from "node:crypto";
+
+export type DB = DatabaseSync;
+
+// Each entry runs once, in order; PRAGMA user_version records how many have run. Never edit one that has shipped: add a
+// new entry instead. server/test/migrations.test.ts pins them.
+export const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE groups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    households TEXT NOT NULL,            -- JSON: ["New York", "Boston"]
+    tz TEXT NOT NULL,
+    usual_day INTEGER NOT NULL,
+    usual_time TEXT NOT NULL,
+    invite_code TEXT NOT NULL UNIQUE,
+    calendar_key TEXT NOT NULL UNIQUE,
+    last_picker_id TEXT,
+    checked_on TEXT,                     -- the group's day the last lookup of new seasons was for
+    checked_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE people (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    household INTEGER NOT NULL,
+    seat INTEGER NOT NULL,               -- the order they were added, which is also their color
+    email TEXT NOT NULL DEFAULT '',
+    joined_at TEXT
+  );
+  CREATE INDEX people_group ON people(group_id, seat);
+  CREATE TABLE devices (
+    key_hash TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL
+  );
+  -- Links that sign a device in as somebody: in an email, or made in Settings for another phone.
+  CREATE TABLE links (
+    token_hash TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    once INTEGER NOT NULL,
+    expires_at TEXT NOT NULL
+  );
+  CREATE TABLE titles (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,                  -- show, game
+    name TEXT NOT NULL,
+    season INTEGER,
+    episodes INTEGER,
+    per_night INTEGER NOT NULL DEFAULT 2,
+    nights INTEGER,
+    where_on TEXT NOT NULL DEFAULT '',
+    art TEXT,
+    wide TEXT,
+    source TEXT,                         -- tvmaze, wikidata, or null when it was typed
+    source_id TEXT,
+    added_by TEXT REFERENCES people(id) ON DELETE SET NULL,
+    status TEXT NOT NULL,                -- shelf, picked, now, done, quit
+    watched INTEGER NOT NULL DEFAULT 0,
+    finished_on TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX titles_group ON titles(group_id, status);
+  -- One thing at a time.
+  CREATE UNIQUE INDEX titles_now ON titles(group_id) WHERE status = 'now';
+  CREATE TABLE ratings (
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    stars INTEGER NOT NULL,
+    PRIMARY KEY (title_id, person_id)
+  );
+  CREATE TABLE rounds (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    state TEXT NOT NULL,                 -- voting, picking, picked, over
+    picker_id TEXT NOT NULL REFERENCES people(id),
+    picked_id TEXT REFERENCES titles(id) ON DELETE SET NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX rounds_live ON rounds(group_id) WHERE state <> 'over';
+  CREATE TABLE round_options (
+    round_id TEXT NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    place INTEGER NOT NULL,
+    PRIMARY KEY (round_id, title_id)
+  );
+  CREATE TABLE votes (
+    round_id TEXT NOT NULL REFERENCES rounds(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    vote TEXT NOT NULL,                  -- want, fine, no, veto
+    PRIMARY KEY (round_id, title_id, person_id)
+  );
+  CREATE TABLE nights (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    on_date TEXT NOT NULL,
+    at_time TEXT NOT NULL,
+    state TEXT NOT NULL                  -- asked, set, done
+  );
+  CREATE INDEX nights_group ON nights(group_id, state);
+  CREATE TABLE night_answers (
+    night_id TEXT NOT NULL REFERENCES nights(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    can INTEGER NOT NULL,
+    PRIMARY KEY (night_id, person_id)
+  );
+  -- The next season of a show they finished, or a game that follows one they played.
+  CREATE TABLE releases (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    season INTEGER,
+    after_id TEXT REFERENCES titles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    art TEXT,
+    wide TEXT,
+    where_on TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL,                 -- undated, dated, early, airing, out
+    start_on TEXT,
+    end_on TEXT,
+    end_guessed INTEGER NOT NULL DEFAULT 0,
+    episodes INTEGER,
+    ready_when TEXT NOT NULL DEFAULT 'all',
+    maybe INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    title_id TEXT REFERENCES titles(id) ON DELETE SET NULL,
+    -- It has been on the shelf, so taking it off isn't undone by the next lookup.
+    shelved INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE UNIQUE INDEX releases_one ON releases(group_id, source, source_id, IFNULL(season, 0));
+  CREATE TABLE notices (
+    id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    about TEXT NOT NULL,                 -- what it's about, so nobody is told the same thing twice
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    button TEXT NOT NULL,
+    path TEXT NOT NULL,
+    night_id TEXT REFERENCES nights(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    tries INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (person_id, about)
+  );
+  CREATE TABLE push_devices (
+    endpoint TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL
+  );
+  `,
+];
+
+export function openDb(path: string): DB {
+  const db = new DatabaseSync(path);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+  const { user_version } = db.prepare("PRAGMA user_version").get() as { user_version: number };
+  for (let v = user_version; v < MIGRATIONS.length; v++) {
+    tx(db, () => {
+      db.exec(MIGRATIONS[v]);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+    });
+  }
+  return db;
+}
+
+/** Runs fn in one write transaction. node:sqlite is synchronous, so nothing else interleaves. Inside one already, fn joins it. */
+export function tx<T>(db: DB, fn: () => T): T {
+  if (db.isTransaction) return fn();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const result = fn();
+    db.exec("COMMIT");
+    return result;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}
+
+export const newId = () => randomBytes(12).toString("base64url");
+/** For links and device keys, which are as good as a password. */
+export const newKey = () => randomBytes(24).toString("base64url");
+export const hash = (key: string) => createHash("sha256").update(key).digest("base64url");

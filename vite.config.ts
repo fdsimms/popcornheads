@@ -1,0 +1,13 @@
+import { defineConfig } from "vitest/config";
+import react from "@vitejs/plugin-react";
+
+// The server serves the built app itself, so both share one address. While developing, Vite hands /api and
+// /calendar to the server on 8787.
+const api = { target: "http://localhost:8787", changeOrigin: false };
+export default defineConfig({
+  root: "web",
+  plugins: [react()],
+  build: { outDir: "../dist", emptyOutDir: true },
+  server: { port: 5173, proxy: { "/api": api, "/calendar": api } },
+  test: { root: ".", include: ["server/test/**/*.test.ts"], environment: "node" },
+});

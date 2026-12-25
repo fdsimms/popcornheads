@@ -1,0 +1,47 @@
+import { StrictMode, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import "@fontsource-variable/archivo/wdth.css";
+import "./styles.css";
+import { AppState } from "./app.tsx";
+import { go, useAddress } from "./route.tsx";
+import { registerWorker } from "./push.ts";
+import { Page } from "./ui.tsx";
+import { Add } from "./screens/Add.tsx";
+import { Finale } from "./screens/Finale.tsx";
+import { History } from "./screens/History.tsx";
+import { In, Join, Out, Start } from "./screens/Join.tsx";
+import { Nights } from "./screens/Nights.tsx";
+import { Now } from "./screens/Now.tsx";
+import { Settings } from "./screens/Settings.tsx";
+import { NewSeasons, Shelf } from "./screens/Shelf.tsx";
+import { Vote } from "./screens/Vote.tsx";
+
+function Screen() {
+  const address = useAddress();
+  const { pathname, searchParams } = new URL(address, location.origin);
+  const [, first, second] = pathname.split("/");
+  if (first === "join" && second) return <Join code={second} />;
+  if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
+  if (first === "start") return <Start />;
+  return (
+    <AppState out={<Out />} loading={<Page><main><p className="g wait">Loading</p></main></Page>}>
+      {first === "" ? <Now />
+        : first === "shelf" ? <Shelf />
+        : first === "new" ? <NewSeasons />
+        : first === "add" ? <Add key={address} to={searchParams.get("to")} />
+        : first === "vote" ? <Vote />
+        : first === "finale" ? <Finale />
+        : first === "nights" ? <Nights />
+        : first === "history" ? <History />
+        : first === "settings" ? <Settings />
+        : <Lost />}
+    </AppState>
+  );
+}
+function Lost() {
+  useEffect(() => go("/", true), []);
+  return null;
+}
+
+registerWorker();
+createRoot(document.getElementById("root")!).render(<StrictMode><Screen /></StrictMode>);

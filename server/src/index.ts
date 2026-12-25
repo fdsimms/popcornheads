@@ -1,0 +1,90 @@
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { createApp } from "./app.ts";
+import { DEFAULT_KEEP, backUp } from "./backups.ts";
+import { openDb } from "./db.ts";
+import { LogMailer, ResendMailer } from "./mail.ts";
+import { sweepLinks } from "./members.ts";
+import { remind, sendNotices } from "./notices.ts";
+import { NoPush, WebPushSender } from "./push.ts";
+import { liveSources } from "./sources.ts";
+import { dayIn, timeIn } from "./time.ts";
+import { lookUp } from "./track.ts";
+
+const env = process.env;
+const production = env.NODE_ENV === "production";
+const port = Number(env.PORT) || 8787;
+const webUrl = (env.WEB_URL || (production ? "" : "http://localhost:5173")).replace(/\/+$/, "");
+if (!webUrl) throw new Error("Set WEB_URL to the address people open the app at, e.g. https://nextup.example.com");
+if (production && !env.SETUP_CODE) throw new Error("Set SETUP_CODE, so only you can start a group on this server.");
+
+const path = env.DATABASE_PATH || "data/nextup.db";
+mkdirSync(dirname(path), { recursive: true });
+const db = openDb(path);
+const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new LogMailer(!production);
+const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl) : new NoPush();
+const now = () => new Date();
+// Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
+const sources = liveSources(env.LOOKUP_CONTACT ? `NextUp/1.0 (${env.LOOKUP_CONTACT})` : "NextUp/1.0");
+const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
+const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
+
+const app = createApp({ db, sources, mailer, push, webUrl, setupCode: env.SETUP_CODE || null, now, deliver });
+
+// The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
+app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
+app.get("/*", serveStatic({ root: "dist", path: "index.html" }));
+
+/** When the day's lookup of new seasons happens, in each group's own time. */
+const LOOK_AT = "06:00";
+let looking = false;
+/** When every lookup for a group failed, the sites are left alone for an hour. */
+const restUntil = new Map<string, number>();
+async function lookUpAll() {
+  if (looking) return;
+  looking = true;
+  try {
+    for (const g of db.prepare("SELECT id, tz, checked_on FROM groups").all() as { id: string; tz: string; checked_on: string | null }[]) {
+      const at = now();
+      if (g.checked_on === dayIn(g.tz, at) || timeIn(g.tz, at) < LOOK_AT || at.getTime() < (restUntil.get(g.id) ?? 0)) continue;
+      await lookUp(db, sources, g.id, now);
+      restUntil.set(g.id, now().getTime() + 3_600_000);
+      deliver();
+    }
+  } finally {
+    looking = false;
+  }
+}
+
+function sweep() {
+  remind(db, now());
+  deliver();
+  void lookUpAll().catch(oops("Couldn't look up new seasons"));
+}
+function daily() {
+  sweepLinks(db, now());
+  db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
+  try {
+    backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP);
+  } catch (e) {
+    oops("Couldn't back up")(e);
+  }
+}
+sweep();
+daily();
+setInterval(sweep, 5 * 60_000).unref();
+setInterval(daily, 3_600_000).unref();
+
+const server = serve({ fetch: app.fetch, port }, () => {
+  console.log(`Next Up is running on port ${port}. People open it at ${webUrl}`);
+  if (!production) console.log("Emails are printed here unless RESEND_API_KEY and MAIL_FROM are set.");
+});
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    server.close();
+    db.close();
+    process.exit(0);
+  });
+}

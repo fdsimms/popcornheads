@@ -1,0 +1,98 @@
+import type { DB } from "./db.ts";
+import type { Kind, ReleaseState, When } from "../../shared/types.ts";
+
+// The tables as they're read, and the few reads nearly everything needs.
+
+export interface GroupRow {
+  id: string;
+  name: string;
+  households: string;
+  tz: string;
+  usual_day: number;
+  usual_time: string;
+  invite_code: string;
+  calendar_key: string;
+  last_picker_id: string | null;
+  checked_on: string | null;
+  checked_at: string | null;
+}
+export interface PersonRow {
+  id: string;
+  group_id: string;
+  name: string;
+  household: number;
+  seat: number;
+  email: string;
+  joined_at: string | null;
+}
+export interface TitleRow {
+  id: string;
+  group_id: string;
+  kind: Kind;
+  name: string;
+  season: number | null;
+  episodes: number | null;
+  per_night: number;
+  nights: number | null;
+  where_on: string;
+  art: string | null;
+  wide: string | null;
+  source: string | null;
+  source_id: string | null;
+  added_by: string | null;
+  status: "shelf" | "picked" | "now" | "done" | "quit";
+  watched: number;
+  finished_on: string | null;
+  created_at: string;
+}
+export interface RoundRow {
+  id: string;
+  group_id: string;
+  state: "voting" | "picking" | "picked" | "over";
+  picker_id: string;
+  picked_id: string | null;
+}
+export interface NightRow {
+  id: string;
+  group_id: string;
+  title_id: string;
+  on_date: string;
+  at_time: string;
+  state: "asked" | "set" | "done";
+}
+export interface ReleaseRow {
+  id: string;
+  group_id: string;
+  kind: Kind;
+  source: string;
+  source_id: string;
+  season: number | null;
+  after_id: string | null;
+  name: string;
+  art: string | null;
+  wide: string | null;
+  where_on: string;
+  state: ReleaseState;
+  start_on: string | null;
+  end_on: string | null;
+  end_guessed: number;
+  episodes: number | null;
+  ready_when: When;
+  maybe: number;
+  hidden: number;
+  title_id: string | null;
+  shelved: number;
+}
+
+export const getGroup = (db: DB, id: string) => db.prepare("SELECT * FROM groups WHERE id = ?").get(id) as unknown as GroupRow;
+export const getPeople = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? ORDER BY seat").all(groupId) as unknown as PersonRow[];
+export const getTitle = (db: DB, groupId: string, id: unknown) =>
+  (typeof id === "string" ? db.prepare("SELECT * FROM titles WHERE id = ? AND group_id = ?").get(id, groupId) : undefined) as unknown as TitleRow | undefined;
+export const titlesIn = (db: DB, groupId: string, status: TitleRow["status"]) =>
+  db.prepare("SELECT * FROM titles WHERE group_id = ? AND status = ? ORDER BY created_at DESC, rowid DESC").all(groupId, status) as unknown as TitleRow[];
+export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[0];
+export const getRound = (db: DB, groupId: string) => db.prepare("SELECT * FROM rounds WHERE group_id = ? AND state <> 'over'").get(groupId) as unknown as RoundRow | undefined;
+export const nightsIn = (db: DB, groupId: string, state: NightRow["state"]) =>
+  db.prepare("SELECT * FROM nights WHERE group_id = ? AND state = ? ORDER BY on_date, at_time").all(groupId, state) as unknown as NightRow[];
+export const answersTo = (db: DB, nightId: string) =>
+  Object.fromEntries((db.prepare("SELECT person_id, can FROM night_answers WHERE night_id = ?").all(nightId) as { person_id: string; can: number }[]).map((a) => [a.person_id, !!a.can]));

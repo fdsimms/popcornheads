@@ -1,0 +1,443 @@
+import { newId, tx } from "./db.ts";
+import { HttpError } from "./errors.ts";
+import { type Ctx, joined, others, tell } from "./context.ts";
+import { type NightRow, type TitleRow, answersTo, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { instantOf } from "./time.ts";
+import type { Kind, Vote } from "../../shared/types.ts";
+import {
+  addDays, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, suggestNights, timeText, weekday,
+} from "../../shared/rules.ts";
+
+// Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
+
+const me = (ctx: Ctx) => {
+  if (!ctx.me) throw new HttpError(401, "Open the link you were sent to get back in.");
+  return ctx.me;
+};
+
+export function words(value: unknown, what: string, max = 80): string {
+  const s = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  if (!s) throw new HttpError(400, `Type ${what}.`);
+  if (s.length > max) throw new HttpError(400, `That's too long. Keep it under ${max} characters.`);
+  return s;
+}
+export const count = (value: unknown, min: number, max: number): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
+
+const naming = (t: TitleRow) => ({ name: t.name, season: t.season });
+const shaped = (t: TitleRow) => ({ kind: t.kind, episodes: t.episodes, perNight: t.per_night });
+/** A game has no episodes, so how far along it is goes by nights, one at a time. */
+const pace = (t: TitleRow) => (t.kind === "game" ? { episodes: t.nights, perNight: 1 } : shaped(t));
+
+// ===== The shelf =====
+
+export interface NewTitle {
+  kind: Kind;
+  name: string;
+  season: number | null;
+  episodes: number | null;
+  nights: number | null;
+  whereOn: string;
+  art: string | null;
+  wide: string | null;
+  source: string | null;
+  sourceId: string | null;
+}
+
+export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
+  const { db, group } = ctx;
+  const same = db
+    .prepare(
+      `SELECT status FROM titles WHERE group_id = ? AND kind = ? AND status <> 'quit' AND IFNULL(season, 0) = ?
+       AND (CASE WHEN ? IS NULL THEN lower(name) = lower(?) ELSE source_id = ? END)`,
+    )
+    .get(group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { status: string } | undefined;
+  if (same) {
+    const name = fullName(t);
+    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : `${name} is already on the shelf.`);
+  }
+  const id = newId();
+  db.prepare(
+    `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, where_on, art, wide, source, source_id, added_by, status, watched, finished_on, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
+  return id;
+}
+
+export function removeIdea(ctx: Ctx, id: string) {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t || t.status !== "shelf") throw new HttpError(404, "That isn't on the shelf anymore.");
+  ctx.db.prepare("DELETE FROM titles WHERE id = ?").run(id);
+  settleVote(ctx);
+}
+
+export function removePast(ctx: Ctx, id: string) {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t || (t.status !== "done" && t.status !== "quit")) throw new HttpError(404, "That isn't in History anymore.");
+  ctx.db.prepare("DELETE FROM titles WHERE id = ?").run(id);
+}
+
+/** Puts something straight on Now, for when nothing is on: the first thing they add, or something they agreed on out loud. */
+export function startWatching(ctx: Ctx, id: string, watched = 0) {
+  return tx(ctx.db, () => {
+    if (getNow(ctx.db, ctx.group.id)) throw new HttpError(409, "Finish what you're on first.");
+    const t = getTitle(ctx.db, ctx.group.id, id);
+    if (!t || (t.status !== "shelf" && t.status !== "picked")) throw new HttpError(404, "That isn't on the shelf anymore.");
+    // Anything picked for later goes back on the shelf, since this is what's on instead.
+    ctx.db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(ctx.group.id);
+    ctx.db.prepare("UPDATE titles SET status = 'now', watched = ? WHERE id = ?").run(t.episodes ? Math.min(watched, t.episodes - 1) : watched, id);
+    ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(ctx.group.id);
+  });
+}
+
+// ===== What's on now =====
+
+const current = (ctx: Ctx) => {
+  const t = getNow(ctx.db, ctx.group.id);
+  if (!t) throw new HttpError(409, "Nothing is on right now.");
+  return t;
+};
+
+const hasBegun = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now;
+
+/**
+ * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,
+ * and with one night left the vote opens. The next night is put in for the usual time unless one is planned.
+ */
+export function logProgress(ctx: Ctx, watched: unknown) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = current(ctx);
+    const n = count(watched, 0, t.episodes ?? 999);
+    if (n === null) throw new HttpError(400, t.episodes ? `Pick a number from 0 to ${t.episodes}.` : "Pick a number.");
+    db.prepare("UPDATE titles SET watched = ? WHERE id = ?").run(n, t.id);
+    for (const night of nightsIn(db, group.id, "set")) if (hasBegun(ctx, night)) db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(night.id);
+    if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx);
+    planNext(ctx, t);
+    if (n <= t.watched) return;
+    if (halfway(pace(t), n)) {
+      const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
+      tell(ctx, joined(ctx).filter((p) => !has.has(p.id)), {
+        about: `idea:${t.id}`,
+        subject: "What should we do next?",
+        body: `You're halfway through ${fullName(naming(t))}. Add one thing you'd like to watch or play next.`,
+        button: "Add an idea",
+        path: "/shelf",
+      });
+    }
+    if (nearlyDone(pace(t), n) && !getRound(db, group.id) && titlesIn(db, group.id, "shelf").length) {
+      const left = (t.episodes ?? 0) - n;
+      startRound(ctx, t.kind === "game" ? "You're nearly done." : left === 1 ? "One episode left." : `${left} episodes left.`);
+    }
+  });
+}
+
+/** The usual night, next time it comes round, unless a night is already planned or being worked out. */
+function planNext(ctx: Ctx, t: TitleRow) {
+  const { db, group, today } = ctx;
+  if (nightsIn(db, group.id, "asked").length || nightsIn(db, group.id, "set").length) return;
+  const tomorrow = addDays(today, 1);
+  addNight(ctx, t.id, addDays(tomorrow, (group.usual_day - weekday(tomorrow) + 7) % 7), group.usual_time, "set");
+}
+
+/** Done with it (`quit` when they stopped partway). Whatever was picked next goes on, and everyone is asked about nights for it. */
+export function finish(ctx: Ctx, quit = false) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = current(ctx);
+    db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
+    db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done'").run(group.id);
+    const next = titlesIn(db, group.id, "picked")[0];
+    if (next) {
+      begin(ctx, next);
+      if (!quit) {
+        tell(ctx, others(ctx), {
+          about: `finale:${t.id}`,
+          subject: `You finished ${t.name}`,
+          body: `That's the end of ${fullName(naming(t))}. Rate it, then say which nights you can start ${fullName(naming(next))}.`,
+          button: "Rate it",
+          path: "/finale",
+        });
+        return;
+      }
+      tellNights(ctx, next);
+      return;
+    }
+    if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, subject: `You finished ${t.name}`, body: `That's the end of ${fullName(naming(t))}. Rate it to see what everyone else thought.`, button: "Rate it", path: "/finale" });
+    if (!getRound(db, group.id) && titlesIn(db, group.id, "shelf").length) startRound(ctx, "Nothing is picked yet.");
+  });
+}
+
+/** Puts the pick on Now and suggests three nights to start it. */
+function begin(ctx: Ctx, t: TitleRow) {
+  const { db, group } = ctx;
+  db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(t.id);
+  db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
+  for (const n of suggestNights(ctx.today, group.usual_day, group.usual_time)) addNight(ctx, t.id, n.on, n.at, "asked");
+}
+
+// ===== The vote and the pick =====
+
+export function startRound(ctx: Ctx, why = "") {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    if (getRound(db, group.id)) throw new HttpError(409, "A vote is already open.");
+    const options = pickOptions(titlesIn(db, group.id, "shelf").map((t) => ({ id: t.id, addedBy: t.added_by, createdAt: t.created_at })));
+    if (!options.length) throw new HttpError(409, "There's nothing on the shelf to vote on. Add an idea first.");
+    const id = newId();
+    const picker = nextPicker(joined(ctx), group.last_picker_id);
+    db.prepare("INSERT INTO rounds (id, group_id, state, picker_id, created_at) VALUES (?, ?, 'voting', ?, ?)").run(id, group.id, picker.id, ctx.now.toISOString());
+    options.forEach((o, i) => db.prepare("INSERT INTO round_options (round_id, title_id, place) VALUES (?, ?, ?)").run(id, o.id, i));
+    tell(ctx, others(ctx), { about: `vote:${id}`, subject: "Vote on what's next", body: `${why ? `${why} ` : ""}Vote on what's next. It takes about a minute.`, button: "Vote", path: "/vote" });
+  });
+}
+
+const openRound = (ctx: Ctx) => {
+  const r = getRound(ctx.db, ctx.group.id);
+  if (!r) throw new HttpError(409, "There's no vote open.");
+  return r;
+};
+
+export const optionIds = (ctx: Ctx, roundId: string) => (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id);
+export const votesIn = (ctx: Ctx, roundId: string) =>
+  (ctx.db.prepare("SELECT title_id, person_id, vote FROM votes WHERE round_id = ?").all(roundId) as { title_id: string; person_id: string; vote: Vote }[]).map((v) => ({ titleId: v.title_id, personId: v.person_id, vote: v.vote }));
+
+/** Who has voted on everything. */
+export function whoVoted(ctx: Ctx, roundId: string): string[] {
+  const options = optionIds(ctx, roundId);
+  const votes = votesIn(ctx, roundId);
+  return joined(ctx)
+    .filter((p) => options.every((o) => votes.some((v) => v.titleId === o && v.personId === p.id)))
+    .map((p) => p.id);
+}
+
+const VOTES: Vote[] = ["want", "fine", "no", "veto"];
+export function castVote(ctx: Ctx, titleId: unknown, vote: unknown) {
+  return tx(ctx.db, () => {
+    const r = openRound(ctx);
+    if (r.state !== "voting") throw new HttpError(409, "The voting is over.");
+    if (typeof titleId !== "string" || !optionIds(ctx, r.id).includes(titleId)) throw new HttpError(404, "That isn't in the vote anymore.");
+    if (!VOTES.includes(vote as Vote)) throw new HttpError(400, "Pick one of the answers.");
+    ctx.db
+      .prepare("INSERT INTO votes (round_id, title_id, person_id, vote) VALUES (?, ?, ?, ?) ON CONFLICT DO UPDATE SET vote = excluded.vote")
+      .run(r.id, titleId, me(ctx).id, vote as Vote);
+    settleVote(ctx);
+  });
+}
+
+/** Ends the voting once everybody has voted on everything that's left in it. */
+function settleVote(ctx: Ctx) {
+  const r = getRound(ctx.db, ctx.group.id);
+  if (r?.state !== "voting") return;
+  if (!optionIds(ctx, r.id).length) ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
+  else if (whoVoted(ctx, r.id).length === joined(ctx).length) toPicking(ctx, "Everyone has voted.");
+}
+
+function toPicking(ctx: Ctx, why: string) {
+  const r = openRound(ctx);
+  ctx.db.prepare("UPDATE rounds SET state = 'picking' WHERE id = ?").run(r.id);
+  tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: "It's your turn to pick", body: `${why} It's your turn to pick what's next.`, button: "Pick", path: "/vote" });
+}
+
+const nameOf = (ctx: Ctx, id: string) => getPeople(ctx.db, ctx.group.id).find((p) => p.id === id)?.name ?? "Someone";
+
+/** The picker can go ahead without someone who hasn't voted. */
+export function closeVote(ctx: Ctx) {
+  return tx(ctx.db, () => {
+    const r = openRound(ctx);
+    if (r.state !== "voting") throw new HttpError(409, "The voting is over.");
+    if (r.picker_id !== me(ctx).id) throw new HttpError(403, `Only ${nameOf(ctx, r.picker_id)} can end the voting, since it's their turn to pick.`);
+    if (!whoVoted(ctx, r.id).includes(me(ctx).id)) throw new HttpError(409, "Finish your own votes first.");
+    toPicking(ctx, "The voting is over.");
+  });
+}
+
+export function pick(ctx: Ctx, titleId: unknown) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const r = openRound(ctx);
+    if (r.state === "voting") throw new HttpError(409, "People are still voting.");
+    if (r.picker_id !== me(ctx).id) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
+    const { left } = countVotes(optionIds(ctx, r.id), votesIn(ctx, r.id));
+    const t = left.some((l) => l.id === titleId) ? getTitle(db, group.id, titleId) : undefined;
+    if (!t) throw new HttpError(409, "That one isn't in the running anymore. Pick another.");
+    db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
+    db.prepare("UPDATE titles SET status = 'picked' WHERE id = ?").run(t.id);
+    db.prepare("UPDATE rounds SET state = 'picked', picked_id = ? WHERE id = ?").run(t.id, r.id);
+    db.prepare("UPDATE groups SET last_picker_id = ? WHERE id = ?").run(r.picker_id, group.id);
+    const where = t.where_on ? ` It's on ${t.where_on}.` : "";
+    const prep = t.kind === "game" ? " Someone needs to have it before the first night." : "";
+    const starting = !getNow(db, group.id);
+    if (starting) begin(ctx, t);
+    tell(ctx, others(ctx), {
+      about: `pick:${r.id}:${t.id}`,
+      subject: `Next up: ${t.name}`,
+      body: `${me(ctx).name} picked ${fullName(naming(t))}.${where}${prep}${starting ? " Say which nights you can start it." : ""}`,
+      button: starting ? "Pick nights" : "See it",
+      path: starting ? "/nights" : "/",
+    });
+  });
+}
+
+/** Hands this turn to whoever is next. */
+export function passTurn(ctx: Ctx) {
+  return tx(ctx.db, () => {
+    const r = openRound(ctx);
+    if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
+    if (r.picker_id !== me(ctx).id) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
+    const next = nextPicker(joined(ctx), r.picker_id);
+    ctx.db.prepare("UPDATE rounds SET picker_id = ? WHERE id = ?").run(next.id, r.id);
+    if (r.state === "picking") toPicking(ctx, `${me(ctx).name} passed.`);
+  });
+}
+
+/** Starts over with what's on the shelf now, for when nothing made it through or the ideas have changed. */
+export function voteAgain(ctx: Ctx) {
+  return tx(ctx.db, () => {
+    const r = openRound(ctx);
+    if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
+    ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
+    startRound(ctx, "We're voting again.");
+  });
+}
+
+// ===== Nights =====
+
+const addNight = (ctx: Ctx, titleId: string, on: string, at: string, state: "asked" | "set") => {
+  const id = newId();
+  ctx.db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES (?, ?, ?, ?, ?, ?)").run(id, ctx.group.id, titleId, on, at, state);
+  return id;
+};
+const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
+  ctx.db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET can = excluded.can").run(nightId, personId, can ? 1 : 0);
+const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
+
+function tellNights(ctx: Ctx, t: TitleRow) {
+  const ids = nightsIn(ctx.db, ctx.group.id, "asked").map((n) => n.id).sort();
+  tell(ctx, others(ctx), {
+    about: `nights:${ids.join()}`,
+    subject: t.watched ? "When's the next night?" : `When do we start ${t.name}?`,
+    body: `${t.watched ? `When can you do the next night of ${t.name}?` : `When can you start ${fullName(naming(t))}?`} Say which nights work.`,
+    button: "Pick nights",
+    path: "/nights",
+  });
+}
+
+const MOST_NIGHTS = 8;
+/** Asks everyone about some nights. Whoever suggests one can make it. */
+export function suggest(ctx: Ctx, nights: unknown) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = current(ctx);
+    const list = Array.isArray(nights) ? nights : [];
+    if (!list.length) throw new HttpError(400, "Add at least one night.");
+    const asked = nightsIn(db, group.id, "asked");
+    const fresh: { on: string; at: string }[] = [];
+    for (const n of list) {
+      if (!isDay(n?.on) || !isTime(n?.at)) throw new HttpError(400, "Pick a day and a time for each night.");
+      if (instantOf(n.on, n.at, group.tz) <= ctx.now) throw new HttpError(400, `${dayText(n.on, ctx.today)} at ${timeText(n.at)} has already passed.`);
+      if (n.on > addDays(ctx.today, 180)) throw new HttpError(400, "Pick nights in the next six months.");
+      const same = (x: { on: string; at: string }) => x.on === n.on && x.at === n.at;
+      if (!fresh.some(same) && !asked.some((a) => same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at });
+    }
+    if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} nights to choose from. Take some off first.`);
+    for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked"), me(ctx).id, true);
+    if (fresh.length) tellNights(ctx, t);
+  });
+}
+
+/** Takes one of the suggested nights off. */
+export function removeNight(ctx: Ctx, id: string) {
+  return tx(ctx.db, () => {
+    const n = nightById(ctx, id, "asked");
+    ctx.db.prepare("DELETE FROM nights WHERE id = ?").run(n.id);
+    settleNights(ctx);
+  });
+}
+
+const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
+  const n = nightsIn(ctx.db, ctx.group.id, state).find((x) => x.id === id);
+  if (!n) throw new HttpError(404, "That night has changed. Look again.");
+  return n;
+};
+
+/** My answers about every suggested night. Once everyone has answered, the first one that works for all of them is set. */
+export function answerNights(ctx: Ctx, answers: unknown) {
+  return tx(ctx.db, () => {
+    const asked = nightsIn(ctx.db, ctx.group.id, "asked");
+    if (!asked.length) throw new HttpError(409, "There are no nights to answer about. One may be set already.");
+    const said = (answers ?? {}) as Record<string, unknown>;
+    for (const n of asked) answer(ctx, n.id, me(ctx).id, said[n.id] === true);
+    settleNights(ctx);
+  });
+}
+
+function settleNights(ctx: Ctx) {
+  const asked = nightsIn(ctx.db, ctx.group.id, "asked").map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
+  const ids = joined(ctx).map((p) => p.id);
+  if (!asked.length || !asked.every((n) => ids.every((id) => id in n.answers))) return;
+  const good = firstThatWorks(asked, ids);
+  if (good) return setNight(ctx, good.id);
+  tell(ctx, others(ctx), {
+    about: `none:${asked.map((n) => n.id).sort().join()}`,
+    subject: "No night works for everyone yet",
+    body: "Everyone has answered, and no night works for all of you. Suggest another one.",
+    button: "Suggest a night",
+    path: "/nights",
+  });
+}
+
+export function setNight(ctx: Ctx, id: string) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const n = nightById(ctx, id, "asked");
+    db.prepare("DELETE FROM nights WHERE group_id = ? AND id <> ? AND state <> 'done'").run(group.id, id);
+    db.prepare("UPDATE nights SET state = 'set' WHERE id = ?").run(id);
+    const t = current(ctx);
+    const what = episodesText(shaped(t), t.watched);
+    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "See it", path: "/", nightId: id });
+  });
+}
+
+/** Whether I can still make a night that's set. */
+export function rsvp(ctx: Ctx, id: string, can: unknown) {
+  return tx(ctx.db, () => {
+    const n = nightById(ctx, id, "set");
+    const before = answersTo(ctx.db, id)[me(ctx).id];
+    answer(ctx, id, me(ctx).id, can === true);
+    if (can !== true && before !== false) {
+      tell(ctx, others(ctx), { about: `cant:${id}:${me(ctx).id}`, subject: `${me(ctx).name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${me(ctx).name} can't make ${whenText(ctx, n)}. You can suggest another night, or go ahead without them.`, button: "See it", path: "/" });
+    }
+  });
+}
+
+export function cancelNight(ctx: Ctx, id: string) {
+  return tx(ctx.db, () => {
+    const n = nightById(ctx, id, "set");
+    ctx.db.prepare("DELETE FROM nights WHERE id = ?").run(id);
+    tell(ctx, others(ctx), { about: `off:${id}`, subject: `${dayText(n.on_date, ctx.today)} is off`, body: `${me(ctx).name} called off ${whenText(ctx, n)}.`, button: "Suggest a night", path: "/nights" });
+  });
+}
+
+// ===== Ratings =====
+
+export function rate(ctx: Ctx, titleId: string, stars: unknown) {
+  const t = getTitle(ctx.db, ctx.group.id, titleId);
+  if (!t || (t.status !== "done" && t.status !== "quit")) throw new HttpError(404, "You can rate something once you've finished it.");
+  const n = count(stars, 1, 5);
+  if (n === null) throw new HttpError(400, "Pick a rating from 1 to 5.");
+  ctx.db.prepare("INSERT INTO ratings (title_id, person_id, stars) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET stars = excluded.stars").run(titleId, me(ctx).id, n);
+}
+
+/** Small corrections to what's on or on the shelf: how many episodes, how many a night, where it is. */
+export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t) throw new HttpError(404, "That isn't here anymore.");
+  const episodes = "episodes" in b ? (b.episodes === null ? null : count(b.episodes, Math.max(1, t.watched), 200)) : t.episodes;
+  if (b.episodes != null && episodes === null) throw new HttpError(400, "Pick how many episodes there are, at least as many as you've watched.");
+  const perNight = "perNight" in b ? count(b.perNight, 1, 10) : t.per_night;
+  if (perNight === null) throw new HttpError(400, "Pick from 1 to 10 episodes a night.");
+  const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.nights;
+  const whereOn = "whereOn" in b ? String(b.whereOn ?? "").trim().slice(0, 40) : t.where_on;
+  ctx.db.prepare("UPDATE titles SET episodes = ?, per_night = ?, nights = ?, where_on = ? WHERE id = ?").run(episodes, perNight, nights, whereOn, id);
+}

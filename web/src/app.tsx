@@ -1,0 +1,109 @@
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ApiError, api, messageOf } from "./api.ts";
+import type { Person, State } from "../../shared/types.ts";
+
+// Everything the server knows that this person can see, and the one way to change it.
+
+export interface App {
+  s: State;
+  /** Does something on the server and shows the result. Resolves the new state, or null after saying what went wrong. */
+  act: (path: string, body?: unknown) => Promise<State | null>;
+  busy: boolean;
+  say: (text: string) => void;
+  person: (id: string | null) => Person | undefined;
+  me: Person;
+  /** "You", or their name. */
+  name: (id: string | null) => string;
+}
+const Ctx = createContext<App | null>(null);
+export const useApp = () => useContext(Ctx)!;
+
+export function AppState({ children, out, loading }: { children: ReactNode; out: ReactNode; loading: ReactNode }) {
+  const [s, setS] = useState<State | null>(null);
+  const [gone, setGone] = useState(false);
+  const [busy, setBusy] = useState(0);
+  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
+  const say = useCallback((text: string) => setNote({ text, n: Date.now() }), []);
+  // Changes go one at a time, in the order they were made, so a quick second tap can't arrive first.
+  const line = useRef<Promise<unknown>>(Promise.resolve());
+  const changes = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const before = changes.current;
+    try {
+      const next = await api<State>("GET", "/state");
+      // Something changed while this was on its way, so it may be older than what's on screen.
+      if (changes.current === before) setS(next);
+      setGone(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) setGone(true);
+      else if (e instanceof ApiError) setS((old) => (old ? old : (say(e.message), old)));
+    }
+  }, [say]);
+
+  useEffect(() => {
+    void refresh();
+    const again = () => document.visibilityState === "visible" && void refresh();
+    document.addEventListener("visibilitychange", again);
+    addEventListener("online", again);
+    const timer = setInterval(again, 30_000);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      removeEventListener("online", again);
+      clearInterval(timer);
+    };
+  }, [refresh]);
+
+  const act = useCallback(
+    (path: string, body?: unknown) => {
+      changes.current++;
+      setBusy((n) => n + 1);
+      const mine = line.current.then(async () => {
+        try {
+          const next = await api<State>("POST", path, body);
+          setS(next);
+          return next;
+        } catch (e) {
+          say(messageOf(e));
+          // What's on screen may be why it was refused.
+          changes.current++;
+          await refresh();
+          return null;
+        } finally {
+          changes.current++;
+          setBusy((n) => n - 1);
+        }
+      });
+      line.current = mine;
+      return mine;
+    },
+    [refresh, say],
+  );
+
+  const app = useMemo<App | null>(() => {
+    if (!s) return null;
+    const person = (id: string | null) => s.people.find((p) => p.id === id);
+    return { s, act, busy: busy > 0, say, person, me: person(s.me.id)!, name: (id) => (id === s.me.id ? "You" : (person(id)?.name ?? "Someone")) };
+  }, [s, act, busy, say]);
+
+  return (
+    <>
+      {gone ? out : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
+      {note && <Toast key={note.n} text={note.text} close={() => setNote(null)} retry={!s && !gone ? refresh : undefined} />}
+    </>
+  );
+}
+
+function Toast({ text, close, retry }: { text: string; close: () => void; retry?: () => void }) {
+  useEffect(() => {
+    if (retry) return;
+    const t = setTimeout(close, 7000);
+    return () => clearTimeout(t);
+  });
+  return (
+    <div className="toast" role="alert">
+      <span>{text}</span>
+      <button onClick={() => (close(), retry?.())}>{retry ? "Try again" : "OK"}</button>
+    </div>
+  );
+}

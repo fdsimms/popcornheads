@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import {
+  addDays, countVotes, dayText, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, suggestNights, timeText,
+} from "../../shared/rules.ts";
+import type { Vote } from "../../shared/types.ts";
+import { game, show } from "./helpers.ts";
+
+const ballots = (o: Record<string, Vote[]>) => Object.entries(o).flatMap(([titleId, vs]) => vs.map((vote) => ({ titleId, vote })));
+
+describe("the vote", () => {
+  it("takes off anything vetoed, and anything two people would rather not", () => {
+    const r = countVotes(["a", "b", "c", "d"], ballots({ a: ["want", "want", "want", "veto"], b: ["want", "want", "no", "no"], c: ["fine", "fine", "fine", "no"], d: ["want", "want", "want", "fine"] }));
+    expect(r.vetoed).toEqual(["a"]);
+    expect(r.dropped).toEqual(["b"]);
+    expect(r.left.map((l) => l.id)).toEqual(["d", "c"]);
+  });
+  it("lets someone veto as many as they like, everything included", () => {
+    expect(countVotes(["a", "b"], ballots({ a: ["veto", "want"], b: ["veto", "want"] }))).toEqual({ left: [], vetoed: ["a", "b"], dropped: [] });
+  });
+  it("counts one no as a no, not a veto", () => {
+    expect(countVotes(["a"], ballots({ a: ["no", "want", "fine", "fine"] })).left).toEqual([{ id: "a", wants: 1, nos: 1 }]);
+  });
+});
+
+describe("whose turn it is", () => {
+  const p = (id: string, household: number) => ({ id, household });
+  it("goes back and forth between households", () => {
+    expect(pickOrder([p("a", 0), p("b", 0), p("c", 1), p("d", 1)]).map((x) => x.id)).toEqual(["a", "c", "b", "d"]);
+    expect(pickOrder([p("a", 0), p("b", 1), p("c", 1), p("d", 1)]).map((x) => x.id)).toEqual(["a", "b", "c", "d"]);
+  });
+  it("comes round again, and starts at the beginning", () => {
+    const four = [p("a", 0), p("b", 0), p("c", 1), p("d", 1)];
+    expect(nextPicker(four, null).id).toBe("a");
+    expect(nextPicker(four, "a").id).toBe("c");
+    expect(nextPicker(four, "d").id).toBe("a");
+  });
+});
+
+describe("what goes to a vote", () => {
+  const t = (id: string, addedBy: string | null, n: number) => ({ id, addedBy, createdAt: `2026-01-${String(n).padStart(2, "0")}` });
+  it("takes everyone's newest idea before anyone's second", () => {
+    const shelf = [t("a1", "a", 9), t("a2", "a", 8), t("a3", "a", 7), t("b1", "b", 1), t("new", null, 2)];
+    expect(pickOptions(shelf, 4).map((x) => x.id)).toEqual(["new", "a1", "b1", "a2"]);
+    expect(pickOptions(shelf, 10)).toHaveLength(5);
+  });
+});
+
+describe("nights", () => {
+  it("suggests the usual night, a few days on, and the week after", () => {
+    // Tuesday, December 1, for a Thursday group. This Thursday is too soon to ask about.
+    expect(suggestNights("2026-12-01", 4, "20:30").map((n) => n.on)).toEqual(["2026-12-10", "2026-12-13", "2026-12-17"]);
+    expect(suggestNights("2026-11-30", 4, "20:30")[0].on).toBe("2026-12-03");
+  });
+  it("finds the first one everybody can make", () => {
+    const n = (on: string, answers: Record<string, boolean>) => ({ on, at: "20:30", answers });
+    expect(firstThatWorks([n("2026-12-17", { a: true, b: true }), n("2026-12-10", { a: true, b: true }), n("2026-12-03", { a: true, b: false })], ["a", "b"])?.on).toBe("2026-12-10");
+    expect(firstThatWorks([n("2026-12-17", { a: true })], ["a", "b"])).toBeNull();
+  });
+});
+
+describe("episodes", () => {
+  const s = { kind: "show" as const, episodes: 8, perNight: 2 };
+  it("says which ones are next", () => {
+    expect(episodesText(s, 4)).toBe("Episodes 5 and 6");
+    expect(episodesText(s, 7)).toBe("Episode 8");
+    expect(episodesText({ ...s, perNight: 3 }, 0)).toBe("Episodes 1 to 3");
+    expect(episodesText(s, 8)).toBe("");
+    expect(episodesText({ ...s, kind: "game" }, 0)).toBe("");
+  });
+  it("knows halfway from nearly done", () => {
+    expect([3, 4, 6, 8].map((n) => halfway(s, n))).toEqual([false, true, true, false]);
+    expect([5, 6, 7, 8].map((n) => nearlyDone(s, n))).toEqual([false, true, true, false]);
+  });
+});
+
+describe("dates in words", () => {
+  it("is as exact as what's known", () => {
+    expect(dayText("2027-01-07", "2026-12-25")).toBe("Thu, Jan 7");
+    expect(dayText("2027-07-09", "2026-12-25")).toBe("Fri, Jul 9, 2027");
+    expect(dayText("2027-05", "2026-12-25")).toBe("May 2027");
+    expect(dayText("2028", "2026-12-25")).toBe("2028");
+    expect([timeText("20:30"), timeText("00:05"), timeText("12:00")]).toEqual(["8:30 PM", "12:05 AM", "12:00 PM"]);
+    expect(listText(["a", "b", "c"])).toBe("a, b, and c");
+  });
+  it("doesn't call a vague date here until it's over", () => {
+    expect(hasCome("2026", "2026-12-25")).toBe(false);
+    expect(hasCome("2026", "2027-01-01")).toBe(true);
+    expect(hasCome("2026-12", "2026-12-25")).toBe(false);
+    expect(hasCome("2026-12-25", "2026-12-25")).toBe(true);
+  });
+  it("knows a real day", () => {
+    expect([isDay("2026-02-29"), isDay("2028-02-29"), isDay("2026-13-01"), isDay(5)]).toEqual([false, true, false, false]);
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+  });
+});
+
+const season = (name: string, n: number, today: string) => {
+  const s = show(name).seasons;
+  return seasonDates(s.find((x) => x.number === n)!, s.find((x) => x.number === n - 1) ?? null, today);
+};
+
+describe("when a season is all out", () => {
+  it("isn't on the day of the first episode, even when that's the only one listed", () => {
+    // TVmaze gives The Pitt's third season the same start and end while only its first episode is listed.
+    const before = season("pitt", 3, "2027-01-06");
+    expect(before).toMatchObject({ state: "dated", startOn: "2027-01-07" });
+    expect(season("pitt", 3, "2027-01-07").state).toBe("airing");
+    expect(season("silo", 4, "2027-07-20").state).toBe("airing");
+  });
+  it("guesses the end from how the season before came out, and says it's a guess", () => {
+    expect(season("pitt", 3, "2026-12-25")).toMatchObject({ endOn: "2027-04-15", endGuessed: true });
+    expect(season("silo", 4, "2026-12-25")).toMatchObject({ endOn: "2027-09-10", endGuessed: true });
+  });
+  it("is once every announced episode has aired", () => {
+    expect(season("pitt", 2, "2026-04-15").state).toBe("airing");
+    expect(season("pitt", 2, "2026-04-16")).toMatchObject({ state: "out", endOn: "2026-04-16", endGuessed: false });
+    expect(season("horses", 6, "2026-12-25").state).toBe("out");
+  });
+  it("doesn't count a special that came out early", () => {
+    expect(season("bear", 5, "2026-06-01")).toMatchObject({ state: "dated", startOn: "2026-06-25" });
+    expect(season("bear", 5, "2026-06-25").state).toBe("out");
+  });
+  it("has no date when nobody has said one", () => {
+    expect(season("severance", 3, "2026-12-25")).toEqual({ state: "undated", startOn: null, endOn: null, endGuessed: false });
+    expect(season("horses", 7, "2026-12-25").state).toBe("undated");
+  });
+  it("waits a week when nobody has said how many episodes there are", () => {
+    const s = { number: 1, startOn: "2026-12-01", endOn: null, order: null, dates: ["2026-12-01", "2026-12-08"] };
+    expect(seasonDates(s, null, "2026-12-15").state).toBe("airing");
+    expect(seasonDates(s, null, "2026-12-16").state).toBe("out");
+  });
+  it("goes on the shelf when the group asked", () => {
+    expect([isReady("airing", "all"), isReady("airing", "start"), isReady("early", "start"), isReady("out", "all"), isReady("dated", "start")]).toEqual([false, true, true, true, false]);
+  });
+});
+
+describe("games", () => {
+  const dates = (id: string, today: string) => gameDates(game(id).full, game(id).early, today);
+  it("keeps early access apart from the finished game", () => {
+    const hades2 = game("Q115641620");
+    expect(hades2.early).toBe("2024-05-06");
+    expect(hades2.full! > hades2.early!).toBe(true);
+    expect(dates("Q115641620", "2024-06-01").state).toBe("early");
+    expect(dates("Q115641620", "2026-12-25").state).toBe("out");
+  });
+  it("leaves out a date that slipped", () => {
+    // Grand Theft Auto VI's old dates are still on Wikidata, marked as replaced.
+    expect(game("Q23648408").full).toBe("2026-11-19");
+  });
+});

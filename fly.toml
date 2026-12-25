@@ -1,0 +1,35 @@
+# Next Up on Fly.io. README.md, "Putting it online", has the one-time steps.
+# One machine only: the database is a SQLite file on its volume, so deploy with --ha=false.
+app = "nextup-crew"
+primary_region = "ewr"
+
+[env]
+  # The address people open. Invite links, emails and the calendar are written with it.
+  WEB_URL = "https://nextup.frankiesimms.com"
+  DATABASE_PATH = "/data/nextup.db"
+  PORT = "8080"
+  MAIL_FROM = "Next Up <nextup@frankiesimms.com>"
+
+[[mounts]]
+  source = "nextup_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # One machine always runs, because a suspended one runs no timers, and the reminders at 10 AM and the daily lookup of new
+  # seasons would wait for someone to open the app.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

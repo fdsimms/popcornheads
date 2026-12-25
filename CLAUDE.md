@@ -1,0 +1,46 @@
+# CLAUDE.md
+
+Next Up: a group of friends decides together what to watch or play next, and when. README.md says what it does and how it runs.
+
+## Commands
+
+```bash
+npm install
+npm run dev:api      # the server on :8787, emails printed instead of sent
+npm run dev:web      # the app at http://localhost:5173
+npm run verify       # tsc, vitest, vite build, git status: run it before every commit
+```
+
+## Rules
+
+- **How someone voted is never told to anyone else.** `server/src/views.ts` is the only place that answers with votes: your own, and
+  counts for the picker alone. Others learn how many ideas are left. Ratings stay hidden until you've given yours. Anything new that
+  touches either gets a case in `server/test/visibility.test.ts`, messages and errors included.
+- **The rules live in `shared/rules.ts`** (what a vote takes off, whose turn it is, which nights to suggest, what counts as all out),
+  pure and tested. A screen that shows what one decides calls it, never a second copy.
+- **"All out" is counted from the episodes that have aired**, never from a season's end date, which TVmaze often has wrong or missing.
+  Specials don't count (`seasonDates`). A game in early access isn't out (`gameDates`).
+- **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
+  limits and waits when told to. The daily lookup is one pass per group.
+- **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
+- **Every change checks permission in `server/src/actions.ts` or `members.ts`**, not in the app.
+- **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
+  `about` is never sent to someone twice.
+- **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
+  `server/test/migrations.test.ts`.
+- **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
+- **Each person has a color** (`web/src/styles.css`), and it's the only color in the app beside the pictures. It always means that person.
+- **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
+- There are no tests for screens. Check a change in a browser at 320px, 390px, wide, dark, and with large text (`html { font-size: 24px }`).
+
+## Copy
+
+Plain and literal. Say what happened, then what to do. Buttons say what they do. American English. No em dashes in anything a person reads,
+commit messages and PR descriptions included. One fact per line, never joined with a dot. An optional field says "(optional)", and its
+placeholder is only an example ("e.g. Severance").
+
+## Pull requests
+
+Merge `origin/main` into your branch and run `npm run verify` before every push. Open every PR against `main`, never against another PR's
+branch. `.githooks/pre-push` (set up by `npm install`) refuses a push to a branch whose PR has already merged. A merge to `main` goes
+online by itself once the repository has a `FLY_API_TOKEN`.

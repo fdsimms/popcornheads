@@ -1,0 +1,262 @@
+import { Hono, type Context } from "hono";
+import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import { bodyLimit } from "hono/body-limit";
+import { type DB, hash } from "./db.ts";
+import { HttpError } from "./errors.ts";
+import * as act from "./actions.ts";
+import { type Ctx, contextFor } from "./context.ts";
+import { feed } from "./calendar.ts";
+import { type Limiter, clientOf, createLimiter } from "./limits.ts";
+import { type Mailer, compose } from "./mail.ts";
+import * as members from "./members.ts";
+import { type PushSender, subscribe, unsubscribe } from "./push.ts";
+import { type ReleaseRow, type TitleRow, getNow, getTitle } from "./rows.ts";
+import { type Sources, isPicture, seasonChoices } from "./sources.ts";
+import { lookUp, shelve, shelveIfReady } from "./track.ts";
+import { stateFor } from "./views.ts";
+import type { Found, FoundShow } from "../../shared/types.ts";
+
+export interface Deps {
+  db: DB;
+  sources: Sources;
+  mailer: Mailer;
+  push: PushSender;
+  /** Where people open the app, with no slash at the end. */
+  webUrl: string;
+  /** Needed to start a group, so strangers who find the address can't. Null leaves it open, for development. */
+  setupCode: string | null;
+  now: () => Date;
+  /** Sends whatever is waiting. Called after every change, without holding up the answer. */
+  deliver: () => void;
+}
+
+const COOKIE = "nextup";
+/** The connection's own address. Missing in tests, which don't open one. */
+const socketOf = (c: Context): string | undefined => (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
+type Env = { Variables: { ctx: Ctx } };
+
+export function createApp(deps: Deps) {
+  const { db, sources, webUrl } = deps;
+  const app = new Hono<Env>();
+  const secure = webUrl.startsWith("https:");
+  const guesses = createLimiter(20, deps.now);
+  const starts = createLimiter(10, deps.now);
+  const looks = createLimiter(300, deps.now);
+  const mails = createLimiter(5, deps.now);
+  const guard = (c: Context, l: Limiter, who = clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME)) => {
+    if (!l.take(who)) throw new HttpError(429, "That's a lot of tries in a row. Wait an hour, then try again.");
+  };
+
+  app.onError((e, c) => {
+    if (e instanceof HttpError) return c.json({ error: e.message }, e.status);
+    console.error(e);
+    return c.json({ error: "Something went wrong here. Try again in a minute." }, 500);
+  });
+  app.use("*", async (c, next) => {
+    await next();
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Referrer-Policy", "no-referrer");
+    c.header("X-Frame-Options", "DENY");
+    c.header("Content-Security-Policy", "default-src 'self'; img-src 'self' https://static.tvmaze.com data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
+  });
+  app.use("/api/*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) }));
+  app.use("/api/*", async (c, next) => {
+    // A change has to come from this app's own pages, not a form on another site using someone's cookie.
+    if (c.req.method !== "GET") {
+      const origin = c.req.header("origin");
+      if (origin && origin !== new URL(webUrl).origin) return c.json({ error: "Open the app from its own address." }, 403);
+      if (!(c.req.header("content-type") ?? "").startsWith("application/json")) return c.json({ error: "Open the app from its own address." }, 403);
+    }
+    c.header("Cache-Control", "no-store");
+    await next();
+  });
+
+  const signIn = (c: Context, key: string) =>
+    setCookie(c, COOKIE, key, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
+  const body = async (c: Context): Promise<Record<string, unknown>> => {
+    const b = await c.req.json().catch(() => null);
+    return b && typeof b === "object" && !Array.isArray(b) ? b : {};
+  };
+
+  // ===== Getting in =====
+
+  app.get("/api/health", (c) => c.json({ ok: true }));
+  app.get("/api/start", (c) => c.json({ needsCode: deps.setupCode !== null }));
+  app.post("/api/groups", async (c) => {
+    guard(c, starts);
+    const b = await body(c);
+    if (deps.setupCode !== null && (typeof b.code !== "string" || hash(b.code.trim()) !== hash(deps.setupCode))) throw new HttpError(403, "That setup code isn't right.");
+    signIn(c, members.createGroup(db, b, deps.now()));
+    return c.json({ ok: true });
+  });
+  app.get("/api/join/:code", (c) => c.json(members.joinView(db, c.req.param("code"))));
+  app.post("/api/join/:code", async (c) => {
+    guard(c, guesses);
+    signIn(c, members.join(db, c.req.param("code"), (await body(c)).person, deps.now()));
+    return c.json({ ok: true });
+  });
+  app.post("/api/join/:code/email", async (c) => {
+    guard(c, mails);
+    const p = members.takenPerson(db, c.req.param("code"), (await body(c)).person);
+    if (!p?.email) throw new HttpError(409, "There's no email address to send a link to. Ask someone who's already in to make you one in Settings.");
+    const link = `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 1, true)}`;
+    await deps.mailer.send(compose(p.email, "Next Up", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Open Next Up", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
+    return c.json({ ok: true });
+  });
+  // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.
+  app.post("/api/in", async (c) => {
+    guard(c, guesses);
+    signIn(c, members.useLink(db, (await body(c)).token, deps.now()));
+    return c.json({ ok: true });
+  });
+
+  app.get("/calendar/:file", (c) => {
+    const text = feed(db, c.req.param("file").replace(/\.ics$/, ""), deps.now(), webUrl);
+    if (!text) return c.text("That calendar isn't here.", 404);
+    return c.body(text, 200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache" });
+  });
+
+  // ===== Everything else needs to know who's asking =====
+
+  const me = new Hono<Env>();
+  me.use("*", async (c, next) => {
+    const p = members.personWith(db, getCookie(c, COOKIE));
+    if (!p) throw new HttpError(401, "Open the link you were sent to get back in.");
+    c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
+    await next();
+  });
+  const state = (c: Context<Env>) => {
+    const old = c.get("ctx");
+    const p = members.personWith(db, getCookie(c, COOKIE))!;
+    return c.json(stateFor(contextFor(db, old.group.id, p, deps.now()), webUrl, deps.push.publicKey));
+  };
+  /** Does something, sends any messages it lined up, and answers with everything as it is now. */
+  const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
+    me.post(path, async (c) => {
+      const b = await body(c);
+      await fn(c.get("ctx"), b, c.req.param("id") ?? "");
+      deps.deliver();
+      return state(c);
+    });
+
+  me.get("/state", state);
+
+  const lookSoon = (ctx: Ctx, sourceId: string) => void lookUp(db, sources, ctx.group.id, deps.now, sourceId).catch((e) => console.error("Couldn't look up what's next:", e));
+
+  // Adding things
+  me.get("/find", async (c) => {
+    const q = (c.req.query("q") ?? "").trim().slice(0, 80);
+    if (q.length < 2) return c.json([]);
+    guard(c, looks, c.get("ctx").me!.id);
+    return c.json(c.req.query("kind") === "game" ? await sources.findGames(q) : await sources.findShows(q));
+  });
+  me.get("/seasons/:id", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    const s = await sources.show(c.req.param("id"));
+    if (!s) throw new HttpError(404, "Couldn't find that show anymore. Search again.");
+    return c.json({ seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
+  });
+  change("/titles", async (ctx, b) => {
+    const kind = b.kind === "game" ? "game" : "show";
+    const to = b.to === "past" ? "done" : "shelf";
+    // Anything looked up is sent back as the search gave it, so a picture can only be from where searches get them.
+    const known = b.source === (kind === "game" ? "wikidata" : "tvmaze") && typeof b.sourceId === "string" && /^Q?\d{1,12}$/.test(b.sourceId);
+    const id = act.addTitle(ctx, {
+      kind,
+      name: act.words(b.name, kind === "game" ? "the game's name" : "the show's name"),
+      season: kind === "show" ? (act.count(b.season, 1, 100) ?? 1) : null,
+      episodes: kind === "show" ? act.count(b.episodes, 1, 200) : null,
+      nights: act.count(b.nights, 1, 100),
+      whereOn: typeof b.whereOn === "string" ? b.whereOn.trim().slice(0, 40) : "",
+      art: known && isPicture(b.art) ? b.art : null,
+      wide: known && isPicture(b.wide) ? b.wide : null,
+      source: known ? (b.source as Found["source"]) : null,
+      sourceId: known ? (b.sourceId as string) : null,
+    }, to);
+    if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
+    // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
+    if (to === "done" && known) lookSoon(ctx, b.sourceId as string);
+  });
+  change("/titles/:id/edit", (ctx, b, id) => act.editTitle(ctx, id, b));
+  change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
+  change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
+  change("/titles/:id/rate", (ctx, b, id) => act.rate(ctx, id, b.stars));
+  change("/past/:id/remove", (ctx, _b, id) => act.removePast(ctx, id));
+
+  // What's on now
+  /** After finishing something: looks up what follows it, without holding up the answer. */
+  const lookPast = (ctx: Ctx, t: TitleRow | undefined) => {
+    const done = t && getTitle(db, ctx.group.id, t.id);
+    if (done?.status === "done" && done.source_id) lookSoon(ctx, done.source_id);
+  };
+  change("/progress", (ctx, b) => {
+    const t = getNow(db, ctx.group.id);
+    act.logProgress(ctx, b.watched);
+    lookPast(ctx, t);
+  });
+  change("/finish", (ctx, b) => {
+    const t = getNow(db, ctx.group.id);
+    act.finish(ctx, b.quit === true);
+    lookPast(ctx, t);
+  });
+
+  // The vote
+  change("/round", (ctx) => act.startRound(ctx));
+  change("/round/vote", (ctx, b) => act.castVote(ctx, b.title, b.vote));
+  change("/round/close", (ctx) => act.closeVote(ctx));
+  change("/round/pick", (ctx, b) => act.pick(ctx, b.title));
+  change("/round/pass", (ctx) => act.passTurn(ctx));
+  change("/round/again", (ctx) => act.voteAgain(ctx));
+
+  // Nights
+  change("/nights", (ctx, b) => act.suggest(ctx, b.nights));
+  change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
+  change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
+  change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));
+  change("/nights/:id/rsvp", (ctx, b, id) => act.rsvp(ctx, id, b.can));
+  change("/nights/:id/cancel", (ctx, _b, id) => act.cancelNight(ctx, id));
+
+  // New seasons and sequels
+  const release = (ctx: Ctx, id: string) => {
+    const r = db.prepare("SELECT * FROM releases WHERE id = ? AND group_id = ? AND hidden = 0").get(id, ctx.group.id) as unknown as ReleaseRow | undefined;
+    if (!r) throw new HttpError(404, "That isn't on the list anymore.");
+    return r;
+  };
+  change("/releases/:id/when", (ctx, b, id) => {
+    const r = release(ctx, id);
+    db.prepare("UPDATE releases SET ready_when = ? WHERE id = ?").run(b.when === "start" ? "start" : "all", r.id);
+    shelveIfReady(ctx, r.id);
+  });
+  change("/releases/:id/shelve", (ctx, _b, id) => shelve(ctx, release(ctx, id)));
+  change("/releases/:id/keep", (ctx, _b, id) => {
+    db.prepare("UPDATE releases SET maybe = 0 WHERE id = ?").run(release(ctx, id).id);
+  });
+  change("/releases/:id/hide", (ctx, _b, id) => {
+    db.prepare("UPDATE releases SET hidden = 1 WHERE id = ?").run(release(ctx, id).id);
+  });
+
+  // Settings
+  change("/me", (ctx, b) => members.editMe(db, ctx.me!, b));
+  change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
+  change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
+  change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
+  change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b.endpoint));
+  // A link for another device: your own, or somebody's who has lost theirs.
+  me.post("/link", async (c) => {
+    const ctx = c.get("ctx");
+    const { person } = await body(c);
+    const p = db.prepare("SELECT id FROM people WHERE id = ? AND group_id = ?").get(String(person ?? ctx.me!.id), ctx.group.id) as { id: string } | undefined;
+    if (!p) throw new HttpError(404, "Pick someone in the group.");
+    return c.json({ url: `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 2, true)}` });
+  });
+  me.post("/sign-out", (c) => {
+    db.prepare("DELETE FROM devices WHERE key_hash = ?").run(hash(getCookie(c, COOKIE) ?? ""));
+    deleteCookie(c, COOKIE, { path: "/" });
+    return c.json({ ok: true });
+  });
+
+  app.route("/api", me);
+  app.all("/api/*", (c) => c.json({ error: "There's nothing at that address." }, 404));
+  return app;
+}

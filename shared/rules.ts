@@ -1,0 +1,205 @@
+import type { Night, ReleaseState, Title, Vote, When } from "./types.ts";
+
+// The rules the group agreed on, and the dates they're worked out from. Nothing here reads a clock or a database:
+// `today` is always passed in, as the group's own day (YYYY-MM-DD).
+
+// ===== Days =====
+
+const utc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
+export const addDays = (ymd: string, n: number) => new Date(utc(ymd).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+export const weekday = (ymd: string) => utc(ymd).getUTCDay();
+export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000);
+export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s).getTime()) && utc(s).toISOString().slice(0, 10) === s;
+export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** "Thu, Jan 7", with the year when it isn't this one. A date that's only a year or a month stays that vague. */
+export function dayText(date: string, today: string): string {
+  const [y, m, d] = date.split("-");
+  if (!m) return y;
+  if (!d) return `${MONTHS[Number(m) - 1]} ${y}`;
+  const year = y === today.slice(0, 4) || Math.abs(daysBetween(today, date)) < 180 ? "" : `, ${y}`;
+  return `${DAYS[weekday(date)]}, ${MONTHS[Number(m) - 1]} ${Number(d)}${year}`;
+}
+
+/** "8:30 PM", from "20:30". */
+export function timeText(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** Whether a date has come. One that's only a year or a month hasn't until it's over, since nobody knows which day. */
+export const hasCome = (date: string | null, today: string): boolean => {
+  if (!date) return false;
+  if (date.length === 10) return date <= today;
+  return date < today.slice(0, date.length);
+};
+
+// ===== The vote =====
+
+/** How many people have to "rather not" before something is off the list. A veto needs only one. */
+export const RATHER_NOTS = 2;
+
+export interface Counted {
+  id: string;
+  wants: number;
+  nos: number;
+}
+
+/**
+ * What's left after a vote. One veto takes something off the list this time, and so do two rather-nots. The rest are best
+ * liked first: how many want it, less how many would rather not.
+ */
+export function countVotes(optionIds: string[], votes: { titleId: string; vote: Vote }[]): { left: Counted[]; vetoed: string[]; dropped: string[] } {
+  const left: Counted[] = [];
+  const vetoed: string[] = [];
+  const dropped: string[] = [];
+  for (const id of optionIds) {
+    const on = votes.filter((v) => v.titleId === id).map((v) => v.vote);
+    const nos = on.filter((v) => v === "no").length;
+    const wants = on.filter((v) => v === "want").length;
+    if (on.includes("veto")) vetoed.push(id);
+    else if (nos >= RATHER_NOTS) dropped.push(id);
+    else left.push({ id, wants, nos });
+  }
+  left.sort((a, b) => b.wants - b.nos - (a.wants - a.nos));
+  return { left, vetoed, dropped };
+}
+
+/** The most things in one vote, so it stays about a minute. */
+export const MOST_OPTIONS = 8;
+
+/**
+ * What goes to a vote when the shelf holds more than fits: new seasons and sequels first, then everyone's ideas in turn,
+ * newest first, so nobody's long list crowds out someone's only idea.
+ */
+export function pickOptions<T extends { id: string; addedBy: string | null; createdAt: string }>(shelf: T[], most = MOST_OPTIONS): T[] {
+  const newest = [...shelf].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const out = newest.filter((t) => t.addedBy === null).slice(0, most);
+  const piles = [...new Set(newest.map((t) => t.addedBy).filter((x) => x !== null))].map((who) => newest.filter((t) => t.addedBy === who));
+  for (let i = 0; out.length < most && piles.some((p) => p.length > i); i++) {
+    for (const p of piles) if (p[i] && out.length < most) out.push(p[i]);
+  }
+  return out;
+}
+
+/**
+ * The order people pick in, going back and forth between households: one person from each in turn. `people` are in the
+ * order they were added.
+ */
+export function pickOrder<T extends { household: number }>(people: T[]): T[] {
+  const homes = [...new Set(people.map((p) => p.household))].map((h) => people.filter((p) => p.household === h));
+  const out: T[] = [];
+  for (let i = 0; homes.some((h) => h.length > i); i++) for (const h of homes) if (h[i]) out.push(h[i]);
+  return out;
+}
+
+/** Whoever comes after `lastId` in that order, or the first person when nobody has picked yet. */
+export function nextPicker<T extends { id: string; household: number }>(people: T[], lastId: string | null): T {
+  const order = pickOrder(people);
+  return order[(order.findIndex((p) => p.id === lastId) + 1) % order.length];
+}
+
+// ===== What they're watching =====
+
+/** "Episodes 5 and 6", "Episodes 5 to 7", "Episode 8". Nothing for a game, or once it's over. */
+export function episodesText(t: Pick<Title, "kind" | "episodes" | "perNight">, watched: number): string {
+  if (t.kind === "game") return "";
+  const from = watched + 1;
+  const to = t.episodes ? Math.min(watched + t.perNight, t.episodes) : watched + t.perNight;
+  if (to < from) return "";
+  return from === to ? `Episode ${from}` : to === from + 1 ? `Episodes ${from} and ${to}` : `Episodes ${from} to ${to}`;
+}
+
+/** One night of it is left, so it's time to vote on what's next. */
+export const nearlyDone = (t: Pick<Title, "episodes" | "perNight">, watched: number) => !!t.episodes && watched < t.episodes && t.episodes - watched <= t.perNight;
+/** Halfway, so it's time to ask for ideas. */
+export const halfway = (t: Pick<Title, "episodes">, watched: number) => !!t.episodes && watched * 2 >= t.episodes && watched < t.episodes;
+
+/** "Severance, season 2", or a game's name. */
+export const fullName = (t: { name: string; season: number | null }) => (t.season ? `${t.name}, season ${t.season}` : t.name);
+
+/** "A, B, and C" */
+export const listText = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`);
+
+// ===== Nights =====
+
+/**
+ * Three nights to ask everyone about: the usual night, a few days on, and the usual night after that. None are sooner
+ * than `soonest` days away, so there's time to answer.
+ */
+export function suggestNights(today: string, usualDay: number, usualTime: string, soonest = 3): { on: string; at: string }[] {
+  const first = addDays(today, soonest + ((usualDay - weekday(addDays(today, soonest)) + 7) % 7));
+  return [
+    { on: first, at: usualTime },
+    { on: addDays(first, 3), at: usualTime },
+    { on: addDays(first, 7), at: usualTime },
+  ];
+}
+
+/** The first night everybody can make, once all of them have answered. */
+export function firstThatWorks<T extends Pick<Night, "on" | "at" | "answers">>(nights: T[], peopleIds: string[]): T | null {
+  const good = nights.filter((n) => peopleIds.every((id) => n.answers[id] === true));
+  return good.sort((a, b) => (a.on + a.at).localeCompare(b.on + b.at))[0] ?? null;
+}
+
+// ===== New seasons and sequels =====
+
+export interface SeasonFacts {
+  number: number;
+  startOn: string | null;
+  endOn: string | null;
+  /** How many episodes were announced, when anyone has said. */
+  order: number | null;
+  /** The air date of every episode listed so far, specials left out. */
+  dates: string[];
+}
+
+export interface Dates {
+  state: ReleaseState;
+  startOn: string | null;
+  endOn: string | null;
+  endGuessed: boolean;
+}
+
+/**
+ * Where a season has got to. The season's own end date can't be trusted: with only the first episode listed, it's the
+ * same as the start (The Pitt and Silo both looked "all out" on premiere night). So it's only all out once as many
+ * episodes as were announced are listed and the last has aired. When no number was announced, the last one listed has to
+ * be a week old with nothing after it. Until every date is known, the end is worked out from how often episodes come.
+ */
+export function seasonDates(s: SeasonFacts, before: SeasonFacts | null, today: string): Dates {
+  const dates = [...s.dates].sort();
+  const startOn = dates[0] ?? s.startOn;
+  if (!startOn) return { state: "undated", startOn: null, endOn: null, endGuessed: false };
+  const last = dates[dates.length - 1] ?? null;
+  const complete = s.order !== null && dates.length >= s.order;
+  const settled = s.order === null && last !== null && dates.length > 1 && daysBetween(last, today) > 7;
+  const known = complete || settled;
+  const endOn = known ? last : guessEnd(startOn, dates, s.order, before);
+  const state: ReleaseState = known && hasCome(last, today) ? "out" : hasCome(startOn, today) ? "airing" : "dated";
+  return { state, startOn, endOn, endGuessed: !known && endOn !== null };
+}
+
+/** The last episode's date, if this season keeps the pace of what's listed or, failing that, of the one before. */
+function guessEnd(startOn: string, dates: string[], order: number | null, before: SeasonFacts | null): string | null {
+  if (!order || startOn.length !== 10) return null;
+  const pace = (d: string[]) => (d.length > 1 ? daysBetween(d[0], d[d.length - 1]) / (d.length - 1) : null);
+  const mine = dates.length >= 3 ? pace(dates) : null;
+  const each = mine ?? pace([...(before?.dates ?? [])].sort());
+  return each === null ? null : addDays(startOn, Math.round(each * (order - 1)));
+}
+
+/** Whether something should go on the shelf now, given what the group chose for it. */
+export const isReady = (state: ReleaseState, when: When) => state === "out" || (when === "start" && (state === "airing" || state === "early"));
+
+/** Where a game has got to: early access and the finished game are two dates, and the finished one is what "out" means. */
+export function gameDates(full: string | null, early: string | null, today: string): Dates {
+  if (hasCome(full, today)) return { state: "out", startOn: early ?? full, endOn: full, endGuessed: false };
+  if (hasCome(early, today)) return { state: "early", startOn: early, endOn: full, endGuessed: false };
+  if (full || early) return { state: "dated", startOn: early ?? full, endOn: full, endGuessed: false };
+  return { state: "undated", startOn: null, endOn: null, endGuessed: false };
+}

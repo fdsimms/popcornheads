@@ -1,0 +1,121 @@
+import { readFileSync } from "node:fs";
+import { createApp } from "../src/app.ts";
+import { openDb } from "../src/db.ts";
+import { LogMailer } from "../src/mail.ts";
+import { remind, sendNotices } from "../src/notices.ts";
+import type { Device, Push, PushSender } from "../src/push.ts";
+import { type GameFacts, type ShowFacts, type Sources, gameFacts, showFacts } from "../src/sources.ts";
+import { lookUp } from "../src/track.ts";
+import type { State } from "../../shared/types.ts";
+
+// The real app over an in-memory database, with a clock the test moves and lookups that answer from saved ones.
+
+const read = (f: string) => JSON.parse(readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), "utf8"));
+/** Real answers from TVmaze and Wikidata, cut down to the fields that are read (December 2026). */
+export const SHOWS: Record<string, any> = read("shows");
+export const GAMES: Record<string, any> = read("games");
+export const show = (name: string): ShowFacts => showFacts(SHOWS[name]);
+export const game = (id: string): GameFacts => gameFacts(GAMES[id]);
+
+export class FakeSources implements Sources {
+  shows = new Map<string, ShowFacts>(Object.keys(SHOWS).map((k) => [String(SHOWS[k].id), show(k)]));
+  all = new Map<string, GameFacts>(Object.keys(GAMES).map((k) => [k, game(k)]));
+  down = false;
+  private up() {
+    if (this.down) throw new Error("down");
+  }
+  async findShows() {
+    return [];
+  }
+  async findGames() {
+    return [];
+  }
+  async show(id: string) {
+    this.up();
+    return this.shows.get(id) ?? null;
+  }
+  async games(ids: string[]) {
+    this.up();
+    return ids.map((id) => this.all.get(id)).filter((g) => g !== undefined);
+  }
+  async inSeries(series: string[]) {
+    this.up();
+    return [...this.all.values()].filter((g) => g.series.some((s) => series.includes(s))).map((g) => g.id);
+  }
+}
+
+class FakePush implements PushSender {
+  publicKey = "key";
+  sent: { to: string; push: Push }[] = [];
+  gone = new Set<string>();
+  async send(to: Device, push: Push) {
+    if (this.gone.has(to.endpoint)) return false;
+    this.sent.push({ to: to.endpoint, push });
+    return true;
+  }
+}
+
+export const WEB = "https://nextup.example";
+export const NAMES = ["Ana", "Ben", "Cam", "Dee"];
+
+export async function setup(start = "2026-12-01T17:00:00Z") {
+  const db = openDb(":memory:");
+  let at = new Date(start);
+  const now = () => at;
+  const mailer = new LogMailer(false);
+  const push = new FakePush();
+  const sources = new FakeSources();
+  const app = createApp({ db, sources, mailer, push, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+
+  const device = () => {
+    let cookie = "";
+    const raw = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+      const res = await app.request(path, { method, headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(cookie ? { Cookie: cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const set = res.headers.get("set-cookie");
+      if (set) cookie = set.split(";")[0];
+      return res;
+    };
+    const call = async (method: string, path: string, body?: unknown) => {
+      const res = await raw(method, path, body);
+      return { status: res.status, body: (await res.json()) as any };
+    };
+    /** Does something that has to work, and answers with everything as it is now. */
+    const post = async (path: string, body: unknown = {}): Promise<State> => {
+      const r = await call("POST", path, body);
+      if (r.status !== 200) throw new Error(`${path}: ${r.status} ${r.body.error}`);
+      return r.body;
+    };
+    /** Does something that has to be refused, and answers with why. */
+    const no = async (path: string, body: unknown = {}): Promise<string> => {
+      const r = await call("POST", path, body);
+      if (r.status < 400) throw new Error(`${path} was allowed`);
+      return r.body.error;
+    };
+    return { raw, call, post, no, state: async () => (await call("GET", "/api/state")).body as State };
+  };
+
+  const first = device();
+  await first.post("/api/groups", {
+    code: "letmein", name: "Thursday crew", households: ["New York", "Boston"], tz: "America/New_York", usualDay: 4, usualTime: "20:30", me: 0,
+    people: NAMES.map((name, i) => ({ name, household: i < 2 ? 0 : 1 })),
+  });
+  const s = await first.state();
+  const code = s.group.inviteUrl.split("/").pop()!;
+  const ids = Object.fromEntries(s.people.map((p) => [p.name, p.id]));
+  const all: Record<string, ReturnType<typeof device>> = { Ana: first };
+  for (const n of NAMES.slice(1)) {
+    all[n] = device();
+    await all[n].post(`/api/join/${code}`, { person: ids[n] });
+  }
+  const group = (db.prepare("SELECT id FROM groups").get() as { id: string }).id;
+  return {
+    db, app, mailer, push, sources, device, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
+    go: (iso: string) => void (at = new Date(iso)),
+    deliver: () => sendNotices(db, mailer, push, WEB, at),
+    remind: () => remind(db, at),
+    lookUp: () => lookUp(db, sources, group, now),
+    now,
+    /** Subjects of the messages lined up for someone, oldest first. */
+    told: (name: string) => (db.prepare("SELECT subject FROM notices WHERE person_id = ? ORDER BY rowid").all(ids[name]) as { subject: string }[]).map((n) => n.subject),
+  };
+}

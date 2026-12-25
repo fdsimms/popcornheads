@@ -1,0 +1,173 @@
+// What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
+// change answers with the new one, so the two never disagree.
+
+export type Kind = "show" | "game";
+export type Vote = "want" | "fine" | "no" | "veto";
+/** When a new season or an early access game goes on the shelf: as soon as it begins, or once there's all of it. */
+export type When = "start" | "all";
+
+export interface Person {
+  id: string;
+  name: string;
+  /** Which of the group's households they're in, as an index into Group.households. */
+  household: number;
+  /** Their color, as an index into COLORS. */
+  color: number;
+  /** False until they've opened the invite link and said who they are. */
+  joined: boolean;
+}
+
+export interface Group {
+  name: string;
+  households: string[];
+  tz: string;
+  /** The usual night, 0 (Sunday) to 6, and its time as HH:MM. */
+  usualDay: number;
+  usualTime: string;
+  inviteUrl: string;
+  calendarUrl: string;
+}
+
+export interface Title {
+  id: string;
+  kind: Kind;
+  name: string;
+  season: number | null;
+  episodes: number | null;
+  /** How many episodes they watch in a night. */
+  perNight: number;
+  /** Roughly how many nights it takes, worked out from the episodes when nobody said. */
+  nights: number | null;
+  whereOn: string;
+  art: string | null;
+  /** The same, wider than it is tall. */
+  wide: string | null;
+  /** Whose idea it was, or null for a new season or sequel the app put there. */
+  addedBy: string | null;
+  watched: number;
+}
+
+export interface Night {
+  id: string;
+  /** YYYY-MM-DD and HH:MM, in the group's time zone. */
+  on: string;
+  at: string;
+  /** What they'll watch that night: "Episodes 5 and 6". Empty for a game. */
+  what: string;
+  /** Each person's answer, by id. Someone missing hasn't said. */
+  answers: Record<string, boolean>;
+  /** It has started, so the app asks how far they got. */
+  begun: boolean;
+}
+
+export interface Tally {
+  title: Title;
+  wants: number;
+  nos: number;
+}
+
+export interface Round {
+  id: string;
+  state: "voting" | "picking" | "picked";
+  options: Title[];
+  /** My own votes, by title id. Nobody else's are ever sent. */
+  mine: Record<string, Vote>;
+  /** Who has voted on everything. */
+  voted: string[];
+  pickerId: string;
+  /** Once the voting is over, how many things are left to pick from. */
+  remaining: number;
+  /** What they are, best liked first. Only for whoever is picking, and so are the next two. */
+  left: Tally[];
+  /** Names of what was vetoed, and of what two people would rather not do. */
+  vetoed: string[];
+  dropped: string[];
+  picked: Title | null;
+}
+
+export type ReleaseState = "undated" | "dated" | "early" | "airing" | "out";
+
+export interface Release {
+  id: string;
+  kind: Kind;
+  name: string;
+  season: number | null;
+  art: string | null;
+  wide: string | null;
+  state: ReleaseState;
+  /** YYYY-MM-DD, or only a year or a month (2028, 2028-05) when that's all anyone has said. */
+  startOn: string | null;
+  endOn: string | null;
+  /** The end date is worked out from how often episodes come, rather than announced. */
+  endGuessed: boolean;
+  episodes: number | null;
+  when: When;
+  /** In the same series, but nothing says it's the sequel. */
+  maybe: boolean;
+  onShelf: boolean;
+  /** What everyone gave the last one, lowest and highest, once you've rated it yourself. */
+  liked: [number, number] | null;
+}
+
+export interface Past {
+  title: Title;
+  finishedOn: string | null;
+  addedBy: string | null;
+  /** Ratings by person. Empty until you've given yours. */
+  ratings: Record<string, number>;
+  rated: number;
+  quit: boolean;
+}
+
+export interface State {
+  me: { id: string; email: string; pushOn: boolean };
+  group: Group;
+  people: Person[];
+  /** Today in the group's time zone. */
+  today: string;
+  now: Title | null;
+  night: Night | null;
+  /** Nights somebody suggested, until one is set. */
+  nights: Night[];
+  /** Who has sent their answers about those nights. */
+  answered: string[];
+  shelf: Title[];
+  releases: Release[];
+  round: Round | null;
+  /** Whoever picks next, for when there's no vote on. */
+  nextPickerId: string;
+  /** The last thing finished, while you haven't rated it. */
+  toRate: Title | null;
+  history: Past[];
+  pushKey: string | null;
+  /** When new seasons were last looked up, as an instant. */
+  checkedAt: string | null;
+}
+
+export interface Found {
+  source: "tvmaze" | "wikidata";
+  sourceId: string;
+  kind: Kind;
+  name: string;
+  /** "2022, Apple TV", to tell apart things with the same name. */
+  about: string;
+  art: string | null;
+  whereOn: string;
+}
+
+/** A show's seasons to choose from, and its wide picture. */
+export interface FoundShow {
+  seasons: FoundSeason[];
+  wide: string | null;
+}
+
+export interface FoundSeason {
+  number: number;
+  episodes: number | null;
+  out: boolean;
+}
+
+export interface JoinView {
+  group: string;
+  people: { id: string; name: string; household: string; taken: boolean; hasEmail: boolean }[];
+}

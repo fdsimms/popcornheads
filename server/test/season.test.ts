@@ -1,0 +1,250 @@
+import { describe, expect, it } from "vitest";
+import { NAMES, setup } from "./helpers.ts";
+
+type App = Awaited<ReturnType<typeof setup>>;
+const idea = (name: string, more = {}) => ({ kind: "show", name, season: 1, episodes: 8, whereOn: "Hulu", ...more });
+
+/** Something on now, with an idea on the shelf from each person. */
+async function midSeason() {
+  const a = await setup();
+  await a.Ana.post("/api/titles", { ...idea("Low Tide"), to: "now" });
+  for (const n of NAMES) await a[n as "Ana"].post("/api/titles", idea(`${n}'s idea`));
+  return a;
+}
+const optionNamed = async (a: App, name: string) => (await a.Ana.state()).round!.options.find((o) => o.name === name)!.id;
+/** Everyone votes "fine" on everything, except as said: { "Ben's idea": { Ana: "veto" } }. */
+async function vote(a: App, special: Record<string, Record<string, string>> = {}) {
+  const { options } = (await a.Ana.state()).round!;
+  for (const n of NAMES) for (const o of options) await a[n as "Ana"].post("/api/round/vote", { title: o.id, vote: special[o.name]?.[n] ?? "fine" });
+}
+
+describe("a whole season", () => {
+  it("goes from halfway to the vote, the pick, the finale and the next first night", async () => {
+    const a = await setup();
+    let s = await a.Ana.post("/api/titles", { ...idea("Low Tide"), to: "now" });
+    expect(s.now).toMatchObject({ name: "Low Tide", watched: 0, nights: 4 });
+
+    // Halfway: whoever has nothing on the shelf is asked for an idea, once.
+    await a.Ben.post("/api/titles", idea("Quarry"));
+    s = await a.Ana.post("/api/progress", { watched: 4 });
+    expect(a.told("Ana")).toEqual(["What should we do next?"]);
+    expect(a.told("Ben")).toEqual([]);
+    expect(a.told("Dee")).toEqual(["What should we do next?"]);
+    // The next night is put in for the usual one: Thursday.
+    expect(s.night).toMatchObject({ on: "2026-12-03", at: "20:30", what: "Episodes 5 and 6" });
+
+    await a.Cam.post("/api/titles", idea("Moss"));
+    await a.Dee.post("/api/titles", { kind: "game", name: "Lantern", nights: 3 });
+
+    // Two left: the vote opens by itself.
+    s = await a.Ana.post("/api/progress", { watched: 6 });
+    expect(s.round).toMatchObject({ state: "voting", pickerId: a.ids.Ana, voted: [] });
+    expect(a.told("Dee").at(-1)).toBe("Vote on what's next");
+    await vote(a, { Quarry: { Dee: "veto" }, Moss: { Ana: "want", Cam: "want" }, Lantern: { Ben: "no" } });
+    s = await a.Ana.state();
+    expect(s.round).toMatchObject({ state: "picking", vetoed: ["Quarry, season 1"], dropped: [] });
+    expect(s.round!.left.map((l) => [l.title.name, l.wants, l.nos])).toEqual([["Moss", 2, 0], ["Lantern", 0, 1]]);
+    expect(a.told("Ana").at(-1)).toBe("It's your turn to pick");
+
+    // The pick is announced to everybody right away.
+    s = await a.Ana.post("/api/round/pick", { title: s.round!.left[0].title.id });
+    expect(s.round).toMatchObject({ state: "picked", picked: { name: "Moss" } });
+    expect(a.told("Ben").at(-1)).toBe("Next up: Moss");
+    expect((await a.Ben.state()).round!.picked!.name).toBe("Moss");
+    expect(s.now!.name).toBe("Low Tide");
+
+    // The finale: it goes to History, and the pick is on with three nights to answer about.
+    s = await a.Ana.post("/api/progress", { watched: 8 });
+    expect(s.toRate!.name).toBe("Low Tide");
+    expect(s.history[0]).toMatchObject({ finishedOn: "2026-12-01", rated: 0 });
+    expect(s.now!.name).toBe("Moss");
+    expect(s.round).toBeNull();
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-10", "2026-12-13", "2026-12-17"]);
+    // Quarry was vetoed this time, and is still on the shelf for the next.
+    expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
+    // Boston picks after New York.
+    expect(s.nextPickerId).toBe(a.ids.Cam);
+
+    // The first night everyone can make is set once all four have answered.
+    const [one, two, three] = s.nights.map((n) => n.id);
+    await a.Ana.post("/api/nights/answers", { answers: { [one]: true, [two]: true, [three]: true } });
+    await a.Ben.post("/api/nights/answers", { answers: { [two]: true, [three]: true } });
+    await a.Cam.post("/api/nights/answers", { answers: { [one]: true, [two]: true } });
+    expect((await a.Ana.state()).answered).toEqual([a.ids.Ana, a.ids.Ben, a.ids.Cam]);
+    s = await a.Dee.post("/api/nights/answers", { answers: { [two]: true, [three]: true } });
+    expect(s.nights).toEqual([]);
+    expect(s.night).toMatchObject({ on: "2026-12-13", what: "Episodes 1 and 2" });
+    expect(a.told("Ana").at(-1)).toBe("Sun, Dec 13 at 8:30 PM");
+  });
+});
+
+describe("the vote", () => {
+  it("says when nothing made it through, and can start again", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, Object.fromEntries(NAMES.map((n) => [`${n}'s idea`, { Ben: "veto" }])));
+    let s = await a.Ana.state();
+    expect(s.round).toMatchObject({ state: "picking", left: [] });
+    expect(s.round!.vetoed).toHaveLength(4);
+    await a.Cam.post("/api/titles", idea("Something new"));
+    s = await a.Cam.post("/api/round/again");
+    expect(s.round).toMatchObject({ state: "voting", voted: [] });
+    expect(s.round!.options).toHaveLength(5);
+  });
+  it("lets only the picker pick, end the voting or pass", async () => {
+    const a = await midSeason();
+    const s = await a.Ana.post("/api/round");
+    const { id } = s.round!.options[0];
+    expect(await a.Ana.no("/api/round/pick", { title: id })).toBe("People are still voting.");
+    expect(await a.Ben.no("/api/round/close")).toContain("Only Ana can end the voting");
+    expect(await a.Ana.no("/api/round/close")).toBe("Finish your own votes first.");
+    for (const o of s.round!.options) await a.Ana.post("/api/round/vote", { title: o.id, vote: "want" });
+    expect((await a.Ana.post("/api/round/close")).round!.state).toBe("picking");
+    expect(await a.Ben.no("/api/round/pick", { title: id })).toBe("It's Ana's turn to pick.");
+    expect(await a.Ben.no("/api/round/vote", { title: id, vote: "veto" })).toBe("The voting is over.");
+    // Passing goes to the other household, and they're told.
+    expect((await a.Ana.post("/api/round/pass")).round!.pickerId).toBe(a.ids.Cam);
+    expect(a.told("Cam").at(-1)).toBe("It's your turn to pick");
+    expect((await a.Cam.post("/api/round/pick", { title: id })).round!.picked!.id).toBe(id);
+  });
+  it("won't let anyone pick something that was vetoed", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, { "Dee's idea": { Cam: "veto" } });
+    expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Dee's idea") })).toContain("isn't in the running");
+  });
+  it("lets the picker change their mind before it starts", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a);
+    await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Ben's idea") });
+    const s = await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Cam's idea") });
+    expect(s.round!.picked!.name).toBe("Cam's idea");
+    expect(s.shelf.map((t) => t.name)).toContain("Ben's idea");
+    expect(a.told("Dee").slice(-2)).toEqual(["Next up: Ben's idea", "Next up: Cam's idea"]);
+    // It was still Ana's one turn.
+    expect(s.nextPickerId).toBe(a.ids.Cam);
+  });
+  it("ends when the last vote missing was on an idea that's been taken off", async () => {
+    const a = await midSeason();
+    const s = await a.Ana.post("/api/round");
+    const last = s.round!.options.find((o) => o.name === "Dee's idea")!;
+    for (const n of NAMES) for (const o of s.round!.options) if (o.id !== last.id) await a[n as "Ana"].post("/api/round/vote", { title: o.id, vote: "fine" });
+    expect((await a.Dee.state()).round!.state).toBe("voting");
+    expect((await a.Dee.post(`/api/titles/${last.id}/remove`)).round!.state).toBe("picking");
+  });
+  it("starts right away when nothing is on", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", idea("Moss"));
+    await a.Ana.post("/api/round");
+    await vote(a);
+    const s = await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Moss") });
+    expect(s.now!.name).toBe("Moss");
+    expect(s.nights).toHaveLength(3);
+    expect(s.round).toBeNull();
+  });
+  it("refuses with nothing on the shelf", async () => {
+    const a = await setup();
+    expect(await a.Ana.no("/api/round")).toContain("Add an idea first");
+  });
+});
+
+describe("nights", () => {
+  async function planned() {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...idea("Low Tide"), to: "now" });
+    return a;
+  }
+  it("asks for another when none works for everyone", async () => {
+    const a = await planned();
+    let s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] });
+    // Whoever suggests a night can make it.
+    expect(s.answered).toEqual([a.ids.Ana]);
+    for (const n of [a.Ben, a.Cam]) await n.post("/api/nights/answers", { answers: { [s.nights[0].id]: true } });
+    s = await a.Dee.post("/api/nights/answers", { answers: {} });
+    expect(s.night).toBeNull();
+    expect(a.told("Ana").at(-1)).toBe("No night works for everyone yet");
+    // They can go ahead with it anyway.
+    s = await a.Ana.post(`/api/nights/${s.nights[0].id}/set`);
+    expect(s.night).toMatchObject({ on: "2026-12-05" });
+    expect(s.night!.answers[a.ids.Dee]).toBe(false);
+  });
+  it("refuses a night that has passed, in the group's time zone", async () => {
+    const a = await planned();
+    a.go("2026-12-06T01:30:00Z"); // 8:30 PM on the 5th in New York
+    expect(await a.Ana.no("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] })).toBe("Sat, Dec 5 at 8:00 PM has already passed.");
+    expect((await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "21:00" }] })).nights).toHaveLength(1);
+  });
+  it("tells everyone once when somebody can't make it", async () => {
+    const a = await planned();
+    const s = await a.Ana.post("/api/progress", { watched: 2 });
+    const { id } = s.night!;
+    await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
+    expect(a.told("Ana")).toEqual([]);
+    await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
+    await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
+    await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
+    expect(a.told("Ana")).toEqual(["Ben can't make Thu, Dec 3"]);
+  });
+  it("asks how far they got once a night has begun, then plans the next", async () => {
+    const a = await planned();
+    await a.Ana.post("/api/progress", { watched: 2 });
+    expect((await a.Ana.state()).night!.begun).toBe(false);
+    a.go("2026-12-04T01:31:00Z");
+    expect((await a.Ana.state()).night!.begun).toBe(true);
+    let s = await a.Ana.post("/api/progress", { watched: 4 });
+    expect(s.night).toMatchObject({ on: "2026-12-10", begun: false });
+    // Nothing watched after all is an answer too.
+    a.go("2026-12-11T01:31:00Z");
+    s = await a.Ana.post("/api/progress", { watched: 4 });
+    expect(s.night).toMatchObject({ on: "2026-12-17", begun: false });
+  });
+  it("calls one off", async () => {
+    const a = await planned();
+    const s = await a.Ana.post("/api/progress", { watched: 2 });
+    expect((await a.Ana.post(`/api/nights/${s.night!.id}/cancel`)).night).toBeNull();
+    expect(a.told("Ben")).toEqual(["Thu, Dec 3 is off"]);
+  });
+});
+
+describe("the shelf and History", () => {
+  it("won't hold the same thing twice", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", idea("Moss"));
+    expect(await a.Ben.no("/api/titles", idea("moss"))).toBe("moss, season 1 is already on the shelf.");
+    await a.Ben.post("/api/titles", idea("Moss", { season: 2 }));
+    await a.Ben.post("/api/titles", { ...idea("Quarry"), to: "past" });
+    expect(await a.Ana.no("/api/titles", idea("Quarry"))).toContain("already finished");
+  });
+  it("stops partway without asking for a rating", async () => {
+    const a = await midSeason();
+    const s = await a.Ana.post("/api/finish", { quit: true });
+    expect(s.now).toBeNull();
+    expect(s.history[0]).toMatchObject({ quit: true, title: { name: "Low Tide" } });
+    expect(s.toRate).toBeNull();
+    expect(s.round!.state).toBe("voting");
+  });
+  it("finishes a game when they say so, and counts its nights until then", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { kind: "game", name: "Lantern", nights: 3, to: "now" });
+    await a.Ben.post("/api/titles", idea("Moss"));
+    let s = await a.Ana.post("/api/progress", { watched: 2 });
+    expect(s.now).toMatchObject({ name: "Lantern", watched: 2 });
+    expect(s.round!.state).toBe("voting");
+    s = await a.Ana.post("/api/progress", { watched: 3 });
+    expect(s.now!.name).toBe("Lantern");
+    s = await a.Ana.post("/api/finish");
+    expect(s.toRate!.name).toBe("Lantern");
+  });
+  it("doesn't ask for ratings of what was typed in as already watched", async () => {
+    const a = await setup();
+    const s = await a.Ana.post("/api/titles", { ...idea("Quarry"), to: "past" });
+    expect(s.toRate).toBeNull();
+    expect(s.history).toHaveLength(1);
+  });
+  it("only takes a picture from where searches get them", async () => {
+    const a = await setup();
+    const s = await a.Ana.post("/api/titles", { ...idea("Moss"), source: "tvmaze", sourceId: "12", art: "https://evil.example/x.png" });
+    expect(s.shelf[0].art).toBeNull();
+  });
+});
