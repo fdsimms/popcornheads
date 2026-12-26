@@ -1,5 +1,5 @@
 import type { Mood } from "./boxes.ts";
-import type { Outfit } from "./outfit.ts";
+import type { Hair } from "./outfit.ts";
 import { type Flavor, type Piece, Pile } from "./pile.ts";
 import { listText } from "./rules.ts";
 
@@ -60,7 +60,7 @@ export interface Look {
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. */
-export interface Seated { id: string; shape: Outfit["shape"]; flavor: Flavor; mood: Mood }
+export interface Seated { id: string; shape: Hair; flavor: Flavor; mood: Mood }
 interface Tub extends Seated {
   pile: Pile;
   spot: Spot;

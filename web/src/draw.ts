@@ -1,5 +1,5 @@
 import type { Mood } from "../../shared/boxes.ts";
-import { type Outfit, shapeOf } from "../../shared/outfit.ts";
+import { type Hair, type Outfit, shapeOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 
 // How everything in the app is drawn: flat, bright pieces, each with a line around it in a darker shade of its own color (the owner's choice, 26
@@ -84,7 +84,7 @@ export function clump(at: readonly (readonly [x: number, y: number, r: number])[
 }
 const heaps = new Map<string, Puff[]>();
 /** The pieces of someone's own heap, by the id each has in it (shared/pile.ts). */
-export function heapArt(shape: Outfit["shape"], flavor: Flavor): Puff[] {
+export function heapArt(shape: Hair, flavor: Flavor): Puff[] {
   const key = `${shape} ${flavor}`, { back, front = [] } = shapeOf(shape);
   let made = heaps.get(key);
   if (!made) heaps.set(key, (made = [back, front].flatMap((p) => puffsOf(p.map(([, , r]) => r), flavor, LINE))));
@@ -137,8 +137,41 @@ export const say = (now: () => string, still: (mood: Mood) => string = () => "")
 
 // ===== What someone wears and holds =====
 
-export interface Worn { tint: string; /** Where it sits: x, y and how far it's turned. */ at: [x: number, y: number, turn: number]; mood: Mood }
-/** Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it reaches down over the box. One with `tint` comes in colors. */
-export interface Hat { tint?: true; whole?: true; draw: (w: Worn) => string }
-/** Drawn with the hand at 0, 0. One that's `behind` is behind the box. */
-export interface Held { behind?: true; draw: (flavor: Flavor, mood: Mood) => string }
+/** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. */
+export interface Worn { tint: string; at: [x: number, y: number, turn: number]; mood: Mood; on: Under }
+/**
+ * Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it follows the popcorn or reaches down over the
+ * box, and one that's also `behind` grows out from behind the popcorn. One with `tint` comes in colors.
+ */
+export interface Hat { tint?: true; whole?: true; behind?: true; draw: (w: Worn) => string }
+/** Drawn with the hand at 0, 0. One that `floats` is up beside the popcorn, in front of it. */
+export interface Held { floats?: true; draw: (flavor: Flavor, mood: Mood) => string }
+
+/** What's under a hat, as it is right now: popcorn that people pull pieces off, or the box when it holds none. */
+export interface Under {
+  /** How high it comes at `x`. */
+  top: (x: number) => number;
+  /** How far it goes to each side at `y`, without a gap, from about `x`. */
+  sides: (y: number, x: number) => [left: number, right: number];
+  /** As far as any of it goes to each side. */
+  reach: [left: number, right: number];
+}
+export function underOf(heap: readonly { x: number; y: number; r: number }[], mood: Mood): Under {
+  // With no popcorn, that's the rim of the box, or the lid.
+  if (mood !== "in") return { top: () => (mood === "wait" ? 54 : 47), sides: () => [15, 105], reach: [15, 105] };
+  return {
+    top: (x) => Math.min(58, ...heap.filter((p) => Math.abs(p.x - x) < p.r).map((p) => p.y - Math.sqrt(p.r ** 2 - (p.x - x) ** 2))),
+    sides: (y, x) => {
+      const runs: [number, number][] = [];
+      const across = heap.filter((p) => Math.abs(p.y - y) < p.r).map((p) => [p.x, Math.sqrt(p.r ** 2 - (p.y - y) ** 2)]);
+      for (const [l, r] of across.map(([at, half]): [number, number] => [at - half, at + half]).sort((a, b) => a[0] - b[0])) {
+        const last = runs.at(-1);
+        if (last && l <= last[1] + 1) last[1] = Math.max(last[1], r);
+        else runs.push([l, r]);
+      }
+      const away = ([l, r]: [number, number]) => Math.max(l - x, x - r, 0);
+      return runs.sort((a, b) => away(a) - away(b))[0] ?? [x - 16, x + 16];
+    },
+    reach: [Math.min(15, ...heap.map((p) => p.x - p.r)), Math.max(105, ...heap.map((p) => p.x + p.r))],
+  };
+}

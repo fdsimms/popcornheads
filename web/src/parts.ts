@@ -1,8 +1,8 @@
 import { BOXES, type Mood } from "../../shared/boxes.ts";
-import { type IdOf, type Outfit, shapeOf } from "../../shared/outfit.ts";
-import type { Flavor } from "../../shared/pile.ts";
+import { type IdOf, type Outfit, hairOf, shapeOf } from "../../shared/outfit.ts";
+import type { Flavor, Piece } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, MY, OPEN, RED, ROSE, THIN, TINTS, ball, bit, cheek, cheeks, clump, fist, front, heartD, lid, mix, num, oval, pair, pen, rim, ring, sad, say, solid, starD, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -246,6 +246,13 @@ export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
 const POMPOM = oval(0, -34, 7.5);
 const deep = (t: string, k = 0.2) => mix(t, DARK, k),
   pale = (t: string) => (t === CREAM ? RED : CREAM);
+const CAP = "M-26 1.5C-30 -19 -17 -28 -3 -28C12 -28 22 -21 24.5 -8.5Q41 -8 50 0Q53 4.5 47 5Q29 0 8 4Q-9 -1.5 -26 1.5Z";
+/** One on each side of the popcorn, standing where it comes to there. `one` is the right one, drawn with the middle of what the popcorn hides at 0, 0. */
+const pairOn = ({ at: [x, y], mood, on }: Worn, one: string) => {
+  const [l, r] = on.sides(y, x), mid = mood === "in" ? (l + r) / 2 : x, apart = Math.max(9, Math.min(23, (r - l) * 0.4));
+  return [-1, 1].map((s) => turn(`translate(${num(mid + s * apart)} ${num(on.top(mid + s * apart) + 1)}) scale(${s} 1) rotate(16)`, one)).join("");
+};
+
 export const HATS: Record<IdOf<"hat">, Hat> = {
   none: { draw: () => "" },
   usher: {
@@ -257,11 +264,19 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   },
   cap: {
     tint: true,
-    draw: ({ tint: t }) =>
-      solid("M9 -3Q29 -9 50 1Q53 4 48 5Q28 1 11 6Z", deep(t, 0.25)) +
-      solid("M-26 2Q-29 -28 0 -28Q29 -28 26 2Q0 -3 -26 2Z", t) +
-      solid("M-8 -1Q-10 -19 0 -28Q10 -19 8 -1Q0 -2 -8 -1Z", pale(t), HAIR) +
-      solid(oval(0, -28.5, 3), deep(t, 0.15), HAIR),
+    draw: ({ tint: t, at: [, , lean] }) => {
+      const line = inkOf(t);
+      // The brim points down a slope, and anywhere else away from what they're holding.
+      return turn(
+        `scale(${lean > 0 ? 1 : -1} 1)`,
+        bit(CAP, t) +
+        bit("M8 4Q12 -7 24.5 -8.5Q41 -8 50 0Q53 4.5 47 5Q29 0 8 4Z", deep(t, 0.16)) +
+        pen("M-3 -28Q-17 -17 -14 .5M-3 -28Q8 -21 11 -3", 1.4, deep(t, 0.3)) +
+        pen("M8 4Q12 -7 24.5 -8.5", THIN, line) +
+        pen(CAP, LINE, line) +
+        solid(oval(-3, -28.5, 3), t, HAIR),
+      );
+    },
   },
   beanie: {
     tint: true,
@@ -295,21 +310,25 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   },
   flower: {
     tint: true,
-    draw: ({ tint: t }) =>
-      turn(
-        "translate(20 -2)",
+    whole: true,
+    draw: ({ tint: t, at: [x, y], mood: m, on }) => {
+      const right = on.sides(y, x)[1], to = Math.min(x + 20, right - 5);
+      return turn(
+        `translate(${num(to)} ${num(m === "in" ? on.top(to) + 9 : y - 2)})`,
         solid("M-4 5Q-18 16 -26 4Q-15 -4 -4 5Z", "#7FA648") +
           [36, 108, 180, 252, 324].map((a) => turn(`rotate(${a})`, solid("M0 0Q-10 -8 -5 -16Q0 -20 5 -16Q10 -8 0 0Z", t, THIN))).join("") +
           solid(oval(0, 0, 5), t === TINTS.yellow ? "#8A5439" : GOLD, THIN),
-      ),
+      );
+    },
   },
   headphones: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [, at], mood: m }) => {
-      const y = m === "in" ? at - 24 : m === "wait" ? 24 : 20;
+    draw: ({ tint: t, at: [x, y], mood: m, on }) => {
+      // The band goes over the popcorn wherever it's highest, so it leans with it.
+      const high = m === "in" ? Math.min(y - 15, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 6)) : 5, c = num((high - 19) / 0.75), lean = m === "in" ? num((x - 60) * 1.3) : 0;
       return (
-        strap(`M20 76C12 ${y - 18} 108 ${y - 18} 100 76`, 5.6, deep(t, 0.35)) +
+        strap(`M20 76C${12 + lean} ${c} ${108 + lean} ${c} 100 76`, 5.6, deep(t, 0.35)) +
         [20, 100].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
       );
     },
@@ -337,22 +356,20 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   },
   "cat-ears": {
     tint: true,
-    draw: ({ tint: t }) =>
-      [-1, 1].map((s) =>
-          turn(
-            `scale(${s} 1)`,
-            solid("M10 -4Q18 -20 35 -29Q42 -13 35 7Q24 0 10 -4Z", t) +
-              bit("M20 -7Q25 -15 32 -19Q35 -11 32 -2Q27 -6 20 -7Z", t === TINTS.pink ? CREAM : ROSE),
-          ),
-        ).join(""),
+    whole: true,
+    behind: true,
+    draw: (w) => pairOn(w, solid("M-13 12Q-12 -14 3 -27Q14 -11 14 12Z", w.tint) + bit("M-6 8Q-5 -9 3 -17Q9 -7 9 8Z", w.tint === TINTS.pink ? CREAM : ROSE)),
   },
   horns: {
-    draw: () =>
-      [-1, 1].map((s) =>
-          turn(`scale(${s} 1)`, solid("M11 -2Q31 -7 26 -32Q44 -17 33 5Q22 9 11 -2Z", RED) + pen("M26 1.5Q31 -4 33 -10M20 0Q26 -4 28.5 -10", 1.3, "#9C2C2C")),
-        ).join(""),
+    whole: true,
+    behind: true,
+    draw: (w) => pairOn(w, solid("M-10 12Q-10 -4 0 -9Q9 -15 6 -29Q19 -17 14 -2Q11 7 10 12Z", RED) + pen("M2 -3Q10 -4 14 -9M8 -11Q12 -12 13.5 -17", 1.3, "#9C2C2C")),
   },
-  halo: { draw: () => ring(oval(0, -24, 25, 8.4) + oval(0, -24, 19.5, 4.6), GOLD) },
+  halo: {
+    whole: true,
+    // It clears everything it floats over, so it's higher above two buns than between them.
+    draw: ({ at: [x, y, lean], on }) => turn(`translate(${x} ${num(Math.min(y - 23, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 10)))}) rotate(${num(lean / 2)})`, ring(oval(0, 0, 25, 8.4) + oval(0, 0, 19.5, 4.6), GOLD)),
+  },
   propeller: {
     draw: () =>
       solid("M-25 2Q-28 -25 0 -26Q28 -25 25 2Q0 -3 -25 2Z", GOLD) +
@@ -439,12 +456,12 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       ),
   },
   balloon: {
-    behind: true,
+    floats: true,
     draw: () =>
-      pen("M0 0Q10 -30 6 -56", 1.2, "#8B7484") +
-      solid("M6 -58L1.5 -51.5H10.5Z", mix(RED, DARK, 0.2), THIN) +
-      solid(oval(6, -76, 16, 19), RED) +
-      bit("M-4 -80Q-3 -87 3 -90Q1 -85 -.5 -79Z", "#E88A80"),
+      pen("M0 0Q15 -30 12 -62", 1.5, "#775843") +
+      solid("M12 -65L7.5 -58.5H16.5Z", mix(RED, DARK, 0.2), THIN) +
+      solid(oval(12, -83, 16, 19), RED) +
+      bit("M2 -87Q3 -94 9 -97Q7 -92 5.5 -86Z", "#F39A97"),
   },
   wand: { draw: () => strap("M-4 11L9 -26", 3.6, CREAM) + solid(starD(11, -33, 13), GOLD) },
   sword: {
@@ -470,21 +487,23 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
   const skin = (BOXES[box] ?? BOXES[0]).color;
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   // It sits on the popcorn, or on the kernels, or on the lid.
-  const [x, y, lean] = mood === "in" ? shapeOf(outfit.shape).hat : mood === "wait" ? ([60, 44, 0] as const) : ([60, 47, 0] as const);
+  const [x, y, lean] = mood === "in" ? shapeOf(hairOf(outfit)).hat : mood === "wait" ? ([60, 44, 0] as const) : ([60, 47, 0] as const);
   const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
-  const top = outfit.hat === "none" ? null : (down: number) => {
-    const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood };
-    return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, hat.draw(worn));
-  };
   return {
     skin,
-    behind: held.behind ? holding : "",
-        front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
+    front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under ? "" : face,
-    /** The hat, when it has come down that far with the popcorn. */
-    hat: top,
-    hand: outfit.hand === "none" ? "" : (held.behind ? "" : holding) + fist(skin),
+    /** The hat, when it has come down that far with the popcorn, which is `heap` now. */
+    hat: (down: number, heap: readonly Piece[]) => {
+      if (outfit.hat === "none") return "";
+      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood, on: underOf(heap, mood) };
+      return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, hat.draw(worn));
+    },
+    /** Whether the hat goes behind the popcorn. */
+    ears: !!hat.behind,
+    floating: held.floats ? holding : "",
+    hand: outfit.hand === "none" ? "" : (held.floats ? "" : holding) + fist(skin),
   };
 }

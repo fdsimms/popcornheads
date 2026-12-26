@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, choicesOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
 import { dress } from "../../web/src/parts.ts";
 import { setup } from "./helpers.ts";
@@ -47,8 +48,9 @@ describe("what a box wears", () => {
 describe("drawing it", () => {
   const all = (box: number, outfit: Outfit) =>
     (["in", "wait", "out"] as const).map((mood) => {
-      const { hat, ...rest } = dress({ box, outfit }, mood);
-      return [...Object.values(rest), hat?.(0) ?? "", hat?.(12) ?? ""].join("\n");
+      const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
+      // With all of its popcorn, some of it, and none.
+      return [...Object.values(rest), hat(0, heap), hat(12, heap.slice(4)), hat(12, [])].join("\n");
     });
   const fine = (svg: string, what: string) => {
     expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
@@ -61,6 +63,12 @@ describe("drawing it", () => {
     for (const part of parts)
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("lets popcorn that sticks up down beside a hat, and leaves it up without one", () => {
+    const hair = (shape: Outfit["shape"], hat: Outfit["hat"]) => hairOf({ shape, hat });
+    expect([hair("pigtails", "none"), hair("pigtails", "bow"), hair("buns", "halo")]).toEqual(["pigtails", "pigtails", "buns"]);
+    expect([hair("pigtails", "cap"), hair("buns", "bug-net")]).toEqual(["pigtails-down", "buns-down"]);
+    expect(hair("mound", "cap")).toBe("mound");
   });
   it("works for whatever Surprise me comes up with", () => {
     let seed = 7;

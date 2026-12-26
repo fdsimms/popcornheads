@@ -2,7 +2,7 @@ import { type CSSProperties, useMemo } from "react";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
-import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
+import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, behindOf, fullHeap } from "../../shared/pile.ts";
 import type { Look } from "../../shared/toss.ts";
 
@@ -35,15 +35,15 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const { box, outfit } = of;
   const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
   const { x, y, hat, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
-  const heap = look?.heap ?? fullHeap(outfit.shape, mood), behind = behindOf(outfit.shape);
+  const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood), behind = behindOf(hair);
   // As far as an eye can go is 1.
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
   // Every line first, so that popcorn covers them all but the one around the outside.
   const drawn = (ps: Piece[]) => (mood === "wait" ? ["corn"] as const : ["line", "corn"] as const).flatMap((part) => ps.map((p) => <Heaped key={`${part}${p.id}`} part={part} p={p} mood={mood} outfit={outfit} />));
-  const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(outfit.shape, outfit.flavor).length;
+  const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      <Art svg={parts.behind} className={alive ? "bob" : undefined} />
+      {parts.ears && <Art svg={parts.hat(hat, heap)} />}
       {(mood === "wait" || short) && <Art svg={inside} />}
       {drawn(heap.filter((p) => !hangs(p)))}
       <Art svg={parts.front} />
@@ -53,7 +53,8 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       <Art svg={parts.face} />
       <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
       {drawn(heap.filter(hangs))}
-      <Art svg={parts.hat?.(hat) ?? ""} />
+      {!parts.ears && <Art svg={parts.hat(hat, heap)} />}
+      <Art svg={parts.floating} className={alive ? "bob" : undefined} />
       <Art svg={parts.hand} />
     </svg>
   );
@@ -61,7 +62,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
 /** One piece in a box, or a kernel: its line, or the popcorn. Any of them can be somebody else's, and one that landed on top is a loose one. */
 function Heaped({ part, p: { id, x, y, r, flavor }, mood, outfit }: { part: keyof Puff; p: Piece; mood: Mood; outfit: Outfit }) {
   if (mood === "wait") return <Art svg={KERNEL} at={`translate(${x} ${y}) rotate(${KERNELS[id][2]}) scale(${r / 9})`} />;
-  const own = heapArt(outfit.shape, flavor ?? outfit.flavor)[id];
+  const own = heapArt(hairOf(outfit), flavor ?? outfit.flavor)[id];
   if (own) return <Art svg={own[part]} at={`translate(${x} ${y})`} />;
   return part === "corn" ? <Art svg={looseArt(flavor ?? outfit.flavor, id)} at={`translate(${x} ${y}) scale(${r / 10})`} /> : null;
 }

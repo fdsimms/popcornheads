@@ -129,15 +129,24 @@ export const HATS = {
   },
   "bug-net": {
     whole: true,
-    draw: ({ at: [x, y], mood: m }) => {
+    draw: ({ at: [x, y], mood: m, on }) => {
       const top = y + 3,
         low = m === "out" ? 119 : 121,
-        at = (k: number, q: number) => `${num(x + (60 - x) * q + k * (27 + 10 * q))} ${num(top + (low - top) * q)}`;
-      const net = `M${at(-1, 0)}Q${at(-1.12, 0.6)} ${at(-1, 1)}Q60 ${low + 6} ${at(1, 1)}Q${at(1.12, 0.6)} ${at(1, 0)}Z`;
-      const n = Math.round((low - top) / 7);
+        [left, right] = on.reach;
+      // It hangs from the brim, goes out around the popcorn and the rim, and comes back in under the chin.
+      const wide = 0.52,
+        edge = (s: number, q: number) => {
+          const out = 60 + s * Math.max(48, Math.min(56, (s < 0 ? 60 - left : right - 60) + 4));
+          return q < wide ? out + (x + s * 27 - out) * (1 - q / wide) ** 2 : out + (60 + s * 37 - out) * ((q - wide) / (1 - wide)) ** 2;
+        },
+        at = (k: number, q: number) => `${num(edge(-1, q) + ((edge(1, q) - edge(-1, q)) * (k + 1)) / 2)} ${num(top + (low - top) * q)}`;
+      const n = Math.round((low - top) / 7),
+        steps = Array.from({ length: n + 1 }, (_, i) => i / n),
+        down = (k: number) => steps.map((q) => at(k, q)).join("L");
+      const net = `M${down(-1)}Q60 ${low + 6} ${[...steps].reverse().map((q) => at(1, q)).join("L")}Z`;
       return (
         `<path d="${net}" fill="${CREAM}" fill-opacity=".1" stroke="${CREAM}" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>` +
-        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${at(k, 0)}L${at(k, 1)}`).join("")}${Array.from({ length: n - 1 }, (_, i) => `M${at(-1.03, (i + 1) / n)}Q60 ${num(top + ((low - top) * (i + 1)) / n + 5)} ${at(1.03, (i + 1) / n)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
+        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${down(k)}`).join("")}${steps.slice(1, -1).map((q) => `M${at(-1, q)}Q60 ${num(top + (low - top) * q + 5)} ${at(1, q)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
         gnat(m === "in" ? 88 : 86, 84, 40) +
         gnat(33, 109, -30) +
         turn(
@@ -150,12 +159,23 @@ export const HATS = {
     },
   },
   headlamp: {
-    draw: ({ mood: m }) =>
-      (m === "out" ? "" : bit(oval(0, 14, 18), "#FFF2B0", 0.45) + bit(oval(0, 12, 13), "#FFF2B0", 0.6)) +
-      strap("M-21 2Q0 14 21 2", 5.6, RED) +
-      pen("M-21 2Q0 14 21 2", 1.2, "#F3C5B8") +
-      solid(tile(-10, -0.5, 20, 17, 5), "#54424F") +
-      solid(oval(0, 8, 6.4), m === "out" ? "#8B7C88" : "#FFF6CC", HAIR),
+    whole: true,
+    draw: ({ at: [x, y], mood: m, on }) => {
+      // Around the popcorn, or around the box when there isn't any.
+      const top = m === "in" ? y + 5 : 62,
+        [l, r] = on.sides(top, x),
+        mid = (l + r) / 2,
+        band = `M${num(l)} ${num(top)}Q${num(mid)} ${num(top + 11)} ${num(r)} ${num(top)}`;
+      return (
+        (m === "out" ? "" : bit(oval(mid, top + 5, 17), "#FFF2B0", 0.55)) +
+        strap(band, 5.6, RED) +
+        pen(band, 1.2, "#F3C5B8") +
+        turn(
+          `translate(${num(mid)} ${num(top - 3)})`,
+          solid(tile(-10, -0.5, 20, 17, 5), "#54424F") + solid(oval(0, 8, 6.4), m === "out" ? "#8B7C88" : "#FFF6CC", HAIR),
+        )
+      );
+    },
   },
   "banana-leaf": {
     draw: () =>

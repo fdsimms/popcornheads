@@ -16,23 +16,34 @@ interface Shape { id: string; name: string; hat: [x: number, y: number, turn: nu
 
 /** The first eight are in the order of BOXES: before anyone could choose, each color came with one (`plainOutfit`). */
 export const SHAPES = [
-  { id: "mound", name: "Mound", hat: [60, 24, 0], back: [[45, 33, 12.5], [62, 25, 13.5], [78, 34, 12.5], [32, 47, 12.5], [88, 48, 12.5], [53, 41, 12.5], [70, 43, 12.5], [40, 57, 11.5], [60, 55, 12.5], [80, 58, 11.5]] },
-  { id: "big", name: "Big hair", hat: [60, 17, 0], back: [[60, 15, 14], [42, 20, 13], [78, 21, 13], [27, 32, 13], [93, 33, 13], [52, 32, 13], [70, 32, 13], [22, 49, 12], [98, 50, 12], [40, 45, 14], [80, 46, 14], [60, 47, 14], [48, 58, 11], [72, 58, 11]] },
-  { id: "pigtails", name: "Pigtails", hat: [60, 38, 0], back: [[29, 28, 12.5], [22, 18, 9.5], [91, 28, 12.5], [98, 18, 9.5], [46, 42, 12.5], [76, 42, 12.5], [61, 37, 13], [33, 50, 11.5], [88, 51, 11.5], [52, 54, 12], [70, 55, 12]] },
-  { id: "swoop", name: "Swoop", hat: [68, 26, 14], back: [[80, 13, 12], [92, 20, 9.5], [66, 22, 13], [83, 32, 12], [51, 32, 13], [38, 45, 12.5], [68, 41, 13], [91, 47, 11], [54, 51, 12.5], [77, 54, 12]] },
-  { id: "tower", name: "Tower", hat: [60, 5, 0], back: [[60, 1, 11.5], [51, 14, 12], [69, 16, 12], [60, 28, 12.5], [47, 37, 12], [74, 39, 12], [60, 46, 12.5], [35, 53, 11], [87, 54, 11], [49, 57, 11], [73, 58, 11]] },
-  { id: "flat", name: "Flat top", hat: [60, 29, 0], back: [[28, 40, 12], [43, 32, 12], [60, 29, 13], [77, 32, 12], [92, 40, 12], [37, 50, 12], [52, 46, 12], [69, 46, 12], [84, 50, 12], [60, 57, 11.5]] },
-  { id: "slide", name: "Slide", hat: [42, 28, -18], back: [[26, 19, 11.5], [37, 28, 13], [27, 38, 12], [51, 38, 13], [66, 42, 12.5], [81, 48, 11.5], [40, 49, 12.5], [56, 54, 12], [73, 57, 11.5], [92, 57, 9.5]] },
-  { id: "buns", name: "Two buns", hat: [60, 32, 0], back: [[36, 20, 12], [27, 28, 10], [84, 20, 12], [93, 28, 10], [60, 32, 12.5], [44, 38, 12], [76, 38, 12], [31, 49, 11.5], [89, 50, 11.5], [52, 51, 12], [69, 52, 12]] },
-  { id: "long", name: "Long", hat: [60, 24, 0], back: [[44, 33, 12.5], [60, 25, 13.5], [76, 33, 12.5], [29, 45, 12.5], [91, 45, 12.5], [52, 43, 12.5], [68, 43, 12.5], [60, 55, 11.5], [40, 56, 10.5], [80, 56, 10.5]], front: [[21, 60, 11.5], [99, 60, 11.5], [15, 76, 11.5], [105, 76, 11.5], [18, 92, 10.5], [102, 92, 10.5], [24, 106, 8.5], [96, 106, 8.5]] },
-  { id: "bangs", name: "Bangs", hat: [60, 23, 0], back: [[42, 31, 13.5], [60, 24, 13.5], [78, 31, 13.5], [29, 45, 12.5], [91, 45, 12.5], [50, 42, 12.5], [70, 42, 12.5], [60, 53, 12]], front: [[30, 62, 10.5], [45, 66, 11], [60, 64, 10.5], [75, 66, 11], [90, 62, 10.5]] },
-  { id: "ponytail", name: "Ponytail", hat: [55, 25, 0], back: [[113, 70, 8.5], [115, 57, 10], [109, 44, 11], [98, 34, 11], [56, 24, 13], [41, 31, 12.5], [74, 29, 12.5], [31, 45, 12], [86, 43, 12], [51, 43, 12.5], [69, 45, 12.5], [59, 56, 11.5]] },
-  { id: "mohawk", name: "Mohawk", hat: [60, 7, 0], back: [[60, 0, 10], [54, 12, 10.5], [67, 14, 10.5], [60, 26, 11.5], [52, 37, 11], [69, 39, 11], [60, 49, 12], [43, 57, 8.5], [77, 58, 8.5], [30, 61, 6.5], [90, 61, 6.5]] },
+  { id: "mound", name: "Mound", hat: [61, 22, 0], back: [[45, 33, 12.5], [62, 25, 13.5], [78, 34, 12.5], [32, 47, 12.5], [88, 48, 12.5], [53, 41, 12.5], [70, 43, 12.5], [40, 57, 11.5], [60, 55, 12.5], [80, 58, 11.5]] },
+  { id: "big", name: "Big hair", hat: [60, 10, 0], back: [[60, 15, 14], [42, 20, 13], [78, 21, 13], [27, 32, 13], [93, 33, 13], [52, 32, 13], [70, 32, 13], [22, 49, 12], [98, 50, 12], [40, 45, 14], [80, 46, 14], [60, 47, 14], [48, 58, 11], [72, 58, 11]] },
+  { id: "pigtails", name: "Pigtails", hat: [61, 34, 0], back: [[29, 28, 12.5], [22, 18, 9.5], [91, 28, 12.5], [98, 18, 9.5], [46, 42, 12.5], [76, 42, 12.5], [61, 37, 13], [33, 50, 11.5], [88, 51, 11.5], [52, 54, 12], [70, 55, 12]] },
+  { id: "swoop", name: "Swoop", hat: [75, 11, -8], back: [[80, 13, 12], [92, 20, 9.5], [66, 22, 13], [83, 32, 12], [51, 32, 13], [38, 45, 12.5], [68, 41, 13], [91, 47, 11], [54, 51, 12.5], [77, 54, 12]] },
+  { id: "tower", name: "Tower", hat: [60, 9, 0], back: [[60, 1, 11.5], [51, 14, 12], [69, 16, 12], [60, 28, 12.5], [47, 37, 12], [74, 39, 12], [60, 46, 12.5], [35, 53, 11], [87, 54, 11], [49, 57, 11], [73, 58, 11]] },
+  { id: "flat", name: "Flat top", hat: [60, 23, 0], back: [[28, 40, 12], [43, 32, 12], [60, 29, 13], [77, 32, 12], [92, 40, 12], [37, 50, 12], [52, 46, 12], [69, 46, 12], [84, 50, 12], [60, 57, 11.5]] },
+  { id: "slide", name: "Slide", hat: [34, 17, 12], back: [[26, 19, 11.5], [37, 28, 13], [27, 38, 12], [51, 38, 13], [66, 42, 12.5], [81, 48, 11.5], [40, 49, 12.5], [56, 54, 12], [73, 57, 11.5], [92, 57, 9.5]] },
+  { id: "buns", name: "Two buns", hat: [60, 28, 0], back: [[36, 20, 12], [27, 28, 10], [84, 20, 12], [93, 28, 10], [60, 32, 12.5], [44, 38, 12], [76, 38, 12], [31, 49, 11.5], [89, 50, 11.5], [52, 51, 12], [69, 52, 12]] },
+  { id: "long", name: "Long", hat: [60, 22, 0], back: [[44, 33, 12.5], [60, 25, 13.5], [76, 33, 12.5], [29, 45, 12.5], [91, 45, 12.5], [52, 43, 12.5], [68, 43, 12.5], [60, 55, 11.5], [40, 56, 10.5], [80, 56, 10.5]], front: [[21, 60, 11.5], [99, 60, 11.5], [15, 76, 11.5], [105, 76, 11.5], [18, 92, 10.5], [102, 92, 10.5], [24, 106, 8.5], [96, 106, 8.5]] },
+  { id: "bangs", name: "Bangs", hat: [60, 20, 0], back: [[42, 31, 13.5], [60, 24, 13.5], [78, 31, 13.5], [29, 45, 12.5], [91, 45, 12.5], [50, 42, 12.5], [70, 42, 12.5], [60, 53, 12]], front: [[30, 62, 10.5], [45, 66, 11], [60, 64, 10.5], [75, 66, 11], [90, 62, 10.5]] },
+  { id: "ponytail", name: "Ponytail", hat: [57, 20, 0], back: [[113, 70, 8.5], [115, 57, 10], [109, 44, 11], [98, 34, 11], [56, 24, 13], [41, 31, 12.5], [74, 29, 12.5], [31, 45, 12], [86, 43, 12], [51, 43, 12.5], [69, 45, 12.5], [59, 56, 11.5]] },
+  { id: "mohawk", name: "Mohawk", hat: [60, 9, 0], back: [[60, 0, 10], [54, 12, 10.5], [67, 14, 10.5], [60, 26, 11.5], [52, 37, 11], [69, 39, 11], [60, 49, 12], [43, 57, 8.5], [77, 58, 8.5], [30, 61, 6.5], [90, 61, 6.5]] },
 ] as const satisfies readonly Shape[];
 export type ShapeId = (typeof SHAPES)[number]["id"];
-export const shapeOf = (id: ShapeId): Shape => SHAPES.find((s) => s.id === id) ?? SHAPES[0];
+/** Two that stick up where a hat goes, and how they hang beside one instead. */
+const DOWN = [
+  { id: "pigtails-down", name: "Pigtails", hat: [60, 29, 0], back: [[60, 32, 13.5], [44, 38, 12.5], [76, 38, 12.5], [31, 47, 11.5], [89, 47, 11.5], [52, 48, 12], [68, 48, 12], [60, 57, 11.5]], front: [[17, 57, 11], [103, 57, 11], [10, 72, 12], [110, 72, 12], [9, 86, 8.5], [111, 86, 8.5]] },
+  { id: "buns-down", name: "Two buns", hat: [60, 28, 0], back: [[19, 43, 13], [101, 43, 13], [60, 32, 12.5], [44, 38, 12], [76, 38, 12], [32, 48, 11.5], [88, 48, 11.5], [52, 51, 12], [69, 52, 12]] },
+] as const satisfies readonly Shape[];
+/** Every shape popcorn can be in with everything on. */
+export const HAIR = [...SHAPES, ...DOWN];
+export type Hair = (typeof HAIR)[number]["id"];
+export const shapeOf = (id: Hair): Shape => HAIR.find((s) => s.id === id) ?? SHAPES[0];
+/** Someone's popcorn, pushed down if what's on it needs that. */
+export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => DOWN.find((d) => d.id === `${shape}-down` && choicesOf("hat").some((c) => c.id === hat && c.over))?.id ?? shape;
 
-interface Choice { id: string; name: string; from?: ShowId }
+/** `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. */
+interface Choice { id: string; name: string; from?: ShowId; over?: true }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   print: [
@@ -65,10 +76,10 @@ export const PARTS = {
     { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" },
   ],
   hat: [
-    { id: "none", name: "No hat" }, { id: "usher", name: "Usher" }, { id: "cap", name: "Cap" }, { id: "beanie", name: "Beanie" }, { id: "party", name: "Party" }, { id: "crown", name: "Crown" }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
-    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy" }, { id: "top-hat", name: "Top hat" }, { id: "wizard", name: "Wizard" }, { id: "cat-ears", name: "Cat ears" }, { id: "horns", name: "Horns" }, { id: "halo", name: "Halo" },
-    { id: "propeller", name: "Propeller" },
-    { id: "bush-hat", name: "Bush hat", from: "outlast" }, { id: "bug-net", name: "Bug net", from: "outlast" }, { id: "headlamp", name: "Headlamp", from: "outlast" }, { id: "banana-leaf", name: "Banana leaf", from: "outlast" }, { id: "tree-frog", name: "Tree frog", from: "outlast" },
+    { id: "none", name: "No hat" }, { id: "usher", name: "Usher", over: true }, { id: "cap", name: "Cap", over: true }, { id: "beanie", name: "Beanie", over: true }, { id: "party", name: "Party", over: true }, { id: "crown", name: "Crown", over: true }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
+    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true }, { id: "top-hat", name: "Top hat", over: true }, { id: "wizard", name: "Wizard", over: true }, { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" },
+    { id: "propeller", name: "Propeller", over: true },
+    { id: "bush-hat", name: "Bush hat", from: "outlast", over: true }, { id: "bug-net", name: "Bug net", from: "outlast", over: true }, { id: "headlamp", name: "Headlamp", from: "outlast" }, { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true }, { id: "tree-frog", name: "Tree frog", from: "outlast" },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [

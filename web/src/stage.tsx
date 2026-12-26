@@ -3,6 +3,7 @@ import { useApp } from "./app.tsx";
 import type { Talk } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { hairOf } from "../../shared/outfit.ts";
 import { type Flavor, fullHeap } from "../../shared/pile.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES, threwText } from "../../shared/talk.ts";
@@ -165,7 +166,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
           const under = throws && mine && !thrown ? "Tap a box to throw" : word(p);
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(p.outfit.shape, m) } : undefined} />
+              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>

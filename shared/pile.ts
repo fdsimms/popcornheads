@@ -1,5 +1,5 @@
 import { KERNELS, type Mood } from "./boxes.ts";
-import { type IdOf, type Outfit, shapeOf } from "./outfit.ts";
+import { type Hair, type IdOf, shapeOf } from "./outfit.ts";
 
 // What's in one popcorn box while people pull pieces off it and drop others on: which of its own are still there, what has
 // landed on top, and how far the hat has come down. Everything is in the units of the drawing (Box, web/src/popcorn.tsx), where y goes down.
@@ -22,14 +22,14 @@ export const MOST_ON_TOP = 6;
 const byHeight = (a: Piece, b: Piece) => b.y - a.y;
 
 /** What a box holds when nobody has touched it, back to front. The pieces that hang down over the front of the box come last. */
-export function fullHeap(shape: Outfit["shape"], mood: Mood): Piece[] {
+export function fullHeap(shape: Hair, mood: Mood): Piece[] {
   if (mood === "out") return [];
   if (mood === "wait") return KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 }));
   const { back, front = [] } = shapeOf(shape);
   return [...back, ...front].map(([x, y, r], id) => ({ id, x, y, r }));
 }
 /** How many of a shape's pieces are behind the front of the box. */
-export const behindOf = (shape: Outfit["shape"]) => shapeOf(shape).back.length;
+export const behindOf = (shape: Hair) => shapeOf(shape).back.length;
 
 /** How far to each side of the middle of a hat something can hold it up. */
 const BRIM = 15;
@@ -48,7 +48,7 @@ export class Pile {
   /** How far down from there the hat is now. */
   hat = 0;
   private hatSpeed = 0;
-  constructor(shape: Outfit["shape"], mood: Mood) {
+  constructor(shape: Hair, mood: Mood) {
     this.own = fullHeap(shape, mood);
     if (mood === "in") {
       const [x, y] = shapeOf(shape).hat;
