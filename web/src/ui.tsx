@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { A } from "./route.tsx";
 import { useApp } from "./app.tsx";
 import { Box, Corn, Edge, Flying, type Mood } from "./popcorn.tsx";
@@ -144,6 +144,14 @@ export function People({ mood, word, said, size = "4rem" }: { mood: (p: Person) 
       })}
     </div>
   );
+}
+
+/**
+ * How far along something is. Always a bar: pieces of popcorn mean what someone thinks of something, never a count
+ * (the owner's choice, 26 December 2026, over popcorn pieces and ticket stubs).
+ */
+export function Meter({ done, of, ...said }: { done: number; of: number } & HTMLAttributes<HTMLDivElement>) {
+  return <div className="meter" {...said}><i style={{ width: `${Math.min(1, done / of) * 100}%` }} /></div>;
 }
 
 /** What a box looks like for a rating: full for one they liked, shut for one they didn't. */
