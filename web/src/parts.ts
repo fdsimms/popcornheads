@@ -1,5 +1,6 @@
 import { BOXES, type Mood } from "../../shared/boxes.ts";
-import { type IdOf, type Outfit, hairOf } from "../../shared/outfit.ts";
+import { middleOf } from "../../shared/hat.ts";
+import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
 import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
@@ -482,6 +483,12 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
 /** Someone's box, or anything else that says what color it is and what it's wearing. */
 export interface Dressed { box: number; outfit: Outfit }
 
+/** A hat that has come off, by itself with the middle of it at 0, 0. `lean` is how far it's turned when it's on, which the cap's brim goes by. */
+export function hatAlone({ hat, tint }: Outfit, lean: number) {
+  const { size } = sitsOf(hat);
+  if (!size) return "";
+  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in") }));
+}
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit }: Dressed, mood: Mood) {
   const skin = (BOXES[box] ?? BOXES[0]).color;
@@ -494,11 +501,11 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under ? "" : face,
-    /** The hat, when it has come down that far with the popcorn, which is `heap` now. */
-    hat: (down: number, heap: readonly Piece[]) => {
+    /** The hat, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
+    hat: (down: number, heap: readonly Piece[], tip: number) => {
       if (outfit.hat === "none") return "";
-      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood, wide, on: underOf(heap, full, mood) };
-      return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, hat.draw(worn));
+      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], tip, mood, wide, on: underOf(heap, full, mood) };
+      return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})${tip ? ` rotate(${tip} 0 12)` : ""}`, hat.draw(worn));
     },
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,

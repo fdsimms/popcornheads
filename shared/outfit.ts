@@ -1,3 +1,5 @@
+import type { HatSize } from "./hat.ts";
+
 // What a popcorn box can be dressed in: the names of everything, and which of it goes with one show. The drawings are web/src/parts.ts,
 // which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new part goes
 // anywhere in its list.
@@ -42,8 +44,12 @@ export const shapeOf = (id: Hair): Shape => HAIR.find((s) => s.id === id) ?? SHA
 /** Someone's popcorn, pushed down if what's on it needs that. */
 export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => DOWN.find((d) => d.id === `${shape}-down` && choicesOf("hat").some((c) => c.id === hat && c.over))?.id ?? shape;
 
-/** `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. */
-interface Choice { id: string; name: string; from?: ShowId; over?: true }
+/**
+ * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
+ * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
+ * tall it is. One that's `tied` too never comes off. Without `sits`, a hat is part of the popcorn or strapped on, and nothing hits it.
+ */
+interface Choice { id: string; name: string; from?: ShowId; over?: true; sits?: HatSize; tied?: true }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   print: [
@@ -76,10 +82,12 @@ export const PARTS = {
     { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" },
   ],
   hat: [
-    { id: "none", name: "No hat" }, { id: "usher", name: "Usher", over: true }, { id: "cap", name: "Cap", over: true }, { id: "beanie", name: "Beanie", over: true }, { id: "party", name: "Party", over: true }, { id: "crown", name: "Crown", over: true }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
-    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true }, { id: "top-hat", name: "Top hat", over: true }, { id: "wizard", name: "Wizard", over: true }, { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" },
-    { id: "propeller", name: "Propeller", over: true },
-    { id: "bush-hat", name: "Bush hat", from: "outlast", over: true }, { id: "bug-net", name: "Bug net", from: "outlast", over: true }, { id: "headlamp", name: "Headlamp", from: "outlast" }, { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true }, { id: "tree-frog", name: "Tree frog", from: "outlast" },
+    { id: "none", name: "No hat" }, { id: "usher", name: "Usher", over: true, sits: [23, 26] }, { id: "cap", name: "Cap", over: true, sits: [27, 29] }, { id: "beanie", name: "Beanie", over: true, sits: [27, 40] },
+    { id: "party", name: "Party", over: true, sits: [18, 50] }, { id: "crown", name: "Crown", over: true, sits: [27, 29] }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
+    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true, sits: [36, 33] }, { id: "top-hat", name: "Top hat", over: true, sits: [29, 43] }, { id: "wizard", name: "Wizard", over: true, sits: [31, 46] },
+    { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" }, { id: "propeller", name: "Propeller", over: true, sits: [26, 38] },
+    { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
+    { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25] },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [
@@ -100,6 +108,8 @@ export const PART_NAMES = Object.keys(PARTS) as Part[];
 
 /** What a part offers, as a plain list. */
 export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
+/** What popcorn hits when it hits someone's hat, or null for one it goes past. */
+export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
 const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
 /** Everything made for a show. */
