@@ -117,7 +117,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
   const releases = db.prepare("SELECT * FROM releases WHERE group_id = ? AND hidden = 0").all(group.id) as unknown as ReleaseRow[];
   const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n));
   return {
-    me: { id: me.id, email: me.email, pushOn: devicesOf(db, me.id).length > 0 },
+    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0 },
     group: {
       name: group.name,
       tz: group.tz,
@@ -125,7 +125,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
       services: servicesOf(group),
     },
-    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box })),
+    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, hasEmail: !!p.email })),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
     night: set[0] ?? null,

@@ -4,11 +4,11 @@ import { A, go, inside } from "../route.tsx";
 import { BigBox, Box, Tub } from "../popcorn.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
 import { PickBox, PickWith } from "../you.tsx";
-import type { JoinView, State } from "../../../shared/types.ts";
+import { type Checked, EmailCode } from "../email.tsx";
+import type { JoinView, SignedIn, State } from "../../../shared/types.ts";
 import { BOXES, freeBox } from "../../../shared/boxes.ts";
-import { linkIn } from "../../../shared/links.ts";
 
-// Getting in: from the group's invite, from a link of your own, or by starting a group.
+// Getting in: with an email and the code sent to it, whether that's to sign in, to join from an invite, or to start a group.
 
 /** The page is a box of popcorn, or has one beside the form when there's room. One name on the front: a group is often called the same as the app, so it's never both. */
 function Carton({ name, children }: { name: string; children: ReactNode }) {
@@ -29,18 +29,47 @@ function Carton({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+type Who = Extract<SignedIn, { which: unknown }>["which"];
+
+/** Email, then code. The same for signing in and for joining: whether they're in the group already decides what comes next. */
+function Door({ invite, hint, onIn, onJoin }: { invite?: string; hint: string; onIn: () => unknown; onJoin?: (c: Checked) => void }) {
+  // Only when one email is in more than one group.
+  const [which, setWhich] = useState<{ checked: Checked; people: Who } | null>(null);
+  const [error, setError] = useState("");
+  const enter = async (checked: Checked, person?: string) => {
+    const r = await api<SignedIn>("POST", "/sign-in", { ...checked, invite, person });
+    if ("ok" in r) await onIn();
+    else if ("join" in r) onJoin?.(checked);
+    else setWhich({ checked, people: r.which });
+  };
+  if (!which) return <EmailCode ask={{ invite }} hint={hint} remember onCode={enter} />;
+  return (
+    <div className="stack">
+      <h2>Which one are you?</h2>
+      {which.people.map((p) => (
+        <button key={p.id} className="btn tall" style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={() => enter(which.checked, p.id).catch((e) => setError(messageOf(e)))}>
+          <Box box={p.box} size="2.2rem" />
+          <span className="lines" style={{ textAlign: "left", overflowWrap: "anywhere" }}>
+            <span>{p.name}</span>
+            <span style={{ fontWeight: 400 }}>{p.group}</span>
+          </span>
+        </button>
+      ))}
+      {error && <p className="bad" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 export function Join({ code }: { code: string }) {
   const at = `/join/${encodeURIComponent(code)}`;
   const [view, setView] = useState<JoinView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Their email, once it's been checked and turns out not to be in the group yet.
+  const [checked, setChecked] = useState<Checked | null>(null);
   const [name, setName] = useState("");
   const [beside, setBeside] = useState<string | null>();
   const [box, setBox] = useState<number | null>(null);
-  // Already in the group: which one they are, once they've said, and whether a link is on its way.
-  const [back, setBack] = useState(false);
-  const [mine, setMine] = useState<JoinView["people"][number] | null>(null);
-  const [sent, setSent] = useState(false);
   const load = useCallback(async () => {
     const v = await api<JoinView>("GET", at);
     setView(v);
@@ -53,62 +82,30 @@ export function Join({ code }: { code: string }) {
     // Someone who's in already and taps the invite again.
     api<State>("GET", "/state").then((s) => s.group.inviteUrl.endsWith(`/${code}`) && go("/", true), () => {});
   }, [load, code]);
-  const doing = async (fn: () => Promise<unknown>) => {
+  const join = async (e: FormEvent) => {
+    e.preventDefault();
+    // Not guessed: it decides whose turn it is and who can watch what, and it's easy to miss that it's wrong.
+    if (beside === undefined) return setError("Say who you watch with first.");
     setBusy(true);
     setError("");
     try {
-      await fn();
-    } catch (e) {
-      setError(messageOf(e));
+      await api("POST", at, { ...checked, name, with: beside, box });
+      go("/", true);
+    } catch (x) {
+      setError(messageOf(x));
       await load().catch(() => {});
     }
     setBusy(false);
   };
-  const join = (e: FormEvent) => {
-    e.preventDefault();
-    // Not guessed: it decides whose turn it is and who can watch what, and it's easy to miss that it's wrong.
-    if (beside === undefined) return setError("Say who you watch with first.");
-    void doing(async () => (await api("POST", at, { name, with: beside, box }), go("/", true)));
-  };
   const wrong = error && <p className="bad" role="alert">{error}</p>;
-  if (!view) return error ? <Carton name="Popcornheads">{wrong}<A href="/" className="btn">Paste a link</A></Carton> : <Page><main><p className="wait">Loading</p></main></Page>;
-  if (mine) {
+  if (!view) return error ? <Carton name="Popcornheads">{wrong}<A href="/" className="btn">Sign in with your email</A></Carton> : <Page><main><p className="wait">Loading</p></main></Page>;
+  if (!checked) {
+    const full = view.people.length >= BOXES.length;
     return (
       <Carton name={view.group}>
-        <h2>Sign in on this device</h2>
-        {sent ? (
-          <p role="status">We emailed a link to {mine.name}. Open it on this device.</p>
-        ) : mine.hasEmail ? (
-          <>
-            <p>We'll email you a link. Open it on this device.</p>
-            <button className="btn main tall" disabled={busy} onClick={() => doing(async () => (await api("POST", `${at}/email`, { person: mine.id }), setSent(true)))}>Email a link to {mine.name}</button>
-          </>
-        ) : (
-          <p>You haven't added your email, so you need a link. On a device where you're already in, open Settings and tap Make a link for another device. Anyone else in the group can make one for you too.</p>
-        )}
-        {wrong}
-        <div>
-          <A href="/" className="link">Paste a link</A>
-          <button className="link" style={{ display: "block" }} onClick={() => (setMine(null), setError(""))}>I'm someone else</button>
-        </div>
-      </Carton>
-    );
-  }
-  const full = view.people.length >= BOXES.length;
-  if (back || full) {
-    return (
-      <Carton name={view.group}>
-        <h2>{back ? "Which one are you?" : "This group is full"}</h2>
-        {!back && <p>{BOXES.length} people is the most. If you're one of them, tap your name.</p>}
-        <div className="stack">
-          {view.people.map((p) => (
-            <button key={p.id} className="btn tall" style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={() => (setMine(p), setSent(false), setError(""))}>
-              <Box box={p.box} size="2.2rem" />
-              <span style={{ minWidth: 0, overflowWrap: "break-word", textAlign: "left" }}>{p.name}</span>
-            </button>
-          ))}
-        </div>
-        {back && <button className="link" onClick={() => setBack(false)}>I haven't joined yet</button>}
+        <h2>{full ? "This group is full" : "Join or sign in"}</h2>
+        {full && <p>{BOXES.length} people is the most. If you're one of them, sign in.</p>}
+        <Door invite={code} hint={full ? "Use the email you joined with." : "If you've already joined, this signs you in."} onIn={() => go("/", true)} onJoin={(c) => (setChecked(c), scrollTo(0, 0))} />
       </Carton>
     );
   }
@@ -122,14 +119,14 @@ export function Join({ code }: { code: string }) {
         <div className="stack">
           {wrong}
           <button className="btn main tall" disabled={busy}>Join</button>
-          <button type="button" className="link" style={{ alignSelf: "center" }} onClick={() => (setBack(true), setError(""), scrollTo(0, 0))}>I've already joined</button>
+          <button type="button" className="link" style={{ alignSelf: "center" }} onClick={() => (setChecked(null), setError(""), scrollTo(0, 0))}>Use a different email</button>
         </div>
       </form>
     </Carton>
   );
 }
 
-/** A link of your own. It waits for a tap, since some email apps open links by themselves to check them. */
+/** A link that signs you in, from a message by email or from someone in the group. It waits for a tap, since some email apps open links by themselves to check them. */
 export function In({ token, to }: { token: string; to: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -155,74 +152,60 @@ export function In({ token, to }: { token: string; to: string | null }) {
         <button className="btn main tall" disabled={busy} onClick={enter}>
           Sign in
         </button>
-        {error && <p className="bad" role="alert">{error}</p>}
+        {error && (
+          <>
+            <p className="bad" role="alert">{error}</p>
+            <A href="/" className="btn">Sign in with your email</A>
+          </>
+        )}
       </Carton>
     </div>
   );
 }
 
-/** Someone the server doesn't know. The Home Screen app on an iPhone can start out here even when Safari is signed in, and a link
- * tapped anywhere opens in Safari, so a link has to work pasted too. */
-export function Out() {
-  const [link, setLink] = useState("");
-  const [error, setError] = useState("");
-  const open = (e: FormEvent) => {
-    e.preventDefault();
-    const page = linkIn(link);
-    if (page) go(page);
-    else setError("That isn't a sign-in or invite link. Copy the whole link, then paste it here.");
-  };
+/** Someone the server doesn't know: signed out, or on a new device. The Home Screen app on an iPhone starts out here even when Safari is signed in. */
+export function Out({ onIn }: { onIn: () => unknown }) {
   return (
     <Carton name="Popcornheads">
-      <p>To sign in, open the invite link your group sent you, or paste it here.</p>
-      <form className="stack" onSubmit={open}>
-        <Field label="Your link">{(id) => <input id={id} value={link} onChange={(e) => (setLink(e.target.value), setError(""))} placeholder={`e.g. ${location.host}/join/...`} inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required />}</Field>
-        {error && <p className="bad" role="alert">{error}</p>}
-        <button className="btn main tall">Open it</button>
-      </form>
-      <p>If you've joined before, open Settings where you're already in, tap Make a link for another device, and paste that link here.</p>
-      <A href="/start" className="btn">
-        Start a new group
-      </A>
+      <h2>Sign in</h2>
+      <Door hint="Use the email you joined with." onIn={onIn} />
+      <div className="stack">
+        <p>New here? Open the invite link your group sent you.</p>
+        <A href="/start" className="btn">
+          Start a new group
+        </A>
+      </div>
     </Carton>
   );
 }
 
 export function Start() {
   const [needsCode, setNeedsCode] = useState(false);
-  const [code, setCode] = useState("");
+  const [setup, setSetup] = useState("");
   const [name, setName] = useState("");
   const [box, setBox] = useState(0);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     api<{ needsCode: boolean }>("GET", "/start").then((r) => setNeedsCode(r.needsCode), () => {});
   }, []);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      // Whoever starts it is usually in the time zone the nights are in, and Settings can change it.
-      await api("POST", "/groups", { code, name, box, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
-      go("/", true);
-    } catch (x) {
-      setError(messageOf(x));
-      setBusy(false);
-    }
-  };
+  // Whoever starts it is usually in the time zone the nights are in, and Settings can change it.
+  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, box, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/", true));
   return (
     <Page>
       <Back title="Start a group" />
       <main>
         <p>Add yourself first. Then you'll get a link to send so everyone else can join.</p>
-        <form onSubmit={submit} className="stack" style={{ gap: "1.75rem" }}>
-          <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
-          <PickBox value={box} taken={[]} onPick={setBox} />
-          {needsCode && <Field label="Setup code" hint="The one you set on the server.">{(id) => <input id={id} type="password" value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="off" />}</Field>}
-          {error && <p className="bad" role="alert">{error}</p>}
-          <button className="btn main tall" disabled={busy}>Start the group</button>
-        </form>
+        <EmailCode
+          ask={{ setup }}
+          hint="You'll sign in with it on your other devices."
+          onCode={start}
+          first={
+            <>
+              <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
+              <PickBox value={box} taken={[]} onPick={setBox} />
+              {needsCode && <Field label="Setup code" hint="The one you set on the server.">{(id) => <input id={id} type="password" value={setup} onChange={(e) => setSetup(e.target.value)} required autoComplete="off" />}</Field>}
+            </>
+          }
+        />
       </main>
     </Page>
   );

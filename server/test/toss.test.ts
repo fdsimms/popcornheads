@@ -20,6 +20,13 @@ const phone = (y = 330): Room => ({
   w: 390, floor: 700, shelf: { y, left: 26, right: 364 },
   boxes: new Map(IDS.map((id, i) => [id, { x: 45 + i * 79, y: y + 170, k: 64 / 120 }])),
 });
+const FRONT = IDS.map((id) => `front/${id}`);
+/** The same, with a second row of smaller boxes further up, in front of the picture. */
+const twoRows = (y = 330): Room => {
+  const room = phone(y);
+  FRONT.forEach((id, i) => room.boxes.set(id, { x: 75 + i * 63, y: y - 220, k: 52 / 120 }));
+  return room;
+};
 function start(random = seeded(1), moods = MOODS, room = phone()) {
   const hits: string[] = [];
   const t = new Toss({ random, hit: (who) => hits.push(who) });
@@ -199,15 +206,19 @@ describe("throwing", () => {
 it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
   for (let run = 0; run < 24; run++) {
     const random = seeded(100 + run);
-    let room = phone();
+    // Every other time, everyone is there twice.
+    const [ids, layout] = run % 2 ? [[...IDS, ...FRONT], twoRows] : [IDS, phone];
+    let room = layout();
     const a = start(random);
     const { t } = a;
+    t.seat(ids.map((id, n) => ({ id, box: n, mood: MOODS[n % 4] })));
+    t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
     for (let i = 0; i < 40; i++) {
       const what = random(), pointer = 1 + Math.floor(random() * 2);
       if (what < 0.6) {
-        const id = IDS[Math.floor(random() * 4)], [x, y] = [any(0, 390), any(0, 700)];
+        const id = ids[Math.floor(random() * ids.length)], [x, y] = [any(0, 390), any(0, 700)];
         const bit = random() < 0.4 && t.bits[Math.floor(random() * t.bits.length)];
         if (bit) t.press(pointer, bit.x, bit.y, at, random() < 0.5, { bit: bit.id });
         else {
@@ -222,10 +233,10 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         if (random() < 0.9) t.release(pointer, x, y, (at += 8), random() < 0.1);
       } else if (what < 0.7) {
         const y = any(-250, 660), by = y - room.shelf!.y;
-        t.place((room = phone(y)));
+        t.place((room = layout(y)));
         t.jolt(by);
-      } else if (what < 0.75) t.seat(IDS.map((id, n) => ({ id, box: n, mood: (["in", "wait", "out"] as const)[Math.floor(random() * 3)] })));
-      else if (what < 0.8) t.arrive(IDS[Math.floor(random() * 4)], i);
+      } else if (what < 0.75) t.seat(ids.map((id, n) => ({ id, box: n, mood: (["in", "wait", "out"] as const)[Math.floor(random() * 3)] })));
+      else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i);
       for (let k = any(0, 60); k > 0; k--) t.tick(any(0.004, 0.034));
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);

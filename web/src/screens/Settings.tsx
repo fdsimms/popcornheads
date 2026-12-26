@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
+import { type Checked, EmailCode } from "../email.tsx";
 import { useHome } from "../have.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
@@ -22,36 +23,26 @@ export function Settings() {
   const [box, setBox] = useState(me.box);
   // Only sent once it's been changed, so saving a new name never undoes someone joining them in the meantime.
   const [beside, setBeside] = useState<string | null>();
-  const [email, setEmail] = useState(s.me.email);
   const [group, setGroup] = useState(s.group.name);
   const [tz, setTz] = useState(s.group.tz);
-  const [who, setWho] = useState(s.me.id);
-  const [link, setLink] = useState("");
   const save = (path: string, body: unknown) => async (e: React.FormEvent) => {
     e.preventDefault();
     if (await act(path, body)) say("Saved.");
   };
-  const makeLink = async () => {
-    try {
-      setLink((await api<{ url: string }>("POST", "/link", { person: who })).url);
-    } catch (e) {
-      say(messageOf(e));
-    }
-  };
   const watchers = (p: Person) => listText(s.people.filter((x) => x.id !== p.id && x.household === p.household).map((x) => (x.id === me.id ? "you" : named(x.id))));
-  const whose = s.people.find((p) => p.id === who)!;
   return (
     <Page tab="/settings" lay="cards">
       <Back title="Settings" />
       <main className="parts">
-        <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, box, with: beside, email })}>
+        {!s.me.email && <Email />}
+        <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, box, with: beside })}>
           <h2 className="big">You</h2>
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>
           <PickBox value={box} taken={others} onPick={setBox} />
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
-          <Field label="Email" optional hint="We email you when notifications are off, or when you need to sign in on a new device.">{(id) => <input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. you@example.com" />}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        {s.me.email && <Email />}
         <Notifications />
         <section className="stack">
           <h2 className="big">Calendar</h2>
@@ -72,6 +63,7 @@ export function Settings() {
               <div className="lines">
                 <span className="b">{p.id === s.me.id ? `${p.name} (you)` : p.name}</span>
                 {watchers(p) && <span>Watches with {watchers(p)}</span>}
+                {!p.hasEmail && p.id !== s.me.id && <LinkFor p={p} />}
                 {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers and ratings are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
               </div>
             </div>
@@ -90,13 +82,7 @@ export function Settings() {
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <section className="stack">
-          <h2 className="big">Another device</h2>
-          <p>Make a link to sign in on another phone or computer. It works once, for two days.</p>
-          <Field label="Who is it for?">{(id) => <select id={id} value={who} onChange={(e) => (setWho(e.target.value), setLink(""))}>{s.people.map((p) => <option key={p.id} value={p.id}>{p.id === s.me.id ? "You" : p.name}</option>)}</select>}</Field>
-          {link ? <Send text={who === s.me.id ? "" : `${whose.name}, use this link to sign in on another device:`} path={link} label="Copy the link" main /> : <button className="btn" onClick={makeLink}>Make a link for another device</button>}
-        </section>
-        <section className="stack">
-          <Sure ask="Sign out on this device" warn="To get back in, you'll need a link from another device or from someone in the group." yes="Sign out" no="Stay in" onYes={async () => {
+          <Sure ask="Sign out on this device" warn={s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in."} yes="Sign out" no="Stay in" onYes={async () => {
             await turnOffPushQuietly();
             await api("POST", "/sign-out").then(() => location.assign("/"), (e) => say(messageOf(e)));
           }} />
@@ -110,6 +96,53 @@ export function Settings() {
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});
 };
+
+/** What you sign in with, and whether messages go there too. */
+function Email() {
+  const { s, act, busy, say } = useApp();
+  const { email, emails } = s.me;
+  const [changing, setChanging] = useState(false);
+  const save = async (c: Checked) => {
+    if (!(await act("/me/email", c))) return;
+    setChanging(false);
+    say(email ? "Saved." : "Saved. You can sign in with it on any device.");
+  };
+  return (
+    <section className="stack" style={{ gap: "1.25rem" }}>
+      <h2 className="big">{email ? "Your email" : "Add your email"}</h2>
+      {email ? (
+        <div className="tight">
+          <span className="b" style={{ overflowWrap: "anywhere" }}>{email}</span>
+          <span>To sign in on another phone or computer, open {location.host} and enter this email.</span>
+        </div>
+      ) : (
+        <p>Then you can sign in with it on any phone or computer.</p>
+      )}
+      {changing || !email ? <EmailCode ask={{ change: true }} label={email ? "Your new email" : undefined} onCode={save} /> : <button className="btn" onClick={() => setChanging(true)}>Change your email</button>}
+      {changing && <button className="link" onClick={() => setChanging(false)}>Cancel</button>}
+      {email && !changing && (
+        <>
+          <p>{emails ? "When none of your devices has notifications on, we email you about votes, picks, nights and new seasons." : "You don't get emails about votes, picks, nights or new seasons."}</p>
+          <button className="btn" disabled={busy} onClick={() => void act("/me", { emails: !emails })}>{emails ? "Stop these emails" : "Get these emails"}</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** For someone who joined before signing in took an email, and hasn't added theirs. */
+function LinkFor({ p }: { p: Person }) {
+  const { say } = useApp();
+  const [link, setLink] = useState("");
+  const make = () => api<{ url: string }>("POST", "/link", { person: p.id }).then((r) => setLink(r.url), (e) => say(messageOf(e)));
+  if (!link) return <button className="link" onClick={make}>Make {p.name} a sign-in link</button>;
+  return (
+    <div className="note stack">
+      <span>{p.name} hasn't added an email yet, so this link signs them in. It works once, for two days.</span>
+      <Send text={`${p.name}, use this link to sign in:`} path={link} label="Send the link" main />
+    </div>
+  );
+}
 
 function Notifications() {
   const { s, say } = useApp();
@@ -138,7 +171,7 @@ function Notifications() {
       {canPush() ? (
         <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
       ) : (
-        <p>{needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page. If it asks for a link, make one below, under Another device, and paste it there." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
+        <p>{needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there, sign in with your email, and come back to this page." : "This browser can't show notifications."}</p>
       )}
     </section>
   );

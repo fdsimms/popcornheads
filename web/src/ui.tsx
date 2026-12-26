@@ -37,8 +37,12 @@ export const ICONS = {
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
   next: "M9 5l7 7-7 7",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   gear: "M10.2 4.9L10.7 2.6L13.3 2.6L13.8 4.9L15.8 5.7L17.7 4.4L19.6 6.3L18.3 8.2L19.1 10.2L21.4 10.7L21.4 13.3L19.1 13.8L18.3 15.8L19.6 17.7L17.7 19.6L15.8 18.3L13.8 19.1L13.3 21.4L10.7 21.4L10.2 19.1L8.2 18.3L6.3 19.6L4.4 17.7L5.7 15.8L4.9 13.8L2.6 13.3L2.6 10.7L4.9 10.2L5.7 8.2L4.4 6.3L6.3 4.4L8.2 5.7zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
+
+/** The app's own icon, the one on a phone's Home Screen. */
+export const LOGO = "/favicon.svg";
 
 const TABS = [
   ["/", "Now", ICONS.now],
@@ -62,6 +66,10 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
       {/* Along the bottom of a phone, on the three main screens. Along the top of a wide window, on all of them. */}
       {app && (
         <nav className={`nav${tab && tab !== "/settings" ? "" : " roomy"}`} aria-label="Main">
+          <A href="/" className="roomy brand">
+            <img className="logo" src={LOGO} alt="" />
+            <span className="h">{app.s.group.name}</span>
+          </A>
           {TABS.map(([to, label, d]) => (
             <A key={to} href={to} aria-current={to === tab ? "page" : undefined}>
               <span><Icon d={d} size={22} /></span>

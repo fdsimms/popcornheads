@@ -5,50 +5,66 @@ import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
-import { ICONS, Icon, Meter, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
-import { TossRow } from "../toss.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
 
+/**
+ * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
+ * (the owner's choice, 26 December 2026, over the show as a card and over the next night first).
+ */
 export function Now() {
   const { s } = useApp();
   return (
-    <Page tab="/" lay="now" of={s.now ?? undefined}>
-      {s.now && (
-        <Poster t={s.now}>
-          <Gear />
-        </Poster>
-      )}
-      <main className={s.now ? undefined : "bare"}>
-        {!s.now && <Gear />}
-        {s.now ? <Watching t={s.now} /> : <Nothing />}
-        <div className="rest">
-          {(s.now || s.night) && <NextNight />}
-          <Prompts />
-        </div>
-      </main>
-    </Page>
+    <Tossing>
+      <Page tab="/" lay="now" of={s.now ?? undefined}>
+        <header className="home">
+          <img className="logo" src={LOGO} alt="" />
+          <Name as="h1" most={1.9}>{s.group.name}</Name>
+          <A href="/settings" className="gear" aria-label="Settings">
+            <Icon d={ICONS.gear} size={26} />
+          </A>
+        </header>
+        {s.now && (
+          <Poster t={s.now}>
+            <FrontRow />
+          </Poster>
+        )}
+        <main>
+          {s.now ? <Watching t={s.now} /> : <Nothing />}
+          <div className="rest">
+            {(s.now || s.night) && <NextNight />}
+            <Prompts />
+          </div>
+        </main>
+      </Page>
+    </Tossing>
   );
 }
 
-/** The way to Settings, in the top right corner. A wide window has it with the tabs instead. */
-const Gear = () => (
-  <A href="/settings" className="gear" aria-label="Settings">
-    <Icon d={ICONS.gear} size={26} />
-  </A>
-);
+/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. */
+function FrontRow() {
+  const { s } = useApp();
+  const answers = s.night && !s.night.begun ? s.night.answers : null;
+  return (
+    <div className="seats">
+      {s.people.map((p) => {
+        const mood = answers ? moodFor(answers[p.id]) : "in";
+        return <span key={p.id}><TossBox row="front" p={p} mood={mood} size="100%" /></span>;
+      })}
+    </div>
+  );
+}
 
 function Nothing() {
   const { s } = useApp();
   const alone = s.people.length === 1;
   // Until something has been on, there may still be people to come.
   const fresh = !s.history.length && !s.round;
-  // One row of popcorn to throw at a time, and a night that's coming has its own.
-  const Row = s.night && !s.night.begun ? People : TossRow;
   return (
     <div className="stack" style={{ gap: "1.5rem" }}>
-      <Name as="h1" most={3.4}>{s.group.name}</Name>
-      <Row mood={() => "in"} size={alone ? "6rem" : "4rem"} />
+      <TossPeople row="group" mood={() => "in"} size={alone ? "6rem" : "4rem"} />
       {alone && (
         <div className="stack">
           <p>You're the only one here. Send the invite link to your group chat so everyone else can join.</p>
@@ -75,7 +91,10 @@ function Watching({ t }: { t: Title }) {
   const once = t.kind === "movie" || t.kind === "other";
   return (
     <div className="stack">
-      <Name as="h1" most={3.4} first>{t.name}</Name>
+      <div className="tight">
+        <span className="b">{game ? "Playing now" : t.kind === "other" ? "On now" : "Watching now"}</span>
+        <Name most={2.2} first>{t.name}</Name>
+      </div>
       <div className="lines">
         <span className="b">{kindText(t)}</span>
         <Where t={t} />
@@ -188,7 +207,7 @@ function NextNight() {
         </div>
       }
     >
-      <TossRow mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}
@@ -266,6 +285,7 @@ function Prompts() {
   const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
+      {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.nights.length > 0 && (
         <Prompt

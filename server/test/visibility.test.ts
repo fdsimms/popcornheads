@@ -36,13 +36,13 @@ describe("someone who joins or leaves partway", () => {
     await a.Ana.post("/api/titles", add("Moss"));
     const { options } = (await a.Ana.post("/api/round")).round!;
     for (const p of [a.Ana, a.Ben, a.Cam]) await p.post("/api/round/vote", { title: options[0].id, vote: "no" });
-    const x = a.device();
     // What the invite link shows before joining says nothing about a vote, or anyone's address.
-    await a.Ben.post("/api/me", { email: "ben@example.com" });
-    const seen = (await x.call("GET", `/api/join/${a.code}`)).body;
+    const seen = (await a.device().call("GET", `/api/join/${a.code}`)).body;
     expect(Object.keys(seen).sort()).toEqual(["group", "people"]);
-    expect(Object.keys(seen.people[0]).sort()).toEqual(["box", "hasEmail", "household", "id", "name"]);
-    await x.post(`/api/join/${a.code}`, { name: "Eve", with: null, box: 5 });
+    expect(Object.keys(seen.people[0]).sort()).toEqual(["box", "household", "id", "name"]);
+    const x = await a.joinAs(a.code, { name: "Eve", box: 5 });
+    // Nor does anyone's address go to the others once they're in.
+    expect(JSON.stringify({ ...(await x.state()), me: null })).not.toContain("@");
     await a.Dee.post("/api/round/vote", { title: options[0].id, vote: "want" });
     const { round } = await x.state();
     expect(round).toMatchObject({ state: "voting", mine: {}, left: [], vetoed: [], dropped: [] });
@@ -97,7 +97,7 @@ describe("one group can't see or touch another", () => {
     const shelf = await a.Ana.post("/api/titles", add("Quarry"));
     const night = (await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] })).nights[0].id;
     const x = a.device();
-    await x.post("/api/groups", { code: "letmein", name: "Xan", box: 0, tz: "Europe/London" });
+    await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
     expect((await x.state()).history).toEqual([]);
     expect(JSON.stringify(await x.state())).not.toContain("Quarry");
     for (const path of [`/api/titles/${shelf.shelf[0].id}/remove`, `/api/titles/${shelf.shelf[0].id}/start`, `/api/titles/${shelf.shelf[0].id}/edit`, `/api/titles/${mine.now!.id}/rate`, `/api/nights/${night}/remove`, `/api/nights/${night}/set`, `/api/nights/${night}/rsvp`, `/api/past/${mine.now!.id}/remove`, `/api/people/${a.ids.Ben}/remove`, `/api/people/${a.ids.Ben}/hit`]) {

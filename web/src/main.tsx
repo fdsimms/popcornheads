@@ -29,7 +29,7 @@ function Screen() {
   if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
   return (
-    <AppState out={<Out />} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
+    <AppState out={(again) => <Out onIn={again} />} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
       {first === "" ? <Now />
         : first === "shelf" ? <Shelf />
         : first === "new" ? <NewSeasons />

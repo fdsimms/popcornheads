@@ -4,18 +4,19 @@ import { bodyLimit } from "hono/body-limit";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
+import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
-import { type Limiter, clientOf, createLimiter } from "./limits.ts";
-import { type Mailer, compose } from "./mail.ts";
+import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
+import { type Mailer, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
-import { type ReleaseRow, type TitleRow, getNow, getTitle } from "./rows.ts";
+import { type ReleaseRow, type TitleRow, getNow, getPeople, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { stateFor } from "./views.ts";
-import type { FoundShow, Kind } from "../../shared/types.ts";
+import type { FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -41,11 +42,14 @@ export function createApp(deps: Deps) {
   const app = new Hono<Env>();
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
-  const starts = createLimiter(10, deps.now);
+  const starts = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
-  const mails = createLimiter(5, deps.now);
-  const guard = (c: Context, l: Limiter, who = clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME)) => {
-    if (!l.take(who)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
+  // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
+  // be sent, so they can't use up the codes of whoever it belongs to.
+  const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
+  const caller = (c: Context) => clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME);
+  const guard = (c: Context, l: Limiter, who = caller(c), why = "Too many tries. Wait an hour, then try again.") => {
+    if (!l.take(who)) throw new HttpError(429, why);
   };
 
   app.onError((e, c) => {
@@ -73,7 +77,7 @@ export function createApp(deps: Deps) {
     await next();
   });
 
-  const signIn = (c: Context, key: string) =>
+  const keepIn = (c: Context, key: string) =>
     setCookie(c, COOKIE, key, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
   const body = async (c: Context): Promise<Record<string, unknown>> => {
     const b = await c.req.json().catch(() => null);
@@ -84,32 +88,57 @@ export function createApp(deps: Deps) {
 
   app.get("/api/health", (c) => c.json({ ok: true }));
   app.get("/api/start", (c) => c.json({ needsCode: deps.setupCode !== null }));
-  app.post("/api/groups", async (c) => {
+  const canStart = (c: Context, setup: unknown) => {
     guard(c, starts);
+    if (deps.setupCode !== null && (typeof setup !== "string" || hash(setup.trim()) !== hash(deps.setupCode))) throw new HttpError(403, "That setup code isn't right.");
+  };
+  // Emails a code, to someone who's already in a group, or who has an invite or the setup code. `change` is for someone who's
+  // signed in and giving a new address. Anyone else is told why not, since they'd wait for an email that never comes.
+  app.post("/api/code", async (c) => {
     const b = await body(c);
-    if (deps.setupCode !== null && (typeof b.code !== "string" || hash(b.code.trim()) !== hash(deps.setupCode))) throw new HttpError(403, "That setup code isn't right.");
-    signIn(c, members.createGroup(db, b, deps.now()));
+    const email = emailOf(b.email);
+    if (!deps.mailer.ready) throw new HttpError(503, "This app can't send email yet, so nobody can sign in. Whoever set it up needs to add an email key on the server.");
+    guard(c, codes.caller);
+    if (b.change === true) {
+      const p = members.personWith(db, getCookie(c, COOKIE));
+      if (!p) throw new HttpError(401, "Sign in first.");
+      members.emailIsFree(db, p, email);
+    } else if ("setup" in b) canStart(c, b.setup);
+    else members.mayGetCode(db, email, b.invite);
+    const sent = "Several codes were sent to this address already. Use the newest one, or try again later.";
+    guard(c, codes.pair, `${caller(c)} ${email}`, sent);
+    guard(c, codes.address, email, sent);
+    try {
+      await deps.mailer.send(codeEmail(email, newCode(db, email, deps.now()), CODE_MINUTES));
+    } catch (e) {
+      console.error("Couldn't email a code:", e instanceof Error ? e.message : e);
+      throw new HttpError(502, "Couldn't send an email there. Check the address, then try again in a minute.");
+    }
+    return c.json({ ok: true });
+  });
+  app.post("/api/sign-in", async (c) => {
+    const r = members.signIn(db, await body(c), deps.now());
+    if (!("key" in r)) return c.json(r satisfies SignedIn);
+    keepIn(c, r.key);
+    return c.json({ ok: true } satisfies SignedIn);
+  });
+  app.post("/api/groups", async (c) => {
+    const b = await body(c);
+    canStart(c, b.setup);
+    keepIn(c, members.createGroup(db, b, deps.now()));
     return c.json({ ok: true });
   });
   app.get("/api/join/:code", (c) => c.json(members.joinView(db, c.req.param("code"))));
   app.post("/api/join/:code", async (c) => {
     guard(c, guesses);
-    signIn(c, members.join(db, c.req.param("code"), await body(c), deps.now()));
+    keepIn(c, members.join(db, c.req.param("code"), await body(c), deps.now()));
     deps.deliver();
-    return c.json({ ok: true });
-  });
-  app.post("/api/join/:code/email", async (c) => {
-    guard(c, mails);
-    const p = members.personIn(db, c.req.param("code"), (await body(c)).person);
-    if (!p?.email) throw new HttpError(409, "There's no email address to send a link to. Ask someone who's already in to make you one in Settings.");
-    const link = `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 1, true)}`;
-    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Sign in", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
     return c.json({ ok: true });
   });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.
   app.post("/api/in", async (c) => {
     guard(c, guesses);
-    signIn(c, members.useLink(db, (await body(c)).token, deps.now()));
+    keepIn(c, members.useLink(db, (await body(c)).token, deps.now()));
     return c.json({ ok: true });
   });
 
@@ -124,7 +153,7 @@ export function createApp(deps: Deps) {
   const me = new Hono<Env>();
   me.use("*", async (c, next) => {
     const p = members.personWith(db, getCookie(c, COOKIE));
-    if (!p) throw new HttpError(401, "Open the link you were sent to get back in.");
+    if (!p) throw new HttpError(401, "Sign in first.");
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
@@ -266,18 +295,19 @@ export function createApp(deps: Deps) {
 
   // Settings
   change("/me", (ctx, b) => members.editMe(db, ctx.me!, b));
+  change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
   change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b.endpoint));
-  // A link for another device: your own, or somebody's who has lost theirs.
+  // For somebody who joined before signing in took an email, and is locked out. Everyone else signs in with theirs.
   me.post("/link", async (c) => {
-    const ctx = c.get("ctx");
-    const { person } = await body(c);
-    const p = db.prepare("SELECT id FROM people WHERE id = ? AND group_id = ?").get(String(person ?? ctx.me!.id), ctx.group.id) as { id: string } | undefined;
-    if (!p) throw new HttpError(404, "Pick someone in the group.");
+    const b = await body(c);
+    const p = getPeople(db, c.get("ctx").group.id).find((x) => x.id === b.person);
+    if (!p) throw new HttpError(404, "That person isn't in the group anymore.");
+    if (p.email) throw new HttpError(409, `${p.name} can sign in with their email.`);
     return c.json({ url: `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 2, true)}` });
   });
   me.post("/sign-out", (c) => {

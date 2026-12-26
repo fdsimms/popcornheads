@@ -40,7 +40,7 @@ describe("popcorn thrown at someone", () => {
     for (const pieces of [0, -1, 1.5, MOST_WAITING + 1, "3", null]) expect(await a.Ana.no(`/api/people/${a.ids.Ben}/hit`, { pieces })).toContain("between 1 and");
     await a.Ana.post("/api/hits/seen", { ids: "all" });
     const x = a.device();
-    await x.post("/api/groups", { code: "letmein", name: "Xan", box: 0, tz: "Europe/London" });
+    await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
     expect((await x.call("POST", `/api/people/${a.ids.Ben}/hit`, { pieces: 1 })).status).toBe(404);
     expect((await a.device().call("POST", `/api/people/${a.ids.Ben}/hit`, { pieces: 1 })).status).toBe(401);
     expect((await a.Ben.state()).hits).toEqual([]);

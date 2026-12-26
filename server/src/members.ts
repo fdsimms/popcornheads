@@ -1,3 +1,4 @@
+import { checkCode, emailOf, keepForJoining, useUp } from "./codes.ts";
 import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
@@ -6,20 +7,15 @@ import { type GroupRow, type PersonRow, getGroup, getPeople, servicesOf } from "
 import { isZone } from "./time.ts";
 import { BOXES } from "../../shared/boxes.ts";
 import { serviceKey } from "../../shared/rules.ts";
-import type { JoinView } from "../../shared/types.ts";
+import type { JoinView, SignedIn } from "../../shared/types.ts";
 
-// Who's in the group and how their devices know them. There are no accounts or passwords: someone opens the group's invite
-// link and adds themselves, and that device keeps a key. Only hashes of keys and links are stored.
+// Who's in the group and how their devices know them. There are no passwords: someone opens the group's invite link, gives the
+// code emailed to them and adds themselves, and that device keeps a key. Any other device gets one the same way, with a code
+// (codes.ts). Only hashes of keys, codes and links are stored.
 
 const DAY = 86_400_000;
 export const DEVICE_DAYS = 400;
 export const EMAIL_LINK_DAYS = 30;
-
-export const emailOf = (value: unknown): string => {
-  const s = typeof value === "string" ? value.trim() : "";
-  if (s && (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(s) || s.length > 200)) throw new HttpError(400, "That doesn't look like an email address.");
-  return s;
-};
 
 export function addDevice(db: DB, personId: string, now: Date): string {
   const key = newKey();
@@ -37,7 +33,7 @@ export function addLink(db: DB, personId: string, now: Date, days: number, once:
 export function useLink(db: DB, token: unknown, now: Date): string {
   return tx(db, () => {
     const l = (typeof token === "string" ? db.prepare("SELECT * FROM links WHERE token_hash = ? AND expires_at > ?").get(hash(token), now.toISOString()) : undefined) as { token_hash: string; person_id: string; once: number } | undefined;
-    if (!l) throw new HttpError(404, "That link has expired or was already used. Ask someone in the group to make you a new one in Settings.");
+    if (!l) throw new HttpError(404, "That link has expired or was already used. Sign in with your email instead.");
     if (l.once) db.prepare("DELETE FROM links WHERE token_hash = ?").run(l.token_hash);
     return addDevice(db, l.person_id, now);
   });
@@ -75,19 +71,27 @@ function leave(db: DB, groupId: string, from: number, to?: number) {
   saveServices(db, groupId, all);
 }
 
-/** Puts someone in a group, as they described themselves, and answers their id. */
-function addPerson(db: DB, groupId: string, b: Record<string, unknown>, now: Date): string {
+const FULL = `This group is full. ${BOXES.length} people is the most.`;
+const EMAIL_TAKEN = "Someone else in the group signs in with that email. Use another one.";
+
+/** Puts someone in a group, as they described themselves, and answers their id. Their email has given its code by now. */
+function addPerson(db: DB, groupId: string, email: string, b: Record<string, unknown>, now: Date): string {
   const people = getPeople(db, groupId);
-  if (people.length >= BOXES.length) throw new HttpError(409, `This group is full. ${BOXES.length} people is the most.`);
+  if (people.some((p) => p.email === email)) throw new HttpError(409, "You're already in this group. Open it to sign in.");
+  if (people.length >= BOXES.length) throw new HttpError(409, FULL);
   const name = words(b.name, "your name", 30);
   const there = people.find((p) => same(p.name, name));
-  if (there) throw new HttpError(409, `${there.name} is already in the group. If that's you, tap "I've already joined". If not, add a last initial so people can tell you apart.`);
+  if (there) {
+    const back = there.email ? "sign in with the email you joined with" : "open Settings where you're already signed in and add this email, or ask someone in the group for a sign-in link";
+    throw new HttpError(409, `${there.name} is already in the group. If that's you, ${back}. If not, add a last initial so people can tell you apart.`);
+  }
   const household = people.length ? (withFrom(b.with, people)?.household ?? unused(people)) : 0;
   const box = boxFrom(b.box, people.map((p) => p.box));
   const id = newId();
-  db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-    id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, now.toISOString(),
+  db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
+    id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, email, now.toISOString(),
   );
+  useUp(db, email);
   return id;
 }
 
@@ -96,10 +100,12 @@ const FIRST_NAME = "Popcornheads";
 /** Starts a group with only whoever is starting it in it. Everyone else adds themselves. Answers their device's key. */
 export function createGroup(db: DB, b: Record<string, unknown>, now: Date): string {
   if (!isZone(b.tz)) throw new HttpError(400, "Pick a time zone.");
+  const email = emailOf(b.email);
+  checkCode(db, email, b.emailCode, now);
   return tx(db, () => {
     const id = newId();
     db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, FIRST_NAME, b.tz as string, newKey(), newKey(), now.toISOString());
-    return addDevice(db, addPerson(db, id, b, now), now);
+    return addDevice(db, addPerson(db, id, email, b, now), now);
   });
 }
 
@@ -111,14 +117,47 @@ const groupWith = (db: DB, code: string) => {
 
 export function joinView(db: DB, code: string): JoinView {
   const g = groupWith(db, code);
-  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, hasEmail: !!p.email })) };
+  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box })) };
+}
+
+const withEmail = (db: DB, email: string) => db.prepare("SELECT * FROM people WHERE email = ? ORDER BY joined_at").all(email) as unknown as PersonRow[];
+
+/** Whether a code can go to an address nobody has signed in with: only when it came with an invite to a group that has room. */
+export function mayGetCode(db: DB, email: string, invite: unknown) {
+  if (withEmail(db, email).length) return;
+  if (typeof invite !== "string") throw new HttpError(403, "Nobody has joined with that email. Check the spelling. If you're new, open the invite link your group sent you.");
+  if (getPeople(db, groupWith(db, invite).id).length >= BOXES.length) throw new HttpError(409, `${FULL} If you're one of them, sign in with the email you joined with.`);
+}
+
+/**
+ * Signs in whoever has that email, once they've given its code. With an invite, somebody who isn't in that group yet is told to
+ * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say.
+ */
+export function signIn(db: DB, b: Record<string, unknown>, now: Date): { key: string } | Exclude<SignedIn, { ok: true }> {
+  const email = emailOf(b.email);
+  checkCode(db, email, b.emailCode, now);
+  const invited = typeof b.invite === "string" ? groupWith(db, b.invite).id : null;
+  const who = withEmail(db, email).filter((p) => !invited || p.group_id === invited);
+  if (!who.length) {
+    if (!invited) throw new HttpError(404, "You aren't in a group anymore. Ask for a new invite link.");
+    keepForJoining(db, email, now);
+    return { join: true };
+  }
+  const p = who.length === 1 ? who[0] : who.find((x) => x.id === b.person);
+  if (!p) return { which: who.map((x) => ({ id: x.id, name: x.name, box: x.box, group: getGroup(db, x.group_id).name })) };
+  return tx(db, () => {
+    useUp(db, email);
+    return { key: addDevice(db, p.id, now) };
+  });
 }
 
 /** Adds whoever opened the invite, and tells everyone else, since anyone who has the link can do this. Answers their device's key. */
 export function join(db: DB, code: string, b: Record<string, unknown>, now: Date): string {
+  const email = emailOf(b.email);
+  checkCode(db, email, b.emailCode, now);
   return tx(db, () => {
     const g = groupWith(db, code);
-    const id = addPerson(db, g.id, b, now);
+    const id = addPerson(db, g.id, email, b, now);
     const p = getPeople(db, g.id).find((x) => x.id === id)!;
     const ctx = contextFor(db, g.id, p, now);
     tell(ctx, others(ctx), {
@@ -131,7 +170,6 @@ export function join(db: DB, code: string, b: Record<string, unknown>, now: Date
     return addDevice(db, id, now);
   });
 }
-export const personIn = (db: DB, code: string, personId: unknown) => getPeople(db, groupWith(db, code).id).find((x) => x.id === personId);
 
 /**
  * Takes someone out, along with their votes, answers and ratings. Anyone in the group can, because anyone with the link can get
@@ -171,11 +209,25 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
   tx(db, () => {
     const rest = getPeople(db, me.group_id).filter((p) => p.id !== me.id);
     const name = "name" in b ? words(b.name, "your name", 30) : me.name;
-    const email = "email" in b ? emailOf(b.email) : me.email;
+    const emails = "emails" in b ? (b.emails === true ? 1 : 0) : me.emails;
     const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
     if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
-    db.prepare("UPDATE people SET name = ?, email = ?, box = ? WHERE id = ?").run(name, email, box, me.id);
+    db.prepare("UPDATE people SET name = ?, emails = ?, box = ? WHERE id = ?").run(name, emails, box, me.id);
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
+  });
+}
+/** Refuses an email that someone else in the group has, since it's how a device knows which of them it is. */
+export function emailIsFree(db: DB, me: PersonRow, email: string) {
+  if (getPeople(db, me.group_id).some((p) => p.id !== me.id && p.email === email)) throw new HttpError(409, EMAIL_TAKEN);
+}
+/** Adds or changes the email they sign in with, once it has given its code. */
+export function setEmail(db: DB, me: PersonRow, b: Record<string, unknown>, now: Date) {
+  const email = emailOf(b.email);
+  checkCode(db, email, b.emailCode, now);
+  emailIsFree(db, me, email);
+  tx(db, () => {
+    db.prepare("UPDATE people SET email = ? WHERE id = ?").run(email, me.id);
+    useUp(db, email);
   });
 }
 /** Only they move. Anyone they were with stays together. */

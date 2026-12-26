@@ -185,8 +185,9 @@ export class Toss {
     const was = this.room;
     this.room = room;
     for (const t of this.tubs.values()) t.spot = room.boxes.get(t.id) ?? t.spot;
-    const [first] = room.boxes.values();
-    if (first?.k) this.size = (first.k * 120) / 64;
+    // Every piece is the same size, whichever box it came from.
+    const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
+    if (biggest) this.size = (biggest * 120) / 64;
     const narrower = room.w !== was.w || room.floor !== was.floor;
     for (const b of this.bits) {
       if (narrower) b.calm = 0;

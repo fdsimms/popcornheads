@@ -38,7 +38,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
 - **Each person has a popcorn box** (`shared/boxes.ts`). Its color and shape always mean that person, and its popcorn is their answer: full is yes,
   kernels are not yet, a lid is no. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
-- **Popcorn on Now can be pulled off and thrown** (`TossRow`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
+- **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
@@ -48,9 +48,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   It has a number and no name, so a sentence about one names the people ("Cam and Dee don't have HBO Max").
 - **The group is often called the same as the app**, so only one of the two names is ever on a screen, and copy says "this app" where it can.
 - **Everyone adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
-- **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
-- **Any link that lets someone in also works pasted** (`linkIn`, `shared/links.ts`). An iPhone opens links in Safari, never in the Home Screen
-  app, which can start signed out and is the only place notifications work there.
+- **An email and its code are the one way in** (`EmailCode`, `web/src/email.tsx`; `codes.ts`), for signing in, joining, starting a group and
+  changing an address. It used to take a link made on a device that was already in, which was too confusing. An address is only saved once
+  it has given its code. The email has no link, because an iPhone would open it in Safari, never in the Home Screen app, which
+  starts signed out and is the only place notifications work there.
+- **Two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
+  button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.
 - **A phone gets one column, and a wide window gets a layout of its own**, never the phone's column in the middle of an empty page. Which one is
   `Page`'s `lay` (`web/src/ui.tsx`), and what it does is the last block of `web/src/styles.css`. Pick one for a new screen.
 - There are no tests for screens. Check a change in a browser at 320px, 390px, 900px and 1440px, dark, and with large text
