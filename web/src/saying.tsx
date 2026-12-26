@@ -1,8 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
+import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
 import { useAwake, useNow } from "./live.ts";
 import { A } from "./route.tsx";
-import { Stage } from "./stage.tsx";
+import { Stage, toEnd } from "./stage.tsx";
 import type { Talk } from "./talk.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
@@ -17,25 +18,39 @@ import { listText } from "../../shared/rules.ts";
 export const thing = (t: Title, episode: number | null) => (episode ? `episode ${episode}` : t.name);
 export const talkPath = (t: Pick<Title, "id">, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
 
-export function Say({ talk, shouts }: { talk: Talk; shouts?: boolean }) {
-  const [text, setText] = useState("");
-  const say = async () => {
-    const words = text.trim();
-    if (!words) return;
-    setText("");
-    // Back where it was if it didn't go, unless they've begun on something else.
-    if (!(await talk.send("say", { words }))) setText((now) => now || words);
+/** What you type to say something. Sending it leaves the keyboard up, like any chat, and so does everything else that's used while typing. */
+export function Say({ talk, shouts, onFocus }: { talk: Talk; shouts?: boolean; onFocus?: () => void }) {
+  const [text, setText] = useState(talk.draft.current);
+  const write = (words: string) => {
+    talk.draft.current = words;
+    setText(words);
+  };
+  const say = () => {
+    if (!text.trim()) return;
+    talk.speak(text.replace(/\s+/g, " ").trim());
+    write("");
   };
   return (
-    <div className="say">
+    <div className="say" onMouseDown={keepTyping}>
       {shouts && (
         <div className="shouts" role="group" aria-label="Say it with one tap">
-          {SHOUTS.map((x) => <button key={x} type="button" className="btn small" onClick={() => void talk.send("say", { words: x })}>{x}</button>)}
+          {SHOUTS.map((x) => <button key={x} type="button" className="btn small" onClick={() => talk.speak(x)}>{x}</button>)}
         </div>
       )}
-      <form onSubmit={(e) => (e.preventDefault(), void say())}>
-        <input aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_WORDS} value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn main">Say it</button>
+      <form onSubmit={(e) => (e.preventDefault(), say())}>
+        <div className="grows" data-text={text}>
+          <textarea
+            rows={1} aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_WORDS} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => {
+              // While a word is still being picked from a list, as in Japanese, Enter picks it. Safari only says so with 229.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+              e.preventDefault();
+              say();
+            }}
+          />
+        </div>
+        {/* Never `disabled`: a second tap on it would put the keyboard away. */}
+        <button className="btn main send" aria-label="Send" aria-disabled={!text.trim()}><Icon d={ICONS.send} size={22} /></button>
       </form>
     </div>
   );
@@ -128,44 +143,53 @@ export function Playing({ t, episode, talk, offset, back, mood, word, held, more
   /** `at` is where your own TV is, and `now` is the server's time. */
   word: (p: Person, at: number, now: number) => string;
   held: string;
-  /** The buttons under it. */
+  /** The buttons for what the TV is doing. */
   children: ReactNode;
-  more?: ReactNode;
+  /** What's only needed now and then. A phone keeps it behind a button. */
+  more: ReactNode;
 }) {
   const place = talk.place!;
   const now = useNow(offset, place.startsAt);
   const at = positionAt(place, now);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"time" | "more" | null>(null);
+  const show = (what: "time" | "more") => (stopTyping(), setOpen(open === what ? null : what));
+  const list = useRef<HTMLDivElement>(null);
   const begun = place.startsAt !== null && now - place.startsAt < 4000 && !place.position;
   // Words come at any moment, and there's no notification for them.
   useAwake(true);
+  useKeyboard();
   return (
     <Page of={t} lay="talk">
-      <main>
-        <header className="on">
+      {/* What's open at the top is over what's said, so a tap on anything else closes it. */}
+      <main onClick={(e) => !(e.target as Element).closest(".on, .aside, .acts") && setOpen(null)}>
+        <header className="on" onMouseDown={keepTyping}>
           <A href={back} className="gear" aria-label="Back"><Icon d={ICONS.back} size={26} /></A>
           <div className="tight">
             <Name as="h1" most={1.5}>{t.name}</Name>
             {episode && <span className="b">Episode {episode}</span>}
           </div>
-          <button className="btn small tv" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button className="btn small tv" aria-expanded={open === "time"} onClick={() => show("time")}>
             <span>Your TV</span>
             <b>{clockText(at)}</b>
           </button>
         </header>
         <div className="aside">
-          {open && <YourTime talk={talk} at={at} close={() => setOpen(false)} />}
+          {open === "time" && <YourTime talk={talk} at={at} close={() => setOpen(null)} />}
           {place.startsAt === null && <p className="note b" role="status">{held}</p>}
-          {!talk.live && <p className="wait" role="status">Connecting. More may have been said.</p>}
         </div>
-        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws>
+        {/* The TV's part is at the top, so what's under the words is only for saying more. */}
+        <div className="acts">
+          <div className="row">
+            {children}
+            <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>
+          </div>
+          {/* A new one each time, so it never opens on a question from before. */}
+          <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
+        </div>
+        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws list={list}>
           <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}</p>
         </Stage>
-        <Say talk={talk} shouts />
-        <div className="acts">
-          <div className="row">{children}</div>
-          {more}
-        </div>
+        <Say talk={talk} shouts onFocus={() => toEnd(list.current)} />
       </main>
     </Page>
   );
