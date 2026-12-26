@@ -28,7 +28,7 @@ come up at every finale: what's next, and when.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. When it hits someone, it hits them too the next time they open the app.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
-group and sends the invite link, and everyone else adds themselves: their email, their name and who they watch with, and then the popcorn box
+group and sends the invite link, and everyone else adds themselves: their email, their name and who's in the same room as them, and then the popcorn box
 that stands for them. Up to eight people.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
