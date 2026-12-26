@@ -59,7 +59,7 @@ export function NewSeasons() {
       <Head on="/new" />
       <main style={{ gap: "2.25rem" }}>
         <p>New seasons and sequels of what you've finished.</p>
-        {!s.releases.length && !!s.history.length && <p>Nothing new has been announced yet. We look every morning.</p>}
+        {!s.releases.length && !!s.history.length && <p>Nothing new has been announced yet. We check every morning.</p>}
         {part("Out now", here)}
         {part("On the way", coming)}
         {part("Is this a sequel?", maybe)}
@@ -72,7 +72,7 @@ export function NewSeasons() {
 export function Credits() {
   return (
     <p className="g">
-      Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers keep both up to date, so a date can be missing or late.
+      Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers update both, so some dates may be missing or out of date.
     </p>
   );
 }
