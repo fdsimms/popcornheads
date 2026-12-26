@@ -8,7 +8,7 @@ import { MIGRATIONS, openDb } from "../src/db.ts";
 
 // A migration that has run on the real database can't change: the database wouldn't get the difference. Add yours at the end
 // of MIGRATIONS, and its hash at the end here (the failing test prints it).
-const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55"];
+const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637"];
 
 it("never changes a migration that has shipped", () => {
   expect(MIGRATIONS.map((m) => createHash("sha256").update(m).digest("hex").slice(0, 16))).toEqual(SHIPPED);
@@ -21,10 +21,11 @@ it("keeps everyone who had joined, and drops names nobody took, when boxes arriv
   for (const m of MIGRATIONS.slice(0, 3)) old.exec(m);
   old.exec(`PRAGMA user_version = 3;
     INSERT INTO groups (id, name, households, tz, invite_code, calendar_key, created_at) VALUES ('g', 'G', '["Chicago"]', 'America/Chicago', 'i', 'c', '');
-    INSERT INTO people (id, group_id, name, household, seat, joined_at) VALUES ('a', 'g', 'Ana', 0, 0, '2026-12-01'), ('b', 'g', 'Ben', 0, 1, NULL), ('c', 'g', 'Cam', 0, 2, '2026-12-02');`);
+    INSERT INTO people (id, group_id, name, household, seat, email, joined_at) VALUES ('a', 'g', 'Ana', 0, 0, 'Ana@Example.com', '2026-12-01'), ('b', 'g', 'Ben', 0, 1, '', NULL), ('c', 'g', 'Cam', 0, 2, '', '2026-12-02');`);
   old.close();
   const db = openDb(path);
-  expect(db.prepare("SELECT name, box FROM people ORDER BY seat").all()).toEqual([{ name: "Ana", box: 0 }, { name: "Cam", box: 2 }]);
+  // An address given before it was for signing in still works, however it was typed.
+  expect(db.prepare("SELECT name, box, email, emails FROM people ORDER BY seat").all()).toEqual([{ name: "Ana", box: 0, email: "ana@example.com", emails: 1 }, { name: "Cam", box: 2, email: "", emails: 1 }]);
   db.close();
   rmSync(dir, { recursive: true });
 });

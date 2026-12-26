@@ -24,7 +24,10 @@ export interface PersonRow {
   seat: number;
   /** Which popcorn box is theirs, as an index into BOXES. */
   box: number;
+  /** What they sign in with. Empty only for someone who joined before that and hasn't added it. */
   email: string;
+  /** 1 unless they've turned off messages by email. */
+  emails: number;
   joined_at: string;
 }
 export interface TitleRow {

@@ -16,6 +16,8 @@ export interface Person {
   household: number;
   /** Which popcorn box is theirs, as an index into BOXES (shared/boxes.ts). */
   box: number;
+  /** False only for someone who joined before signing in took an email, and hasn't added theirs. */
+  hasEmail: boolean;
 }
 
 export interface Group {
@@ -131,7 +133,8 @@ export interface Past {
 }
 
 export interface State {
-  me: { id: string; email: string; pushOn: boolean };
+  /** `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. */
+  me: { id: string; email: string; emails: boolean; pushOn: boolean };
   group: Group;
   people: Person[];
   /** Today in the group's time zone. */
@@ -190,5 +193,7 @@ export interface FoundSeason {
 /** What someone who opens the invite link sees before they've joined. */
 export interface JoinView {
   group: string;
-  people: { id: string; name: string; household: number; box: number; hasEmail: boolean }[];
+  people: { id: string; name: string; household: number; box: number }[];
 }
+/** The answer to an email and its code: you're in, you need to add yourself, or that email is in several groups and it's for you to say which. */
+export type SignedIn = { ok: true } | { join: true } | { which: { id: string; name: string; box: number; group: string }[] };

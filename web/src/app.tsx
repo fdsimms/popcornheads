@@ -20,7 +20,7 @@ export const useApp = () => useContext(Ctx)!;
 /** The same, or null on a page for someone who isn't in yet. */
 export const useAppIfIn = () => useContext(Ctx);
 
-export function AppState({ children, out, loading }: { children: ReactNode; out: ReactNode; loading: ReactNode }) {
+export function AppState({ children, out, loading }: { children: ReactNode; out: (retry: () => Promise<void>) => ReactNode; loading: ReactNode }) {
   const [s, setS] = useState<State | null>(null);
   const [gone, setGone] = useState(false);
   const [busy, setBusy] = useState(0);
@@ -90,7 +90,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
 
   return (
     <>
-      {gone ? out : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
+      {gone ? out(refresh) : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
       {note && <Toast key={note.n} text={note.text} close={() => setNote(null)} retry={!s && !gone ? refresh : undefined} />}
     </>
   );
