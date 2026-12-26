@@ -5,7 +5,7 @@ import { api, messageOf } from "../api.ts";
 import { A, go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { useMissing } from "../have.tsx";
-import { Back, Choice, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
+import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 
@@ -91,11 +91,13 @@ function Takes({ hours }: { hours: number }) {
   const { s } = useApp();
   const nights = gameNights(hours, s.group.nightMinutes);
   return (
-    <div className="lines">
-      <span className="b">About {nights} {nights === 1 ? "night" : "nights"}</span>
-      <span>About {hoursText(hours)} to beat</span>
-      <span className="g">A night is {hoursText(s.group.nightMinutes / 60)}. You can change that in Settings.</span>
-    </div>
+    <Facts
+      rows={[
+        ["Length", <span className="b">About {nights} {nights === 1 ? "night" : "nights"}</span>],
+        ["To beat", `About ${hoursText(hours)}`],
+        ["A night", hoursText(s.group.nightMinutes / 60)],
+      ]}
+    />
   );
 }
 
