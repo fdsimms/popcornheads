@@ -78,7 +78,7 @@ export function Join({ code }: { code: string }) {
   const join = async (e: FormEvent) => {
     e.preventDefault();
     // Not guessed: it decides whose turn it is and who can watch what, and it's easy to miss that it's wrong.
-    if (beside === undefined) return setError("Say who you watch with first.");
+    if (beside === undefined) return setError("Say who's in the same room as you first.");
     setBusy(true);
     setError("");
     try {
