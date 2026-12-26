@@ -137,8 +137,8 @@ export const say = (now: () => string, still: (mood: Mood) => string = () => "")
 
 // ===== What someone wears and holds =====
 
-/** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. */
-export interface Worn { tint: string; at: [x: number, y: number, turn: number]; mood: Mood; on: Under }
+/** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. `wide` is how far the popcorn goes to each side there when none has been taken. */
+export interface Worn { tint: string; at: [x: number, y: number, turn: number]; mood: Mood; wide: Sides; on: Under }
 /**
  * Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it follows the popcorn or reaches down over the
  * box, and one that's also `behind` grows out from behind the popcorn. One with `tint` comes in colors.
@@ -151,27 +151,39 @@ export interface Held { floats?: true; draw: (flavor: Flavor, mood: Mood) => str
 export interface Under {
   /** How high it comes at `x`. */
   top: (x: number) => number;
-  /** How far it goes to each side at `y`, without a gap, from about `x`. */
-  sides: (y: number, x: number) => [left: number, right: number];
+  /** How far it goes to each side at `y`, for something tied around it there. */
+  around: (y: number, x: number) => Sides;
   /** As far as any of it goes to each side. */
-  reach: [left: number, right: number];
+  reach: Sides;
 }
-export function underOf(heap: readonly { x: number; y: number; r: number }[], mood: Mood): Under {
+export type Sides = [left: number, right: number];
+type Round = { x: number; y: number; r: number };
+const BOX: Sides = [15, 105];
+/** The pieces that a line across a heap at `y` goes through, from one edge of each to the other. */
+const cross = (heap: readonly Round[], y: number) =>
+  heap.filter((p) => Math.abs(p.y - y) < p.r).map((p): Sides => [p.x - Math.sqrt(p.r ** 2 - (p.y - y) ** 2), p.x + Math.sqrt(p.r ** 2 - (p.y - y) ** 2)]);
+/** How far popcorn goes to each side at `y`, without a gap, from about `x`. Down at the rim, it's the box. */
+export function sidesOf(heap: readonly Round[], y: number, x: number): Sides {
+  if (y >= 58) return BOX;
+  const runs: Sides[] = [];
+  for (const [l, r] of cross(heap, y).sort((a, b) => a[0] - b[0])) {
+    const last = runs.at(-1);
+    if (last && l <= last[1] + 1) last[1] = Math.max(last[1], r);
+    else runs.push([l, r]);
+  }
+  const away = ([l, r]: Sides) => Math.max(l - x, x - r, 0);
+  return runs.sort((a, b) => away(a) - away(b))[0] ?? [x - 16, x + 16];
+}
+/** `heap` is what's there now, and `full` is all of it. */
+export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mood): Under {
   // With no popcorn, that's the rim of the box, or the lid.
-  if (mood !== "in") return { top: () => (mood === "wait" ? 54 : 47), sides: () => [15, 105], reach: [15, 105] };
+  if (mood !== "in") return { top: () => (mood === "wait" ? 54 : 47), around: () => BOX, reach: BOX };
   return {
     top: (x) => Math.min(58, ...heap.filter((p) => Math.abs(p.x - x) < p.r).map((p) => p.y - Math.sqrt(p.r ** 2 - (p.x - x) ** 2))),
-    sides: (y, x) => {
-      const runs: [number, number][] = [];
-      const across = heap.filter((p) => Math.abs(p.y - y) < p.r).map((p) => [p.x, Math.sqrt(p.r ** 2 - (p.y - y) ** 2)]);
-      for (const [l, r] of across.map(([at, half]): [number, number] => [at - half, at + half]).sort((a, b) => a[0] - b[0])) {
-        const last = runs.at(-1);
-        if (last && l <= last[1] + 1) last[1] = Math.max(last[1], r);
-        else runs.push([l, r]);
-      }
-      const away = ([l, r]: [number, number]) => Math.max(l - x, x - r, 0);
-      return runs.sort((a, b) => away(a) - away(b))[0] ?? [x - 16, x + 16];
+    around: (y, x) => {
+      const [l, r] = sidesOf(full, y, x), left = cross(heap, y).filter((s) => s[1] > l && s[0] < r);
+      return y >= 58 || !left.length ? [l, r] : [Math.min(...left.map((s) => s[0])), Math.max(...left.map((s) => s[1]))];
     },
-    reach: [Math.min(15, ...heap.map((p) => p.x - p.r)), Math.max(105, ...heap.map((p) => p.x + p.r))],
+    reach: [Math.min(BOX[0], ...heap.map((p) => p.x - p.r)), Math.max(BOX[1], ...heap.map((p) => p.x + p.r))],
   };
 }

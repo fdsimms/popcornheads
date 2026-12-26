@@ -1,8 +1,8 @@
 import { BOXES, type Mood } from "../../shared/boxes.ts";
-import { type IdOf, type Outfit, hairOf, shapeOf } from "../../shared/outfit.ts";
-import type { Flavor, Piece } from "../../shared/pile.ts";
+import { type IdOf, type Outfit, hairOf } from "../../shared/outfit.ts";
+import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -248,8 +248,8 @@ const deep = (t: string, k = 0.2) => mix(t, DARK, k),
   pale = (t: string) => (t === CREAM ? RED : CREAM);
 const CAP = "M-26 1.5C-30 -19 -17 -28 -3 -28C12 -28 22 -21 24.5 -8.5Q41 -8 50 0Q53 4.5 47 5Q29 0 8 4Q-9 -1.5 -26 1.5Z";
 /** One on each side of the popcorn, standing where it comes to there. `one` is the right one, drawn with the middle of what the popcorn hides at 0, 0. */
-const pairOn = ({ at: [x, y], mood, on }: Worn, one: string) => {
-  const [l, r] = on.sides(y, x), mid = mood === "in" ? (l + r) / 2 : x, apart = Math.max(9, Math.min(23, (r - l) * 0.4));
+const pairOn = ({ at: [x], mood, wide: [l, r], on }: Worn, one: string) => {
+  const mid = mood === "in" ? (l + r) / 2 : x, apart = Math.max(9, Math.min(23, (r - l) * 0.4));
   return [-1, 1].map((s) => turn(`translate(${num(mid + s * apart)} ${num(on.top(mid + s * apart) + 1)}) scale(${s} 1) rotate(16)`, one)).join("");
 };
 
@@ -311,8 +311,8 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   flower: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [x, y], mood: m, on }) => {
-      const right = on.sides(y, x)[1], to = Math.min(x + 20, right - 5);
+    draw: ({ tint: t, at: [x, y], mood: m, wide: [, right], on }) => {
+      const to = Math.min(x + 20, right - 5);
       return turn(
         `translate(${num(to)} ${num(m === "in" ? on.top(to) + 9 : y - 2)})`,
         solid("M-4 5Q-18 16 -26 4Q-15 -4 -4 5Z", "#7FA648") +
@@ -486,8 +486,7 @@ export interface Dressed { box: number; outfit: Outfit }
 export function dress({ box, outfit }: Dressed, mood: Mood) {
   const skin = (BOXES[box] ?? BOXES[0]).color;
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
-  // It sits on the popcorn, or on the kernels, or on the lid.
-  const [x, y, lean] = mood === "in" ? shapeOf(hairOf(outfit)).hat : mood === "wait" ? ([60, 44, 0] as const) : ([60, 47, 0] as const);
+  const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
   const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
   return {
     skin,
@@ -498,7 +497,7 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
     /** The hat, when it has come down that far with the popcorn, which is `heap` now. */
     hat: (down: number, heap: readonly Piece[]) => {
       if (outfit.hat === "none") return "";
-      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood, on: underOf(heap, mood) };
+      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood, wide, on: underOf(heap, full, mood) };
       return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, hat.draw(worn));
     },
     /** Whether the hat goes behind the popcorn. */

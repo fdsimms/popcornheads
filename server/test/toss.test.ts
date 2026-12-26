@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, SHAPES } from "../../shared/outfit.ts";
-import { type Piece, MOST_ON_TOP, Pile } from "../../shared/pile.ts";
+import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 /** Random numbers that come out the same every time, so a run that fails can be run again. */
@@ -122,6 +122,19 @@ describe("the heap in a box", () => {
       expect(still(p), id).toBeGreaterThan(4);
       while (p.grow() !== null);
       expect(Math.abs(still(p)), id).toBeLessThan(0.1);
+    }
+    // With nothing left, it's down on the rim and not over it, and it takes one kernel to hold it up.
+    for (const [shape, mood] of [...HAIR.map(({ id }) => [id, "in"] as const), ["mound", "wait"] as const]) {
+      const p = new Pile(shape, mood), y = seatOf(shape, mood)[1];
+      const all = p.pieces.map((x) => x.id);
+      if (mood === "wait") {
+        for (const x of all.slice(1)) p.take(x);
+        expect(y + still(p)).toBeLessThan(50);
+      }
+      for (const x of all) p.take(x);
+      expect(y + still(p), `${shape} ${mood}`).toBeCloseTo(HAT_STOPS, 0);
+      while (p.grow() !== null);
+      expect(Math.abs(still(p)), `${shape} ${mood}`).toBeLessThan(0.1);
     }
     // Enough landing under it push it up.
     const p = new Pile("mound", "in");

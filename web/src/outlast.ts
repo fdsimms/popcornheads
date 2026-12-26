@@ -163,7 +163,7 @@ export const HATS = {
     draw: ({ at: [x, y], mood: m, on }) => {
       // Around the popcorn, or around the box when there isn't any.
       const top = m === "in" ? y + 5 : 62,
-        [l, r] = on.sides(top, x),
+        [l, r] = on.around(top, x),
         mid = (l + r) / 2,
         band = `M${num(l)} ${num(top)}Q${num(mid)} ${num(top + 11)} ${num(r)} ${num(top)}`;
       return (
