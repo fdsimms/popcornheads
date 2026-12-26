@@ -9,6 +9,7 @@ import { fillIn } from "./details.ts";
 import { liveIgdb } from "./igdb.ts";
 import { liveTmdb } from "./tmdb.ts";
 import { openDb } from "./db.ts";
+import { createDemos } from "./demo.ts";
 import { LogMailer, NoMailer, ResendMailer } from "./mail.ts";
 import { sweepLinks } from "./members.ts";
 import { remind, sendNotices } from "./notices.ts";
@@ -43,7 +44,7 @@ const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT}
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
-const app = createApp({ db, sources, mailer, push, webUrl, setupCode: env.SETUP_CODE || null, now, deliver });
+const app = createApp({ db, sources, mailer, push, webUrl, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, webUrl, now }) });
 
 // The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
 app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));

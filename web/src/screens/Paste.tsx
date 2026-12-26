@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
-import { go } from "../route.tsx";
+import { BASE, go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { Back, Choice, Field, Meter, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
@@ -28,7 +28,7 @@ interface Kept {
 }
 
 // Kept on this device until it's added, since a phone can close the app partway through a long list.
-const KEY = "popcornheads-list";
+const KEY = `popcornheads-list${BASE}`;
 const kept = (): Kept => {
   try {
     const k = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;

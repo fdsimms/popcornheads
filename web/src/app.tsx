@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, messageOf } from "./api.ts";
+import { DEMO } from "./route.tsx";
 import type { Live, Person, State } from "../../shared/types.ts";
 
 // Everything the server knows that this person can see, and the one way to change it.
@@ -53,7 +54,8 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
     const again = () => document.visibilityState === "visible" && void refresh();
     document.addEventListener("visibilitychange", again);
     addEventListener("online", again);
-    const timer = setInterval(again, 30_000);
+    // The pretend people do in seconds what takes real ones hours, so there's more to see.
+    const timer = setInterval(again, DEMO ? 3_000 : 30_000);
     return () => {
       document.removeEventListener("visibilitychange", again);
       removeEventListener("online", again);
