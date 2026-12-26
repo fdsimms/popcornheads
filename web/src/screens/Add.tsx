@@ -75,7 +75,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
               <button className="btn" onClick={() => setChosen(byName(kind, typed))}>
                 Add "{typed}" by name
               </button>
-              {looks && <p>We can't look for new {kind === "game" ? "sequels" : "seasons"} of something added by name.</p>}
+              {looks && <p>If you add it by name, we can't tell you about new {kind === "game" ? "sequels" : "seasons"}.</p>}
             </div>
           )}
         </div>
@@ -139,7 +139,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
         ) : (
           <>
             {show && (list.length ? (
-              <Field label={to === "past" ? "The last season you finished" : "Which season?"} hint={to === "past" ? "We'll watch for the one after it." : undefined}>
+              <Field label={to === "past" ? "The last season you finished" : "Which season?"} hint={to === "past" ? "We'll tell you when the next one is out." : undefined}>
                 {(id) => (
                   <select id={id} value={season} onChange={(e) => choose(Number(e.target.value))}>
                     {list.map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>)}

@@ -435,7 +435,7 @@ export function removeNight(ctx: Ctx, id: string) {
 
 const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
   const n = (state === "asked" ? askedNights(ctx) : nightsIn(ctx.db, ctx.group.id, state)).find((x) => x.id === id);
-  if (!n) throw new HttpError(404, "That night has changed. Look again.");
+  if (!n) throw new HttpError(404, "That night has changed. Check it, then try again.");
   return n;
 };
 
@@ -534,7 +534,7 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
     const { db, group } = ctx;
     const n = nightById(ctx, id, "set");
     const t = getTitle(db, group.id, n.instead_id);
-    if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That night has changed. Look again.");
+    if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That night has changed. Check it, then try again.");
     if (did === true) {
       db.prepare("UPDATE titles SET status = 'done', finished_on = ? WHERE id = ?").run(n.on_date, t.id);
       db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(id);

@@ -27,7 +27,7 @@ export function Instead() {
     <Page>
       <Back title={`What will you do on ${dayText(n.on, s.today)}?`} />
       <main>
-        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{s.now ? ` ${s.now.name} waits until the next one.` : ""}</p>
+        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{s.now ? ` ${s.now.name} is on hold until the next night.` : ""}</p>
         {ideas.length > 0 ? (
           <div className="stack" style={{ margin: "0 -7px" }}>
             {ideas.map((t) => (
