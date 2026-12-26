@@ -1,7 +1,9 @@
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
-import type { Talk } from "./talk.ts";
+import { keepTyping, stopTyping } from "./keyboard.ts";
+import type { Talk, Unsent } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { ICONS, Icon } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import { type Flavor, fullHeap } from "../../shared/pile.ts";
@@ -10,11 +12,16 @@ import { BEFORE, type Line, MOST_PIECES, threwText } from "../../shared/talk.ts"
 import { clockText } from "../../shared/together.ts";
 
 // Everyone's boxes in a row, with what they say popping out of the top (the owner's choice, 26 December 2026, over a list of messages).
-// Whatever was said last is nearest the boxes, and older things are pushed up and off.
+// Apart from that it's used like any other chat: whatever was said last is nearest the boxes, the rest is there to scroll back to, and your own
+// words are on the right, over your own box.
 
-/** What someone said, as it's shown over their box. `late` is when it was said a while before this phone got it. */
-interface Puff extends Line {
+/** What someone said, as it's shown over their box. */
+interface Puff {
+  id: string;
+  /** Said a while before this phone got it. */
   late: boolean;
+  /** Not there yet when the page opened. */
+  fresh: boolean;
 }
 /** One piece in the air: whose box it came out of, who it's thrown at, and how it flies. */
 interface Flight {
@@ -26,9 +33,9 @@ interface Flight {
   up: number;
   turn: number;
 }
-/** When this many have been said, the first are long gone off the top. */
-const KEPT = 14;
 const LATE = 8000;
+/** Scrolled up this far, someone is reading back, so what's new doesn't move the page. */
+const BACK = 60;
 const EACH = 75;
 /** Taps this close together are one handful. */
 const HANDFUL = 700;
@@ -53,8 +60,30 @@ function puffPath(w: number, h: number): string {
   return `M${IN} ${IN}${side(W, 1, 0)}${side(H, 0, 1)}${side(W, -1, 0)}${side(H, 0, -1)}Z`;
 }
 
-/** `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. `children` is what's there while nobody has said anything. */
-export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk | null; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: boolean; children?: ReactNode }) {
+/** Draws the edge of each puff, and puts it over the box of whoever said it. Yours are put on the right by styles.css. */
+function place(el: HTMLElement) {
+  const stage = el.querySelector<HTMLElement>(".stage")!;
+  const wide = stage.clientWidth;
+  const { left } = stage.getBoundingClientRect();
+  const middles = new Map<string, number>();
+  const found = [...stage.querySelectorAll<HTMLElement>(".puff")].map((li) => {
+    const by = li.dataset.by!;
+    if (!middles.has(by)) {
+      const r = seatOf(el, by)?.getBoundingClientRect();
+      middles.set(by, r ? r.left - left + r.width / 2 : 0);
+    }
+    return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)! };
+  });
+  for (const { li, w, h, middle } of found) {
+    li.querySelector("path")!.setAttribute("d", puffPath(w, h));
+    li.style.setProperty("--x", `${Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2))}px`);
+  }
+}
+/** How far a puff's edge sticks out, and what everyone else's leave clear on the right, where yours are. */
+const EDGE = 9, YOURS = 36;
+
+/** `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. `children` is what's there while nobody has said anything. `list` is what scrolls. */
+export function Stage({ talk, at, mood, word, throws, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: boolean; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
   const { s, me, name, person } = useApp();
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [air, setAir] = useState<Flight[]>([]);
@@ -65,6 +94,8 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
   const words = useId();
   const known = useRef<Set<string> | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null);
+  const list = given ?? own;
   const now = useRef(at);
   now.current = at;
 
@@ -77,55 +108,70 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
     setTimeout(() => more(-1), OUCH);
   };
 
-  const lines = talk?.lines;
+  const { lines, unsent } = talk;
+  /** Everything that's been said, with your own words from the moment you say them. */
+  const all = useMemo(() => {
+    const m = new Map<string, Line & { state?: Unsent["state"] }>(lines.map((l) => [l.id, l]));
+    for (const u of unsent) if (!m.has(u.id)) m.set(u.id, { id: u.id, by: me.id, at: BEFORE, words: u.words, pieces: 0, to: null, state: u.state });
+    return m;
+  }, [lines, unsent, me.id]);
+  /** Reading back, and how much has been said since. */
+  const [back, setBack] = useState(false);
+  const [missed, setMissed] = useState(0);
   useEffect(() => {
-    if (!lines) return;
     const first = known.current === null;
     const seen = (known.current ??= new Set());
-    const fresh = lines.filter((l) => !seen.has(l.id));
+    const fresh = [...all.values()].filter((l) => !seen.has(l.id));
     for (const l of fresh) seen.add(l.id);
     const still = calm();
-    const shown = fresh.filter((l) => l.words || (still && !first)).map((l): Puff => ({ ...l, late: l.at !== BEFORE && now.current - l.at > LATE }));
-    setPuffs((old) => [...old.filter((p) => lines.some((l) => l.id === p.id)), ...shown].slice(-KEPT));
+    const shown = fresh.filter((l) => l.words || (still && !first)).map((l): Puff => ({ id: l.id, late: l.at !== BEFORE && now.current - l.at > LATE, fresh: !first }));
+    setPuffs((old) => [...old.filter((p) => all.has(p.id)), ...shown]);
     if (first || !fresh.length) return;
     hop(fresh.map((l) => l.by));
+    if (shown.some((p) => all.get(p.id)!.by === me.id)) toEnd(list.current);
+    else if (reading(list.current)) setMissed((n) => n + shown.length);
     // Your own is in the air from the moment you tap. After the phone was locked for a while, only what's just been thrown flies.
     if (!still) for (const l of fresh) if (l.pieces && l.by !== me.id && now.current - l.at <= LATE) toss(l.by, l.to, l.pieces);
-  }, [lines, me.id]);
+  }, [all, me.id]);
 
-  // Each puff sits over the box of whoever said it, on top of the ones said since.
+  // What's new comes up from behind the boxes and pushes the rest up with it.
+  const tall = useRef<number | null>(null);
   useLayoutEffect(() => {
-    const el = root.current!;
-    const place = () => {
-      const stage = el.querySelector<HTMLElement>(".stage")!;
-      const box = stage.getBoundingClientRect();
-      let y = 0;
-      for (const li of [...stage.querySelectorAll<HTMLElement>(".puff")].reverse()) {
-        const [w, h] = [li.offsetWidth, li.offsetHeight];
-        const by = seatOf(el, li.dataset.by!)?.getBoundingClientRect();
-        const x = by ? by.left - box.left + by.width / 2 - w / 2 : 0;
-        li.querySelector("path")!.setAttribute("d", puffPath(w, h));
-        li.style.transform = `translate(${Math.max(9, Math.min(box.width - w - 9, x))}px, ${-y}px)`;
-        li.style.visibility = "visible";
-        y += h + 7;
-      }
-    };
-    place();
-    const watch = new ResizeObserver(place);
-    watch.observe(el);
+    place(root.current!);
+    const said = list.current!.querySelector("ol")!;
+    const more = said.offsetHeight - (tall.current ?? 0);
+    const first = tall.current === null || !said.querySelector(".fresh");
+    tall.current = said.offsetHeight;
+    if (first || more <= 0) return;
+    if (reading(list.current)) list.current!.scrollTop -= more;
+    else if (!calm()) said.animate([{ transform: `translateY(${more}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.3, 1.45, 0.6, 1)" });
+  }, [puffs, all]);
+  useLayoutEffect(() => {
+    const watch = new ResizeObserver(() => {
+      place(root.current!);
+      tall.current = list.current!.querySelector("ol")!.offsetHeight;
+    });
+    watch.observe(root.current!);
     return () => watch.disconnect();
-  }, [puffs]);
+  }, []);
+  const scrolled = () => {
+    const up = reading(list.current);
+    setBack(up);
+    if (!up) setMissed(0);
+    // There's more room to read back in without the keyboard.
+    else if (matchMedia("(pointer: coarse)").matches) stopTyping();
+  };
 
   // A tap is a piece in the air right away, and quick taps at the same box go to everyone else as one handful.
   const [thrown, setThrown] = useState(false);
   const hand = useRef<{ pieces: number; to: string | null; timer?: ReturnType<typeof setTimeout> }>({ pieces: 0, to: null });
-  const send = useRef(talk?.send);
-  send.current = talk?.send;
+  const send = useRef(talk.send);
+  send.current = talk.send;
   const letGo = () => {
     const { pieces, to, timer } = hand.current;
     clearTimeout(timer);
     hand.current = { pieces: 0, to: null };
-    if (pieces) void send.current?.("throw", { pieces, to });
+    if (pieces) void send.current("throw", { pieces, to });
   };
   useEffect(() => letGo, []);
   const tap = (to: string | null) => {
@@ -141,32 +187,49 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
 
   return (
     <section className={`show${puffs.length ? " talking" : ""}`} ref={root} aria-label="What people are saying">
-      <div className="stage">
-        {!puffs.length && children}
-        <ol role="log">
-          {puffs.map((p) => (
-            <li key={p.id} className="puff" data-by={p.by} style={{ visibility: "hidden" }}>
-              <svg aria-hidden="true"><path /></svg>
-              <div>
-                <span className="by">
-                  <Box of={person(p.by) ?? NOBODY} size="1.15rem" />
-                  <b>{name(p.by)}</b>
-                  {p.late && <span>at {clockText(p.at)}</span>}
-                </span>
-                <p>{p.words || threwText(p, me.id, name)}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+      <div className="heard">
+        <div className="stage" ref={list} onScroll={scrolled}>
+          {!puffs.length && children}
+          <ol role="log">
+            {puffs.map((p, i) => {
+              const l = all.get(p.id);
+              // Taken back, and about to go.
+              if (!l) return null;
+              const yours = l.by === me.id;
+              const same = i > 0 && !p.late && !puffs[i - 1].late && all.get(puffs[i - 1].id)?.by === l.by;
+              return (
+                <li key={p.id} className={`puff${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by}>
+                  <svg aria-hidden="true"><path /></svg>
+                  <div>
+                    <span className={(yours || same) && !p.late ? "off" : "by"}>
+                      {!yours && <Box of={person(l.by) ?? NOBODY} size="1.15rem" />}
+                      <b className={yours ? "off" : undefined}>{name(l.by)}</b>
+                      {p.late && <span>at {clockText(l.at)}</span>}
+                    </span>
+                    <p>{l.words || threwText(l, me.id, name)}</p>
+                    {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+        {!talk.live && <p className="wait lost" role="status">Connecting. More may have been said.</p>}
+        {back && (
+          <button type="button" className="btn small newest" aria-label={missed ? `Go to the ${missed} new` : "Go to the newest"} onClick={() => toEnd(list.current)}>
+            {missed > 0 && <span>{missed} new</span>}
+            <Icon d={ICONS.down} size={20} />
+          </button>
+        )}
       </div>
       <div className="people">
-        {s.people.map((p) => {
+        {[...s.people.filter((p) => p.id !== me.id), me].map((p) => {
           const m = mood(p);
           const mine = p.id === me.id;
-          const under = throws && mine && !thrown ? "Tap a box to throw" : word(p);
+          const under = throws && mine && !thrown ? "Tap to throw" : word(p);
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
+              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="var(--seat, min(100%, 4rem))" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>
@@ -174,7 +237,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
           return (
             <div key={p.id} data-seat={p.id}>
               {throws ? (
-                <button type="button" className="seat" aria-label={mine ? "Throw popcorn in the air" : `Throw popcorn at ${p.name}`} aria-describedby={`${words}${p.id}`} onClick={() => tap(mine ? null : p.id)}>{seat}</button>
+                <button type="button" className="seat" aria-label={mine ? "Throw popcorn in the air" : `Throw popcorn at ${p.name}`} aria-describedby={`${words}${p.id}`} onMouseDown={keepTyping} onClick={() => tap(mine ? null : p.id)}>{seat}</button>
               ) : seat}
             </div>
           );
@@ -186,6 +249,9 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
     </section>
   );
 }
+/** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
+const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
+export const toEnd = (list: HTMLElement | null) => list?.scrollTo({ top: 0 });
 const seatOf = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-seat="${CSS.escape(id)}"] .box`);
 
 const STEPS = 18;

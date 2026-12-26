@@ -5,7 +5,7 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { getTitle } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
-import { BEFORE, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
+import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
 import type { Talked } from "../../shared/types.ts";
 
@@ -59,17 +59,25 @@ function speaking(ctx: Ctx, on: On): number {
   if (!begun(p, now)) throw new HttpError(409, "It hasn't started yet.");
   return Math.floor(tvAt(p, now));
 }
-const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "guess", text: string, pieces: number, at: number, to: string | null = null) =>
+const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "guess", text: string, pieces: number, at: number, to: string | null = null, id = newId()) =>
   ctx.db
     .prepare(
       `INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (title_id, episode, person_id) WHERE kind = 'guess' DO UPDATE SET words = excluded.words`,
     )
-    .run(newId(), title.id, episode ?? 0, ctx.me!.id, kind, text, pieces, at, ctx.today, to);
+    .run(id, title.id, episode ?? 0, ctx.me!.id, kind, text, pieces, at, ctx.today, to);
 
-export function say(ctx: Ctx, on: On, text: unknown) {
+/**
+ * `id` is made up by the phone, which shows what someone says before it gets here. It's how the phone knows its own words when they come back,
+ * and why saying them again after a lost answer only says them once. One that isn't usable is replaced without a word, because an error would
+ * tell someone that it's taken.
+ */
+export function say(ctx: Ctx, on: On, text: unknown, id: unknown) {
+  const own = typeof id === "string" && ID.test(id) ? id : undefined;
+  const taken = own && (ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(own) as { person_id: string } | undefined);
+  if (taken && taken.person_id === ctx.me!.id) return;
   const at = speaking(ctx, on);
-  add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at);
+  add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at, null, taken ? undefined : own);
 }
 /** `to` is who it's thrown at, or nobody when it's thrown up in the air. */
 export function throwPopcorn(ctx: Ctx, on: On, pieces: unknown, to: unknown) {
