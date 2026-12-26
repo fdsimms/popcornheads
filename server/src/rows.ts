@@ -42,7 +42,7 @@ export interface TitleRow {
   source: string | null;
   source_id: string | null;
   added_by: string | null;
-  status: "shelf" | "picked" | "now" | "done" | "quit" | "spare";
+  status: "shelf" | "picked" | "now" | "done" | "quit";
   watched: number;
   finished_on: string | null;
   created_at: string;
@@ -93,6 +93,8 @@ export const getTitle = (db: DB, groupId: string, id: unknown) =>
   (typeof id === "string" ? db.prepare("SELECT * FROM titles WHERE id = ? AND group_id = ?").get(id, groupId) : undefined) as unknown as TitleRow | undefined;
 export const titlesIn = (db: DB, groupId: string, status: TitleRow["status"]) =>
   db.prepare("SELECT * FROM titles WHERE group_id = ? AND status = ? ORDER BY created_at DESC, rowid DESC").all(groupId, status) as unknown as TitleRow[];
+/** What's set aside for a night that's coming, while what's on waits. It sits out of the vote until then. */
+export const booked = (db: DB, groupId: string) => new Map(nightsIn(db, groupId, "set").flatMap((n) => (n.instead_id ? [[n.instead_id, n] as const] : [])));
 export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[0];
 export const getRound = (db: DB, groupId: string) => db.prepare("SELECT * FROM rounds WHERE group_id = ? AND state <> 'over'").get(groupId) as unknown as RoundRow | undefined;
 export const nightsIn = (db: DB, groupId: string, state: NightRow["state"]) =>

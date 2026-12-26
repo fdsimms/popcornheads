@@ -3,7 +3,7 @@
 
 import type { Colors } from "./look.ts";
 
-/** Only a one-off can be a movie or something else. */
+/** A movie or something else takes one night. */
 export type Kind = "show" | "game" | "movie" | "other";
 export type Vote = "want" | "fine" | "no" | "veto";
 /** When a new season or an early access game goes on the shelf: as soon as it begins, or once there's all of it. */
@@ -63,7 +63,7 @@ export interface Night {
   answers: Record<string, boolean>;
   /** It has started, so the app asks how far they got. */
   begun: boolean;
-  /** A one-off they're doing that night while what's on waits, because someone can't make it. */
+  /** Something from the shelf they're doing that night while what's on waits, because someone can't make it. */
   instead: Title | null;
 }
 
@@ -126,7 +126,7 @@ export interface Past {
   ratings: Record<string, number>;
   rated: number;
   quit: boolean;
-  /** Who couldn't make it, for a one-off. */
+  /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
 }
 
@@ -138,7 +138,7 @@ export interface State {
   today: string;
   now: Title | null;
   night: Night | null;
-  /** The night after that, when the first is for a one-off. */
+  /** The night after that, when the first is for something else. */
   after: Night | null;
   /** Nights to answer about, until one is set. */
   nights: Night[];
@@ -147,8 +147,6 @@ export interface State {
   /** Who has sent their answers about those nights. */
   answered: string[];
   shelf: Title[];
-  /** One-offs, for nights when someone can't make it. */
-  spare: Title[];
   releases: Release[];
   round: Round | null;
   /** Whoever picks next, for when there's no vote on. */

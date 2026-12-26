@@ -106,6 +106,12 @@ export function nextPicker<T extends { id: string; household: number }>(people: 
   return order[(order.findIndex((p) => p.id === lastId) + 1) % order.length];
 }
 
+/** Whether one night is all it takes, so it can be done while what's on waits. A game counts when somebody said it takes one. */
+export const oneNight = (t: Pick<Title, "kind" | "nights">) => t.kind === "movie" || t.kind === "other" || (t.kind === "game" && t.nights === 1);
+
+/** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
+export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
+
 // ===== What they're watching =====
 
 /** "Episodes 5 and 6", "Episodes 5 to 7", "Episode 8". Nothing for a game, or once it's over. */

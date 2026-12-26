@@ -69,7 +69,7 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
 const ratingsOf = (ctx: Ctx, titleId: string) =>
   Object.fromEntries((ctx.db.prepare("SELECT person_id, stars FROM ratings WHERE title_id = ?").all(titleId) as { person_id: string; stars: number }[]).map((r) => [r.person_id, r.stars]));
 
-/** Who couldn't make the night a one-off was for. */
+/** Who couldn't make the night it was done instead of what was on. */
 const missedBy = (ctx: Ctx, t: TitleRow) =>
   (ctx.db.prepare("SELECT a.person_id FROM night_answers a JOIN nights n ON n.id = a.night_id WHERE n.instead_id = ? AND n.state = 'done' AND a.can = 0").all(t.id) as { person_id: string }[]).map((a) => a.person_id);
 
@@ -134,7 +134,6 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
     nightTime: lastTime(ctx),
     answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
-    spare: titlesIn(db, group.id, "spare").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),
     round: round ? roundView(ctx, round) : null,
     nextPickerId: nextPicker(everyone(ctx), group.last_picker_id).id,

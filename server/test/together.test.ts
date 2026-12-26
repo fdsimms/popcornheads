@@ -58,25 +58,50 @@ describe("who has a game", () => {
   });
 });
 
-describe("a one-off for a night when someone can't make it", () => {
+describe("something else for a night when someone can't make it", () => {
   /** Low Tide is on, with Thursday set, which Dee can't make. */
   async function thursday() {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, to: "now" });
-    await a.Ana.post("/api/titles", { kind: "movie", name: "Heat", whereOn: "Netflix", to: "spare" });
+    await a.Ana.post("/api/titles", { kind: "movie", name: "Heat", whereOn: "Netflix", to: "shelf" });
     await a.Ana.post("/api/progress", { watched: 2 });
     let s = await a.agree();
     s = await a.Dee.post(`/api/nights/${s.night!.id}/rsvp`, { can: false });
-    return { a, night: s.night!.id, heat: s.spare[0].id };
+    return { a, night: s.night!.id, heat: s.shelf[0].id };
   }
-  it("keeps one-offs out of the vote, and seasons out of one-offs", async () => {
-    const { a } = await thursday();
-    const s = await a.Ana.state();
-    expect([s.shelf, s.spare.map((t) => t.name)]).toEqual([[], ["Heat"]]);
+  it("is on the shelf and goes to the vote, unless it's set for a night", async () => {
+    const { a, night, heat } = await thursday();
+    let s = await a.Ana.state();
+    expect(s.shelf).toMatchObject([{ name: "Heat", kind: "movie", nights: 1 }]);
+    s = await a.Ana.post("/api/round");
+    expect(s.round!.options.map((t) => t.name)).toEqual(["Heat"]);
+    // Setting it for a night takes it out, which leaves nothing to vote on.
+    s = await a.Ana.post(`/api/nights/${night}/instead`, { title: heat });
+    expect(s.round).toBeNull();
     expect(await a.Ana.no("/api/round")).toContain("nothing on the shelf");
-    expect(await a.Ana.no("/api/titles", { kind: "show", name: "Moss", to: "spare" })).toContain("a movie, a game");
-    expect(await a.Ana.no("/api/titles", { kind: "movie", name: "Heat", to: "shelf" })).toContain("a show or a game");
-    expect(await a.Ana.no("/api/titles", { kind: "movie", name: "heat", to: "spare" })).toBe("heat is already in One-offs.");
+    expect(await a.Ana.no("/api/titles", { kind: "movie", name: "heat", to: "shelf" })).toBe("heat is already on the shelf.");
+    expect(await a.Ana.no("/api/titles", { kind: "movie", name: "Ran", to: "past" })).toContain("a show or a game");
+  });
+  it("only takes something that's one night", async () => {
+    const { a, night } = await thursday();
+    let s = await a.Ana.post("/api/titles", { kind: "game", name: "Lantern", nights: 5, to: "shelf" });
+    const long = s.shelf.find((t) => t.name === "Lantern")!.id;
+    expect(await a.Ana.no(`/api/nights/${night}/instead`, { title: long })).toContain("more than one night");
+    s = await a.Ana.post("/api/titles", { kind: "game", name: "Quips", nights: 1, to: "shelf" });
+    s = await a.Ana.post(`/api/nights/${night}/instead`, { title: s.shelf.find((t) => t.name === "Quips")!.id });
+    expect(s.night!.instead!.name).toBe("Quips");
+  });
+  it("can be voted on and picked as what's next", async () => {
+    const a = await setup();
+    let s = await a.Ana.post("/api/titles", { kind: "movie", name: "Heat", to: "shelf" });
+    const { id } = s.shelf[0];
+    await a.Ana.post("/api/round");
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "want" });
+    s = await a.Ana.post("/api/round/pick", { title: id });
+    expect(s.now).toMatchObject({ name: "Heat", kind: "movie" });
+    s = await a.Ana.post("/api/finish");
+    expect([s.now, s.history[0].title.name]).toEqual([null, "Heat"]);
+    expect(a.told("Ben").at(-1)).toBe("How was Heat?");
   });
   it("does it that night, tells everyone, and the show waits", async () => {
     const { a, night, heat } = await thursday();
@@ -100,7 +125,7 @@ describe("a one-off for a night when someone can't make it", () => {
     s = await a.Ana.post(`/api/nights/${night}/done`, { did: true });
     expect(s.now).toMatchObject({ name: "Low Tide", watched: 2 });
     expect(s.night).toBeNull();
-    expect(s.spare).toEqual([]);
+    expect(s.shelf).toEqual([]);
     expect(s.history[0]).toMatchObject({ title: { name: "Heat", kind: "movie" }, finishedOn: "2026-12-03", missed: [a.ids.Dee] });
     // Whoever wasn't there isn't asked to rate it.
     expect(s.toRate!.name).toBe("Heat");
@@ -115,11 +140,11 @@ describe("a one-off for a night when someone can't make it", () => {
     let s = await a.Ben.post(`/api/nights/${night}/instead`, { title: null });
     expect(s.night).toMatchObject({ what: "Episodes 3 and 4", instead: null });
     expect(a.told("Dee").at(-1)).toBe("Back to Low Tide on Thu, Dec 3");
-    expect(await a.Ana.no(`/api/nights/${night}/instead`, { title: s.now!.id })).toContain("isn't in One-offs");
+    expect(await a.Ana.no(`/api/nights/${night}/instead`, { title: s.now!.id })).toContain("isn't on the shelf");
     await a.Ana.post(`/api/nights/${night}/instead`, { title: heat });
     a.go("2026-12-04T16:00:00Z");
     s = await a.Ana.post(`/api/nights/${night}/done`, { did: false });
-    expect([s.spare.map((t) => t.name), s.history, s.night]).toEqual([["Heat"], [], null]);
+    expect([s.shelf.map((t) => t.name), s.history, s.night]).toEqual([["Heat"], [], null]);
   });
   it("keeps its night when another night is set, or when they finish the show first", async () => {
     const { a, night, heat } = await thursday();

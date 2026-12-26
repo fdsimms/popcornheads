@@ -4,8 +4,9 @@ import { Fix, Where } from "./have.tsx";
 import { Box, Sticker } from "./popcorn.tsx";
 import { Name, Poster, Thumb, inLook, kindText, lengthText, lookOf, useByText } from "./ui.tsx";
 import type { Release, Title } from "../../shared/types.ts";
+import { dayText, nightFor } from "../../shared/rules.ts";
 
-// A show or a game in its own colors: on the shelf, in One-offs, and among the new seasons.
+// A show or a game in its own colors: on the shelf and among the new seasons.
 
 /** `children` go under the picture and the words, across the whole card. */
 export function Card({ t, first, on, wide, children, under }: { t: Pick<Title | Release, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
@@ -34,6 +35,7 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
   const by = useByText()(t);
   const [open, setOpen] = useState(false);
   const adder = person(t.addedBy);
+  const night = nightFor([s.night, s.after], t.id);
   // Asked straight away until you've said, since the others are waiting to hear whether you can play it.
   const ask = t.kind === "game" && !(s.me.id in t.copies);
   return (
@@ -44,13 +46,14 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
       under={(ask || open) && (
         <>
           <Fix t={t} always={open} />
-          {open && start}
-          {open && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
+          {open && !night && start}
+          {open && !night && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
         </>
       )}
     >
       {lengthText(t) && <span>{lengthText(t)}</span>}
       <Where t={t} />
+      {night && <span className="b">Set for {dayText(night.on, s.today)}</span>}
       {by && !t.fromApp && <span>{by}</span>}
       <button className="link" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? "Close" : start ? "Start or change" : "Change"} ${t.name}`}>{open ? "Close" : start ? "Start or change it" : "Change it"}</button>
     </Card>

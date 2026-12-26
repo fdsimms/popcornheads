@@ -25,7 +25,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   heard of, means nothing is said. TVmaze names the channel a show first aired on, so where it is can always be changed.
 - **A pasted name is never added on a guess** (`bestMatch`, `shared/paste.ts`). When it could be more than one thing, the person says which.
   Every line ends up added, left out by them, or still on the screen.
-- **A night can be for a one-off** (`nights.instead_id`) while what's on waits. It isn't deleted when the show is finished or another night is
+- **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what's on waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.

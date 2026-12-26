@@ -165,10 +165,10 @@ export function createApp(deps: Deps) {
     return c.json({ seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
   });
   const ASK: Record<Kind, string> = { show: "the show's name", game: "the game's name", movie: "the movie's name", other: "what it is" };
-  /** Something to add, checked. Movies and other things are only ever one-offs, and a season never is. */
-  const newTitle = (b: Record<string, unknown>, spare: boolean): act.NewTitle => {
+  /** Something to add, checked. Only the shelf takes movies and other things, which are one night each. */
+  const newTitle = (b: Record<string, unknown>, shelf: boolean): act.NewTitle => {
     const kind = b.kind as Kind;
-    if (!(spare ? ["movie", "game", "other"] : ["show", "game"]).includes(kind)) throw new HttpError(400, spare ? "Pick a movie, a game or something else." : "Pick a show or a game.");
+    if (!(shelf ? ["show", "game", "movie", "other"] : ["show", "game"]).includes(kind)) throw new HttpError(400, shelf ? "Pick a show, a game, a movie or something else." : "Pick a show or a game.");
     // Anything looked up is sent back as the search gave it, so a picture can only be from where searches get them.
     const from = kind === "game" ? "wikidata" : kind === "show" ? "tvmaze" : null;
     const known = from !== null && b.source === from && typeof b.sourceId === "string" && /^Q?\d{1,12}$/.test(b.sourceId);
@@ -177,7 +177,7 @@ export function createApp(deps: Deps) {
       name: act.words(b.name, ASK[kind] ?? "a name"),
       season: kind === "show" ? (act.count(b.season, 1, 100) ?? 1) : null,
       episodes: kind === "show" ? act.count(b.episodes, 1, 200) : null,
-      nights: act.count(b.nights, 1, 100),
+      nights: kind === "movie" || kind === "other" ? 1 : act.count(b.nights, 1, 100),
       whereOn: typeof b.whereOn === "string" ? b.whereOn.trim().slice(0, 40) : "",
       art: known && isPicture(b.art) ? b.art : null,
       wide: known && isPicture(b.wide) ? b.wide : null,
@@ -186,9 +186,9 @@ export function createApp(deps: Deps) {
     };
   };
   change("/titles", async (ctx, b) => {
-    const t = newTitle(b, b.to === "spare");
+    const t = newTitle(b, b.to !== "past" && b.to !== "now");
     await colorSoon(t.art);
-    const id = act.addTitle(ctx, t, b.to === "past" ? "done" : b.to === "spare" ? "spare" : "shelf");
+    const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
     if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
