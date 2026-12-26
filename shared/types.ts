@@ -22,9 +22,6 @@ export interface Group {
   name: string;
   households: string[];
   tz: string;
-  /** The usual night, 0 (Sunday) to 6, and its time as HH:MM. */
-  usualDay: number;
-  usualTime: string;
   inviteUrl: string;
   calendarUrl: string;
   /** What each household can watch, in the order of `households`. Null until somebody there has said. */
@@ -139,8 +136,10 @@ export interface State {
   night: Night | null;
   /** The night after that, when the first is for a one-off. */
   after: Night | null;
-  /** Nights somebody suggested, until one is set. */
+  /** Nights to answer about, until one is set. */
   nights: Night[];
+  /** The time to start from when picking a night, as HH:MM. */
+  nightTime: string;
   /** Who has sent their answers about those nights. */
   answered: string[];
   shelf: Title[];

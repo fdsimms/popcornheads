@@ -169,6 +169,11 @@ export const MIGRATIONS: string[] = [
   -- The one-off they're doing that night instead.
   ALTER TABLE nights ADD COLUMN instead_id TEXT REFERENCES titles(id) ON DELETE SET NULL;
   `,
+  `
+  -- Nobody has a usual night: each one is picked when the last is over.
+  ALTER TABLE groups DROP COLUMN usual_day;
+  ALTER TABLE groups DROP COLUMN usual_time;
+  `,
 ];
 
 export function openDb(path: string): DB {

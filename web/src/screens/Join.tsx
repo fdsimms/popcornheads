@@ -4,7 +4,6 @@ import { A, go, inside } from "../route.tsx";
 import { Field, Page } from "../ui.tsx";
 import type { JoinView } from "../../../shared/types.ts";
 import { linkIn } from "../../../shared/links.ts";
-import { DAY_NAMES } from "../../../shared/rules.ts";
 
 // Getting in: from the group's invite, from a link of your own, or by starting a group.
 
@@ -158,8 +157,6 @@ export function Start() {
   const [people, setPeople] = useState([{ name: "", household: 0 }, { name: "", household: 0 }, { name: "", household: 1 }, { name: "", household: 1 }]);
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [tz, setTz] = useState(mine);
-  const [day, setDay] = useState(4);
-  const [time, setTime] = useState("20:30");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -174,7 +171,7 @@ export function Start() {
       // Anyone left blank isn't in the group. You're always the first one.
       const real = people.filter((p, i) => i === 0 || p.name.trim());
       const used = homes.map((h, i) => ({ h, i })).filter(({ i }) => real.some((p) => p.household === i));
-      await api("POST", "/groups", { code, name, tz, usualDay: day, usualTime: time, me: 0, households: used.map(({ h, i }) => h.trim() || label(i)), people: real.map((p) => ({ name: p.name, household: used.findIndex((u) => u.i === p.household) })) });
+      await api("POST", "/groups", { code, name, tz, me: 0, households: used.map(({ h, i }) => h.trim() || label(i)), people: real.map((p) => ({ name: p.name, household: used.findIndex((u) => u.i === p.household) })) });
       go("/", true);
     } catch (x) {
       setError(messageOf(x));
@@ -199,8 +196,6 @@ export function Start() {
               {people.length < 8 && <button type="button" className="link" onClick={() => setPeople([...people, { name: "", household: i }])}>Add another person here</button>}
             </fieldset>
           ))}
-          <Field label="Your usual night">{(id) => <select id={id} value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>}</Field>
-          <Field label="What time?">{(id) => <input id={id} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}</Field>
           <Field label="Time zone">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([mine, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
           {needsCode && <Field label="Setup code" hint="The one you set on the server.">{(id) => <input id={id} type="password" value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="off" />}</Field>}
           {error && <p className="bad" role="alert">{error}</p>}

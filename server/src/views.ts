@@ -1,9 +1,8 @@
 import type { Ctx } from "./context.ts";
-import { joined } from "./context.ts";
-import { optionIds, votesIn, whoVoted } from "./actions.ts";
+import { askedNights, hasBegun, joined } from "./context.ts";
+import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { devicesOf } from "./push.ts";
 import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, servicesOf, titlesIn } from "./rows.ts";
-import { instantOf } from "./time.ts";
 import type { Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
 
@@ -36,7 +35,7 @@ function nightView(ctx: Ctx, n: NightRow): Night {
     at: n.at_time,
     what: instead ? "" : episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched),
     answers: answersTo(ctx.db, n.id),
-    begun: instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now,
+    begun: hasBegun(ctx, n),
     instead: instead ? titleView(ctx, instead) : null,
   };
 }
@@ -105,7 +104,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
   const me = ctx.me!;
   const now = getNow(db, group.id);
   const round = getRound(db, group.id);
-  const asked = nightsIn(db, group.id, "asked");
+  const asked = askedNights(ctx);
   const answers = asked.map((n) => answersTo(db, n.id));
   const past = (db.prepare("SELECT * FROM titles WHERE group_id = ? AND status IN ('done', 'quit') ORDER BY IFNULL(finished_on, '') DESC, created_at DESC, rowid DESC").all(group.id) as unknown as TitleRow[]).map((t) => pastView(ctx, t));
   // Only something finished while they were using this, not the years they typed in at the start.
@@ -119,8 +118,6 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
       name: group.name,
       households: JSON.parse(group.households),
       tz: group.tz,
-      usualDay: group.usual_day,
-      usualTime: group.usual_time,
       inviteUrl: `${webUrl}/join/${group.invite_code}`,
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
       services: servicesOf(group),
@@ -131,6 +128,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
     night: set[0] ?? null,
     after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n)),
+    nightTime: lastTime(ctx),
     answered: asked.length ? joined(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
     spare: titlesIn(db, group.id, "spare").map((t) => titleView(ctx, t)),

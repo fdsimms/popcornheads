@@ -61,7 +61,7 @@ describe("one group can't see or touch another", () => {
     const shelf = await a.Ana.post("/api/titles", add("Quarry"));
     const night = (await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] })).nights[0].id;
     const x = a.device();
-    await x.post("/api/groups", { code: "letmein", name: "Others", households: ["Here"], tz: "Europe/London", usualDay: 1, usualTime: "19:00", me: 0, people: [{ name: "Xan", household: 0 }, { name: "Yaz", household: 0 }] });
+    await x.post("/api/groups", { code: "letmein", name: "Others", households: ["Here"], tz: "Europe/London", me: 0, people: [{ name: "Xan", household: 0 }, { name: "Yaz", household: 0 }] });
     expect((await x.state()).history).toEqual([]);
     expect(JSON.stringify(await x.state())).not.toContain("Quarry");
     for (const path of [`/api/titles/${shelf.shelf[0].id}/remove`, `/api/titles/${shelf.shelf[0].id}/start`, `/api/titles/${shelf.shelf[0].id}/edit`, `/api/titles/${mine.now!.id}/rate`, `/api/nights/${night}/remove`, `/api/nights/${night}/set`, `/api/nights/${night}/rsvp`, `/api/past/${mine.now!.id}/remove`]) {

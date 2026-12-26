@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Back, Page, People, Send, Sure, title } from "../ui.tsx";
+import { Back, Field, Page, People, Send, Sure, title } from "../ui.tsx";
 import type { Night } from "../../../shared/types.ts";
-import { addDays, dayText, listText, suggestNights, timeText } from "../../../shared/rules.ts";
+import { addDays, comingDays, dayText, listText, timeText } from "../../../shared/rules.ts";
 
 export function Nights() {
   const { s } = useApp();
@@ -108,7 +108,7 @@ function Another() {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(addDays(s.today, 7));
-  const [at, setAt] = useState(s.group.usualTime);
+  const [at, setAt] = useState(s.nightTime);
   if (!open) return <button className="btn" onClick={() => setOpen(true)}>Suggest another night</button>;
   return (
     <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act("/nights", { nights: [{ on, at }] })) && setOpen(false))}>
@@ -118,12 +118,12 @@ function Another() {
   );
 }
 
-function Pickers({ on, at, setOn, setAt, label = "Another night" }: { on: string; at: string; setOn: (v: string) => void; setAt: (v: string) => void; label?: string }) {
+function Pickers({ on, at, setOn, setAt }: { on: string; at: string; setOn: (v: string) => void; setAt: (v: string) => void }) {
   const { s } = useApp();
   return (
     <div className="row">
       <label className="field" style={{ flex: "1 1 9rem" }}>
-        <span className="b">{label}</span>
+        <span className="b">Another night</span>
         <input type="date" value={on} min={s.today} max={addDays(s.today, 180)} onChange={(e) => setOn(e.target.value)} required />
       </label>
       <label className="field" style={{ flex: "1 1 7rem" }}>
@@ -134,26 +134,31 @@ function Pickers({ on, at, setOn, setAt, label = "Another night" }: { on: string
   );
 }
 
-/** Nothing asked yet: three nights to start from, any of which can be changed. */
+/** Nothing asked yet. Tap the nights you can make and ask everyone, or set the one you've already agreed on. */
 function Suggest() {
   const { s, act, busy } = useApp();
-  const [list, setList] = useState(() => suggestNights(s.today, s.group.usualDay, s.group.usualTime, 1).filter((n) => n.on !== s.night?.on).map((n) => ({ ...n, use: true })));
-  const put = (i: number, more: object) => setList(list.map((n, k) => (k === i ? { ...n, ...more } : n)));
-  const used = list.filter((n) => n.use);
+  const [days, setDays] = useState<string[]>([]);
+  const [later, setLater] = useState("");
+  const [at, setAt] = useState(s.nightTime);
+  const picked = [...days, ...(later && !days.includes(later) ? [later] : [])].sort();
+  const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at })), agreed });
   return (
-    <form className="stack" style={{ gap: "1rem" }} onSubmit={(e) => (e.preventDefault(), void act("/nights", { nights: used.map(({ on, at }) => ({ on, at })) }))}>
+    <form className="stack" style={{ gap: "1.25rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
       {s.night && !s.night.begun && <h2 className="big">Suggest another night</h2>}
-      <p>Suggest a few nights you can make. Everyone says which ones work for them.</p>
-      {list.map((n, i) => n.use && (
-        <div className="night" key={i}>
-          <div className="bar">
-            <h2>{n.on ? dayText(n.on, s.today) : "Pick a day"}</h2>
-            {used.length > 1 && <button type="button" className="link" onClick={() => put(i, { use: false })} aria-label={`Take off ${n.on ? dayText(n.on, s.today) : "this night"}`}>Take it off</button>}
-          </div>
-          <Pickers label="Day" on={n.on} at={n.at} setOn={(on) => put(i, { on })} setAt={(at) => put(i, { at })} />
-        </div>
-      ))}
-      <button className="btn main tall" disabled={busy}>Ask everyone</button>
+      <p>Tap every night you can make, and everyone else gets asked about those. If you've already agreed on one, tap just that one.</p>
+      <div className="days" role="group" aria-label="Nights you can make">
+        {comingDays(s.today, 1).filter((on) => on !== s.night?.on).map((on) => (
+          <button key={on} type="button" className="btn" aria-pressed={days.includes(on)} onClick={() => setDays(days.includes(on) ? days.filter((d) => d !== on) : [...days, on])}>
+            {dayText(on, s.today)}
+          </button>
+        ))}
+      </div>
+      <Field label="A later night" optional>{(id) => <input id={id} type="date" value={later} min={s.today} max={addDays(s.today, 180)} onChange={(e) => setLater(e.target.value)} />}</Field>
+      <Field label="Time">{(id) => <input id={id} type="time" value={at} onChange={(e) => setAt(e.target.value)} required />}</Field>
+      <div className="stack">
+        <button className="btn main tall" disabled={busy || !picked.length}>{picked.length ? "Ask everyone" : "Tap a night first"}</button>
+        {picked.length === 1 && <button type="button" className="btn" disabled={busy} onClick={() => send(true)}>We've agreed: set {dayText(picked[0], s.today)}</button>}
+      </div>
     </form>
   );
 }

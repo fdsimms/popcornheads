@@ -60,7 +60,8 @@ describe("a one-off for a night when someone can't make it", () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, to: "now" });
     await a.Ana.post("/api/titles", { kind: "movie", name: "Heat", whereOn: "Netflix", to: "spare" });
-    let s = await a.Ana.post("/api/progress", { watched: 2 });
+    await a.Ana.post("/api/progress", { watched: 2 });
+    let s = await a.agree();
     s = await a.Dee.post(`/api/nights/${s.night!.id}/rsvp`, { can: false });
     return { a, night: s.night!.id, heat: s.spare[0].id };
   }
@@ -94,7 +95,7 @@ describe("a one-off for a night when someone can't make it", () => {
     expect(s.night).toMatchObject({ id: night, begun: true });
     s = await a.Ana.post(`/api/nights/${night}/done`, { did: true });
     expect(s.now).toMatchObject({ name: "Low Tide", watched: 2 });
-    expect(s.night).toMatchObject({ on: "2026-12-10", what: "Episodes 3 and 4", instead: null });
+    expect(s.night).toBeNull();
     expect(s.spare).toEqual([]);
     expect(s.history[0]).toMatchObject({ title: { name: "Heat", kind: "movie" }, finishedOn: "2026-12-03", missed: [a.ids.Dee] });
     // Whoever wasn't there isn't asked to rate it.
@@ -114,7 +115,7 @@ describe("a one-off for a night when someone can't make it", () => {
     await a.Ana.post(`/api/nights/${night}/instead`, { title: heat });
     a.go("2026-12-04T16:00:00Z");
     s = await a.Ana.post(`/api/nights/${night}/done`, { did: false });
-    expect([s.spare.map((t) => t.name), s.history, s.night!.on]).toEqual([["Heat"], [], "2026-12-10"]);
+    expect([s.spare.map((t) => t.name), s.history, s.night]).toEqual([["Heat"], [], null]);
   });
   it("keeps its night when another night is set, or when they finish the show first", async () => {
     const { a, night, heat } = await thursday();

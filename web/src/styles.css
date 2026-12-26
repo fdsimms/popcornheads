@@ -69,6 +69,10 @@ a.link { display: inline-flex; align-items: center; }
 .field { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
 .field > label, legend { font-weight: 700; padding: 0; }
 input:not([type="radio"]), select, textarea { min-height: 3rem; width: 100%; min-width: 0; border: 2px solid var(--ink); border-radius: 10px; padding: 0 0.75rem; background: var(--page); font-size: 1rem; }
+/* An iPhone makes these its own way unless told not to: too short, centered, and a time box wider than the page. */
+select, input[type="date"], input[type="time"] { appearance: none; -webkit-appearance: none; }
+input::-webkit-date-and-time-value { text-align: left; min-height: 1lh; margin: 0; }
+select { padding-right: 2.5rem; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--ink) 50%) right 1.35rem center / 0.4rem 0.4rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right 0.95rem center / 0.4rem 0.4rem no-repeat, var(--page); }
 select.small { min-height: 2.75rem; margin-top: 0.4rem; font-size: 0.9375rem; font-weight: 700; color: var(--ink); max-width: 17rem; }
 textarea { padding: 0.75rem; line-height: 1.5; resize: vertical; }
 ::placeholder { color: var(--gray); opacity: 1; }
@@ -123,6 +127,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-d
 .pick[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
 .pick .thumb { width: 6.25rem; height: auto; min-height: 6.25rem; align-self: stretch; }
 .pick .lines { flex: 1; padding: 0.6rem 0.75rem 0.6rem 0; }
+.days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: 0.5rem; }
 .night { border-top: 1px solid var(--line); padding: 0.875rem 0; display: flex; flex-direction: column; gap: 0.75rem; }
 
 /* Ratings as bars. */

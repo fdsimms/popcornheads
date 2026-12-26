@@ -8,8 +8,6 @@ export interface GroupRow {
   name: string;
   households: string;
   tz: string;
-  usual_day: number;
-  usual_time: string;
   invite_code: string;
   calendar_key: string;
   last_picker_id: string | null;

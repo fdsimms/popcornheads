@@ -223,7 +223,7 @@ export function createApp(deps: Deps) {
   change("/round/again", (ctx) => act.voteAgain(ctx));
 
   // Nights
-  change("/nights", (ctx, b) => act.suggest(ctx, b.nights));
+  change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
   change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));

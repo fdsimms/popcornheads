@@ -99,7 +99,8 @@ describe("messages", () => {
   });
   it("remind everyone on the day, except whoever can't make it", async () => {
     const a = await called();
-    const s = await a.Ana.post("/api/progress", { watched: 4 });
+    await a.Ana.post("/api/progress", { watched: 4 });
+    const s = await a.agree();
     await a.Dee.post(`/api/nights/${s.night!.id}/rsvp`, { can: false });
     const before = a.told("Cam").length;
     a.go("2026-12-03T14:00:00Z"); // 9 AM
@@ -111,13 +112,33 @@ describe("messages", () => {
     expect(a.told("Cam").slice(before)).toEqual(["Tonight at 8:30 PM"]);
     expect(a.told("Dee")).not.toContain("Tonight at 8:30 PM");
   });
+  it("ask about the next night once, when two days have gone by and nobody has", async () => {
+    const a = await called();
+    const asked = () => a.told("Cam").filter((x) => x === "When's the next night?").length;
+    await a.agree();
+    a.go("2026-12-04T16:00:00Z");
+    await a.Ana.post("/api/progress", { watched: 2 });
+    a.remind();
+    expect(asked()).toBe(0);
+    // Somebody is asking already.
+    a.go("2026-12-05T16:00:00Z");
+    const { nights } = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-09", at: "20:00" }] });
+    a.remind();
+    expect(asked()).toBe(1); // Ana's own, sent as she asked
+    await a.Ana.post(`/api/nights/${nights[0].id}/remove`);
+    a.remind();
+    a.go("2026-12-07T16:00:00Z");
+    a.remind();
+    expect(asked()).toBe(2);
+  });
 });
 
 describe("the calendar", () => {
   it("has the nights that are set, at the right instant", async () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Salt, and Water", season: 2, episodes: 8, to: "now" });
-    const s = await a.Ana.post("/api/progress", { watched: 2 });
+    await a.Ana.post("/api/progress", { watched: 2 });
+    const s = await a.agree();
     const res = await a.app.request(new URL(s.group.calendarUrl).pathname);
     const text = await res.text();
     expect(res.headers.get("content-type")).toContain("text/calendar");

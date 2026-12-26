@@ -1,12 +1,12 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, joined, others, tell } from "./context.ts";
-import { type NightRow, type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { type Ctx, askedNights, hasBegun, joined, others, tell } from "./context.ts";
+import { type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  PLAY_ON, addDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, suggestNights, timeText, weekday,
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, timeText,
 } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
@@ -129,11 +129,9 @@ const current = (ctx: Ctx) => {
   return t;
 };
 
-const hasBegun = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now;
-
 /**
  * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,
- * and with one night left the vote opens. The next night is put in for the usual time unless one is planned.
+ * and with one night left the vote opens.
  */
 export function logProgress(ctx: Ctx, watched: unknown) {
   return tx(ctx.db, () => {
@@ -145,7 +143,6 @@ export function logProgress(ctx: Ctx, watched: unknown) {
     // A night they did something else is asked about on its own.
     for (const night of nightsIn(db, group.id, "set")) if (hasBegun(ctx, night) && !night.instead_id) db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(night.id);
     if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx);
-    planNext(ctx, t);
     if (n <= t.watched) return;
     if (halfway(pace(t), n)) {
       const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
@@ -162,14 +159,6 @@ export function logProgress(ctx: Ctx, watched: unknown) {
       startRound(ctx, t.kind === "game" ? "You're nearly done." : left === 1 ? "One episode left." : `${left} episodes left.`);
     }
   });
-}
-
-/** The usual night, next time it comes round, unless a night is already planned or being worked out. */
-function planNext(ctx: Ctx, t: TitleRow) {
-  const { db, group, today } = ctx;
-  if (nightsIn(db, group.id, "asked").length || nightsIn(db, group.id, "set").length) return;
-  const tomorrow = addDays(today, 1);
-  addNight(ctx, t.id, addDays(tomorrow, (group.usual_day - weekday(tomorrow) + 7) % 7), group.usual_time, "set");
 }
 
 /** Done with it (`quit` when they stopped partway). Whatever was picked next goes on, and everyone is asked about nights for it. */
@@ -201,12 +190,13 @@ export function finish(ctx: Ctx, quit = false) {
   });
 }
 
-/** Puts the pick on Now and suggests three nights to start it. */
+/** Puts the pick on Now and asks everyone about the week ahead, leaving a day to answer. */
 function begin(ctx: Ctx, t: TitleRow) {
   const { db, group } = ctx;
   db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(t.id);
   db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
-  for (const n of suggestNights(ctx.today, group.usual_day, group.usual_time)) addNight(ctx, t.id, n.on, n.at, "asked");
+  const at = lastTime(ctx);
+  for (const on of comingDays(ctx.today, 2)) addNight(ctx, t.id, on, at, "asked");
 }
 
 // ===== The vote and the pick =====
@@ -347,12 +337,15 @@ const addNight = (ctx: Ctx, titleId: string, on: string, at: string, state: "ask
   ctx.db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES (?, ?, ?, ?, ?, ?)").run(id, ctx.group.id, titleId, on, at, state);
   return id;
 };
+/** When their last night was, which is the best guess for the next one. */
+export const lastTime = (ctx: Ctx) =>
+  (ctx.db.prepare("SELECT at_time FROM nights WHERE group_id = ? AND state <> 'asked' ORDER BY on_date DESC, at_time DESC LIMIT 1").get(ctx.group.id) as { at_time: string } | undefined)?.at_time ?? FIRST_TIME;
 const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
   ctx.db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET can = excluded.can").run(nightId, personId, can ? 1 : 0);
 const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
 
 function tellNights(ctx: Ctx, t: TitleRow) {
-  const ids = nightsIn(ctx.db, ctx.group.id, "asked").map((n) => n.id).sort();
+  const ids = askedNights(ctx).map((n) => n.id).sort();
   tell(ctx, others(ctx), {
     about: `nights:${ids.join()}`,
     subject: t.watched ? "When's the next night?" : `When do we start ${t.name}?`,
@@ -362,15 +355,19 @@ function tellNights(ctx: Ctx, t: TitleRow) {
   });
 }
 
-const MOST_NIGHTS = 8;
-/** Asks everyone about some nights. Whoever suggests one can make it. */
-export function suggest(ctx: Ctx, nights: unknown) {
+const MOST_NIGHTS = 14;
+/**
+ * Asks everyone about some nights. Whoever suggests one can make it. When it's `agreed` (they worked it out while they were
+ * talking), the one night is set without asking.
+ */
+export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const t = current(ctx);
     const list = Array.isArray(nights) ? nights : [];
-    if (!list.length) throw new HttpError(400, "Add at least one night.");
-    const asked = nightsIn(db, group.id, "asked");
+    if (!list.length) throw new HttpError(400, "Pick at least one night.");
+    if (agreed === true && list.length > 1) throw new HttpError(400, "Pick the one night you agreed on.");
+    const asked = askedNights(ctx);
     const fresh: { on: string; at: string }[] = [];
     for (const n of list) {
       if (!isDay(n?.on) || !isTime(n?.at)) throw new HttpError(400, "Pick a day and a time for each night.");
@@ -381,6 +378,7 @@ export function suggest(ctx: Ctx, nights: unknown) {
     }
     if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} nights to choose from. Take some off first.`);
     for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked"), me(ctx).id, true);
+    if (agreed === true) return setNight(ctx, askedNights(ctx).find((n) => n.on_date === list[0].on && n.at_time === list[0].at)!.id);
     if (fresh.length) tellNights(ctx, t);
   });
 }
@@ -395,7 +393,7 @@ export function removeNight(ctx: Ctx, id: string) {
 }
 
 const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
-  const n = nightsIn(ctx.db, ctx.group.id, state).find((x) => x.id === id);
+  const n = (state === "asked" ? askedNights(ctx) : nightsIn(ctx.db, ctx.group.id, state)).find((x) => x.id === id);
   if (!n) throw new HttpError(404, "That night has changed. Look again.");
   return n;
 };
@@ -403,7 +401,7 @@ const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
 /** My answers about every suggested night. Once everyone has answered, the first one that works for all of them is set. */
 export function answerNights(ctx: Ctx, answers: unknown) {
   return tx(ctx.db, () => {
-    const asked = nightsIn(ctx.db, ctx.group.id, "asked");
+    const asked = askedNights(ctx);
     if (!asked.length) throw new HttpError(409, "There are no nights to answer about. One may be set already.");
     const said = (answers ?? {}) as Record<string, unknown>;
     for (const n of asked) answer(ctx, n.id, me(ctx).id, said[n.id] === true);
@@ -412,7 +410,7 @@ export function answerNights(ctx: Ctx, answers: unknown) {
 }
 
 function settleNights(ctx: Ctx) {
-  const asked = nightsIn(ctx.db, ctx.group.id, "asked").map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
+  const asked = askedNights(ctx).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
   const ids = joined(ctx).map((p) => p.id);
   if (!asked.length || !asked.every((n) => ids.every((id) => id in n.answers))) return;
   const good = firstThatWorks(asked, ids);
@@ -499,8 +497,6 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
       const out = whoCant(ctx, id);
       tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about: `finale:${t.id}`, subject: `How was ${t.name}?`, body: `Rate ${t.name} to see what everyone else thought.`, button: "Rate it", path: "/finale" });
     } else db.prepare("DELETE FROM nights WHERE id = ?").run(id);
-    const main = getNow(db, group.id);
-    if (main) planNext(ctx, main);
     return did === true ? t : null;
   });
 }
