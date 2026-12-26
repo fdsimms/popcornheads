@@ -1,0 +1,319 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { DEMO_COOKIE, createApp } from "../src/app.ts";
+import { createDemo, createDemos } from "../src/demo.ts";
+import { getPeople } from "../src/rows.ts";
+import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, SAID, TONIGHT } from "../src/script.ts";
+import { MOST_GUESS, MOST_PIECES, MOST_WORDS } from "../../shared/talk.ts";
+import { COUNTDOWN, readTime } from "../../shared/together.ts";
+import type { Heard, State } from "../../shared/types.ts";
+import { WEB, setup } from "./helpers.ts";
+
+const open: (() => void)[] = [];
+afterEach(() => open.splice(0).forEach((close) => close()));
+
+/** A demo for Ana, with the clock in hand and nobody doing anything until it moves. */
+async function demo(start = "2026-12-01T17:00:00Z") {
+  const a = await setup(start);
+  const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], "America/New_York");
+  open.push(() => d.stop());
+  const headers = { Cookie: `${DEMO_COOKIE}=${d.key}`, "Content-Type": "application/json" };
+  const state = async () => (await (await d.app.request("/api/state", { headers })).json()) as State;
+  const post = async (path: string, body: unknown = {}) => {
+    const res = await d.app.request(`/api${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(`${path}: ${((await res.json()) as { error: string }).error}`);
+  };
+  /** Opens something that stays open, and answers with everything it has been sent. */
+  const listen = async <T>(path: string) => {
+    const reader = (await d.app.request(`/api${path}`, { headers })).body!.getReader();
+    const got: T[] = [];
+    void (async () => {
+      for (let text = ""; ; ) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        const parts = (text + new TextDecoder().decode(value)).split("\n\n");
+        text = parts.pop()!;
+        for (const x of parts) if (x.startsWith("data: ")) got.push(JSON.parse(x.slice(6)) as T);
+      }
+    })();
+    open.push(() => void reader.cancel());
+    return got;
+  };
+  /** Lets this many seconds go by. */
+  const wait = async (seconds: number) => {
+    for (let i = 0; i < seconds * 2; i++) {
+      a.go(new Date(a.now().getTime() + 500).toISOString());
+      await d.tick();
+      // What was sent is read a moment later.
+      await new Promise((done) => setImmediate(done));
+    }
+  };
+  const s = await state();
+  const id = (name: string) => s.people.find((p) => p.name === name)!.id;
+  const talk = (episode: number) => listen<Heard>(`/talk/live?title=${s.now!.id}&episode=${episode}`);
+  const words = (got: Heard[]) => got.flatMap((h) => h.lines).map((l) => l.words || `${l.pieces} pieces`);
+  /** Gets everyone ready and presses play. */
+  const begin = async () => {
+    await listen("/together/live");
+    await wait(10);
+    await post("/together/ready", { ready: true, episode: 7, position: 0 });
+    await wait(COUNTDOWN / 1000);
+  };
+  return { ...a, d, state, post, listen, wait, id, talk, words, begin, title: s.now!.id };
+}
+
+describe("what's in it", () => {
+  it("has something waiting on every screen", async () => {
+    const s = await (await demo()).state();
+    expect(s.people.map((p) => p.name)).toEqual(["Ana", "Olive", "Gus", "Pearl"]);
+    expect(new Set(s.people.map((p) => p.box)).size).toBe(4);
+    expect(s.now).toMatchObject({ name: "Magnolia Motel", watched: 6, episodes: 8 });
+    expect(s.night).toMatchObject({ on: s.today, begun: false, what: "Episodes 7 and 8" });
+    expect(s.together).toMatchObject({ episode: 7, position: 0 });
+    expect(s.talked).toMatchObject([{ episode: 5, done: true }, { episode: 6, done: false }]);
+    expect(s.toRate?.name).toBe("Lanternfish");
+    expect(s.round).toMatchObject({ state: "voting", pickerId: s.me.id });
+    expect(s.round!.voted).toHaveLength(3);
+    expect(s.shelf).toHaveLength(4);
+    expect(s.hits).toHaveLength(1);
+    // Nothing in it asks for Settings, which a demo doesn't have.
+    expect([s.me.email, s.group.services[0]]).not.toContain("");
+    expect(s.pushKey).toBeNull();
+  });
+  it("is on tonight however late it is, and wherever they are", async () => {
+    for (const at of ["2026-12-02T04:59:40Z", "2026-12-02T05:00:10Z", "2026-07-01T03:58:30Z"]) {
+      const { state, wait } = await demo(at);
+      expect((await state()).together).not.toBeNull();
+      await wait(60);
+      expect((await state()).together).not.toBeNull();
+    }
+  });
+  it("never has two people with one name", async () => {
+    const a = await setup();
+    a.db.prepare("UPDATE people SET name = 'gus', box = 5 WHERE id = ?").run(a.ids.Ana);
+    const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], "Europe/Paris");
+    open.push(() => d.stop());
+    const s = (await (await d.app.request("/api/state", { headers: { Cookie: `${DEMO_COOKIE}=${d.key}` } })).json()) as State;
+    expect(s.people.map((p) => p.name)).toEqual(["gus", "Olive", "Pearl", "Hank"]);
+    expect(s.people[0].box).toBe(5);
+    expect(s.group.tz).toBe("Europe/Paris");
+  });
+  it("only has them say what the app takes", () => {
+    const said = [...Object.values(SAID).flat().map((x) => x[2]), ...TONIGHT.flatMap((n) => [...n.before.map((b) => b.say), ...n.beats.flatMap((b) => ("say" in b ? b.say : "pause" in b ? b.pause : "throws" in b ? b.throws : []))]), ...CHATTER, ...BACK, ...NO_IDEA];
+    for (const x of said) typeof x === "string" ? expect(x.length).toBeLessThanOrEqual(MOST_WORDS) : expect(x).toBeLessThanOrEqual(MOST_PIECES);
+    for (const x of [...Object.values(GUESSED).flat().map((g) => g[1]), ...TONIGHT.flatMap((n) => n.guesses)]) expect(x.length).toBeLessThanOrEqual(MOST_GUESS);
+    for (const [at] of Object.values(SAID).flat()) expect(readTime(at)).not.toBeNull();
+    // The most there can be is three of them.
+    expect(NAMES.length).toBeGreaterThan(3);
+  });
+});
+
+describe("the pretend people", () => {
+  it("wait for you, then come one at a time and get ready", async () => {
+    const a = await demo();
+    await a.wait(20);
+    expect((await a.state()).together!.ready).toEqual([]);
+    await a.listen("/together/live");
+    const talk = await a.talk(7);
+    await a.wait(2);
+    expect((await a.state()).together!.here).not.toContain(a.id("Pearl"));
+    await a.wait(8);
+    const { together } = await a.state();
+    expect(together!.here).toHaveLength(4);
+    expect(together).toMatchObject({ startsAt: null, ready: [a.id("Olive"), a.id("Pearl")] });
+    expect(a.words(talk)).toEqual(TONIGHT[0].before.map((b) => b.say));
+    expect(talk.at(-1)!.sealed).toHaveLength(3);
+    // Nobody presses play until you're ready too.
+    await a.wait(30);
+    expect((await a.state()).together!.startsAt).toBeNull();
+    await a.post("/together/ready", { ready: true, episode: 7, position: 0 });
+    expect((await a.state()).together!.startsAt).not.toBeNull();
+  });
+
+  it("say and do all of it, with an ad break, a pause and popcorn at you", async () => {
+    const a = await demo();
+    const talk = await a.talk(7);
+    await a.begin();
+    await a.wait(50);
+    // Pearl's TV is stopped for the ads, so she's quiet, and the others aren't.
+    expect(talk.at(-1)!.tvs[a.id("Pearl")].startsAt).toBeNull();
+    expect(a.words(talk)).toContain("Nobody gets ice at 3 AM");
+    await a.wait(35);
+    const { tvs, place } = talk.at(-1)!;
+    expect(tvs[a.id("Pearl")].startsAt).not.toBeNull();
+    expect(tvs[a.id("Pearl")].startsAt! - tvs[a.id("Pearl")].position - (place!.startsAt! - place!.position)).toBeGreaterThan(20_000);
+    expect(talk.flatMap((h) => h.lines).some((l) => l.to === a.title || l.pieces === 4)).toBe(true);
+    await a.wait(10);
+    expect((await a.state()).together).toMatchObject({ startsAt: null, by: a.id("Gus"), position: 90_000 });
+    expect(a.words(talk)).toContain("Sorry, someone's at the door");
+    // They're ready to go on again by themselves.
+    await a.wait(10);
+    await a.post("/together/ready", { ready: true, episode: 7, position: 90_000 });
+    await a.wait(COUNTDOWN / 1000 + 70);
+    const all = a.words(talk);
+    for (const b of TONIGHT[0].beats) if ("say" in b) expect(all).toContain(b.say);
+    // Then it's anything, for as long as it's on.
+    await a.wait(60);
+    expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
+  });
+
+  it("answer what you say and throw, once their own TV gets there", async () => {
+    const a = await demo();
+    const talk = await a.talk(7);
+    const says = (words: string) => a.post("/talk/say", { title: a.title, episode: 7, words });
+    const last = () => talk.flatMap((h) => h.lines).at(-1)!;
+    await a.begin();
+    await says("Is that a real dog?");
+    await a.wait(3);
+    expect(NO_IDEA).toContain(last().words);
+    await a.post("/talk/throw", { title: a.title, episode: 7, pieces: 2, to: a.id("Pearl") });
+    await a.wait(3);
+    expect(last()).toMatchObject({ by: a.id("Pearl"), to: (await a.state()).me.id, pieces: 4 });
+    // Two minutes ahead of everyone, so they haven't heard this yet.
+    await a.post("/talk/place", { title: a.title, episode: 7, by: 60_000 });
+    await a.post("/talk/place", { title: a.title, episode: 7, by: 60_000 });
+    await says("The end!");
+    await a.wait(20);
+    expect(a.words(talk).filter((x) => BACK.includes(x))).toEqual([]);
+  });
+
+  it("join in when you start without them, and go on to the next one", async () => {
+    const a = await demo();
+    await a.listen("/together/live");
+    await a.wait(1);
+    await a.post("/together/ready", { ready: true, episode: 7, position: 0 });
+    await a.post("/together/start");
+    const talk = await a.talk(7);
+    await a.wait(COUNTDOWN / 1000 + 6);
+    expect(Object.keys(talk.at(-1)!.tvs)).toHaveLength(3);
+    await a.post("/together/episode", { episode: 8 });
+    const next = await a.talk(8);
+    await a.wait(10);
+    await a.post("/together/ready", { ready: true, episode: 8, position: 0 });
+    await a.wait(COUNTDOWN / 1000 + 12);
+    expect(a.words(next)).toEqual([...TONIGHT[1].before.map((b) => b.say), "It's snowing now?", "It was June a minute ago"].sort((x, y) => a.words(next).indexOf(x) - a.words(next).indexOf(y)));
+  });
+
+  it("rate the finale, see your pick through and answer about nights", async () => {
+    const a = await demo();
+    const { round } = await a.state();
+    for (const t of round!.options) await a.post("/round/vote", { title: t.id, vote: "want" });
+    let s = await a.state();
+    expect(s.round).toMatchObject({ state: "picking", dropped: ["Tiny Lighthouse"], remaining: 3 });
+    await a.post("/round/pick", { title: s.round!.left[0].title.id });
+    await a.post("/progress", { watched: 8 });
+    await a.wait(10);
+    await a.post(`/titles/${a.title}/rate`, { stars: 5 });
+    s = await a.state();
+    expect(Object.keys(s.history[0].ratings)).toHaveLength(4);
+    expect(s.now?.name).toBe(round!.options.find((t) => t.id === s.now!.id)!.name);
+    expect(s.answered).toHaveLength(3);
+    await a.post("/nights/answers", { answers: Object.fromEntries(s.nights.map((n) => [n.id, true])) });
+    expect((await a.state()).night).toMatchObject({ on: s.nights[0].on });
+    // And theirs, when it's one of them who picks.
+    await a.post("/round");
+    for (const t of (await a.state()).round!.options) await a.post("/round/vote", { title: t.id, vote: "fine" });
+    await a.wait(20);
+    s = await a.state();
+    expect(s.round).toMatchObject({ state: "picked", pickerId: a.id("Olive") });
+  });
+
+  it("throw popcorn back from Now", async () => {
+    const a = await demo();
+    await a.post("/hits/seen", { ids: (await a.state()).hits.map((h) => h.id) });
+    await a.post(`/people/${a.id("Gus")}/hit`, { pieces: 5 });
+    await a.wait(4);
+    expect((await a.state()).hits).toMatchObject([{ from: a.id("Gus"), pieces: 3 }]);
+  });
+});
+
+describe("keeping it apart", () => {
+  async function both() {
+    const a = await setup();
+    const demos = createDemos({ sources: a.sources, webUrl: WEB, now: a.now });
+    const app = createApp({ db: a.db, sources: a.sources, mailer: a.mailer, push: a.push, webUrl: WEB, setupCode: "letmein", now: a.now, deliver: () => {}, demos });
+    /** A browser with somebody signed in, which sends each cookie only where it belongs. */
+    const browser = (key: string) => {
+      const jar: { name: string; value: string; path: string }[] = key ? [{ name: "popcornheads", value: key, path: "/" }] : [];
+      return async (method: string, path: string, body?: unknown) => {
+        const cookie = jar.filter((c) => path === c.path || path.startsWith(c.path === "/" ? "/" : `${c.path}/`)).map((c) => `${c.name}=${c.value}`).join("; ");
+        const res = await app.request(path, { method, headers: { Cookie: cookie, ...(method === "POST" ? { "Content-Type": "application/json", Origin: WEB } : {}) }, body: method === "POST" ? JSON.stringify(body ?? {}) : undefined });
+        const set = /^([^=]+)=([^;]*);.*Path=([^;]+)/.exec(res.headers.get("set-cookie") ?? "");
+        if (set) jar.push({ name: set[1], value: set[2], path: set[3] });
+        return { status: res.status, body: (await res.json()) as any, set: res.headers.get("set-cookie") ?? "" };
+      };
+    };
+    const signIn = async (name: "Ana" | "Ben") => {
+      const { addDevice } = await import("../src/members.ts");
+      return browser(addDevice(a.db, a.ids[name], a.now()));
+    };
+    return { ...a, demos, browser, signIn };
+  }
+
+  it("is only for someone who's in a group", async () => {
+    const a = await both();
+    const stranger = a.browser("");
+    expect((await stranger("POST", "/api/demo")).status).toBe(401);
+    expect((await stranger("GET", "/api/demo/state")).status).toBe(401);
+    // Being signed in isn't enough to open one that was never started.
+    expect((await (await a.signIn("Ana"))("GET", "/api/demo/state")).status).toBe(401);
+  });
+
+  it("changes nothing in the real group, and tells nobody", async () => {
+    const a = await both();
+    const ana = await a.signIn("Ana");
+    const tables = (a.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name);
+    const all = () => JSON.stringify(tables.map((t) => a.db.prepare(`SELECT * FROM ${t}`).all()));
+    const before = all();
+    const { status, set } = await ana("POST", "/api/demo");
+    expect(status).toBe(200);
+    expect(set).toMatch(/HttpOnly/i);
+    expect(set).toContain("Path=/api/demo");
+    const { body: s } = await ana("GET", "/api/demo/state");
+    expect(s).toMatchObject({ now: { name: "Magnolia Motel" }, group: { name: "Pretend group", tz: "America/New_York" } });
+    expect((await ana("POST", "/api/demo/progress", { watched: 8 })).body.now).toBeNull();
+    expect((await ana("POST", "/api/demo/nights", { nights: [{ on: "2026-12-03", at: "20:30" }] })).status).toBe(409);
+    expect((await ana("POST", `/api/demo/people/${s.people[1].id}/hit`, { pieces: 3 })).status).toBe(200);
+    expect((await ana("GET", "/api/state")).body).toMatchObject({ now: null, history: [], people: [{ name: "Ana" }, { name: "Ben" }, { name: "Cam" }, { name: "Dee" }] });
+    // Nor does anything in it work on the real group, or the other way round.
+    expect((await ana("POST", `/api/people/${s.people[1].id}/hit`, { pieces: 3 })).status).toBe(404);
+    expect((await ana("POST", `/api/demo/people/${a.ids.Ben}/hit`, { pieces: 3 })).status).toBe(404);
+    expect(all()).toBe(before);
+    expect([a.mailer.sent, a.push.sent]).toEqual([[], []]);
+    expect((await ana("GET", `/calendar/${s.group.calendarUrl.split("/").pop()}`).catch(() => ({ status: 404 }))).status).toBe(404);
+  });
+
+  it("starts over when it's started again, and is each person's own", async () => {
+    const a = await both();
+    const ana = await a.signIn("Ana");
+    const ben = await a.signIn("Ben");
+    await ana("POST", "/api/demo");
+    await ben("POST", "/api/demo");
+    await ana("POST", "/api/demo/progress", { watched: 7 });
+    const watched = async (who: typeof ana) => (await who("GET", "/api/demo/state")).body.now.watched;
+    expect([await watched(ana), await watched(ben)]).toEqual([7, 6]);
+    const old = await a.signIn("Ana");
+    await old("POST", "/api/demo");
+    // Ana's first one is over. Ben's isn't.
+    expect((await ana("GET", "/api/demo/state")).status).toBe(401);
+    expect([await watched(old), await watched(ben)]).toEqual([6, 6]);
+  });
+
+  it("is over once nobody has used it for a while", async () => {
+    const a = await both();
+    const ana = await a.signIn("Ana");
+    await ana("POST", "/api/demo");
+    const later = (minutes: number) => (a.go(new Date(a.now().getTime() + minutes * 60_000).toISOString()), new Promise((done) => setTimeout(done, 1100)));
+    await later(29);
+    expect((await ana("GET", "/api/demo/state")).status).toBe(200);
+    await later(29);
+    expect((await ana("GET", "/api/demo/state")).status).toBe(200);
+    await later(31);
+    expect((await ana("GET", "/api/demo/state")).body.error).toContain("The demo is over");
+  });
+
+  it("doesn't keep more than a few", async () => {
+    const a = await both();
+    const keys = Array.from({ length: 21 }, (_, i) => a.demos.start({ ...getPeople(a.db, a.group)[0], id: `person ${i}` }, "America/New_York"));
+    expect(keys.map((k) => !!a.demos.find(k))).toEqual([false, ...Array(20).fill(true)]);
+  });
+});

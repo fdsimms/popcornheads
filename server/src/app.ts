@@ -8,6 +8,7 @@ import * as act from "./actions.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
+import type { Demos } from "./demo.ts";
 import { createHearing } from "./hearing.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
@@ -17,7 +18,7 @@ import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
 import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
-import { type ReleaseRow, type TitleRow, getNow, getPeople, getTitle } from "./rows.ts";
+import { type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
@@ -37,21 +38,27 @@ export interface Deps {
   now: () => Date;
   /** Sends whatever is waiting. Called after every change, without holding up the answer. */
   deliver: () => void;
+  /** Where someone can try it with pretend people. A demo has none of its own. */
+  demos?: Demos;
+  /** The cookie that says who's asking. A demo has its own. */
+  cookie?: string;
 }
 
-const COOKIE = "popcornheads";
+/** Only ever sent to the demo's own addresses, so neither can open the other. */
+export const DEMO_COOKIE = "popcornheads-demo";
 /** The connection's own address. Missing in tests, which don't open one. */
 const socketOf = (c: Context): string | undefined => (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
 type Env = { Variables: { ctx: Ctx } };
 
 export function createApp(deps: Deps) {
-  const { db, sources, webUrl } = deps;
+  const { db, sources, webUrl, cookie: COOKIE = "popcornheads" } = deps;
   const app = new Hono<Env>();
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
+  const tries = createLimiter(30, deps.now);
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
@@ -169,6 +176,26 @@ export function createApp(deps: Deps) {
     if (!text) return c.text("That calendar isn't here.", 404);
     return c.body(text, 200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache" });
   });
+
+  // ===== The demo: all of this again, for a group that isn't real =====
+
+  const { demos } = deps;
+  if (demos) {
+    app.post("/api/demo", (c) => {
+      const p = members.personWith(db, getCookie(c, COOKIE));
+      if (!p) throw new HttpError(401, "Sign in first.");
+      guard(c, tries, p.id);
+      setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id).tz), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
+      return c.json({ ok: true });
+    });
+    app.all("/api/demo/*", (c) => {
+      const demo = demos.find(getCookie(c, DEMO_COOKIE));
+      if (!demo) throw new HttpError(401, "The demo is over. Start it again.");
+      const url = new URL(c.req.url);
+      url.pathname = url.pathname.replace("/api/demo", "/api");
+      return demo.app.fetch(new Request(url, c.req.raw), c.env);
+    });
+  }
 
   // ===== Everything else needs to know who's asking =====
 

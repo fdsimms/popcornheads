@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "./app.tsx";
-import { api } from "./api.ts";
+import { addressOf, api } from "./api.ts";
 import { type Sample, offsetFrom } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -26,7 +26,7 @@ export function useStream(path: string, take: (data: unknown) => void): boolean 
     let from: EventSource;
     let again: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
-      from = new EventSource(`/api${path}`);
+      from = new EventSource(addressOf(path));
       from.onmessage = (e) => {
         setOn(true);
         take(JSON.parse(e.data as string));

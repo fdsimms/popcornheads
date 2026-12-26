@@ -5,7 +5,7 @@ import "@fontsource/bagel-fat-one/latin-400.css";
 import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState } from "./app.tsx";
-import { go, useAddress } from "./route.tsx";
+import { DEMO, go, useAddress } from "./route.tsx";
 import { Paper } from "./popcorn.tsx";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
@@ -23,6 +23,7 @@ import { Services } from "./screens/Services.tsx";
 import { NewSeasons, Shelf } from "./screens/Shelf.tsx";
 import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
+import { Over, Try } from "./screens/Try.tsx";
 import { Vote } from "./screens/Vote.tsx";
 
 function Screen() {
@@ -33,7 +34,7 @@ function Screen() {
   if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
   return (
-    <AppState out={(again) => <Out onIn={again} />} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
+    <AppState out={(again) => (DEMO ? <Over /> : <Out onIn={again} />)} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
       {first === "" ? <Now />
         : first === "shelf" ? <Shelf />
         : first === "new" ? <NewSeasons />
@@ -47,8 +48,10 @@ function Screen() {
         : first === "together" ? <Together />
         : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
         : first === "history" ? <History />
-        : first === "box" ? <Dress fresh={searchParams.has("new")} />
-        : first === "settings" ? <Settings />
+        : first === "try" && DEMO ? <Try />
+        // Nothing changed in the demo is kept, so it has neither of these.
+        : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} />
+        : first === "settings" && !DEMO ? <Settings />
         : <Lost />}
     </AppState>
   );
