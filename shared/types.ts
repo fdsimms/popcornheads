@@ -32,6 +32,8 @@ export interface Group {
   calendarUrl: string;
   /** What each household can watch, by its number. Null until somebody in it has said. */
   services: (string[] | null)[];
+  /** What each household plays games on, the same way. */
+  playsOn: (string[] | null)[];
 }
 
 export interface Title {
@@ -54,7 +56,7 @@ export interface Title {
   addedBy: string | null;
   /** The app put it there: a new season, or a sequel. */
   fromApp: boolean;
-  /** A show that was looked up, so there may be something to read about it. */
+  /** It was looked up, so there may be something to read about it. */
   hasAbout: boolean;
   watched: number;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
@@ -251,7 +253,7 @@ export interface FoundSeason {
   about: string;
 }
 
-/** What a show on the shelf is about, asked for when someone taps to read it. Either can be empty. */
+/** What something is about, asked for to read. `show` is the show, game or movie itself. Either can be empty. */
 export interface About {
   show: string;
   season: string;

@@ -20,6 +20,8 @@ export function Settings() {
   const others = s.people.filter((p) => p.id !== me.id);
   const has = s.group.services[me.household];
   const home = useHome();
+  const playsOn = s.group.playsOn[me.household];
+  const Home = home[0].toUpperCase() + home.slice(1);
   const [name, setName] = useState(me.name);
   // Only sent once it's been changed, so saving a new name never undoes someone joining them in the meantime.
   const [beside, setBeside] = useState<string | null>();
@@ -55,8 +57,13 @@ export function Settings() {
         </section>
         <section className="stack">
           <h2 className="big">Streaming services</h2>
-          <p>{has ? `${home[0].toUpperCase()}${home.slice(1)} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : "Add yours, and ideas will show who can't watch them."}</p>
+          <p>{has ? `${Home} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : "Add yours, and ideas will show who can't watch them."}</p>
           <A href="/services" className="btn">{has ? "Change it" : "Add services"}</A>
+        </section>
+        <section className="stack">
+          <h2 className="big">Game devices</h2>
+          <p>{playsOn?.length ? `${Home} play on ${listText(playsOn)}.` : "Add yours, and you can pick from them when you add a game."}</p>
+          <A href="/devices" className="btn">{playsOn?.length ? "Change them" : "Add devices"}</A>
         </section>
         <section className="stack" style={{ gap: "1.25rem" }}>
           <h2 className="big">Everyone</h2>

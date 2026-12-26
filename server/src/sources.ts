@@ -31,6 +31,9 @@ export interface GameFacts {
 export interface Sources {
   findShows(q: string): Promise<Found[]>;
   findGames(q: string): Promise<Found[]>;
+  findMovies(q: string): Promise<Found[]>;
+  /** What a game or a movie is about, by its Wikidata id. Empty when Wikipedia doesn't say. */
+  about(id: string): Promise<string>;
   show(id: string): Promise<ShowFacts | null>;
   games(ids: string[]): Promise<GameFacts[]>;
   /** The games in some series, by the series' ids. */
@@ -183,6 +186,32 @@ export function gameFacts(e: any): GameFacts {
 }
 
 
+// ===== Wikipedia =====
+
+const WP = "https://en.wikipedia.org/w/api.php";
+/** A film, and the kinds of film Wikidata files on their own: feature, animated, animated feature, made for TV, documentary. */
+const FILMS = ["Q11424", "Q24869", "Q202866", "Q29168811", "Q506240", "Q93204"];
+/** A sentence that says what happens or who's in it. */
+const STORY = /\b(follows|follow|centers on|centres on|revolves around|tells the story|is set|set in|takes place|the plot|the story|players? (control|take|play)|stars|starring|leads|led by)\b/i;
+/** A stop that doesn't end a sentence: an initial, or a title before a name. */
+const SHORT = /(\b[A-Z]|\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|vs))\.$/;
+
+/**
+ * What to read first from the top of an article: what it is, then what it's about. The rest goes on to how it was received,
+ * endings included, so only sentences about the story are taken, never whatever comes next.
+ */
+export function premise(intro: string): string {
+  const sentences: string[] = [];
+  for (const part of intro.replace(/\s+/g, " ").trim().split(/(?<=[.!?]) (?=["A-Z0-9])/)) {
+    const last = sentences.at(-1);
+    if (last && SHORT.test(last)) sentences[sentences.length - 1] = `${last} ${part}`;
+    else if (part) sentences.push(part);
+  }
+  const [first, ...rest] = sentences;
+  if (!first) return "";
+  return [first, ...rest.filter((s) => STORY.test(s) && !/\b(acclaim|review|critic|gross|award|nominat|ending)/i.test(s)).slice(0, 3)].join(" ");
+}
+
 /** What was typed exactly comes first ("hades" is Hades before Hades II), and otherwise the site's own order stands. */
 const exactFirst = (q: string) => (a: { name: string }, b: { name: string }) => {
   const is = (x: { name: string }) => Number(nameKey(x.name) === nameKey(q));
@@ -195,6 +224,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
   // TVmaze allows 20 requests in 10 seconds.
   const tv = polite(get, 550);
   const wd = polite(get, 1200);
+  const wp = polite(get, 1200);
   // Someone is waiting for a search. Nobody is for the daily lookup, so it can sit out a long wait.
   const SOON = 9_000;
   const LATER = 10 * 60_000;
@@ -211,7 +241,41 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
     }
     return out.filter((e) => !("missing" in e));
   };
+  /** Wikidata's items of some kinds that match what was typed, in its order. */
+  const search = async (q: string, kinds: string[]): Promise<any[]> => {
+    const plain = q.replace(/["\\:|~*?]/g, " ").trim();
+    if (!plain) return [];
+    const r = await wiki({ action: "query", list: "search", srsearch: `${plain} haswbstatement:${kinds.map((k) => `P31=${k}`).join("|")}`, srlimit: "15", srnamespace: "0" }, SOON);
+    const ids = ((r?.query?.search ?? []) as any[]).map((x) => x.title);
+    if (!ids.length) return [];
+    return (await entities(ids, SOON)).filter((e) => label(e)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  };
+  const abouts = new Map<string, { at: number; text: string }>();
   return {
+    async findMovies(q) {
+      return (await search(q, FILMS))
+        .map((e) => {
+          const year = earliest(claims(e, "P577"))?.slice(0, 4) ?? null;
+          // Wikidata's few words ("2019 film by Rian Johnson") tell two with one name apart.
+          return { source: "wikidata" as const, sourceId: e.id, kind: "movie" as const, name: label(e), about: e.descriptions?.en?.value ?? ["Movie", year].filter(Boolean).join(", "), year, weight: 0, art: null, whereOn: "" };
+        })
+        .sort(exactFirst(q))
+        .slice(0, 6);
+    },
+    async about(id) {
+      if (!isId(id)) return "";
+      const had = abouts.get(id);
+      if (had && Date.now() - had.at < 24 * 60 * 60_000) return had.text;
+      const r = await wiki({ action: "wbgetentities", ids: id, props: "sitelinks", sitefilter: "enwiki" }, SOON);
+      const page = r?.entities?.[id]?.sitelinks?.enwiki?.title;
+      let text = "";
+      if (page) {
+        const q = new URLSearchParams({ action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", format: "json", formatversion: "2", titles: page });
+        text = premise(String((await wp(`${WP}?${q}`, SOON))?.query?.pages?.[0]?.extract ?? ""));
+      }
+      abouts.set(id, { at: Date.now(), text });
+      return text;
+    },
     // Not one of their lookups: pictures are plain files from their own server, with no limit on them.
     async picture(url) {
       if (!isPicture(url)) return null;
@@ -235,15 +299,8 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
       })).sort(exactFirst(q));
     },
     async findGames(q) {
-      const plain = q.replace(/["\\:|~*?]/g, " ").trim();
-      if (!plain) return [];
-      const r = await wiki({ action: "query", list: "search", srsearch: `${plain} haswbstatement:P31=${GAME}`, srlimit: "15", srnamespace: "0" }, SOON);
-      const ids = ((r?.query?.search ?? []) as any[]).map((x) => x.title);
-      if (!ids.length) return [];
-      const found = await entities(ids, SOON);
+      const found = await search(q, [GAME]);
       return found
-        .filter((e) => label(e))
-        .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
         .map((e) => {
           const f = gameFacts(e);
           const year = (f.full ?? f.early)?.slice(0, 4) ?? null;

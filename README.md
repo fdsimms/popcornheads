@@ -5,7 +5,7 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time, and new seasons and sequels of what you've finished.
-- **What it's about**: a show's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
+- **What it's about**: a show's, game's or movie's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
@@ -22,7 +22,7 @@ come up at every finale: what's next, and when.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
-  For a game, everyone says whether they have it, and on what.
+  Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
 - **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle
@@ -98,5 +98,7 @@ The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, o
 used, or when the server restarts.
 
 Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https://www.wikidata.org), looked up once a day after 6 AM.
-Only the names searched for are sent to them. A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
+Movies are looked up on Wikidata too, and a game's or a movie's description is the start of its
+[Wikipedia](https://en.wikipedia.org) article, keeping only what it is and what happens. Only the names searched for, and which of
+the results was picked, are sent to them. A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
 Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.

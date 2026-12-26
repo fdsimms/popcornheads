@@ -187,7 +187,10 @@ export class Toss {
     this.stir();
   }
 
-  /** Where everything is now. What's resting on the ticket or a lid goes with it, when the page scrolls or something above it changes size. */
+  /**
+   * Where everything is now. What's resting on something goes with it: the ticket or a lid when the page scrolls or something above it changes
+   * size, and the tabs when a phone's browser puts its own bars away. Scrolling does nothing else to what's lying on the tabs, which don't scroll.
+   */
   place(room: Room) {
     const was = this.room;
     this.room = room;
@@ -195,11 +198,10 @@ export class Toss {
     // Every piece is the same size, whichever box it came from.
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
     if (biggest) this.size = (biggest * WIDE) / 64;
-    const narrower = room.w !== was.w || room.floor !== was.floor;
     for (const b of this.bits) {
-      if (narrower) b.calm = 0;
-      if (b.held || !b.on || b.on === "floor") continue;
-      const [from, to] = b.on === "shelf" ? [was.shelf && { x: was.shelf.left, y: was.shelf.y }, room.shelf && { x: room.shelf.left, y: room.shelf.y }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
+      if (room.w !== was.w) b.calm = 0;
+      if (b.held || !b.on) continue;
+      const [from, to] = b.on === "floor" ? [{ x: 0, y: was.floor }, { x: 0, y: room.floor }] : b.on === "shelf" ? [was.shelf && { x: was.shelf.left, y: was.shelf.y }, room.shelf && { x: room.shelf.left, y: room.shelf.y }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
       if (!from || !to) {
         b.on = null;
         b.calm = 0;
@@ -212,19 +214,7 @@ export class Toss {
       const r = this.radius(b);
       // Off the top of the window, it falls back in. Down past the tabs, it lies on them.
       if (b.y < r) [b.y, b.wasY, b.on, b.calm] = [r, r, null, 0];
-      else if (b.y > room.floor - r) b.calm = 0;
-    }
-  }
-
-  /** The page was scrolled this far, which jolts what's lying on the floor. */
-  jolt(by: number) {
-    if (Math.abs(by) <= 3 || this.still) return;
-    for (const b of this.bits) {
-      if (b.held || b.on !== "floor" || b.calm <= 0.1) continue;
-      b.vy = -clamp(Math.abs(by) * 9, 40, 420) * this.between(0.5, 1);
-      b.vx = this.between(-70, 70);
-      b.spin = this.between(-6, 6);
-      b.calm = b.awake = 0;
+      else if (b.y > room.floor - r + 0.1) b.calm = 0;
     }
   }
 
@@ -536,6 +526,8 @@ export class Toss {
       [b.wasX, b.wasY] = [b.x, b.y];
       if (b.held || b.calm > 0.5) continue;
       const r = this.radius(b), slow = Math.exp(-dragOf(b) * dt);
+      // The page goes by behind what's lying on the tabs, so the ticket and the boxes don't pick it up on their way past.
+      const lying = b.on === "floor" && Math.hypot(b.vx, b.vy) < 150;
       b.vx *= slow;
       b.vy = (b.vy + GRAVITY * dt) * slow;
       b.x += b.vx * dt;
@@ -558,11 +550,11 @@ export class Toss {
         b.on = "floor";
       }
       // The ticket's top edge holds what falls on it, while there's room for it in the window. From below, pieces go straight past.
-      if (shelf && shelf.y > r * 2 && shelf.y < floor - 20 && b.vy >= 0 && b.x > shelf.left && b.x < shelf.right && b.wasY + r <= shelf.y + 3 && b.y + r > shelf.y) {
+      if (!lying && shelf && shelf.y > r * 2 && shelf.y < floor - 20 && b.vy >= 0 && b.x > shelf.left && b.x < shelf.right && b.wasY + r <= shelf.y + 3 && b.y + r > shelf.y) {
         this.bump(b, 0, -1, b.y + r - shelf.y);
         b.on = "shelf";
       }
-      if (b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
+      if (!lying && b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
     }
     this.jostle();
     for (const b of this.bits) {

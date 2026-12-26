@@ -218,6 +218,28 @@ describe("throwing", () => {
       }
     }
   });
+  it("leaves what's lying on the tabs where it is while the page goes by, and moves it with the tabs", () => {
+    for (let run = 0; run < 20; run++) {
+      const a = start(seeded(run), MOODS, phone(760));
+      const { t } = a;
+      // In piles, dropped where nobody's box is.
+      for (let i = 0; i < 9; i++) a.throwFrom("ana", [40 + (i % 3) * 150 + i, 600]);
+      a.rest();
+      expect(t.bits).toHaveLength(9);
+      const lay = t.bits.map((b) => [b.id, b.x, 700 - b.y]);
+      for (let i = 0; i < 120; i++) {
+        // Down the page and up again, four times. A phone's browser puts its own bars away and brings them back as it goes.
+        const far = 1 - Math.abs(((i / 15) % 2) - 1), floor = 700 + 50 * far;
+        // One being picked up nearby has them all check what's under them.
+        if (i % 10 === 5) for (const b of t.bits) b.calm = 0;
+        t.place({ ...phone(760 - 680 * far), floor });
+        t.tick(1 / 60);
+        const now = t.bits.map((b) => [b.id, b.x, floor - b.y]);
+        expect(now.map(([id]) => id), `run ${run}, frame ${i}`).toEqual(lay.map(([id]) => id));
+        for (const [n, [, x, up]] of now.entries()) expect(Math.hypot(x - lay[n][1], up - lay[n][2]), `run ${run}, frame ${i}`).toBeLessThan(3);
+      }
+    }
+  });
   it("puts a piece straight back for someone who has asked for less motion", () => {
     const a = start();
     a.t.still = true;
@@ -262,9 +284,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         }
         if (random() < 0.9) t.release(pointer, x, y, (at += 8), random() < 0.1);
       } else if (what < 0.7) {
-        const y = any(-250, 660), by = y - room.shelf!.y;
-        t.place((room = layout(y)));
-        t.jolt(by);
+        // Scrolled, and now and then the tabs move too.
+        t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
       } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)])));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       for (let k = any(0, 60); k > 0; k--) t.tick(any(0.004, 0.034));

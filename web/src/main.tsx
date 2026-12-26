@@ -20,6 +20,7 @@ import { Settings } from "./screens/Settings.tsx";
 import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
 import { Services } from "./screens/Services.tsx";
+import { Devices } from "./screens/Devices.tsx";
 import { NewSeasons, Shelf } from "./screens/Shelf.tsx";
 import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
@@ -42,6 +43,7 @@ function Screen() {
         : first === "paste" ? <Paste />
         : first === "instead" ? <Instead />
         : first === "services" ? <Services />
+        : first === "devices" ? <Devices />
         : first === "vote" ? <Vote />
         : first === "finale" ? <Finale key={address} of={second} />
         : first === "nights" ? <Nights />

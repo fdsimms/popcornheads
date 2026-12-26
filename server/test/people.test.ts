@@ -51,11 +51,13 @@ describe("joining", () => {
   it("lets you change your name, your box and who you watch with", async () => {
     const a = await setup();
     await a.Cam.post("/api/services", { services: ["Netflix"] });
+    await a.Cam.post("/api/plays-on", { playsOn: ["Switch"] });
     const homes = (s: State) => s.people.map((p) => p.household);
     // Only Cam goes. Dee stays, with what the two of them had.
     let s = await a.Cam.post("/api/me", { name: "Cameron", box: 6, with: null });
     expect(s.people[2]).toMatchObject({ name: "Cameron", box: 6 });
     expect([homes(s), s.group.services[1], s.group.services[2] ?? null]).toEqual([[0, 0, 2, 1], ["Netflix"], null]);
+    expect(s.group.playsOn[1]).toEqual(["Switch"]);
     // By themselves already, so nothing about it changes.
     await a.Cam.post("/api/services", { services: ["Hulu"] });
     s = await a.Cam.post("/api/me", { with: null });
