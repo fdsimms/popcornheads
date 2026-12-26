@@ -52,17 +52,23 @@ export const heartD = (x: number, y: number, r: number) =>
 
 // ===== Popcorn =====
 
-/** What color each is, and the crease on it. */
-const FLAVORS: Record<Flavor, { colors: readonly string[]; crease: string }> = {
+/** What color each is, and the crease on it. A mix has a crease for each of its colors. */
+const CHEDDAR = { color: "#FF9416", crease: "#C74E00" }, CARAMEL = { color: "#D98F45", crease: "#8A4A17" };
+// Two of each in turn, because only every other piece has a crease drawn on it, and both kinds need some.
+const BOTH = [CHEDDAR, CHEDDAR, CARAMEL, CARAMEL];
+const FLAVORS: Record<Flavor, { colors: readonly string[]; crease: string | readonly string[] }> = {
   butter: { colors: [BUTTER], crease: "#EDB84C" },
-  cheddar: { colors: ["#FFB733"], crease: "#D96A0B" },
-  caramel: { colors: ["#D98F45"], crease: "#8A4A17" },
+  cheddar: { colors: [CHEDDAR.color], crease: CHEDDAR.crease },
+  caramel: { colors: [CARAMEL.color], crease: CARAMEL.crease },
+  "cheddar-caramel": { colors: BOTH.map((f) => f.color), crease: BOTH.map((f) => f.crease) },
   chocolate: { colors: ["#8E5638"], crease: "#D9A27C" },
   "cotton-candy": { colors: ["#FFC6DF"], crease: "#E4619B" },
   "blue-raspberry": { colors: ["#9AD6FF"], crease: "#3479CC" },
   "sour-apple": { colors: ["#CBE77F"], crease: "#6F9A25" },
   rainbow: { colors: ["#FFC6DF", "#FFE38A", "#A5E3F2", "#C9B6FF", "#BDEBA0", "#FFB48F"], crease: "#FFFFFF" },
 };
+
+const creaseOf = (crease: string | readonly string[], i: number) => (typeof crease === "string" ? crease : crease[i % crease.length]);
 
 /** One piece, around 0, 0. All of a heap's lines go under all of its popcorn, so it has one line around it and none inside. */
 export interface Puff { line: string; corn: string }
@@ -72,7 +78,7 @@ const puffsOf = (sizes: readonly number[], flavor: Flavor, line: number): Puff[]
     const c = colors[i % colors.length];
     return {
       line: bit(oval(0, 0, r + line), inkOf(c)),
-      corn: bit(oval(0, 0, r), c) + (i % 2 ? "" : pen(`M${num(-r * 0.45)} ${num(r * 0.1)}q${num(r * 0.45)} ${num(-r * 0.75)} ${num(r * 0.9)} 0`, 2.8, crease)),
+      corn: bit(oval(0, 0, r), c) + (i % 2 ? "" : pen(`M${num(-r * 0.45)} ${num(r * 0.1)}q${num(r * 0.45)} ${num(-r * 0.75)} ${num(r * 0.9)} 0`, 2.8, creaseOf(crease, i))),
     };
   });
 };
@@ -99,7 +105,7 @@ export function looseArt(flavor: Flavor, v: number): string {
   // Each loose piece of rainbow is one color.
   const { colors, crease } = FLAVORS[flavor], c = colors[v % colors.length];
   const lobes = LOOSE[v % 2].map(([x, y, r]) => oval(x, y, r)).join("");
-  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, crease);
+  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, creaseOf(crease, v));
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);

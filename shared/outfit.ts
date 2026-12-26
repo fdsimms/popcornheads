@@ -59,7 +59,7 @@ export const PARTS = {
   ],
   shape: SHAPES,
   flavor: [
-    { id: "butter", name: "Butter" }, { id: "cheddar", name: "Cheddar" }, { id: "caramel", name: "Caramel" }, { id: "chocolate", name: "Chocolate" },
+    { id: "butter", name: "Butter" }, { id: "cheddar", name: "Cheddar" }, { id: "caramel", name: "Caramel" }, { id: "cheddar-caramel", name: "Cheddar and caramel" }, { id: "chocolate", name: "Chocolate" },
     { id: "cotton-candy", name: "Cotton candy" }, { id: "blue-raspberry", name: "Blue raspberry" }, { id: "sour-apple", name: "Sour apple" }, { id: "rainbow", name: "Rainbow" },
   ],
   eyes: [
