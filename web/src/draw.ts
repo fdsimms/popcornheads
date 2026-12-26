@@ -53,7 +53,7 @@ export const heartD = (x: number, y: number, r: number) =>
 // ===== Popcorn =====
 
 /** What color each is, and the crease on it. A mix has a crease for each of its colors. */
-const CHEDDAR = { color: "#FF9416", crease: "#C74E00" }, CARAMEL = { color: "#D98F45", crease: "#8A4A17" };
+const CHEDDAR = { color: "#FF7A00", crease: "#C23C00" }, CARAMEL = { color: "#D98F45", crease: "#8A4A17" };
 // Two of each in turn, because only every other piece has a crease drawn on it, and both kinds need some.
 const BOTH = [CHEDDAR, CHEDDAR, CARAMEL, CARAMEL];
 const FLAVORS: Record<Flavor, { colors: readonly string[]; crease: string | readonly string[] }> = {
