@@ -68,6 +68,7 @@ To have every merge to `main` go online by itself, run `fly tokens create deploy
 `FLY_API_TOKEN` secret (Settings, Secrets and variables, Actions).
 
 On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there.
+If it asks for a link, make one in Settings in Safari (Another device), copy it, and paste it there.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume.
 

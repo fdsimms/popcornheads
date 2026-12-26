@@ -113,7 +113,7 @@ function Notifications() {
       {canPush() ? (
         <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off on this device" : "Turn on on this device"}</button>
       ) : (
-        <p>{needsHomeScreen() ? "On an iPhone, add Popcornheads to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
+        <p>{needsHomeScreen() ? "On an iPhone, add Popcornheads to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page. If it asks for a link, make one below, under Another device, and paste it there." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
       )}
     </section>
   );

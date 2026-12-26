@@ -3,6 +3,7 @@ import { api, messageOf } from "../api.ts";
 import { A, go, inside } from "../route.tsx";
 import { Field, Page } from "../ui.tsx";
 import type { JoinView } from "../../../shared/types.ts";
+import { linkIn } from "../../../shared/links.ts";
 import { DAY_NAMES } from "../../../shared/rules.ts";
 
 // Getting in: from the group's invite, from a link of your own, or by starting a group.
@@ -67,6 +68,9 @@ export function Join({ code }: { code: string }) {
                 )}
               </>
             )}
+            <A href="/" className="link">
+              Paste a link
+            </A>
             <button className="link" onClick={() => setTaken(null)}>
               I'm someone else
             </button>
@@ -111,8 +115,17 @@ export function In({ token, to }: { token: string; to: string | null }) {
   );
 }
 
-/** Someone the server doesn't know. */
+/** Someone the server doesn't know. The Home Screen app on an iPhone can start out here even when Safari is signed in, and a link
+ * tapped anywhere opens in Safari, so a link has to work pasted too. */
 export function Out() {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const open = (e: React.FormEvent) => {
+    e.preventDefault();
+    const page = linkIn(link);
+    if (page) go(page);
+    else setError("That isn't a link to get in. Copy the whole link, then paste it here.");
+  };
   return (
     <Page>
       <main>
@@ -120,8 +133,13 @@ export function Out() {
           <h1>Popcornheads</h1>
           <p>Decide together what to watch or play next, and when.</p>
         </div>
-        <p>To get in, open the invite link your group sent you.</p>
-        <p>If you've joined before on another device, open Settings there and tap Make a link for another device.</p>
+        <p>To get in, open the invite link your group sent you, or paste it here.</p>
+        <form className="stack" onSubmit={open}>
+          <Field label="Your link">{(id) => <input id={id} value={link} onChange={(e) => (setLink(e.target.value), setError(""))} placeholder={`e.g. ${location.host}/join/...`} inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required />}</Field>
+          {error && <p className="bad" role="alert">{error}</p>}
+          <button className="btn main tall">Open it</button>
+        </form>
+        <p>If you've joined before, open Settings where you're already in, tap Make a link for another device, and paste that link here.</p>
         <A href="/start" className="btn">
           Start a new group
         </A>
