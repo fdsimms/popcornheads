@@ -55,7 +55,7 @@ The app's name there (`popcornheads`) has to be one nobody else on Fly has taken
 
 ```bash
 fly apps create popcornheads
-fly volumes create popcornheads_data --region ewr --size 1
+fly volumes create popcornheads_data --region iad --size 1
 npx web-push generate-vapid-keys
 fly secrets set SETUP_CODE=... RESEND_API_KEY=... VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=...
 fly deploy --ha=false

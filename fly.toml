@@ -1,7 +1,8 @@
 # Popcornheads on Fly.io. README.md, "Putting it online", has the one-time steps.
 # One machine only: the database is a SQLite file on its volume, so deploy with --ha=false.
 app = "popcornheads"
-primary_region = "ewr"
+# Virginia, the nearest to New York and Boston that Fly is keeping. New Jersey (ewr) closes by the end of March 2027.
+primary_region = "iad"
 
 [env]
   # The address people open. Invite links, emails and the calendar are written with it.
