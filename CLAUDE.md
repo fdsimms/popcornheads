@@ -72,6 +72,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
+- **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
+  By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
+  throw has to travel there too, a little each frame, as `throwFrom` in `toss.test.ts` does.
 - **A hat wobbles when popcorn hits it, and a hard throw knocks it off for a few seconds** (`shared/hat.ts`), only on Now. A new hat that sits on top of the
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
