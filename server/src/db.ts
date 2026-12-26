@@ -264,6 +264,10 @@ export const MIGRATIONS: string[] = [
   -- Who popcorn was thrown at. Null for words, and for popcorn thrown up in the air.
   ALTER TABLE said ADD COLUMN to_id TEXT REFERENCES people(id) ON DELETE SET NULL;
   `,
+  `
+  -- What each household plays games on, by its number like services: ["PC", "Switch"], or null until somebody there has said.
+  ALTER TABLE groups ADD COLUMN plays_on TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 export function openDb(path: string): DB {

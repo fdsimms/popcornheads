@@ -22,7 +22,7 @@ come up at every finale: what's next, and when.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
-  For a game, everyone says whether they have it, and on what.
+  Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
 - **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle

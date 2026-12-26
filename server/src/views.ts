@@ -3,7 +3,7 @@ import { askedNights, hasBegun, everyone } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, servicesOf, titlesIn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, playsOnOf, servicesOf, titlesIn } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
@@ -165,6 +165,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
       inviteUrl: `${webUrl}/join/${group.invite_code}`,
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
       services: servicesOf(group),
+      playsOn: playsOnOf(group),
     },
     people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email })),
     today: ctx.today,

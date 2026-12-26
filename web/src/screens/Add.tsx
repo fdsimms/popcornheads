@@ -6,6 +6,7 @@ import { A, go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { useMissing } from "../have.tsx";
 import { Back, Choice, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
+import { playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
@@ -82,6 +83,27 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
         </div>
       </main>
     </Page>
+  );
+}
+
+/** What a game will be played on: one of the households' devices, or anything else, typed in. */
+function PlayOn({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { s } = useApp();
+  const options = playOptions(s.group.playsOn);
+  const [other, setOther] = useState(false);
+  return (
+    <Field label="What do you play it on?" optional>
+      {(id) => (
+        <>
+          <select id={id} value={other ? "other" : value} onChange={(e) => (setOther(e.target.value === "other"), onChange(e.target.value === "other" ? "" : e.target.value))}>
+            <option value="">Pick one</option>
+            {options.map((x) => <option key={x}>{x}</option>)}
+            <option value="other">Something else</option>
+          </select>
+          {other && <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="What else do you play it on?" placeholder="e.g. Steam Deck" maxLength={40} autoFocus />}
+        </>
+      )}
+    </Field>
   );
 }
 
@@ -167,7 +189,8 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             {show && <SeasonAbout key={season} season={season} text={list.find((x) => x.number === season)?.about ?? ""} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
             {f.kind === "game" && to !== "past" && !tonight && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
-            {to !== "past" && <Field label={f.kind === "game" ? "What do you play it on?" : "Where is it?"} optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "game" ? "e.g. Steam" : f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
+            {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
+            {to !== "past" && f.kind !== "game" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
             <button className="btn main tall" disabled={busy} onClick={send}>{BUTTON[to]}</button>
           </>

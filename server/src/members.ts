@@ -3,11 +3,11 @@ import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
-import { type GroupRow, type PersonRow, getGroup, getPeople, servicesOf } from "./rows.ts";
+import { type GroupRow, type PersonRow, getGroup, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
 import { outfitFrom, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
-import { serviceKey } from "../../shared/rules.ts";
+import { PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no passwords: someone opens the group's invite link, gives the
@@ -66,15 +66,18 @@ function unused(people: PersonRow[]): number {
   while (people.some((p) => p.household === n)) n++;
   return n;
 }
-const saveServices = (db: DB, groupId: string, services: (string[] | null)[]) => db.prepare("UPDATE groups SET services = ? WHERE id = ?").run(JSON.stringify(services), groupId);
-/** Once nobody is in a household, forgets what it could watch, since its number is used again. `to` is where the last person went. */
+/** One household's answer for each, in the group's row. */
+const saveHomes = (db: DB, groupId: string, column: "services" | "plays_on", lists: (string[] | null)[]) => db.prepare(`UPDATE groups SET ${column} = ? WHERE id = ?`).run(JSON.stringify(lists), groupId);
+/** Once nobody is in a household, forgets what it had, since its number is used again. `to` is where the last person went. */
 function leave(db: DB, groupId: string, from: number, to?: number) {
   if (getPeople(db, groupId).some((p) => p.household === from)) return;
-  const all = servicesOf(getGroup(db, groupId));
-  // What they said goes with them, unless the people they're joining have already said.
-  if (to !== undefined) all[to] ??= all[from] ?? null;
-  all[from] = null;
-  saveServices(db, groupId, all);
+  const group = getGroup(db, groupId);
+  for (const [column, all] of [["services", servicesOf(group)], ["plays_on", playsOnOf(group)]] as const) {
+    // What they said goes with them, unless the people they're joining have already said.
+    if (to !== undefined) all[to] ??= all[from] ?? null;
+    all[from] = null;
+    saveHomes(db, groupId, column, all);
+  }
 }
 
 const FULL = `This group is full. ${BOXES.length} people is the most.`;
@@ -210,7 +213,14 @@ export function setServices(db: DB, group: GroupRow, me: PersonRow, value: unkno
   for (const v of value.map((x) => words(x, "the name of the service", 30))) if (!list.some((x) => serviceKey(x) === serviceKey(v))) list.push(v);
   const all = servicesOf(group);
   all[me.household] = list;
-  saveServices(db, group.id, all);
+  saveHomes(db, group.id, "services", all);
+}
+/** What my household plays games on. Anyone in it can change it. */
+export function setPlaysOn(db: DB, group: GroupRow, me: PersonRow, value: unknown) {
+  if (!Array.isArray(value) || !value.every((v) => PLAY_ON.includes(v))) throw new HttpError(400, "Pick what you have from the list.");
+  const all = playsOnOf(group);
+  all[me.household] = PLAY_ON.filter((x) => value.includes(x));
+  saveHomes(db, group.id, "plays_on", all);
 }
 export const newInvite = (db: DB, groupId: string) => db.prepare("UPDATE groups SET invite_code = ? WHERE id = ?").run(newKey(), groupId);
 

@@ -32,6 +32,8 @@ export interface Group {
   calendarUrl: string;
   /** What each household can watch, by its number. Null until somebody in it has said. */
   services: (string[] | null)[];
+  /** What each household plays games on, the same way. */
+  playsOn: (string[] | null)[];
 }
 
 export interface Title {

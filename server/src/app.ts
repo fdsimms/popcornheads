@@ -398,6 +398,7 @@ export function createApp(deps: Deps) {
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
+  change("/plays-on", (ctx, b) => members.setPlaysOn(db, ctx.group, ctx.me!, b.playsOn));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
   change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b.endpoint));
