@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, go } from "../route.tsx";
 import { Fix, Where, useMissing } from "../have.tsx";
-import { Box, Kernels, type Mood } from "../popcorn.tsx";
-import { Back, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
+import { Box, type Mood } from "../popcorn.tsx";
+import { Back, Meter, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
 import { listText, nightFor } from "../../../shared/rules.ts";
 
@@ -71,7 +71,7 @@ function Voting({ r }: { r: Round }) {
     <Page of={t}>
       <Poster key={t.id} t={t} more>
         <div className="pillbar">
-          <Kernels done={at} of={r.options.length} label={`${at + 1} of ${r.options.length}`} />
+          <Meter done={at} of={r.options.length} role="img" aria-label={`${at + 1} of ${r.options.length}`} />
           <A href="/" className="link">Finish later</A>
         </div>
       </Poster>
