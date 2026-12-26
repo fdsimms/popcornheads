@@ -14,8 +14,8 @@ export function PickWith({ value, others, onPick }: { value: string | null | und
   if (!others.length) return null;
   return (
     <div className="field" role="group" aria-labelledby={id} aria-describedby={`${id}-hint`}>
-      <span id={id} className="b">Who do you watch with?</span>
-      <span id={`${id}-hint`} className="hint">The people in the same room as you. If they haven't joined yet, tap Just me.</span>
+      <span id={id} className="b">Who's in the same room as you?</span>
+      <span id={`${id}-hint`} className="hint">Pick anyone who watches on your TV. Everyone else is in the group either way.</span>
       <div className="row fit">
         {householdsOf(others).map((home) => (
           <button key={home[0].id} type="button" className="btn with" aria-pressed={home.some((p) => p.id === value)} onClick={() => onPick(home[0].id)}>
