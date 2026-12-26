@@ -6,7 +6,7 @@ import { copiesText, listText, missingText, playOptions } from "../../shared/rul
 // Whether everyone can watch or play something: the services each household has, and who has a game.
 
 /** Everyone, named as they should read in a sentence: "You", then the others. */
-function useNamed() {
+export function useNamed() {
   const { s, name } = useApp();
   return [...s.people].sort((a, b) => +(b.id === s.me.id) - +(a.id === s.me.id)).map((p) => ({ ...p, name: name(p.id) }));
 }
