@@ -74,6 +74,8 @@ export interface Night {
   at: string;
   /** What they'll watch that night: "Episodes 5 and 6". Empty for a game. */
   what: string;
+  /** How many episodes it's for. */
+  perNight: number;
   /** Each person's answer, by id. Someone missing hasn't said. */
   answers: Record<string, boolean>;
   /** It has started, so the app asks how far they got. */

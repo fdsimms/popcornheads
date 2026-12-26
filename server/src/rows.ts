@@ -1,5 +1,5 @@
 import type { DB } from "./db.ts";
-import { gameNights } from "../../shared/rules.ts";
+import { episodesText, gameNights } from "../../shared/rules.ts";
 import type { Kind, ReleaseState, When } from "../../shared/types.ts";
 
 // The tables as they're read, and the few reads nearly everything needs.
@@ -73,6 +73,7 @@ export interface NightRow {
   at_time: string;
   state: "asked" | "set" | "done";
   instead_id: string | null;
+  episodes: number | null;
 }
 export interface ReleaseRow {
   id: string;
@@ -111,6 +112,10 @@ export const getTitle = (db: DB, groupId: string, id: unknown): TitleRow | undef
 };
 export const titlesIn = (db: DB, groupId: string, status: TitleRow["status"]): TitleRow[] =>
   (db.prepare("SELECT * FROM titles WHERE group_id = ? AND status = ? ORDER BY created_at DESC, rowid DESC").all(groupId, status) as unknown as TitleRow[]).map((t) => counted(db, t));
+/** How many episodes a night is for. */
+export const perNightOn = (t: TitleRow, n: NightRow) => n.episodes ?? t.per_night;
+/** "Episodes 5 to 7", for a night. */
+export const whatOn = (t: TitleRow, n: NightRow) => episodesText({ kind: t.kind, episodes: t.episodes, perNight: perNightOn(t, n) }, t.watched);
 /** What's set aside for a night that's coming, while what's on waits. It sits out of the vote until then. */
 export const booked = (db: DB, groupId: string) => new Map(nightsIn(db, groupId, "set").flatMap((n) => (n.instead_id ? [[n.instead_id, n] as const] : [])));
 export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[0];

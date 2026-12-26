@@ -3,14 +3,14 @@ import { askedNights, hasBegun, everyone } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, playsOnOf, servicesOf, titlesIn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, talked } from "./talk.ts";
 import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
-import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
+import { addDays, countVotes, fullName, nextPicker } from "../../shared/rules.ts";
 import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
@@ -45,7 +45,8 @@ function nightView(ctx: Ctx, n: NightRow): Night {
     id: n.id,
     on: n.on_date,
     at: n.at_time,
-    what: instead ? "" : episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched),
+    what: instead ? "" : whatOn(t, n),
+    perNight: perNightOn(t, n),
     answers: answersTo(ctx.db, n.id),
     begun: hasBegun(ctx, n),
     instead: instead ? titleView(ctx, instead) : null,

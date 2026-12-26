@@ -274,6 +274,8 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE titles ADD COLUMN looked_at TEXT;
   -- A usual night, which says how many nights a game takes.
   ALTER TABLE groups ADD COLUMN night_minutes INTEGER NOT NULL DEFAULT 120;
+  -- How many episodes a night is for, when it isn't the usual number.
+  ALTER TABLE nights ADD COLUMN episodes INTEGER;
   `,
 ];
 

@@ -4,9 +4,9 @@ import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
 import { type Push, type PushSender, devicesOf } from "./push.ts";
-import { type PersonRow, getGroup, getNow, getTitle, nightsIn } from "./rows.ts";
+import { type PersonRow, getGroup, getNow, getTitle, nightsIn, whatOn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
-import { addDays, episodesText, fullName, timeText } from "../../shared/rules.ts";
+import { addDays, fullName, timeText } from "../../shared/rules.ts";
 
 // Sends what actions.ts lines up: a notification to every device that has them on, otherwise an email. Someone with neither sees
 // it when they open the app. Texts would go here too, as a third way.
@@ -93,7 +93,7 @@ export function remind(db: DB, now: Date) {
     for (const n of nightsIn(db, id, "set")) {
       if (n.on_date !== dayIn(ctx.group.tz, now) || instantOf(n.on_date, n.at_time, ctx.group.tz) <= now) continue;
       const t = getTitle(db, id, n.instead_id) ?? getTitle(db, id, n.title_id)!;
-      const what = episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched);
+      const what = whatOn(t, n);
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));
       tell(ctx, everyone(ctx).filter((p) => !out.has(p.id)), {
         about: `tonight:${n.id}`,

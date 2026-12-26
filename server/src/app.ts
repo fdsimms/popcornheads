@@ -310,6 +310,7 @@ export function createApp(deps: Deps) {
   // Nights
   change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
+  change("/nights/:id/episodes", (ctx, b, id) => act.planEpisodes(ctx, id, b.episodes));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
   change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));
   change("/nights/:id/rsvp", (ctx, b, id) => {

@@ -1,13 +1,13 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, hitsOn, nightsIn, titlesIn } from "./rows.ts";
+import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, hitsOn, nightsIn, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
@@ -213,7 +213,7 @@ function begin(ctx: Ctx, t: TitleRow) {
   db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(t.id);
   db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
   const at = lastTime(ctx);
-  for (const on of comingDays(ctx.today, 2)) addNight(ctx, t.id, on, at, "asked");
+  for (const on of comingDays(ctx.today, 2)) addNight(ctx, t.id, on, at, "asked", null);
 }
 
 // ===== The vote and the pick =====
@@ -375,9 +375,16 @@ export function without(ctx: Ctx, p: PersonRow, remove: () => void) {
 
 // ===== Nights =====
 
-const addNight = (ctx: Ctx, titleId: string, on: string, at: string, state: "asked" | "set") => {
+/** How many episodes a night is for. Null leaves it at the usual number. */
+function episodesFor(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  const n = count(value, 1, 10);
+  if (n === null) throw new HttpError(400, "Pick from 1 to 10 episodes.");
+  return n;
+}
+const addNight = (ctx: Ctx, titleId: string, on: string, at: string, state: "asked" | "set", episodes: number | null) => {
   const id = newId();
-  ctx.db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES (?, ?, ?, ?, ?, ?)").run(id, ctx.group.id, titleId, on, at, state);
+  ctx.db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state, episodes) VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, ctx.group.id, titleId, on, at, state, episodes);
   return id;
 };
 /** When their last night was, which is the best guess for the next one. */
@@ -411,18 +418,27 @@ export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false) {
     if (!list.length) throw new HttpError(400, "Pick at least one night.");
     if (agreed === true && list.length > 1) throw new HttpError(400, "Pick the one night you agreed on.");
     const asked = askedNights(ctx);
-    const fresh: { on: string; at: string }[] = [];
+    const fresh: { on: string; at: string; episodes: number | null }[] = [];
     for (const n of list) {
       if (!isDay(n?.on) || !isTime(n?.at)) throw new HttpError(400, "Pick a day and a time for each night.");
       if (instantOf(n.on, n.at, group.tz) <= ctx.now) throw new HttpError(400, `${dayText(n.on, ctx.today)} at ${timeText(n.at)} has already passed.`);
       if (n.on > addDays(ctx.today, 180)) throw new HttpError(400, "Pick nights in the next six months.");
       const same = (x: { on: string; at: string }) => x.on === n.on && x.at === n.at;
-      if (!fresh.some(same) && !asked.some((a) => same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at });
+      if (!fresh.some(same) && !asked.some((a) => same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at, episodes: episodesFor(n.episodes) });
     }
     if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} nights to choose from. Take some off first.`);
-    for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked"), me(ctx).id, true);
+    for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked", n.episodes), me(ctx).id, true);
     if (agreed === true) return setNight(ctx, askedNights(ctx).find((n) => n.on_date === list[0].on && n.at_time === list[0].at)!.id);
     if (fresh.length) tellNights(ctx, t);
+  });
+}
+
+/** Changes how many episodes a night is for, whether it's set or still being asked about. */
+export function planEpisodes(ctx: Ctx, id: string, episodes: unknown) {
+  return tx(ctx.db, () => {
+    const n = [...askedNights(ctx), ...nightsIn(ctx.db, ctx.group.id, "set")].find((x) => x.id === id);
+    if (!n) throw new HttpError(404, "That night has changed. Check it, then try again.");
+    ctx.db.prepare("UPDATE nights SET episodes = ? WHERE id = ?").run(episodesFor(episodes), id);
   });
 }
 
@@ -475,7 +491,7 @@ export function setNight(ctx: Ctx, id: string) {
     db.prepare("DELETE FROM nights WHERE group_id = ? AND id <> ? AND state <> 'done' AND (instead_id IS NULL OR on_date = ?)").run(group.id, id, n.on_date);
     db.prepare("UPDATE nights SET state = 'set' WHERE id = ?").run(id);
     const t = current(ctx);
-    const what = episodesText(shaped(t), t.watched);
+    const what = whatOn(t, n);
     tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "See it", path: "/", nightId: id });
   });
 }

@@ -11,7 +11,8 @@ come up at every finale: what's next, and when.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
 - **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
-- **Nights**: say which ones you can make, and the first that works for everyone gets set.
+- **Nights**: say which ones you can make, and the first that works for everyone gets set. A night for a show also says how many
+  episodes it's for.
 - **Start together**: on the night, everyone opens the episode, pauses it at the start and taps I'm ready. When every home is ready, every phone
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   It doesn't control the TV, so it works with any TV and any service.
