@@ -22,7 +22,6 @@ function fold(line: string): string {
   return [...out, part].join("\r\n ");
 }
 
-const HOURS = 2.5;
 /** `instead` is what they did or will do that night, in place of what was on. */
 type Row = NightRow & { t: TitleRow; instead: TitleRow | undefined };
 
@@ -34,7 +33,7 @@ function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
     `UID:${n.id}@popcornheads`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(new Date(start.getTime() + HOURS * 3_600_000))}`,
+    `DTEND:${stamp(new Date(start.getTime() + group.night_minutes * 60_000))}`,
     `SUMMARY:${text(fullName(n.instead ?? n.t))}`,
     `DESCRIPTION:${text([what, webUrl].filter(Boolean).join("\n"))}`,
     "END:VEVENT",
