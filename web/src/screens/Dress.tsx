@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
-import { TINTS } from "../paper.ts";
+import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";

@@ -1,0 +1,144 @@
+import type { Mood } from "../../shared/boxes.ts";
+import { type Outfit, shapeOf } from "../../shared/outfit.ts";
+import type { Flavor } from "../../shared/pile.ts";
+
+// How everything in the app is drawn: flat, bright pieces, each with a line around it in a darker shade of its own color (the owner's choice, 26
+// December 2026, over heavy black lines, which looked like an old Flash cartoon, and over cut paper). This is one piece, a strip, a line, and
+// popcorn. What a box can wear is in parts.ts, and popcorn.tsx puts it together.
+//
+// A drawing is a string of SVG, for `Art` (popcorn.tsx), and says nothing in a `style`, which this app's pages don't allow.
+
+export const DARK = "#2B1020", CREAM = "#FFF9E8", RED = "#E23D4E", GOLD = "#F9C22E", CYAN = "#3FB4DE", ROSE = "#F78CBB";
+export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+export const mix = (a: string, b: string, t: number) => {
+  const to = rgb(b);
+  return `#${rgb(a).map((v, i) => Math.round(v + (to[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+};
+const BUTTER = "#FFF3CF";
+/** The line around something that color. A dark cream would be gray, so what's pale gets brown. */
+export const inkOf = (c: string) => (c === CREAM || c === BUTTER ? "#775843" : mix(c, DARK, 0.62));
+export const num = (v: number) => +v.toFixed(2);
+
+// ===== Pieces =====
+
+/** How wide the line is around something big, something small, and something tiny. What's smaller than that is a `bit`. */
+export const LINE = 3, THIN = 2.2, HAIR = 1.7;
+/** Moved, turned or resized. */
+export const turn = (at: string, svg: string) => `<g transform="${at}">${svg}</g>`;
+/** Something with a line around it. */
+export const solid = (d: string, c: string, line = LINE) => `<path d="${d}" fill="${c}" stroke="${inkOf(c)}" stroke-width="${line}" stroke-linejoin="round"/>`;
+/** One with a hole in it: its outside, then the hole. */
+export const ring = (d: string, c: string, line = HAIR) => `<path d="${d}" fill="${c}" fill-rule="evenodd" stroke="${inkOf(c)}" stroke-width="${line}" stroke-linejoin="round"/>`;
+/** A long narrow one. */
+export const strap = (d: string, w: number, c: string, line = LINE) => (line ? pen(d, num(w + line * 1.6), inkOf(c)) : "") + pen(d, w, c);
+/** A line drawn on something: a smile, a shut eye, a stitch. */
+export const pen = (d: string, w = 2.3, c = DARK, alpha = 1) =>
+  `<path d="${d}" fill="none" stroke="${c}"${alpha < 1 ? ` stroke-opacity="${alpha}"` : ""} stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** A flat bit with no line around it. */
+export const bit = (d: string, c = DARK, alpha = 1) => `<path d="${d}" fill="${c}"${alpha < 1 ? ` fill-opacity="${alpha}"` : ""}/>`;
+
+export const oval = (x: number, y: number, rx: number, ry = rx) => `M${num(x - rx)} ${num(y)}A${rx} ${ry} 0 1 1 ${num(x + rx)} ${num(y)}A${rx} ${ry} 0 1 1 ${num(x - rx)} ${num(y)}Z`;
+export const tile = (x: number, y: number, w: number, h: number, r = 2) =>
+  `M${num(x + r)} ${num(y)}H${num(x + w - r)}Q${num(x + w)} ${num(y)} ${num(x + w)} ${num(y + r)}V${num(y + h - r)}Q${num(x + w)} ${num(y + h)} ${num(x + w - r)} ${num(y + h)}H${num(x + r)}Q${num(x)} ${num(y + h)} ${num(x)} ${num(y + h - r)}V${num(y + r)}Q${num(x)} ${num(y)} ${num(x + r)} ${num(y)}Z`;
+export const starD = (x: number, y: number, r: number, k = 0.48) =>
+  `M${Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI * i) / 5 - Math.PI / 2, q = i % 2 ? r * k : r;
+    return `${num(x + q * Math.cos(a))} ${num(y + q * Math.sin(a))}`;
+  }).join("L")}Z`;
+export const heartD = (x: number, y: number, r: number) =>
+  `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
+
+// ===== Popcorn =====
+
+/** What color each is, and the crease on it. */
+const FLAVORS: Record<Flavor, { colors: readonly string[]; crease: string }> = {
+  butter: { colors: [BUTTER], crease: "#EDB84C" },
+  cheddar: { colors: ["#FFB733"], crease: "#D96A0B" },
+  caramel: { colors: ["#D98F45"], crease: "#8A4A17" },
+  chocolate: { colors: ["#8E5638"], crease: "#D9A27C" },
+  "cotton-candy": { colors: ["#FFC6DF"], crease: "#E4619B" },
+  "blue-raspberry": { colors: ["#9AD6FF"], crease: "#3479CC" },
+  "sour-apple": { colors: ["#CBE77F"], crease: "#6F9A25" },
+  rainbow: { colors: ["#FFC6DF", "#FFE38A", "#A5E3F2", "#C9B6FF", "#BDEBA0", "#FFB48F"], crease: "#FFFFFF" },
+};
+
+/** One piece, around 0, 0. All of a heap's lines go under all of its popcorn, so it has one line around it and none inside. */
+export interface Puff { line: string; corn: string }
+const puffsOf = (sizes: readonly number[], flavor: Flavor, line: number): Puff[] => {
+  const { colors, crease } = FLAVORS[flavor];
+  return sizes.map((r, i) => {
+    const c = colors[i % colors.length];
+    return {
+      line: bit(oval(0, 0, r + line), inkOf(c)),
+      corn: bit(oval(0, 0, r), c) + (i % 2 ? "" : pen(`M${num(-r * 0.45)} ${num(r * 0.1)}q${num(r * 0.45)} ${num(-r * 0.75)} ${num(r * 0.9)} 0`, 2.8, crease)),
+    };
+  });
+};
+/** A few together somewhere besides a heap: a beard, or a bag of it. */
+export function clump(at: readonly (readonly [x: number, y: number, r: number])[], flavor: Flavor): string {
+  const puffs = puffsOf(at.map((p) => p[2]), flavor, THIN);
+  const all = (k: keyof Puff) => at.map(([x, y], i) => turn(`translate(${x} ${y})`, puffs[i][k])).join("");
+  return all("line") + all("corn");
+}
+const heaps = new Map<string, Puff[]>();
+/** The pieces of someone's own heap, by the id each has in it (shared/pile.ts). */
+export function heapArt(shape: Outfit["shape"], flavor: Flavor): Puff[] {
+  const key = `${shape} ${flavor}`, { back, front = [] } = shapeOf(shape);
+  let made = heaps.get(key);
+  if (!made) heaps.set(key, (made = [back, front].flatMap((p) => puffsOf(p.map(([, , r]) => r), flavor, LINE))));
+  return made;
+}
+const LOOSE = [
+  [[-5.5, -1.8, 5.6], [2.5, -4.2, 6], [6.3, 3, 5.2], [-1.6, 4.4, 6]],
+  [[-6, 0.8, 5.6], [-0.4, -5, 5.6], [6, -1.6, 5.6], [2, 5, 5.6]],
+] as const;
+/** One loose piece, about 10 across from the middle. `v` picks which. */
+export function looseArt(flavor: Flavor, v: number): string {
+  // Each loose piece of rainbow is one color.
+  const { colors, crease } = FLAVORS[flavor], c = colors[v % colors.length];
+  const lobes = LOOSE[v % 2].map(([x, y, r]) => oval(x, y, r)).join("");
+  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, crease);
+}
+/** One that hasn't popped. */
+export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
+
+// ===== The box =====
+
+/** Its front, under the rim. */
+export const FRONT = "M20 66H100L90.6 137Q89.8 143 84 143H36Q30.2 143 29.4 137Z";
+/** The line around its front goes over what's on it, which is cut to it. */
+export const front = (c: string, print: string) => `${bit(FRONT, c)}<g clip-path="url(#front)">${print}</g><path d="${FRONT}" fill="none" stroke="${inkOf(c)}" stroke-width="${LINE}" stroke-linejoin="round"/>`;
+export const inside = solid("M22 64Q60 40 98 64Z", "#4A2233");
+export const rim = (c: string) => solid("M15 60H105L102 77L92.5 71L83 78L71.5 71L60 78L48.5 71L37 78L27.5 71L18 77Z", c);
+export const lid = (c: string) => solid("M15 60L28 46H92L105 60L102 72H18Z", c) + pen("M16 60H104", 2.6, inkOf(c)) + pen("M44 46L52 60M76 46L68 60", THIN, inkOf(c));
+/** The hand over whatever it's holding. */
+export const fist = (c: string) => solid(oval(100, 114, 6.4), c);
+
+// ===== Faces =====
+
+/** How a face is: their answer, and where it's looking, each way from -1 to 1. `skin` is the color of the box. */
+export interface Face { mood: Mood; x: number; y: number; skin: string }
+/** How far down the eyes and the mouth are. */
+export const EY = 97, MY = 109;
+/** Something for each eye. `s` is -1 for the left one and 1 for the right. */
+export const pair = (draw: (x: number, s: number) => string) => draw(49.5, -1) + draw(70.5, 1);
+export const ball = (x: number, y: number, r = 7, px = 0, py = 0, pr = 2.9) => solid(oval(x, y, r), CREAM, THIN) + bit(oval(x + px, y + py, pr));
+/** Something for each cheek. `cheek` is that far to one side of the middle. */
+export const cheeks = (draw: (s: number) => string) => draw(1) + draw(-1);
+export const cheek = (s: number, x: number) => 60 + s * x;
+
+export const OPEN = `M54.4 ${MY - 2.6}Q60 ${MY - 1.8} 65.6 ${MY - 2.6}Q67 ${MY - 2.8} 66.6 ${MY - 1}Q65.4 ${MY + 5} 60 ${MY + 5}Q54.6 ${MY + 5} 53.4 ${MY - 1}Q53 ${MY - 2.8} 54.4 ${MY - 2.6}Z`;
+const flat = () => pen(`M56.5 ${MY}H63.5`);
+export const sad = () => pen(`M55.5 ${MY + 1.6}Q60 ${MY - 2} 64.5 ${MY + 1.6}`);
+/** A mouth. `now` is for when they're in, and `still` is what's there when they aren't. */
+export const say = (now: () => string, still: (mood: Mood) => string = () => "") => (mood: Mood) => (mood === "in" ? now() : (mood === "wait" ? flat() : sad()) + still(mood));
+
+// ===== What someone wears and holds =====
+
+export interface Worn { tint: string; /** Where it sits: x, y and how far it's turned. */ at: [x: number, y: number, turn: number]; mood: Mood }
+/** Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it reaches down over the box. One with `tint` comes in colors. */
+export interface Hat { tint?: true; whole?: true; draw: (w: Worn) => string }
+/** Drawn with the hand at 0, 0. One that's `behind` is behind the box. */
+export interface Held { behind?: true; draw: (flavor: Flavor, mood: Mood) => string }

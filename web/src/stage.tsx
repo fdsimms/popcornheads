@@ -89,7 +89,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         const [w, h] = [li.offsetWidth, li.offsetHeight];
         const by = seatOf(el, li.dataset.by!)?.getBoundingClientRect();
         const x = by ? by.left - box.left + by.width / 2 - w / 2 : 0;
-        for (const path of li.querySelectorAll(":scope > svg > path")) path.setAttribute("d", puffPath(w, h));
+        li.querySelector("path")!.setAttribute("d", puffPath(w, h));
         li.style.transform = `translate(${Math.max(9, Math.min(box.width - w - 9, x))}px, ${-y}px)`;
         li.style.visibility = "visible";
         y += h + 7;
@@ -129,7 +129,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         <ol role="log">
           {puffs.map((p) => (
             <li key={p.id} className="puff" data-by={p.by} style={{ visibility: "hidden" }}>
-              <svg aria-hidden="true"><path className="far" /><path className="near" /><path /></svg>
+              <svg aria-hidden="true"><path /></svg>
               <div>
                 <span className="by">
                   <Box of={person(p.by) ?? NOBODY} size="1.15rem" />

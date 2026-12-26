@@ -49,9 +49,10 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Each person has a popcorn box.** Its color is theirs alone (`shared/boxes.ts`) and always means that person. What it wears (`shared/outfit.ts`) is up to
   them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
   that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
-- **Everything drawn is cut paper** (`web/src/paper.ts`, the owner's choice, 26 December 2026, over heavy outlines): flat pieces with a pale edge and a small
-  shadow, no outlines, filters or gradients, moved a frame at a time and never stretched. A drawing never uses a `style` attribute, which the
-  pages don't allow (`Content-Security-Policy`, `app.ts`).
+- **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
+  Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
+  `solid`, `strap` and `bit`, which pick the line, and add no black outlines, shadows, textures or gradients. A drawing never uses a `style` attribute,
+  which the pages don't allow (`Content-Security-Policy`, `app.ts`).
 - **A show gets a set of things to wear when the owner asks for one**, usually as a new show starts, and it's drawn by hand (the owner's choice, 26 December
   2026, over the app making or unlocking them). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look up what the show is known for, and keep anything that gives away what happens out of the set
