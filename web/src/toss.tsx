@@ -5,6 +5,7 @@ import { useApp } from "./app.tsx";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { hairOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { MOST_WAITING, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import type { Person, State } from "../../shared/types.ts";
@@ -256,7 +257,7 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   const { s } = useApp();
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  const { shape, flavor } = p.outfit;
+  const shape = hairOf(p.outfit), { flavor } = p.outfit;
   useLayoutEffect(() => stage.sit(key, { shape, flavor, mood }), [stage, key, shape, flavor, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);

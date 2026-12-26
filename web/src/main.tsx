@@ -6,7 +6,7 @@ import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState } from "./app.tsx";
 import { DEMO, go, useAddress } from "./route.tsx";
-import { Paper } from "./popcorn.tsx";
+import { Shared } from "./popcorn.tsx";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
 import { Add } from "./screens/Add.tsx";
@@ -64,4 +64,4 @@ function Lost() {
 }
 
 registerWorker();
-createRoot(document.getElementById("root")!).render(<StrictMode><Paper /><Screen /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /></StrictMode>);

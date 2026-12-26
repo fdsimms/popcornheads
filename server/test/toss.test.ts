@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mood } from "../../shared/boxes.ts";
-import { SHAPES } from "../../shared/outfit.ts";
-import { type Piece, MOST_ON_TOP, Pile } from "../../shared/pile.ts";
+import { HAIR, SHAPES } from "../../shared/outfit.ts";
+import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 /** Random numbers that come out the same every time, so a run that fails can be run again. */
@@ -16,7 +16,7 @@ function seeded(n: number) {
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
-const seated = (id: string, n: number, mood: Mood) => ({ id, shape: SHAPES[n % SHAPES.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
+const seated = (id: string, n: number, mood: Mood) => ({ id, shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -90,7 +90,7 @@ describe("the heap in a box", () => {
   });
   it("never leaves a piece in the air, whatever is pulled, dropped and grown back", () => {
     const random = seeded(7);
-    for (const { id: box } of SHAPES) {
+    for (const { id: box } of HAIR) {
       const p = new Pile(box, "in");
       for (let i = 0; i < 400; i++) {
         const what = random();
@@ -114,7 +114,7 @@ describe("the heap in a box", () => {
   });
   it("lets a hat down when the popcorn under it goes, and lifts it back up", () => {
     const still = (p: Pile) => { for (let i = 0; i < 240 && p.settle(1 / 60).moving; i++); return p.hat; };
-    for (const { id } of SHAPES) {
+    for (const { id } of HAIR) {
       const p = new Pile(id, "in");
       expect(still(p), id).toBe(0);
       const all = p.pieces.map((x) => x.id);
@@ -122,6 +122,19 @@ describe("the heap in a box", () => {
       expect(still(p), id).toBeGreaterThan(4);
       while (p.grow() !== null);
       expect(Math.abs(still(p)), id).toBeLessThan(0.1);
+    }
+    // With nothing left, it's down on the rim and not over it, and it takes one kernel to hold it up.
+    for (const [shape, mood] of [...HAIR.map(({ id }) => [id, "in"] as const), ["mound", "wait"] as const]) {
+      const p = new Pile(shape, mood), y = seatOf(shape, mood)[1];
+      const all = p.pieces.map((x) => x.id);
+      if (mood === "wait") {
+        for (const x of all.slice(1)) p.take(x);
+        expect(y + still(p)).toBeLessThan(50);
+      }
+      for (const x of all) p.take(x);
+      expect(y + still(p), `${shape} ${mood}`).toBeCloseTo(HAT_STOPS, 0);
+      while (p.grow() !== null);
+      expect(Math.abs(still(p)), `${shape} ${mood}`).toBeLessThan(0.1);
     }
     // Enough landing under it push it up.
     const p = new Pile("mound", "in");

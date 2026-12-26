@@ -1,10 +1,10 @@
 import { BOXES, type Mood } from "../../shared/boxes.ts";
-import { type IdOf, type Outfit, shapeOf } from "../../shared/outfit.ts";
-import type { Flavor } from "../../shared/pile.ts";
+import { type IdOf, type Outfit, hairOf } from "../../shared/outfit.ts";
+import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, FRONT, type Face, GOLD, type Hat, type Held, MY, OPEN, RED, ROSE, TINTS, ball, big, bit, cheek, cheeks, clump, cut, fist, hatty, heartD, inside, lid, low, lump, mix, num, oval, pair, paper, pen, sad, say, scatter, starD, strap, tile, turn } from "./paper.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
 
-// Everything a box can wear and hold, drawn in cut paper. shared/outfit.ts has the names and the order, and an id there without a
+// Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
 
 // ===== On the front of the box: patterns, then clothes =====
@@ -18,33 +18,33 @@ const strip = (a: number, b: number, y0 = 50, y1 = 148) => {
   return `M${at(a, y0)} ${y0}L${at(b, y0)} ${y0}L${at(b, y1)} ${y1}L${at(a, y1)} ${y1}Z`;
 };
 export const PRINTS: Record<IdOf<"print">, () => string> = {
-  stripes: () => cut(strip(0.11, 0.245), CREAM, low) + cut(strip(0.755, 0.89), CREAM, low),
+  stripes: () => bit(strip(0.11, 0.245), CREAM) + bit(strip(0.755, 0.89), CREAM),
   plain: () => "",
-  thin: () => [0.06, 0.155, 0.795, 0.89].map((a) => cut(strip(a, a + 0.05), CREAM, low)).join(""),
+  thin: () => [0.06, 0.155, 0.795, 0.89].map((a) => bit(strip(a, a + 0.05), CREAM)).join(""),
   dots: () =>
-    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => cut(oval(x, y, 3.8), CREAM, low)).join(""),
+    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => bit(oval(x, y, 3.8), CREAM)).join(""),
   checks: () =>
     [0, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => ((i + r) % 2 ? "" : bit(`M${26 + i * 8.6} ${125 + r * 8.6}h8.6v8.6h-8.6Z`, CREAM)))).join("") +
     pen("M20 124.5H100", 1.4, CREAM),
-  zigzag: () => cut("M18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121V150H18Z", CREAM, low),
+  zigzag: () => bit("M18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121V150H18Z", CREAM),
   stars: () =>
-    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => cut(starD(x, y, r), CREAM, low)).join(""),
+    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => bit(starD(x, y, r), CREAM)).join(""),
   hearts: () =>
-    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => cut(heartD(x, y, r), CREAM, low)).join(""),
+    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(x, y, r), CREAM)).join(""),
   "striped-shirt": () =>
-    cut("M18 119Q60 129 102 119V150H18Z", CREAM, big) +
-    [126, 134].map((y) => cut(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED, { lift: 0.3 })).join(""),
+    solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
+    [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
   overalls: () =>
-    cut("M23 60L33 60L41 119H79L87 60H97L104 150H16Z", "#5F80AE", big) +
+    solid("M23 60L33 60L41 119H79L87 60H97L104 150H16Z", "#4F78B8") +
     pen("M41.5 122.5H78.5", 1.2, "#C5D3E6") +
-    cut("M52 127H68V133Q68 138 60 138Q52 138 52 133Z", "#6E8EBB", low) +
-    [39.5, 80.5].map((x) => cut(oval(x, 118, 3), GOLD, low)).join(""),
+    bit("M52 127H68V133Q68 138 60 138Q52 138 52 133Z", "#6A90CE") +
+    [39.5, 80.5].map((x) => bit(oval(x, 118, 3), GOLD)).join(""),
   tuxedo: () =>
-    cut("M46 117H74L60 146Z", CREAM, { lift: 0.3 }) +
-    cut("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#4A3648", big) +
-    cut("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED, low) +
-    cut(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25), { lift: 0.3 }),
-  cape: () => cut("M23 58Q34 112 60 118Q86 112 97 58H106V150H86Q88 130 60 126Q32 130 34 150H14V58Z", RED, big) + cut(oval(60, 121, 4.4), GOLD, low),
+    bit("M46 117H74L60 146Z", CREAM) +
+    solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#43304F") +
+    bit("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED) +
+    bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
+  cape: () => solid("M23 58Q34 112 60 118Q86 112 97 58H106V150H86Q88 130 60 126Q32 130 34 150H14V58Z", RED) + bit(oval(60, 121, 4.4), GOLD),
   ...outlast.PRINTS,
 };
 
@@ -96,12 +96,10 @@ export const EYES: Record<IdOf<"eyes">, (f: Face, worn: boolean) => string> = {
   brows: (f) =>
     (f.mood === "out" ? pair((x) => pen(`M${x - 4} ${EY + 1.4}Q${x} ${EY + 5.4} ${x + 4} ${EY + 1.4}`)) : pair(dot(f, 1))) +
     pair((x, s) =>
-      turn(`translate(${x + s * 0.6} ${EY - (f.mood === "wait" ? 10.5 : 7.5)}) rotate(${s * (f.mood === "out" ? 16 : f.mood === "wait" ? -6 : 4)})`, () =>
-        cut("M-6.5 1.6Q-3 -2.8 6.5 -1Q6.5 1.8 5.5 2Q-1 1 -5.5 3Z", DARK, { lift: 0.4 }),
-      ),
+      turn(`translate(${x + s * 0.6} ${EY - (f.mood === "wait" ? 10.5 : 7.5)}) rotate(${s * (f.mood === "out" ? 16 : f.mood === "wait" ? -6 : 4)})`, solid("M-6.5 1.6Q-3 -2.8 6.5 -1Q6.5 1.8 5.5 2Q-1 1 -5.5 3Z", DARK, HAIR)),
     ),
-  starry: eyes(() => pair((x) => cut(starD(x, EY, 8.4, 0.52), "#F6CF63", { lift: 0.5 }))),
-  love: eyes(() => pair((x) => cut(oval(x, EY, 7.6), CREAM, { lift: 0.5 }) + bit(heartD(x, EY + 0.4, 4.6), RED))),
+  starry: eyes(() => pair((x) => solid(starD(x, EY, 8.4, 0.52), "#F6CF63", THIN))),
+  love: eyes(() => pair((x) => solid(oval(x, EY, 7.6), CREAM, THIN) + bit(heartD(x, EY + 0.4, 4.6), RED))),
   one: (f) => (f.mood === "out" ? pen(`M52 ${EY - 1}Q60 ${EY + 6} 68 ${EY - 1}`, 2.6) : ball(60, EY - 2, 9.6, f.x * 3.8, f.y * 3.8, 4.2)),
 };
 /** Hit by something. */
@@ -110,7 +108,7 @@ export const squeezed = (eye: IdOf<"eyes">) =>
 /** Somebody whose popcorn is all gone. */
 export const shocked = (eye: IdOf<"eyes">, f: Face) => (eye === "one" ? EYES.one(f, false) : pair((x) => ball(x, EY, 7.4, f.x * 3, f.y * 3, 2.3)));
 
-const frame = (d: string, c: string) => cut(d, c, { lift: 0.6, ring: true });
+const frame = (d: string, c: string) => ring(d, c, 0.9);
 const glint = (x: number, y: number) => bit(`M${x} ${y}l3 -6h2.2l-3 6Z`, "#8B7484");
 export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
   none: () => "",
@@ -129,54 +127,49 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
       RED,
     ),
   "3d": () =>
-    cut(`M35.5 ${EY - 8}H84.5L83 ${EY + 5.5}L80.5 ${EY + 7.5}H68.5L63.5 ${EY + 1.5}H56.5L51.5 ${EY + 7.5}H39.5L37 ${EY + 5.5}Z`, CREAM, { lift: 0.8 }) +
+    solid(`M35.5 ${EY - 8}H84.5L83 ${EY + 5.5}L80.5 ${EY + 7.5}H68.5L63.5 ${EY + 1.5}H56.5L51.5 ${EY + 7.5}H39.5L37 ${EY + 5.5}Z`, CREAM) +
     bit(`M41 ${EY - 4.8}H55.5L54.5 ${EY + 1}L51 ${EY + 4.5}H42.5Z`, RED) +
     bit(`M79 ${EY - 4.8}H64.5L65.5 ${EY + 1}L69 ${EY + 4.5}H77.5Z`, CYAN),
   shades: () =>
-    cut(`M37 ${EY - 7.5}H83L82 ${EY + 1}Q80.5 ${EY + 8} 72 ${EY + 8}Q64 ${EY + 8} 62.5 ${EY - 1.5}H57.5Q56 ${EY + 8} 48 ${EY + 8}Q39.5 ${EY + 8} 38 ${EY + 1}Z`, DARK, {
-      lift: 0.8,
-    }) +
+    solid(`M37 ${EY - 7.5}H83L82 ${EY + 1}Q80.5 ${EY + 8} 72 ${EY + 8}Q64 ${EY + 8} 62.5 ${EY - 1.5}H57.5Q56 ${EY + 8} 48 ${EY + 8}Q39.5 ${EY + 8} 38 ${EY + 1}Z`, DARK) +
     glint(43, EY + 2.6) +
     glint(66, EY + 2.6),
-  hearts: () => pen(`M57 ${EY - 2}H63`, 2.2, "#C2456B") + pair((x) => cut(heartD(x, EY, 8.6), "#E0628A", { lift: 0.7 }) + bit(heartD(x, EY, 5.6), "#8E2F50")),
-  stars: () => pen(`M57 ${EY}H63`, 2.2, "#A87A1C") + pair((x) => cut(starD(x, EY, 12, 0.58), GOLD, { lift: 0.7 }) + bit(starD(x, EY, 7.6, 0.62), "#7A5516")),
-  visor: () => cut(tile(27, EY - 7, 66, 13, 6), "#3FB3A6", { lift: 0.9 }) + bit(tile(32, EY - 4.2, 26, 2.6, 1.3), "#A5E0D8"),
+  hearts: () => pen(`M57 ${EY - 2}H63`, 2.2, "#C2456B") + pair((x) => solid(heartD(x, EY, 9), "#F0559A", HAIR) + bit(heartD(x, EY, 5.2), "#8E2F50")),
+  stars: () => pen(`M57 ${EY}H63`, 2.2, "#A87A1C") + pair((x) => solid(starD(x, EY, 12, 0.58), GOLD, HAIR) + bit(starD(x, EY, 6.6, 0.62), "#7A5516")),
+  visor: () => solid(tile(27, EY - 7, 66, 13, 6), "#2FC4B2") + bit(tile(32, EY - 4.2, 26, 2.6, 1.3), "#A5E0D8"),
   mask: ({ mood: m, x: gx, y: gy }) =>
-    cut(
+    solid(
       `M31 ${EY - 9}Q46 ${EY - 12} 60 ${EY - 6.5}Q74 ${EY - 12} 89 ${EY - 9}Q90 ${EY + 9} 73 ${EY + 9}Q65 ${EY + 8.5} 60 ${EY + 3}Q55 ${EY + 8.5} 47 ${EY + 9}Q30 ${EY + 9} 31 ${EY - 9}Z`,
-      "#6B4A80",
-      { lift: 0.8, grain: true },
+      "#6A3F86",
     ) + pair((x) => (m === "out" ? pen(`M${x - 4.4} ${EY}Q${x} ${EY + 4} ${x + 4.4} ${EY}`, 2.3, CREAM) : ball(x, EY, 5.8, gx * 2.2, gy * 1.9, 2.6))),
   monocle: () => pen(`M78 ${EY + 6}Q85 ${EY + 14} 82 ${EY + 26}`, 1.2, "#A87A1C") + frame(oval(70.5, EY, 10) + oval(70.5, EY, 7.6), GOLD),
   "eye-patch": () =>
-    strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, 0.3) +
-    cut(`M62 ${EY - 7}Q71 ${EY - 9} 80 ${EY - 5}Q81 ${EY + 8} 71 ${EY + 8.5}Q61 ${EY + 8} 62 ${EY - 7}Z`, DARK, { lift: 0.6 }),
+    strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, HAIR) +
+    solid(`M62 ${EY - 7}Q71 ${EY - 9} 80 ${EY - 5}Q81 ${EY + 8} 71 ${EY + 8.5}Q61 ${EY + 8} 62 ${EY - 7}Z`, DARK, THIN),
   ...outlast.GLASSES,
 };
 
 // ===== Mouths are small. The popcorn already says how they feel. =====
 
 const lips = (w: number, h: number) =>
-  cut(`M${60 - w} ${MY}Q${60 - w * 0.5} ${MY - h} 60 ${num(MY - h * 0.5)}Q${60 + w * 0.5} ${MY - h} ${60 + w} ${MY}Q60 ${num(MY + h * 1.5)} ${60 - w} ${MY}Z`, RED, {
-    lift: 0.4,
-  }) + pen(`M${60 - w + 2} ${MY}Q60 ${num(MY + h * 0.3)} ${60 + w - 2} ${MY}`, 1.3, "#7E1F22");
-const nose = () => cut(`M57.2 ${MY - 7}H62.8L60 ${MY - 3.6}Z`, ROSE, { lift: 0.3 });
-const gum = (r: number) => cut(oval(60, MY - 1 + r, r), "#F2A0C4", { lift: 0.7 }) + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
+  solid(`M${60 - w} ${MY}Q${60 - w * 0.5} ${MY - h} 60 ${num(MY - h * 0.5)}Q${60 + w * 0.5} ${MY - h} ${60 + w} ${MY}Q60 ${num(MY + h * 1.5)} ${60 - w} ${MY}Z`, RED, HAIR) + pen(`M${60 - w + 2} ${MY}Q60 ${num(MY + h * 0.3)} ${60 + w - 2} ${MY}`, 1.3, "#7E1F22");
+const nose = () => bit(`M57.2 ${MY - 7}H62.8L60 ${MY - 3.6}Z`, ROSE);
+const gum = (r: number) => solid(oval(60, MY - 1 + r, r), "#F2A0C4") + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
 export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
   happy: say(() => bit(OPEN) + bit(`M56.6 ${MY + 3.8}Q60 ${MY + 0.8} 63.4 ${MY + 3.8}Q62 ${MY + 5} 60 ${MY + 5}Q58 ${MY + 5} 56.6 ${MY + 3.8}Z`, "#D9756F")),
   smile: say(() => pen(`M54.5 ${MY - 2}Q60 ${MY + 3.6} 65.5 ${MY - 2}`)),
   toothy: say(
     () =>
-      cut(`M51.5 ${MY - 3.5}Q60 ${MY - 2} 68.5 ${MY - 3.5}Q68 ${MY + 5} 60 ${MY + 5}Q52 ${MY + 5} 51.5 ${MY - 3.5}Z`, CREAM, { lift: 0.4 }) +
+      solid(`M51.5 ${MY - 3.5}Q60 ${MY - 2} 68.5 ${MY - 3.5}Q68 ${MY + 5} 60 ${MY + 5}Q52 ${MY + 5} 51.5 ${MY - 3.5}Z`, CREAM, HAIR) +
       pen(`M56 ${MY - 2.4}V${MY + 4}M60 ${MY - 2.2}V${MY + 4.6}M64 ${MY - 2.4}V${MY + 4}`, 0.9),
   ),
   "buck-teeth": say(
-    () => cut(`M56 ${MY}H64V${MY + 6}H56Z`, CREAM, { lift: 0.4 }) + pen(`M60 ${MY + 0.6}V${MY + 6}`, 0.9) + pen(`M53 ${MY - 2.4}Q60 ${MY + 2.6} 67 ${MY - 2.4}`),
-    () => cut(`M57 ${MY + 0.8}H63V${MY + 5.8}H57Z`, CREAM, { lift: 0.3 }) + pen(`M60 ${MY + 1}V${MY + 5.8}`, 0.9),
+    () => solid(`M56 ${MY}H64V${MY + 6}H56Z`, CREAM, HAIR) + pen(`M60 ${MY + 0.6}V${MY + 6}`, 0.9) + pen(`M53 ${MY - 2.4}Q60 ${MY + 2.6} 67 ${MY - 2.4}`),
+    () => bit(`M57 ${MY + 0.8}H63V${MY + 5.8}H57Z`, CREAM) + pen(`M60 ${MY + 1}V${MY + 5.8}`, 0.9),
   ),
   tongue: say(
     () =>
-      cut(`M58.5 ${MY}H66V${MY + 4.5}Q66 ${MY + 8.6} 62.2 ${MY + 8.6}Q58.5 ${MY + 8.6} 58.5 ${MY + 4.5}Z`, ROSE, { lift: 0.4 }) +
+      solid(`M58.5 ${MY}H66V${MY + 4.5}Q66 ${MY + 8.6} 62.2 ${MY + 8.6}Q58.5 ${MY + 8.6} 58.5 ${MY + 4.5}Z`, ROSE, HAIR) +
       pen(`M53.5 ${MY - 2.4}Q60 ${MY + 2.6} 66.5 ${MY - 2.4}`),
   ),
   smirk: say(() => pen(`M54 ${MY + 0.6}Q61 ${MY + 3} 66 ${MY - 3}M64.4 ${MY - 4.6}L67.6 ${MY - 2.4}`)),
@@ -190,7 +183,7 @@ export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
   ),
   braces: say(
     () =>
-      cut(`M51.5 ${MY - 3.5}Q60 ${MY - 2} 68.5 ${MY - 3.5}Q68 ${MY + 5} 60 ${MY + 5}Q52 ${MY + 5} 51.5 ${MY - 3.5}Z`, CREAM, { lift: 0.4 }) +
+      solid(`M51.5 ${MY - 3.5}Q60 ${MY - 2} 68.5 ${MY - 3.5}Q68 ${MY + 5} 60 ${MY + 5}Q52 ${MY + 5} 51.5 ${MY - 3.5}Z`, CREAM, HAIR) +
       pen(`M53 ${MY + 0.6}Q60 ${MY + 1.8} 67 ${MY + 0.6}`, 0.9, "#7F8CA0") +
       [55.4, 60, 64.6].map((x) => bit(tile(x - 1.4, MY - 0.4, 2.8, 2.8, 0.6), CYAN)).join(""),
   ),
@@ -199,9 +192,9 @@ export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
       ? lips(7.5, 4.6)
       : m === "wait"
         ? lips(5.6, 3.6)
-        : cut(`M53.5 ${MY + 3}Q57 ${MY - 4} 60 ${MY - 2}Q63 ${MY - 4} 66.5 ${MY + 3}Q60 ${MY - 0.6} 53.5 ${MY + 3}Z`, RED, { lift: 0.4 }),
+        : solid(`M53.5 ${MY + 3}Q57 ${MY - 4} 60 ${MY - 2}Q63 ${MY - 4} 66.5 ${MY + 3}Q60 ${MY - 0.6} 53.5 ${MY + 3}Z`, RED, HAIR),
   ooh: say(() => bit(oval(60, MY + 0.6, 3.6, 4.4))),
-  gum: (m) => (m === "out" ? sad() + cut(oval(64.5, MY + 4.4, 2.3), "#F2A0C4", { lift: 0.3 }) : gum(m === "in" ? 7.4 : 4)),
+  gum: (m) => (m === "out" ? sad() + bit(oval(64.5, MY + 4.4, 2.3), "#F2A0C4") : gum(m === "in" ? 7.4 : 4)),
   ...outlast.MOUTHS,
 };
 /** What any mouth does while popcorn is flying (`Doing`, shared/toss.ts). */
@@ -217,7 +210,7 @@ export const DOING = {
 
 export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
   none: () => "",
-  blush: () => cheeks((s) => cut(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84", { lift: 0.25, edge: 0.15 })),
+  blush: () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84")),
   freckles: () =>
     cheeks((s) =>
       [[17, 105], [20.5, 107.5], [16.5, 109.5]].map(([x, y]) => bit(oval(cheek(s, x), y, 1.1), "#8A4A30")).join(""),
@@ -225,33 +218,23 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
   "beauty-mark": () => bit(oval(69.5, 107, 1.5)),
   whiskers: () => cheeks((s) => pen(`M${cheek(s, 14)} 106L${cheek(s, 25)} 103.5M${cheek(s, 14)} 109.5L${cheek(s, 25)} 110.5`, 1.6)),
   bandage: () =>
-    turn("translate(39 107) rotate(-26)", () => cut(tile(-7.5, -3.4, 15, 6.8, 3.4), "#E9B98C", { lift: 0.5 }) + bit(tile(-2.6, -2.6, 5.2, 5.2, 1), "#F7DDC0")),
+    turn("translate(39 107) rotate(-26)", solid(tile(-7.5, -3.4, 15, 6.8, 3.4), "#E9B98C", THIN) + bit(tile(-2.6, -2.6, 5.2, 5.2, 1), "#F7DDC0")),
   "game-face": () =>
     cheeks(
       (s) =>
-        cut(`M${cheek(s, 15)} 103.5L${cheek(s, 25)} 102V105L${cheek(s, 15)} 106.5Z`, DARK, { lift: 0.3 }) +
-        cut(`M${cheek(s, 15)} 108.5L${cheek(s, 25)} 107V110L${cheek(s, 15)} 111.5Z`, DARK, { lift: 0.3 }),
+        bit(`M${cheek(s, 15)} 103.5L${cheek(s, 25)} 102V105L${cheek(s, 15)} 106.5Z`, DARK) +
+        bit(`M${cheek(s, 15)} 108.5L${cheek(s, 25)} 107V110L${cheek(s, 15)} 111.5Z`, DARK),
     ),
-  stars: () => cheeks((s) => cut(starD(cheek(s, 20), 107, 4.8), GOLD, { lift: 0.4 })),
-  mustache: () => cut("M60 102.5Q53.5 99.8 48 105.6Q54.5 107.5 60 104.8Q65.5 107.5 72 105.6Q66.5 99.8 60 102.5Z", DARK, { lift: 0.5 }),
+  stars: () => cheeks((s) => solid(starD(cheek(s, 20), 107, 4.8), GOLD, HAIR)),
+  mustache: () => solid("M60 102.5Q53.5 99.8 48 105.6Q54.5 107.5 60 104.8Q65.5 107.5 72 105.6Q66.5 99.8 60 102.5Z", DARK, THIN),
   "curled-mustache": () =>
-    cut(
+    solid(
       "M60 102.8Q54.5 99.8 50.5 103.6Q46.5 106.4 43.6 102.4Q43.8 108.4 50 107.8Q56.5 107.2 60 105Q63.5 107.2 70 107.8Q76.2 108.4 76.4 102.4Q73.5 106.4 69.5 103.6Q65.5 99.8 60 102.8Z",
       DARK,
-      { lift: 0.5 },
+      THIN,
     ),
-  goatee: (f) =>
-    clump(
-      [[54.5, 118, 6], [65.5, 118, 6], [60, 123, 6.5]],
-      f,
-      5,
-    ),
-  beard: (f) =>
-    clump(
-      [[41, 106, 6], [79, 106, 6], [44, 115, 7], [76, 115, 7], [52, 121, 7.5], [68, 121, 7.5], [60, 124, 8]],
-      f,
-      6,
-    ),
+  goatee: (f) => clump([[54.5, 118, 6], [65.5, 118, 6], [60, 123, 6.5]], f),
+  beard: (f) => clump([[41, 106, 6], [79, 106, 6], [44, 115, 7], [76, 115, 7], [52, 121, 7.5], [68, 121, 7.5], [60, 124, 8]], f),
   ...outlast.FACES,
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
@@ -260,125 +243,140 @@ export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
 // ===== Hats =====
 
 /** Fuzzy, on top of a beanie. */
-const POMPOM = lump(0, -34, 9.5, 6, scatter(3));
+const POMPOM = oval(0, -34, 7.5);
 const deep = (t: string, k = 0.2) => mix(t, DARK, k),
   pale = (t: string) => (t === CREAM ? RED : CREAM);
+const CAP = "M-26 1.5C-30 -19 -17 -28 -3 -28C12 -28 22 -21 24.5 -8.5Q41 -8 50 0Q53 4.5 47 5Q29 0 8 4Q-9 -1.5 -26 1.5Z";
+/** One on each side of the popcorn, standing where it comes to there. `one` is the right one, drawn with the middle of what the popcorn hides at 0, 0. */
+const pairOn = ({ at: [x], mood, wide: [l, r], on }: Worn, one: string) => {
+  const mid = mood === "in" ? (l + r) / 2 : x, apart = Math.max(9, Math.min(23, (r - l) * 0.4));
+  return [-1, 1].map((s) => turn(`translate(${num(mid + s * apart)} ${num(on.top(mid + s * apart) + 1)}) scale(${s} 1) rotate(16)`, one)).join("");
+};
+
 export const HATS: Record<IdOf<"hat">, Hat> = {
   none: { draw: () => "" },
   usher: {
     tint: true,
     draw: ({ tint: t }) =>
-      cut("M-22 0L-24 -21Q0 -28 24 -21L22 0Q0 6 -22 0Z", t, hatty) +
-      cut("M-23 -10L-22 -2.5Q0 3.5 22 -2.5L23 -10Q0 -4 -23 -10Z", GOLD, { lift: 0.5 }) +
-      cut(oval(0, -14.5, 3), GOLD, { lift: 0.4 }),
+      solid("M-22 0L-24 -21Q0 -28 24 -21L22 0Q0 6 -22 0Z", t) +
+      solid("M-23 -10L-22 -2.5Q0 3.5 22 -2.5L23 -10Q0 -4 -23 -10Z", GOLD, THIN) +
+      solid(oval(0, -14.5, 3), GOLD, HAIR),
   },
   cap: {
     tint: true,
-    draw: ({ tint: t }) =>
-      cut("M9 -3Q29 -9 50 1Q53 4 48 5Q28 1 11 6Z", deep(t, 0.25)) +
-      cut("M-26 2Q-29 -28 0 -28Q29 -28 26 2Q0 -3 -26 2Z", t, hatty) +
-      cut("M-8 -1Q-10 -19 0 -28Q10 -19 8 -1Q0 -2 -8 -1Z", pale(t), { lift: 0.4 }) +
-      cut(oval(0, -28.5, 3), deep(t, 0.15), { lift: 0.4 }),
+    draw: ({ tint: t, at: [, , lean] }) => {
+      const line = inkOf(t);
+      // The brim points down a slope, and anywhere else away from what they're holding.
+      return turn(
+        `scale(${lean > 0 ? 1 : -1} 1)`,
+        bit(CAP, t) +
+        bit("M8 4Q12 -7 24.5 -8.5Q41 -8 50 0Q53 4.5 47 5Q29 0 8 4Z", deep(t, 0.16)) +
+        pen("M-3 -28Q-17 -17 -14 .5M-3 -28Q8 -21 11 -3", 1.4, deep(t, 0.3)) +
+        pen("M8 4Q12 -7 24.5 -8.5", THIN, line) +
+        pen(CAP, LINE, line) +
+        solid(oval(-3, -28.5, 3), t, HAIR),
+      );
+    },
   },
   beanie: {
     tint: true,
     draw: ({ tint: t }) =>
-      cut(POMPOM, pale(t), { lift: 0.7 }) +
-      cut("M-26 -3Q-28 -32 0 -32Q28 -32 26 -3Z", t, hatty) +
-      cut("M-13 -4Q-16 -20 -8 -30L-3 -31.5Q-10 -20 -7 -4Z M13 -4Q16 -20 8 -30L3 -31.5Q10 -20 7 -4Z", deep(t, 0.16), { lift: 0.3 }) +
-      cut(tile(-29, -9, 58, 12, 5), pale(t), { lift: 0.7, grain: true }),
+      solid(POMPOM, pale(t)) +
+      solid("M-26 -3Q-28 -32 0 -32Q28 -32 26 -3Z", t) +
+      bit("M-13 -4Q-16 -20 -8 -30L-3 -31.5Q-10 -20 -7 -4Z M13 -4Q16 -20 8 -30L3 -31.5Q10 -20 7 -4Z", deep(t, 0.16)) +
+      solid(tile(-29, -9, 58, 12, 5), pale(t)),
   },
   party: {
     tint: true,
     draw: ({ tint: t }) =>
-      cut("M-19 1L1 -45L20 1Q0 7 -19 1Z", t, hatty) +
-      cut("M-15.5 -7Q0 -1 17 -7L15 -12Q0 -6 -13.2 -12Z M-9.8 -20Q1 -15 11.5 -20L9.5 -25Q1 -20 -7.6 -25Z", pale(t), { lift: 0.4 }) +
-      cut(starD(1, -46, 9), GOLD, { lift: 0.6 }),
+      solid("M-19 1L1 -45L20 1Q0 7 -19 1Z", t) +
+      solid("M-15.5 -7Q0 -1 17 -7L15 -12Q0 -6 -13.2 -12Z M-9.8 -20Q1 -15 11.5 -20L9.5 -25Q1 -20 -7.6 -25Z", pale(t), HAIR) +
+      solid(starD(1, -46, 9), GOLD, THIN),
   },
   crown: {
     draw: () =>
-      cut("M-25 1L-29 -25L-14 -12L0 -32L14 -12L29 -25L25 1Q0 7 -25 1Z", GOLD, hatty) +
-      cut(oval(0, -7, 3.6), RED, { lift: 0.4 }) +
-      cut(oval(-14, -5.5, 2.7), CYAN, { lift: 0.4 }) +
-      cut(oval(14, -5.5, 2.7), CYAN, { lift: 0.4 }),
+      solid("M-25 1L-29 -25L-14 -12L0 -32L14 -12L29 -25L25 1Q0 7 -25 1Z", GOLD) +
+      solid(oval(0, -7, 3.6), RED, HAIR) +
+      solid(oval(-14, -5.5, 2.7), CYAN, HAIR) +
+      solid(oval(14, -5.5, 2.7), CYAN, HAIR),
   },
   bow: {
     tint: true,
     draw: ({ tint: t }) =>
-      cut("M0 -9Q-19 -27 -29 -19Q-32 -6 -27 4Q-16 7 0 -9Z", t, hatty) +
-      cut("M0 -9Q19 -27 29 -19Q32 -6 27 4Q16 7 0 -9Z", t, hatty) +
-      cut("M-5 -10L-22 -13L-21 -5Z M5 -10L22 -13L21 -5Z", deep(t), { lift: 0.3 }) +
-      cut(tile(-6, -17, 12, 15, 5), deep(t, 0.1), { lift: 0.7 }),
+      solid("M0 -9Q-19 -27 -29 -19Q-32 -6 -27 4Q-16 7 0 -9Z", t) +
+      solid("M0 -9Q19 -27 29 -19Q32 -6 27 4Q16 7 0 -9Z", t) +
+      bit("M-5 -10L-22 -13L-21 -5Z M5 -10L22 -13L21 -5Z", deep(t)) +
+      solid(tile(-6, -17, 12, 15, 5), deep(t, 0.1)),
   },
   flower: {
     tint: true,
-    draw: ({ tint: t }) =>
-      turn(
-        "translate(20 -2)",
-        () =>
-          cut("M-4 5Q-18 16 -26 4Q-15 -4 -4 5Z", "#7FA648", { lift: 0.7 }) +
-          [36, 108, 180, 252, 324].map((a) => turn(`rotate(${a})`, () => cut("M0 0Q-10 -8 -5 -16Q0 -20 5 -16Q10 -8 0 0Z", t, { lift: 0.6 }))).join("") +
-          cut(oval(0, 0, 5), t === TINTS.yellow ? "#8A5439" : GOLD, { lift: 0.5 }),
-      ),
+    whole: true,
+    draw: ({ tint: t, at: [x, y], mood: m, wide: [, right], on }) => {
+      const to = Math.min(x + 20, right - 5);
+      return turn(
+        `translate(${num(to)} ${num(m === "in" ? on.top(to) + 9 : y - 2)})`,
+        solid("M-4 5Q-18 16 -26 4Q-15 -4 -4 5Z", "#7FA648") +
+          [36, 108, 180, 252, 324].map((a) => turn(`rotate(${a})`, solid("M0 0Q-10 -8 -5 -16Q0 -20 5 -16Q10 -8 0 0Z", t, THIN))).join("") +
+          solid(oval(0, 0, 5), t === TINTS.yellow ? "#8A5439" : GOLD, THIN),
+      );
+    },
   },
   headphones: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [, at], mood: m }) => {
-      const y = m === "in" ? at - 24 : m === "wait" ? 24 : 20;
+    draw: ({ tint: t, at: [x, y], mood: m, on }) => {
+      // The band goes over the popcorn wherever it's highest, so it leans with it.
+      const high = m === "in" ? Math.min(y - 15, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 6)) : 5, c = num((high - 19) / 0.75), lean = m === "in" ? num((x - 60) * 1.3) : 0;
       return (
-        strap(`M20 76C12 ${y - 18} 108 ${y - 18} 100 76`, 5.6, deep(t, 0.35), 1.1) +
-        [20, 100].map((x) => cut(tile(x - 8, 68, 16, 26, 7), t, hatty) + cut(tile(x - 4, 73, 8, 16, 4), pale(t), { lift: 0.3 })).join("")
+        strap(`M20 76C${12 + lean} ${c} ${108 + lean} ${c} 100 76`, 5.6, deep(t, 0.35)) +
+        [20, 100].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
       );
     },
   },
   cowboy: {
     draw: () =>
-      cut("M-22 -4L-19 -28Q-9 -36 0 -27Q9 -36 19 -28L22 -4Z", "#B07A4C", hatty) +
-      cut("M-22.5 -11Q0 -4 22.5 -11L22 -3Q0 2 -22 -3Z", "#6E452B", { lift: 0.4 }) +
-      cut("M-44 -9Q-28 0 0 -1Q28 0 44 -9Q32 8 0 8Q-32 8 -44 -9Z", "#BD8757", hatty),
+      solid("M-22 -4L-19 -28Q-9 -36 0 -27Q9 -36 19 -28L22 -4Z", "#B8783F") +
+      solid("M-22.5 -11Q0 -4 22.5 -11L22 -3Q0 2 -22 -3Z", "#6E452B", HAIR) +
+      solid("M-44 -9Q-28 0 0 -1Q28 0 44 -9Q32 8 0 8Q-32 8 -44 -9Z", "#C78A50"),
   },
   "top-hat": {
     tint: true,
     draw: ({ tint: t }) =>
-      cut("M-21 0L-23 -40Q0 -46 23 -40L21 0Z", "#4A3648", hatty) +
-      cut("M-22 -14Q0 -8 22 -14L21.5 -3Q0 2 -21.5 -3Z", t, { lift: 0.4 }) +
-      cut("M-35 -4Q0 1 35 -4Q35 6 0 6.5Q-35 6 -35 -4Z", "#53404F", hatty),
+      solid("M-21 0L-23 -40Q0 -46 23 -40L21 0Z", "#43304F") +
+      solid("M-22 -14Q0 -8 22 -14L21.5 -3Q0 2 -21.5 -3Z", t, HAIR) +
+      solid("M-35 -4Q0 1 35 -4Q35 6 0 6.5Q-35 6 -35 -4Z", "#4E3A5A"),
   },
   wizard: {
     tint: true,
     draw: ({ tint: t }) =>
-      cut("M-20 0Q-10 -28 -3 -42Q8 -54 25 -42Q14 -42 13 -34Q17 -16 21 0Z", t, hatty) +
-      cut(starD(1, -18, 6), t === TINTS.yellow ? CREAM : GOLD, { lift: 0.4 }) +
+      solid("M-20 0Q-10 -28 -3 -42Q8 -54 25 -42Q14 -42 13 -34Q17 -16 21 0Z", t) +
+      solid(starD(1, -18, 6), t === TINTS.yellow ? CREAM : GOLD, HAIR) +
       [[9, -31], [-8, -10], [12, -9]].map(([x, y]) => bit(oval(x, y, 1.7), t === TINTS.yellow ? CREAM : GOLD)).join("") +
-      cut("M-37 -4Q0 1 37 -4Q34 7 0 7Q-34 7 -37 -4Z", deep(t, 0.12), hatty),
+      solid("M-37 -4Q0 1 37 -4Q34 7 0 7Q-34 7 -37 -4Z", deep(t, 0.12)),
   },
   "cat-ears": {
     tint: true,
-    draw: ({ tint: t }) =>
-      [-1, 1].map((s) =>
-          turn(
-            `scale(${s} 1)`,
-            () =>
-              cut("M10 -4Q18 -20 35 -29Q42 -13 35 7Q24 0 10 -4Z", t, hatty) +
-              cut("M20 -7Q25 -15 32 -19Q35 -11 32 -2Q27 -6 20 -7Z", t === TINTS.pink ? CREAM : ROSE, { lift: 0.3 }),
-          ),
-        ).join(""),
+    whole: true,
+    behind: true,
+    draw: (w) => pairOn(w, solid("M-13 12Q-12 -14 3 -27Q14 -11 14 12Z", w.tint) + bit("M-6 8Q-5 -9 3 -17Q9 -7 9 8Z", w.tint === TINTS.pink ? CREAM : ROSE)),
   },
   horns: {
-    draw: () =>
-      [-1, 1].map((s) =>
-          turn(`scale(${s} 1)`, () => cut("M11 -2Q31 -7 26 -32Q44 -17 33 5Q22 9 11 -2Z", RED, hatty) + pen("M26 1.5Q31 -4 33 -10M20 0Q26 -4 28.5 -10", 1.3, "#9C2C2C")),
-        ).join(""),
+    whole: true,
+    behind: true,
+    draw: (w) => pairOn(w, solid("M-10 12Q-10 -4 0 -9Q9 -15 6 -29Q19 -17 14 -2Q11 7 10 12Z", RED) + pen("M2 -3Q10 -4 14 -9M8 -11Q12 -12 13.5 -17", 1.3, "#9C2C2C")),
   },
-  halo: { draw: () => cut(oval(0, -24, 25, 8.4) + oval(0, -24, 19.5, 4.6), GOLD, { ring: true, lift: 1.2 }) },
+  halo: {
+    whole: true,
+    // It clears everything it floats over, so it's higher above two buns than between them.
+    draw: ({ at: [x, y, lean], on }) => turn(`translate(${x} ${num(Math.min(y - 23, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 10)))}) rotate(${num(lean / 2)})`, ring(oval(0, 0, 25, 8.4) + oval(0, 0, 19.5, 4.6), GOLD)),
+  },
   propeller: {
     draw: () =>
-      cut("M-25 2Q-28 -25 0 -26Q28 -25 25 2Q0 -3 -25 2Z", GOLD, hatty) +
-      cut("M-10 -.5Q-13 -17 0 -26Q13 -17 10 -.5Q0 -2.2 -10 -.5Z", RED, { lift: 0.4 }) +
-      strap("M0 -27V-34", 2.4, DARK, 0.4) +
-      `<g class="whirl">${cut("M0 -35Q-10 -43 -23 -38Q-20 -31 0 -35Q10 -43 23 -38Q20 -31 0 -35Z", "#6079DB", { lift: 0.6 })}</g>` +
-      cut(oval(0, -35.5, 2), CREAM, { lift: 0.3 }),
+      solid("M-25 2Q-28 -25 0 -26Q28 -25 25 2Q0 -3 -25 2Z", GOLD) +
+      solid("M-10 -.5Q-13 -17 0 -26Q13 -17 10 -.5Q0 -2.2 -10 -.5Z", RED, HAIR) +
+      strap("M0 -27V-34", 2.4, DARK, HAIR) +
+      `<g class="whirl">${solid("M0 -35Q-10 -43 -23 -38Q-20 -31 0 -35Q10 -43 23 -38Q20 -31 0 -35Z", "#5B7DFF", THIN)}</g>` +
+      bit(oval(0, -35.5, 2), CREAM),
   },
   ...outlast.HATS,
 };
@@ -390,47 +388,40 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   soda: {
     draw: () =>
       strap("M3 -24L8 -41L15 -43", 2.8, ROSE) +
-      cut("M-10 -24H14L10.5 10H-6.5Z", CREAM, hatty) +
-      cut("M-4 -23H1.5L1 9.5H-2.5Z M8 -23H12.5L9.3 9.5H6.3Z", RED, { lift: 0.3 }) +
-      cut(tile(-12.5, -28.5, 29, 6, 2.4), CREAM, { lift: 0.7 }),
+      solid("M-10 -24H14L10.5 10H-6.5Z", CREAM) +
+      bit("M-4 -23H1.5L1 9.5H-2.5Z M8 -23H12.5L9.3 9.5H6.3Z", RED) +
+      solid(tile(-12.5, -28.5, 29, 6, 2.4), CREAM),
   },
   popcorn: {
     draw: (f) =>
-      clump(
-        [[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]],
-        f,
-        8,
-      ) +
-      cut("M-12 -16a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0L11.5 10H-7.5Z", RED, hatty) +
-      cut("M-6 -17H-1.5L-.5 9.5H-3.5Z M10 -17H5.5L4.5 9.5H7.5Z", CREAM, { lift: 0.3 }),
+      clump([[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]], f) +
+      solid("M-12 -16a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0L11.5 10H-7.5Z", RED) +
+      bit("M-6 -17H-1.5L-.5 9.5H-3.5Z M10 -17H5.5L4.5 9.5H7.5Z", CREAM),
   },
   pizza: {
     draw: () =>
       turn(
         "rotate(8)",
-        () =>
-          cut("M-15 -29Q0 -36 17 -29L1 9Z", "#F0BF5B", hatty) +
-          cut("M-17.5 -28Q0 -41 19.5 -28Q18 -23 14 -24.5Q0 -31 -12.5 -24.5Q-16.5 -23 -17.5 -28Z", "#C98A4C", { lift: 0.7 }) +
-          [[-3, -18, 3.5], [6.5, -20, 3], [1.5, -8, 2.8]].map(([x, y, r]) => cut(oval(x, y, r), RED, { lift: 0.35 })).join(""),
+        solid("M-15 -29Q0 -36 17 -29L1 9Z", "#FFC94A") +
+          solid("M-17.5 -28Q0 -41 19.5 -28Q18 -23 14 -24.5Q0 -31 -12.5 -24.5Q-16.5 -23 -17.5 -28Z", "#C98A4C") +
+          [[-3, -18, 3.5], [6.5, -20, 3], [1.5, -8, 2.8]].map(([x, y, r]) => bit(oval(x, y, r), RED)).join(""),
       ),
   },
   ticket: {
     draw: () =>
       turn(
         "rotate(14)",
-        () =>
-          cut("M-9 -36H13V-20A4 4 0 0 0 13 -12V5H-9V-12A4 4 0 0 0 -9 -20Z", GOLD, hatty) +
+        solid("M-9 -36H13V-20A4 4 0 0 0 13 -12V5H-9V-12A4 4 0 0 0 -9 -20Z", GOLD) +
           pen("M-4 -16H8", 1.3, "#8F6417") +
-          cut(starD(2, -26.5, 5.5), RED, { lift: 0.4 }),
+          solid(starD(2, -26.5, 5.5), RED, HAIR),
       ),
   },
   remote: {
     draw: () =>
       turn(
         "rotate(12)",
-        () =>
-          cut(tile(-7, -36, 17, 43, 5), "#54424F", hatty) +
-          cut(oval(1.5, -28.5, 2.8), RED, { lift: 0.3 }) +
+        solid(tile(-7, -36, 17, 43, 5), "#54424F") +
+          bit(oval(1.5, -28.5, 2.8), RED) +
           [-20, -13].map((y) => bit(oval(-2, y, 1.7), CREAM) + bit(oval(5, y, 1.7), CREAM)).join(""),
       ),
   },
@@ -438,23 +429,21 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
     draw: () =>
       turn(
         "translate(-1 -8) rotate(-8)",
-        () =>
-          cut("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM, hatty) +
+        solid("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM) +
           pen("M-11 -3H-5M-8 -6V0", 2.4) +
-          cut(oval(9, -5, 2.2), RED, { lift: 0.3 }) +
-          cut(oval(14, -1, 2.2), "#6079DB", { lift: 0.3 }),
+          bit(oval(9, -5, 2.2), RED) +
+          bit(oval(14, -1, 2.2), "#5B7DFF"),
       ),
   },
   clapperboard: {
     draw: () =>
       turn(
         "translate(0 -6) rotate(6)",
-        () =>
-          cut(tile(-14, -16, 34, 24, 2), "#4A3648", hatty) +
+        solid(tile(-14, -16, 34, 24, 2), "#43304F") +
           pen("M-9 -7H14M-9 -1H6", 1.4, CREAM) +
           turn(
             "rotate(-14 -14 -18)",
-            () => cut("M-14 -26H20V-18H-14Z", CREAM, { lift: 0.7 }) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#4A3648"),
+            solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F"),
           ),
       ),
   },
@@ -462,29 +451,27 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
     draw: () =>
       turn(
         "rotate(8)",
-        () =>
-          cut("M-13 7Q-16 -12 -10 -16H-5V-40Q-4 -47 2 -47Q8 -47 8 -40V-17Q18 -18 17 -8Q18 4 13 9Q0 12 -13 7Z", RED, hatty) +
-          cut("M-1.5 -8L3 -11.5H5V1H1.5V-7L-.5 -5.5Z", CREAM, { lift: 0.3 }),
+        solid("M-13 7Q-16 -12 -10 -16H-5V-40Q-4 -47 2 -47Q8 -47 8 -40V-17Q18 -18 17 -8Q18 4 13 9Q0 12 -13 7Z", RED) +
+          bit("M-1.5 -8L3 -11.5H5V1H1.5V-7L-.5 -5.5Z", CREAM),
       ),
   },
   balloon: {
-    behind: true,
+    floats: true,
     draw: () =>
-      pen("M0 0Q10 -30 6 -56", 1.2, "#8B7484") +
-      cut("M6 -58L1.5 -51.5H10.5Z", mix(RED, DARK, 0.2), { lift: 0.5 }) +
-      cut(oval(6, -76, 16, 19), RED, hatty) +
-      bit("M-4 -80Q-3 -87 3 -90Q1 -85 -.5 -79Z", "#E88A80"),
+      pen("M0 0Q15 -30 12 -62", 1.5, "#775843") +
+      solid("M12 -65L7.5 -58.5H16.5Z", mix(RED, DARK, 0.2), THIN) +
+      solid(oval(12, -83, 16, 19), RED) +
+      bit("M2 -87Q3 -94 9 -97Q7 -92 5.5 -86Z", "#F39A97"),
   },
-  wand: { draw: () => strap("M-4 11L9 -26", 3.6, CREAM) + cut(starD(11, -33, 13), GOLD, hatty) },
+  wand: { draw: () => strap("M-4 11L9 -26", 3.6, CREAM) + solid(starD(11, -33, 13), GOLD) },
   sword: {
     draw: () =>
       turn(
         "rotate(10)",
-        () =>
-          cut("M-5 -11V-43L0 -52L5 -43V-11Z", "#C9D3DC", hatty) +
+        solid("M-5 -11V-43L0 -52L5 -43V-11Z", "#C9D3DC") +
           bit("M0 -51L5 -43V-11H0Z", "#A9B7C4") +
-          cut(tile(-3.2, -9, 6.4, 20, 2), "#7A4A2C", { lift: 0.5 }) +
-          cut(tile(-13, -14, 26, 6, 2.4), GOLD, { lift: 0.7 }),
+          solid(tile(-3.2, -9, 6.4, 20, 2), "#7A4A2C", THIN) +
+          solid(tile(-13, -14, 26, 6, 2.4), GOLD),
       ),
   },
   ...outlast.HANDS,
@@ -497,25 +484,25 @@ export interface Dressed { box: number; outfit: Outfit }
 
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit }: Dressed, mood: Mood) {
-  const skin = paper((BOXES[box] ?? BOXES[0]).color);
+  const skin = (BOXES[box] ?? BOXES[0]).color;
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
-  // It sits on the popcorn, or on the kernels, or on the lid.
-  const [x, y, lean] = mood === "in" ? shapeOf(outfit.shape).hat : mood === "wait" ? ([60, 38, 0] as const) : ([60, 47, 0] as const);
-  const holding = turn("translate(101 113)", () => held.draw(outfit.flavor, mood));
-  const top = outfit.hat === "none" ? null : (down: number) => {
-    const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood };
-    return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, () => hat.draw(worn));
-  };
+  const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
+  const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
   return {
     skin,
-    behind: held.behind ? holding : "",
-    inside: mood === "out" ? "" : inside(skin),
-    front: `${cut(FRONT, skin, { grain: true })}<g clip-path="url(#front)">${PRINTS[outfit.print]()}</g>${mood === "out" ? lid(skin) : ""}`,
+    front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under ? "" : face,
-    /** The hat, when it has come down that far with the popcorn. */
-    hat: top,
-    hand: outfit.hand === "none" ? "" : (held.behind ? "" : holding) + fist(skin),
+    /** The hat, when it has come down that far with the popcorn, which is `heap` now. */
+    hat: (down: number, heap: readonly Piece[]) => {
+      if (outfit.hat === "none") return "";
+      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], mood, wide, on: underOf(heap, full, mood) };
+      return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})`, hat.draw(worn));
+    },
+    /** Whether the hat goes behind the popcorn. */
+    ears: !!hat.behind,
+    floating: held.floats ? holding : "",
+    hand: outfit.hand === "none" ? "" : (held.floats ? "" : holding) + fist(skin),
   };
 }

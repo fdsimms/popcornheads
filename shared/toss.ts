@@ -1,5 +1,5 @@
 import type { Mood } from "./boxes.ts";
-import type { Outfit } from "./outfit.ts";
+import type { Hair } from "./outfit.ts";
 import { type Flavor, type Piece, Pile } from "./pile.ts";
 import { listText } from "./rules.ts";
 
@@ -50,6 +50,8 @@ export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | null;
 /** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
 export interface Look {
   heap: Piece[];
+  /** Some of its own popcorn is missing, so the inside of the box shows. */
+  short: boolean;
   /** How far the hat has come down. */
   hat: number;
   x: number;
@@ -58,7 +60,7 @@ export interface Look {
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. */
-export interface Seated { id: string; shape: Outfit["shape"]; flavor: Flavor; mood: Mood }
+export interface Seated { id: string; shape: Hair; flavor: Flavor; mood: Mood }
 interface Tub extends Seated {
   pile: Pile;
   spot: Spot;
@@ -177,7 +179,7 @@ export class Toss {
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 };
       this.tubs.set(id, {
         id, shape, flavor, mood, pile, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
-        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, hat: 0, ...at, doing: null },
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
       changed = true;
@@ -325,7 +327,7 @@ export class Toss {
     const same = !t.stale && !t.moving && !t.fresh.size;
     if (same && doing === t.look.doing && x === t.look.x && y === t.look.y) return;
     const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
-    t.look = { heap, hat: Math.round(t.pile.hat * 4) / 4, x, y, doing };
+    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, x, y, doing };
     t.stale = false;
     this.stale = true;
   }

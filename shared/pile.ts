@@ -1,5 +1,5 @@
 import { KERNELS, type Mood } from "./boxes.ts";
-import { type IdOf, type Outfit, shapeOf } from "./outfit.ts";
+import { type Hair, type IdOf, shapeOf } from "./outfit.ts";
 
 // What's in one popcorn box while people pull pieces off it and drop others on: which of its own are still there, what has
 // landed on top, and how far the hat has come down. Everything is in the units of the drawing (Box, web/src/popcorn.tsx), where y goes down.
@@ -22,19 +22,21 @@ export const MOST_ON_TOP = 6;
 const byHeight = (a: Piece, b: Piece) => b.y - a.y;
 
 /** What a box holds when nobody has touched it, back to front. The pieces that hang down over the front of the box come last. */
-export function fullHeap(shape: Outfit["shape"], mood: Mood): Piece[] {
+export function fullHeap(shape: Hair, mood: Mood): Piece[] {
   if (mood === "out") return [];
   if (mood === "wait") return KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 }));
   const { back, front = [] } = shapeOf(shape);
   return [...back, ...front].map(([x, y, r], id) => ({ id, x, y, r }));
 }
 /** How many of a shape's pieces are behind the front of the box. */
-export const behindOf = (shape: Outfit["shape"]) => shapeOf(shape).back.length;
+export const behindOf = (shape: Hair) => shapeOf(shape).back.length;
 
-/** How far to each side of the middle of a hat something can hold it up. */
-const BRIM = 15;
-/** How far down a hat can go before the box itself holds it. */
-const HAT_STOPS = 44;
+/** Where a hat sits when nothing has been taken: on the popcorn, on the kernels or on the lid. x, y and how far it's turned. */
+export const seatOf = (shape: Hair, mood: Mood): [x: number, y: number, turn: number] => (mood === "in" ? shapeOf(shape).hat : [60, mood === "wait" ? 44 : 47, 0]);
+/** How far to each side of the middle of a hat something can hold it up: popcorn, or the kernels, which are further apart. */
+const BRIM = { in: 15, wait: 30, out: 0 };
+/** How far down a hat can go before the box itself holds it, on its rim. */
+export const HAT_STOPS = 56;
 
 export class Pile {
   private gone = new Set<number>();
@@ -43,16 +45,16 @@ export class Pile {
   private filled = new Map<number, Flavor>();
   private next = LANDED;
   private own: Piece[];
-  /** Where a hat sits when the heap is whole, and how high the popcorn under it is. Null when there's no heap for one to sit on. */
-  private hatAt: { x: number; y: number; under: number } | null = null;
+  /** Where a hat sits when nothing has been taken, and how high what's under it is. Null on a lid, which holds it up whatever happens. */
+  private hatAt: { x: number; y: number; brim: number; under: number } | null = null;
   /** How far down from there the hat is now. */
   hat = 0;
   private hatSpeed = 0;
-  constructor(shape: Outfit["shape"], mood: Mood) {
+  constructor(shape: Hair, mood: Mood) {
     this.own = fullHeap(shape, mood);
-    if (mood === "in") {
-      const [x, y] = shapeOf(shape).hat;
-      this.hatAt = { x, y, under: this.top(x) };
+    if (mood !== "out") {
+      const [x, y] = seatOf(shape, mood), brim = BRIM[mood];
+      this.hatAt = { x, y, brim, under: this.top(x, brim) };
     }
   }
 
@@ -74,9 +76,9 @@ export class Pile {
     }
     return y;
   }
-  /** The top of the popcorn under a hat at `x`. */
-  private top(x: number): number {
-    return Math.min(RIM, ...this.pieces.filter((p) => Math.abs(p.x - x) < BRIM).map((p) => p.y - p.r));
+  /** The top of what's under a hat at `x`. */
+  private top(x: number, brim: number): number {
+    return Math.min(RIM, ...this.pieces.filter((p) => Math.abs(p.x - x) < brim).map((p) => p.y - p.r));
   }
 
   /** The nearest piece with nothing on top of it. */
@@ -141,8 +143,8 @@ export class Pile {
       under.push(p);
     }
     if (this.hatAt) {
-      const { x, y, under: full } = this.hatAt;
-      [this.hat, this.hatSpeed] = step(this.hat, this.hatSpeed, Math.min(HAT_STOPS - y, this.top(x) - full));
+      const { x, y, brim, under: full } = this.hatAt;
+      [this.hat, this.hatSpeed] = step(this.hat, this.hatSpeed, Math.min(HAT_STOPS - y, this.top(x, brim) - full));
     }
     return { moving, thud };
   }

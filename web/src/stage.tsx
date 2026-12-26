@@ -3,6 +3,7 @@ import { useApp } from "./app.tsx";
 import type { Talk } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { hairOf } from "../../shared/outfit.ts";
 import { type Flavor, fullHeap } from "../../shared/pile.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES, threwText } from "../../shared/talk.ts";
@@ -35,7 +36,7 @@ const HANDFUL = 700;
 const OUCH = 550;
 
 /** Someone who's just been hit. */
-const STILL = { x: 0, y: 0, hat: 0, doing: "ouch" } as const;
+const STILL = { x: 0, y: 0, hat: 0, short: false, doing: "ouch" } as const;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let flights = 0;
@@ -103,7 +104,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         const [w, h] = [li.offsetWidth, li.offsetHeight];
         const by = seatOf(el, li.dataset.by!)?.getBoundingClientRect();
         const x = by ? by.left - box.left + by.width / 2 - w / 2 : 0;
-        for (const path of li.querySelectorAll(":scope > svg > path")) path.setAttribute("d", puffPath(w, h));
+        li.querySelector("path")!.setAttribute("d", puffPath(w, h));
         li.style.transform = `translate(${Math.max(9, Math.min(box.width - w - 9, x))}px, ${-y}px)`;
         li.style.visibility = "visible";
         y += h + 7;
@@ -145,7 +146,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         <ol role="log">
           {puffs.map((p) => (
             <li key={p.id} className="puff" data-by={p.by} style={{ visibility: "hidden" }}>
-              <svg aria-hidden="true"><path className="far" /><path className="near" /><path /></svg>
+              <svg aria-hidden="true"><path /></svg>
               <div>
                 <span className="by">
                   <Box of={person(p.by) ?? NOBODY} size="1.15rem" />
@@ -165,7 +166,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
           const under = throws && mine && !thrown ? "Tap a box to throw" : word(p);
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(p.outfit.shape, m) } : undefined} />
+              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>
@@ -234,10 +235,10 @@ function Piece({ f, flavor, hit, done }: { f: Flight; flavor: Flavor; hit: () =>
     });
     air.onfinish = () => {
       now.current.hit();
-      // Knocked back a little, a few frames at a time as everything here moves.
+      // Knocked back a little.
       seatOf(show, f.to!)?.animate(
         [{ transform: "none" }, { transform: `translateX(${way * 5}px) rotate(${way * 9}deg)` }, { transform: `translateX(${way * -2}px) rotate(${way * -4}deg)` }, { transform: "none" }].map((k) => ({ ...k, transformOrigin: "50% 100%" })),
-        { duration: 320, easing: "steps(6)" },
+        { duration: 320, easing: "ease-out" },
       );
       air = fly(OFF, 0, (t) => [toX - way * (50 + f.up * 90) * t, toY - 230 * t + FALL * t * t, f.turn * (ACROSS - t)]);
       air.onfinish = () => now.current.done();
