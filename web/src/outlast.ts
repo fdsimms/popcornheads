@@ -152,8 +152,8 @@ export const HATS = {
   headlamp: {
     draw: ({ mood: m }) =>
       (m === "out" ? "" : bit(oval(0, 14, 18), "#FFF2B0", 0.45) + bit(oval(0, 12, 13), "#FFF2B0", 0.6)) +
-      strap("M-29 -1Q0 17 29 -1", 5.6, RED) +
-      pen("M-29 -1Q0 17 29 -1", 1.2, "#F3C5B8") +
+      strap("M-21 2Q0 14 21 2", 5.6, RED) +
+      pen("M-21 2Q0 14 21 2", 1.2, "#F3C5B8") +
       solid(tile(-10, -0.5, 20, 17, 5), "#54424F") +
       solid(oval(0, 8, 6.4), m === "out" ? "#8B7C88" : "#FFF6CC", HAIR),
   },

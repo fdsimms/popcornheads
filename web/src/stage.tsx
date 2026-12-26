@@ -35,7 +35,7 @@ const HANDFUL = 700;
 const OUCH = 550;
 
 /** Someone who's just been hit. */
-const STILL = { x: 0, y: 0, hat: 0, doing: "ouch" } as const;
+const STILL = { x: 0, y: 0, hat: 0, short: false, doing: "ouch" } as const;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let flights = 0;
@@ -234,10 +234,10 @@ function Piece({ f, flavor, hit, done }: { f: Flight; flavor: Flavor; hit: () =>
     });
     air.onfinish = () => {
       now.current.hit();
-      // Knocked back a little, a few frames at a time as everything here moves.
+      // Knocked back a little.
       seatOf(show, f.to!)?.animate(
         [{ transform: "none" }, { transform: `translateX(${way * 5}px) rotate(${way * 9}deg)` }, { transform: `translateX(${way * -2}px) rotate(${way * -4}deg)` }, { transform: "none" }].map((k) => ({ ...k, transformOrigin: "50% 100%" })),
-        { duration: 320, easing: "steps(6)" },
+        { duration: 320, easing: "ease-out" },
       );
       air = fly(OFF, 0, (t) => [toX - way * (50 + f.up * 90) * t, toY - 230 * t + FALL * t * t, f.turn * (ACROSS - t)]);
       air.onfinish = () => now.current.done();
