@@ -1,4 +1,5 @@
 import type { DB } from "./db.ts";
+import { gameNights } from "../../shared/rules.ts";
 import type { Kind, ReleaseState, When } from "../../shared/types.ts";
 
 // The tables as they're read, and the few reads nearly everything needs.
@@ -14,6 +15,7 @@ export interface GroupRow {
   checked_at: string | null;
   services: string;
   plays_on: string;
+  night_minutes: number;
 }
 export interface PersonRow {
   id: string;
@@ -41,7 +43,10 @@ export interface TitleRow {
   season: number | null;
   episodes: number | null;
   per_night: number;
+  /** What somebody said, or worked out from how long a game takes. `set_nights` is only what was said. */
   nights: number | null;
+  set_nights: number | null;
+  hours: number | null;
   where_on: string;
   art: string | null;
   wide: string | null;
@@ -95,10 +100,17 @@ export interface ReleaseRow {
 
 export const getGroup = (db: DB, id: string) => db.prepare("SELECT * FROM groups WHERE id = ?").get(id) as unknown as GroupRow;
 export const getPeople = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? ORDER BY seat").all(groupId) as unknown as PersonRow[];
-export const getTitle = (db: DB, groupId: string, id: unknown) =>
-  (typeof id === "string" ? db.prepare("SELECT * FROM titles WHERE id = ? AND group_id = ?").get(id, groupId) : undefined) as unknown as TitleRow | undefined;
-export const titlesIn = (db: DB, groupId: string, status: TitleRow["status"]) =>
-  db.prepare("SELECT * FROM titles WHERE group_id = ? AND status = ? ORDER BY created_at DESC, rowid DESC").all(groupId, status) as unknown as TitleRow[];
+/** A title as it's read: how many nights a game takes follows how long this group's nights are. */
+function counted(db: DB, t: Omit<TitleRow, "set_nights">): TitleRow {
+  const nights = t.nights ?? (t.kind === "game" && t.hours ? gameNights(t.hours, getGroup(db, t.group_id).night_minutes) : null);
+  return { ...t, nights, set_nights: t.nights };
+}
+export const getTitle = (db: DB, groupId: string, id: unknown): TitleRow | undefined => {
+  const t = typeof id === "string" ? (db.prepare("SELECT * FROM titles WHERE id = ? AND group_id = ?").get(id, groupId) as unknown as TitleRow | undefined) : undefined;
+  return t && counted(db, t);
+};
+export const titlesIn = (db: DB, groupId: string, status: TitleRow["status"]): TitleRow[] =>
+  (db.prepare("SELECT * FROM titles WHERE group_id = ? AND status = ? ORDER BY created_at DESC, rowid DESC").all(groupId, status) as unknown as TitleRow[]).map((t) => counted(db, t));
 /** What's set aside for a night that's coming, while what's on waits. It sits out of the vote until then. */
 export const booked = (db: DB, groupId: string) => new Map(nightsIn(db, groupId, "set").flatMap((n) => (n.instead_id ? [[n.instead_id, n] as const] : [])));
 export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[0];

@@ -21,6 +21,7 @@ come up at every finale: what's next, and when.
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
+- **How long a game takes**: its time to beat, as a number of your usual nights (Settings).
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
@@ -58,6 +59,8 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers and how long games take, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have neither. |
+| `TMDB_API_KEY` | Movie posters and lengths, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, movies have neither. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
 | `BACKUP_DIR`, `BACKUP_KEEP` | Where the daily copies of the database go, and how many are kept. |
 | `PORT` | 8787 unless set. |
@@ -94,5 +97,7 @@ rules both use. Nothing on the server is compiled: Node runs the TypeScript as i
 Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https://www.wikidata.org), looked up once a day after 6 AM.
 Movies are looked up on Wikidata too, and a game's or a movie's description is the start of its
 [Wikipedia](https://en.wikipedia.org) article, keeping only what it is and what happens. Only the names searched for, and which of
-the results was picked, are sent to them. A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
+the results was picked, are sent to them. With the keys below set, game covers and times to beat come from IGDB, and movie posters and lengths from TMDB.
+Each is only asked about the thing Wikidata names there, not what was typed.
+A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
 Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.

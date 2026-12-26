@@ -130,7 +130,7 @@ function usePicture(src: string | null): [string | null, () => void] {
 /** The picture across the top of a page: the wide one, or the sharp version of a tall one. `beside` is for a page with it at the side when
  * there's room, where the tall one fits better. */
 export function Poster({ t, more, beside, children }: { t: Pictured; more?: boolean; beside?: boolean; children?: ReactNode }) {
-  const tall = t.art?.replace("/medium_portrait/", "/original_untouched/") ?? null;
+  const tall = t.art?.replace("/medium_portrait/", "/original_untouched/").replace("/t_cover_big/", "/t_720p/").replace("/t/p/w342/", "/t/p/w780/") ?? null;
   const [src, broke] = usePicture(t.wide ?? tall);
   return (
     <div className={`poster${more ? " more" : ""}`}>

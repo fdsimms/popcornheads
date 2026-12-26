@@ -1,4 +1,6 @@
 import { HttpError } from "./errors.ts";
+import type { Igdb } from "./igdb.ts";
+import type { Tmdb } from "./tmdb.ts";
 import type { Found, FoundSeason } from "../../shared/types.ts";
 import { type SeasonFacts, episodeCount, hasCome, seasonDates } from "../../shared/rules.ts";
 import { nameKey } from "../../shared/paste.ts";
@@ -28,17 +30,25 @@ export interface GameFacts {
   followedBy: string[];
   series: string[];
 }
+/** A picture and how long it takes, for a game or a movie. */
+export interface Detail {
+  art: string | null;
+  /** To beat a game, or to watch a movie. */
+  hours: number | null;
+}
 export interface Sources {
   findShows(q: string): Promise<Found[]>;
   findGames(q: string): Promise<Found[]>;
   findMovies(q: string): Promise<Found[]>;
+  /** By Wikidata id. One that couldn't be asked about is left out, and one nothing is known about has nulls. */
+  details(kind: "game" | "movie", ids: string[]): Promise<Map<string, Detail>>;
   /** What a game or a movie is about, by its Wikidata id. Empty when Wikipedia doesn't say. */
   about(id: string): Promise<string>;
   show(id: string): Promise<ShowFacts | null>;
   games(ids: string[]): Promise<GameFacts[]>;
   /** The games in some series, by the series' ids. */
   inSeries(series: string[]): Promise<string[]>;
-  /** The file at one of TVmaze's picture addresses. Null when there isn't one, or it's too big to be a poster. */
+  /** The file at one of the picture addresses. Null when there isn't one, or it's too big to be a poster. */
   picture(url: string): Promise<Uint8Array | null>;
 }
 
@@ -94,7 +104,8 @@ const ours = (raw: unknown): string | null => {
   const url = String(raw ?? "").replace(/^http:/, "https:");
   return isPicture(url) ? url : null;
 };
-export const isPicture = (url: unknown): url is string => typeof url === "string" && url.length < 300 && url.startsWith("https://static.tvmaze.com/");
+export const PICTURE_HOSTS = ["https://static.tvmaze.com", "https://images.igdb.com", "https://image.tmdb.org"];
+export const isPicture = (url: unknown): url is string => typeof url === "string" && url.length < 300 && PICTURE_HOSTS.some((h) => url.startsWith(`${h}/`));
 const artOf = (s: any) => ours(s.image?.medium);
 /** The smallest one that's still sharp across a phone: some are 3840 across, and several megabytes. */
 const wideOf = (s: any): string | null => {
@@ -219,7 +230,7 @@ const exactFirst = (q: string) => (a: { name: string }, b: { name: string }) => 
 };
 
 /** `about` names this app to the sites, as they ask. */
-export function liveSources(about: string, fetcher: typeof fetch = fetch): Sources {
+export function liveSources(about: string, fetcher: typeof fetch = fetch, also: { igdb?: Igdb; tmdb?: Tmdb } = {}): Sources {
   const get: Get = (url) => fetcher(url, { headers: { "User-Agent": about, Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
   // TVmaze allows 20 requests in 10 seconds.
   const tv = polite(get, 550);
@@ -251,17 +262,52 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
     return (await entities(ids, SOON)).filter((e) => label(e)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   };
   const abouts = new Map<string, { at: number; text: string }>();
+  /** The pictures and times of some Wikidata items. A site that's down only means going without. */
+  const detailsOf = async (kind: "game" | "movie", items: any[]): Promise<Map<string, Detail>> => {
+    const out = new Map<string, Detail>();
+    const value = (e: any, p: string): string | null => {
+      const v = claims(e, p)[0]?.mainsnak?.datavalue?.value;
+      return typeof v === "string" ? v : null;
+    };
+    const none = { art: null, hours: null };
+    try {
+      if (kind === "game" && also.igdb) {
+        // P5794 is Wikidata's "IGDB game ID", which is the slug in the game's address there.
+        const found = await also.igdb.games(items.map((e) => value(e, "P5794")).filter((s) => s !== null));
+        for (const e of items) out.set(e.id, found.get(value(e, "P5794") ?? "") ?? none);
+      }
+      if (kind === "movie" && also.tmdb) {
+        // P4947 is Wikidata's "TMDB movie ID".
+        await Promise.all(
+          items.map(async (e) => {
+            const id = value(e, "P4947");
+            const m = id ? await also.tmdb!.movie(id) : null;
+            out.set(e.id, m ? { art: m.art, hours: m.minutes && m.minutes / 60 } : none);
+          }),
+        );
+      }
+    } catch (e) {
+      console.error(`Couldn't get a ${kind}'s picture and time:`, e instanceof Error ? e.message : e);
+    }
+    return out;
+  };
+  const runtime = (hours: number) => {
+    const m = Math.round(hours * 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`;
+  };
   return {
     async findMovies(q) {
-      return (await search(q, FILMS))
-        .map((e) => {
-          const year = earliest(claims(e, "P577"))?.slice(0, 4) ?? null;
-          // Wikidata's few words ("2019 film by Rian Johnson") tell two with one name apart.
-          return { source: "wikidata" as const, sourceId: e.id, kind: "movie" as const, name: label(e), about: e.descriptions?.en?.value ?? ["Movie", year].filter(Boolean).join(", "), year, weight: 0, art: null, whereOn: "" };
-        })
-        .sort(exactFirst(q))
-        .slice(0, 6);
+      const items = (await search(q, FILMS)).sort((a, b) => exactFirst(q)({ name: label(a) }, { name: label(b) })).slice(0, 6);
+      const more = await detailsOf("movie", items);
+      return items.map((e) => {
+        const year = earliest(claims(e, "P577"))?.slice(0, 4) ?? null;
+        const d = more.get(e.id);
+        // Wikidata's few words ("2019 film by Rian Johnson") tell two with one name apart.
+        const words = e.descriptions?.en?.value ?? ["Movie", year].filter(Boolean).join(", ");
+        return { source: "wikidata" as const, sourceId: e.id, kind: "movie" as const, name: label(e), about: d?.hours ? `${words}, ${runtime(d.hours)}` : words, year, weight: 0, art: d?.art ?? null, whereOn: "" };
+      });
     },
+    details: async (kind, ids) => detailsOf(kind, await entities(ids, LATER)),
     async about(id) {
       if (!isId(id)) return "";
       const had = abouts.get(id);
@@ -280,7 +326,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
     async picture(url) {
       if (!isPicture(url)) return null;
       const res = await fetcher(url, { headers: { "User-Agent": about }, redirect: "error", signal: AbortSignal.timeout(10_000) });
-      if (res.status >= 500) throw new Error(`TVmaze answered ${res.status}`);
+      if (res.status >= 500) throw new Error(`${new URL(url).host} answered ${res.status}`);
       if (!res.ok || Number(res.headers.get("content-length") ?? 0) > 2_000_000) return null;
       return new Uint8Array(await res.arrayBuffer());
     },
@@ -299,15 +345,14 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
       })).sort(exactFirst(q));
     },
     async findGames(q) {
-      const found = await search(q, [GAME]);
-      return found
-        .map((e) => {
-          const f = gameFacts(e);
-          const year = (f.full ?? f.early)?.slice(0, 4) ?? null;
-          return { source: "wikidata" as const, sourceId: e.id, kind: "game" as const, name: f.name, about: ["Game", year].filter(Boolean).join(", "), year, weight: 0, art: null, whereOn: "" };
-        })
-        .sort(exactFirst(q))
-        .slice(0, 6);
+      const items = (await search(q, [GAME])).sort((a, b) => exactFirst(q)({ name: label(a) }, { name: label(b) })).slice(0, 6);
+      const more = await detailsOf("game", items);
+      return items.map((e) => {
+        const f = gameFacts(e);
+        const year = (f.full ?? f.early)?.slice(0, 4) ?? null;
+        const d = more.get(e.id);
+        return { source: "wikidata" as const, sourceId: e.id, kind: "game" as const, name: f.name, about: ["Game", year].filter(Boolean).join(", "), year, weight: 0, art: d?.art ?? null, hours: d?.hours ?? null, whereOn: "" };
+      });
     },
     async show(id) {
       if (!/^\d{1,9}$/.test(id)) return null;

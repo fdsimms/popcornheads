@@ -39,6 +39,7 @@ export interface NewTitle {
   season: number | null;
   episodes: number | null;
   nights: number | null;
+  hours?: number | null;
   whereOn: string;
   art: string | null;
   wide: string | null;
@@ -60,9 +61,9 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finish
   }
   const id = newId();
   db.prepare(
-    `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, where_on, art, wide, source, source_id, added_by, status, watched, finished_on, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
+    `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, hours, where_on, art, wide, source, source_id, added_by, status, watched, finished_on, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.hours ?? null, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
   return id;
 }
 
@@ -564,7 +565,7 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
   if (b.episodes != null && episodes === null) throw new HttpError(400, "Pick how many episodes there are, at least as many as you've watched.");
   const perNight = "perNight" in b ? count(b.perNight, 1, 10) : t.per_night;
   if (perNight === null) throw new HttpError(400, "Pick from 1 to 10 episodes a night.");
-  const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.nights;
+  const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.set_nights;
   const whereOn = "whereOn" in b ? String(b.whereOn ?? "").trim().slice(0, 40) : t.where_on;
   ctx.db.prepare("UPDATE titles SET episodes = ?, per_night = ?, nights = ?, where_on = ? WHERE id = ?").run(episodes, perNight, nights, whereOn, id);
 }

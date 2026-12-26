@@ -106,6 +106,12 @@ export function nextPicker<T extends { id: string; household: number }>(people: 
   return order[(order.findIndex((p) => p.id === lastId) + 1) % order.length];
 }
 
+/** The lengths a usual night can be, in minutes. */
+export const NIGHT_LENGTHS = [60, 90, 120, 150, 180, 240, 300];
+export const hoursText = (hours: number) => `${hours} ${hours === 1 ? "hour" : "hours"}`;
+/** How many nights a game takes, from how long it takes to beat. */
+export const gameNights = (hours: number, nightMinutes: number) => Math.max(1, Math.ceil((hours * 60) / nightMinutes));
+
 /** Whether one night is all it takes, so it can be done while what's on waits. A game counts when somebody said it takes one. */
 export const oneNight = (t: Pick<Title, "kind" | "nights">) => t.kind === "movie" || t.kind === "other" || (t.kind === "game" && t.nights === 1);
 

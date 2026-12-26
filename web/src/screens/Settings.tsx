@@ -8,7 +8,7 @@ import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
-import { listText } from "../../../shared/rules.ts";
+import { NIGHT_LENGTHS, hoursText, listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 import { Credits } from "./Shelf.tsx";
 
@@ -26,6 +26,7 @@ export function Settings() {
   const [beside, setBeside] = useState<string | null>();
   const [group, setGroup] = useState(s.group.name);
   const [tz, setTz] = useState(s.group.tz);
+  const [night, setNight] = useState(s.group.nightMinutes);
   const save = (path: string, body: unknown) => async (e: React.FormEvent) => {
     e.preventDefault();
     if (await act(path, body)) say("Saved.");
@@ -84,10 +85,11 @@ export function Settings() {
           <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" />
           <Sure ask="Replace it with a new one" warn="The old link stops working. Everyone who has joined stays in." yes="Replace it" no="Keep it" onYes={async () => (await act("/group/invite")) && say("The old invite link no longer works.")} />
         </section>
-        <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz })}>
+        <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz, nightMinutes: night })}>
           <h2 className="big">The group</h2>
           <Field label="What it's called">{(id) => <input id={id} value={group} onChange={(e) => setGroup(e.target.value)} maxLength={40} required />}</Field>
           <Field label="Time zone" hint="Night times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
+          <Field label="How long is a usual night?" hint="It says how many nights a game takes.">{(id) => <select id={id} value={night} onChange={(e) => setNight(Number(e.target.value))}>{NIGHT_LENGTHS.map((m) => <option key={m} value={m}>{hoursText(m / 60)}</option>)}</select>}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <section className="stack">

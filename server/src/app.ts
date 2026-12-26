@@ -18,7 +18,7 @@ import { pushNow } from "./notices.ts";
 import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type ReleaseRow, type TitleRow, getNow, getPeople, getTitle } from "./rows.ts";
-import { type Sources, isPicture, seasonChoices } from "./sources.ts";
+import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
@@ -82,7 +82,7 @@ export function createApp(deps: Deps) {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header("X-Frame-Options", "DENY");
-    c.header("Content-Security-Policy", "default-src 'self'; img-src 'self' https://static.tvmaze.com data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${PICTURE_HOSTS.join(" ")} data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
     if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
   });
   app.use("/api/*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) }));
@@ -259,6 +259,11 @@ export function createApp(deps: Deps) {
   };
   change("/titles", async (ctx, b) => {
     const t = newTitle(b, b.to !== "past" && b.to !== "now");
+    // Asked here and not taken from the page. Searching just asked too, so it's quick, and it's fine without.
+    if (t.sourceId && (t.kind === "game" || t.kind === "movie")) {
+      const d = (await sources.details(t.kind, [t.sourceId]).catch(() => null))?.get(t.sourceId);
+      if (d) Object.assign(t, { art: t.art ?? d.art, hours: t.kind === "game" ? d.hours : null });
+    }
     await colorSoon(t.art);
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);

@@ -34,6 +34,8 @@ export interface Group {
   services: (string[] | null)[];
   /** What each household plays games on, the same way. */
   playsOn: (string[] | null)[];
+  /** How long a usual night is, to say how many nights a game takes. */
+  nightMinutes: number;
 }
 
 export interface Title {
@@ -44,8 +46,10 @@ export interface Title {
   episodes: number | null;
   /** How many episodes they watch in a night. */
   perNight: number;
-  /** Roughly how many nights it takes, worked out from the episodes when nobody said. */
+  /** Roughly how many nights it takes, worked out from the episodes, or a game's time to beat, when nobody said. */
   nights: number | null;
+  /** How long a game takes to beat, when that's known. */
+  hours: number | null;
   whereOn: string;
   art: string | null;
   /** The same, wider than it is tall. */
@@ -233,6 +237,8 @@ export interface Found {
   weight: number;
   art: string | null;
   whereOn: string;
+  /** How long a game takes to beat. */
+  hours?: number | null;
 }
 
 /** A show's seasons to choose from, and its wide picture. */
