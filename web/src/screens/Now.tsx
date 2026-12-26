@@ -2,9 +2,9 @@ import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
-import { Box, Kernels, type Mood } from "../popcorn.tsx";
+import { Box, type Mood } from "../popcorn.tsx";
 import { DidYou } from "./OneOffs.tsx";
-import { ICONS, Icon, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, Meter, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, timeText } from "../../../shared/rules.ts";
 
@@ -67,7 +67,7 @@ function Watching({ t }: { t: Title }) {
       </div>
       <Fix t={t} />
       <div className="stack" style={{ gap: "0.5rem" }}>
-        {t.episodes ? <Kernels done={t.watched} of={t.episodes} /> : null}
+        {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
         <span>
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>

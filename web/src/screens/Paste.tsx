@@ -3,7 +3,7 @@ import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
 import { go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
-import { Back, Choice, Field, Name, Page, Thumb } from "../ui.tsx";
+import { Back, Choice, Field, Meter, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
 import { type Line, MOST_LINES, bestMatch, readList, sameName } from "../../../shared/paste.ts";
 
@@ -156,7 +156,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
       <main style={{ gap: "1.75rem" }}>
         {waiting.length > 0 && (
           <div className="tight">
-            <div className="meter" role="progressbar" aria-label="Looking up your list" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}><i style={{ width: `${(done / rows.length) * 100}%` }} /></div>
+            <Meter done={done} of={rows.length} role="progressbar" aria-label="Looking up your list" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done} />
             <span className="g">{done} of {rows.length} looked up</span>
           </div>
         )}

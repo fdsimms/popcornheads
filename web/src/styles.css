@@ -156,9 +156,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* Drawings (popcorn.tsx). */
 .box { flex: none; overflow: visible; height: auto; }
 .corn { flex: none; overflow: visible; height: auto; }
-.kernels { display: flex; gap: 0.25rem; }
-.kernels > .corn { flex: 1 1 0; min-width: 0; max-width: 2.25rem; }
-.kernels.small > .corn { flex: 0 1 1.6rem; }
 .meter { height: 0.875rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--title); }
 .flying { position: absolute; inset: 0 0 1rem; }
@@ -241,7 +238,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .votes > button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--ink); }
 .votes > button:active { transform: scale(0.97); }
 .pillbar { --soft: #f3dfae; --title: #c8203a; position: absolute; z-index: 1; top: calc(1rem + env(safe-area-inset-top)); left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #fff7e0; color: #2b1020; border-radius: 999px; padding: 0 1.125rem; min-height: 3rem; }
-.pillbar > .kernels, .pillbar > .meter { flex: 0 1 9rem; }
+.pillbar > .meter { flex: 0 1 9rem; }
 
 /* Ratings: a tower of popcorn on each box. --w is each person's share of the width. */
 .scores { --w: min(5.5rem, calc((min(100vw, 35rem) - 2.5rem) / var(--n))); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.5rem 0; justify-items: center; align-items: end; text-align: center; line-height: 1.15; }
