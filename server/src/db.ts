@@ -207,6 +207,18 @@ export const MIGRATIONS: string[] = [
     expires_at TEXT NOT NULL
   );
   `,
+  `
+  -- Where everyone is when they're watching together: shared/together.ts. Times are in milliseconds.
+  CREATE TABLE plays (
+    night_id TEXT PRIMARY KEY REFERENCES nights(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    episode INTEGER,                     -- null for a movie
+    position INTEGER NOT NULL,
+    starts_at INTEGER,                   -- null while it's stopped
+    by_id TEXT REFERENCES people(id) ON DELETE SET NULL,
+    ready TEXT NOT NULL                  -- JSON: who has said they're ready, by id
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

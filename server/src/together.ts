@@ -1,0 +1,103 @@
+import { tx } from "./db.ts";
+import { HttpError } from "./errors.ts";
+import { type Ctx, everyone } from "./context.ts";
+import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
+import { instantOf } from "./time.ts";
+import { householdsOf } from "../../shared/rules.ts";
+import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
+import { count } from "./actions.ts";
+
+// Pressing play at the same time, on the night. What's kept is where everyone is, so it's still there after the server restarts. Phones hear
+// about a change right away (live.ts).
+
+/** A night is over 12 hours after it began, if nobody has said how far they got. */
+const LASTS = 12 * 3_600_000;
+
+/**
+ * What there is to start together: tonight's show or movie. Not a game, and not when everyone is in one home. Tonight's stays after somebody has
+ * said how far they got, because that may be between two episodes.
+ */
+export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
+  const { db, group } = ctx;
+  if (householdsOf(everyone(ctx)).length < 2) return null;
+  const today = (n: NightRow) => n.on_date === ctx.today;
+  const late = (n: NightRow) => {
+    const since = ctx.now.getTime() - instantOf(n.on_date, n.at_time, group.tz).getTime();
+    return since >= 0 && since < LASTS;
+  };
+  const set = nightsIn(db, group.id, "set");
+  const night = set.find(today) ?? set.find(late) ?? nightsIn(db, group.id, "done").findLast(today);
+  const title = night && (getTitle(db, group.id, night.instead_id) ?? getTitle(db, group.id, night.title_id));
+  return !title || title.kind === "game" || title.status === "done" || title.status === "quit" ? null : { night, title };
+}
+
+interface PlayRow {
+  title_id: string;
+  episode: number | null;
+  position: number;
+  starts_at: number | null;
+  by_id: string | null;
+  ready: string;
+}
+/** Where everyone is. It starts over when the night is for something else now, or they've said they finished that episode. */
+export function playOf(ctx: Ctx, { night, title }: { night: NightRow; title: TitleRow }): Play {
+  const r = ctx.db.prepare("SELECT * FROM plays WHERE night_id = ?").get(night.id) as unknown as PlayRow | undefined;
+  if (!r || r.title_id !== title.id || (r.episode !== null && r.episode <= title.watched)) return fresh(title.kind === "show" ? title.watched + 1 : null);
+  return { episode: r.episode, position: r.position, startsAt: r.starts_at, by: r.by_id, ready: JSON.parse(r.ready) as string[] };
+}
+export const cantMakeIt = (ctx: Ctx, night: NightRow) => Object.entries(answersTo(ctx.db, night.id)).flatMap(([id, can]) => (can ? [] : [id]));
+
+/** Changes where everyone is, and answers with it before and after. */
+function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }) => Play): [Play, Play, NightRow] {
+  return tx(ctx.db, () => {
+    const on = tonight(ctx);
+    if (!on) throw new HttpError(409, "There's nothing to start together right now. Check the night, then try again.");
+    const before = playOf(ctx, on);
+    const p = fn(before, on);
+    if (p !== before) {
+      ctx.db.prepare("INSERT OR REPLACE INTO plays (night_id, title_id, episode, position, starts_at, by_id, ready) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .run(on.night.id, on.title.id, p.episode, p.position, p.startsAt, p.by, JSON.stringify(p.ready));
+    }
+    return [before, p, on.night];
+  });
+}
+
+/** Ready at the spot they were shown. If that has moved since, they aren't, and their screen says where to go instead. */
+export const ready = (ctx: Ctx, b: Record<string, unknown>) =>
+  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, everyone(ctx), cantMakeIt(ctx, night), ctx.now.getTime())));
+
+/** Without whoever isn't ready. */
+export const startAnyway = (ctx: Ctx) =>
+  change(ctx, (p) => {
+    if (p.startsAt !== null) return p;
+    if (!p.ready.length) throw new HttpError(409, "Nobody is ready anymore. Tap I'm ready first.");
+    return begin(p, ctx.now.getTime());
+  });
+
+/**
+ * Pauses everyone, or stops the countdown. Answers with what to tell the other homes, leaving out whoever can't make it: only that it's paused,
+ * since a countdown is only seen by people looking at it.
+ */
+export function pause(ctx: Ctx): { to: PersonRow[]; title: string; body: string } | null {
+  const now = ctx.now.getTime();
+  const [before, p, night] = change(ctx, (x) => stop(x, ctx.me!.id, now));
+  if (before.startsAt === null || before.startsAt > now) return null;
+  const out = cantMakeIt(ctx, night);
+  const to = everyone(ctx).filter((x) => x.household !== ctx.me!.household && !out.includes(x.id));
+  return { to, title: `${ctx.me!.name} paused at ${clockText(p.position)}`, body: "Pause your TV too. Open this to start again together." };
+}
+
+export const setTime = (ctx: Ctx, position: unknown) =>
+  change(ctx, (p) => {
+    const at = count(position, 0, LONGEST);
+    if (at === null) throw new HttpError(400, "Type the time your TV shows, e.g. 12:41.");
+    if (p.startsAt !== null) throw new HttpError(409, "It's already playing. Pause everyone first.");
+    return moveTo(p, at);
+  });
+
+export const setEpisode = (ctx: Ctx, episode: unknown) =>
+  change(ctx, (p, { title }) => {
+    const n = count(episode, title.watched + 1, title.episodes ?? 999);
+    if (p.episode === null || n === null) throw new HttpError(400, "That episode isn't in this season.");
+    return toEpisode(p, n);
+  });

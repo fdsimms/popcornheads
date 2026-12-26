@@ -30,9 +30,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts` or `members.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts` or `together.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
+- **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
+  so nothing that's only for one person goes in it. Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
+  `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.

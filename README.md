@@ -10,6 +10,9 @@ come up at every finale: what's next, and when.
 - **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set.
+- **Start together**: on the night, everyone opens the episode, pauses it at the start and taps I'm ready. When every home is ready, every phone
+  shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
+  It doesn't control the TV, so it works with any TV and any service.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
