@@ -52,11 +52,16 @@ function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["
     const b = room.boxes.get(id)!;
     return [b.x + x * b.k, b.y + y * b.k];
   };
-  /** Pulls one off somebody's heap and lets go of it at a place, moving at a speed. */
+  /** Pulls one off somebody's heap, takes it to where the throw starts, and lets go of it at a place, moving at a speed. */
   const throwFrom = (id: string, to: [number, number], v: [number, number] = [0, 0]) => {
     const from = spot(id, 60, 10);
     t.press(1, ...from, at, false, { box: id });
     t.move(1, from[0], from[1] - 40, (at += 100));
+    const start = [to[0] - v[0] * 0.064, to[1] - v[1] * 0.064], far = [start[0] - from[0], start[1] - from[1] + 40], steps = Math.ceil(Math.hypot(...far) / 7);
+    for (let i = 1; i < steps; i++) {
+      t.move(1, from[0] + (far[0] * i) / steps, from[1] - 40 + (far[1] * i) / steps, (at += 16));
+      t.tick(1 / 60);
+    }
     for (let i = 4; i >= 0; i--) {
       t.move(1, to[0] - v[0] * i * 0.016, to[1] - v[1] * i * 0.016, (at += 16));
       t.tick(1 / 60);
@@ -165,9 +170,41 @@ describe("throwing", () => {
     a.throwFrom("ana", [200, 640]);
     a.rest();
     expect(a.hits).toEqual([]);
-    a.throwFrom("ana", a.spot("cam", -60, 100), [900, -150]);
+    a.throwFrom("ana", a.spot("cam", 20, -60), [500, 900]);
     a.run(0.4);
     expect(a.hits).toEqual(["cam"]);
+  });
+  /** Pulls one off ben and swings it at a place on cam, letting go after so much of the way: 1 is there, and more is past them. */
+  const swing = (mood: Mood, [u, v]: [number, number], speed: number, letGo: number) => {
+    const a = start(seeded(3), ["in", "in", mood, "in"]), [x0, y0] = a.spot("ben", 60, 20), [x1, y1] = a.spot("cam", u, v);
+    a.t.press(1, x0, y0, 0, false, { box: "ben" });
+    const far = Math.hypot(x1 - x0, y1 - y0), long = far * letGo, [dx, dy] = [(x1 - x0) / far, (y1 - y0) / far];
+    let ms = 0, s = 0;
+    for (let now = 0; s < long; ) {
+      now = Math.min(speed, now + speed / 4);
+      s = Math.min(long, s + now / 60);
+      a.t.move(1, x0 + dx * s, y0 + dy * s, (ms += 1000 / 60));
+      a.t.tick(1 / 60);
+    }
+    a.t.release(1, x0 + dx * s, y0 + dy * s, ms);
+    a.run(0.5);
+    return a;
+  };
+  it("never goes through a box when it's thrown hard, even when it's let go in front of them or past them", () => {
+    for (const mood of ["in", "wait", "out"] as const) for (const to of [[60, mood === "in" ? 40 : 56], [60, 70], [60, 100]] as [number, number][]) for (const speed of [1200, 1800, 2600]) for (const letGo of [0.4, 0.8, 1, 1.3, 2])
+      expect(swing(mood, to, speed, letGo).hits[0], `${mood} at ${to}, ${speed}, let go at ${letGo}`).toBe("cam");
+  });
+  it("goes in front of everyone when it's only being taken somewhere", () => {
+    const a = start(), [x0, y0] = a.spot("ana", 60, 20), [x1, y1] = a.spot("dee", 60, 109);
+    a.t.press(1, x0, y0, 0, false, { box: "ana" });
+    for (let i = 1; i <= 36; i++) {
+      // It speeds up and slows down, and takes just over half a second.
+      const s = i / 36, q = s ** 3 * (10 - 15 * s + 6 * s * s);
+      a.t.move(1, x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, i * 16);
+      a.t.tick(1 / 60);
+    }
+    expect(a.hits).toEqual([]);
+    expect(a.t.bits.map((b) => b.held)).toEqual([true]);
   });
   it("grows back what was taken", () => {
     const a = start();
@@ -274,10 +311,10 @@ describe("hats", () => {
   const SIT = ids((id) => !!sitsOf(id).size), TIED = ids((id) => sitsOf(id).tied), REST = ids((id) => !sitsOf(id).size);
   /** Four boxes with popcorn in the same shape, the second one in a hat. */
   const wearing = (hat: Outfit["hat"], mood: Mood = "in") => start(seeded(2), ["in", mood, "in", "in"], phone(), ["none", hat, "none", "none"]);
-  /** Throws a piece straight at the middle of ben's hat from beside it, or from above. */
+  /** Throws a piece straight at the middle of ben's hat from one side, over the box next to it, or from above. */
   const at = (a: ReturnType<typeof start>, speed: number, above = false) => {
     const { shape, mood } = a.t.tubs.get("ben")!, [seat, brim] = seatOf(shape, mood), [x, y] = a.spot("ben", seat, brim - 12);
-    a.throwFrom("dee", above ? [x + 3, y - 90] : [x + 50, y], above ? [0, speed] : [-speed, -60]);
+    a.throwFrom("dee", above ? [x + 3, y - 90] : [x + 40, y - 30], above ? [0, speed] : [-speed * 0.8, speed * 0.6]);
   };
   const hatOf = (a: ReturnType<typeof start>) => a.t.tubs.get("ben")!.hat;
   /** Waits until ben's hat has been lying somewhere that long, and answers where it is. */
@@ -409,6 +446,11 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
+        // Nothing going fast is ever in the middle of a box it isn't meant to pass.
+        for (const b of t.bits) for (const [id, s] of room.boxes) {
+          const [u, v] = [(b.x - s.x) / s.k, (b.y - s.y) / s.k];
+          if (!b.held && b.past !== id && !b.to && Math.hypot(b.vx, b.vy) > 600) expect(u > 30 && u < 90 && v > 75 && v < 130, `run ${run}: in ${id} at ${u}, ${v}`).toBe(false);
+        }
         for (const { hat: { loose: l } } of t.fallen) expect(l!.x > 0 && l!.x < room.w && (l!.back || l!.y < room.floor), `run ${run}: a hat at ${l!.x}, ${l!.y}`).toBeTruthy();
       }
     }
