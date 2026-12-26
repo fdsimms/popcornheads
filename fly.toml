@@ -1,17 +1,17 @@
-# Next Up on Fly.io. README.md, "Putting it online", has the one-time steps.
+# Popcornheads on Fly.io. README.md, "Putting it online", has the one-time steps.
 # One machine only: the database is a SQLite file on its volume, so deploy with --ha=false.
-app = "nextup-crew"
+app = "popcornheads"
 primary_region = "ewr"
 
 [env]
   # The address people open. Invite links, emails and the calendar are written with it.
-  WEB_URL = "https://nextup.frankiesimms.com"
-  DATABASE_PATH = "/data/nextup.db"
+  WEB_URL = "https://popcornheads.frankiesimms.com"
+  DATABASE_PATH = "/data/popcornheads.db"
   PORT = "8080"
-  MAIL_FROM = "Next Up <nextup@frankiesimms.com>"
+  MAIL_FROM = "Popcornheads <popcornheads@frankiesimms.com>"
 
 [[mounts]]
-  source = "nextup_data"
+  source = "popcornheads_data"
   destination = "/data"
 
 [http_service]

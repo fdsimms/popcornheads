@@ -55,7 +55,7 @@ class FakePush implements PushSender {
   }
 }
 
-export const WEB = "https://nextup.example";
+export const WEB = "https://popcornheads.example";
 export const NAMES = ["Ana", "Ben", "Cam", "Dee"];
 
 export async function setup(start = "2026-12-01T17:00:00Z") {

@@ -224,7 +224,7 @@ function Prompts() {
             <h2>Invite {listText(missing.map((p) => p.name))}</h2>
             <span>Send this link to your group chat. Each person opens it and taps their name.</span>
           </div>
-          <Send text={`Join ${s.group.name} on Next Up:`} path={s.group.inviteUrl} label="Send the invite link" main />
+          <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" main />
         </div>
       )}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Art t={s.toRate} size="thumb xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}

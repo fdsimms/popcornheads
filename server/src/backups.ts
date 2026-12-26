@@ -17,7 +17,7 @@ const freeIn = (dir: string) => {
   return s.bavail * s.bsize;
 };
 
-const NAME = /^nextup-(\d{4}-\d{2}-\d{2})\.db$/;
+const NAME = /^popcornheads-(\d{4}-\d{2}-\d{2})\.db$/;
 
 /**
  * Makes today's copy in `dir` if there isn't one yet, then deletes all but the newest `keep`.
@@ -28,7 +28,7 @@ const NAME = /^nextup-(\d{4}-\d{2}-\d{2})\.db$/;
  */
 export function backUp(db: DB, dir: string, today: string, keep: number = DEFAULT_KEEP, free: (dir: string) => number = freeIn): string | null {
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `nextup-${today}.db`);
+  const file = join(dir, `popcornheads-${today}.db`);
   const copies = () => readdirSync(dir).filter((f) => NAME.test(f)).sort();
   let made: string | null = null;
   if (!existsSync(file)) {

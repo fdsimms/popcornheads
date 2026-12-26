@@ -1,6 +1,6 @@
-// Keeps Next Up's own files (the page and its scripts, styles and icons) so the app opens with no signal.
+// Keeps Popcornheads's own files (the page and its scripts, styles and icons) so the app opens with no signal.
 // It never touches the server's answers, which go straight to the network.
-const CACHE = "nextup-v1";
+const CACHE = "popcornheads-v1";
 const SCOPE = new URL(self.registration.scope).pathname;
 
 // The page and what it loads are kept right away, so the app opens with no signal after a single visit.
@@ -90,7 +90,7 @@ self.addEventListener("push", (event) => {
     // Not what the server sends: show nothing special.
   }
   event.waitUntil(
-    self.registration.showNotification(note.title || "Next Up", {
+    self.registration.showNotification(note.title || "Popcornheads", {
       body: note.body || "",
       icon: SCOPE + "icon-192.png",
       data: { url: note.url || self.registration.scope },

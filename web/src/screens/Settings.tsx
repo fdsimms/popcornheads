@@ -62,12 +62,12 @@ export function Settings() {
           <h2 className="big">Another device</h2>
           <p className="g">Makes a link that lets a new phone or computer in. It works once, for two days.</p>
           <Field label="Who is it for?">{(id) => <select id={id} value={who} onChange={(e) => (setWho(e.target.value), setLink(""))}>{s.people.map((p) => <option key={p.id} value={p.id}>{p.id === s.me.id ? "You" : p.name}</option>)}</select>}</Field>
-          {link ? <Send text={who === s.me.id ? "" : `${whose.name}, here's your link to get into Next Up:`} path={link} label="Copy the link" main /> : <button className="btn" onClick={makeLink}>Make a link for another device</button>}
+          {link ? <Send text={who === s.me.id ? "" : `${whose.name}, here's your link to get into Popcornheads:`} path={link} label="Copy the link" main /> : <button className="btn" onClick={makeLink}>Make a link for another device</button>}
         </section>
         <section className="stack">
           <h2 className="big">Invite link</h2>
           <p className="g">Anyone who has it can join as someone who hasn't joined yet.</p>
-          <Send text={`Join ${s.group.name} on Next Up:`} path={s.group.inviteUrl} label="Send the invite link" />
+          <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" />
           <Sure ask="Replace it with a new one" warn="The old link stops working. Everyone who has joined stays in." yes="Replace it" no="Keep it" onYes={async () => (await act("/group/invite")) && say("The old invite link no longer works.")} />
         </section>
         <section className="stack">
@@ -100,7 +100,7 @@ function Notifications() {
     try {
       if (on) (await turnOffPush(), setOn(false));
       else if (await turnOnPush(s.pushKey!)) setOn(true);
-      else say("Notifications are blocked for Next Up. Turn them on in this device's settings, then try again.");
+      else say("Notifications are blocked for Popcornheads. Turn them on in this device's settings, then try again.");
     } catch (e) {
       say(messageOf(e));
     }
@@ -113,7 +113,7 @@ function Notifications() {
       {canPush() ? (
         <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off on this device" : "Turn on on this device"}</button>
       ) : (
-        <p>{needsHomeScreen() ? "On an iPhone, add Next Up to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
+        <p>{needsHomeScreen() ? "On an iPhone, add Popcornheads to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
       )}
     </section>
   );

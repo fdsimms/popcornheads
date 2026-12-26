@@ -31,7 +31,7 @@ function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
   const what = n.instead ? "" : n.state === "set" ? episodesText({ kind: n.t.kind, episodes: n.t.episodes, perNight: n.t.per_night }, n.t.watched) : "";
   return [
     "BEGIN:VEVENT",
-    `UID:${n.id}@nextup`,
+    `UID:${n.id}@popcornheads`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(new Date(start.getTime() + HOURS * 3_600_000))}`,
@@ -42,7 +42,7 @@ function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
 }
 
 function file(name: string, events: string[]): string {
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Next Up//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${text(name)}`, ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Popcornheads//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${text(name)}`, ...events, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
 }
 
 const titleById = (db: DB, id: string | null) => (id ? db.prepare("SELECT * FROM titles WHERE id = ?").get(id) : undefined) as unknown as TitleRow | undefined;

@@ -17,17 +17,19 @@ const env = process.env;
 const production = env.NODE_ENV === "production";
 const port = Number(env.PORT) || 8787;
 const webUrl = (env.WEB_URL || (production ? "" : "http://localhost:5173")).replace(/\/+$/, "");
-if (!webUrl) throw new Error("Set WEB_URL to the address people open the app at, e.g. https://nextup.example.com");
+if (!webUrl) throw new Error("Set WEB_URL to the address people open the app at, e.g. https://popcornheads.example.com");
 if (production && !env.SETUP_CODE) throw new Error("Set SETUP_CODE, so only you can start a group on this server.");
 
-const path = env.DATABASE_PATH || "data/nextup.db";
+const path = env.DATABASE_PATH || "data/popcornheads.db";
 mkdirSync(dirname(path), { recursive: true });
 const db = openDb(path);
 const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new LogMailer(!production);
 const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl) : new NoPush();
 const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
-const sources = liveSources(env.LOOKUP_CONTACT ? `NextUp/1.0 (${env.LOOKUP_CONTACT})` : "NextUp/1.0");
+// Says what kind of app this is, not its name: that's the group's own, and nobody else's business.
+const kind = "TVAndGameTracker/1.0";
+const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT})` : kind);
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
@@ -78,7 +80,7 @@ setInterval(sweep, 5 * 60_000).unref();
 setInterval(daily, 3_600_000).unref();
 
 const server = serve({ fetch: app.fetch, port }, () => {
-  console.log(`Next Up is running on port ${port}. People open it at ${webUrl}`);
+  console.log(`Popcornheads is running on port ${port}. People open it at ${webUrl}`);
   if (!production) console.log("Emails are printed here unless RESEND_API_KEY and MAIL_FROM are set.");
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

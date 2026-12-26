@@ -30,7 +30,7 @@ export interface Deps {
   deliver: () => void;
 }
 
-const COOKIE = "nextup";
+const COOKIE = "popcornheads";
 /** The connection's own address. Missing in tests, which don't open one. */
 const socketOf = (c: Context): string | undefined => (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
 type Env = { Variables: { ctx: Ctx } };
@@ -101,7 +101,7 @@ export function createApp(deps: Deps) {
     const p = members.takenPerson(db, c.req.param("code"), (await body(c)).person);
     if (!p?.email) throw new HttpError(409, "There's no email address to send a link to. Ask someone who's already in to make you one in Settings.");
     const link = `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 1, true)}`;
-    await deps.mailer.send(compose(p.email, "Next Up", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Open Next Up", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
+    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Open Popcornheads", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
     return c.json({ ok: true });
   });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.

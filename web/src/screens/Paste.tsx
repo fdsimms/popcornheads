@@ -28,7 +28,7 @@ interface Kept {
 }
 
 // Kept on this device until it's added, since a phone can close the app partway through a long list.
-const KEY = "nextup-list";
+const KEY = "popcornheads-list";
 const kept = (): Kept => {
   try {
     const k = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;

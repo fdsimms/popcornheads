@@ -1,4 +1,4 @@
-# Next Up
+# Popcornheads
 
 For a group of friends in different places who watch one season, or play one game, at a time. It answers the two questions that
 come up at every finale: what's next, and when.
@@ -41,7 +41,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 |---|---|
 | `WEB_URL` | The address people open. Required in production. |
 | `SETUP_CODE` | What you type to start a group. Required in production. |
-| `DATABASE_PATH` | The SQLite file. `data/nextup.db` unless set. |
+| `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Without both, none are sent. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
@@ -51,15 +51,15 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 ## Putting it online
 
 One small server runs everything. `fly.toml` is set up for [Fly.io](https://fly.io), which charges for a machine that's always on.
-The app's name there (`nextup-crew`) has to be one nobody else on Fly has taken, and `WEB_URL` has to be your address: change both first.
+The app's name there (`popcornheads`) has to be one nobody else on Fly has taken, and `WEB_URL` has to be your address: change both first.
 
 ```bash
-fly apps create nextup-crew
-fly volumes create nextup_data --region ewr --size 1
+fly apps create popcornheads
+fly volumes create popcornheads_data --region ewr --size 1
 npx web-push generate-vapid-keys
 fly secrets set SETUP_CODE=... RESEND_API_KEY=... VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=...
 fly deploy --ha=false
-fly certs add nextup.frankiesimms.com      # then add the DNS record it shows you
+fly certs add popcornheads.frankiesimms.com      # then add the DNS record it shows you
 ```
 
 Then open the address, tap Start a new group, and send the invite link to the others.

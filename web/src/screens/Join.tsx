@@ -100,10 +100,10 @@ export function In({ token, to }: { token: string; to: string | null }) {
   return (
     <Page>
       <main className="wait">
-        <h1>Next Up</h1>
+        <h1>Popcornheads</h1>
         <p>This link lets this device in, so you won't have to do it again.</p>
         <button className="btn main tall" disabled={busy} onClick={enter}>
-          Open Next Up
+          Open Popcornheads
         </button>
         {error && <p className="bad" role="alert">{error}</p>}
       </main>
@@ -117,7 +117,7 @@ export function Out() {
     <Page>
       <main>
         <div className="tight">
-          <h1>Next Up</h1>
+          <h1>Popcornheads</h1>
           <p>Decide together what to watch or play next, and when.</p>
         </div>
         <p>To get in, open the invite link your group sent you.</p>
@@ -135,7 +135,7 @@ const ZONES = ["America/New_York", "America/Chicago", "America/Denver", "America
 export function Start() {
   const [needsCode, setNeedsCode] = useState(false);
   const [code, setCode] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState("Popcornheads");
   const [homes, setHomes] = useState(["", ""]);
   const [people, setPeople] = useState([{ name: "", household: 0 }, { name: "", household: 0 }, { name: "", household: 1 }, { name: "", household: 1 }]);
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;

@@ -2,7 +2,7 @@ import { api } from "./api.ts";
 import type { State } from "../../shared/types.ts";
 
 // Notifications on this device. They need the service worker (public/sw.js), so only the built app has them, and a browser that
-// has push: on an iPhone that means Next Up added to the Home Screen.
+// has push: on an iPhone that means Popcornheads added to the Home Screen.
 
 const built = () => import.meta.env.PROD && "serviceWorker" in navigator;
 export const canPush = () => built() && "PushManager" in window && "Notification" in window;

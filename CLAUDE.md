@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Next Up: a group of friends decides together what to watch or play next, and when. README.md says what it does and how it runs.
+Popcornheads: a group of friends decides together what to watch or play next, and when. README.md says what it does and how it runs.
 
 ## Commands
 
