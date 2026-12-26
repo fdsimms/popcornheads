@@ -28,6 +28,8 @@ come up at every finale: what's next, and when.
 - **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle
   things for Outlast.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. When it hits someone, it hits them too the next time they open the app.
+- **The demo**: Settings opens a copy of the app with three pretend people and a made-up show, for trying out what normally takes a night with
+  everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
 group and sends the invite link, and everyone else adds themselves: their email, their name and who's in the same room as them, and then the popcorn box
@@ -90,6 +92,10 @@ It asks you to sign in once, even if you're signed in in Safari.
 
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
+
+The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people
+(`cast.ts`) do everything through the same API as anyone's phone, and what they say is in `script.ts`. It ends after half an hour without being
+used, or when the server restarts.
 
 Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https://www.wikidata.org), looked up once a day after 6 AM.
 Movies are looked up on Wikidata too, and a game's or a movie's description is the start of its

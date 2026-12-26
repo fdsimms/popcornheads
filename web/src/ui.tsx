@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
-import { A } from "./route.tsx";
+import { DemoBar } from "./demo.tsx";
+import { A, DEMO } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
 import { Box, Corn, Edge, Floor, Flying } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
@@ -65,7 +66,8 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
   }, [back]);
   return (
-    <div className={`sheet${l ? " look" : ""}`} style={l && inLook(l)}>
+    <div className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
+      {DEMO && <DemoBar />}
       {/* Along the bottom of a phone, on the three main screens. Along the top of a wide window, on all of them. */}
       {app && (
         <nav className={`nav${tab && tab !== "/settings" ? "" : " roomy"}`} aria-label="Main">
@@ -79,10 +81,12 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
               <span>{label}</span>
             </A>
           ))}
-          <A href="/settings" className="roomy" aria-current={tab === "/settings" ? "page" : undefined}>
-            <span><Icon d={ICONS.gear} size={22} /></span>
-            <span>Settings</span>
-          </A>
+          {!DEMO && (
+            <A href="/settings" className="roomy" aria-current={tab === "/settings" ? "page" : undefined}>
+              <span><Icon d={ICONS.gear} size={22} /></span>
+              <span>Settings</span>
+            </A>
+          )}
         </nav>
       )}
       <div className={`page ${lay}`}>{children}</div>
@@ -289,9 +293,10 @@ export function Sure({ ask, warn, yes, no, onYes }: { ask: string; warn: string;
   );
 }
 
-/** Opens the phone's share sheet, or copies where there isn't one. */
+/** Opens the phone's share sheet, or copies where there isn't one. Pretend people have no group chat to send anything to. */
 export function Send({ text, path, label = "Send this to the group chat", main }: { text: string; path: string; label?: string; main?: boolean }) {
   const { say } = useApp();
+  if (DEMO) return null;
   const url = path.startsWith("http") ? path : location.origin + path;
   const send = async () => {
     try {

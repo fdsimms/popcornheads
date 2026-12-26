@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
-import { A } from "../route.tsx";
+import { A, DEMO } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
@@ -24,9 +24,7 @@ export function Now() {
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
           <Name as="h1" most={1.9}>{s.group.name}</Name>
-          <A href="/settings" className="gear" aria-label="Settings">
-            <Icon d={ICONS.gear} size={26} />
-          </A>
+          {!DEMO && <A href="/settings" className="gear" aria-label="Settings"><Icon d={ICONS.gear} size={26} /></A>}
         </header>
         {s.now && (
           <Poster t={s.now}>
@@ -244,7 +242,7 @@ function NextNight() {
 /** How someone's box looks for an answer about a night. */
 export const moodFor = (can: boolean | undefined): Mood => (can === undefined ? "wait" : can ? "in" : "out");
 
-function Prompt({ href, left, head, text }: { href: string; left: ReactNode; head: string; text?: string }) {
+export function Prompt({ href, left, head, text }: { href: string; left: ReactNode; head: string; text?: string }) {
   return (
     <A href={href} className="prompt">
       {left}
@@ -261,7 +259,7 @@ function Tonight() {
   const { s, name } = useApp();
   return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
 }
-const Mark = ({ d }: { d: string }) => (
+export const Mark = ({ d }: { d: string }) => (
   <span className="mark">
     <Icon d={d} size={22} />
   </span>

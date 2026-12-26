@@ -1,0 +1,154 @@
+import { addTitle, castVote, startRound, startWatching, throwAt } from "./actions.ts";
+import { DEMO_COOKIE, createApp } from "./app.ts";
+import { type Cast, type Phone, createCast } from "./cast.ts";
+import { contextFor } from "./context.ts";
+import { type DB, newId, newKey, openDb } from "./db.ts";
+import { NoMailer } from "./mail.ts";
+import { addDevice } from "./members.ts";
+import { NoPush } from "./push.ts";
+import { type PersonRow, getPeople } from "./rows.ts";
+import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import type { Sources } from "./sources.ts";
+import { dayIn, timeIn } from "./time.ts";
+import { freeBoxes } from "../../shared/boxes.ts";
+import { surpriseOutfit } from "../../shared/outfit.ts";
+import { addDays } from "../../shared/rules.ts";
+import { readTime } from "../../shared/together.ts";
+
+// The demo: trying out what normally takes a night with everyone there. It's the whole app again (app.ts) over a database of its own, kept in
+// memory, with a group in it that's you and some pretend people (cast.ts). So everything works the way it really does, and nothing in it can
+// reach the real group: there's no email and no notifications in it, and it isn't in the backups. It's gone when it hasn't been used for a while.
+
+export interface Demo {
+  app: ReturnType<typeof createApp>;
+  /** Opens it as you. */
+  key: string;
+  tick: Cast["tick"];
+  stop(): void;
+}
+export interface Demos {
+  /** Starts one for someone, instead of any they had, and answers its key. */
+  start(who: PersonRow, tz: string): string;
+  /** The one a key opens, unless it's over. */
+  find(key: string | undefined): Demo | null;
+}
+interface Deps {
+  sources: Sources;
+  webUrl: string;
+  now: () => Date;
+}
+
+const IDLE = 30 * 60_000;
+const EVERY = 500;
+/** Each has a database in memory. Past this many, the one that hasn't been used for longest goes. */
+const MOST = 20;
+
+export function createDemos(deps: Deps): Demos {
+  const all = new Map<string, { demo: Demo; of: string; used: number; timer: ReturnType<typeof setInterval> }>();
+  const end = (key: string) => {
+    const d = all.get(key);
+    if (!d) return;
+    clearInterval(d.timer);
+    d.demo.stop();
+    all.delete(key);
+  };
+  return {
+    start(who, tz) {
+      for (const [key, d] of all) if (d.of === who.id) end(key);
+      // Finding one puts it last, so the first is the one to go.
+      for (const key of all.keys()) if (all.size >= MOST) end(key);
+      const demo = createDemo(deps, who, tz);
+      const { key } = demo;
+      const timer = setInterval(() => {
+        if (deps.now().getTime() - all.get(key)!.used > IDLE) return end(key);
+        demo.tick().catch((e) => console.error("The demo's pretend people got stuck:", e));
+      }, EVERY).unref();
+      all.set(key, { demo, of: who.id, used: deps.now().getTime(), timer });
+      return key;
+    },
+    find(key) {
+      const d = key === undefined ? undefined : all.get(key);
+      if (!d) return null;
+      all.delete(key!);
+      all.set(key!, { ...d, used: deps.now().getTime() });
+      return d.demo;
+    },
+  };
+}
+
+export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, tz: string): Demo {
+  const db = openDb(":memory:");
+  const { groupId, you, them } = seed(db, who, tz, now());
+  const app = createApp({ db, sources, webUrl, now, mailer: new NoMailer(), push: new NoPush(), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
+  const cast = createCast({ db, app, groupId, you: you.id, them, now });
+  return {
+    app,
+    key: you.key,
+    tick: cast.tick,
+    stop() {
+      cast.stop();
+      // Ends every connection that's still open. The database is let go of once nothing uses it.
+      db.exec("DELETE FROM devices");
+    },
+  };
+}
+
+/** A group on the evening of its last two episodes, with something waiting for you on every screen. */
+function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[] } {
+  const groupId = newId();
+  db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, services, plays_on, checked_at, created_at) VALUES (?, 'Pretend group', ?, ?, ?, ?, ?, ?, ?)").run(groupId, tz, newKey(), newKey(), JSON.stringify(HAVE), JSON.stringify(PLAYS_ON), now.toISOString(), now.toISOString());
+  const names = NAMES.filter((n) => n.toLowerCase() !== who.name.toLowerCase());
+  const boxes = freeBoxes([who.box]);
+  const phone = (p: Pick<PersonRow, "name" | "household" | "seat" | "box" | "outfit">): Phone => {
+    const id = newId();
+    db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, outfit, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'nobody@example.com', ?)").run(id, groupId, p.name, p.household, p.seat, p.box, p.outfit, now.toISOString());
+    return { id, key: addDevice(db, id, now) };
+  };
+  const you = phone({ ...who, household: 0, seat: 0 });
+  const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify(surpriseOutfit()) }));
+  const idOf = (x: Who) => (x === "you" ? you.id : them[x].id);
+  const as = (x: Who) => contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === idOf(x))!, now);
+  const { today } = as("you");
+
+  const rate = db.prepare("INSERT INTO ratings (title_id, person_id, stars) VALUES (?, ?, ?)");
+  for (const { t, daysAgo, stars, yours } of PAST) {
+    const id = addTitle(as(0), t, "done", addDays(today, -daysAgo));
+    stars.forEach((n, i) => rate.run(id, them[i].id, n));
+    if (yours) rate.run(id, you.id, yours);
+  }
+  const on = addTitle(as(0), ON, "shelf");
+  startWatching(as(0), on, WATCHED);
+
+  // The last on the shelf goes first, so it's the oldest.
+  const ideas = [...SHELF].reverse().map(({ t, by, votes }) => ({ id: addTitle(as(by), t, "shelf"), game: t.kind === "game", votes }));
+  for (const { id } of ideas.filter((x) => x.game)) COPIES.forEach((playOn, i) => db.prepare("INSERT INTO copies (title_id, person_id, play_on) VALUES (?, ?, ?)").run(id, them[i].id, playOn));
+  // Turns go round the homes, so after the second of a pair it's back to you.
+  db.prepare("UPDATE groups SET last_picker_id = ? WHERE id = ?").run(them[1].id, groupId);
+  startRound(as(0));
+  for (const { id, votes } of ideas) votes.forEach((vote, i) => castVote(as(i as Them), id, vote));
+
+  // A few minutes from now, so there's a night to answer about before it begins. Never past midnight, when it would be tomorrow's.
+  const soon = new Date(now.getTime() + 3 * 60_000);
+  const lastWeek = addDays(today, -7);
+  const night = (day: string, at: string, state: string, can: Who[]) => {
+    const id = newId();
+    db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES (?, ?, ?, ?, ?, ?)").run(id, groupId, on, day, at, state);
+    for (const x of can) db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, 1)").run(id, idOf(x));
+  };
+  night(lastWeek, "20:30", "done", [0, 1, 2, "you"]);
+  night(today, dayIn(tz, soon) === today ? timeIn(tz, soon) : "23:59", "set", [0, 1, 2]);
+
+  const said = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  for (const episode of [THERE, MISSED]) {
+    for (const [by, words] of GUESSED[episode]) said.run(newId(), on, episode, idOf(by), "guess", words, 0, 0, lastWeek, null);
+    for (const [at, by, what, to] of SAID[episode]) {
+      const words = typeof what === "string";
+      said.run(newId(), on, episode, idOf(by), words ? "words" : "popcorn", words ? what : "", words ? 0 : what, readTime(at), lastWeek, to === undefined ? null : idOf(to));
+    }
+    const seen: Who[] = episode === THERE ? ["you", 0, 1, 2] : [0, 1, 2];
+    for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
+  }
+  // Something for you to be hit by when you open Now.
+  throwAt(as(2), you.id, 4);
+  return { groupId, you, them };
+}

@@ -46,6 +46,10 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **During a show, a tap throws popcorn**: your own box throws it in the air, and someone else's throws it at them (the owner's choice, 26 December 2026).
   It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now.
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
+- **The demo is the real app over a database in memory** (`server/src/demo.ts`), at `/demo` with a cookie of its own, so nothing in it can reach the
+  real group: no email, no notifications, and no way to send a link. Something new that takes more than one person needs the pretend people to do
+  their part (`cast.ts`), or it can't be tried. They only ever use the API, so they're held to the same rules as anyone. Everything they say
+  and watch is made up (`script.ts`). A new screen's links go through `A` and `go`, and its requests through `api` or `addressOf`, which keep it inside.
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.

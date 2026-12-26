@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
+import { OpenDemo } from "../demo.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
-import { A, go } from "../route.tsx";
+import { A, DEMO, go } from "../route.tsx";
 import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
 import { Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
@@ -31,6 +32,7 @@ export function Together() {
         <main>
           <p>On the day of a night, everyone can get the same countdown here and press play at the same time.</p>
           <A href="/" className="btn main">Back to Now</A>
+          {!DEMO && <OpenDemo label="Try it with pretend people" />}
         </main>
       </Page>
     );
@@ -193,7 +195,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         <>
           {onward}
           <Over t={t} talk={talk} />
-          {!s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
+          {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
         </>
       }
     >
