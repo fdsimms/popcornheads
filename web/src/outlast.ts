@@ -129,7 +129,7 @@ export const HATS = {
   },
   "bug-net": {
     whole: true,
-    draw: ({ at: [x, y], mood: m, on }) => {
+    draw: ({ at: [x, y], tip, mood: m, on }) => {
       const top = y + 3,
         low = m === "out" ? 119 : 121,
         [left, right] = on.reach;
@@ -150,7 +150,7 @@ export const HATS = {
         gnat(m === "in" ? 88 : 86, 84, 40) +
         gnat(33, 109, -30) +
         turn(
-          `translate(${x} ${y})`,
+          `translate(${x} ${y}) rotate(${tip} 0 12)`,
           solid("M-20 0L-17 -19Q0 -27 17 -19L20 0Z", KHAKI) +
             solid("M-20.5 -8Q0 -2 20.5 -8L20 -1Q0 4 -20 -1Z", mix(KHAKI, DARK, 0.45), HAIR) +
             solid("M-36 1Q-18 -5 0 -4Q18 -5 36 1Q30 8 0 8Q-30 8 -36 1Z", mix(KHAKI, CREAM, 0.12)),

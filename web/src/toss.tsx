@@ -2,7 +2,7 @@ import { type PointerEvent as Press, type ReactNode, createContext, memo, useCon
 import { createPortal, flushSync } from "react-dom";
 import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
-import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { Box, Corn, HatAlone, NOBODY } from "./popcorn.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { hairOf } from "../../shared/outfit.ts";
@@ -29,6 +29,7 @@ class Stage {
   boxes = new Map<string, HTMLElement>();
   rocks = new Map<string, HTMLElement>();
   bits = new Map<number, HTMLElement>();
+  hats = new Map<string, HTMLElement>();
   air: HTMLElement | null = null;
   dust: HTMLElement | null = null;
   me = "";
@@ -137,6 +138,10 @@ class Stage {
       const el = this.bits.get(b.id);
       if (el) el.style.transform = `translate(${b.x}px, ${b.y - this.tall}px) rotate(${b.turn}rad) scale(${b.scale})`;
     }
+    for (const { id, hat: { loose } } of toss.fallen) {
+      const el = this.hats.get(id);
+      if (el && loose) el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad)`;
+    }
     for (const [id, el] of this.rocks) {
       const t = toss.tubs.get(id);
       const lean = Math.max(-0.5, Math.min(0.5, t?.rock ?? 0)), squash = Math.max(-0.25, Math.min(0.25, t?.squash ?? 0));
@@ -243,6 +248,9 @@ export function Tossing({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         <div className="air" aria-hidden="true" ref={(el) => void (stage.air = el)}>
+          {stage.toss.fallen.map(({ id, mood, spot }) => (
+            <div key={id} className="fallen" ref={(el) => void (el ? stage.hats.set(id, el) : stage.hats.delete(id))}><HatAlone outfit={(person(personOf(id)) ?? NOBODY).outfit} mood={mood} size={spot.k * WIDE} /></div>
+          ))}
           {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
           <div ref={(el) => void (stage.dust = el)} />
         </div>,
@@ -257,8 +265,8 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   const { s } = useApp();
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  const shape = hairOf(p.outfit), { flavor } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { shape, flavor, mood }), [stage, key, shape, flavor, mood]);
+  const shape = hairOf(p.outfit), { flavor, hat } = p.outfit;
+  useLayoutEffect(() => stage.sit(key, { shape, flavor, hat, mood }), [stage, key, shape, flavor, hat, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };

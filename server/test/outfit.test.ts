@@ -3,7 +3,7 @@ import { BOXES } from "../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
-import { dress } from "../../web/src/parts.ts";
+import { HATS, dress, hatAlone } from "../../web/src/parts.ts";
 import { setup } from "./helpers.ts";
 
 const parts = Object.keys(PARTS) as Part[];
@@ -50,7 +50,7 @@ describe("drawing it", () => {
     (["in", "wait", "out"] as const).map((mood) => {
       const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
       // With all of its popcorn, some of it, and none.
-      return [...Object.values(rest), hat(0, heap), hat(12, heap.slice(4)), hat(12, [])].join("\n");
+      return [...Object.values(rest), hat(0, heap, 0), hat(12, heap.slice(4), -9.5), hat(12, [], 0)].join("\n");
     });
   const fine = (svg: string, what: string) => {
     expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
@@ -63,6 +63,17 @@ describe("drawing it", () => {
     for (const part of parts)
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("draws a hat by itself when it can be knocked off", () => {
+    for (const { id, sits, tied } of choicesOf("hat")) {
+      const alone = hatAlone({ ...plainOutfit(1), hat: id as Outfit["hat"] }, 0);
+      if (!sits) expect(alone, id).toBe("");
+      else if (!tied) {
+        fine(alone, id);
+        // One that's drawn in place, around the popcorn, would be in the wrong place on the floor.
+        expect(HATS[id as Outfit["hat"]].whole, id).toBeUndefined();
+      }
+    }
   });
   it("lets popcorn that sticks up down beside a hat, and leaves it up without one", () => {
     const hair = (shape: Outfit["shape"], hat: Outfit["hat"]) => hairOf({ shape, hat });

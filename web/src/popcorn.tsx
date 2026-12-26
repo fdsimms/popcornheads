@@ -1,10 +1,10 @@
 import { type CSSProperties, useMemo } from "react";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
-import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, shocked, squeezed } from "./parts.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
-import { type Flavor, type Piece, behindOf, fullHeap } from "../../shared/pile.ts";
-import type { Look } from "../../shared/toss.ts";
+import { type Flavor, type Piece, behindOf, fullHeap, seatOf } from "../../shared/pile.ts";
+import { type Look, WIDE } from "../../shared/toss.ts";
 
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
 // How they're drawn is draw.ts, and what a box can wear is parts.ts.
@@ -21,7 +21,7 @@ export const Shared = () => (
 const Art = ({ svg, at, className }: { svg: string; at?: string; className?: string }) => (svg ? <g className={className} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
-const AHEAD = { x: 0, y: 0, hat: 0, short: false, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
+const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
 /** For what's left of somebody who isn't in the group anymore. */
 export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
@@ -34,7 +34,7 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean }) {
   const { box, outfit } = of;
   const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
-  const { x, y, hat, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
+  const { x, y, hat, tip, off, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood), behind = behindOf(hair);
   // As far as an eye can go is 1.
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
@@ -43,7 +43,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {parts.ears && <Art svg={parts.hat(hat, heap)} />}
+      {parts.ears && <Art svg={parts.hat(hat, heap, tip)} />}
       {(mood === "wait" || short) && <Art svg={inside} />}
       {drawn(heap.filter((p) => !hangs(p)))}
       <Art svg={parts.front} />
@@ -53,7 +53,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       <Art svg={parts.face} />
       <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
       {drawn(heap.filter(hangs))}
-      {!parts.ears && <Art svg={parts.hat(hat, heap)} />}
+      {!parts.ears && !off && <Art svg={parts.hat(hat, heap, tip)} />}
       <Art svg={parts.floating} className={alive ? "bob" : undefined} />
       <Art svg={parts.hand} />
     </svg>
@@ -65,6 +65,13 @@ function Heaped({ part, p: { id, x, y, r, flavor }, mood, outfit }: { part: keyo
   const own = heapArt(hairOf(outfit), flavor ?? outfit.flavor)[id];
   if (own) return <Art svg={own[part]} at={`translate(${x} ${y})`} />;
   return part === "corn" ? <Art svg={looseArt(flavor ?? outfit.flavor, id)} at={`translate(${x} ${y}) scale(${r / 10})`} /> : null;
+}
+
+/** Someone's hat by itself, once it has been knocked off a box as wide as `size` pixels. */
+export function HatAlone({ outfit, mood, size }: { outfit: Outfit; mood: Mood; size: number }) {
+  const art = useMemo(() => hatAlone(outfit, seatOf(hairOf(outfit), mood)[2]), [outfit, mood]);
+  const width = (size * 128) / WIDE;
+  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={art} /></svg>;
 }
 
 /** One piece of popcorn, or one kernel that hasn't popped. */
