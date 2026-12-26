@@ -48,7 +48,10 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
 - **Any link that lets someone in also works pasted** (`linkIn`, `shared/links.ts`). An iPhone opens links in Safari, never in the Home Screen
   app, which can start signed out and is the only place notifications work there.
-- There are no tests for screens. Check a change in a browser at 320px, 390px, wide, dark, and with large text (`html { font-size: 24px }`).
+- **A phone gets one column, and a wide window gets a layout of its own**, never the phone's column in the middle of an empty page. Which one is
+  `Page`'s `lay` (`web/src/ui.tsx`), and what it does is the last block of `web/src/styles.css`. Pick one for a new screen.
+- There are no tests for screens. Check a change in a browser at 320px, 390px, 900px and 1440px, dark, and with large text
+  (`html { font-size: 24px }`).
 
 ## Copy
 

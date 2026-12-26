@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { api, messageOf } from "../api.ts";
 import { A, go, inside } from "../route.tsx";
-import { BigBox, Box } from "../popcorn.tsx";
+import { BigBox, Box, Tub } from "../popcorn.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
 import { PickBox, PickWith } from "../you.tsx";
 import type { JoinView, State } from "../../../shared/types.ts";
@@ -10,20 +10,21 @@ import { linkIn } from "../../../shared/links.ts";
 
 // Getting in: from the group's invite, from a link of your own, or by starting a group.
 
-/** The page is a box of popcorn. One name on the front: a group is often called the same as the app, so it's never both. */
+/** The page is a box of popcorn, or has one beside the form when there's room. One name on the front: a group is often called the same as the app, so it's never both. */
 function Carton({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <Page>
-      <div className="carton">
-        <BigBox />
-        <main>
+    <Page lay="out">
+      <main className="carton">
+        <div className="tub">
+          <BigBox />
+          <Tub />
           <div className="panel front">
             <Name as="h1" most={2.6}>{name}</Name>
             <p>Decide together what to watch or play next, and when.</p>
           </div>
-          <div className="panel dark">{children}</div>
-        </main>
-      </div>
+        </div>
+        <div className="panel dark">{children}</div>
+      </main>
     </Page>
   );
 }

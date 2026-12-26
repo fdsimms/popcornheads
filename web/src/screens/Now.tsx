@@ -11,13 +11,15 @@ import { dayText, daysBetween, halfway, listText, timeText } from "../../../shar
 export function Now() {
   const { s } = useApp();
   return (
-    <Page tab="/" of={s.now ?? undefined}>
+    <Page tab="/" lay="now" of={s.now ?? undefined}>
       {s.now && <Poster t={s.now} />}
-      <main style={s.now ? undefined : { paddingTop: "calc(1.5rem + env(safe-area-inset-top))" }}>
+      <main className={s.now ? undefined : "bare"}>
         {s.now ? <Watching t={s.now} /> : <Nothing />}
-        {(s.now || s.night) && <NextNight />}
-        <Prompts />
-        <div className="bar" style={{ marginTop: "auto" }}>
+        <div className="rest">
+          {(s.now || s.night) && <NextNight />}
+          <Prompts />
+        </div>
+        <div className="bar tight-only" style={{ marginTop: "auto" }}>
           <A href="/settings" className="link">
             Settings
           </A>

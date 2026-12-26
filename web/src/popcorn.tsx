@@ -170,6 +170,44 @@ export function BigBox() {
   );
 }
 
+/** Back to front, across one repeat. */
+const SPILL: [x: number, y: number, size: number, turn: number][] = [
+  [36, 52, 1.9, 200], [128, 40, 2.1, 20], [214, 56, 1.9, 310], [292, 44, 2, 95], [80, 76, 2.1, 130], [172, 74, 2, 250], [254, 80, 2.1, 60], [338, 74, 1.9, 170],
+  [30, 104, 2, 330], [118, 106, 2.1, 80], [206, 104, 1.9, 190], [298, 108, 2.1, 10],
+];
+/** Popcorn along the bottom of a wide window, however wide it is. */
+export function Floor() {
+  const wide = 360;
+  return (
+    <svg className="floor" width="100%" height="96" aria-hidden="true">
+      <defs>
+        <pattern id="spill" width={wide} height="96" patternUnits="userSpaceOnUse">
+          {SPILL.flatMap(([x, y, size, turn], i) => [-wide, 0, wide].map((by) => <g key={`${i}${by}`} transform={`translate(${x + by} ${y}) rotate(${turn}) scale(${size}) translate(-19 -17)`}><Piece v={i} /></g>))}
+        </pattern>
+      </defs>
+      <rect width="100%" height="96" fill="url(#spill)" />
+    </svg>
+  );
+}
+
+/** The whole box, for beside the form when there's room. The heap spills over its sides. */
+export function Tub() {
+  const [top, bottom, left, right, foot] = [212, 716, 62, 478, 54];
+  const at = (n: number, y: "top" | "bottom") => (y === "top" ? left + ((right - left) * n) / 9 : left + foot + ((right - left - foot * 2) * n) / 9);
+  let lip = `M${left - 14} ${top - 6}H${right + 14}L${right + 8} ${top + 34}`;
+  const step = (right - left + 16) / 11;
+  for (let i = 0; i < 11; i++) lip += `L${right + 8 - (i + 0.5) * step} ${top + 62}L${right + 8 - (i + 1) * step} ${top + 34}`;
+  return (
+    <svg className="whole" viewBox="0 0 540 724" aria-hidden="true">
+      <g transform="translate(66 -6) scale(1.045)">{TOP.map(([x, y, size, turn, v], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-19 -17)`}><Piece v={v} /></g>)}</g>
+      <path d={`M${left} ${top}H${right}L${right - foot} ${bottom - 12}Q${right - foot - 2} ${bottom} ${right - foot - 14} ${bottom}H${left + foot + 14}Q${left + foot + 2} ${bottom} ${left + foot} ${bottom - 12}Z`} fill="#FFF7E0" stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+      {[0, 2, 4, 6, 8].map((n) => <path key={n} d={`M${at(n, "top")} ${top}H${at(n + 1, "top")}L${at(n + 1, "bottom")} ${bottom - 5}H${at(n, "bottom")}Z`} fill="#C8203A" />)}
+      <path d={`M${left} ${top}L${left + foot} ${bottom - 12}Q${left + foot + 2} ${bottom} ${left + foot + 14} ${bottom}H${right - foot - 14}Q${right - foot - 2} ${bottom} ${right - foot} ${bottom - 12}L${right} ${top}`} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <path d={`${lip}Z`} fill="#C8203A" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** A starburst, for something new. */
 export function Sticker({ children }: { children: string }) {
   const points = Array.from({ length: 28 }, (_, i) => {

@@ -13,11 +13,11 @@ import { Head } from "./Shelf.tsx";
 export function OneOffs() {
   const { s } = useApp();
   return (
-    <Page tab="/shelf">
+    <Page tab="/shelf" lay="cards">
       <Head on="/spare" />
       <main>
         <p>For a night when someone can't make it. The others can do one of these, and nobody misses an episode.</p>
-        <A href="/add?to=spare" className="btn main">Add a movie or game</A>
+        <A href="/add?to=spare" className="btn main add">Add a movie or game</A>
         {s.spare.length > 0 && <div className="shelf">{s.spare.map((t) => <Idea key={t.id} t={t} />)}</div>}
       </main>
     </Page>

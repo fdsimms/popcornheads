@@ -21,7 +21,7 @@ export function Nights() {
   }
   const set = s.night && !s.night.begun ? s.night : null;
   return (
-    <Page>
+    <Page lay={s.nights.length ? "cards" : "side"}>
       <Back title={set && !s.nights.length ? "It's set" : !s.now || s.now.watched ? "Pick the next night" : `When do we start ${s.now.name}?`} />
       <main>
         {set && <Set n={set} />}
@@ -70,7 +70,7 @@ function Answer() {
       <p role="status">
         {open ? "Tap every night you can make. The first one that works for all of you gets set." : none ? "Everyone has answered, and no night works for all of you. Suggest another one, or go with one anyway." : `You've answered. Waiting for ${listText(waiting.map((p) => name(p.id)))}.`}
       </p>
-      {s.nights.map((n) => {
+      <div className="nights">{s.nights.map((n) => {
         const can = (p: { id: string }) => (p.id === s.me.id && open ? !!yes[n.id] : n.answers[p.id]);
         return (
           <Ticket
@@ -98,7 +98,7 @@ function Answer() {
             )}
           </Ticket>
         );
-      })}
+      })}</div>
       {open ? (
         <button className="btn main tall" disabled={busy} onClick={async () => (await act("/nights/answers", { answers: yes })) && setOpen(false)}>
           {any ? "Send my answers" : "None of these work for me"}

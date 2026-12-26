@@ -20,7 +20,7 @@ export function History() {
   const [open, setOpen] = useState<string | null>(null);
   const list = top ? [...s.history].sort((a, b) => average(b) - average(a)) : s.history;
   return (
-    <Page tab="/history">
+    <Page tab="/history" lay="cards">
       <header className="top">
         <h1>History</h1>
         {s.history.length > 1 && (
@@ -31,7 +31,7 @@ export function History() {
         )}
       </header>
       <main style={{ gap: "2.25rem" }}>
-        <div className="stack" style={{ gap: "2.75rem" }}>
+        <div className="past">
           {list.map((p) => {
             const mine = p.ratings[s.me.id];
             const hidden = !mine && p.rated > 0;
