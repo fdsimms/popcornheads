@@ -8,7 +8,7 @@ import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
-import { BEFORE, type Line, best, measure, moments } from "../../../shared/talk.ts";
+import { BEFORE, type Line, best, measure, moments, threwText } from "../../../shared/talk.ts";
 import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
@@ -198,7 +198,7 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
 }
 
 function Row({ l, mine }: { l: Line; mine: boolean }) {
-  const { act, busy, name, person } = useApp();
+  const { act, busy, me, name, person } = useApp();
   const [asking, setAsking] = useState(false);
   return (
     <li>
@@ -206,7 +206,7 @@ function Row({ l, mine }: { l: Line; mine: boolean }) {
       <Box of={person(l.by) ?? NOBODY} size="1.6rem" />
       <span className="lines">
         <b>{name(l.by)}</b>
-        <span>{l.words || "Threw popcorn"}</span>
+        <span>{l.words || threwText(l, me.id, name)}</span>
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>
             <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete it</button>

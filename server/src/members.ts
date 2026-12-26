@@ -57,7 +57,7 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
 function withFrom(value: unknown, others: PersonRow[]): PersonRow | null {
   const p = value === null ? null : others.find((x) => x.id === value);
-  if (p === undefined) throw new HttpError(400, "Say who you watch with.");
+  if (p === undefined) throw new HttpError(400, "Say who's in the same room as you.");
   return p;
 }
 /** The first household number nobody is using. */

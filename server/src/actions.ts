@@ -571,14 +571,20 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
 
 // ===== Popcorn =====
 
+/** Who popcorn is thrown at, checked. */
+export function target(ctx: Ctx, id: unknown): string {
+  const p = everyone(ctx).find((x) => x.id === id);
+  if (!p) throw new HttpError(404, "That person isn't in the group anymore.");
+  if (p.id === me(ctx).id) throw new HttpError(409, "Throw it at someone else.");
+  return p.id;
+}
 /**
  * Popcorn that hit someone on this person's screen, so it hits them too when they next open the app. No message goes out about
  * it, and past MOST_WAITING the rest is let go without a word, so nobody can be buried.
  */
 export function throwAt(ctx: Ctx, id: string, pieces: unknown) {
   tx(ctx.db, () => {
-    if (!everyone(ctx).some((p) => p.id === id)) throw new HttpError(404, "That person isn't in the group anymore.");
-    if (id === me(ctx).id) throw new HttpError(409, "Throw it at someone else.");
+    target(ctx, id);
     const n = count(pieces, 1, MOST_WAITING);
     if (n === null) throw new HttpError(400, `Throw between 1 and ${MOST_WAITING} pieces at once.`);
     const room = MOST_WAITING - hitsOn(ctx.db, id).reduce((sum, h) => sum + h.pieces, 0);

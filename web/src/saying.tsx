@@ -159,7 +159,7 @@ export function Playing({ t, episode, talk, offset, back, mood, word, held, more
           {!talk.live && <p className="wait" role="status">Connecting. More may have been said.</p>}
         </div>
         <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws>
-          <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap your box to throw popcorn."}</p>
+          <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}</p>
         </Stage>
         <Say talk={talk} shouts />
         <div className="acts">

@@ -43,6 +43,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   `server/test/talk.test.ts`.
 - **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the
   owner's choice, 26 December 2026, over a plain list of messages).
+- **During a show, a tap throws popcorn**: your own box throws it in the air, and someone else's throws it at them (the owner's choice, 26 December 2026).
+  It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now.
+- **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
