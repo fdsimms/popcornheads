@@ -2,6 +2,7 @@
 // change answers with the new one, so the two never disagree.
 
 import type { Colors } from "./look.ts";
+import type { Line, Place } from "./talk.ts";
 import type { Play } from "./together.ts";
 
 /** A movie or something else takes one night. */
@@ -144,6 +145,38 @@ export interface Together extends Play {
 /** What a phone with it open is sent whenever it changes. */
 export type Live = Pick<State, "sentAt" | "together">;
 
+/** What a phone with a talk open is sent: only what its person can hear so far. */
+export interface Heard {
+  title: Title;
+  episode: number | null;
+  /** Where your TV is. Null until you've started watching it. */
+  place: Omit<Place, "seen"> | null;
+  /** You were watching alone and stopped without saying so, so it doesn't know where you are. */
+  lost: boolean;
+  /** You've seen it, so nothing is kept back from you. */
+  done: boolean;
+  /** Where the TV of everyone else who's watching with the group is. */
+  tvs: Record<string, Pick<Place, "position" | "startsAt">>;
+  /** What's new to this phone since it was last sent something, or all of it when it's the `first` time. */
+  lines: Line[];
+  first: boolean;
+  /** What was taken back, by id. */
+  gone: string[];
+  /** Yours, and everyone's once you've seen it. */
+  guesses: Record<string, string>;
+  /** Who has made one. */
+  sealed: string[];
+}
+/** An episode or a movie the group has finished, with something said about it. */
+export interface Talked {
+  title: string;
+  episode: number | null;
+  /** The last day anything was said. */
+  on: string;
+  /** Whether you've seen it, and so can read all of it. */
+  done: boolean;
+}
+
 export interface State {
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
@@ -175,6 +208,7 @@ export interface State {
   /** Popcorn thrown at you that you haven't seen land yet, oldest first. */
   hits: { id: string; from: string; pieces: number }[];
   history: Past[];
+  talked: Talked[];
   pushKey: string | null;
   /** When new seasons were last looked up, as an instant. */
   checkedAt: string | null;

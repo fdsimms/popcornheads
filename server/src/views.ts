@@ -5,11 +5,16 @@ import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
 import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, servicesOf, titlesIn } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import type { Reading } from "./hearing.ts";
+import { type On, placesIn } from "./places.ts";
+import { doneWith, guessesIn, linesIn, talked } from "./talk.ts";
 import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
+import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
-// Everything one person sees. Two things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
-// the voting is over and only to whoever is picking), and other people's ratings until you've given your own.
+// Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
+// the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
+// minute your TV hasn't got to.
 
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
@@ -110,6 +115,32 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
   return { sentAt: ctx.now.getTime(), together: on && { ...playOf(ctx, on), title: titleView(ctx, on.title), here, out: cantMakeIt(ctx, on.night) } };
 }
 
+/** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
+export function talkFor(ctx: Ctx, on: On): Reading {
+  const me = ctx.me!.id;
+  const now = ctx.now.getTime();
+  const places = placesIn(ctx.db, on);
+  const p = places.get(me) ?? null;
+  const done = doneWith(ctx, on, places);
+  const all = linesIn(ctx, on);
+  const guesses = guessesIn(ctx, on);
+  return {
+    talk: {
+      title: titleView(ctx, on.title),
+      episode: on.episode,
+      place: p && { position: p.position, startsAt: p.startsAt, alone: p.alone },
+      lost: !!p && lostTrack(p, now),
+      done,
+      tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
+      lines: heard(all, me, p, done, now),
+      guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
+      sealed: Object.keys(guesses),
+    },
+    next: nextIn(all, me, p, done, now),
+    ids: all.map((l) => l.id),
+  };
+}
+
 export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[]): State {
   const { db, group } = ctx;
   const me = ctx.me!;
@@ -148,6 +179,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     toRate: unrated?.title ?? null,
     hits: hitsOn(db, me.id).map((h) => ({ id: h.id, from: h.from_id, pieces: h.pieces })),
     history: past,
+    talked: talked(ctx),
     pushKey,
     checkedAt: group.checked_at,
   };

@@ -64,7 +64,7 @@ export function Settings() {
                 <span className="b">{p.id === s.me.id ? `${p.name} (you)` : p.name}</span>
                 {watchers(p) && <span>Watches with {watchers(p)}</span>}
                 {!p.hasEmail && p.id !== s.me.id && <LinkFor p={p} />}
-                {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers and ratings are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
+                {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers, ratings and what they said during shows are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
               </div>
             </div>
           ))}

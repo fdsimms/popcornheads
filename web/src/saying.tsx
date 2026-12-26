@@ -1,0 +1,180 @@
+import { type ReactNode, useState } from "react";
+import { useApp } from "./app.tsx";
+import { useAwake, useNow } from "./live.ts";
+import { A } from "./route.tsx";
+import { Stage } from "./stage.tsx";
+import type { Talk } from "./talk.ts";
+import type { Mood } from "../../shared/boxes.ts";
+import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
+import type { Person, Title } from "../../shared/types.ts";
+import { MOST_GUESS, MOST_WORDS, SHOUTS } from "../../shared/talk.ts";
+import { clockText, positionAt, readTime, typing } from "../../shared/together.ts";
+import { listText } from "../../shared/rules.ts";
+
+// Talking while something is on: the pieces that a night (Together.tsx) and watching it later by yourself (Talk.tsx) share.
+
+/** What to call the thing in a sentence: "episode 6", or its name. */
+export const thing = (t: Title, episode: number | null) => (episode ? `episode ${episode}` : t.name);
+export const talkPath = (t: Pick<Title, "id">, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
+
+export function Say({ talk, shouts }: { talk: Talk; shouts?: boolean }) {
+  const [text, setText] = useState("");
+  const say = async () => {
+    const words = text.trim();
+    if (!words) return;
+    setText("");
+    // Back where it was if it didn't go, unless they've begun on something else.
+    if (!(await talk.send("say", { words }))) setText((now) => now || words);
+  };
+  return (
+    <div className="say">
+      {shouts && (
+        <div className="shouts" role="group" aria-label="Say it with one tap">
+          {SHOUTS.map((x) => <button key={x} type="button" className="btn small" onClick={() => void talk.send("say", { words: x })}>{x}</button>)}
+        </div>
+      )}
+      <form onSubmit={(e) => (e.preventDefault(), void say())}>
+        <input aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_WORDS} value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn main">Say it</button>
+      </form>
+    </div>
+  );
+}
+
+/** Before it starts. Nobody sees what anyone guessed until they've seen it themselves. */
+export function Guess({ t, episode, talk }: { t: Title; episode: number | null; talk: Talk }) {
+  const { s, name } = useApp();
+  const mine = talk.guesses[s.me.id];
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const others = talk.sealed.filter((id) => id !== s.me.id && s.people.some((p) => p.id === id));
+  const already = others.length > 0 && <p>{listText(others.map(name))} {others.length === 1 ? "has" : "have"} sealed one.</p>;
+  if (mine && !open) {
+    return (
+      <div className="note tight">
+        <span className="b">Your guess is sealed</span>
+        <span>{mine}</span>
+        <p>Everyone's guesses open once you've seen {thing(t, episode)}.</p>
+        {already}
+        <button className="link" onClick={() => (setText(mine), setOpen(true))}>Change it</button>
+      </div>
+    );
+  }
+  const seal = async () => {
+    if (text.trim() && (await talk.send("guess", { words: text }))) setOpen(false);
+  };
+  return (
+    <form className="note stack" onSubmit={(e) => (e.preventDefault(), void seal())}>
+      <Field label="Guess what happens" optional hint={`Nobody sees it until they've seen ${thing(t, episode)}.`}>
+        {(id) => <input id={id} autoComplete="off" placeholder="e.g. The clerk did it" maxLength={MOST_GUESS} value={text} onChange={(e) => setText(e.target.value)} />}
+      </Field>
+      {already}
+      <button className="btn" disabled={!text.trim()}>Seal it</button>
+    </form>
+  );
+}
+
+/** For typing the time a TV shows. */
+export function TimeForm({ label, hint, button, disabled, onTime, children }: { label: string; hint?: string; button: string; disabled?: boolean; onTime: (position: number) => void; children?: ReactNode }) {
+  const [text, setText] = useState("");
+  const [wrong, setWrong] = useState(false);
+  const save = () => {
+    const position = readTime(text);
+    setWrong(position === null);
+    if (position !== null) onTime(position);
+  };
+  return (
+    <form className="stack" onSubmit={(e) => (e.preventDefault(), save())}>
+      <Field label={label} hint={hint}>
+        {(id) => <input id={id} inputMode="numeric" autoComplete="off" placeholder="e.g. 12:41" value={text} onChange={(e) => (setText(typing(e.target.value)), setWrong(false))} />}
+      </Field>
+      {wrong && <span className="bad" role="alert">Type the time your TV shows, e.g. 12:41.</span>}
+      <div className="row">
+        <button className="btn main" disabled={disabled || !text}>{button}</button>
+        {children}
+      </div>
+    </form>
+  );
+}
+
+/** Your own TV's time, which is what decides when you hear things. */
+function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => void }) {
+  const { s, me } = useApp();
+  const home = talk.place!.alone ? [] : s.people.filter((p) => p.id !== me.id && p.household === me.household && p.id in talk.tvs);
+  const move = (by: number) => void talk.send("place", { by });
+  return (
+    <div className="note stack">
+      <div className="split">
+        <span className="b">What does your TV say?</span>
+        <span className="nudge">
+          <button className="btn small" aria-label="5 seconds earlier" onClick={() => move(-5000)}>&minus;5</button>
+          <span className="b">{clockText(at)}</span>
+          <button className="btn small" aria-label="5 seconds later" onClick={() => move(5000)}>+5</button>
+        </span>
+      </div>
+      <p>What the others say waits until your TV gets to the same minute.</p>
+      {home.length > 0 && <p>This changes it for {listText(home.map((p) => p.name))} too, since you're watching the same TV.</p>}
+      <TimeForm label="If it's further off, type it" button="Use this time" onTime={async (position) => (await talk.send("place", { position })) && close()}>
+        <button type="button" className="btn" onClick={close}>Done</button>
+      </TimeForm>
+    </div>
+  );
+}
+
+/** The screen while it's on: the boxes talking, what to say, and your own TV's time. `held` is what's said about it being stopped. */
+export function Playing({ t, episode, talk, offset, back, mood, word, held, more, children }: {
+  t: Title; episode: number | null; talk: Talk; offset: number; back: string;
+  mood: (p: Person) => Mood;
+  /** `at` is where your own TV is, and `now` is the server's time. */
+  word: (p: Person, at: number, now: number) => string;
+  held: string;
+  /** The buttons under it. */
+  children: ReactNode;
+  more?: ReactNode;
+}) {
+  const place = talk.place!;
+  const now = useNow(offset, place.startsAt);
+  const at = positionAt(place, now);
+  const [open, setOpen] = useState(false);
+  const begun = place.startsAt !== null && now - place.startsAt < 4000 && !place.position;
+  // Words come at any moment, and there's no notification for them.
+  useAwake(true);
+  return (
+    <Page of={t} lay="talk">
+      <main>
+        <header className="on">
+          <A href={back} className="gear" aria-label="Back"><Icon d={ICONS.back} size={26} /></A>
+          <div className="tight">
+            <Name as="h1" most={1.5}>{t.name}</Name>
+            {episode && <span className="b">Episode {episode}</span>}
+          </div>
+          <button className="btn small tv" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <span>Your TV</span>
+            <b>{clockText(at)}</b>
+          </button>
+        </header>
+        <div className="aside">
+          {open && <YourTime talk={talk} at={at} close={() => setOpen(false)} />}
+          {place.startsAt === null && <p className="note b" role="status">{held}</p>}
+          {!talk.live && <p className="wait" role="status">Connecting. More may have been said.</p>}
+        </div>
+        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws>
+          <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap your box to throw popcorn."}</p>
+        </Stage>
+        <Say talk={talk} shouts />
+        <div className="acts">
+          <div className="row">{children}</div>
+          {more}
+        </div>
+      </main>
+    </Page>
+  );
+}
+
+/** The numbers before everyone presses play. */
+export const Count = ({ left }: { left: number }) => (
+  <div className="count">
+    <span className="b">Press play on your TV at 0</span>
+    <span key={left} className="clock big pop" role="timer">{left}</span>
+  </div>
+);

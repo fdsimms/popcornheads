@@ -13,6 +13,10 @@ come up at every finale: what's next, and when.
 - **Start together**: on the night, everyone opens the episode, pauses it at the start and taps I'm ready. When every home is ready, every phone
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   It doesn't control the TV, so it works with any TV and any service.
+- **Talking during it**: what you say pops out of your popcorn box on everyone's phone, and tapping your box throws popcorn. It reaches each
+  person when their own TV gets to that minute, so a home that's behind because of ads isn't told what's coming. Before it starts you can seal
+  a guess, which opens once you've seen it. Whoever missed the night can watch later with everyone's words at the right minute, and
+  it's all kept in History to read back.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.

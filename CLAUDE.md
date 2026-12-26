@@ -30,12 +30,19 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts` or `together.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts` or `talk.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
   so nothing that's only for one person goes in it. Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
   `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
+- **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
+  `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
+  they've seen it. A phone is never told that something is waiting, not even how much, because that's a clue too. So it has a connection of its own for each
+  person (`hearing.ts`), separate from Start together's. Anything new that shows, counts or sends a message about what was said gets a case in
+  `server/test/talk.test.ts`.
+- **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the
+  owner's choice, 26 December 2026, over a plain list of messages).
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.

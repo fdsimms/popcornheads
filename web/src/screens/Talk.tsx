@@ -1,0 +1,255 @@
+import { type PointerEvent, useRef, useState } from "react";
+import { useApp } from "../app.tsx";
+import { useAwake, useNow, useOffset } from "../live.ts";
+import { A } from "../route.tsx";
+import { Box } from "../popcorn.tsx";
+import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
+import { type Talk as Kept, useTalk } from "../talk.ts";
+import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
+import type { Title } from "../../../shared/types.ts";
+import { dayText } from "../../../shared/rules.ts";
+import { BEFORE, type Line, best, measure, moments } from "../../../shared/talk.ts";
+import { clockText, positionAt } from "../../../shared/together.ts";
+
+// What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
+
+export function Talk({ id, episode }: { id: string; episode?: string }) {
+  const { s } = useApp();
+  const all = s.talked.filter((x) => x.title === id);
+  // A movie has only the one, so there's nothing to choose between.
+  if (episode === undefined && all.length !== 1) return <Episodes id={id} />;
+  const n = episode === undefined ? all[0].episode : Number(episode) || null;
+  return <One key={n} id={id} episode={n} back={all.length > 1 ? `/talk/${id}` : homeOf(s.history.some((p) => p.title.id === id))} />;
+}
+const homeOf = (past: boolean) => (past ? "/history" : "/");
+
+/** Every episode with something to read back. */
+function Episodes({ id }: { id: string }) {
+  const { s } = useApp();
+  const t = [s.now, ...s.history.map((p) => p.title), ...s.shelf].find((x) => x?.id === id);
+  const all = s.talked.filter((x) => x.title === id);
+  if (!t || !all.length) return <Gone />;
+  return (
+    <Page of={t}>
+      <Back title="What everyone said" to={homeOf(t.id !== s.now?.id)} />
+      <main>
+        <About t={t} />
+        <div className="prompts">
+          {all.map((x) => (
+            <A key={x.episode} href={talkPath(t, x.episode)} className="prompt">
+              <span className="tight">
+                <span className="b">Episode {x.episode}</span>
+                <span>{dayText(x.on, s.today)}</span>
+                {!x.done && <span>You haven't seen this one</span>}
+              </span>
+              <Icon d={ICONS.next} size={20} />
+            </A>
+          ))}
+        </div>
+      </main>
+    </Page>
+  );
+}
+const About = ({ t, episode }: { t: Title; episode?: number | null }) => (
+  <div className="tight">
+    <Name most={2.2}>{t.name}</Name>
+    {(episode || kindText(t)) && <span className="b">{episode ? `Episode ${episode}` : kindText(t)}</span>}
+  </div>
+);
+const Gone = () => (
+  <Page>
+    <Back title="Nothing to read here" />
+    <main>
+      <p>What everyone says while you watch something together is kept with it. This one isn't here anymore.</p>
+      <A href="/" className="btn main">Back to Now</A>
+    </main>
+  </Page>
+);
+
+function One({ id, episode, back }: { id: string; episode: number | null; back: string }) {
+  const { s } = useApp();
+  const talk = useTalk(id, episode);
+  const offset = useOffset();
+  if (talk === "gone") return <Gone />;
+  if (!talk) return <Page><Back title="What everyone said" to={back} /><main><p className="wait">Loading</p></main></Page>;
+  if (talk.done) return <ReadBack talk={talk} back={back} />;
+  // On the night itself, it's the screen everyone else has.
+  if (s.together?.title.id === id && s.together.episode === episode && !talk.place?.alone) return <Tonight t={talk.title} back={back} />;
+  if (talk.place?.alone && !talk.lost && offset !== null && (talk.place.startsAt !== null || talk.place.position)) return <Alone talk={talk} offset={offset} startsAt={talk.place.startsAt} back={back} />;
+  return <NotYet talk={talk} back={back} />;
+}
+const Tonight = ({ t, back }: { t: Title; back: string }) => (
+  <Page of={t}>
+    <Back title="It's on tonight" to={back} />
+    <main>
+      <p>You can start {t.name} together with everyone.</p>
+      <A href="/together" className="btn main">Start together</A>
+    </main>
+  </Page>
+);
+
+/** They haven't seen it, so all there is to say is how it works. */
+function NotYet({ talk, back }: { talk: Kept; back: string }) {
+  const { me, act, busy } = useApp();
+  const { title: t, episode, place } = talk;
+  const what = thing(t, episode);
+  const start = (body: Record<string, unknown> = {}) => void talk.send("alone", body);
+  const partway = !!place && place.position > 0;
+  return (
+    <Page of={t}>
+      <Back title={partway ? `Finish ${what} first` : `Watch ${what} first`} to={back} />
+      <main>
+        <Box box={me.box} mood="wait" size="7rem" />
+        <About t={t} episode={episode} />
+        <p>What everyone said will show up here at the minute they said it.</p>
+        {partway ? (
+          <div className="stack">
+            <button className="btn main tall" disabled={busy} onClick={() => start({ position: place.position })}>Go on from {clockText(place.position)}</button>
+            <div className="note"><TimeForm label="My TV is somewhere else" button="Go on from there" onTime={(position) => start({ position })} /></div>
+          </div>
+        ) : (
+          <div className="stack">
+            <p>Open {what} on your TV and pause it right at the start. You'll get a countdown to press play.</p>
+            <button className="btn main tall" disabled={busy} onClick={() => start()}>I'm watching it now</button>
+          </div>
+        )}
+        <Seen talk={talk} act={act} ask="I've already seen it" />
+      </main>
+    </Page>
+  );
+}
+const Seen = ({ talk, act, ask }: { talk: Kept; act: ReturnType<typeof useApp>["act"]; ask: string }) => (
+  <Sure
+    ask={ask}
+    warn={`This shows everything everyone said and guessed about ${thing(talk.title, talk.episode)}, all at once.`}
+    yes="Show me everything"
+    no="Not yet"
+    onYes={() => void act("/talk/seen", { title: talk.title.id, episode: talk.episode })}
+  />
+);
+
+/** Watching it after missing the night, with everyone's words as they come. */
+function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; startsAt: number | null; back: string }) {
+  const { act } = useApp();
+  const now = useNow(offset, startsAt);
+  useAwake(true);
+  const left = startsAt === null ? 0 : Math.ceil((startsAt - now) / 1000);
+  const { title: t, episode } = talk;
+  if (left > 0) {
+    return (
+      <Page of={t}>
+        <Back title={`Watch ${thing(t, episode)}`} to={back} />
+        <main>
+          <About t={t} episode={episode} />
+          <Count left={left} />
+          <button className="btn tall" onClick={() => void talk.send("place", { going: false })}>Stop the countdown</button>
+        </main>
+      </Page>
+    );
+  }
+  const held = startsAt === null;
+  return (
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={<Seen talk={talk} act={act} ask="It's over, show me everything" />}>
+      <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
+    </Playing>
+  );
+}
+
+function ReadBack({ talk, back }: { talk: Kept; back: string }) {
+  const { s, name, person } = useApp();
+  const { title: t, episode, lines } = talk;
+  const list = useRef<HTMLOListElement>(null);
+  const guesses = Object.entries(talk.guesses).filter(([id]) => person(id));
+  const sorted = [...lines].sort((a, b) => a.at - b.at);
+  const jump = (at: number) => {
+    const i = sorted.findIndex((l) => l.at >= at);
+    const li = list.current?.children[i < 0 ? sorted.length - 1 : i];
+    li?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  return (
+    <Page of={t}>
+      <header className="top">
+        <div className="bar"><A href={back} className="link">Back</A></div>
+        <h1>What everyone said</h1>
+        <About t={t} episode={episode} />
+        <Chart lines={sorted} jump={jump} />
+      </header>
+      <main>
+        {guesses.length > 0 && (
+          <section className="stack">
+            <h3>What you all guessed</h3>
+            <ul className="guesses">
+              {guesses.map(([id, words]) => (
+                <li key={id}>
+                  <Box box={person(id)!.box} size="2.4rem" />
+                  <span className="lines"><b>{name(id)}</b><span>{words}</span></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className="stack">
+          <h3>All of it</h3>
+          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
+        </section>
+      </main>
+    </Page>
+  );
+}
+
+function Row({ l, mine }: { l: Line; mine: boolean }) {
+  const { act, busy, name, person } = useApp();
+  const [asking, setAsking] = useState(false);
+  return (
+    <li>
+      <span className="when">{l.at === BEFORE ? "Before" : clockText(l.at)}</span>
+      <Box box={person(l.by)?.box ?? 0} size="1.6rem" />
+      <span className="lines">
+        <b>{name(l.by)}</b>
+        <span>{l.words || "Threw popcorn"}</span>
+        {asking && (
+          <span className="row fit" style={{ marginTop: "0.5rem" }}>
+            <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete it</button>
+            <button className="btn small" onClick={() => setAsking(false)}>Keep it</button>
+          </span>
+        )}
+      </span>
+      {mine && !asking && <button className="link" aria-label={`Delete ${l.words || "the popcorn you threw"}`} onClick={() => setAsking(true)}>Delete</button>}
+    </li>
+  );
+}
+
+const times = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/**
+ * How the popcorn flew, minute by minute, or how much was said when nobody threw any. The list under it has all of it in words, so this is
+ * only for the eye and for jumping about.
+ */
+function Chart({ lines, jump }: { lines: Line[]; jump: (at: number) => void }) {
+  const all = moments(lines);
+  const by = measure(all);
+  const top = best(all, by);
+  const [over, setOver] = useState<number | null>(null);
+  // With only a couple there's nothing to compare.
+  if (all.filter((m) => m[by]).length < 3) return null;
+  const most = all[top][by];
+  // Where in that part it really was: the biggest handful, or the first thing said.
+  const peak = lines.filter((l) => l.at >= all[top].from && l.at < all[top].to && (by === "words") === !l.pieces).reduce((a, b) => (b.pieces > a.pieces ? b : a));
+  const at = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return Math.max(0, Math.min(all.length - 1, Math.floor(((e.clientX - r.left) / r.width) * all.length)));
+  };
+  const m = over === null ? null : all[over];
+  return (
+    <div className="chart" aria-hidden="true">
+      <div className="lines">
+        <b>{m ? `${clockText(m.from)} to ${clockText(m.to)}` : `${by === "pieces" ? "Most popcorn" : "Most said"} at ${clockText(peak.at)}`}</b>
+        <span>{by === "pieces" ? times((m ?? all[top]).pieces, "piece thrown", "pieces thrown") : times((m ?? all[top]).words, "thing said", "things said")}</span>
+      </div>
+      <div className="bars" onPointerMove={(e) => setOver(at(e))} onPointerDown={(e) => setOver(at(e))} onPointerLeave={() => setOver(null)} onClick={() => jump(over === null ? peak.at : all[over].from)}>
+        {all.map((x, i) => <span key={x.from} className={i === over ? "over" : i === top ? "top-one" : ""}><i style={{ height: `${(x[by] / most) * 100}%` }} /></span>)}
+      </div>
+      <div className="bar"><span>0:00</span><span>{clockText(all.at(-1)!.to)}</span></div>
+      <span>Tap a bar to go to that part.</span>
+    </div>
+  );
+}

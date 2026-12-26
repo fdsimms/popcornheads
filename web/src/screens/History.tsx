@@ -61,6 +61,7 @@ export function History() {
                     })}
                   </div>
                 )}
+                {s.talked.some((x) => x.title === p.title.id) && <A href={`/talk/${p.title.id}`} className="link" aria-label={`What everyone said during ${title(p.title)}`}>What everyone said</A>}
                 {open === p.title.id && <Edit p={p} close={() => setOpen(null)} />}
                 <button className="link" aria-expanded={open === p.title.id} onClick={() => setOpen(open === p.title.id ? null : p.title.id)} aria-label={`${open === p.title.id ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
                   {open === p.title.id ? "Close" : mine ? "Change my rating" : "Rate it"}
@@ -84,7 +85,7 @@ function Edit({ p, close }: { p: Past; close: () => void }) {
   return (
     <div className="note stack">
       <Rate label={`Your rating for ${title(p.title)}`} value={p.ratings[s.me.id]} disabled={busy} onPick={async (stars) => (await act(`/titles/${p.title.id}/rate`, { stars })) && close()} />
-      <Sure ask="Remove it from History" warn={`This deletes ${title(p.title)} and everyone's ratings of it. It can't be undone.`} yes="Remove it" no="Keep it" onYes={() => void act(`/past/${p.title.id}/remove`)} />
+      <Sure ask="Remove it from History" warn={`This deletes ${title(p.title)}, everyone's ratings of it${s.talked.some((x) => x.title === p.title.id) ? " and what everyone said during it" : ""}. It can't be undone.`} yes="Remove it" no="Keep it" onYes={() => void act(`/past/${p.title.id}/remove`)} />
     </div>
   );
 }

@@ -1,0 +1,71 @@
+import type { Heard } from "../../shared/types.ts";
+
+// Phones that have a talk open. Each hears something once it's been said and that person's own TV has reached the minute, whichever is later,
+// so each has a timer for the next thing. A phone is never told that something is waiting. Kept in memory, like live.ts.
+
+export interface Listener extends Record<string, unknown> {
+  groupId: string;
+  personId: string;
+  title: string;
+  episode: number | null;
+}
+interface Phone extends Listener {
+  send: (data: string) => void;
+  /** What it's already been sent, so moving a time back doesn't send anything twice. Null before the first time. */
+  sent: Set<string> | null;
+  /** The last thing it was told besides what was said. */
+  rest: string;
+  timer?: ReturnType<typeof setTimeout>;
+}
+export interface Hearing {
+  /** Adds a phone and sends it everything it can hear so far. Call what it answers with once it's gone. */
+  join(who: Listener, send: (data: string) => void): () => void;
+  /** Something changed in a group, so each phone is sent what's new to it. */
+  tell(groupId: string): void;
+}
+
+export interface Reading {
+  talk: Omit<Heard, "first" | "gone">;
+  /** How long until the next thing they haven't heard, in milliseconds. */
+  next: number | null;
+  /** Everything that's been said, by id, to tell what someone has taken back. */
+  ids: string[];
+}
+/** `read` is what one person can hear now. Null once it isn't there anymore. */
+export function createHearing(read: (who: Listener) => Reading | null): Hearing {
+  const phones = new Set<Phone>();
+  const catchUp = (p: Phone) => {
+    clearTimeout(p.timer);
+    const r = read(p);
+    if (!r) {
+      phones.delete(p);
+      return p.send("null");
+    }
+    const { lines, ...others } = r.talk;
+    const first = p.sent === null;
+    const sent = (p.sent ??= new Set());
+    const fresh = lines.filter((l) => !sent.has(l.id));
+    for (const l of fresh) sent.add(l.id);
+    const gone = [...sent].filter((id) => !r.ids.includes(id));
+    for (const id of gone) sent.delete(id);
+    const rest = JSON.stringify(others);
+    if (first || fresh.length || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, lines: fresh, first, gone } satisfies Heard));
+    p.rest = rest;
+    // A few milliseconds late, so it never wakes just before the minute and has to wait again.
+    if (r.next !== null) p.timer = setTimeout(() => catchUp(p), r.next + 5).unref();
+  };
+  return {
+    join(who, send) {
+      const p: Phone = { ...who, send, sent: null, rest: "" };
+      phones.add(p);
+      catchUp(p);
+      return () => {
+        clearTimeout(p.timer);
+        phones.delete(p);
+      };
+    },
+    tell(groupId) {
+      for (const p of phones) if (p.groupId === groupId) catchUp(p);
+    },
+  };
+}

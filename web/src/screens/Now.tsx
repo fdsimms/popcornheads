@@ -6,6 +6,7 @@ import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
+import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
@@ -109,6 +110,7 @@ function Watching({ t }: { t: Title }) {
         </span>
       </div>}
       {s.together?.title.id === t.id && <Tonight />}
+      {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
       {asking || open ? (
         once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
       ) : (
@@ -275,6 +277,14 @@ function isNews(r: Release, today: string): boolean {
   return !!on && on.length === 10 && daysBetween(on, today) <= 60;
 }
 
+/** For someone who missed a night: the first thing they haven't seen that others talked during. After two weeks they've seen it or they won't. */
+function CatchUp() {
+  const { s } = useApp();
+  const x = s.talked.find((x) => !x.done && daysBetween(x.on, s.today) <= 14);
+  const t = x && [s.now, ...s.history.map((p) => p.title), ...s.shelf].find((t) => t?.id === x.title);
+  return t && <Prompt href={talkPath(t, x.episode)} left={<Mark d={ICONS.talk} />} head={x.episode ? `Catch up on episode ${x.episode}` : `Catch up on ${t.name}`} text="What everyone said shows up at the right minute" />;
+}
+
 /** What's waiting for you, most pressing first. */
 function Prompts() {
   const { s, name, me, person } = useApp();
@@ -295,6 +305,7 @@ function Prompts() {
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      <CatchUp />
       {s.nights.length > 0 && (
         <Prompt
           href="/nights"
