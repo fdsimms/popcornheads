@@ -45,9 +45,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   It has a number and no name, so a sentence about one names the people ("Cam and Dee don't have HBO Max").
 - **The group is often called the same as the app**, so only one of the two names is ever on a screen, and copy says "this app" where it can.
 - **Everyone adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
-- **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
-- **Any link that lets someone in also works pasted** (`linkIn`, `shared/links.ts`). An iPhone opens links in Safari, never in the Home Screen
-  app, which can start signed out and is the only place notifications work there.
+- **An email and its code are the one way in** (`EmailCode`, `web/src/email.tsx`; `codes.ts`), for signing in, joining, starting a group and
+  changing an address. It used to take a link made on a device that was already in, which was too confusing. An address is only saved once
+  it has given its code. The email has no link, because an iPhone would open it in Safari, never in the Home Screen app, which
+  starts signed out and is the only place notifications work there.
+- **Two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
+  button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.
 - **A phone gets one column, and a wide window gets a layout of its own**, never the phone's column in the middle of an empty page. Which one is
   `Page`'s `lay` (`web/src/ui.tsx`), and what it does is the last block of `web/src/styles.css`. Pick one for a new screen.
 - There are no tests for screens. Check a change in a browser at 320px, 390px, 900px and 1440px, dark, and with large text

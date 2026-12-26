@@ -99,25 +99,42 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
     return { raw, call, post, no, state: async () => (await call("GET", "/api/state")).body as State };
   };
 
+  type Device = ReturnType<typeof device>;
+  /** Asks for a code and reads it out of the email. `ask` says why: an invite, the setup code, or a new address. */
+  const codeFor = async (d: Device, email: string, ask: Record<string, unknown> = {}): Promise<string> => {
+    await d.post("/api/code", { email, ...ask });
+    const mail = mailer.sent.at(-1)!;
+    if (mail.to !== email.trim().toLowerCase()) throw new Error(`The code for ${email} went to ${mail.to}`);
+    return /^\d{6}/.exec(mail.subject)![0];
+  };
+  const emailFor = (name: string) => `${name.trim().toLowerCase()}@example.com`;
+  /** Everything it takes to join from the invite: a checked email, then who they are. */
+  const joinAs = async (invite: string, b: { name: string } & Record<string, unknown>): Promise<Device> => {
+    const d = device();
+    const email = emailFor(b.name);
+    await d.post(`/api/join/${invite}`, { email, emailCode: await codeFor(d, email, { invite }), with: null, ...b });
+    return d;
+  };
+
   const first = device();
-  await first.post("/api/groups", { code: "letmein", name: "Ana", box: 0, tz: "America/New_York" });
+  await first.post("/api/groups", { setup: "letmein", email: emailFor("Ana"), emailCode: await codeFor(first, emailFor("Ana"), { setup: "letmein" }), name: "Ana", box: 0, tz: "America/New_York" });
   const code = (await first.state()).group.inviteUrl.split("/").pop()!;
   const all: Record<string, ReturnType<typeof device>> = { Ana: first };
   const ids: Record<string, string> = { Ana: (await first.state()).me.id };
   for (const [n, name] of NAMES.entries()) {
     if (!n) continue;
-    all[name] = device();
     // Ana and Ben watch together, and so do Cam and Dee.
-    await all[name].post(`/api/join/${code}`, { name, with: { Ben: ids.Ana, Dee: ids.Cam }[name] ?? null, box: n });
+    all[name] = await joinAs(code, { name, with: { Ben: ids.Ana, Dee: ids.Cam }[name] ?? null, box: n });
     ids[name] = (await all[name].state()).me.id;
   }
-  // Everyone was told about everyone else. The tests start after that.
-  db.exec("DELETE FROM notices");
+  // Everyone was told about everyone else. The tests start after that, with nobody getting messages by email until they turn it on.
+  db.exec("DELETE FROM notices; UPDATE people SET emails = 0");
+  mailer.sent = [];
   const group = (db.prepare("SELECT id FROM groups").get() as { id: string }).id;
   /** Sets a night everyone has agreed on. Thursday, December 3, unless told otherwise. */
   const agree = (on = "2026-12-03", at = "20:30") => first.post("/api/nights", { nights: [{ on, at }], agreed: true });
   return {
-    agree, db, app, mailer, push, sources, device, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
+    agree, db, app, mailer, push, sources, device, codeFor, joinAs, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
     go: (iso: string) => void (at = new Date(iso)),
     deliver: () => sendNotices(db, mailer, push, WEB, at),
     remind: () => remind(db, at),

@@ -262,6 +262,7 @@ function Prompts() {
   const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
+      {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.nights.length > 0 && (
         <Prompt

@@ -17,11 +17,12 @@ come up at every finale: what's next, and when.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
 
-There are no passwords. One person starts the group and sends the invite link, and everyone else adds themselves: their name, the popcorn box
-that stands for them, and who they watch with. Up to eight people.
+You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
+group and sends the invite link, and everyone else adds themselves: their email, their name, the popcorn box that stands for them, and who
+they watch with. Up to eight people.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
-have them on, otherwise by email. Nights are also in a calendar anyone in the group can add (Settings).
+have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).
 
 ## Running it
 
@@ -43,7 +44,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `WEB_URL` | The address people open. Required in production. |
 | `SETUP_CODE` | What you type to start a group. Required in production. |
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
-| `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Without both, none are sent. |
+| `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
 | `BACKUP_DIR`, `BACKUP_KEEP` | Where the daily copies of the database go, and how many are kept. |
@@ -69,7 +70,7 @@ To have every merge to `main` go online by itself, run `fly tokens create deploy
 `FLY_API_TOKEN` secret (Settings, Secrets and variables, Actions).
 
 On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there.
-If it asks for a link, make one in Settings in Safari (Another device), copy it, and paste it there.
+It asks you to sign in once, even if you're signed in in Safari.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume.
 

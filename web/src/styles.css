@@ -134,6 +134,8 @@ input:not([type="radio"]), select, textarea { min-height: 3.375rem; width: 100%;
 select, input[type="date"], input[type="time"] { appearance: none; -webkit-appearance: none; }
 input::-webkit-date-and-time-value { text-align: left; min-height: 1lh; margin: 0; }
 select { padding-right: 2.5rem; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 50%, var(--on-field) 50%) right 1.5rem center / 0.4rem 0.4rem no-repeat, linear-gradient(-45deg, transparent 50%, var(--on-field) 50%) right 1.1rem center / 0.4rem 0.4rem no-repeat, var(--field); }
+/* Six digits fit even on a small phone with large text. */
+input.code { font-size: min(1.75rem, 7vw); font-weight: 800; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
 select.small { min-height: 2.75rem; margin-top: 0.6rem; font-size: 1rem; font-weight: 700; max-width: 18rem; }
 textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 ::placeholder { color: var(--on-field); opacity: 0.68; font-weight: 400; }
