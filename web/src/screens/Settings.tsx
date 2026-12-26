@@ -49,13 +49,13 @@ export function Settings() {
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>
           <PickBox value={box} taken={others} onPick={setBox} />
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
-          <Field label="Email" optional hint="Used when notifications are off, and to get you back in on a new device.">{(id) => <input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. you@example.com" />}</Field>
+          <Field label="Email" optional hint="We email you when notifications are off, or when you need to sign in on a new device.">{(id) => <input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="e.g. you@example.com" />}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <Notifications />
         <section className="stack">
           <h2 className="big">Calendar</h2>
-          <p>Add the calendar once, and every night you set shows up in it.</p>
+          <p>Add the calendar once, and every night you set shows up on it.</p>
           <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add it to my calendar</a>
           <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
         </section>
@@ -72,7 +72,7 @@ export function Settings() {
               <div className="lines">
                 <span className="b">{p.id === s.me.id ? `${p.name} (you)` : p.name}</span>
                 {watchers(p) && <span>Watches with {watchers(p)}</span>}
-                {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers and ratings are deleted. What they added stays. If they shouldn't come back, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
+                {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers and ratings are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
               </div>
             </div>
           ))}
@@ -86,14 +86,14 @@ export function Settings() {
         <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz })}>
           <h2 className="big">The group</h2>
           <Field label="What it's called">{(id) => <input id={id} value={group} onChange={(e) => setGroup(e.target.value)} maxLength={40} required />}</Field>
-          <Field label="Time zone" hint="The one your nights are in.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
+          <Field label="Time zone" hint="Night times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <section className="stack">
           <h2 className="big">Another device</h2>
-          <p>Makes a link that lets a new phone or computer in. It works once, for two days.</p>
+          <p>Make a link to sign in on another phone or computer. It works once, for two days.</p>
           <Field label="Who is it for?">{(id) => <select id={id} value={who} onChange={(e) => (setWho(e.target.value), setLink(""))}>{s.people.map((p) => <option key={p.id} value={p.id}>{p.id === s.me.id ? "You" : p.name}</option>)}</select>}</Field>
-          {link ? <Send text={who === s.me.id ? "" : `${whose.name}, this link lets another of your devices in:`} path={link} label="Copy the link" main /> : <button className="btn" onClick={makeLink}>Make a link for another device</button>}
+          {link ? <Send text={who === s.me.id ? "" : `${whose.name}, use this link to sign in on another device:`} path={link} label="Copy the link" main /> : <button className="btn" onClick={makeLink}>Make a link for another device</button>}
         </section>
         <section className="stack">
           <Sure ask="Sign out on this device" warn="To get back in, you'll need a link from another device or from someone in the group." yes="Sign out" no="Stay in" onYes={async () => {
@@ -134,9 +134,9 @@ function Notifications() {
   return (
     <section className="stack">
       <h2 className="big">Notifications</h2>
-      <p>When there's a vote, a pick, a night to answer about or a new season, and at 10 AM on the day of a night.</p>
+      <p>Get notified about votes, picks, proposed nights and new seasons, with a reminder at 10 AM on the day of a night.</p>
       {canPush() ? (
-        <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off on this device" : "Turn on on this device"}</button>
+        <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
       ) : (
         <p>{needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there and come back to this page. If it asks for a link, make one below, under Another device, and paste it there." : "This browser can't show notifications. You'll get emails if you add your address above."}</p>
       )}
