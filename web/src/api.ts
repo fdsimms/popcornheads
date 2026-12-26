@@ -1,4 +1,9 @@
+import { BASE } from "./route.tsx";
+
 // Talks to the server. An error's message is written for a person and is shown as it is.
+
+/** Where the server answers about something. In the demo, that's the demo's own group. */
+export const addressOf = (path: string) => `/api${BASE}${path}`;
 
 export class ApiError extends Error {
   status: number;
@@ -12,7 +17,7 @@ export class ApiError extends Error {
 export async function api<T>(method: "GET" | "POST", path: string, body?: unknown, last = false): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(addressOf(path), {
       method,
       headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
       body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,

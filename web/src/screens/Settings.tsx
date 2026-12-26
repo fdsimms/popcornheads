@@ -3,6 +3,7 @@ import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
+import { OpenDemo } from "../demo.tsx";
 import { useHome } from "../have.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
@@ -83,6 +84,11 @@ export function Settings() {
           <p>Anyone who has this link can add themselves to the group.</p>
           <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" />
           <Sure ask="Replace it with a new one" warn="The old link stops working. Everyone who has joined stays in." yes="Replace it" no="Keep it" onYes={async () => (await act("/group/invite")) && say("The old invite link no longer works.")} />
+        </section>
+        <section className="stack">
+          <h2 className="big">Try it out</h2>
+          <p>See what happens on a night, with pretend people and a made-up show. Nobody in your group sees what you do there.</p>
+          <OpenDemo label="Open the demo" />
         </section>
         <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz })}>
           <h2 className="big">The group</h2>

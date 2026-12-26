@@ -1,0 +1,134 @@
+import type { NewTitle } from "./actions.ts";
+import type { Vote } from "../../shared/types.ts";
+
+// Everything that's made up for the demo (demo.ts): who's in it, what they've watched, and what they say. The shows aren't real ones, so
+// nothing here can give anything away. What the pretend people do with it is cast.ts.
+
+/** Three people in two homes: the first two share a TV. More names than that, since one could be yours. */
+export const NAMES = ["Olive", "Gus", "Pearl", "Hank"];
+/** One of them, in that order. */
+export type Them = 0 | 1 | 2;
+export type Who = Them | "you";
+
+const base = { season: null, episodes: null, nights: null, whereOn: "", art: null, wide: null, source: null, sourceId: null };
+const show = (name: string, season: number, episodes: number, whereOn: string): NewTitle => ({ ...base, kind: "show", name, season, episodes, whereOn });
+
+export const ON = show("Magnolia Motel", 1, 8, "Netflix");
+/** How many episodes they've seen of it, so tonight is the last two. */
+export const WATCHED = 6;
+/** The episode everyone was there for last week, to read back, and the one you missed. */
+export const THERE = 5;
+export const MISSED = 6;
+
+/** Newest first, with how they've voted, in order. Yours is the last vote, and then it's your turn to pick. */
+export const SHELF: { t: NewTitle; by: Who; votes: [Vote, Vote, Vote] }[] = [
+  { t: show("Marmalade Street", 1, 6, "Hulu"), by: 2, votes: ["want", "fine", "want"] },
+  { t: { ...base, kind: "movie", name: "Goose Chase", nights: 1, whereOn: "Netflix" }, by: 0, votes: ["want", "want", "fine"] },
+  { t: { ...base, kind: "game", name: "Tiny Lighthouse", nights: 3 }, by: 1, votes: ["no", "want", "no"] },
+  { t: show("The Understudies", 2, 10, "Netflix"), by: "you", votes: ["fine", "want", "no"] },
+];
+/** What they have the game on, in order. */
+export const COPIES = [null, "PC", "Switch"];
+/** `stars` are theirs, in order. You haven't rated the first one yet. */
+export const PAST: { t: NewTitle; daysAgo: number; stars: number[]; yours?: number }[] = [
+  { t: show("Lanternfish", 2, 8, "Hulu"), daysAgo: 16, stars: [5, 4, 2] },
+  { t: show("Second Breakfast Club", 1, 10, "Netflix"), daysAgo: 48, stars: [3, 5, 4], yours: 4 },
+];
+/** What each home can watch: yours, theirs, and then the one who lives alone. */
+export const HAVE = [["Netflix", "Hulu"], ["Netflix", "Hulu"], ["Netflix"]];
+/** What each home plays games on, the same way. You haven't said. */
+export const PLAYS_ON = [null, ["PC"], ["Switch"]];
+
+/** Something said, or a number of pieces thrown at someone or up in the air. The time is what the TV said. */
+type Said = [at: string, by: Who, what: string | number, to?: Who];
+
+export const GUESSED: Record<number, [Them, string][]> = {
+  [THERE]: [[0, "The clerk used to be a guest"], [1, "It's the sister"], [2, "Nobody checks out"]],
+  [MISSED]: [[0, "The pool is a door"], [2, "The dog runs the place"]],
+};
+export const SAID: Record<number, Said[]> = {
+  [THERE]: [
+    ["0:08", 1, "I missed this theme song"], ["0:41", 0, "Hi, dog"], ["3:12", 2, "She's not even a guest there"], ["5:30", 1, 3], ["7:55", 0, "Count the keys on the wall"], ["8:04", 2, "There are only eight"],
+    ["11:20", 1, "So where's nine?"], ["14:46", 0, 5, 1], ["14:58", 1, "I'm sitting right here"], ["19:33", 2, "He said he was from Ohio"], ["22:10", 0, "Nobody packs that light"], ["24:47", 1, 6], ["27:15", 2, "Don't answer it"],
+    ["30:52", 0, "Don't answer it"], ["31:02", 2, 12], ["31:05", 1, 11], ["31:08", "you", 9], ["31:11", 0, 12], ["31:20", 1, "What?!"], ["33:40", 2, "I had to stand up"], ["36:25", 0, "So the pool was never full"],
+    ["39:18", 2, 7, 0], ["41:50", 1, "Okay, I liked that"], ["43:36", 0, "Same time next week"],
+  ],
+  // Close together at the start, for hearing them as they come.
+  [MISSED]: [
+    ["0:03", 0, "We miss you already"], ["0:09", 2, "Did they change the sign?"], ["0:16", 1, "It used to say vacancy"], ["0:24", 1, 5], ["0:31", 0, "The dog is wearing a tie"], ["0:38", 2, "Best episode"],
+    ["0:47", 2, 8, "you"], ["0:53", 0, "That suitcase is empty"], ["1:02", 1, "Then why is it so heavy?"], ["1:13", 2, "Look at the clock behind her"], ["1:25", 0, 6, 1], ["1:36", 1, "Why me?"], ["1:50", 0, "He never blinks"],
+    ["2:06", 2, "Now I can't stop looking"], ["2:24", 1, "Somebody's in the laundry room"], ["2:45", 0, "No no no"], ["2:49", 2, 10], ["3:10", 1, "It was the dog"], ["8:32", 0, "I need that lamp"], ["15:07", 2, "He's lying"],
+    ["22:41", 1, "She has the ninth key"], ["22:48", 0, 12], ["22:50", 2, 12], ["29:30", 2, "Take the stairs"], ["37:16", 0, "I can't look"], ["43:20", 1, "They can't stop there"],
+  ],
+};
+
+/**
+ * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, and `pause`
+ * pauses everyone and says why.
+ */
+export type Beat = { after: number; by: Them } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string });
+export interface Night {
+  /** While everyone gets ready: a sealed guess each, and something to say. */
+  guesses: string[];
+  before: { by: Them; say: string }[];
+  beats: Beat[];
+}
+/** Tonight's episodes, in order. */
+export const TONIGHT: Night[] = [
+  {
+    guesses: ["There is no room nine", "The clerk has a twin", "The dog did it"],
+    before: [{ by: 0, say: "Popcorn's in the microwave" }, { by: 2, say: "Turning the lights off" }],
+    beats: [
+      { after: 4, by: 0, say: "Here we go" },
+      { after: 10, by: 1, say: "That's not the same clerk" },
+      { after: 16, by: 2, say: "Is that a different lobby?" },
+      { after: 21, by: 0, throws: 4 },
+      { after: 27, by: 1, say: "Why is the ice machine on?" },
+      { after: 32, by: 2, say: "Ads already" },
+      { after: 34, by: 2, ads: true },
+      { after: 39, by: 0, say: "Nobody gets ice at 3 AM" },
+      { after: 45, by: 1, throws: 5, at: 0 },
+      { after: 51, by: 0, throws: 4, at: "you" },
+      { after: 57, by: 1, say: "The dog knows" },
+      { after: 60, by: 2, ads: false },
+      { after: 65, by: 2, say: "I'm back, don't tell me anything" },
+      { after: 73, by: 0, say: "She still has the key" },
+      { after: 82, by: 2, throws: 6 },
+      { after: 90, by: 1, pause: "Sorry, someone's at the door" },
+      { after: 95, by: 1, say: "It was the neighbor" },
+      { after: 101, by: 2, throws: 7, at: 1 },
+      { after: 108, by: 0, say: "What is in room nine?" },
+      { after: 117, by: 2, say: "It's another lobby" },
+      { after: 126, by: 1, throws: 9 },
+      { after: 134, by: 0, say: "No no no" },
+      { after: 143, by: 2, say: "Called it" },
+      { after: 151, by: 1, say: "You did not call it" },
+    ],
+  },
+  {
+    guesses: ["They open a second motel", "Everyone was the clerk", "The dog gets the motel"],
+    before: [{ by: 1, say: "Refilled the popcorn" }, { by: 0, say: "Last one. I'm not ready" }],
+    beats: [
+      { after: 4, by: 2, say: "It's snowing now?" },
+      { after: 11, by: 0, say: "It was June a minute ago" },
+      { after: 18, by: 1, throws: 5 },
+      { after: 25, by: 1, say: "Every room is nine" },
+      { after: 31, by: 0, ads: true },
+      { after: 38, by: 2, say: "Look at the dog" },
+      { after: 46, by: 2, throws: 8, at: "you" },
+      { after: 52, by: 0, ads: false },
+      { after: 58, by: 0, say: "What did we miss?" },
+      { after: 68, by: 2, say: "Watch the door" },
+      { after: 78, by: 1, say: "He finally blinked" },
+      { after: 88, by: 0, throws: 10 },
+      { after: 97, by: 2, say: "I'm keeping the dog" },
+    ],
+  },
+];
+/** For when they've said all of that, and it's still on. */
+export const CHATTER = [
+  "Who left that door open?", "I need more popcorn", "He's lying", "I can't look", "That dog deserves an award", "My neighbors can hear me", "Nobody trusts the clerk, right?", "I forgot to blink", "This is my favorite one", "Don't go in there",
+];
+/** What they say back to you, and to a question. */
+export const BACK = ["Right?!", "I know", "Ha!", "That's what I said", "Exactly", "Same"];
+export const NO_IDEA = ["No idea", "I was about to ask that", "I think we're about to find out"];
