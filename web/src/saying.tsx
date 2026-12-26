@@ -4,7 +4,7 @@ import { useAwake, useNow } from "./live.ts";
 import { A } from "./route.tsx";
 import { Stage } from "./stage.tsx";
 import type { Talk } from "./talk.ts";
-import type { Mood } from "./popcorn.tsx";
+import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
 import type { Person, Title } from "../../shared/types.ts";
 import { MOST_GUESS, MOST_WORDS, SHOUTS } from "../../shared/talk.ts";

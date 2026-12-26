@@ -1,0 +1,706 @@
+import type { Mood } from "./boxes.ts";
+import { Pile } from "./pile.ts";
+import { listText } from "./rules.ts";
+
+// Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
+// box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
+// from the top left of the window, and speeds in pixels a second.
+
+/** How many pieces can be on their way to one person, so nobody comes back to a pelting. */
+export const MOST_WAITING = 12;
+/** What someone is told once it has hit them. */
+export const hitText = (names: string[], pieces: number) => `${listText(names)} hit you with ${pieces === 1 ? "a piece" : `${pieces} pieces`} of popcorn.`;
+
+const GRAVITY = 1650;
+/** The most loose pieces at once. Past that the oldest goes. */
+const MOST_LOOSE = 44;
+/** How far a piece is tugged before it comes off. */
+const TUG = 15;
+const FASTEST = 2600;
+/** A speed is measured over the last moment before letting go, in milliseconds. */
+const FLICK = 55;
+
+/**
+ * A piece wedged between a box and others can be nudged back and forth for good. After this long, in seconds, nothing pushes it
+ * anymore: it drops, and lies where it lands. So everything always comes to rest, and the page stops drawing.
+ */
+const TIRED = 8;
+
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+
+/** Where a box is: its drawing's top left corner, and how many pixels one of the drawing's units is. */
+export interface Spot { x: number; y: number; k: number }
+/** Where everything is right now. */
+export interface Room {
+  w: number;
+  /** What pieces land on: the tabs along the bottom of a phone, or the bottom of the window. */
+  floor: number;
+  /** The top edge of the ticket the boxes are on, which catches what falls on it. */
+  shelf: { y: number; left: number; right: number } | null;
+  boxes: Map<string, Spot>;
+}
+
+/** What a face is doing besides its answer. "bare" is somebody whose box is empty. */
+export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | null;
+/** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
+export interface Look {
+  heap: { id: number; x: number; y: number; r: number }[];
+  short: boolean;
+  x: number;
+  y: number;
+  doing: Doing;
+}
+
+interface Tub {
+  id: string;
+  box: number;
+  mood: Mood;
+  pile: Pile;
+  spot: Spot;
+  /** Leaning and squashing, and how fast. */
+  rock: number;
+  rockV: number;
+  squash: number;
+  squashV: number;
+  eyes: [number, number];
+  ouchTill: number;
+  chewTill: number;
+  open: boolean;
+  /** The piece being tugged, and how far it has been pulled. */
+  tug: { id: number; dx: number; dy: number } | null;
+  /** When each piece that's growing back began to. */
+  fresh: Map<number, number>;
+  growAt: number;
+  /** It was emptied, so a whole new batch is popping. */
+  emptied: boolean;
+  moving: boolean;
+  /** The heap has changed since it was last drawn. */
+  stale: boolean;
+  look: Look;
+}
+
+export interface Bit {
+  id: number;
+  popped: boolean;
+  x: number;
+  y: number;
+  /** Where it was a moment ago. */
+  wasX: number;
+  wasY: number;
+  vx: number;
+  vy: number;
+  turn: number;
+  spin: number;
+  scale: number;
+  held: boolean;
+  /** How long it has been still. */
+  calm: number;
+  since: number;
+  /** What it's resting on: "floor", "shelf" or the id of a box with its lid on. */
+  on: string | null;
+  /** A box it goes past instead of into, until it's clear of it. */
+  past: string | null;
+  /** How long it has been going without coming to rest. */
+  awake: number;
+  /** The one box it's on its way to, for something thrown while they were away. */
+  to: string | null;
+  /** Somebody here threw it, so it counts when it hits someone. */
+  thrown: boolean;
+  hitAt: number;
+}
+
+interface Hand {
+  x: number;
+  y: number;
+  fromX: number;
+  fromY: number;
+  downAt: number;
+  trail: [x: number, y: number, at: number][];
+  /** A finger covers what it holds, so the piece rides above it. */
+  touch: boolean;
+  lift: number;
+  moved: boolean;
+  bit: Bit | null;
+  tub: Tub | null;
+  piece: number;
+}
+
+export interface Hooks {
+  /** Something thrown here hit somebody. */
+  hit?: (person: string) => void;
+  crumbs?: (x: number, y: number, howMany: number) => void;
+  random?: () => number;
+}
+
+export class Toss {
+  bits: Bit[] = [];
+  tubs = new Map<string, Tub>();
+  /** Something is drawn differently from the last time this was cleared. */
+  stale = false;
+  /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
+  still = false;
+  private room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
+  private hands = new Map<number, Hand>();
+  private clock = 0;
+  private next = 0;
+  private hooks: Hooks;
+  constructor(hooks: Hooks = {}) {
+    this.hooks = hooks;
+  }
+
+  /** How big things are next to a box 64 pixels wide, so popcorn fits the boxes with large text too. */
+  size = 1;
+  radius(b: { popped: boolean }) {
+    return (b.popped ? 12 : 8) * this.size;
+  }
+  private between(a: number, b: number) {
+    return a + (this.hooks.random ?? Math.random)() * (b - a);
+  }
+
+  // ===== Who's here, and where =====
+
+  /** Who has a box, and what each has answered. A new answer is a new box of popcorn. */
+  seat(people: { id: string; box: number; mood: Mood }[]) {
+    let changed = false;
+    for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) changed = this.tubs.delete(id);
+    for (const { id, box, mood } of people) {
+      const old = this.tubs.get(id);
+      if (old?.box === box && old.mood === mood) continue;
+      const pile = new Pile(box, mood);
+      const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 };
+      this.tubs.set(id, {
+        id, box, mood, pile, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, ...at, doing: null },
+      });
+      for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
+      changed = true;
+    }
+    if (!changed) return;
+    this.stale = true;
+    this.stir();
+  }
+
+  /** Where everything is now. What's resting on the ticket or a lid goes with it, when the page scrolls or something above it changes size. */
+  place(room: Room) {
+    const was = this.room;
+    this.room = room;
+    for (const t of this.tubs.values()) t.spot = room.boxes.get(t.id) ?? t.spot;
+    // Every piece is the same size, whichever box it came from.
+    const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
+    if (biggest) this.size = (biggest * 120) / 64;
+    const narrower = room.w !== was.w || room.floor !== was.floor;
+    for (const b of this.bits) {
+      if (narrower) b.calm = 0;
+      if (b.held || !b.on || b.on === "floor") continue;
+      const [from, to] = b.on === "shelf" ? [was.shelf && { x: was.shelf.left, y: was.shelf.y }, room.shelf && { x: room.shelf.left, y: room.shelf.y }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
+      if (!from || !to) {
+        b.on = null;
+        b.calm = 0;
+        continue;
+      }
+      const dy = to.y - from.y;
+      b.x += to.x - from.x;
+      b.y += dy;
+      b.wasY += dy;
+      const r = this.radius(b);
+      // Off the top of the window, it falls back in. Down past the tabs, it lies on them.
+      if (b.y < r) [b.y, b.wasY, b.on, b.calm] = [r, r, null, 0];
+      else if (b.y > room.floor - r) b.calm = 0;
+    }
+  }
+
+  /** The page was scrolled this far, which jolts what's lying on the floor. */
+  jolt(by: number) {
+    if (Math.abs(by) <= 3 || this.still) return;
+    for (const b of this.bits) {
+      if (b.held || b.on !== "floor" || b.calm <= 0.1) continue;
+      b.vy = -clamp(Math.abs(by) * 9, 40, 420) * this.between(0.5, 1);
+      b.vx = this.between(-70, 70);
+      b.spin = this.between(-6, 6);
+      b.calm = b.awake = 0;
+    }
+  }
+
+  /** Something that was holding others up may have gone, so nothing stays where it is without checking. */
+  private stir() {
+    for (const b of this.bits) b.calm = 0;
+  }
+  /** Whether something that's lying still has anything under it. What it was on can be nudged away a little at a time. */
+  private propped(b: Bit): boolean {
+    if (b.on === null) return false;
+    const r = this.radius(b), t = this.tubs.get(b.on);
+    const y = b.on === "floor" ? this.room.floor : b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, 46)[1];
+    return (y !== undefined && b.y + r > y - 1) || this.bits.some((o) => o !== b && !o.held && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + this.radius(o) + 1);
+  }
+
+  // ===== Boxes =====
+
+  private at(t: Tub, x: number, y: number): [number, number] {
+    return [t.spot.x + x * t.spot.k, t.spot.y + y * t.spot.k];
+  }
+  /** The other way round: a place in the window, on the drawing. */
+  private on(t: Tub, x: number, y: number): [number, number] {
+    return [(x - t.spot.x) / t.spot.k, (y - t.spot.y) / t.spot.k];
+  }
+
+  /** One comes off a box and is loose. Null when it's already gone. */
+  private pluck(t: Tub, id: number): Bit | null {
+    const p = t.pile.take(id);
+    if (!p) return null;
+    if (t.tug?.id === id) t.tug = null;
+    t.ouchTill = this.clock + 0.28;
+    t.growAt = this.clock + 4;
+    if (!t.pile.pieces.length) [t.emptied, t.growAt] = [true, this.clock + 1.1];
+    t.stale = true;
+    return this.add(t.mood === "in", ...this.at(t, p.x, p.y));
+  }
+
+  /** What a tap on a heap does: one hops out. */
+  hop(person: string) {
+    const t = this.tubs.get(person);
+    const p = t?.pile.nearest(60, 0);
+    if (!t || !p) return;
+    const b = this.pluck(t, p.id)!;
+    if (this.still) return this.remove(b);
+    b.vx = this.between(-160, 160);
+    b.vy = this.between(-760, -560);
+    b.spin = this.between(-9, 9);
+    b.past = t.id;
+    t.squashV -= 5;
+  }
+
+  /** One lands on a heap. False when there's no room for it. */
+  private land(t: Tub, x: number): boolean {
+    t.squashV += 5;
+    const id = t.pile.land(x);
+    if (id === null) return false;
+    t.fresh.set(id, this.clock);
+    t.stale = true;
+    return true;
+  }
+
+  /** Pieces pop back a while after the last was taken: one at a time, or all at once when the box was emptied. */
+  private regrow(t: Tub) {
+    if (!t.pile.short || t.tug || this.clock < t.growAt) return;
+    t.fresh.set(t.pile.grow()!, this.clock);
+    t.squashV += t.emptied ? 3 : 1.5;
+    t.growAt = this.clock + (t.emptied ? 0.07 : 0.6);
+    if (!t.pile.short) t.emptied = false;
+    t.stale = true;
+  }
+
+  /** How big a piece is while it pops back: past its own size, then down to it. */
+  private grown(t: Tub, id: number) {
+    const g = (this.clock - (t.fresh.get(id) ?? -9)) / 0.26;
+    return this.still || g >= 1 ? 1 : g < 0.6 ? 0.1 + (g / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25;
+  }
+
+  private moveTub(t: Tub, dt: number) {
+    if (this.still) t.rock = t.rockV = t.squash = t.squashV = 0;
+    t.rockV += (-t.rock * 260 - t.rockV * 9) * dt;
+    t.rock += t.rockV * dt;
+    t.squashV += (-t.squash * 420 - t.squashV * 14) * dt;
+    t.squash += t.squashV * dt;
+    // Everyone watches what's in a hand, or else the fastest thing in the air.
+    let seen: Bit | null = null, fastest = 200;
+    for (const b of this.bits) {
+      const v = b.held ? 1e6 : Math.hypot(b.vx, b.vy);
+      if (v > fastest) [seen, fastest] = [b, v];
+    }
+    const [x, y] = this.at(t, 60, 90);
+    const away = seen ? Math.hypot(seen.x - x, seen.y - y) || 1 : 1;
+    const to = seen ? [((seen.x - x) / away) * 3.2, ((seen.y - y) / away) * 3.2] : t.mood === "wait" ? [2, -3] : [0, 0];
+    t.eyes = [0, 1].map((i) => t.eyes[i] + (to[i] - t.eyes[i]) * Math.min(1, dt * 16)) as [number, number];
+    t.open = this.bits.some((b) => b.held && this.fromMouth(t, b) < 46);
+    this.regrow(t);
+    for (const [id, at] of t.fresh) if (this.clock - at > 0.3) t.fresh.delete(id);
+    const { moving, thud } = t.pile.settle(dt);
+    t.moving = moving;
+    t.squashV += Math.min(2, thud * 0.008);
+    this.draw(t);
+  }
+
+  private draw(t: Tub) {
+    const { clock } = this;
+    const doing: Doing =
+      clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : t.open && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
+    const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
+    const same = !t.stale && !t.moving && !t.fresh.size;
+    if (same && doing === t.look.doing && x === t.look.x && y === t.look.y) return;
+    const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ id: p.id, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
+    t.look = { heap, short: t.pile.short, x, y, doing };
+    t.stale = false;
+    this.stale = true;
+  }
+
+  // ===== Loose pieces =====
+
+  private add(popped: boolean, x: number, y: number): Bit {
+    const b: Bit = { id: this.next++, popped, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9 };
+    this.bits = [...this.bits, b];
+    if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
+    this.stale = true;
+    return b;
+  }
+  private remove(b: Bit) {
+    this.bits = this.bits.filter((o) => o !== b);
+    this.stale = true;
+    this.stir();
+  }
+  private crumbs(b: Bit, howMany: number) {
+    if (!this.still) this.hooks.crumbs?.(b.x, b.y, howMany);
+  }
+  private eat(b: Bit) {
+    this.crumbs(b, 5);
+    this.remove(b);
+  }
+  private pop(b: Bit) {
+    b.popped = true;
+    b.vy = -Math.abs(b.vy) * 0.5 - 420;
+    b.spin = this.between(-14, 14);
+    b.scale = 1.7;
+    this.crumbs(b, 5);
+    this.stale = true;
+  }
+
+  /** One of the pieces someone was hit with while they were away, thrown from off the side of the window at their box. */
+  arrive(person: string, n: number) {
+    const t = this.tubs.get(person);
+    if (!t) return;
+    const left = n % 2 === 0;
+    const [x, y] = this.at(t, left ? 20 : 100, 100);
+    const b = this.add(true, left ? -20 : this.room.w + 20, Math.min(this.between(40, 140), y - 120));
+    // Wherever it starts, it gets there: this is the throw that gravity and the air bring down on the box.
+    const time = 0.62 + Math.abs(x - b.x) / 2400, drag = dragOf(b), slowed = (1 - Math.exp(-drag * time)) / drag;
+    b.vx = (x - b.x) / slowed;
+    b.vy = GRAVITY / drag + (y - b.y - (GRAVITY * time) / drag) / slowed;
+    b.spin = this.between(-14, 14);
+    b.to = t.id;
+  }
+
+  // ===== Hands =====
+
+  /** A finger or the mouse goes down on a loose piece, or on somebody's heap. */
+  press(pointer: number, x: number, y: number, at: number, touch: boolean, what: { bit: number } | { box: string }) {
+    // A finger can only come down again once it's up, so if nothing said it had lifted, what it was holding drops now.
+    const old = this.hands.get(pointer);
+    if (old) this.release(pointer, old.x, old.y, at, true);
+    const h: Hand = { x, y, fromX: x, fromY: y, downAt: at, trail: [[x, y, at]], touch, lift: 0, moved: false, bit: null, tub: null, piece: 0 };
+    if ("bit" in what) {
+      const b = this.bits.find((o) => o.id === what.bit);
+      if (!b || b.held) return;
+      this.hold(h, b);
+    } else {
+      const t = this.tubs.get(what.box);
+      const p = t?.pile.nearest(...this.on(t, x, y));
+      if (!t || !p) return;
+      h.tub = t;
+      h.piece = p.id;
+      t.tug = { id: p.id, dx: 0, dy: 0 };
+    }
+    this.hands.set(pointer, h);
+  }
+  private hold(h: Hand, b: Bit) {
+    h.bit = b;
+    b.held = true;
+    b.on = b.to = null;
+    this.stale = true;
+    this.stir();
+  }
+  private track(h: Hand, x: number, y: number, at: number) {
+    [h.x, h.y] = [x, y];
+    h.trail.push([x, y, at]);
+    while (h.trail.length > 2 && at - h.trail[0][2] > FLICK) h.trail.shift();
+  }
+
+  move(pointer: number, x: number, y: number, at: number) {
+    const h = this.hands.get(pointer);
+    if (!h) return;
+    this.track(h, x, y, at);
+    const dx = x - h.fromX, dy = y - h.fromY, far = Math.hypot(dx, dy);
+    if (far > 7) h.moved = true;
+    const t = h.tub;
+    if (!t) return;
+    if (far < TUG) {
+      // It holds on at first, and the box leans with it.
+      t.tug = { id: h.piece, dx: (dx * 0.6) / t.spot.k, dy: (dy * 0.6) / t.spot.k };
+      [t.rock, t.rockV] = [clamp(dx * 0.012, -0.2, 0.2), 0];
+      t.stale = true;
+      return;
+    }
+    t.tug = null;
+    h.tub = null;
+    const b = this.pluck(t, h.piece);
+    if (!b) return void this.hands.delete(pointer);
+    t.rockV -= clamp(dx, -15, 15) * 0.35;
+    t.squashV += 4;
+    this.crumbs(b, 3);
+    b.past = t.id;
+    this.hold(h, b);
+  }
+
+  /** It's let go. `cut` is when the phone took over (a call, a swipe between apps), so nobody meant to throw. */
+  release(pointer: number, x: number, y: number, at: number, cut = false) {
+    const h = this.hands.get(pointer);
+    if (!h) return;
+    this.hands.delete(pointer);
+    if (h.tub) {
+      h.tub.tug = null;
+      h.tub.stale = true;
+      if (!cut) this.hop(h.tub.id);
+      return;
+    }
+    const b = h.bit!;
+    b.held = false;
+    this.stale = true;
+    if (!cut && !h.moved && at - h.downAt < 300) return this.eat(b);
+    this.track(h, x, y, at);
+    const [x0, y0, t0] = h.trail[0], dt = Math.max(0.016, (at - t0) / 1000);
+    let vx = cut ? 0 : (x - x0) / dt, vy = cut ? 0 : (y - y0) / dt;
+    const fast = Math.hypot(vx, vy), f = Math.min(1, FASTEST / (fast || 1));
+    [vx, vy] = [vx * f, vy * f];
+    if (fast < 500 || this.still) {
+      const eater = [...this.tubs.values()].find((t) => this.fromMouth(t, b) < 30);
+      if (eater) return this.feed(eater, b);
+    }
+    if (this.still) {
+      const from = (b.past && this.tubs.get(b.past)) || null;
+      const home = from?.pile.short ? from : [...this.tubs.values()].find((t) => t.pile.short);
+      if (home) [home.growAt, home.emptied] = [0, false];
+      return this.remove(b);
+    }
+    Object.assign(b, { vx, vy, spin: clamp(vx * 0.02, -22, 22), thrown: true, since: this.clock, awake: 0, calm: 0, hitAt: -9, wasX: b.x, wasY: b.y });
+    // Let go in front of a box, it falls past it.
+    b.past = [...this.tubs.values()].find((t) => { const [u, v] = this.on(t, b.x, b.y); return u > 10 && u < 110 && v > 40 && v < 140; })?.id ?? null;
+  }
+
+  private fromMouth(t: Tub, b: Bit) {
+    const [x, y] = this.at(t, 60, 106);
+    return Math.hypot(b.x - x, b.y - y) / this.size;
+  }
+  private feed(t: Tub, b: Bit) {
+    if (t.mood !== "out") return this.swallow(t, b);
+    // The lid is on, so it's a no.
+    if (this.still) return this.remove(b);
+    t.rockV += 7;
+    t.ouchTill = this.clock + 0.4;
+    Object.assign(b, { vx: this.between(-120, 120), vy: -260, past: t.id, since: this.clock, calm: 0 });
+  }
+  private swallow(t: Tub, b: Bit) {
+    this.eat(b);
+    t.chewTill = this.clock + 0.9;
+    t.squashV += 3;
+  }
+
+  // ===== In the air =====
+
+  private struck(t: Tub, b: Bit) {
+    if (!b.thrown || this.clock - b.hitAt < 0.5) return;
+    b.hitAt = this.clock;
+    this.hooks.hit?.(t.id);
+  }
+
+  /** Meets something that doesn't move. `nx` and `ny` point away from it, and `deep` is how far in it is. Answers how hard it hit. */
+  private bump(b: Bit, nx: number, ny: number, deep: number): number {
+    b.x += nx * deep;
+    b.y += ny * deep;
+    const into = -(b.vx * nx + b.vy * ny);
+    if (into <= 0) return 0;
+    // A kernel pops when it hits something hard enough.
+    if (!b.popped && into > 700) {
+      this.pop(b);
+      b.vx += nx * 200;
+      return into;
+    }
+    const back = into * (1 + (into > 70 ? (b.popped ? 0.52 : 0.68) : 0));
+    b.vx += back * nx;
+    b.vy += back * ny;
+    // It grips a little, and starts to roll.
+    const ground = ny < -0.5, along = b.vx * -ny + b.vy * nx, lost = along * (ground ? 0.015 : 0.005);
+    b.vx += ny * lost;
+    b.vy -= nx * lost;
+    b.spin += ((along / this.radius(b)) * (ground ? 1 : 0.3) - b.spin) * 0.2;
+    return into;
+  }
+
+  private fly(dt: number) {
+    const { w, floor, shelf } = this.room;
+    for (const b of this.bits) {
+      [b.wasX, b.wasY] = [b.x, b.y];
+      if (b.held || b.calm > 0.5) continue;
+      const r = this.radius(b), slow = Math.exp(-dragOf(b) * dt);
+      b.vx *= slow;
+      b.vy = (b.vy + GRAVITY * dt) * slow;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.turn += b.spin * dt;
+      b.spin *= Math.exp(-0.6 * dt);
+      b.on = null;
+      // Something on its way in starts outside the window, and comes past everyone else's box.
+      const to = b.to !== null && this.tubs.get(b.to);
+      if (to) {
+        this.meet(to, b);
+        if (b.y < floor - r) continue;
+      }
+      b.to = null;
+      if (b.x < r) this.bump(b, 1, 0, r - b.x);
+      if (b.x > w - r) this.bump(b, -1, 0, b.x - w + r);
+      if (b.y < r && b.vy < 0) this.bump(b, 0, 1, r - b.y);
+      if (b.y > floor - r) {
+        this.bump(b, 0, -1, b.y - floor + r);
+        b.on = "floor";
+      }
+      // The ticket's top edge holds what falls on it, while there's room for it in the window. From below, pieces go straight past.
+      if (shelf && shelf.y > r * 2 && shelf.y < floor - 20 && b.vy >= 0 && b.x > shelf.left && b.x < shelf.right && b.wasY + r <= shelf.y + 3 && b.y + r > shelf.y) {
+        this.bump(b, 0, -1, b.y + r - shelf.y);
+        b.on = "shelf";
+      }
+      if (b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
+    }
+    this.jostle();
+    for (const b of this.bits) {
+      if (b.held || b.to !== null) continue;
+      const r = this.radius(b);
+      // Not in the middle of a bounce: one in a pile is pushed every way at once and hardly goes anywhere, so there it's only as
+      // fast as it got. Popcorn is rough, so once it's slow it stops. Without this a deep pile never stops trembling.
+      if (b.on !== null && Math.hypot(b.vx, b.vy) < 150) {
+        const [vx, vy] = [(b.x - b.wasX) / dt, (b.y - b.wasY) / dt];
+        if (Math.hypot(vx, vy) < Math.hypot(b.vx, b.vy)) [b.vx, b.vy] = [vx, vy];
+        if (Math.hypot(b.vx, b.vy) < 60) [b.vx, b.vy, b.spin] = [b.vx * 0.9, b.vy * 0.9, b.spin * 0.9];
+      }
+      const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
+      b.calm = resting ? b.calm + dt : 0;
+      if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
+      if (b.calm > 0.5) b.thrown = false;
+      b.x = clamp(b.x, r, w - r);
+      b.y = Math.min(b.y, floor - r);
+    }
+  }
+
+  /** Loose pieces push each other apart. */
+  private jostle() {
+    const loose = this.bits.filter((b) => !b.held && b.to === null && b.awake < TIRED);
+    const touching: [over: Bit, under: Bit][] = [];
+    for (let i = 0; i < loose.length; i++) {
+      for (let j = i + 1; j < loose.length; j++) {
+        const p = loose[i], q = loose[j];
+        if (p.calm > 0.5 && q.calm > 0.5) continue;
+        const dx = q.x - p.x, dy = q.y - p.y, need = this.radius(p) + this.radius(q), d = Math.hypot(dx, dy) || 0.01;
+        if (d >= need) continue;
+        const nx = dx / d, ny = dy / d, half = Math.max(0, need - d - 0.3) / 2, closing = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        p.x -= nx * half;
+        p.y -= ny * half;
+        q.x += nx * half;
+        q.y += ny * half;
+        if (closing < 0) {
+          const k = closing * (closing < -80 ? 0.675 : 0.5);
+          p.vx += k * nx;
+          p.vy += k * ny;
+          q.vx -= k * nx;
+          q.vy -= k * ny;
+        }
+        if (closing < -60) this.stir();
+        touching.push(p.y > q.y ? [q, p] : [p, q]);
+      }
+    }
+    // Resting on a piece is resting on whatever that one is on, from the bottom up.
+    for (const [over, under] of touching.sort((a, b) => b[1].y - a[1].y)) over.on ??= under.on;
+  }
+
+  /** A piece in the air meets a box, or doesn't. */
+  private meet(t: Tub, b: Bit): boolean {
+    if (!t.spot.k) return false;
+    const r = this.radius(b), out = t.mood === "out";
+    const [left, rim] = this.at(t, 16, 60), [right, bottom] = this.at(t, 104, 138);
+    const top = out ? this.at(t, 0, 46)[1] : rim;
+    const beside = b.x < left - r || b.x > right + r || b.y > bottom + r;
+    if (b.past === t.id) {
+      if (beside || (b.y < this.at(t, 0, 8)[1] - r && this.clock - b.since > 0.05)) b.past = null;
+      return false;
+    }
+    if (beside) return false;
+    const [x] = this.on(t, b.x, 0);
+    const pile = t.mood === "in" ? this.at(t, 0, t.pile.rest(x, 8))[1] : rim;
+    if (!out && b.vy > 0 && b.x > left + 4 && b.x < right - 4 && b.y + r * 0.4 > pile && b.wasY < rim) {
+      this.struck(t, b);
+      this.into(t, b, x);
+      return true;
+    }
+    if (b.y + r < top || (b.y < top && !out)) return false;
+    // Against a side, the bottom or the lid, whichever is nearest.
+    const sides: [deep: number, nx: number, ny: number][] = [[b.x + r - left, -1, 0], [right - b.x + r, 1, 0], [bottom - b.y + r, 0, 1]];
+    if (out && top > r * 2) sides.push([b.y + r - top, 0, -1]);
+    const [deep, nx, ny] = sides.sort((p, q) => p[0] - q[0])[0];
+    const hard = this.bump(b, nx, ny, deep);
+    if (ny === -1) b.on = t.id;
+    if (hard > 160) {
+      t.rockV += clamp(-nx * hard * 0.012, -9, 9);
+      t.squashV += clamp(hard * 0.004, 0, 6);
+      t.ouchTill = this.clock + 0.4;
+      this.struck(t, b);
+      b.to = null;
+    }
+    return true;
+  }
+
+  /** Down into a box, or onto its heap. */
+  private into(t: Tub, b: Bit, x: number) {
+    b.to = null;
+    // Only somebody who's in has popcorn, so nothing thrown can make a box look like a yes. Their own kernel goes back where it was.
+    if (t.mood === "wait" && !b.popped && t.pile.short) {
+      this.land(t, x);
+      return this.remove(b);
+    }
+    if (t.mood === "wait" || !b.popped) return this.swallow(t, b);
+    if (Math.hypot(b.vx, b.vy) > 900 && t.pile.pieces.length > 3) {
+      // Thrown down hard, it knocks two more loose.
+      for (let i = 0; i < 2; i++) {
+        const p = t.pile.nearest(...this.on(t, b.x, b.y));
+        const k = p && this.pluck(t, p.id);
+        if (k) Object.assign(k, { vx: b.vx * 0.3 + this.between(-280, 280), vy: this.between(-720, -460), spin: this.between(-14, 14), past: t.id });
+      }
+      Object.assign(b, { vx: b.vx * 0.6, vy: -b.vy * 0.4, past: t.id, since: this.clock });
+      t.ouchTill = this.clock + 0.45;
+      t.squashV += 8;
+      return;
+    }
+    if (this.land(t, x)) {
+      this.crumbs(b, 2);
+      return this.remove(b);
+    }
+    Object.assign(b, { vx: b.vx + this.between(-160, 160), vy: -Math.abs(b.vy) * 0.5 - 80, past: t.id, since: this.clock });
+  }
+
+  // ===== Time =====
+
+  /** Moves everything on by `dt` seconds. */
+  tick(dt: number) {
+    this.clock += dt;
+    for (const h of this.hands.values()) {
+      const b = h.bit;
+      if (!b) continue;
+      h.lift += ((h.touch ? 30 : 0) - h.lift) * Math.min(1, dt * 14);
+      const x = clamp(h.x, 8, this.room.w - 8);
+      b.turn += (x - b.x) * 0.02;
+      b.x = x;
+      b.y = clamp(h.y - h.lift, 8, this.room.floor);
+    }
+    for (let i = 0; i < 4; i++) this.fly(dt / 4);
+    for (const b of this.bits) {
+      b.scale += ((b.held ? 1.18 : 1) - b.scale) * Math.min(1, dt * 14);
+      if (b.calm > 0.5 && !this.propped(b)) b.calm = 0;
+    }
+    for (const t of this.tubs.values()) this.moveTub(t, dt);
+  }
+
+  /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
+  get settled(): boolean {
+    if (this.hands.size || this.bits.some((b) => b.held || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
+    return [...this.tubs.values()].every(
+      (t) => !t.pile.short && !t.moving && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
+    );
+  }
+}
+
+/** How much the air slows a piece down. Popcorn is mostly air itself. */
+const dragOf = (b: { popped: boolean }) => (b.popped ? 0.55 : 0.2);

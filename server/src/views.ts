@@ -3,7 +3,7 @@ import { askedNights, hasBegun, everyone } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, nightsIn, servicesOf, titlesIn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, servicesOf, titlesIn } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
@@ -177,6 +177,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     round: round ? roundView(ctx, round) : null,
     nextPickerId: nextPicker(everyone(ctx), group.last_picker_id).id,
     toRate: unrated?.title ?? null,
+    hits: hitsOn(db, me.id).map((h) => ({ id: h.id, from: h.from_id, pieces: h.pieces })),
     history: past,
     talked: talked(ctx),
     pushKey,

@@ -326,6 +326,10 @@ export function createApp(deps: Deps) {
   change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
 
+  // Popcorn
+  change("/people/:id/hit", (ctx, b, id) => act.throwAt(ctx, id, b.pieces));
+  change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
+
   // Talking during it
   me.get("/talk/live", (c) => {
     const { group, me: p } = c.get("ctx");

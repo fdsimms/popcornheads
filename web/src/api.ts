@@ -8,7 +8,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+/** `last` is for something sent as the page is being left, which would otherwise be cut off. */
+export async function api<T>(method: "GET" | "POST", path: string, body?: unknown, last = false): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -16,6 +17,7 @@ export async function api<T>(method: "GET" | "POST", path: string, body?: unknow
       headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
       body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
       signal: AbortSignal.timeout(20_000),
+      keepalive: last,
     });
   } catch {
     throw new ApiError(0, "Couldn't connect. Check your internet connection, then try again.");

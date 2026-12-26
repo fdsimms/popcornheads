@@ -100,8 +100,8 @@ describe("one group can't see or touch another", () => {
     await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
     expect((await x.state()).history).toEqual([]);
     expect(JSON.stringify(await x.state())).not.toContain("Quarry");
-    for (const path of [`/api/titles/${shelf.shelf[0].id}/remove`, `/api/titles/${shelf.shelf[0].id}/start`, `/api/titles/${shelf.shelf[0].id}/edit`, `/api/titles/${mine.now!.id}/rate`, `/api/nights/${night}/remove`, `/api/nights/${night}/set`, `/api/nights/${night}/rsvp`, `/api/past/${mine.now!.id}/remove`, `/api/people/${a.ids.Ben}/remove`]) {
-      expect((await x.call("POST", path, { stars: 1, can: true })).status, path).toBe(404);
+    for (const path of [`/api/titles/${shelf.shelf[0].id}/remove`, `/api/titles/${shelf.shelf[0].id}/start`, `/api/titles/${shelf.shelf[0].id}/edit`, `/api/titles/${mine.now!.id}/rate`, `/api/nights/${night}/remove`, `/api/nights/${night}/set`, `/api/nights/${night}/rsvp`, `/api/past/${mine.now!.id}/remove`, `/api/people/${a.ids.Ben}/remove`, `/api/people/${a.ids.Ben}/hit`]) {
+      expect((await x.call("POST", path, { stars: 1, can: true, pieces: 1 })).status, path).toBe(404);
     }
     expect((await x.call("POST", "/api/link", { person: a.ids.Ana })).status).toBe(404);
   });

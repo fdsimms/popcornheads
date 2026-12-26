@@ -48,6 +48,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
 - **Each person has a popcorn box** (`shared/boxes.ts`). Its color and shape always mean that person, and its popcorn is their answer: full is yes,
   kernels are not yet, a lid is no. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
+- **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
+  gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
+  `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

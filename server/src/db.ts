@@ -220,6 +220,16 @@ export const MIGRATIONS: string[] = [
   );
   `,
   `
+  -- Popcorn thrown at someone that hasn't reached them yet. It's gone once they've seen it land.
+  CREATE TABLE hits (
+    id TEXT PRIMARY KEY,
+    to_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    from_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    pieces INTEGER NOT NULL
+  );
+  CREATE INDEX hits_to ON hits(to_id);
+  `,
+  `
   -- Where each person's TV is in an episode, which is how far they hear what's been said about it: shared/talk.ts. Episode 0 is a movie's.
   CREATE TABLE places (
     title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,

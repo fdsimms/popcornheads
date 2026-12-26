@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import type { Talk } from "./talk.ts";
-import { Box, Corn, type Mood } from "./popcorn.tsx";
+import { Box, Corn } from "./popcorn.tsx";
+import type { Mood } from "../../shared/boxes.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES } from "../../shared/talk.ts";
 import { clockText } from "../../shared/together.ts";
@@ -158,7 +159,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
           );
         })}
       </div>
-      <div className="air" aria-hidden="true">
+      <div className="sky" aria-hidden="true">
         {air.map((f) => <Piece key={f.key} f={f} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
       </div>
     </section>
