@@ -9,20 +9,21 @@ describe("joining", () => {
   it("needs the setup code to start a group", async () => {
     const a = await setup();
     const x = a.device();
-    expect(await x.no("/api/groups", { code: "wrong" })).toBe("That setup code isn't right.");
+    expect(await x.no("/api/groups", { setup: "wrong" })).toBe("That setup code isn't right.");
+    // Nor does an email go anywhere without it.
+    expect(await x.no("/api/code", { email: "xan@example.com", setup: "wrong" })).toBe("That setup code isn't right.");
+    expect(a.mailer.sent).toEqual([]);
   });
   it("starts a group with only you in it, and everyone else adds themselves", async () => {
     const a = await setup();
     const x = a.device();
-    await x.post("/api/groups", { code: "letmein", name: "Xan", box: 3, tz: "Europe/London" });
+    await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 3, tz: "Europe/London" });
     const s = await x.state();
-    expect(s.people).toEqual([{ id: s.me.id, name: "Xan", household: 0, box: 3 }]);
+    expect(s.people).toEqual([{ id: s.me.id, name: "Xan", household: 0, box: 3, hasEmail: true }]);
     expect(s.group).toMatchObject({ name: "Popcornheads", services: [] });
-    const code = token(s.group.inviteUrl);
-    const y = a.device();
-    await y.post(`/api/join/${code}`, { name: " Yaz ", with: s.me.id, box: 0 });
-    const z = a.device();
-    await z.post(`/api/join/${code}`, { name: "Zed", with: null, box: 1 });
+    const code = token(s.group.inviteUrl)!;
+    await a.joinAs(code, { name: " Yaz ", with: s.me.id, box: 0 });
+    await a.joinAs(code, { name: "Zed", box: 1 });
     const after = await x.state();
     expect(after.people.map((p) => [p.name, p.household, p.box])).toEqual([["Xan", 0, 3], ["Yaz", 0, 0], ["Zed", 1, 1]]);
     const told = (id: string) => (a.db.prepare("SELECT body FROM notices WHERE person_id = ? ORDER BY rowid").all(id) as { body: string }[]).map((n) => n.body);
@@ -32,24 +33,20 @@ describe("joining", () => {
   it("gives each person a name and a box of their own", async () => {
     const a = await setup();
     const x = a.device();
-    const join = (b: object) => x.no(`/api/join/${a.code}`, { name: "Eve", with: null, box: 4, ...b });
-    expect(await join({ name: "ben" })).toBe("Ben is already in the group. If that's you, tap \"I've already joined\". If not, add a last initial so people can tell you apart.");
+    const email = "eve@example.com";
+    const emailCode = await a.codeFor(x, email, { invite: a.code });
+    // The code goes on working while they put right what they typed.
+    const join = (b: object) => x.no(`/api/join/${a.code}`, { email, emailCode, name: "Eve", with: null, box: 4, ...b });
+    expect(await join({ name: "ben" })).toBe("Ben is already in the group. If that's you, sign in with the email you joined with. If not, add a last initial so people can tell you apart.");
     expect(await join({ box: 1 })).toContain("has that box");
     expect(await join({ box: 8 })).toBe("Pick a box.");
     // Who they watch with is never guessed, and has to be someone who's here.
     expect(await join({ with: undefined })).toBe("Say who you watch with.");
     expect(await join({ with: "somebody" })).toBe("Say who you watch with.");
     expect((await a.Ana.state()).people).toHaveLength(4);
-    for (let i = 4; i < 8; i++) await a.device().post(`/api/join/${a.code}`, { name: `P${i}`, with: a.ids.Ana, box: i });
+    for (let i = 4; i < 8; i++) await a.joinAs(a.code, { name: `P${i}`, with: a.ids.Ana, box: i });
     expect(await join({ box: 0 })).toBe("This group is full. 8 people is the most.");
-  });
-  it("lets another device in with a link that works once", async () => {
-    const a = await setup();
-    const { url } = (await a.Ana.call("POST", "/api/link", { person: a.ids.Ben })).body;
-    const x = a.device();
-    await x.post("/api/in", { token: token(url) });
-    expect((await x.state()).me.id).toBe(a.ids.Ben);
-    expect(await a.device().no("/api/in", { token: token(url) })).toContain("expired or was already used");
+    expect(await a.device().no("/api/code", { email: "fay@example.com", invite: a.code })).toContain("This group is full.");
   });
   it("lets you change your name, your box and who you watch with", async () => {
     const a = await setup();
@@ -71,19 +68,6 @@ describe("joining", () => {
     expect(await a.Dee.no("/api/me", { with: a.ids.Dee })).toBe("Say who you watch with.");
     expect(await a.Cam.no("/api/me", { box: 0 })).toContain("has that box");
     expect(await a.Cam.no("/api/me", { name: "ana" })).toContain("has that name");
-  });
-  it("emails a link to someone who's locked out, but never says what their address is", async () => {
-    const a = await setup();
-    await a.Ben.post("/api/me", { email: "ben@example.com" });
-    const x = a.device();
-    const v = await x.call("GET", `/api/join/${a.code}`);
-    expect(JSON.stringify(v.body)).not.toContain("ben@example.com");
-    expect(await x.no(`/api/join/${a.code}/email`, { person: a.ids.Ana })).toContain("There's no email address");
-    await x.post(`/api/join/${a.code}/email`, { person: a.ids.Ben });
-    const mail = a.mailer.sent.at(-1)!;
-    expect(mail.to).toBe("ben@example.com");
-    await x.post("/api/in", { token: /\/in\/(\S+)/.exec(mail.text)![1] });
-    expect((await x.state()).me.email).toBe("ben@example.com");
   });
   it("stops an old invite link when a new one is made", async () => {
     const a = await setup();
@@ -112,6 +96,131 @@ describe("joining", () => {
   });
 });
 
+describe("signing in", () => {
+  const ben = "ben@example.com";
+  it("takes an email and the code sent to it, on any device", async () => {
+    const a = await setup();
+    const x = a.device();
+    const emailCode = await a.codeFor(x, " Ben@Example.com ");
+    const mail = a.mailer.sent.at(-1)!;
+    expect([mail.to, mail.subject]).toEqual([ben, `${emailCode} is your code`]);
+    expect(mail.text).toContain(emailCode);
+    // An email app that opens links can't use it up, and it can't be forwarded as a way in.
+    expect(mail.text + mail.html).not.toContain("http");
+    expect(await x.post("/api/sign-in", { email: "BEN@example.com", emailCode: `${emailCode.slice(0, 3)} ${emailCode.slice(3)}` })).toEqual({ ok: true });
+    expect((await x.state()).me).toMatchObject({ id: a.ids.Ben, email: ben });
+    // Once each. The device they already had stays in.
+    expect(await a.device().no("/api/sign-in", { email: ben, emailCode })).toBe("That code has expired. Ask for a new one.");
+    expect((await a.Ben.state()).me.id).toBe(a.ids.Ben);
+  });
+  it("only emails someone who has joined or has an invite, and says so to anyone else", async () => {
+    const a = await setup();
+    const x = a.device();
+    expect(await x.no("/api/code", { email: "stranger@example.com" })).toContain("Nobody has joined with that email.");
+    expect(await x.no("/api/code", { email: "stranger@example.com", invite: "nope" })).toContain("That invite link doesn't work anymore.");
+    expect(await x.no("/api/code", { email: "stranger@example.com", change: true })).toBe("Sign in first.");
+    expect(await x.no("/api/code", { email: "stranger" })).toContain("doesn't look like an email address");
+    expect(a.mailer.sent).toEqual([]);
+  });
+  it("sends whoever has the invite to add themselves, or signs them in if they already have", async () => {
+    const a = await setup();
+    const x = a.device();
+    const eve = { email: "eve@example.com", emailCode: await a.codeFor(x, "eve@example.com", { invite: a.code }) };
+    expect(await x.post("/api/sign-in", { ...eve, invite: a.code })).toEqual({ join: true });
+    expect((await x.call("GET", "/api/state")).status).toBe(401);
+    // There's an hour to pick a name and a box, though a code nobody has used only lasts 15 minutes.
+    a.go("2026-12-01T17:50:00Z");
+    await x.post(`/api/join/${a.code}`, { ...eve, name: "Eve", with: null, box: 5 });
+    expect((await x.state()).me.email).toBe("eve@example.com");
+    const y = a.device();
+    expect(await y.post("/api/sign-in", { email: ben, emailCode: await a.codeFor(y, ben, { invite: a.code }), invite: a.code })).toEqual({ ok: true });
+    expect((await y.state()).me.id).toBe(a.ids.Ben);
+  });
+  it("needs the code to join, so nobody joins with someone else's address", async () => {
+    const a = await setup();
+    const x = a.device();
+    expect(await x.no(`/api/join/${a.code}`, { email: "eve@example.com", emailCode: "123456", name: "Eve", with: null, box: 5 })).toContain("expired");
+    expect(await x.no(`/api/join/${a.code}`, { name: "Eve", with: null, box: 5 })).toContain("doesn't look like an email address");
+    expect((await a.Ana.state()).people).toHaveLength(4);
+  });
+  it("stops a code after 15 minutes, after 5 wrong guesses, and when a newer one is sent", async () => {
+    const a = await setup();
+    const x = a.device();
+    const first = await a.codeFor(x, ben);
+    const wrong = first === "000000" ? "000001" : "000000";
+    let emailCode = await a.codeFor(x, ben);
+    if (emailCode !== first) expect(await x.no("/api/sign-in", { email: ben, emailCode: first })).toContain("isn't the code");
+    a.go("2026-12-01T17:15:00Z");
+    expect(await x.no("/api/sign-in", { email: ben, emailCode })).toContain("expired");
+    do emailCode = await a.codeFor(x, ben);
+    while (emailCode === wrong);
+    for (let i = 0; i < 4; i++) expect(await x.no("/api/sign-in", { email: ben, emailCode: wrong })).toContain("isn't the code");
+    expect(await x.no("/api/sign-in", { email: ben, emailCode: wrong })).toContain("expired");
+    expect(await x.no("/api/sign-in", { email: ben, emailCode })).toContain("expired");
+  });
+  it("sends only so many codes to one address", async () => {
+    const a = await setup();
+    const x = a.device();
+    // Joining took the first.
+    for (let i = 0; i < 4; i++) await a.codeFor(x, ben);
+    expect(await x.no("/api/code", { email: ben })).toContain("Several codes were sent to this address already.");
+    // Somebody else at home can still get one.
+    await a.codeFor(x, "cam@example.com");
+  });
+  it("asks which one you are when an email is in two groups, once it has the code", async () => {
+    const a = await setup();
+    const x = a.device();
+    await x.post("/api/groups", { setup: "letmein", email: ben, emailCode: await a.codeFor(x, ben, { setup: "letmein" }), name: "Benji", box: 2, tz: "Europe/London" });
+    const other = (await x.state()).me.id;
+    const y = a.device();
+    const checked = { email: ben, emailCode: await a.codeFor(y, ben) };
+    const { which } = (await y.call("POST", "/api/sign-in", checked)).body;
+    expect(which).toEqual([{ id: a.ids.Ben, name: "Ben", box: 1, group: "Popcornheads" }, { id: other, name: "Benji", box: 2, group: "Popcornheads" }]);
+    // Only one of those, whatever else is asked for.
+    expect((await y.call("POST", "/api/sign-in", { ...checked, person: a.ids.Ana })).body.which).toHaveLength(2);
+    await y.post("/api/sign-in", { ...checked, person: other });
+    expect((await y.state()).me.id).toBe(other);
+  });
+  it("lets you change your email once the new one has its code", async () => {
+    const a = await setup();
+    expect(await a.Ben.no("/api/code", { email: "ana@example.com", change: true })).toContain("Someone else in the group signs in with that email.");
+    const emailCode = await a.codeFor(a.Ben, "Benny@example.com", { change: true });
+    const wrong = emailCode === "000000" ? "000001" : "000000";
+    expect(await a.Ben.no("/api/me/email", { email: "benny@example.com", emailCode: wrong })).toContain("isn't the code");
+    expect((await a.Ben.post("/api/me/email", { email: "benny@example.com", emailCode })).me.email).toBe("benny@example.com");
+    const x = a.device();
+    expect(await x.no("/api/code", { email: ben })).toContain("Nobody has joined with that email.");
+    await x.post("/api/sign-in", { email: "benny@example.com", emailCode: await a.codeFor(x, "benny@example.com") });
+    expect((await x.state()).me.id).toBe(a.ids.Ben);
+  });
+  it("leaves a way back for someone who joined before it took an email, until they add one", async () => {
+    const a = await setup();
+    a.db.prepare("UPDATE people SET email = '' WHERE id = ?").run(a.ids.Ben);
+    expect((await a.Ana.state()).people.filter((p) => !p.hasEmail).map((p) => p.name)).toEqual(["Ben"]);
+    const { url } = (await a.Ana.call("POST", "/api/link", { person: a.ids.Ben })).body;
+    const x = a.device();
+    await x.post("/api/in", { token: token(url) });
+    expect((await x.state()).me).toMatchObject({ id: a.ids.Ben, email: "" });
+    expect(await a.device().no("/api/in", { token: token(url) })).toContain("expired or was already used");
+    // Joining again under the same name says how to get back in instead.
+    const y = a.device();
+    const checked = { email: "new@example.com", emailCode: await a.codeFor(y, "new@example.com", { invite: a.code }) };
+    expect(await y.no(`/api/join/${a.code}`, { ...checked, name: "Ben", with: null, box: 5 })).toContain("ask someone in the group for a sign-in link");
+    await x.post("/api/me/email", { email: ben, emailCode: await a.codeFor(x, ben, { change: true }) });
+    expect(await a.Ana.no("/api/link", { person: a.ids.Ben })).toBe("Ben can sign in with their email.");
+  });
+  it("says so when email isn't set up, or doesn't go", async () => {
+    const a = await setup();
+    const x = a.device();
+    a.mailer.send = async () => {
+      throw new Error("Resend answered 422");
+    };
+    expect(await x.no("/api/code", { email: ben })).toContain("Couldn't send an email there.");
+    a.mailer.ready = false;
+    expect(await x.no("/api/code", { email: ben })).toContain("This app can't send email yet");
+  });
+});
+
 describe("removing someone", () => {
   const add = (name: string) => ({ kind: "show", name, season: 1, episodes: 8 });
   it("signs them out everywhere, tells everyone else, and leaves what they added", async () => {
@@ -128,7 +237,7 @@ describe("removing someone", () => {
     // Their box is free. Once Cam has gone too, nobody new is taken to have what those two did.
     await a.Cam.post("/api/services", { services: ["Netflix"] });
     await a.Ana.post(`/api/people/${a.ids.Cam}/remove`);
-    await a.device().post(`/api/join/${a.code}`, { name: "Eve", with: null, box: 3 });
+    await a.joinAs(a.code, { name: "Eve", box: 3 });
     const after = await a.Ana.state();
     expect(after.people.map((p) => [p.name, p.household])).toEqual([["Ana", 0], ["Ben", 0], ["Eve", 1]]);
     expect(after.group.services).toEqual([null, null]);
@@ -171,7 +280,7 @@ describe("messages", () => {
   async function called() {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, whereOn: "Hulu", to: "now" });
-    await a.Ben.post("/api/me", { email: "ben@example.com" });
+    await a.Ben.post("/api/me", { emails: true });
     await a.Cam.post("/api/push/on", sub("cam"));
     return a;
   }
@@ -194,7 +303,7 @@ describe("messages", () => {
   });
   it("fall back to email when the phone is gone, and drop it", async () => {
     const a = await called();
-    await a.Cam.post("/api/me", { email: "cam@example.com" });
+    await a.Cam.post("/api/me", { emails: true });
     a.push.gone.add("https://push.example/cam");
     await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] });
     await a.deliver();

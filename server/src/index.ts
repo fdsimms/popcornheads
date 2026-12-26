@@ -4,8 +4,9 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
+import { sweepCodes } from "./codes.ts";
 import { openDb } from "./db.ts";
-import { LogMailer, ResendMailer } from "./mail.ts";
+import { LogMailer, NoMailer, ResendMailer } from "./mail.ts";
 import { sweepLinks } from "./members.ts";
 import { remind, sendNotices } from "./notices.ts";
 import { readPictures } from "./pictures.ts";
@@ -24,7 +25,8 @@ if (production && !env.SETUP_CODE) throw new Error("Set SETUP_CODE, so only you 
 const path = env.DATABASE_PATH || "data/popcornheads.db";
 mkdirSync(dirname(path), { recursive: true });
 const db = openDb(path);
-const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : new LogMailer(!production);
+if (production && !(env.RESEND_API_KEY && env.MAIL_FROM)) console.error("Nobody can sign in on a new device until RESEND_API_KEY and MAIL_FROM are set, because codes are emailed.");
+const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : production ? new NoMailer() : new LogMailer();
 const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl) : new NoPush();
 const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
@@ -70,6 +72,7 @@ function sweep() {
 }
 function daily() {
   sweepLinks(db, now());
+  sweepCodes(db, now());
   db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
   try {
     backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP);

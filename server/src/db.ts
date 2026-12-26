@@ -194,6 +194,19 @@ export const MIGRATIONS: string[] = [
   UPDATE titles SET nights = 1 WHERE status = 'spare' OR kind IN ('movie', 'other');
   UPDATE titles SET status = 'shelf' WHERE status = 'spare';
   `,
+  `
+  -- Everyone signs in with their email, so it's compared, and always in lower case. Someone who joined before this may have none yet.
+  UPDATE people SET email = lower(email);
+  CREATE INDEX people_email ON people(email);
+  ALTER TABLE people ADD COLUMN emails INTEGER NOT NULL DEFAULT 1;  -- 0 when they don't want messages by email
+  -- The 6-digit code last emailed to each address.
+  CREATE TABLE codes (
+    email TEXT PRIMARY KEY,
+    code_hash TEXT NOT NULL,
+    tries INTEGER NOT NULL,              -- wrong guesses so far
+    expires_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

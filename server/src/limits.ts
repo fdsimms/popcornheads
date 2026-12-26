@@ -4,14 +4,15 @@ import { isIP } from "node:net";
 // from nothing after a deploy does no harm.
 
 const HOUR = 3600_000;
+export const DAY = 24 * HOUR;
 
 export interface Limiter {
   /** Counts one more for `who`. False when they've had them all, and then it isn't counted. */
   take(who: string): boolean;
 }
 
-/** Allows `max` an hour for each caller. The hour starts at their first. `remembered` is how many callers it keeps count of. */
-export function createLimiter(max: number, now: () => Date, remembered = 10_000): Limiter {
+/** Allows `max` for each caller in an hour, or in `each`, which starts at their first. `remembered` is how many callers it keeps count of. */
+export function createLimiter(max: number, now: () => Date, each = HOUR, remembered = 10_000): Limiter {
   const counts = new Map<string, { n: number; until: number }>();
   const current = (who: string, t: number) => {
     const c = counts.get(who);
@@ -33,7 +34,7 @@ export function createLimiter(max: number, now: () => Date, remembered = 10_000)
         if (counts.size < remembered) break;
         counts.delete(k);
       }
-      counts.set(who, { n: 1, until: t + HOUR });
+      counts.set(who, { n: 1, until: t + each });
       return true;
     },
   };

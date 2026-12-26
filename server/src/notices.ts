@@ -31,7 +31,7 @@ export async function sendNotices(db: DB, mailer: Mailer, push: PushSender, webU
       const p = db.prepare("SELECT * FROM people WHERE id = ?").get(n.person_id) as unknown as PersonRow | undefined;
       if (!p) continue;
       try {
-        if (!(await notify(db, push, webUrl, n)) && p.email) {
+        if (!(await notify(db, push, webUrl, n)) && p.email && p.emails) {
           const group = getGroup(db, p.group_id);
           // Works for a month, on any device, so the email can be opened wherever they read it.
           const link = `${webUrl}/in/${addLink(db, p.id, now, EMAIL_LINK_DAYS, false)}?to=${encodeURIComponent(n.path)}`;
