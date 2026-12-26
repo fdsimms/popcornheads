@@ -68,8 +68,8 @@ function Voting({ r }: { r: Round }) {
   const on = votes[t.id];
   const adder = person(t.addedBy);
   return (
-    <Page of={t}>
-      <Poster key={t.id} t={t} more>
+    <Page of={t} lay="show">
+      <Poster key={t.id} t={t} more beside>
         <div className="pillbar">
           <Meter done={at} of={r.options.length} role="img" aria-label={`${at + 1} of ${r.options.length}`} />
           <A href="/" className="link">Finish later</A>
@@ -198,7 +198,7 @@ function Picking({ r }: { r: Round }) {
     <Page>
       <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Every idea was voted out"} />
       <main>
-        {r.remaining > 0 && picker && <Box box={picker.box} size="9rem" style={{ alignSelf: "center" }} />}
+        {r.remaining > 0 && picker && <Box box={picker.box} size="9rem" />}
         <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>
@@ -218,8 +218,8 @@ function Picked({ r }: { r: Round }) {
   if (!t) return <Closed />;
   const mine = r.pickerId === s.me.id;
   return (
-    <Page of={t}>
-      <Poster t={t} more />
+    <Page of={t} lay="show">
+      <Poster t={t} more beside />
       <main>
         <h1 className="split-name"><span>{name(r.pickerId)} picked</span> <Name as="span" most={3.6} first>{t.name}</Name></h1>
         <div className="lines">

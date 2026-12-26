@@ -21,10 +21,10 @@ export function Head({ on }: { on: "/shelf" | "/new" }) {
 export function Shelf() {
   const { s, act } = useApp();
   return (
-    <Page tab="/shelf">
+    <Page tab="/shelf" lay="cards">
       <Head on="/shelf" />
       <main>
-        <A href="/add?to=shelf" className="btn main">
+        <A href="/add?to=shelf" className="btn main add">
           Add an idea
         </A>
         {s.shelf.length ? (
@@ -54,7 +54,7 @@ export function NewSeasons() {
       </section>
     );
   return (
-    <Page tab="/shelf">
+    <Page tab="/shelf" lay="cards">
       <Head on="/new" />
       <main style={{ gap: "2.25rem" }}>
         <p>New seasons and sequels of what you've finished.</p>

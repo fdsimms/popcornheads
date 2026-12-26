@@ -41,9 +41,9 @@ export function Settings() {
   const watchers = (p: Person) => listText(s.people.filter((x) => x.id !== p.id && x.household === p.household).map((x) => (x.id === me.id ? "you" : named(x.id))));
   const whose = s.people.find((p) => p.id === who)!;
   return (
-    <Page>
+    <Page tab="/settings" lay="cards">
       <Back title="Settings" />
-      <main style={{ gap: "3rem" }}>
+      <main className="parts">
         <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, box, with: beside, email })}>
           <h2 className="big">You</h2>
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>

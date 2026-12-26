@@ -14,7 +14,7 @@ export function PickBox({ value, taken, onPick }: { value: number | null; taken:
       <div className="boxes">
         {BOXES.map(({ name }, i) => {
           const whose = taken.find((p) => p.box === i);
-          if (whose) return <div key={i}><Box box={i} size="2.1rem" /><span>{whose.name}</span></div>;
+          if (whose) return <div key={i}><Box box={i} size="3rem" /><span>{whose.name}</span></div>;
           return <button key={i} type="button" aria-label={name} aria-pressed={i === value} onClick={() => onPick(i)}><Box key={`${i === value}`} box={i} size="3rem" pop={i === value} /></button>;
         })}
       </div>

@@ -26,8 +26,8 @@ export function Finale({ of }: { of?: string }) {
   const picking = s.round && s.round.state !== "picked";
   const next = s.now && s.nights.length ? { href: "/nights", text: `Pick nights for ${s.now.name}` } : picking ? { href: "/vote", text: "Vote on what's next" } : { href: "/", text: "Back to Now" };
   return (
-    <Page of={t}>
-      <Poster t={t}><Flying drop /></Poster>
+    <Page of={t} lay="show">
+      <Poster t={t} beside><Flying drop /></Poster>
       <main>
         <div className="tight" style={{ gap: "0.5rem" }}>
           <h1 className="split-name"><span>{t.kind === "show" || t.kind === "game" ? "You finished" : "How was it?"}</span> <Name as="span" most={3.4} first>{t.name}</Name></h1>

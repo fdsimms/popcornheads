@@ -11,23 +11,25 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
 export function Now() {
   const { s } = useApp();
   return (
-    <Page tab="/" of={s.now ?? undefined}>
+    <Page tab="/" lay="now" of={s.now ?? undefined}>
       {s.now && (
         <Poster t={s.now}>
           <Gear />
         </Poster>
       )}
-      <main style={s.now ? undefined : { paddingTop: "calc(1.5rem + env(safe-area-inset-top))" }}>
+      <main className={s.now ? undefined : "bare"}>
         {!s.now && <Gear />}
         {s.now ? <Watching t={s.now} /> : <Nothing />}
-        {(s.now || s.night) && <NextNight />}
-        <Prompts />
+        <div className="rest">
+          {(s.now || s.night) && <NextNight />}
+          <Prompts />
+        </div>
       </main>
     </Page>
   );
 }
 
-/** The way to Settings, in the top right corner. */
+/** The way to Settings, in the top right corner. A wide window has it with the tabs instead. */
 const Gear = () => (
   <A href="/settings" className="gear" aria-label="Settings">
     <Icon d={ICONS.gear} size={26} />

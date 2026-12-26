@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { A } from "./route.tsx";
-import { useApp } from "./app.tsx";
-import { Box, Corn, Edge, Flying, type Mood } from "./popcorn.tsx";
+import { useApp, useAppIfIn } from "./app.tsx";
+import { Box, Corn, Edge, Floor, Flying, type Mood } from "./popcorn.tsx";
 import type { Person, Title } from "../../shared/types.ts";
 import { type Colors, type Look, look, standIn } from "../../shared/look.ts";
 import { fullName } from "../../shared/rules.ts";
@@ -44,8 +44,11 @@ const TABS = [
   ["/shelf", "Shelf", ICONS.shelf],
   ["/history", "History", ICONS.history],
 ] as const;
-/** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. */
-export function Page({ children, tab, of }: { children: ReactNode; tab?: "/" | "/shelf" | "/history"; of?: Named }) {
+type Tab = (typeof TABS)[number][0];
+/** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
+ * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, or Now's and the Join page's own. */
+export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "now" | "out" }) {
+  const app = useAppIfIn();
   const l = of && lookOf(of);
   // The phone's own bars, and what shows past the ends of the page, go with it.
   const back = l?.page ?? "";
@@ -55,17 +58,23 @@ export function Page({ children, tab, of }: { children: ReactNode; tab?: "/" | "
   }, [back]);
   return (
     <div className={`sheet${l ? " look" : ""}`} style={l && inLook(l)}>
-      <div className="page">{children}</div>
-      {tab && (
-        <nav className="nav" aria-label="Main">
+      {/* Along the bottom of a phone, on the three main screens. Along the top of a wide window, on all of them. */}
+      {app && (
+        <nav className={`nav${tab && tab !== "/settings" ? "" : " roomy"}`} aria-label="Main">
           {TABS.map(([to, label, d]) => (
             <A key={to} href={to} aria-current={to === tab ? "page" : undefined}>
               <span><Icon d={d} size={22} /></span>
               <span>{label}</span>
             </A>
           ))}
+          <A href="/settings" className="roomy" aria-current={tab === "/settings" ? "page" : undefined}>
+            <span><Icon d={ICONS.gear} size={22} /></span>
+            <span>Settings</span>
+          </A>
         </nav>
       )}
+      <div className={`page ${lay}`}>{children}</div>
+      {!l && <Floor />}
     </div>
   );
 }
@@ -98,18 +107,27 @@ export function Name({ children: text, as: As = "h2", most = 1.85, first }: { ch
   );
 }
 
+/** A window with room for more than one column: the same as in styles.css. */
+const ROOMY = "(min-width: 56rem)";
 type Pictured = Named & Pick<Title, "art"> & { wide?: string | null };
 const initial = (name: string) => name.replace(/^(the|a|an) /i, "")[0]?.toUpperCase();
 function usePicture(src: string | null): [string | null, () => void] {
   const [broken, setBroken] = useState<string | null>(null);
   return [src && broken !== src ? src : null, () => setBroken(src)];
 }
-/** The picture across the top of a page: the wide one, or the sharp version of a tall one. */
-export function Poster({ t, more, children }: { t: Pictured; more?: boolean; children?: ReactNode }) {
-  const [src, broke] = usePicture(t.wide ?? t.art?.replace("/medium_portrait/", "/original_untouched/") ?? null);
+/** The picture across the top of a page: the wide one, or the sharp version of a tall one. `beside` is for a page with it at the side when
+ * there's room, where the tall one fits better. */
+export function Poster({ t, more, beside, children }: { t: Pictured; more?: boolean; beside?: boolean; children?: ReactNode }) {
+  const tall = t.art?.replace("/medium_portrait/", "/original_untouched/") ?? null;
+  const [src, broke] = usePicture(t.wide ?? tall);
   return (
     <div className={`poster${more ? " more" : ""}`}>
-      {src ? <img src={src} alt="" style={t.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} /> : (
+      {src ? (
+        <picture>
+          {beside && tall && <source media={ROOMY} srcSet={tall} />}
+          <img src={src} alt="" style={t.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} />
+        </picture>
+      ) : (
         <>
           <Flying few />
           <span className="letter h" aria-hidden="true">{initial(t.name)}</span>
