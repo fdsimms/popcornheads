@@ -718,9 +718,10 @@ export class Toss {
     for (const [over, under] of touching.sort((a, b) => b[1].y - a[1].y)) over.on ??= under.on;
   }
 
-  /** What sticks up out of a box, for something thrown to hit: its popcorn or kernels, and both ends of the rim. */
-  private lumps(t: Tub): [x: number, y: number, r: number][] {
-    if (t.mood === "out") return [];
+  /** What sticks up out of a box, for something thrown to hit: its popcorn or kernels, and both ends of the rim. None when `b` is nowhere near. */
+  private lumps(t: Tub, b: Bit): [x: number, y: number, r: number][] {
+    const [u, v] = this.on(t, b.x, b.y), r = this.radius(b) / t.spot.k;
+    if (t.mood === "out" || u < -r || u > WIDE + r || v < -60 - r || v > RIM + 14 + r) return [];
     return [...t.pile.pieces.filter((p) => p.y < RIM).map((p): [number, number, number] => [...this.at(t, p.x, p.y), p.r * t.spot.k]), [...this.at(t, 19, RIM), 0], [...this.at(t, 101, RIM), 0]];
   }
   /** Whether it's near enough to a box to be in front of some of it. */
@@ -729,7 +730,7 @@ export class Toss {
     const r = this.radius(b), [left, over] = this.at(t, 19, 8), [right, bottom] = this.at(t, 101, 143);
     const top = t.hat.on ? Math.min(over, this.hatAt(t).at[1] - t.hat.size![1] * t.spot.k) : over;
     if (b.y < top - r || b.y > bottom + r) return false;
-    return (b.x > left - r && b.x < right + r) || this.lumps(t).some(([x, y, s]) => Math.hypot(b.x - x, b.y - y) < r + s);
+    return (b.x > left - r && b.x < right + r) || this.lumps(t, b).some(([x, y, s]) => Math.hypot(b.x - x, b.y - y) < r + s);
   }
   /** One going fast, or on its way up, hits what sticks out of a box. Answers whether it did. */
   private meetLumps(t: Tub, b: Bit): boolean {
@@ -737,7 +738,7 @@ export class Toss {
     if (speed < 200 || (b.vy > 0 && speed < SMACK && (speed < THROW || Math.abs(b.vx) < b.vy * 1.5))) return false;
     let nx = 0, ny = 0, deep = 0;
     // Popcorn gives a little, so it's hit a bit inside its edge.
-    for (const [x, y, s] of this.lumps(t)) {
+    for (const [x, y, s] of this.lumps(t, b)) {
       const need = (this.radius(b) + s) * 0.85, d = Math.hypot(b.x - x, b.y - y) || 0.01;
       if (need - d > deep && b.vx * (b.x - x) + b.vy * (b.y - y) < 0) [nx, ny, deep] = [(b.x - x) / d, (b.y - y) / d, need - d];
     }

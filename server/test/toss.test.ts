@@ -449,9 +449,9 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         // Nothing going fast is ever in the middle of a box it isn't meant to pass.
         for (const b of t.bits) for (const [id, s] of room.boxes) {
           const [u, v] = [(b.x - s.x) / s.k, (b.y - s.y) / s.k];
-          if (!b.held && b.past !== id && !b.to && Math.hypot(b.vx, b.vy) > 600) expect(u > 30 && u < 90 && v > 75 && v < 130, `run ${run}: in ${id} at ${u}, ${v}`).toBe(false);
+          if (u > 30 && u < 90 && v > 75 && v < 130 && !b.held && b.past !== id && !b.to && Math.hypot(b.vx, b.vy) > 600) expect.fail(`run ${run}: in ${id} at ${u}, ${v}`);
         }
-        for (const { hat: { loose: l } } of t.fallen) expect(l!.x > 0 && l!.x < room.w && (l!.back || l!.y < room.floor), `run ${run}: a hat at ${l!.x}, ${l!.y}`).toBeTruthy();
+        for (const { hat: { loose: l } } of t.fallen) if (l!.x <= 0 || l!.x >= room.w || (!l!.back && l!.y >= room.floor)) expect.fail(`run ${run}: a hat at ${l!.x}, ${l!.y}`);
       }
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
