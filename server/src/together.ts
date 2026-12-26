@@ -1,6 +1,7 @@
 import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone } from "./context.ts";
+import { follow } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { householdsOf } from "../../shared/rules.ts";
@@ -57,6 +58,7 @@ function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }
     if (p !== before) {
       ctx.db.prepare("INSERT OR REPLACE INTO plays (night_id, title_id, episode, position, starts_at, by_id, ready) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .run(on.night.id, on.title.id, p.episode, p.position, p.startsAt, p.by, JSON.stringify(p.ready));
+      follow(ctx, on.title, before, p, cantMakeIt(ctx, on.night));
     }
     return [before, p, on.night];
   });

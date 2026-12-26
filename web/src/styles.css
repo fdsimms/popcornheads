@@ -199,6 +199,64 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .clock.big { font-size: min(11rem, 45vw); }
 .count { text-wrap: balance; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; background: var(--soft); border-radius: 28px; padding: 1.5rem 1rem 1.75rem; }
 
+/* Talking while it's on (stage.tsx, saying.tsx). What's said pops out of the box of whoever said it and pushes the rest up. On a phone it fills the
+ * screen, with the boxes and what you're typing at the bottom, where they stay in sight over the keyboard. */
+.page.talk { min-height: 100dvh; }
+.page.talk > main { padding: calc(0.5rem + env(safe-area-inset-top)) 1rem calc(0.75rem + env(safe-area-inset-bottom)); gap: 0.75rem; }
+.on { display: flex; align-items: center; gap: 0.5rem; }
+.on > .gear { margin: 0 0 0 -0.5rem; }
+.on > .tight { flex: 1; gap: 0; }
+.btn.tv { flex: none; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.btn.tv > span { font-size: 0.8125rem; font-weight: 600; }
+.aside { display: flex; flex-direction: column; gap: 0.75rem; }
+.aside:empty { display: none; }
+.nudge { display: flex; align-items: center; gap: 0.625rem; font-variant-numeric: tabular-nums; }
+.show { position: relative; display: flex; flex-direction: column; }
+.page.talk .show { flex: 1; }
+.stage { position: relative; overflow: hidden; }
+.show.talking > .stage { height: 15rem; }
+.page.talk .show > .stage { flex: 1; min-height: 12rem; height: auto; }
+.talking > .stage { -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
+.stage > ol { list-style: none; margin: 0; padding: 0; }
+.hush { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; padding: 1rem 2rem; }
+.puff { position: absolute; left: 0; bottom: 0.75rem; width: max-content; max-width: min(76%, 24rem); color: var(--on-paper); padding: 0.6rem 1.05rem 0.7rem; transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.6, 1); animation: puff 0.38s cubic-bezier(0.3, 1.45, 0.6, 1); }
+.puff > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.puff > div { position: relative; }
+.puff .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.puff b { font-weight: 800; }
+.puff p { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+@keyframes puff { 0% { scale: 0.4; opacity: 0; } }
+.show > .people { padding-top: 0.25rem; }
+.page.talk .people .w { font-size: 0.875rem; min-height: 2.3em; }
+.seat { border: 0; background: none; padding: 0; width: 100%; font: inherit; color: inherit; line-height: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; touch-action: manipulation; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.air { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.air > span { position: absolute; left: 0; top: 0; width: 2.1rem; opacity: 0; }
+.say { display: flex; flex-direction: column; gap: 0.5rem; }
+.say > form { display: flex; gap: 0.5rem; }
+.say input { padding: 0 0.875rem; }
+.say .btn.main { border-radius: 16px; flex: none; }
+.shouts { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 3px 1rem; }
+.shouts::-webkit-scrollbar { display: none; }
+.shouts > .btn { flex: none; }
+.acts { display: flex; flex-direction: column; gap: 0.25rem; }
+/* Reading it back. */
+.chart { display: flex; flex-direction: column; gap: 0.5rem; }
+.chart .bars { display: flex; height: 6rem; cursor: pointer; touch-action: pan-y; }
+.chart .bars > span { flex: 1; display: flex; align-items: flex-end; padding: 0 1px; }
+.chart .bars i { width: 100%; background: color-mix(in srgb, var(--ink) 55%, var(--page)); border-radius: 4px 4px 0 0; }
+.chart .bars .top-one i { background: var(--title); }
+.chart .bars .over { background: var(--soft); }
+.chart .bars .over i { background: var(--ink); }
+.chart > .bar { border-top: 2px solid var(--soft); padding-top: 0.25rem; font-variant-numeric: tabular-nums; }
+.guesses, .spoken { list-style: none; margin: 0; padding: 0; }
+.guesses { background: var(--paper); color: var(--on-paper); border-radius: 22px; padding: 1rem 1.125rem; display: flex; flex-direction: column; gap: 0.875rem; }
+.guesses > li { display: flex; align-items: center; gap: 0.75rem; }
+.guesses .lines, .spoken .lines { flex: 1; overflow-wrap: anywhere; }
+.spoken { display: flex; flex-direction: column; gap: 0.875rem; }
+.spoken > li { display: flex; align-items: flex-start; gap: 0.625rem; }
+.spoken .when { flex: none; min-width: 3.4rem; font-variant-numeric: tabular-nums; }
+.spoken .link { padding: 0; min-height: 0; font-weight: 600; font-size: 0.9375rem; }
+
 /* A night is a ticket. The notches are the ground showing through, so it has to be told what it's on: --page is right everywhere but a card. */
 .nights { display: flex; flex-direction: column; gap: 1.5rem; }
 .ticket { position: relative; background: var(--paper); border-radius: 22px; color: var(--on-paper); --gray: var(--on-paper); --ink: var(--on-paper); }
@@ -328,7 +386,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pop, .drop { animation: none; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop, .drop, .puff { animation: none; } .puff { transition: none; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
@@ -400,6 +458,16 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.show { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--between); align-items: start; }
   .page.show > .poster { position: sticky; top: 1.5rem; height: auto; aspect-ratio: 2 / 3; max-height: calc(100dvh - 9rem); }
   .page.show > main { min-height: min(39rem, calc(100dvh - 9rem)); }
+  /* The boxes and what they say have most of it, and what there is to do is down the side. */
+  .page.talk { min-height: 0; padding-bottom: 2rem; }
+  .page.talk > main { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto auto 1fr auto; gap: 1.25rem var(--between); min-height: calc(100dvh - 9rem); }
+  .page.talk > main > * { grid-column: 2; }
+  .page.talk > main > .show { grid-column: 1; grid-row: 1 / span 3; }
+  .page.talk > main > .say { grid-column: 1; grid-row: 4; }
+  .page.talk > main > .acts { gap: 1rem; }
+  .page.talk .people { max-width: 48rem; width: 100%; margin: 0 auto; }
+  .on > .gear { display: none; }
+  .shouts { flex-wrap: wrap; margin: 0; padding: 0; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }

@@ -8,18 +8,21 @@ import * as act from "./actions.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
+import { createHearing } from "./hearing.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
 import { type Mailer, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
+import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type ReleaseRow, type TitleRow, getNow, getPeople, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
+import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
-import { liveFor, stateFor } from "./views.ts";
+import { liveFor, stateFor, talkFor } from "./views.ts";
 import type { FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
@@ -48,10 +51,22 @@ export function createApp(deps: Deps) {
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
+  const talkers = createLimiter(90, deps.now, 60_000);
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
   const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
+  const hearing = createHearing((who) => {
+    const p = getPeople(db, who.groupId).find((x) => x.id === who.personId);
+    if (!p) return null;
+    const ctx = contextFor(db, who.groupId, p, deps.now());
+    try {
+      return talkFor(ctx, talk.find(ctx, who));
+    } catch (e) {
+      if (e instanceof HttpError) return null;
+      throw e;
+    }
+  });
   const caller = (c: Context) => clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME);
   const guard = (c: Context, l: Limiter, who = caller(c), why = "Too many tries. Wait an hour, then try again.") => {
     if (!l.take(who)) throw new HttpError(429, why);
@@ -177,6 +192,7 @@ export function createApp(deps: Deps) {
       deps.deliver();
       // Anything can change what's on tonight or who's coming.
       live.tell(c.get("ctx").group.id);
+      hearing.tell(c.get("ctx").group.id);
       return state(c);
     });
 
@@ -273,18 +289,21 @@ export function createApp(deps: Deps) {
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
   change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));
-  change("/nights/:id/rsvp", (ctx, b, id) => act.rsvp(ctx, id, b.can));
+  change("/nights/:id/rsvp", (ctx, b, id) => {
+    act.rsvp(ctx, id, b.can);
+    if (b.can !== true) talk.leave(ctx, id);
+  });
   change("/nights/:id/cancel", (ctx, _b, id) => act.cancelNight(ctx, id));
 
   change("/nights/:id/instead", (ctx, b, id) => act.doInstead(ctx, id, b.title));
   change("/nights/:id/done", (ctx, b, id) => lookPast(ctx, act.insteadDone(ctx, id, b.did) ?? undefined));
 
   // Pressing play at the same time
-  me.get("/together/live", (c) => {
-    const { group, me: p } = c.get("ctx");
+  /** A connection that stays open. `join` starts sending and answers with what stops it. */
+  const stream = (c: Context<Env>, join: (send: (data: string) => void) => () => void) => {
     const key = getCookie(c, COOKIE);
     return streamSSE(c, async (s) => {
-      const leave = live.join(group.id, p!.id, (data) => void s.writeSSE({ data }));
+      const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
       // Something every so often keeps the connection from being closed for being quiet, and ends it for someone who isn't in the group anymore.
       while (!s.aborted && members.personWith(db, key)) {
@@ -293,6 +312,10 @@ export function createApp(deps: Deps) {
       }
       leave();
     });
+  };
+  me.get("/together/live", (c) => {
+    const { group, me: p } = c.get("ctx");
+    return stream(c, (send) => live.join(group.id, p!.id, send));
   });
   change("/together/ready", (ctx, b) => together.ready(ctx, b));
   change("/together/start", (ctx) => together.startAnyway(ctx));
@@ -302,6 +325,31 @@ export function createApp(deps: Deps) {
   });
   change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
+
+  // Talking during it
+  me.get("/talk/live", (c) => {
+    const { group, me: p } = c.get("ctx");
+    // One that isn't there is answered like one that's gone since, because a connection that's refused only says that it failed.
+    const what = { title: c.req.query("title") ?? "", episode: Number(c.req.query("episode")) || null };
+    return stream(c, (send) => hearing.join({ groupId: group.id, personId: p!.id, ...what }, send));
+  });
+  /** For what's done over and over while something is on. It only answers that it worked, because phones hear the rest from `/talk/live`. */
+  const speak = (path: string, fn: (ctx: Ctx, on: On, b: Record<string, unknown>) => void) =>
+    me.post(path, async (c) => {
+      const b = await body(c);
+      const ctx = c.get("ctx");
+      guard(c, talkers, ctx.me!.id, "That's a lot at once. Wait a minute, then try again.");
+      fn(ctx, talk.find(ctx, b), b);
+      hearing.tell(ctx.group.id);
+      return c.json({ ok: true });
+    });
+  speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words));
+  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces));
+  speak("/talk/guess", (ctx, on, b) => talk.guess(ctx, on, b.words));
+  speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
+  speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
+  change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
+  change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {

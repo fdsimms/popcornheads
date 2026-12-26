@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useApp } from "./app.tsx";
 import { api } from "./api.ts";
 import { type Sample, offsetFrom } from "../../shared/together.ts";
@@ -17,9 +17,8 @@ function useShown(): [boolean, number] {
   return [shown.on, shown.n];
 }
 
-/** Keeps a connection open while the page is showing. False while there isn't one, when what's on screen may be old. */
-export function useLive(): boolean {
-  const { hear } = useApp();
+/** Keeps a connection open while the page is showing, and hands `take` what comes. False while there isn't one, when what's on screen may be old. */
+export function useStream(path: string, take: (data: unknown) => void): boolean {
   const [on, setOn] = useState(false);
   const [shown, n] = useShown();
   useEffect(() => {
@@ -27,10 +26,10 @@ export function useLive(): boolean {
     let from: EventSource;
     let again: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
-      from = new EventSource("/api/together/live");
+      from = new EventSource(`/api${path}`);
       from.onmessage = (e) => {
         setOn(true);
-        hear(JSON.parse(e.data as string) as Live);
+        take(JSON.parse(e.data as string));
       };
       from.onerror = () => {
         setOn(false);
@@ -44,8 +43,12 @@ export function useLive(): boolean {
       from.close();
       setOn(false);
     };
-  }, [hear, shown, n]);
+  }, [path, take, shown, n]);
   return on;
+}
+export function useLive(): boolean {
+  const { hear } = useApp();
+  return useStream("/together/live", useCallback((data) => hear(data as Live), [hear]));
 }
 
 const ASKS = 6;

@@ -172,7 +172,7 @@ export function join(db: DB, code: string, b: Record<string, unknown>, now: Date
 }
 
 /**
- * Takes someone out, along with their votes, answers and ratings. Anyone in the group can, because anyone with the link can get
+ * Takes someone out, along with their votes, answers, ratings and what they said during shows. Anyone in the group can, because anyone with the link can get
  * in. What they added stays, and then belongs to nobody.
  */
 export function removePerson(ctx: Ctx, id: string) {

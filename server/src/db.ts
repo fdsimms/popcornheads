@@ -219,6 +219,33 @@ export const MIGRATIONS: string[] = [
     ready TEXT NOT NULL                  -- JSON: who has said they're ready, by id
   );
   `,
+  `
+  -- Where each person's TV is in an episode, which is how far they hear what's been said about it: shared/talk.ts. Episode 0 is a movie's.
+  CREATE TABLE places (
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    episode INTEGER NOT NULL,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    starts_at INTEGER,                   -- null while it's stopped
+    alone INTEGER NOT NULL,              -- 1 when they're watching it by themselves
+    seen INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (title_id, episode, person_id)
+  );
+  -- What was said during it. A guess is about the whole episode, so it's at 0.
+  CREATE TABLE said (
+    id TEXT PRIMARY KEY,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    episode INTEGER NOT NULL,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,                  -- words, popcorn, guess
+    words TEXT NOT NULL,
+    pieces INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    said_on TEXT NOT NULL                -- the group's day
+  );
+  CREATE INDEX said_in ON said(title_id, episode, at);
+  CREATE UNIQUE INDEX said_guess ON said(title_id, episode, person_id) WHERE kind = 'guess';
+  `,
 ];
 
 export function openDb(path: string): DB {

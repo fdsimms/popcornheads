@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
-import { A } from "../route.tsx";
-import { Back, Field, Name, Page, People, Sure, kindText } from "../ui.tsx";
+import { A, go } from "../route.tsx";
+import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
+import { Stage } from "../stage.tsx";
+import { type Talk, useTalk } from "../talk.ts";
+import { Back, Name, Page, Sure, kindText } from "../ui.tsx";
 import type { Together as Going } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
-import { clockText, positionAt, readTime, homesWith, typing, waitingFor } from "../../../shared/together.ts";
+import { apartText } from "../../../shared/talk.ts";
+import { clockText, positionAt, homesWith, waitingFor } from "../../../shared/together.ts";
 
 /** What Now says about it. */
 export function togetherText(t: Going, name: (id: string | null) => string): { head: string; text: string } {
@@ -14,7 +18,7 @@ export function togetherText(t: Going, name: (id: string | null) => string): { h
   return { head: `Start ${t.title.name} together`, text: "Everyone gets the same countdown to press play" };
 }
 
-/** Pressing play at the same time in different homes. */
+/** Pressing play at the same time in different homes, and talking while it's on. */
 export function Together() {
   const { s } = useApp();
   const live = useLive();
@@ -31,23 +35,32 @@ export function Together() {
       </Page>
     );
   }
-  return (
-    <Page of={t.title}>
-      <Back title="Start together" />
-      <main>
-        <div className="tight">
-          <Name most={2.2}>{t.title.name}</Name>
-          {(t.episode || kindText(t.title)) && <span className="b">{t.episode ? `Episode ${t.episode}` : kindText(t.title)}</span>}
-        </div>
-        {offset === null ? <p className="wait">Loading</p> : t.startsAt === null ? <Stopped key={t.episode} t={t} /> : <Started t={t} offset={offset} startsAt={t.startsAt} />}
-        {!live && offset !== null && <p className="wait" role="status">Connecting. What's on this screen may be out of date.</p>}
-      </main>
-    </Page>
-  );
+  return <Tonight key={`${t.title.id}:${t.episode}`} t={t} offset={offset} live={live} />;
 }
 
+function Tonight({ t, offset, live }: { t: Going; offset: number | null; live: boolean }) {
+  const kept = useTalk(t.title.id, t.episode);
+  const talk = kept === "gone" ? null : kept;
+  if (offset === null || !talk) return <Plain t={t} live><p className="wait">Loading</p></Plain>;
+  return t.startsAt === null ? <Plain t={t} live={live}><Stopped t={t} talk={talk} /></Plain> : <Started t={t} talk={talk} offset={offset} startsAt={t.startsAt} live={live} />;
+}
+/** Everything but the screen while it's on, which has a layout of its own. */
+const Plain = ({ t, live, children }: { t: Going; live: boolean; children: ReactNode }) => (
+  <Page of={t.title}>
+    <Back title="Start together" />
+    <main>
+      <div className="tight">
+        <Name most={2.2}>{t.title.name}</Name>
+        {(t.episode || kindText(t.title)) && <span className="b">{t.episode ? `Episode ${t.episode}` : kindText(t.title)}</span>}
+      </div>
+      {children}
+      {!live && <p className="wait" role="status">Connecting. What's on this screen may be out of date.</p>}
+    </main>
+  </Page>
+);
+
 /** Before it starts, and whenever someone has paused. */
-function Stopped({ t }: { t: Going }) {
+function Stopped({ t, talk }: { t: Going; talk: Talk }) {
   const { s, act, busy, name } = useApp();
   useAwake(true);
   const at = clockText(t.position);
@@ -55,9 +68,11 @@ function Stopped({ t }: { t: Going }) {
   const here = homesWith(s.people, t.here);
   const waiting = waitingFor(s.people, t.out, t.ready);
   const mine = there.some((p) => p.id === s.me.id);
+  const cant = t.out.includes(s.me.id) && !mine;
   const who = (id: string) => (id === s.me.id ? "you" : name(id));
   const spot = { episode: t.episode, position: t.position };
-  const what = t.episode ? `episode ${t.episode}` : t.title.name;
+  const what = thing(t.title, t.episode);
+  const last = t.episode && !t.position ? s.talked.find((x) => x.title === t.title.id && x.episode === t.episode! - 1 && x.done) : undefined;
   return (
     <>
       <div className="stack">
@@ -68,12 +83,17 @@ function Stopped({ t }: { t: Going }) {
           </div>
         )}
         {!t.position && t.by && <span className="b">{name(t.by)} stopped the countdown.</span>}
+        {cant && <p>You can't make it tonight. When you watch {what} later, what everyone said will be here. If you can after all, tap I'm ready.</p>}
         <p>{t.position ? `Go to ${at} on your TV and leave it paused.` : `Open ${what} on your TV and pause it right at the start.`} Pick up your remote, then tap I'm ready.</p>
       </div>
-      <People
+      <Stage
+        talk={talk}
+        at={talk.place?.position ?? 0}
         mood={(p) => (there.includes(p) ? "in" : t.out.includes(p.id) ? "out" : "wait")}
         word={(p) => (there.includes(p) ? "Ready" : t.out.includes(p.id) ? "Can't" : here.includes(p) ? "Here" : "Not here yet")}
       />
+      {/* Partway through, a home that hasn't said it's there yet hasn't heard what's been said so far, so it can't answer. */}
+      {!talk.done && !cant && (!t.position || talk.place) && <Say talk={talk} />}
       <div className="stack">
         <button className={`btn tall${mine ? "" : " main"}`} aria-pressed={mine} disabled={busy} onClick={() => void act("/together/ready", { ready: !mine, ...spot })}>
           {mine ? "You're ready" : "I'm ready"}
@@ -85,10 +105,15 @@ function Stopped({ t }: { t: Going }) {
           </button>
         )}
       </div>
-      <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
-      {t.episode && t.episode > t.title.watched + 1 && !t.position ? (
-        <button className="link" disabled={busy} onClick={() => void act("/together/episode", { episode: t.episode! - 1 })}>Go back to episode {t.episode - 1}</button>
-      ) : null}
+      {!t.position && !talk.done && !cant && <Guess t={t.title} episode={t.episode} talk={talk} />}
+      <div className="lines">
+        {last && <A href={talkPath(t.title, last.episode)} className="link">What everyone said in episode {last.episode}</A>}
+        <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
+        {t.episode && t.episode > t.title.watched + 1 && !t.position ? (
+          <button className="link" disabled={busy} onClick={() => void act("/together/episode", { episode: t.episode! - 1 })}>Go back to episode {t.episode - 1}</button>
+        ) : null}
+        <Over t={t} talk={talk} />
+      </div>
     </>
   );
 }
@@ -97,65 +122,107 @@ function Stopped({ t }: { t: Going }) {
 function Spot({ t, asking }: { t: Going; asking: boolean }) {
   const { act, busy } = useApp();
   const [open, setOpen] = useState(asking);
-  const [text, setText] = useState("");
-  const [wrong, setWrong] = useState(false);
   if (!open) return <button className="link" onClick={() => setOpen(true)}>{t.position ? "My TV shows a different time" : "Start partway through"}</button>;
-  const save = async () => {
-    const position = readTime(text);
-    setWrong(position === null);
-    if (position !== null && (await act("/together/time", { position }))) setOpen(false);
-  };
   return (
-    <form className="note stack" onSubmit={(e) => (e.preventDefault(), void save())}>
-      <Field label="What does your TV say?" hint={asking ? `Everyone will go to that instead of ${clockText(t.position)}. Leave it if it's the same.` : "Everyone will go to that."}>
-        {(id) => <input id={id} inputMode="numeric" autoComplete="off" placeholder="e.g. 12:41" value={text} onChange={(e) => (setText(typing(e.target.value)), setWrong(false))} />}
-      </Field>
-      {wrong && <span className="bad" role="alert">Type the time your TV shows, e.g. 12:41.</span>}
-      <div className="row">
-        <button className="btn main" disabled={busy || !text}>Use this time</button>
+    <div className="note">
+      <TimeForm
+        label="What does your TV say?"
+        hint={asking ? `Everyone will go to that instead of ${clockText(t.position)}. Leave it if it's the same.` : "Everyone will go to that."}
+        button="Use this time"
+        disabled={busy}
+        onTime={async (position) => (await act("/together/time", { position })) && setOpen(false)}
+      >
         <button type="button" className="btn" onClick={() => setOpen(false)}>Leave it</button>
-      </div>
-    </form>
+      </TimeForm>
+    </div>
   );
 }
 
-/** The countdown, then where everyone's TV should be. */
-function Started({ t, offset, startsAt }: { t: Going; offset: number; startsAt: number }) {
+/** For reading it back as soon as it ends, without waiting for somebody to say how far the group got. */
+function Over({ t, talk }: { t: Going; talk: Talk }) {
+  const { act } = useApp();
+  const path = talkPath(t.title, t.episode);
+  if (talk.done) return <A href={path} className="link">See what everyone said</A>;
+  if (!talk.place || (!talk.place.position && talk.place.startsAt === null)) return null;
+  const show = async () => (await act("/talk/seen", { title: t.title.id, episode: t.episode })) && go(path);
+  return <Sure ask="It's over, show me everything" warn={`This opens the guesses, and shows everything anyone said during ${thing(t.title, t.episode)}. Wait until your TV gets to the end.`} yes="Show me everything" no="Not yet" onYes={() => void show()} />;
+}
+
+/** The countdown, then everyone talking while it's on. */
+function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; offset: number; startsAt: number; live: boolean }) {
   const { s, act, busy } = useApp();
   const now = useNow(offset, startsAt);
-  // Without notifications, seeing it here is the only way to know that someone paused.
-  useAwake(!s.me.pushOn || now < startsAt);
+  useAwake(true);
   const left = Math.ceil((startsAt - now) / 1000);
   const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
+  const onward = next && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. The countdown starts when everyone is ready.`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
+  const what = thing(t.title, t.episode);
   if (left > 0) {
     return (
-      <>
-        <div className="count">
-          <span className="b">Press play on your TV at 0</span>
-          <span key={left} className="clock big pop" role="timer">{left}</span>
-        </div>
+      <Plain t={t} live={live}>
+        <Count left={left} />
         <button className="btn tall" disabled={busy} onClick={() => void act("/together/pause")}>Stop the countdown</button>
-      </>
+      </Plain>
     );
   }
+  if (talk.done || !talk.place) {
+    return (
+      <Plain t={t} live={live}>
+        {talk.done ? <p>You've seen this one, so you can read it all back.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
+        {talk.done && <A href={talkPath(t.title, t.episode)} className="btn main">What everyone said</A>}
+        {onward}
+      </Plain>
+    );
+  }
+  const held = talk.place.startsAt === null;
   return (
-    <>
-      <div className="count">
-        <span className="b" role="status">{left > -3 ? "Press play on your TV now" : "Your TV should say"}</span>
-        <span className="clock" role="timer">{left > -3 ? "Play!" : clockText(positionAt(t, now))}</span>
-      </div>
-      <p>If yours is more than a second or two off, jump to this time.</p>
-      <div className="stack">
-        <button className="btn main tall" disabled={busy} onClick={() => void act("/together/pause")}>Pause everyone</button>
-        <p>Pause your TV first, then tap this so the others know to.</p>
-      </div>
-      {s.me.pushOn ? <p>You'll get a notification if someone else pauses.</p> : (
-        <div className="tight">
-          <p>Keep this open to see when someone else pauses, or turn on notifications.</p>
-          <A href="/settings" className="link">Open Settings</A>
-        </div>
-      )}
-      {next && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. The countdown starts when everyone is ready.`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />}
-    </>
+    <Playing
+      t={t.title}
+      episode={t.episode}
+      talk={talk}
+      offset={offset}
+      back="/"
+      held="Your TV is stopped for the ads. What the others say will wait."
+      mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
+      word={(p, at, now) => {
+        if (p.id === s.me.id) return held ? "Ad break" : "";
+        const tv = talk.tvs[p.id];
+        return !tv ? (t.out.includes(p.id) ? "Can't" : "Not started") : tv.startsAt === null ? "Ad break" : held ? "" : apartText(positionAt(tv, now) - at);
+      }}
+      more={
+        <>
+          {onward}
+          <Over t={t} talk={talk} />
+          {!s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
+        </>
+      }
+    >
+      <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "It's back on" : "Ads are on"}</button>
+      <button className="btn" disabled={busy} aria-label="Pause everyone. Pause your TV first, then tap this so the others know to." onClick={() => void act("/together/pause")}>Pause everyone</button>
+    </Playing>
+  );
+}
+
+/** A home that wasn't ready when the others started. Its TV could be anywhere, so it's asked before it hears anything. */
+function Late({ t, talk, at }: { t: Going; talk: Talk; at: number }) {
+  return (
+    <div className="stack">
+      <h3>Everyone started without you</h3>
+      <p>Say where your TV is. What the others say will show up when yours gets to the same minute.</p>
+      <p>Everyone else is at <b>{clockText(at)}</b>.</p>
+      <button className="btn main tall" onClick={() => void talk.send("place", { same: true })}>Mine says that too</button>
+      <div className="note"><TimeForm label="Mine says something else" button="Use this time" onTime={(position) => void talk.send("place", { position })} /></div>
+      {t.position === 0 && <p>If you're about to start, type 0:00 as you press play.</p>}
+    </div>
+  );
+}
+function Cant({ what }: { what: string }) {
+  const { s, act, busy } = useApp();
+  return (
+    <div className="stack">
+      <h3>You can't make it tonight</h3>
+      <p>When you watch {what} later, what everyone said will be here, at the minute they said it.</p>
+      {s.night?.answers[s.me.id] === false && <button className="btn" disabled={busy} onClick={() => void act(`/nights/${s.night!.id}/rsvp`, { can: true })}>I can make it after all</button>}
+    </div>
   );
 }
