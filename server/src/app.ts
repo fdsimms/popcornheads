@@ -23,7 +23,7 @@ import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { liveFor, stateFor, talkFor } from "./views.ts";
-import type { FoundShow, Kind, SignedIn } from "../../shared/types.ts";
+import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -216,7 +216,14 @@ export function createApp(deps: Deps) {
     guard(c, looks, c.get("ctx").me!.id);
     const s = await sources.show(c.req.param("id"));
     if (!s) throw new HttpError(404, "Couldn't find that show anymore. Search again.");
-    return c.json({ seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
+    return c.json({ about: s.about, seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
+  });
+  me.get("/titles/:id/about", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    const t = getTitle(db, c.get("ctx").group.id, c.req.param("id"));
+    if (!t || t.kind !== "show" || t.source !== "tvmaze" || !t.source_id) throw new HttpError(404, "There's nothing to read about that.");
+    const s = await sources.show(t.source_id);
+    return c.json({ show: s?.about ?? "", season: s?.seasons.find((x) => x.number === t.season)?.about ?? "" } satisfies About);
   });
   const ASK: Record<Kind, string> = { show: "the show's name", game: "the game's name", movie: "the movie's name", other: "what it is" };
   /** Something to add, checked. Only the shelf takes movies and other things, which are one night each. */

@@ -54,6 +54,8 @@ export interface Title {
   addedBy: string | null;
   /** The app put it there: a new season, or a sequel. */
   fromApp: boolean;
+  /** A show that was looked up, so there may be something to read about it. */
+  hasAbout: boolean;
   watched: number;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;
@@ -233,6 +235,8 @@ export interface Found {
 
 /** A show's seasons to choose from, and its wide picture. */
 export interface FoundShow {
+  /** What the show is about. Empty when TVmaze doesn't say. */
+  about: string;
   seasons: FoundSeason[];
   wide: string | null;
 }
@@ -243,6 +247,14 @@ export interface FoundSeason {
   out: boolean;
   /** Every episode is out, so they could have finished it. */
   over: boolean;
+  /** What happens going in, when TVmaze says. It can give away the seasons before, so it waits for a tap. */
+  about: string;
+}
+
+/** What a show on the shelf is about, asked for when someone taps to read it. Either can be empty. */
+export interface About {
+  show: string;
+  season: string;
 }
 
 /** What someone who opens the invite link sees before they've joined. */
