@@ -3,10 +3,10 @@ import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box, Kernels, type Mood } from "../popcorn.tsx";
-import { DidYou } from "./OneOffs.tsx";
+import { DidYou } from "./Instead.tsx";
 import { ICONS, Icon, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, listText, timeText } from "../../../shared/rules.ts";
+import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
 
 export function Now() {
   const { s } = useApp();
@@ -58,6 +58,8 @@ function Watching({ t }: { t: Title }) {
   const [open, setOpen] = useState(false);
   const asking = !!s.night?.begun && !s.night.instead;
   const game = t.kind === "game";
+  // Nothing to count for a movie or anything else that's one night: they did it or they didn't.
+  const once = t.kind === "movie" || t.kind === "other";
   return (
     <div className="stack">
       <Name as="h1" most={3.4} first>{t.name}</Name>
@@ -66,25 +68,39 @@ function Watching({ t }: { t: Title }) {
         <Where t={t} />
       </div>
       <Fix t={t} />
-      <div className="stack" style={{ gap: "0.5rem" }}>
+      {!once && <div className="stack" style={{ gap: "0.5rem" }}>
         {t.episodes ? <Kernels done={t.watched} of={t.episodes} /> : null}
         <span>
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>
-      </div>
+      </div>}
       {asking || open ? (
-        <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
+        once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
       ) : (
         <button className="link" onClick={() => setOpen(true)} disabled={busy}>
-          Update how far you are
+          {once ? "Finish or stop it" : "Update how far you are"}
         </button>
       )}
       {open && !asking && (
         <>
-          {!game && <Details t={t} />}
-          <Sure ask={`Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
+          {t.kind === "show" && <Details t={t} />}
+          <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
         </>
       )}
+    </div>
+  );
+}
+
+/** For a movie or anything else that's one night. */
+function Once({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
+  const { act, busy } = useApp();
+  return (
+    <div className="note stack">
+      {asking && <h2>Did you do {t.name}?</h2>}
+      <div className="row">
+        <button className="btn main" disabled={busy} onClick={() => void act("/finish")}>{asking ? "Yes" : "We did it"}</button>
+        {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: 0 })}>No, not yet</button> : <button className="btn" onClick={close}>Cancel</button>}
+      </div>
     </div>
   );
 }
@@ -253,7 +269,7 @@ function Prompts() {
       {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Thumb t={r.picked} size="xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <Prompt href="/new" left={<Thumb t={fresh} size="xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? have(adders, "added theirs") : undefined} />}
-      {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
+      {!r && early && s.shelf.some((t) => !nightFor([s.night, s.after], t.id)) && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
       {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${home} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
     </section>

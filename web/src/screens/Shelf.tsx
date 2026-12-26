@@ -6,14 +6,13 @@ import { useMissing } from "../have.tsx";
 import type { Release } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
 
-export function Head({ on }: { on: "/shelf" | "/new" | "/spare" }) {
+export function Head({ on }: { on: "/shelf" | "/new" }) {
   return (
     <header className="top">
       <h1>Shelf</h1>
       <div className="tabs">
         <A href="/shelf" aria-current={on === "/shelf" ? "page" : undefined}>Ideas</A>
         <A href="/new" aria-current={on === "/new" ? "page" : undefined}>New seasons</A>
-        <A href="/spare" aria-current={on === "/spare" ? "page" : undefined}>One-offs</A>
       </div>
     </header>
   );
@@ -26,7 +25,7 @@ export function Shelf() {
       <Head on="/shelf" />
       <main>
         <A href="/add?to=shelf" className="btn main">
-          Add a show or game
+          Add an idea
         </A>
         {s.shelf.length ? (
           <div className="shelf">

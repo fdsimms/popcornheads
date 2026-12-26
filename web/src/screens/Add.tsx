@@ -9,18 +9,19 @@ import type { Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
 
-type To = "shelf" | "now" | "past" | "spare";
-const HEAD: Record<To, string> = { shelf: "Add a show or game", now: "What's on now?", past: "Add something you've finished", spare: "Add something for one night" };
-const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history", spare: "/spare" };
-const BUTTON: Record<To, string> = { shelf: "Put it on the shelf", now: "Put it on Now", past: "Add it to History", spare: "Add it to One-offs" };
+type To = "shelf" | "now" | "past";
+const HEAD: Record<To, string> = { shelf: "Add an idea", now: "What's on now?", past: "Add something you've finished" };
+const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history" };
+const BUTTON: Record<To, string> = { shelf: "Put it on the shelf", now: "Put it on Now", past: "Add it to History" };
 const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["What is it?", "e.g. Trivia night"] };
 
 export function Add({ to: raw, then }: { to: string | null; then: string | null }) {
-  const to: To = raw === "now" || raw === "past" || raw === "spare" ? raw : "shelf";
-  // A one-off can be added while picking what to do on a night, and then it goes back there.
-  const from = to === "spare" && then === "instead" ? "/instead" : BACK[to];
+  const to: To = raw === "now" || raw === "past" ? raw : "shelf";
+  // An idea can be added while picking what to do on a night, and then it goes back there. It has to take one night.
+  const tonight = to === "shelf" && then === "instead";
+  const from = tonight ? "/instead" : BACK[to];
   const { say } = useApp();
-  const [kind, setKind] = useState<Kind>(to === "spare" ? "movie" : "show");
+  const [kind, setKind] = useState<Kind>(tonight ? "movie" : "show");
   // Movies and other things are added by name: there's nothing to watch for after them.
   const looks = kind === "show" || kind === "game";
   const [q, setQ] = useState("");
@@ -52,14 +53,14 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
     setChosen(null);
     setQ("");
   };
-  if (chosen) return <Page><Confirm to={to} f={chosen} back={() => setChosen(null)} done={done} /></Page>;
+  if (chosen) return <Page><Confirm to={to} tonight={tonight} f={chosen} back={() => setChosen(null)} done={done} /></Page>;
   const typed = q.trim();
   return (
     <Page>
       <Back title={HEAD[to]} to={from} />
       <main>
         {to === "past" && <A href="/paste" className="btn">Paste a whole list instead</A>}
-        {to === "spare" ? <Choice label="What kind of thing?" value={kind} options={[["movie", "Movie"], ["game", "Game"], ["other", "Something else"]]} onPick={setKind} /> : <Choice label="Show or game?" value={kind} options={[["show", "Show"], ["game", "Game"]]} onPick={setKind} />}
+        {to === "shelf" ? <Choice label="What kind of thing?" value={kind} options={tonight ? [["movie", "Movie"], ["game", "Game"], ["other", "Something else"]] : [["show", "Show"], ["game", "Game"], ["movie", "Movie"], ["other", "Something else"]]} onPick={setKind} /> : <Choice label="Show or game?" value={kind} options={[["show", "Show"], ["game", "Game"]]} onPick={setKind} />}
         <Field label={NAME[kind][0]}>
           {(id) => <input id={id} type={looks ? "search" : "text"} value={q} onChange={(e) => setQ(e.target.value)} placeholder={NAME[kind][1]} autoComplete="off" autoFocus maxLength={80} />}
         </Field>
@@ -74,7 +75,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
               <button className="btn" onClick={() => setChosen(byName(kind, typed))}>
                 Add "{typed}" by name
               </button>
-              {to !== "spare" && <p>We can't look for new {kind === "game" ? "sequels" : "seasons"} of something added by name.</p>}
+              {looks && <p>We can't look for new {kind === "game" ? "sequels" : "seasons"} of something added by name.</p>}
             </div>
           )}
         </div>
@@ -83,7 +84,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   );
 }
 
-function Confirm({ to, f, back, done }: { to: To; f: Found; back: () => void; done: (name: string) => void }) {
+function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: Found; back: () => void; done: (name: string) => void }) {
   const { act, busy } = useApp();
   const [whereOn, setWhereOn] = useState(f.whereOn);
   const missing = useMissing()({ kind: f.kind, whereOn });
@@ -93,7 +94,7 @@ function Confirm({ to, f, back, done }: { to: To; f: Found; back: () => void; do
   const [season, setSeason] = useState(1);
   const [episodes, setEpisodes] = useState<number | null>(null);
   const [watched, setWatched] = useState(0);
-  const [nights, setNights] = useState("");
+  const [nights, setNights] = useState(tonight ? "1" : "");
   useEffect(() => {
     if (!show || !known) return;
     let current = true;
@@ -152,7 +153,7 @@ function Confirm({ to, f, back, done }: { to: To; f: Found; back: () => void; do
               </>
             ))}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
-            {!show && to !== "past" && to !== "spare" && <Field label="About how many nights will it take?" optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
+            {f.kind === "game" && to !== "past" && !tonight && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && <Field label={f.kind === "game" ? "What do you play it on?" : "Where is it?"} optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "game" ? "e.g. Steam" : f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
             <button className="btn main tall" disabled={busy} onClick={send}>{BUTTON[to]}</button>

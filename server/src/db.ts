@@ -189,6 +189,11 @@ export const MIGRATIONS: string[] = [
     read_at TEXT NOT NULL
   );
   `,
+  `
+  -- One-offs are ideas like any other now: on the shelf, voted on, and known by taking one night.
+  UPDATE titles SET nights = 1 WHERE status = 'spare' OR kind IN ('movie', 'other');
+  UPDATE titles SET status = 'shelf' WHERE status = 'spare';
+  `,
 ];
 
 export function openDb(path: string): DB {

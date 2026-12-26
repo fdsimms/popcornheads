@@ -23,7 +23,7 @@ function fold(line: string): string {
 }
 
 const HOURS = 2.5;
-/** `instead` is the one-off they did or will do that night, in place of what was on. */
+/** `instead` is what they did or will do that night, in place of what was on. */
 type Row = NightRow & { t: TitleRow; instead: TitleRow | undefined };
 
 function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {

@@ -170,9 +170,9 @@ export const Ticket = ({ stub, children }: { stub: ReactNode; children: ReactNod
   </section>
 );
 
-/** Nothing for a one-off that's neither a movie nor a game: its name says what it is. */
+/** Nothing for something that's neither a show, a game nor a movie: its name says what it is. */
 export const kindText = (t: Title) => (t.kind === "game" ? "Game" : t.kind === "movie" ? "Movie" : t.kind === "other" ? "" : t.season ? `Season ${t.season}` : "Show");
-export const lengthText = (t: Title) => (t.nights ? `About ${t.nights} ${t.nights === 1 ? "night" : "nights"}` : "");
+export const lengthText = (t: Title) => (t.kind === "movie" || t.kind === "other" ? "One night" : t.nights ? `About ${t.nights} ${t.nights === 1 ? "night" : "nights"}` : "");
 export function useByText() {
   const { name, s } = useApp();
   // Nothing for an idea from someone who isn't in the group anymore.

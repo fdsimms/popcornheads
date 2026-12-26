@@ -5,7 +5,7 @@ import { Fix, Where, useMissing } from "../have.tsx";
 import { Box, Kernels, type Mood } from "../popcorn.tsx";
 import { Back, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
-import { listText } from "../../../shared/rules.ts";
+import { listText, nightFor } from "../../../shared/rules.ts";
 
 export function Vote() {
   const { s } = useApp();
@@ -19,7 +19,7 @@ export function Vote() {
 function Closed() {
   const { s, act, busy, name } = useApp();
   // Picked while nothing was on: it's on now, so there's no vote left to show.
-  const what = s.shelf.length;
+  const what = s.shelf.filter((t) => !nightFor([s.night, s.after], t.id)).length;
   return (
     <Page>
       <Back title="Vote on what's next" />
@@ -182,7 +182,7 @@ function Pick({ r }: { r: Round }) {
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>
           )}
           <div className="bar">
-            <button className="link" disabled={busy || !s.shelf.length} onClick={() => void act("/round/again")}>Vote again</button>
+            <button className="link" disabled={busy || !s.shelf.some((t) => !nightFor([s.night, s.after], t.id))} onClick={() => void act("/round/again")}>Vote again</button>
             {r.left.length > 0 && <button className="link" disabled={busy} onClick={() => void act("/round/pass")}>Pass my turn</button>}
           </div>
         </div>

@@ -1,12 +1,12 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, nightsIn, titlesIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, pickOrder, timeText,
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
@@ -45,7 +45,7 @@ export interface NewTitle {
   sourceId: string | null;
 }
 
-export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done" | "spare", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
+export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
   const { db, group } = ctx;
   const same = db
     .prepare(
@@ -55,7 +55,7 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done" | "spar
     .get(group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { status: string } | undefined;
   if (same) {
     const name = fullName(t);
-    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : `${name} is already ${same.status === "spare" ? "in One-offs" : "on the shelf"}.`);
+    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : `${name} is already on the shelf.`);
   }
   const id = newId();
   db.prepare(
@@ -84,11 +84,21 @@ export function addPast(ctx: Ctx, list: NewTitle[]): string[] {
   });
 }
 
+function notBooked(ctx: Ctx, t: TitleRow) {
+  const night = booked(ctx.db, ctx.group.id).get(t.id);
+  if (night) throw new HttpError(409, `You're doing ${t.name} on ${dayText(night.on_date, ctx.today)}. Change that night first.`);
+}
+
+/** What a vote can be about: everything on the shelf that isn't already set for a night. */
+const votable = (ctx: Ctx) => {
+  const taken = booked(ctx.db, ctx.group.id);
+  return titlesIn(ctx.db, ctx.group.id, "shelf").filter((t) => !taken.has(t.id));
+};
+
 export function removeIdea(ctx: Ctx, id: string) {
   const t = getTitle(ctx.db, ctx.group.id, id);
-  if (!t || (t.status !== "shelf" && t.status !== "spare")) throw new HttpError(404, "That isn't on the shelf anymore.");
-  const night = nightsIn(ctx.db, ctx.group.id, "set").find((n) => n.instead_id === id);
-  if (night) throw new HttpError(409, `You're doing ${t.name} on ${dayText(night.on_date, ctx.today)}. Change that night first.`);
+  if (!t || t.status !== "shelf") throw new HttpError(404, "That isn't on the shelf anymore.");
+  notBooked(ctx, t);
   ctx.db.prepare("DELETE FROM titles WHERE id = ?").run(id);
   settleVote(ctx);
 }
@@ -114,6 +124,7 @@ export function startWatching(ctx: Ctx, id: string, watched = 0) {
     if (getNow(ctx.db, ctx.group.id)) throw new HttpError(409, "Finish what you're on first.");
     const t = getTitle(ctx.db, ctx.group.id, id);
     if (!t || (t.status !== "shelf" && t.status !== "picked")) throw new HttpError(404, "That isn't on the shelf anymore.");
+    notBooked(ctx, t);
     // Anything picked for later goes back on the shelf, since this is what's on instead.
     ctx.db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(ctx.group.id);
     ctx.db.prepare("UPDATE titles SET status = 'now', watched = ? WHERE id = ?").run(t.episodes ? Math.min(watched, t.episodes - 1) : watched, id);
@@ -154,7 +165,7 @@ export function logProgress(ctx: Ctx, watched: unknown) {
         path: "/shelf",
       });
     }
-    if (nearlyDone(pace(t), n) && !getRound(db, group.id) && titlesIn(db, group.id, "shelf").length) {
+    if (nearlyDone(pace(t), n) && !getRound(db, group.id) && votable(ctx).length) {
       const left = (t.episodes ?? 0) - n;
       startRound(ctx, t.kind === "game" ? "You're nearly done." : left === 1 ? "One episode left." : `${left} episodes left.`);
     }
@@ -167,7 +178,7 @@ export function finish(ctx: Ctx, quit = false) {
     const { db, group } = ctx;
     const t = current(ctx);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
-    // A night set aside for a one-off goes ahead whatever's on.
+    // A night set aside for something else goes ahead whatever's on.
     db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
     const next = titlesIn(db, group.id, "picked")[0];
     if (next) {
@@ -175,8 +186,8 @@ export function finish(ctx: Ctx, quit = false) {
       if (!quit) {
         tell(ctx, others(ctx), {
           about: `finale:${t.id}`,
-          subject: `You finished ${t.name}`,
-          body: `That's the end of ${fullName(naming(t))}. Rate it, then say which nights you can start ${fullName(naming(next))}.`,
+          subject: ended(t).subject,
+          body: `${ended(t).body} Rate it, then say which nights you can start ${fullName(naming(next))}.`,
           button: "Rate it",
           path: "/finale",
         });
@@ -185,10 +196,14 @@ export function finish(ctx: Ctx, quit = false) {
       tellNights(ctx, next);
       return;
     }
-    if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, subject: `You finished ${t.name}`, body: `That's the end of ${fullName(naming(t))}. Rate it to see what everyone else thought.`, button: "Rate it", path: "/finale" });
-    if (!getRound(db, group.id) && titlesIn(db, group.id, "shelf").length) startRound(ctx, "Nothing is picked yet.");
+    if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, ...ended(t), body: `${ended(t).body} Rate it to see what everyone else thought.`, button: "Rate it", path: "/finale" });
+    if (!getRound(db, group.id) && votable(ctx).length) startRound(ctx, "Nothing is picked yet.");
   });
 }
+
+/** How the message about finishing something starts. */
+const ended = (t: TitleRow) =>
+  t.kind === "movie" || t.kind === "other" ? { subject: `How was ${t.name}?`, body: `You did ${t.name}.` } : { subject: `You finished ${t.name}`, body: `That's the end of ${fullName(naming(t))}.` };
 
 /** Puts the pick on Now and asks everyone about the week ahead, leaving a day to answer. */
 function begin(ctx: Ctx, t: TitleRow) {
@@ -205,7 +220,7 @@ export function startRound(ctx: Ctx, why = "") {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     if (getRound(db, group.id)) throw new HttpError(409, "A vote is already open.");
-    const options = pickOptions(titlesIn(db, group.id, "shelf").map((t) => ({ id: t.id, addedBy: t.added_by ?? (fromApp(db, t.id) ? null : ""), createdAt: t.created_at })));
+    const options = pickOptions(votable(ctx).map((t) => ({ id: t.id, addedBy: t.added_by ?? (fromApp(db, t.id) ? null : ""), createdAt: t.created_at })));
     if (!options.length) throw new HttpError(409, "There's nothing on the shelf to vote on. Add an idea first.");
     const id = newId();
     const picker = nextPicker(everyone(ctx), group.last_picker_id);
@@ -221,7 +236,11 @@ const openRound = (ctx: Ctx) => {
   return r;
 };
 
-export const optionIds = (ctx: Ctx, roundId: string) => (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id);
+/** What's in a vote, leaving out anything that's since been set for a night. */
+export const optionIds = (ctx: Ctx, roundId: string) => {
+  const taken = booked(ctx.db, ctx.group.id);
+  return (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id).filter((id) => !taken.has(id));
+};
 export const votesIn = (ctx: Ctx, roundId: string) =>
   (ctx.db.prepare("SELECT title_id, person_id, vote FROM votes WHERE round_id = ?").all(roundId) as { title_id: string; person_id: string; vote: Vote }[]).map((v) => ({ titleId: v.title_id, personId: v.person_id, vote: v.vote }));
 
@@ -450,7 +469,7 @@ export function setNight(ctx: Ctx, id: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "asked");
-    // A one-off stays on its own night, unless this is that same day.
+    // A night for something else stays, unless this is that same day.
     db.prepare("DELETE FROM nights WHERE group_id = ? AND id <> ? AND state <> 'done' AND (instead_id IS NULL OR on_date = ?)").run(group.id, id, n.on_date);
     db.prepare("UPDATE nights SET state = 'set' WHERE id = ?").run(id);
     const t = current(ctx);
@@ -479,9 +498,9 @@ export function cancelNight(ctx: Ctx, id: string) {
   });
 }
 
-// ===== One-offs, for a night when someone can't make it =====
+// ===== Something else, for a night when someone can't make it =====
 
-/** Does a one-off that night while what's on waits, or goes back to what's on when `titleId` is null. */
+/** Does something from the shelf that night while what's on waits, or goes back to what's on when `titleId` is null. */
 export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
@@ -490,9 +509,12 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     const main = getNow(db, group.id);
     if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the night off instead.");
     const t = titleId === null ? null : getTitle(db, group.id, titleId);
-    if (t === undefined || (t && t.status !== "spare")) throw new HttpError(404, "That isn't in One-offs anymore.");
+    if (t === undefined || (t && t.status !== "shelf")) throw new HttpError(404, "That isn't on the shelf anymore.");
+    if (t && !oneNight(t)) throw new HttpError(409, `${t.name} takes more than one night. Pick something that takes one.`);
     if ((t?.id ?? null) === n.instead_id) return;
     db.prepare("UPDATE nights SET instead_id = ?, title_id = ? WHERE id = ?").run(t?.id ?? null, main?.id ?? n.title_id, id);
+    // It may have been the only thing someone hadn't voted on.
+    settleVote(ctx);
     const out = whoCant(ctx, id);
     // Changing it back and forth is news each time, so the time is part of what it's about.
     const about = `instead:${id}:${ctx.now.getTime()}`;
@@ -506,7 +528,7 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
 }
 const whoCant = (ctx: Ctx, nightId: string) => new Set(Object.entries(answersTo(ctx.db, nightId)).filter(([, can]) => !can).map(([id]) => id));
 
-/** After a night for a one-off: it goes to History if they did it, and stays in One-offs if they didn't. Answers with what was finished. */
+/** After a night for something else: it goes to History if they did it, and stays on the shelf if they didn't. Answers with what was finished. */
 export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null {
   return tx(ctx.db, () => {
     const { db, group } = ctx;

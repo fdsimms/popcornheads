@@ -8,7 +8,7 @@ import { MIGRATIONS, openDb } from "../src/db.ts";
 
 // A migration that has run on the real database can't change: the database wouldn't get the difference. Add yours at the end
 // of MIGRATIONS, and its hash at the end here (the failing test prints it).
-const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172"];
+const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55"];
 
 it("never changes a migration that has shipped", () => {
   expect(MIGRATIONS.map((m) => createHash("sha256").update(m).digest("hex").slice(0, 16))).toEqual(SHIPPED);
@@ -25,6 +25,21 @@ it("keeps everyone who had joined, and drops names nobody took, when boxes arriv
   old.close();
   const db = openDb(path);
   expect(db.prepare("SELECT name, box FROM people ORDER BY seat").all()).toEqual([{ name: "Ana", box: 0 }, { name: "Cam", box: 2 }]);
+  db.close();
+  rmSync(dir, { recursive: true });
+});
+
+it("moves one-offs to the shelf as one night each", () => {
+  const dir = mkdtempSync(join(tmpdir(), "popcornheads-"));
+  const path = join(dir, "old.db");
+  const old = new DatabaseSync(path);
+  for (const m of MIGRATIONS.slice(0, 4)) old.exec(m);
+  old.exec(`PRAGMA user_version = 4;
+    INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES ('g', 'G', 'America/Chicago', 'i', 'c', '');
+    INSERT INTO titles (id, group_id, kind, name, status, created_at) VALUES ('m', 'g', 'movie', 'Heat', 'spare', ''), ('q', 'g', 'game', 'Quips', 'spare', ''), ('l', 'g', 'game', 'Lantern', 'shelf', '');`);
+  old.close();
+  const db = openDb(path);
+  expect(db.prepare("SELECT id, status, nights FROM titles ORDER BY id").all()).toEqual([{ id: "l", status: "shelf", nights: null }, { id: "m", status: "shelf", nights: 1 }, { id: "q", status: "shelf", nights: 1 }]);
   db.close();
   rmSync(dir, { recursive: true });
 });
