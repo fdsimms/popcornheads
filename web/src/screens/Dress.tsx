@@ -144,12 +144,21 @@ export function Dress({ fresh }: { fresh: boolean }) {
                 <div className="dabs">
                   {PARTS.tint.map((t) => <button key={t.id} type="button" className="dab" aria-label={t.name} aria-pressed={on.outfit.tint === t.id} onClick={() => pick("tint", t.id)}><i style={{ background: TINTS[t.id] }} /></button>)}
                 </div>
+              ) : isShow(kind) ? (
+                sorted(kind).map(({ label, things }) => (
+                  <div key={label} className="sort" role="group" aria-label={label}>
+                    <p>{label}</p>
+                    <Grid>
+                      {things.map(({ part, id, name }) => {
+                        const worn = on.outfit[part] === id;
+                        return <Cell key={part + id} name={name} on={worn} onPick={() => pick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
+                      })}
+                    </Grid>
+                  </div>
+                ))
               ) : (
                 <Grid>
-                  {(isShow(kind) ? setFor(kind) : choicesOf(kind).map((c) => ({ ...c, part: kind }))).map(({ part, id, name }) => {
-                    const worn = on.outfit[part] === id;
-                    return <Cell key={part + id} name={name} on={worn} onPick={() => pick(part, worn && isShow(kind) ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
-                  })}
+                  {choicesOf(kind).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
                 </Grid>
               )}
             </section>
@@ -164,6 +173,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
   );
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
+/** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
+const SORT: Record<Part, string> = { print: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
+const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
