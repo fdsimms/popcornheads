@@ -82,7 +82,7 @@ export async function lookUp(db: DB, sources: Sources, groupId: string, now: () 
       console.error(`Couldn't look up show ${t.source_id}:`, e instanceof Error ? e.message : e);
     }
   }
-  const played = past.filter((x) => x.source === "wikidata");
+  const played = past.filter((x) => x.source === "wikidata" && x.kind === "game");
   if (played.length) {
     try {
       const mine = new Map((await sources.games(played.map((t) => t.source_id!))).map((g) => [g.id, g]));

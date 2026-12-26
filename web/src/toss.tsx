@@ -33,9 +33,10 @@ class Stage {
   dust: HTMLElement | null = null;
   me = "";
   draw = () => {};
+  /** How tall the window is. */
+  private tall = 0;
   private frame = 0;
   private last = 0;
-  private scrolled = 0;
   private timers: number[] = [];
   /** Who has been hit since the server was last told. */
   private hits = new Map<string, number>();
@@ -49,34 +50,25 @@ class Stage {
     const up = (e: PointerEvent) => {
       this.toss.release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointercancel");
     };
-    const scroll = () => {
-      const by = scrollY - this.scrolled;
-      this.scrolled = scrollY;
-      if (!this.toss.bits.length) return;
-      this.toss.place(this.room());
-      this.toss.jolt(by);
-      this.wake();
-    };
-    const resize = () => {
+    const moved = () => {
       if (this.toss.bits.length) this.wake();
     };
     const leave = () => document.visibilityState === "hidden" && this.tell(true);
-    this.scrolled = scrollY;
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", up);
-    addEventListener("scroll", scroll, { passive: true });
-    addEventListener("resize", resize);
+    addEventListener("scroll", moved, { passive: true });
+    addEventListener("resize", moved);
     document.addEventListener("visibilitychange", leave);
     // Something above the boxes opening or loading moves them too.
-    const size = new ResizeObserver(resize);
+    const size = new ResizeObserver(moved);
     size.observe(document.body);
     return () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", up);
-      removeEventListener("scroll", scroll);
-      removeEventListener("resize", resize);
+      removeEventListener("scroll", moved);
+      removeEventListener("resize", moved);
       document.removeEventListener("visibilitychange", leave);
       size.disconnect();
       cancelAnimationFrame(this.frame);
@@ -88,7 +80,7 @@ class Stage {
 
   private room(): Room {
     const nav = document.querySelector(".nav")?.getBoundingClientRect();
-    const tall = this.air?.clientHeight ?? innerHeight;
+    const tall = (this.tall = this.air?.clientHeight ?? innerHeight);
     const boxes: Room["boxes"] = new Map();
     let ticket: DOMRect | undefined;
     for (const [id, el] of this.boxes) {
@@ -139,10 +131,11 @@ class Stage {
       toss.stale = false;
       flushSync(this.draw);
     }
-    // Where things are changes every frame, so it goes past React.
+    // Where things are changes every frame, so it goes past React. It's from the bottom of the window, as the tabs are, so when a phone's
+    // browser puts its own bars away, what's lying on the tabs moves with them by itself instead of a frame behind.
     for (const b of toss.bits) {
       const el = this.bits.get(b.id);
-      if (el) el.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.turn}rad) scale(${b.scale})`;
+      if (el) el.style.transform = `translate(${b.x}px, ${b.y - this.tall}px) rotate(${b.turn}rad) scale(${b.scale})`;
     }
     for (const [id, el] of this.rocks) {
       const t = toss.tubs.get(id);

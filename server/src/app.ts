@@ -210,7 +210,8 @@ export function createApp(deps: Deps) {
     const q = (c.req.query("q") ?? "").trim().slice(0, 80);
     if (q.length < 2) return c.json([]);
     guard(c, looks, c.get("ctx").me!.id);
-    return c.json(c.req.query("kind") === "game" ? await sources.findGames(q) : await sources.findShows(q));
+    const kind = c.req.query("kind");
+    return c.json(await (kind === "game" ? sources.findGames(q) : kind === "movie" ? sources.findMovies(q) : sources.findShows(q)));
   });
   me.get("/seasons/:id", async (c) => {
     guard(c, looks, c.get("ctx").me!.id);
@@ -218,10 +219,20 @@ export function createApp(deps: Deps) {
     if (!s) throw new HttpError(404, "Couldn't find that show anymore. Search again.");
     return c.json({ about: s.about, seasons: seasonChoices(s, c.get("ctx").today), wide: s.wide } satisfies FoundShow);
   });
+  const read = (id: string) =>
+    sources.about(id).catch(() => {
+      throw new HttpError(502, "Couldn't look that up right now. Try again in a minute.");
+    });
+  // A game or a movie that's being added. A show's comes with its seasons.
+  me.get("/about/:id", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    return c.json({ show: await read(c.req.param("id")), season: "" } satisfies About);
+  });
   me.get("/titles/:id/about", async (c) => {
     guard(c, looks, c.get("ctx").me!.id);
     const t = getTitle(db, c.get("ctx").group.id, c.req.param("id"));
-    if (!t || t.kind !== "show" || t.source !== "tvmaze" || !t.source_id) throw new HttpError(404, "There's nothing to read about that.");
+    if (!t || !t.source_id) throw new HttpError(404, "There's nothing to read about that.");
+    if (t.source !== "tvmaze") return c.json({ show: await read(t.source_id), season: "" } satisfies About);
     const s = await sources.show(t.source_id);
     return c.json({ show: s?.about ?? "", season: s?.seasons.find((x) => x.number === t.season)?.about ?? "" } satisfies About);
   });
@@ -231,7 +242,7 @@ export function createApp(deps: Deps) {
     const kind = b.kind as Kind;
     if (!(shelf ? ["show", "game", "movie", "other"] : ["show", "game"]).includes(kind)) throw new HttpError(400, shelf ? "Pick a show, a game, a movie or something else." : "Pick a show or a game.");
     // Anything looked up is sent back as the search gave it, so a picture can only be from where searches get them.
-    const from = kind === "game" ? "wikidata" : kind === "show" ? "tvmaze" : null;
+    const from = kind === "game" || kind === "movie" ? "wikidata" : kind === "show" ? "tvmaze" : null;
     const known = from !== null && b.source === from && typeof b.sourceId === "string" && /^Q?\d{1,12}$/.test(b.sourceId);
     return {
       kind,
