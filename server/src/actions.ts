@@ -1,10 +1,11 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, hitsOn, nightsIn, titlesIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
+import { MOST_WAITING } from "../../shared/toss.ts";
 import {
   FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
@@ -566,4 +567,28 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
   const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.nights;
   const whereOn = "whereOn" in b ? String(b.whereOn ?? "").trim().slice(0, 40) : t.where_on;
   ctx.db.prepare("UPDATE titles SET episodes = ?, per_night = ?, nights = ?, where_on = ? WHERE id = ?").run(episodes, perNight, nights, whereOn, id);
+}
+
+// ===== Popcorn =====
+
+/**
+ * Popcorn that hit someone on this person's screen, so it hits them too when they next open the app. No message goes out about
+ * it, and past MOST_WAITING the rest is let go without a word, so nobody can be buried.
+ */
+export function throwAt(ctx: Ctx, id: string, pieces: unknown) {
+  tx(ctx.db, () => {
+    if (!everyone(ctx).some((p) => p.id === id)) throw new HttpError(404, "That person isn't in the group anymore.");
+    if (id === me(ctx).id) throw new HttpError(409, "Throw it at someone else.");
+    const n = count(pieces, 1, MOST_WAITING);
+    if (n === null) throw new HttpError(400, `Throw between 1 and ${MOST_WAITING} pieces at once.`);
+    const room = MOST_WAITING - hitsOn(ctx.db, id).reduce((sum, h) => sum + h.pieces, 0);
+    if (room > 0) ctx.db.prepare("INSERT INTO hits (id, to_id, from_id, pieces) VALUES (?, ?, ?, ?)").run(newId(), id, me(ctx).id, Math.min(n, room));
+  });
+}
+/** They've seen these land. Only ones thrown at them. */
+export function sawHits(ctx: Ctx, ids: unknown) {
+  const gone = ctx.db.prepare("DELETE FROM hits WHERE id = ? AND to_id = ?");
+  tx(ctx.db, () => {
+    for (const id of Array.isArray(ids) ? ids : []) if (typeof id === "string") gone.run(id, me(ctx).id);
+  });
 }

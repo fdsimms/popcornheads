@@ -2,10 +2,12 @@ import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
-import { Box, type Mood } from "../popcorn.tsx";
+import { Box } from "../popcorn.tsx";
+import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
-import { ICONS, Icon, LOGO, Meter, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
 
@@ -16,28 +18,30 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
 export function Now() {
   const { s } = useApp();
   return (
-    <Page tab="/" lay="now" of={s.now ?? undefined}>
-      <header className="home">
-        <img className="logo" src={LOGO} alt="" />
-        <Name as="h1" most={1.9}>{s.group.name}</Name>
-        <A href="/settings" className="gear" aria-label="Settings">
-          <Icon d={ICONS.gear} size={26} />
-        </A>
-      </header>
-      {s.now && (
-        <Poster t={s.now}>
-          <FrontRow />
-        </Poster>
-      )}
-      <main>
-        {s.now ? <Watching t={s.now} /> : <Nothing />}
-        <div className="rest">
-          {s.together?.title.id !== s.now?.id && <Tonight />}
-          {(s.now || s.night) && <NextNight />}
-          <Prompts />
-        </div>
-      </main>
-    </Page>
+    <Tossing>
+      <Page tab="/" lay="now" of={s.now ?? undefined}>
+        <header className="home">
+          <img className="logo" src={LOGO} alt="" />
+          <Name as="h1" most={1.9}>{s.group.name}</Name>
+          <A href="/settings" className="gear" aria-label="Settings">
+            <Icon d={ICONS.gear} size={26} />
+          </A>
+        </header>
+        {s.now && (
+          <Poster t={s.now}>
+            <FrontRow />
+          </Poster>
+        )}
+        <main>
+          {s.now ? <Watching t={s.now} /> : <Nothing />}
+          <div className="rest">
+            {s.together?.title.id !== s.now?.id && <Tonight />}
+            {(s.now || s.night) && <NextNight />}
+            <Prompts />
+          </div>
+        </main>
+      </Page>
+    </Tossing>
   );
 }
 
@@ -49,7 +53,7 @@ function FrontRow() {
     <div className="seats">
       {s.people.map((p) => {
         const mood = answers ? moodFor(answers[p.id]) : "in";
-        return <span key={p.id}><Box key={mood} box={p.box} mood={mood} size="100%" pop={p.id === s.me.id} /></span>;
+        return <span key={p.id}><TossBox row="front" p={p} mood={mood} size="100%" /></span>;
       })}
     </div>
   );
@@ -62,7 +66,7 @@ function Nothing() {
   const fresh = !s.history.length && !s.round;
   return (
     <div className="stack" style={{ gap: "1.5rem" }}>
-      <People mood={() => "in"} size={alone ? "6rem" : "4rem"} />
+      <TossPeople row="group" mood={() => "in"} size={alone ? "6rem" : "4rem"} />
       {alone && (
         <div className="stack">
           <p>You're the only one here. Send the invite link to your group chat so everyone else can join.</p>
@@ -206,7 +210,7 @@ function NextNight() {
         </div>
       }
     >
-      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}

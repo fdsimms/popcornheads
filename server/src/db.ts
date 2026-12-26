@@ -219,6 +219,16 @@ export const MIGRATIONS: string[] = [
     ready TEXT NOT NULL                  -- JSON: who has said they're ready, by id
   );
   `,
+  `
+  -- Popcorn thrown at someone that hasn't reached them yet. It's gone once they've seen it land.
+  CREATE TABLE hits (
+    id TEXT PRIMARY KEY,
+    to_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    from_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    pieces INTEGER NOT NULL
+  );
+  CREATE INDEX hits_to ON hits(to_id);
+  `,
 ];
 
 export function openDb(path: string): DB {

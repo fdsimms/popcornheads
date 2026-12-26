@@ -303,6 +303,10 @@ export function createApp(deps: Deps) {
   change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
 
+  // Popcorn
+  change("/people/:id/hit", (ctx, b, id) => act.throwAt(ctx, id, b.pieces));
+  change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
+
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
     const r = db.prepare("SELECT * FROM releases WHERE id = ? AND group_id = ? AND hidden = 0").get(id, ctx.group.id) as unknown as ReleaseRow | undefined;
