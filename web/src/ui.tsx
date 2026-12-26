@@ -39,6 +39,8 @@ export const ICONS = {
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
   next: "M9 5l7 7-7 7",
   back: "M15 5l-7 7 7 7",
+  down: "M5 9l7 7 7-7",
+  send: "M12 20V5M5 12l7-7 7 7",
   talk: "M4 5h16v11h-9l-4 4v-4H4z",
   play: "M8 5l11 7-11 7z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
