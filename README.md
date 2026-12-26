@@ -5,6 +5,8 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time, and new seasons and sequels of what you've finished.
+- **What it's about**: a show's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
+  so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
 - **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.

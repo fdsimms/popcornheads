@@ -74,7 +74,7 @@ export function Paste() {
   );
 }
 
-const NOTHING: FoundShow = { seasons: [], wide: null };
+const NOTHING: FoundShow = { about: "", seasons: [], wide: null };
 /** The season a line named, or the latest one they could have finished. */
 const seasonOf = (line: Line, info: FoundShow) => (line.season && (!info.seasons.length || info.seasons.some((x) => x.number === line.season)) ? line.season : (lastFinished(info)?.number ?? line.season ?? 1));
 
