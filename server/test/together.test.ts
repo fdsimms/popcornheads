@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copiesText, missingAt, missingText } from "../../shared/rules.ts";
+import { copiesText, missingAt, missingText, playOptions } from "../../shared/rules.ts";
 import { feed } from "../src/calendar.ts";
 import { WEB, setup } from "./helpers.ts";
 
@@ -37,6 +37,17 @@ describe("which services each household has", () => {
 });
 
 describe("who has a game", () => {
+  it("offers what the households play on", () => {
+    expect(playOptions([["Switch"], null, ["PC", "Switch"]])).toEqual(["PC", "Switch"]);
+    expect(playOptions([null, []])).toContain("PlayStation");
+  });
+  it("keeps what each household plays on", async () => {
+    const a = await setup();
+    await a.Cam.post("/api/plays-on", { playsOn: ["Switch", "PC", "PC"] });
+    const s = await a.Ana.post("/api/plays-on", { playsOn: ["Mac"] });
+    expect(s.group.playsOn).toEqual([["Mac"], ["PC", "Switch"]]);
+    expect(await a.Ana.no("/api/plays-on", { playsOn: ["A toaster"] })).toContain("Pick what you have");
+  });
   it("reads as a sentence", () => {
     const people = [{ id: "a", name: "You" }, { id: "b", name: "Ben" }, { id: "c", name: "Cam" }, { id: "d", name: "Dee" }];
     expect(copiesText({ a: "PC", b: "PC", c: "", d: null }, people)).toEqual(["You and Ben have it on PC", "Cam has it", "Dee doesn't have it"]);
