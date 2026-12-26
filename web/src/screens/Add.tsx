@@ -7,7 +7,7 @@ import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx"
 import { useMissing } from "../have.tsx";
 import { Back, Choice, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { playOptions } from "../../../shared/rules.ts";
-import type { Found, FoundShow, Kind } from "../../../shared/types.ts";
+import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
 
@@ -24,8 +24,8 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   const from = tonight ? "/instead" : BACK[to];
   const { say } = useApp();
   const [kind, setKind] = useState<Kind>(tonight ? "movie" : "show");
-  // Movies and other things are added by name: there's nothing to watch for after them.
-  const looks = kind === "show" || kind === "game";
+  // Something else is added by name: there's nowhere to look it up.
+  const looks = kind !== "other";
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
   const [error, setError] = useState("");
@@ -77,7 +77,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
               <button className="btn" onClick={() => setChosen(byName(kind, typed))}>
                 Add "{typed}" by name
               </button>
-              {looks && <p>If you add it by name, we can't tell you about new {kind === "game" ? "sequels" : "seasons"}.</p>}
+              {(kind === "show" || kind === "game") && <p>If you add it by name, we can't tell you about new {kind === "game" ? "sequels" : "seasons"}.</p>}
             </div>
           )}
         </div>
@@ -115,6 +115,16 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
   const known = f.sourceId !== "";
   const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { about: "", seasons: [], wide: null });
   const [season, setSeason] = useState(1);
+  const [about, setAbout] = useState("");
+  useEffect(() => {
+    if (show || !known) return;
+    let current = true;
+    // Fine without: it's only there to read.
+    api<About>("GET", `/about/${f.sourceId}`).then((r) => current && setAbout(r.show), () => {});
+    return () => {
+      current = false;
+    };
+  }, [f, show, known]);
   const [episodes, setEpisodes] = useState<number | null>(null);
   const [watched, setWatched] = useState(0);
   const [nights, setNights] = useState(tonight ? "1" : "");
@@ -161,7 +171,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
           <p className="g wait">Loading its seasons</p>
         ) : (
           <>
-            {info.about && <p className="g">{info.about}</p>}
+            {(info.about || about) && <p className="g">{info.about || about}</p>}
             {show && (list.length ? (
               <Field label={to === "past" ? "The last season you finished" : "Which season?"} hint={to === "past" ? "We'll tell you when the next one is out." : undefined}>
                 {(id) => (

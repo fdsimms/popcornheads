@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { ShowAbout } from "./about.tsx";
+import { TitleAbout } from "./about.tsx";
 import { useApp } from "./app.tsx";
 import { Fix, Where } from "./have.tsx";
 import { Box, Sticker } from "./popcorn.tsx";
@@ -46,7 +46,7 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
       on={t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <span className="sitting"><Box of={adder} size="3rem" /></span>}
       under={(t.hasAbout || ask || open) && (
         <>
-          {t.hasAbout && <ShowAbout t={t} />}
+          {t.hasAbout && <TitleAbout t={t} />}
           {(ask || open) && <Fix t={t} always={open} />}
           {open && !night && start}
           {open && !night && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
