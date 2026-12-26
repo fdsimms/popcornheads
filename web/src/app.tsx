@@ -17,6 +17,8 @@ export interface App {
 }
 const Ctx = createContext<App | null>(null);
 export const useApp = () => useContext(Ctx)!;
+/** The same, or null on a page for someone who isn't in yet. */
+export const useAppIfIn = () => useContext(Ctx);
 
 export function AppState({ children, out, loading }: { children: ReactNode; out: ReactNode; loading: ReactNode }) {
   const [s, setS] = useState<State | null>(null);
