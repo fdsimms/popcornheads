@@ -32,7 +32,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   addedBy: t.added_by,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
-  hasAbout: t.kind === "show" && t.source === "tvmaze",
+  hasAbout: t.source !== null,
   // Who has a game stops mattering once it's finished.
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
 });

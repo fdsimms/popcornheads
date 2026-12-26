@@ -35,6 +35,14 @@ export class FakeSources implements Sources {
   async findGames() {
     return [];
   }
+  async findMovies() {
+    return [];
+  }
+  abouts = new Map<string, string>();
+  async about(id: string) {
+    this.up();
+    return this.abouts.get(id) ?? "";
+  }
   async show(id: string) {
     this.up();
     return this.shows.get(id) ?? null;
