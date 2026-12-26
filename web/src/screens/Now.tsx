@@ -255,7 +255,7 @@ function Prompts() {
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? have(adders, "added theirs") : undefined} />}
       {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
-      {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${home} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
+      {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head="Add your streaming services" text="Ideas will show who can't watch them" />}
     </section>
   );
 }

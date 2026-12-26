@@ -61,8 +61,8 @@ export function Settings() {
         </section>
         <section className="stack">
           <h2 className="big">Streaming services</h2>
-          <p>{has ? `${home[0].toUpperCase()}${home.slice(1)} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : `Say which ones ${home} have, and an idea that's on something else will say so.`}</p>
-          <A href="/services" className="btn">{has ? "Change it" : "Say what you have"}</A>
+          <p>{has ? `${home[0].toUpperCase()}${home.slice(1)} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : "Add yours, and ideas will show who can't watch them."}</p>
+          <A href="/services" className="btn">{has ? "Change it" : "Add services"}</A>
         </section>
         <section className="stack" style={{ gap: "1.25rem" }}>
           <h2 className="big">Everyone</h2>
