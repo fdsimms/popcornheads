@@ -32,6 +32,8 @@ export interface Line {
 /** Said while everyone was getting ready. Nothing had happened yet, so there's nothing in it to give away. */
 export const BEFORE = -1;
 
+/** What a phone makes up for something it's saying: 12 random bytes, the same as the server's own. */
+export const ID = /^[\w-]{16}$/;
 export const MOST_WORDS = 140;
 export const MOST_GUESS = 80;
 export const MOST_PIECES = 12;

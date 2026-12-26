@@ -216,9 +216,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .clock.big { font-size: min(11rem, 45vw); }
 .count { text-wrap: balance; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center; background: var(--soft); border-radius: 28px; padding: 1.5rem 1rem 1.75rem; }
 
-/* Talking while it's on (stage.tsx, saying.tsx). What's said pops out of the box of whoever said it and pushes the rest up. On a phone it fills the
- * screen, with the boxes and what you're typing at the bottom, where they stay in sight over the keyboard. */
-.page.talk > main { padding: calc(0.5rem + var(--notch)) 1rem calc(0.75rem + env(safe-area-inset-bottom)); gap: 0.75rem; }
+/* Talking while it's on (stage.tsx, saying.tsx). What's said pops out of the box of whoever said it and pushes the rest up. How it fills a phone's
+ * screen is at the end of this part. */
 .on { display: flex; align-items: center; gap: 0.5rem; }
 .on > .gear { margin: 0 0 0 -0.5rem; }
 .on > .tight { flex: 1; gap: 0; }
@@ -228,33 +227,92 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .aside:empty { display: none; }
 .nudge { display: flex; align-items: center; gap: 0.625rem; font-variant-numeric: tabular-nums; }
 .show { position: relative; display: flex; flex-direction: column; }
-.page.talk .show { flex: 1; }
-.stage { position: relative; overflow: hidden; }
-.show.talking > .stage { height: 15rem; }
-.page.talk .show > .stage { flex: 1; min-height: 12rem; height: auto; }
-.talking > .stage { -webkit-mask: linear-gradient(transparent, #000 2.5rem); mask: linear-gradient(transparent, #000 2.5rem); }
-.stage > ol { list-style: none; margin: 0; padding: 0; }
+.heard { position: relative; }
+.talking > .heard { height: 15rem; }
+/* From the bottom up, so it stays at the newest by itself, also when the keyboard comes up. Stage keeps the place of someone reading back. */
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; overflow: hidden auto; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.talking .stage { --fade: linear-gradient(transparent, #000 2rem, #000 calc(100% - 0.75rem), transparent); -webkit-mask: var(--fade); mask: var(--fade); }
+.stage > ol { flex: none; list-style: none; margin: 0; padding: 2.25rem 0 0.75rem; display: flex; flex-direction: column; align-items: flex-start; }
+.stage > ol:empty { padding: 0; }
 .hush { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; padding: 1rem 2rem; }
-.puff { position: absolute; left: 0; bottom: 0.75rem; width: max-content; max-width: min(76%, 24rem); color: var(--on-paper); padding: 0.6rem 1.05rem 0.7rem; transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.6, 1); animation: puff 0.38s cubic-bezier(0.3, 1.45, 0.6, 1); }
-.puff > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--paper); stroke: color-mix(in srgb, var(--paper) 42%, var(--on-paper)); stroke-width: 3px; stroke-linejoin: round; }
+.puff { --fill: var(--paper); position: relative; margin: 0.9rem 0 0 var(--x, 0); width: max-content; max-width: min(76%, 24rem); color: var(--on-paper); padding: 0.6rem 1.05rem 0.7rem; }
+.puff:first-child { margin-top: 0; }
+.puff.same { margin-top: 0.4rem; }
+.puff.yours { --fill: var(--main); align-self: flex-end; margin-right: 9px; color: var(--on-main); }
+.puff.fresh { animation: puff 0.38s cubic-bezier(0.3, 1.45, 0.6, 1); transform-origin: 50% 100%; }
+.puff > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--fill); stroke: color-mix(in srgb, var(--fill) 42%, var(--on-paper)); stroke-width: 3px; stroke-linejoin: round; }
 .puff > div { position: relative; }
 .puff .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .puff b { font-weight: 800; }
 .puff p { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+/* Only when it's taking a while. */
+.puff.going > * { animation: going 0.2s 0.6s forwards; }
+.retry { border: 0; background: none; padding: 0; margin-bottom: -0.5rem; min-height: 2.75rem; font-weight: 700; font-size: 0.9375rem; line-height: 1.2; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lost { position: absolute; z-index: 2; top: 0; left: 50%; translate: -50%; width: max-content; max-width: 100%; border-radius: 999px; background: var(--soft); border: 3px solid var(--page); padding: 0.3rem 0.9rem; font-size: 0.875rem; font-weight: 600; text-align: center; }
+.newest { position: absolute; z-index: 2; right: 0.25rem; bottom: 0.5rem; gap: 0.35rem; min-width: 2.75rem; padding: 0.4rem 0.75rem; border: 3px solid var(--page); }
 @keyframes puff { 0% { scale: 0.4; opacity: 0; } }
+@keyframes going { to { opacity: 0.55; } }
 .show > .people { padding-top: 0.25rem; }
-.page.talk .people .w { font-size: 0.875rem; min-height: 2.3em; }
 .seat { border: 0; background: none; padding: 0; width: 100%; font: inherit; color: inherit; line-height: inherit; display: flex; flex-direction: column; align-items: center; cursor: pointer; touch-action: manipulation; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
 .sky { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
 .sky > span { position: absolute; left: 0; top: 0; width: 2.1rem; opacity: 0; }
 .say { display: flex; flex-direction: column; gap: 0.5rem; }
-.say > form { display: flex; gap: 0.5rem; }
-.say input { padding: 0 0.875rem; }
-.say .btn.main { border-radius: 16px; flex: none; }
+.say > form { position: relative; }
+/* The words are in it twice, once out of sight, so the field is as tall as what's in it. */
+.grows { display: grid; }
+.grows::after { content: attr(data-text) " "; box-sizing: border-box; visibility: hidden; white-space: pre-wrap; border: 2px solid transparent; }
+.grows::after, .grows > textarea { grid-area: 1 / 1; min-height: 3.25rem; max-height: 8.5rem; padding: 0.8rem 3.5rem 0.8rem 1.125rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; overflow-y: auto; scrollbar-width: none; }
+.grows > textarea::placeholder { white-space: nowrap; }
+.grows > textarea { resize: none; border-radius: 1.625rem; outline-offset: 0; }
+.btn.send { position: absolute; right: 0.25rem; bottom: 0.25rem; width: 2.75rem; min-height: 2.75rem; padding: 0; }
+.btn.send[aria-disabled="true"] { opacity: 0.45; }
 .shouts { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 3px 1rem; }
 .shouts::-webkit-scrollbar { display: none; }
 .shouts > .btn { flex: none; }
-.acts { display: flex; flex-direction: column; gap: 0.25rem; }
+.acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
+/* On a phone it's one screen that never scrolls, like any chat: the TV's part at the top, what's said in the middle, and what you're typing at the
+ * bottom, or on top of the keyboard (`--tall` and `--down`, keyboard.ts). Only what's said moves. */
+@media (max-width: 55.99rem) {
+  html:has(.page.talk) { overflow: hidden; overscroll-behavior: none; }
+  .sheet:has(> .page.talk) { position: fixed; left: 0; right: 0; top: var(--down, 0px); height: var(--tall, 100dvh); container: chat / size; }
+  .page.talk { min-height: 0; }
+  .page.talk > main { --gap: 0.625rem; position: relative; min-height: 0; overflow-y: auto; padding: calc(0.5rem + var(--notch)) 1rem calc(0.625rem + env(safe-area-inset-bottom)); gap: var(--gap); }
+  .page.talk > main > * { flex: none; }
+  .page.talk > main > .show { flex: 1 0 0; min-height: 11rem; }
+  .page.talk .heard { flex: 1; min-height: 0; height: auto; }
+  .page.talk .stage { overscroll-behavior: contain; }
+  .page.talk .people { --seat: min(100%, 3.25rem); display: flex; gap: 0.125rem; }
+  .page.talk .people > div { flex: 1 1 0; }
+  .page.talk .people .b { margin-top: 0.25rem; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page.talk .people .w { font-size: 0.8125rem; min-height: 1.15em; }
+  .page.talk .acts .row { gap: 0.5rem; }
+  .page.talk .acts .row > .btn { flex: 1 1 auto; min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 1rem; }
+  /* What opens at the top goes over what's said, so nothing else moves. */
+  .page.talk .aside, .page.talk .acts { position: relative; z-index: 4; }
+  .page.talk .aside { z-index: 6; }
+  .page.talk .aside > p { padding: 0.625rem 1rem; }
+  .page.talk .aside:not(:has(> p)) { margin-bottom: calc(-1 * var(--gap)); }
+  .page.talk .aside > .stack, .page.talk .acts > .rest.open { position: absolute; left: -3px; right: -3px; overflow-y: auto; overscroll-behavior: contain; border: 3px solid var(--page); border-radius: 25px; }
+  .page.talk .aside > .stack { top: 0; max-height: calc(100cqh - 8rem); }
+  .page.talk .acts > .rest { display: none; top: calc(100% + 0.25rem); max-height: calc(100cqh - 11rem); background: var(--soft); padding: 0.375rem 1.125rem; }
+  .page.talk .acts > .rest.open { display: flex; }
+  .page.talk .acts .note { padding: 0.75rem 0; }
+  /* Just over what you're typing, where it covers neither that nor the TV's buttons. */
+  .sheet:has(> .page.talk) ~ .toast { bottom: auto; top: calc(var(--down, 0px) + var(--tall, 100dvh) - 4.5rem - env(safe-area-inset-bottom)); translate: 0 -100%; }
+  @container chat (max-width: 22rem) { .page.talk .acts .row { gap: 0.35rem; } .page.talk .acts .row > .btn { padding: 0.4rem; font-size: 0.9375rem; } }
+  /* Not much height: the keyboard is up, the phone is small or on its side, or the text is large. */
+  @container chat (max-height: 33.5rem) {
+    .page.talk > main { --gap: 0.5rem; }
+    .page.talk > main > .show { min-height: 7rem; }
+    .page.talk > main > .say { position: sticky; bottom: 0; z-index: 5; }
+    .page.talk .people { --seat: min(100%, 2.25rem); }
+    .page.talk .people :is(.b, .w), .page.talk .shouts { display: none; }
+    /* While you're typing, there's only the words, and a finger on anything else doesn't pull the page out from over the keyboard. */
+    .trying:has(~ .page.talk :is(input, textarea):focus), .page.talk:has(.say :focus) :is(.aside, .acts) { display: none; }
+    .page.talk > main:has(.say :focus) { padding-bottom: 0.5rem; touch-action: pinch-zoom; }
+    .page.talk > main:has(.say :focus) :is(.stage, textarea) { touch-action: pan-y pinch-zoom; }
+  }
+}
 /* Reading it back. */
 .chart { display: flex; flex-direction: column; gap: 0.5rem; }
 .chart .bars { display: flex; height: 6rem; cursor: pointer; touch-action: pan-y; }
@@ -474,7 +532,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pop, .drop, .puff { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .puff { transition: none; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop, .drop, .puff.fresh { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
@@ -560,12 +618,14 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.show > main { min-height: min(39rem, calc(100dvh - 9rem)); }
   /* The boxes and what they say have most of it, and what there is to do is down the side. */
   .page.talk { padding-bottom: 2rem; }
-  .page.talk > main { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto auto 1fr auto; gap: 1.25rem var(--between); min-height: calc(100dvh - 9rem); }
-  .demo .page.talk > main { min-height: calc(100dvh - 11.75rem); }
+  .page.talk > main { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 1.25rem var(--between); height: max(32rem, calc(100dvh - 9rem)); }
+  .demo .page.talk > main { height: max(32rem, calc(100dvh - 11.75rem)); }
   .page.talk > main > * { grid-column: 2; }
-  .page.talk > main > .show { grid-column: 1; grid-row: 1 / span 3; }
+  .page.talk > main > .show { grid-column: 1; grid-row: 1 / span 3; min-height: 0; }
+  .page.talk .heard { flex: 1; min-height: 0; height: auto; }
   .page.talk > main > .say { grid-column: 1; grid-row: 4; }
   .page.talk > main > .acts { gap: 1rem; }
+  .page.talk .more { display: none; }
   .page.talk .people { max-width: 48rem; width: 100%; margin: 0 auto; }
   .on > .gear { display: none; }
   .shouts { flex-wrap: wrap; margin: 0; padding: 0; }

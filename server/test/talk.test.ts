@@ -171,6 +171,23 @@ describe("a night", () => {
     expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 13 })).toContain("1 to 12");
   });
 
+  it("keeps the id a phone gives what it says, so saying it again says it once", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    const id = "abcdefghij_-1234";
+    await a.Ana.post("/api/talk/say", { ...a.ep, id, words: "Did you see that" });
+    a.wait(20_000);
+    await a.Ana.post("/api/talk/say", { ...a.ep, id, words: "Did you see that" });
+    expect((await a.open(a.Ana)).lines).toMatchObject([{ id, at: 31 * MIN, words: "Did you see that" }]);
+    // Nobody finds out that an id is someone else's, or can write over what they said. One that isn't usable is replaced.
+    await a.Dee.post("/api/talk/say", { ...a.ep, id, words: "Me too" });
+    for (const odd of ["x", "<b>", 7, null]) await a.Dee.post("/api/talk/say", { ...a.ep, id: odd, words: `Not ${odd}` });
+    const lines = (await a.open(a.Ana)).lines;
+    expect(lines.map((l) => l.words)).toEqual(["Did you see that", "Me too", "Not x", "Not <b>", "Not 7", "Not null"]);
+    expect(new Set(lines.map((l) => l.id)).size).toBe(6);
+    expect(lines.every((l) => /^[\w-]{16}$/.test(l.id))).toBe(true);
+  });
+
   it("waits for a home that's behind, and wakes its phones when it gets there", async () => {
     const a = await night();
     await a.begin(31 * MIN);
