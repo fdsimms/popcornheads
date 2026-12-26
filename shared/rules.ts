@@ -7,14 +7,13 @@ import type { Night, ReleaseState, Title, Vote, When } from "./types.ts";
 
 const utc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
 export const addDays = (ymd: string, n: number) => new Date(utc(ymd).getTime() + n * 86_400_000).toISOString().slice(0, 10);
-export const weekday = (ymd: string) => utc(ymd).getUTCDay();
+const weekday = (ymd: string) => utc(ymd).getUTCDay();
 export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000);
 export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s).getTime()) && utc(s).toISOString().slice(0, 10) === s;
 export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** "Thu, Jan 7", with the year when it isn't this one. A date that's only a year or a month stays that vague. */
 export function dayText(date: string, today: string): string {
@@ -173,18 +172,11 @@ export function copiesText(copies: Record<string, string | null>, people: { id: 
 
 // ===== Nights =====
 
-/**
- * Three nights to ask everyone about: the usual night, a few days on, and the usual night after that. None are sooner
- * than `soonest` days away, so there's time to answer.
- */
-export function suggestNights(today: string, usualDay: number, usualTime: string, soonest = 3): { on: string; at: string }[] {
-  const first = addDays(today, soonest + ((usualDay - weekday(addDays(today, soonest)) + 7) % 7));
-  return [
-    { on: first, at: usualTime },
-    { on: addDays(first, 3), at: usualTime },
-    { on: addDays(first, 7), at: usualTime },
-  ];
-}
+/** The time a night starts at until they've had one. After that it's whenever the last one was. */
+export const FIRST_TIME = "20:30";
+
+/** The seven days to choose from, starting `soonest` days from now. No group has a usual night, so every day of the week is in it. */
+export const comingDays = (today: string, soonest: number) => Array.from({ length: 7 }, (_, i) => addDays(today, soonest + i));
 
 /** The first night everybody can make, once all of them have answered. */
 export function firstThatWorks<T extends Pick<Night, "on" | "at" | "answers">>(nights: T[], peopleIds: string[]): T | null {

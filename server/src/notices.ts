@@ -1,12 +1,12 @@
 import type { DB } from "./db.ts";
-import { type Notice, contextFor, joined, tell } from "./context.ts";
+import { type Ctx, type Notice, askedNights, contextFor, joined, tell } from "./context.ts";
 import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
 import { type PushSender, devicesOf } from "./push.ts";
-import { type PersonRow, getGroup, getTitle, nightsIn } from "./rows.ts";
+import { type PersonRow, getGroup, getNow, getTitle, nightsIn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
-import { episodesText, fullName, timeText } from "../../shared/rules.ts";
+import { addDays, episodesText, fullName, timeText } from "../../shared/rules.ts";
 
 // Sends what actions.ts lines up: a notification to every device that has them on, otherwise an email. Someone with neither sees
 // it when they open the app. Texts would go here too, as a third way.
@@ -67,11 +67,22 @@ async function notify(db: DB, push: PushSender, webUrl: string, n: Row): Promise
 /** When the day's reminder goes out. */
 const REMIND_AT = "10:00";
 
+/** Two days after a night, when nobody has picked the next one. Asked once, so it's never a nag. */
+function askForNext(ctx: Ctx) {
+  const { db, group } = ctx;
+  const t = getNow(db, group.id);
+  if (!t || askedNights(ctx).length || nightsIn(db, group.id, "set").length) return;
+  const last = nightsIn(db, group.id, "done").at(-1);
+  if (!last || last.on_date > addDays(ctx.today, -2)) return;
+  tell(ctx, joined(ctx), { about: `next:${last.id}`, subject: "When's the next night?", body: `There's no night set for ${fullName(t)} yet. Say which nights you can make, and everyone else gets asked.`, button: "Pick nights", path: "/nights" });
+}
+
 /** "Tonight at 8:30", to everyone who hasn't said they can't make it. */
 export function remind(db: DB, now: Date) {
   for (const { id } of db.prepare("SELECT id FROM groups").all() as { id: string }[]) {
     const ctx = contextFor(db, id, null, now);
     if (timeIn(ctx.group.tz, now) < REMIND_AT) continue;
+    askForNext(ctx);
     for (const n of nightsIn(db, id, "set")) {
       if (n.on_date !== dayIn(ctx.group.tz, now) || instantOf(n.on_date, n.at_time, ctx.group.tz) <= now) continue;
       const t = getTitle(db, id, n.instead_id) ?? getTitle(db, id, n.title_id)!;

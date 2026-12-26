@@ -4,7 +4,7 @@ import { api, messageOf } from "../api.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { A } from "../route.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
-import { DAY_NAMES, listText } from "../../../shared/rules.ts";
+import { listText } from "../../../shared/rules.ts";
 import { Credits } from "./Shelf.tsx";
 
 export function Settings() {
@@ -13,8 +13,6 @@ export function Settings() {
   const [name, setName] = useState(s.people.find((p) => p.id === s.me.id)!.name);
   const [email, setEmail] = useState(s.me.email);
   const [group, setGroup] = useState(s.group.name);
-  const [day, setDay] = useState(s.group.usualDay);
-  const [time, setTime] = useState(s.group.usualTime);
   const [who, setWho] = useState(s.me.id);
   const [link, setLink] = useState("");
   const save = (path: string, body: unknown) => async (e: React.FormEvent) => {
@@ -46,11 +44,9 @@ export function Settings() {
           <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add it to my calendar</a>
           <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
         </section>
-        <form className="stack" onSubmit={save("/group", { name: group, usualDay: day, usualTime: time })}>
+        <form className="stack" onSubmit={save("/group", { name: group })}>
           <h2 className="big">Your group</h2>
           <Field label="Name">{(id) => <input id={id} value={group} onChange={(e) => setGroup(e.target.value)} maxLength={40} required />}</Field>
-          <Field label="Usual night">{(id) => <select id={id} value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAY_NAMES.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>}</Field>
-          <Field label="Usual time">{(id) => <input id={id} type="time" value={time} onChange={(e) => setTime(e.target.value)} required />}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <section className="stack">

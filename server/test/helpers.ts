@@ -96,7 +96,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
 
   const first = device();
   await first.post("/api/groups", {
-    code: "letmein", name: "Thursday crew", households: ["New York", "Boston"], tz: "America/New_York", usualDay: 4, usualTime: "20:30", me: 0,
+    code: "letmein", name: "Thursday crew", households: ["New York", "Boston"], tz: "America/New_York", me: 0,
     people: NAMES.map((name, i) => ({ name, household: i < 2 ? 0 : 1 })),
   });
   const s = await first.state();
@@ -108,8 +108,10 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
     await all[n].post(`/api/join/${code}`, { person: ids[n] });
   }
   const group = (db.prepare("SELECT id FROM groups").get() as { id: string }).id;
+  /** Sets a night everyone has agreed on. Thursday, December 3, unless told otherwise. */
+  const agree = (on = "2026-12-03", at = "20:30") => first.post("/api/nights", { nights: [{ on, at }], agreed: true });
   return {
-    db, app, mailer, push, sources, device, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
+    agree, db, app, mailer, push, sources, device, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
     go: (iso: string) => void (at = new Date(iso)),
     deliver: () => sendNotices(db, mailer, push, WEB, at),
     remind: () => remind(db, at),

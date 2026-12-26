@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, suggestNights, timeText,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
 } from "../../shared/rules.ts";
 import type { Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -46,10 +46,8 @@ describe("what goes to a vote", () => {
 });
 
 describe("nights", () => {
-  it("suggests the usual night, a few days on, and the week after", () => {
-    // Tuesday, December 1, for a Thursday group. This Thursday is too soon to ask about.
-    expect(suggestNights("2026-12-01", 4, "20:30").map((n) => n.on)).toEqual(["2026-12-10", "2026-12-13", "2026-12-17"]);
-    expect(suggestNights("2026-11-30", 4, "20:30")[0].on).toBe("2026-12-03");
+  it("offers every day of the week to come", () => {
+    expect(comingDays("2026-12-28", 2)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05"]);
   });
   it("finds the first one everybody can make", () => {
     const n = (on: string, answers: Record<string, boolean>) => ({ on, at: "20:30", answers });

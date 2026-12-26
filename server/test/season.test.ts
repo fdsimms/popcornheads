@@ -30,8 +30,11 @@ describe("a whole season", () => {
     expect(a.told("Ana")).toEqual(["What should we do next?"]);
     expect(a.told("Ben")).toEqual([]);
     expect(a.told("Dee")).toEqual(["What should we do next?"]);
-    // The next night is put in for the usual one: Thursday.
+    // Nothing is planned for them. They agree on Thursday while they're still talking, and everyone else gets it in writing.
+    expect([s.night, s.nights]).toEqual([null, []]);
+    s = await a.agree();
     expect(s.night).toMatchObject({ on: "2026-12-03", at: "20:30", what: "Episodes 5 and 6" });
+    expect(a.told("Ben")).toEqual(["Thu, Dec 3 at 8:30 PM"]);
 
     await a.Cam.post("/api/titles", idea("Moss"));
     await a.Dee.post("/api/titles", { kind: "game", name: "Lantern", nights: 3 });
@@ -53,13 +56,13 @@ describe("a whole season", () => {
     expect((await a.Ben.state()).round!.picked!.name).toBe("Moss");
     expect(s.now!.name).toBe("Low Tide");
 
-    // The finale: it goes to History, and the pick is on with three nights to answer about.
+    // The finale: it goes to History, and the pick is on with the week ahead to answer about.
     s = await a.Ana.post("/api/progress", { watched: 8 });
     expect(s.toRate!.name).toBe("Low Tide");
     expect(s.history[0]).toMatchObject({ finishedOn: "2026-12-01", rated: 0 });
     expect(s.now!.name).toBe("Moss");
     expect(s.round).toBeNull();
-    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-10", "2026-12-13", "2026-12-17"]);
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
     // Quarry was vetoed this time, and is still on the shelf for the next.
     expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
     // Boston picks after New York.
@@ -73,8 +76,8 @@ describe("a whole season", () => {
     expect((await a.Ana.state()).answered).toEqual([a.ids.Ana, a.ids.Ben, a.ids.Cam]);
     s = await a.Dee.post("/api/nights/answers", { answers: { [two]: true, [three]: true } });
     expect(s.nights).toEqual([]);
-    expect(s.night).toMatchObject({ on: "2026-12-13", what: "Episodes 1 and 2" });
-    expect(a.told("Ana").at(-1)).toBe("Sun, Dec 13 at 8:30 PM");
+    expect(s.night).toMatchObject({ on: "2026-12-04", what: "Episodes 1 and 2" });
+    expect(a.told("Ana").at(-1)).toBe("Fri, Dec 4 at 8:30 PM");
   });
 });
 
@@ -140,7 +143,7 @@ describe("the vote", () => {
     await vote(a);
     const s = await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Moss") });
     expect(s.now!.name).toBe("Moss");
-    expect(s.nights).toHaveLength(3);
+    expect(s.nights).toHaveLength(7);
     expect(s.round).toBeNull();
   });
   it("refuses with nothing on the shelf", async () => {
@@ -177,8 +180,7 @@ describe("nights", () => {
   });
   it("tells everyone once when somebody can't make it", async () => {
     const a = await planned();
-    const s = await a.Ana.post("/api/progress", { watched: 2 });
-    const { id } = s.night!;
+    const { id } = (await a.agree()).night!;
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
     expect(a.told("Ana")).toEqual([]);
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
@@ -186,24 +188,48 @@ describe("nights", () => {
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
     expect(a.told("Ana")).toEqual(["Ben can't make Thu, Dec 3"]);
   });
-  it("asks how far they got once a night has begun, then plans the next", async () => {
+  it("asks how far they got once a night has begun, and starts from that time for the next", async () => {
     const a = await planned();
-    await a.Ana.post("/api/progress", { watched: 2 });
+    expect((await a.Ana.state()).nightTime).toBe("20:30");
+    await a.agree("2026-12-03", "20:15");
     expect((await a.Ana.state()).night!.begun).toBe(false);
     a.go("2026-12-04T01:31:00Z");
     expect((await a.Ana.state()).night!.begun).toBe(true);
     let s = await a.Ana.post("/api/progress", { watched: 4 });
-    expect(s.night).toMatchObject({ on: "2026-12-10", begun: false });
+    expect([s.night, s.nightTime]).toEqual([null, "20:15"]);
     // Nothing watched after all is an answer too.
-    a.go("2026-12-11T01:31:00Z");
+    await a.agree("2026-12-08");
+    a.go("2026-12-09T01:31:00Z");
     s = await a.Ana.post("/api/progress", { watched: 4 });
-    expect(s.night).toMatchObject({ on: "2026-12-17", begun: false });
+    expect(s.night).toBeNull();
+  });
+  it("sets one they've agreed on without asking, and only one", async () => {
+    const a = await planned();
+    const nights = [{ on: "2026-12-05", at: "20:00" }, { on: "2026-12-06", at: "20:00" }];
+    expect(await a.Ana.no("/api/nights", { nights, agreed: true })).toBe("Pick the one night you agreed on.");
+    // Even when everyone was already being asked about it.
+    await a.Ben.post("/api/nights", { nights });
+    const s = await a.Ana.post("/api/nights", { nights: [nights[1]], agreed: true });
+    expect([s.nights, s.night!.on]).toEqual([[], "2026-12-06"]);
+    expect(a.told("Cam")).toEqual(["When do we start Low Tide?", "Sun, Dec 6 at 8:00 PM"]);
+  });
+  it("stops asking about a night that has gone by", async () => {
+    const a = await planned();
+    let s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-02", at: "20:00" }, { on: "2026-12-05", at: "20:00" }] });
+    const [gone, still] = s.nights.map((n) => n.id);
+    for (const p of [a.Ben, a.Cam]) await p.post("/api/nights/answers", { answers: { [gone]: true, [still]: true } });
+    a.go("2026-12-04T17:00:00Z");
+    expect((await a.Dee.state()).nights.map((n) => n.id)).toEqual([still]);
+    expect(await a.Dee.no(`/api/nights/${gone}/set`)).toContain("has changed");
+    // Everyone could make both, and the first one is over.
+    s = await a.Dee.post("/api/nights/answers", { answers: { [gone]: true, [still]: true } });
+    expect(s.night!.on).toBe("2026-12-05");
   });
   it("calls one off", async () => {
     const a = await planned();
-    const s = await a.Ana.post("/api/progress", { watched: 2 });
+    const s = await a.agree();
     expect((await a.Ana.post(`/api/nights/${s.night!.id}/cancel`)).night).toBeNull();
-    expect(a.told("Ben")).toEqual(["Thu, Dec 3 is off"]);
+    expect(a.told("Ben").at(-1)).toBe("Thu, Dec 3 is off");
   });
 });
 

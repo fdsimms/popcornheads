@@ -1,6 +1,6 @@
 import { type DB, newId } from "./db.ts";
-import { type GroupRow, type PersonRow, getGroup, getPeople } from "./rows.ts";
-import { dayIn } from "./time.ts";
+import { type GroupRow, type NightRow, type PersonRow, getGroup, getPeople, nightsIn } from "./rows.ts";
+import { dayIn, instantOf } from "./time.ts";
 
 /** Who is asking, which group they're in, and what day it is there. Every action takes one. */
 export interface Ctx {
@@ -32,6 +32,10 @@ export interface Notice {
 /** Everyone who has joined, less whoever is doing this: they can see it for themselves. */
 export const others = (ctx: Ctx) => joined(ctx).filter((p) => p.id !== ctx.me?.id);
 export const joined = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id).filter((p) => p.joined_at);
+
+export const hasBegun = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now;
+/** The nights everyone is being asked about. One that goes by before they've all answered isn't a choice anymore. */
+export const askedNights = (ctx: Ctx) => nightsIn(ctx.db, ctx.group.id, "asked").filter((n) => !hasBegun(ctx, n));
 
 /** Lines a message up for people. notices.ts sends it, as a notification or an email. */
 export function tell(ctx: Ctx, people: { id: string }[], n: Notice) {
