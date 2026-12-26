@@ -36,6 +36,8 @@ export const PAST: { t: NewTitle; daysAgo: number; stars: number[]; yours?: numb
 ];
 /** What each home can watch: yours, theirs, and then the one who lives alone. */
 export const HAVE = [["Netflix", "Hulu"], ["Netflix", "Hulu"], ["Netflix"]];
+/** What each home plays games on, the same way. You haven't said. */
+export const PLAYS_ON = [null, ["PC"], ["Switch"]];
 
 /** Something said, or a number of pieces thrown at someone or up in the air. The time is what the TV said. */
 type Said = [at: string, by: Who, what: string | number, to?: Who];

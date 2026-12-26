@@ -7,7 +7,7 @@ import { NoMailer } from "./mail.ts";
 import { addDevice } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type PersonRow, getPeople } from "./rows.ts";
-import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
@@ -96,7 +96,7 @@ export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, tz: s
 /** A group on the evening of its last two episodes, with something waiting for you on every screen. */
 function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[] } {
   const groupId = newId();
-  db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, services, checked_at, created_at) VALUES (?, 'Pretend group', ?, ?, ?, ?, ?, ?)").run(groupId, tz, newKey(), newKey(), JSON.stringify(HAVE), now.toISOString(), now.toISOString());
+  db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, services, plays_on, checked_at, created_at) VALUES (?, 'Pretend group', ?, ?, ?, ?, ?, ?, ?)").run(groupId, tz, newKey(), newKey(), JSON.stringify(HAVE), JSON.stringify(PLAYS_ON), now.toISOString(), now.toISOString());
   const names = NAMES.filter((n) => n.toLowerCase() !== who.name.toLowerCase());
   const boxes = freeBoxes([who.box]);
   const phone = (p: Pick<PersonRow, "name" | "household" | "seat" | "box" | "outfit">): Phone => {

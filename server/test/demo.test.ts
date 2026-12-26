@@ -75,6 +75,8 @@ describe("what's in it", () => {
     expect(s.round!.voted).toHaveLength(3);
     expect(s.shelf).toHaveLength(4);
     expect(s.hits).toHaveLength(1);
+    // What they have the game on is something they said they play on.
+    for (const t of s.shelf) for (const [who, on] of Object.entries(t.copies)) if (on) expect(s.group.playsOn[s.people.find((p) => p.id === who)!.household]).toContain(on);
     // Nothing in it asks for Settings, which a demo doesn't have.
     expect([s.me.email, s.group.services[0]]).not.toContain("");
     expect(s.pushKey).toBeNull();
