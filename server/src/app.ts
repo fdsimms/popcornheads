@@ -348,7 +348,7 @@ export function createApp(deps: Deps) {
       return c.json({ ok: true });
     });
   speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words));
-  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces));
+  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to));
   speak("/talk/guess", (ctx, on, b) => talk.guess(ctx, on, b.words));
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));

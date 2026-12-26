@@ -260,6 +260,10 @@ export const MIGRATIONS: string[] = [
   -- What their popcorn box is dressed in, as JSON: shared/outfit.ts. Empty until they've dressed it.
   ALTER TABLE people ADD COLUMN outfit TEXT NOT NULL DEFAULT '';
   `,
+  `
+  -- Who popcorn was thrown at. Null for words, and for popcorn thrown up in the air.
+  ALTER TABLE said ADD COLUMN to_id TEXT REFERENCES people(id) ON DELETE SET NULL;
+  `,
 ];
 
 export function openDb(path: string): DB {

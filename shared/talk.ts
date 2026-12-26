@@ -25,6 +25,8 @@ export interface Line {
   words: string;
   /** How many pieces were thrown. 0 for words. */
   pieces: number;
+  /** Who they were thrown at. Null for words, and for popcorn thrown up in the air. */
+  to: string | null;
 }
 
 /** Said while everyone was getting ready. Nothing had happened yet, so there's nothing in it to give away. */
@@ -34,6 +36,9 @@ export const MOST_WORDS = 140;
 export const MOST_GUESS = 80;
 export const MOST_PIECES = 12;
 export const SHOUTS = ["What?!", "No no no", "Called it", "Who's that?", "Ha!"];
+
+/** What's shown for popcorn. `name` is what someone is called, and `me` is who's reading. */
+export const threwText = ({ to }: Pick<Line, "to">, me: string, name: (id: string) => string) => (to ? `Threw popcorn at ${to === me ? "you" : name(to)}` : "Threw popcorn");
 
 /** Longer than anything they'd watch in one go. */
 export const LONG_AGO = 5 * 3_600_000;
