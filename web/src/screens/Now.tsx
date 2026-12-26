@@ -141,10 +141,10 @@ function Once({ t, asking, close }: { t: Title; asking: boolean; close: () => vo
 }
 
 function HowFar({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
-  const { act, busy } = useApp();
+  const { s, act, busy } = useApp();
   const game = t.kind === "game";
   const max = t.episodes ?? 999;
-  const [n, setN] = useState(asking ? Math.min(max, t.watched + (game ? 1 : t.perNight)) : t.watched);
+  const [n, setN] = useState(asking ? Math.min(max, t.watched + (game ? 1 : (s.night?.begun && !s.night.instead ? s.night.perNight : t.perNight))) : t.watched);
   const save = async (path: string, body?: unknown) => (await act(path, body)) && close();
   return (
     <div className="note stack">

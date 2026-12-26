@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Back, Field, Page, People, Send, Sure, Ticket, title } from "../ui.tsx";
+import { Back, Field, Page, People, Send, Stepper, Sure, Ticket, title } from "../ui.tsx";
 import { moodFor } from "./Now.tsx";
 import type { Night } from "../../../shared/types.ts";
 import { addDays, comingDays, dayText, listText, timeText } from "../../../shared/rules.ts";
@@ -49,6 +49,7 @@ function Set({ n }: { n: Night }) {
       }
     >
       <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      {!n.instead && <Episodes value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
       <A href="/" className="btn main">Back to Now</A>
       <Send text={`It's set: ${what}, ${when(n, s.today)}.`} path="/" />
       <Sure ask="Call it off" warn="Everyone gets a message that this night is off." yes="Call it off" no="Keep it" onYes={() => void act(`/nights/${n.id}/cancel`)} />
@@ -80,6 +81,7 @@ function Answer() {
                 <div className="tight" style={{ gap: 0 }}>
                   <h2>{dayText(n.on, s.today)}</h2>
                   <span>{timeText(n.at)}</span>
+                  {n.what && <span>{n.what}</span>}
                 </div>
                 {open && (
                   <button className="btn can" aria-pressed={!!yes[n.id]} onClick={() => setYes({ ...yes, [n.id]: !yes[n.id] })} aria-label={`I can make ${when(n, s.today)}`}>
@@ -89,6 +91,7 @@ function Answer() {
               </div>
             }
           >
+            {!open && <Episodes value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
             <People mood={(p) => moodFor(can(p))} said={(p) => (can(p) === undefined ? "Not yet:" : can(p) ? "Can make it:" : "Can't make it:")} />
             {!open && (
               <div className="bar">
@@ -119,13 +122,22 @@ function Another() {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(addDays(s.today, 7));
   const [at, setAt] = useState(s.nightTime);
+  const [episodes, setEpisodes] = useState(s.now?.perNight ?? 1);
   if (!open) return <button className="btn" onClick={() => setOpen(true)}>Suggest another night</button>;
   return (
-    <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act("/nights", { nights: [{ on, at }] })) && setOpen(false))}>
+    <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act("/nights", { nights: [{ on, at, episodes }] })) && setOpen(false))}>
       <Pickers on={on} at={at} setOn={setOn} setAt={setAt} />
+      <Episodes value={episodes} onChange={setEpisodes} />
       <button className="btn main" disabled={busy}>Suggest it</button>
     </form>
   );
+}
+
+/** How many episodes a night is for. Only a show has them. */
+function Episodes({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const { s } = useApp();
+  if (s.now?.kind !== "show") return null;
+  return <Stepper label="Episodes that night" value={value} min={1} max={10} onChange={onChange} />;
 }
 
 function Pickers({ on, at, setOn, setAt }: { on: string; at: string; setOn: (v: string) => void; setAt: (v: string) => void }) {
@@ -150,8 +162,9 @@ function Suggest() {
   const [days, setDays] = useState<string[]>([]);
   const [later, setLater] = useState("");
   const [at, setAt] = useState(s.nightTime);
+  const [episodes, setEpisodes] = useState(s.now?.perNight ?? 1);
   const picked = [...days, ...(later && !days.includes(later) ? [later] : [])].sort();
-  const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at })), agreed });
+  const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at, episodes })), agreed });
   return (
     <form className="stack" style={{ gap: "1.5rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
       {s.night && !s.night.begun && <h2 className="big">Suggest another night</h2>}
@@ -165,6 +178,7 @@ function Suggest() {
       </div>
       <Field label="A later night" optional>{(id) => <input id={id} type="date" value={later} min={s.today} max={addDays(s.today, 180)} onChange={(e) => setLater(e.target.value)} />}</Field>
       <Field label="Time">{(id) => <input id={id} type="time" value={at} onChange={(e) => setAt(e.target.value)} required />}</Field>
+      <Episodes value={episodes} onChange={setEpisodes} />
       <div className="stack">
         <button className="btn main tall" disabled={busy || !picked.length}>{picked.length ? "Ask everyone" : "Tap a night first"}</button>
         {picked.length === 1 && <button type="button" className="btn" disabled={busy} onClick={() => send(true)}>We've agreed: set {dayText(picked[0], s.today)}</button>}

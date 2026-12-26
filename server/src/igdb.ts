@@ -1,0 +1,52 @@
+// Game covers and how long games take, from IGDB (https://api-docs.igdb.com), which is Twitch's. It needs a Twitch app's
+// client id and secret. A game is found by the IGDB name Wikidata has for it, never by guessing from its title.
+
+export interface Igdb {
+  /** By IGDB slug. A slug it doesn't know is left out. */
+  games(slugs: string[]): Promise<Map<string, { art: string | null; hours: number | null }>>;
+}
+
+const SLUG = /^[a-z0-9]+(-+[a-z0-9]+)*$/;
+
+export function liveIgdb(id: string, secret: string, fetcher: typeof fetch = fetch): Igdb {
+  let token: { value: string; until: number } | null = null;
+  const signal = () => AbortSignal.timeout(8_000);
+  async function key(): Promise<string> {
+    if (token && Date.now() < token.until) return token.value;
+    const res = await fetcher("https://id.twitch.tv/oauth2/token", { method: "POST", body: new URLSearchParams({ client_id: id, client_secret: secret, grant_type: "client_credentials" }), signal: signal() });
+    if (!res.ok) throw new Error(`Twitch answered ${res.status}`);
+    const r = (await res.json()) as { access_token: string; expires_in: number };
+    token = { value: r.access_token, until: Date.now() + (r.expires_in - 60) * 1000 };
+    return token.value;
+  }
+  async function ask(what: string, query: string): Promise<any[]> {
+    const res = await fetcher(`https://api.igdb.com/v4/${what}`, { method: "POST", headers: { "Client-ID": id, Authorization: `Bearer ${await key()}` }, body: query, signal: signal() });
+    if (res.status === 401) token = null;
+    if (!res.ok) throw new Error(`IGDB answered ${res.status}`);
+    return (await res.json()) as any[];
+  }
+  return {
+    async games(slugs) {
+      const clean = [...new Set(slugs)].filter((s) => SLUG.test(s)).slice(0, 500);
+      if (!clean.length) return new Map();
+      const games = await ask("games", `fields slug,cover.image_id; where slug = (${clean.map((s) => `"${s}"`).join(",")}); limit 500;`);
+      if (!games.length) return new Map();
+      const times = await ask("game_time_to_beats", `fields game_id,hastily,normally; where game_id = (${games.map((g) => Number(g.id)).join(",")}); limit 500;`);
+      return new Map(
+        games.map((g) => {
+          const t = times.find((x) => x.game_id === g.id);
+          // In seconds, and 0 or missing when nobody has said.
+          const seconds = Number(t?.normally || t?.hastily || 0);
+          const image = String(g.cover?.image_id ?? "");
+          return [
+            String(g.slug),
+            {
+              art: /^[a-z0-9]+$/i.test(image) ? `https://images.igdb.com/igdb/image/upload/t_cover_big/${image}.jpg` : null,
+              hours: seconds > 0 ? Math.max(0.5, Math.round(seconds / 1800) / 2) : null,
+            },
+          ];
+        }),
+      );
+    },
+  };
+}

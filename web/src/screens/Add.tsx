@@ -6,7 +6,7 @@ import { A, go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { useMissing } from "../have.tsx";
 import { Back, Choice, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
-import { playOptions } from "../../../shared/rules.ts";
+import { gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
@@ -83,6 +83,19 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
         </div>
       </main>
     </Page>
+  );
+}
+
+/** How long a game takes, from its time to beat and how long this group's nights are. */
+function Takes({ hours }: { hours: number }) {
+  const { s } = useApp();
+  const nights = gameNights(hours, s.group.nightMinutes);
+  return (
+    <div className="lines">
+      <span className="b">About {nights} {nights === 1 ? "night" : "nights"}</span>
+      <span>About {hoursText(hours)} to beat</span>
+      <span className="g">A night is {hoursText(s.group.nightMinutes / 60)}. You can change that in Settings.</span>
+    </div>
   );
 }
 
@@ -188,7 +201,8 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             ))}
             {show && <SeasonAbout key={season} season={season} text={list.find((x) => x.number === season)?.about ?? ""} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
-            {f.kind === "game" && to !== "past" && !tonight && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
+            {f.kind === "game" && to !== "past" && !tonight && f.hours != null && <Takes hours={f.hours} />}
+            {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && f.kind !== "game" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}

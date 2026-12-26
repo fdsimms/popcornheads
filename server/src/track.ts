@@ -94,6 +94,11 @@ export async function lookUp(db: DB, sources: Sources, groupId: string, now: () 
         const g = mine.get(t.source_id!);
         if (g) found.push(...nextGames(g, t, all, first.today));
       }
+      const sequels = found.filter((s) => s.kind === "game");
+      if (sequels.length) {
+        const more = await sources.details("game", sequels.map((s) => s.sourceId));
+        for (const s of sequels) s.art = more.get(s.sourceId)?.art ?? null;
+      }
     } catch (e) {
       failed++;
       console.error("Couldn't look up games:", e instanceof Error ? e.message : e);
@@ -125,7 +130,7 @@ export function save(ctx: Ctx, found: Seen[], looked: Set<string>) {
       db.prepare(
         `INSERT INTO releases (id, group_id, kind, source, source_id, season, after_id, name, art, wide, where_on, state, start_on, end_on, end_guessed, episodes, maybe, title_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT DO UPDATE SET after_id = excluded.after_id, name = excluded.name, art = excluded.art, wide = excluded.wide, where_on = excluded.where_on, state = excluded.state,
+         ON CONFLICT DO UPDATE SET after_id = excluded.after_id, name = excluded.name, art = IFNULL(excluded.art, art), wide = excluded.wide, where_on = excluded.where_on, state = excluded.state,
            start_on = excluded.start_on, end_on = excluded.end_on, end_guessed = excluded.end_guessed, episodes = excluded.episodes, title_id = excluded.title_id`,
       ).run(id, group.id, s.kind, s.source, s.sourceId, s.season, s.after.id, s.name, s.art, s.wide, s.whereOn, s.state, s.startOn, s.endOn, s.endGuessed ? 1 : 0, s.episodes, s.maybe ? 1 : 0, mine?.id ?? null);
       // A definite answer settles a maybe. The other way round, what the group said stands.

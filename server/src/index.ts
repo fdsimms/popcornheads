@@ -5,6 +5,9 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
 import { sweepCodes } from "./codes.ts";
+import { fillIn } from "./details.ts";
+import { liveIgdb } from "./igdb.ts";
+import { liveTmdb } from "./tmdb.ts";
 import { openDb } from "./db.ts";
 import { createDemos } from "./demo.ts";
 import { LogMailer, NoMailer, ResendMailer } from "./mail.ts";
@@ -33,7 +36,11 @@ const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
 // Says what kind of app this is, not its name: that's the group's own, and nobody else's business.
 const kind = "TVAndGameTracker/1.0";
-const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT})` : kind);
+// Game covers and times to beat, and movie posters and lengths. Each is left out until its key is set.
+const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT})` : kind, fetch, {
+  igdb: env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET ? liveIgdb(env.TWITCH_CLIENT_ID, env.TWITCH_CLIENT_SECRET) : undefined,
+  tmdb: env.TMDB_API_KEY ? liveTmdb(env.TMDB_API_KEY) : undefined,
+});
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
@@ -68,6 +75,7 @@ function sweep() {
   remind(db, now());
   deliver();
   void lookUpAll()
+    .then(() => fillIn(db, sources, now))
     .then(() => readPictures(db, sources, now))
     .catch(oops("Couldn't look up new seasons"));
 }
