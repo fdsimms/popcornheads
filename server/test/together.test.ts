@@ -3,13 +3,17 @@ import { copiesText, missingAt, missingText } from "../../shared/rules.ts";
 import { feed } from "../src/calendar.ts";
 import { WEB, setup } from "./helpers.ts";
 
-const HOMES = ["New York", "Boston"];
+const PEOPLE = [{ name: "You", household: 0 }, { name: "Cam", household: 1 }, { name: "Dee", household: 1 }, { name: "Eve", household: 2 }];
 
 describe("which services each household has", () => {
   it("says who can't watch something, by whatever name it goes by", () => {
     const services = [["Netflix", "Apple TV", "HBO Max"], ["Netflix"]];
-    expect(missingText("Apple TV+", services, HOMES)).toBe("Boston doesn't have Apple TV+");
-    expect(missingText("Hulu", services, HOMES)).toBe("New York and Boston don't have Hulu");
+    const said = [["Netflix"], ["Hulu"], ["Netflix", "Hulu"]];
+    expect(missingText("Apple TV+", services, PEOPLE)).toBe("Cam and Dee don't have Apple TV+");
+    expect(missingText("Hulu", said, PEOPLE)).toBe("You don't have Hulu");
+    expect(missingText("Hulu", [["Hulu"], ["Hulu"], ["Netflix"]], PEOPLE)).toBe("Eve doesn't have Hulu");
+    expect(missingText("Peacock", said, PEOPLE)).toBe("You, Cam, Dee, and Eve don't have Peacock");
+    expect(missingText("Netflix", services, PEOPLE)).toBe("");
     expect(missingAt("Max", services)).toEqual([1]);
     expect(missingAt("HBO", services)).toEqual([1]);
     expect(missingAt("Hulu or Netflix", services)).toEqual([]);
@@ -24,7 +28,7 @@ describe("which services each household has", () => {
   });
   it("is each household's own to say", async () => {
     const a = await setup();
-    expect((await a.Ana.state()).group.services).toEqual([null, null]);
+    expect((await a.Ana.state()).group.services).toEqual([]);
     await a.Cam.post("/api/services", { services: ["Netflix", "netflix", " Tubi "] });
     const s = await a.Ana.post("/api/services", { services: [] });
     expect(s.group.services).toEqual([[], ["Netflix", "Tubi"]]);

@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Fix, Where } from "../have.tsx";
+import { Fix, Where, useHome } from "../have.tsx";
+import { Box, Kernels, type Mood } from "../popcorn.tsx";
 import { DidYou } from "./OneOffs.tsx";
-import { Art, ICONS, Icon, Page, People, Send, Stepper, Sure, kindText, title } from "../ui.tsx";
-import type { Release, Title } from "../../../shared/types.ts";
+import { ICONS, Icon, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, timeText } from "../../../shared/rules.ts";
 
 export function Now() {
   const { s } = useApp();
   return (
-    <Page tab="/">
-      {s.now && <Art t={s.now} size="hero" />}
-      <main>
+    <Page tab="/" of={s.now ?? undefined}>
+      {s.now && <Poster t={s.now} />}
+      <main style={s.now ? undefined : { paddingTop: "calc(1.5rem + env(safe-area-inset-top))" }}>
         {s.now ? <Watching t={s.now} /> : <Nothing />}
         {(s.now || s.night) && <NextNight />}
         <Prompts />
@@ -28,13 +29,26 @@ export function Now() {
 
 function Nothing() {
   const { s } = useApp();
+  const alone = s.people.length === 1;
+  // Until something has been on, there may still be people to come.
+  const fresh = !s.history.length && !s.round;
   return (
-    <div className="stack">
-      <h1>{s.group.name}</h1>
-      <p>Nothing is on right now.</p>
-      <A href="/add?to=now" className="btn main">
-        Add what you're watching or playing
-      </A>
+    <div className="stack" style={{ gap: "1.5rem" }}>
+      <Name as="h1" most={3.4}>{s.group.name}</Name>
+      <People mood={() => "in"} size={alone ? "6rem" : "4rem"} />
+      {alone && (
+        <div className="stack">
+          <p>So far it's only you. Send the invite link to your group chat, and everyone who opens it adds themselves.</p>
+          <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" main />
+        </div>
+      )}
+      <div className="stack">
+        <p>Nothing is on right now.</p>
+        <A href="/add?to=now" className={`btn${alone ? "" : " main"}`}>
+          Add what you're watching or playing
+        </A>
+        {!alone && fresh && <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Invite someone else" />}
+      </div>
     </div>
   );
 }
@@ -46,22 +60,22 @@ function Watching({ t }: { t: Title }) {
   const game = t.kind === "game";
   return (
     <div className="stack">
-      <div className="tight">
-        <h1>{t.name}</h1>
-        <span>{kindText(t)}</span>
-        {t.episodes ? (
-          <div className="seg" aria-hidden="true">{Array.from({ length: t.episodes }, (_, i) => <i key={i} className={i < t.watched ? "on" : ""} />)}</div>
-        ) : null}
-        <span className="g">
+      <Name as="h1" most={3.4} first>{t.name}</Name>
+      <div className="lines">
+        <span className="b">{kindText(t)}</span>
+        <Where t={t} />
+      </div>
+      <Fix t={t} />
+      <div className="stack" style={{ gap: "0.5rem" }}>
+        {t.episodes ? <Kernels done={t.watched} of={t.episodes} /> : null}
+        <span>
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>
-        <div className="lines"><Where t={t} /></div>
-        <Fix t={t} />
       </div>
       {asking || open ? (
         <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
       ) : (
-        <button className="link" style={{ padding: 0, minHeight: "2.25rem" }} onClick={() => setOpen(true)} disabled={busy}>
+        <button className="link" onClick={() => setOpen(true)} disabled={busy}>
           Update how far you are
         </button>
       )}
@@ -121,34 +135,31 @@ function NextNight() {
   if (!n) {
     if (s.nights.length) return null;
     return (
-      <section className="stack">
-        <div className="tight">
-          <span className="g">Next night</span>
-          <h2 className="big">Not set yet</h2>
-        </div>
+      <Ticket stub={<div className="tight"><span className="b">Next night</span><h2 className="huge">Not set yet</h2></div>}>
         <A href="/nights" className="btn main">
           Suggest some nights
         </A>
-      </section>
+      </Ticket>
     );
   }
   if (n.begun) return n.instead ? <DidYou n={n} /> : null;
   const mine = n.answers[s.me.id];
   const out = s.people.filter((p) => n.answers[p.id] === false);
   return (
-    <section className="stack">
-      <div className="split">
+    <Ticket
+      stub={
         <div className="tight">
-          <span className="g">Next night</span>
-          <h2 className="big">{dayText(n.on, s.today)}</h2>
+          <span className="b">Next night</span>
+          <h2 className="huge">{dayText(n.on, s.today)}</h2>
+          <div className="split">
+            <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
+            {n.what && <span>{n.what}</span>}
+          </div>
           {n.instead && <span className="b">{n.instead.name}</span>}
         </div>
-        <div className="lines" style={{ marginLeft: "auto", textAlign: "right" }}>
-          <span className="b">{timeText(n.at)}</span>
-          {n.what && <span>{n.what}</span>}
-        </div>
-      </div>
-      <People word={(p) => (!p.joined ? "Not joined" : n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} lit={(p) => n.answers[p.id] === true} />
+      }
+    >
+      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}
@@ -174,17 +185,19 @@ function NextNight() {
           {!s.nights.length && <A href="/nights" className="btn">Suggest another night</A>}
         </div>
       )}
-    </section>
+    </Ticket>
   );
 }
+/** How someone's box looks for an answer about a night. */
+export const moodFor = (can: boolean | undefined): Mood => (can === undefined ? "wait" : can ? "in" : "out");
 
-function Prompt({ href, left, head, text }: { href: string; left: React.ReactNode; head: string; text?: string }) {
+function Prompt({ href, left, head, text }: { href: string; left: ReactNode; head: string; text?: string }) {
   return (
     <A href={href} className="prompt">
       {left}
       <span className="tight">
         <span className="b">{head}</span>
-        {text && <span className="g">{text}</span>}
+        {text && <span>{text}</span>}
       </span>
       <Icon d={ICONS.next} size={20} />
     </A>
@@ -195,6 +208,10 @@ const Mark = ({ d }: { d: string }) => (
     <Icon d={d} size={22} />
   </span>
 );
+/** The boxes of whoever a prompt is about. Past three there's no room, and the words say the rest. */
+const Who = ({ people, mood = "in" }: { people: Person[]; mood?: Mood }) => (
+  <span className="who">{people.slice(0, 3).map((p) => <Box key={p.id} box={p.box} mood={mood} size={people.length > 1 ? "2rem" : "2.6rem"} />)}</span>
+);
 
 /** Out in the last two months. Something older that they'd missed is on New seasons, but it isn't news. */
 function isNews(r: Release, today: string): boolean {
@@ -204,48 +221,41 @@ function isNews(r: Release, today: string): boolean {
 
 /** What's waiting for you, most pressing first. */
 function Prompts() {
-  const { s, name, me } = useApp();
+  const { s, name, me, person } = useApp();
   const r = s.round;
   const mine = s.shelf.some((t) => t.addedBy === s.me.id);
-  const adders = [...new Set(s.shelf.map((t) => t.addedBy))].filter((id) => id && id !== s.me.id).map((id) => name(id));
+  const adders = s.people.filter((p) => p.id !== s.me.id && s.shelf.some((t) => t.addedBy === p.id));
   const fresh = s.releases.find((x) => !x.maybe && isNews(x, s.today));
   // Halfway through is soon enough to think about it. There's no telling how far along a game is.
   const early = !s.now || !s.now.episodes || halfway(s.now, s.now.watched);
+  const voted = r?.state === "voting" ? s.people.filter((p) => r.voted.includes(p.id)) : [];
   const unvoted = r?.state === "voting" && !r.voted.includes(s.me.id);
   const myTurn = r?.state === "picking" && r.pickerId === s.me.id;
-  const missing = s.people.filter((p) => !p.joined);
-  const home = me.household;
-  const waitingOn = s.people.filter((p) => p.joined && !s.answered.includes(p.id));
+  const picker = r && person(r.pickerId);
+  const home = useHome();
+  const waitingOn = s.people.filter((p) => !s.answered.includes(p.id));
+  const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
-      {missing.length > 0 && (
-        <div className="stack" style={{ padding: "1rem 0" }}>
-          <div className="lines">
-            <h2>Invite {listText(missing.map((p) => p.name))}</h2>
-            <span>Send this link to your group chat. Each person opens it and taps their name.</span>
-          </div>
-          <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" main />
-        </div>
-      )}
-      {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Art t={s.toRate} size="thumb xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.nights.length > 0 && (
         <Prompt
           href="/nights"
-          left={<Mark d={ICONS.moon} />}
+          left={waitingOn.length ? <Who people={waitingOn} mood="wait" /> : <Mark d={ICONS.moon} />}
           head={s.answered.includes(s.me.id) ? "See which nights work" : "Say which nights you can make"}
           text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No night works for everyone yet"}
         />
       )}
-      {myTurn && <Prompt href="/vote" left={<Mark d={ICONS.star} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Nothing made it through"} />}
-      {unvoted && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head="Vote on what's next" text="It takes about a minute" />}
-      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head="You've voted" text={`${r.voted.length} of ${s.people.filter((p) => p.joined).length} have voted`} />}
-      {r?.state === "picking" && !myTurn && <Prompt href="/vote" left={<Mark d={ICONS.star} />} head={`${name(r.pickerId)} is picking what's next`} />}
-      {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Art t={r.picked} size="thumb xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
-      {fresh && <Prompt href="/new" left={<Art t={fresh} size="thumb xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
-      {!mine && <Prompt href="/add?to=shelf" left={<Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? `${listText(adders)} ${adders.length === 1 ? "has" : "have"} added theirs` : undefined} />}
+      {myTurn && <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Nothing made it through"} />}
+      {unvoted && <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />}
+      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
+      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
+      {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Thumb t={r.picked} size="xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
+      {fresh && <Prompt href="/new" left={<Thumb t={fresh} size="xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
+      {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? have(adders, "added theirs") : undefined} />}
       {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
-      {!s.group.services[home] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${s.group.households[home]} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
+      {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${home} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
     </section>
   );
 }

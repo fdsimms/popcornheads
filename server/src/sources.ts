@@ -33,6 +33,8 @@ export interface Sources {
   games(ids: string[]): Promise<GameFacts[]>;
   /** The games in some series, by the series' ids. */
   inSeries(series: string[]): Promise<string[]>;
+  /** The file at one of TVmaze's picture addresses. Null when there isn't one, or it's too big to be a poster. */
+  picture(url: string): Promise<Uint8Array | null>;
 }
 
 type Get = (url: string) => Promise<Response>;
@@ -192,6 +194,14 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch): Sourc
     return out.filter((e) => !("missing" in e));
   };
   return {
+    // Not one of their lookups: pictures are plain files from their own server, with no limit on them.
+    async picture(url) {
+      if (!isPicture(url)) return null;
+      const res = await fetcher(url, { headers: { "User-Agent": about }, redirect: "error", signal: AbortSignal.timeout(10_000) });
+      if (res.status >= 500) throw new Error(`TVmaze answered ${res.status}`);
+      if (!res.ok || Number(res.headers.get("content-length") ?? 0) > 2_000_000) return null;
+      return new Uint8Array(await res.arrayBuffer());
+    },
     async findShows(q) {
       const r = ((await tv(`${TV}/search/shows?q=${encodeURIComponent(q)}`, SOON)) ?? []) as any[];
       return r.slice(0, 6).map(({ show: s }) => ({

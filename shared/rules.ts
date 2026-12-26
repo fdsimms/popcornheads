@@ -85,12 +85,16 @@ export function pickOptions<T extends { id: string; addedBy: string | null; crea
   return out;
 }
 
+/** The people who watch in the same room, together: one list for each household, in the order they joined. */
+export const householdsOf = <T extends { household: number }>(people: T[]): T[][] =>
+  [...new Set(people.map((p) => p.household))].map((h) => people.filter((p) => p.household === h));
+
 /**
  * The order people pick in, going back and forth between households: one person from each in turn. `people` are in the
  * order they were added.
  */
 export function pickOrder<T extends { household: number }>(people: T[]): T[] {
-  const homes = [...new Set(people.map((p) => p.household))].map((h) => people.filter((p) => p.household === h));
+  const homes = householdsOf(people);
   const out: T[] = [];
   for (let i = 0; homes.some((h) => h.length > i); i++) for (const h of homes) if (h[i]) out.push(h[i]);
   return out;
@@ -139,7 +143,7 @@ export function serviceKey(name: string): string {
 }
 
 /**
- * Which households can't watch something, as indexes. Only what's certain: a household that hasn't said what it has is left
+ * Which households can't watch something, by their numbers. Only what's certain: a household that hasn't said what it has is left
  * out, and so is a show on something nobody has heard of here (TVmaze often names the channel it first aired on). When it's
  * on more than one ("Hulu or Netflix"), either will do.
  */
@@ -150,10 +154,11 @@ export function missingAt(whereOn: string, services: (string[] | null)[]): numbe
   return services.flatMap((l, i) => (l && !l.some((x) => on.includes(serviceKey(x))) ? [i] : []));
 }
 
-/** "Boston doesn't have Apple TV", or nothing. */
-export function missingText(whereOn: string, services: (string[] | null)[], households: string[]): string {
+/** "Cam and Dee don't have Apple TV", or nothing. `people` are named as they should read ("You"). */
+export function missingText(whereOn: string, services: (string[] | null)[], people: { name: string; household: number }[]): string {
   const at = missingAt(whereOn, services);
-  return at.length ? `${listText(at.map((i) => households[i]))} ${at.length === 1 ? "doesn't" : "don't"} have ${whereOn}` : "";
+  const who = people.filter((p) => at.includes(p.household)).map((p) => p.name);
+  return who.length ? `${listText(who)} ${who.length === 1 && who[0] !== "You" ? "doesn't" : "don't"} have ${whereOn}` : "";
 }
 
 /** "Ana and Ben have it on PC", "Cam doesn't have it". `people` are named as they should read ("You"), and anyone who hasn't said is left out. */

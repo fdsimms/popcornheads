@@ -1,7 +1,8 @@
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Art, Choice, Page, Sure, kindText, lengthText, title, useByText } from "../ui.tsx";
-import { Fix, Where, useMissing } from "../have.tsx";
+import { Choice, Page, Sure, title } from "../ui.tsx";
+import { Card, Idea } from "../card.tsx";
+import { useMissing } from "../have.tsx";
 import type { Release } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
 
@@ -19,8 +20,7 @@ export function Head({ on }: { on: "/shelf" | "/new" | "/spare" }) {
 }
 
 export function Shelf() {
-  const { s, act, busy } = useApp();
-  const by = useByText();
+  const { s, act } = useApp();
   return (
     <Page tab="/shelf">
       <Head on="/shelf" />
@@ -29,29 +29,13 @@ export function Shelf() {
           Add a show or game
         </A>
         {s.shelf.length ? (
-          <div>
+          <div className="shelf">
             {s.shelf.map((t) => (
-              <div className="idea" key={t.id}>
-                <Art t={t} size="thumb" />
-                <div className="lines">
-                  <h2>{t.name}</h2>
-                  <span>{kindText(t)}</span>
-                  {lengthText(t) && <span>{lengthText(t)}</span>}
-                  <Where t={t} />
-                  <span>{by(t)}</span>
-                  <Fix t={t} always />
-                  {!s.now && <Sure ask="Start this one" warn={`${t.name} goes on Now without a vote.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
-                </div>
-                {(t.addedBy === s.me.id || t.addedBy === null) && (
-                  <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)} aria-label={`Remove ${title(t)}`}>
-                    Remove
-                  </button>
-                )}
-              </div>
+              <Idea key={t.id} t={t} start={!s.now && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />} />
             ))}
           </div>
         ) : (
-          <p className="g">Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>
+          <p>Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>
         )}
       </main>
     </Page>
@@ -65,16 +49,16 @@ export function NewSeasons() {
   const maybe = s.releases.filter((r) => r.maybe);
   const part = (name: string, list: Release[]) =>
     list.length > 0 && (
-      <section className="stack" style={{ gap: "1.25rem" }}>
+      <section className="stack">
         <h2 className="big">{name}</h2>
-        <div className="shows">{list.map((r) => <One key={r.id} r={r} />)}</div>
+        <div className="news">{list.map((r) => <One key={r.id} r={r} />)}</div>
       </section>
     );
   return (
     <Page tab="/shelf">
       <Head on="/new" />
       <main style={{ gap: "2.25rem" }}>
-        <p className="g">New seasons and sequels of what you've finished.</p>
+        <p>New seasons and sequels of what you've finished.</p>
         {!s.releases.length && (
           <div className="stack">
             <p>{s.history.length ? "Nothing new has been announced yet. We look every morning." : "Add shows and games you've finished, and new seasons and sequels show up here."}</p>
@@ -118,24 +102,16 @@ function One({ r }: { r: Release }) {
   const { s, act, busy } = useApp();
   const missing = useMissing()(r);
   const out = r.state === "out";
-  const wide = out && r.wide;
   const liked = r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
   const post = (what: string, body?: unknown) => () => void act(`/releases/${r.id}/${what}`, body);
   return (
-    <article className="stack">
-      {wide && <Art t={r} size="hero" />}
-      <div style={{ display: "flex", gap: "0.875rem" }}>
-        {!wide && <Art t={r} size="thumb s" />}
-        <div className="lines">
-          <h3>{title(r)}</h3>
-          {facts(r, s.today).map((f) => <span key={f}>{f}</span>)}
-          {liked && <span>{liked}</span>}
-          {missing && <span className="b">{missing}</span>}
-        </div>
-      </div>
-      {r.maybe ? (
+    <Card
+      t={r}
+      wide={out && !!r.wide}
+      first={r.season ? <span className="b">Season {r.season}</span> : undefined}
+      under={r.maybe ? (
         <>
-          <p className="g">It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
+          <p>It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
           <div className="row">
             <button className="btn" disabled={busy} onClick={post("keep")}>Follow it</button>
             <button className="btn" disabled={busy} onClick={post("hide")}>Not interested</button>
@@ -147,9 +123,13 @@ function One({ r }: { r: Release }) {
           {!out && !r.onShelf && (
             <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "It's all out"]]} onPick={(when) => post("when", { when })()} />
           )}
-          {!r.onShelf && <button className="link" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
+          {!r.onShelf && <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
         </>
       )}
-    </article>
+    >
+      {facts(r, s.today).map((f) => <span key={f}>{f}</span>)}
+      {liked && <span>{liked}</span>}
+      {missing && <span className="b">{missing}</span>}
+    </Card>
   );
 }

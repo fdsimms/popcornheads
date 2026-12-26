@@ -65,7 +65,7 @@ describe("a whole season", () => {
     expect(s.nights.map((n) => n.on)).toEqual(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
     // Quarry was vetoed this time, and is still on the shelf for the next.
     expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
-    // Boston picks after New York.
+    // Ana picked last, so it's the other household's turn.
     expect(s.nextPickerId).toBe(a.ids.Cam);
 
     // The first night everyone can make is set once all four have answered.

@@ -3,7 +3,7 @@ import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
 import { go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
-import { Art, Back, Choice, Field, Page } from "../ui.tsx";
+import { Back, Choice, Field, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
 import { type Line, MOST_LINES, bestMatch, readList, sameName } from "../../../shared/paste.ts";
 
@@ -178,7 +178,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
           <section className="stack">
             <h2 className="big">Couldn't look these up</h2>
             <div>{failed.map((r) => (
-              <div key={r.id} className="bar" style={{ borderTop: "1px solid var(--line)" }}>
+              <div key={r.id} className="bar">
                 <span className="b">{r.line.name}</span>
                 <button className="link" onClick={() => drop(r.id)} aria-label={`Leave out ${r.line.name}`}>Leave it out</button>
               </div>
@@ -189,8 +189,8 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
         {ready.length > 0 && (
           <section className="stack">
             <h2 className="big">Ready to add</h2>
-            {kind === "show" && <p className="g">Pick the last season you finished. We'll watch for the one after it.</p>}
-            <div>{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
+            {kind === "show" && <p>Pick the last season you finished. We'll watch for the one after it.</p>}
+            <div className="items">{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
           </section>
         )}
         {ready.length > 0 ? (
@@ -212,10 +212,10 @@ function Which({ r, loading, pick, name, drop }: { r: Row; loading: boolean; pic
   const [more, setMore] = useState(false);
   const rest = r.found.filter((f) => !first.includes(f));
   return (
-    <div className="stack" style={{ gap: "0.25rem" }}>
+    <div className="finds">
       <h3>{r.found.length ? r.line.name : `Couldn't find ${r.line.name}`}</h3>
       {loading ? <p className="g wait">Loading its seasons</p> : [...first, ...(more ? rest : [])].map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => pick(f)} />)}
-      <div className="bar rule" style={{ paddingTop: "0.25rem", gap: "0 1rem" }}>
+      <div className="bar">
         {rest.length > 0 && !more ? <button className="link" onClick={() => setMore(true)} aria-label={`None of these are ${r.line.name}`}>None of these</button> : <button className="link" onClick={name} aria-label={`Add ${r.line.name} by name`}>Add it by name</button>}
         <button className="link" onClick={drop} aria-label={`Leave out ${r.line.name}`}>Leave it out</button>
       </div>
@@ -227,17 +227,17 @@ function Ready({ r, put, drop }: { r: Row; put: (more: Partial<Row>) => void; dr
   const f = r.pick!;
   const list = r.info?.seasons ?? [];
   return (
-    <div className="idea">
-      <Art t={{ ...f, wide: null }} size="thumb s" />
+    <div className="item">
+      <Thumb t={f} size="s" />
       <div className="lines" style={{ gap: "0.25rem" }}>
-        <h3 style={{ margin: 0 }}>{f.name}</h3>
+        <Name as="h3" most={1.4}>{f.name}</Name>
         {f.about && <span>{f.about}</span>}
         {f.kind === "show" && (
           <select value={r.season ?? 1} onChange={(e) => put({ season: Number(e.target.value) })} aria-label={`The last season of ${f.name} you finished`}>
             {list.length ? list.filter((x) => x.out || x.number === r.season).map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>) : Array.from({ length: Math.max(30, r.season ?? 1) }, (_, i) => <option key={i} value={i + 1}>Season {i + 1}</option>)}
           </select>
         )}
-        <div className="bar" style={{ gap: "0 1rem" }}>
+        <div className="bar">
           {r.found.length > 0 && <button className="link" onClick={() => put({ state: "check", pick: null })} aria-label={`${f.name} isn't the right one`}>Not the right one</button>}
           <button className="link" onClick={drop} aria-label={`Leave out ${f.name}`}>Leave it out</button>
         </div>

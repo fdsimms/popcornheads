@@ -1,4 +1,4 @@
-import { Art } from "./ui.tsx";
+import { Name, Thumb } from "./ui.tsx";
 import type { Found, FoundShow, Kind } from "../../shared/types.ts";
 
 // What a search finds, for the screens that add things.
@@ -9,9 +9,9 @@ export const byName = (kind: Kind, name: string, more: Partial<Found> = {}): Fou
 export function FoundRow({ f, onPick }: { f: Found; onPick: () => void }) {
   return (
     <button className="found" onClick={onPick}>
-      <Art t={{ ...f, wide: null }} size="thumb s" />
-      <span className="lines">
-        <span className="h" style={{ color: "var(--ink)", fontSize: "1.25rem" }}>{f.name}</span>
+      <Thumb t={f} size="s" />
+      <span className="lines" style={{ flex: 1 }}>
+        <Name as="span" most={1.35}>{f.name}</Name>
         {f.about && <span>{f.about}</span>}
       </span>
     </button>

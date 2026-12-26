@@ -1,0 +1,58 @@
+import { type ReactNode, useState } from "react";
+import { useApp } from "./app.tsx";
+import { Fix, Where } from "./have.tsx";
+import { Box, Sticker } from "./popcorn.tsx";
+import { Name, Poster, Thumb, inLook, kindText, lengthText, lookOf, useByText } from "./ui.tsx";
+import type { Release, Title } from "../../shared/types.ts";
+
+// A show or a game in its own colors: on the shelf, in One-offs, and among the new seasons.
+
+/** `children` go under the picture and the words, across the whole card. */
+export function Card({ t, first, on, wide, children, under }: { t: Pick<Title | Release, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
+  return (
+    <article className="card look" style={inLook(lookOf(t))}>
+      {on}
+      {wide && <Poster t={t} />}
+      <div className="front">
+        {!wide && <Thumb t={t} />}
+        <div className="body">
+          <Name>{t.name}</Name>
+          <div className="lines">
+            {first}
+            {children}
+          </div>
+        </div>
+      </div>
+      {under && <div className="acts">{under}</div>}
+    </article>
+  );
+}
+
+/** An idea, with whoever added it sitting on top. What can be done with it opens underneath. */
+export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
+  const { s, act, busy, person } = useApp();
+  const by = useByText()(t);
+  const [open, setOpen] = useState(false);
+  const adder = person(t.addedBy);
+  // Asked straight away until you've said, since the others are waiting to hear whether you can play it.
+  const ask = t.kind === "game" && !(s.me.id in t.copies);
+  return (
+    <Card
+      t={t}
+      first={kindText(t) && <span className="b">{kindText(t)}</span>}
+      on={t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <span className="sitting"><Box box={adder.box} size="3rem" /></span>}
+      under={(ask || open) && (
+        <>
+          <Fix t={t} always={open} />
+          {open && start}
+          {open && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
+        </>
+      )}
+    >
+      {lengthText(t) && <span>{lengthText(t)}</span>}
+      <Where t={t} />
+      {by && !t.fromApp && <span>{by}</span>}
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? "Close" : start ? "Start or change" : "Change"} ${t.name}`}>{open ? "Close" : start ? "Start or change it" : "Change it"}</button>
+    </Card>
+  );
+}

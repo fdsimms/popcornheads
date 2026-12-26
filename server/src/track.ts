@@ -1,5 +1,5 @@
 import { type DB, newId, tx } from "./db.ts";
-import { type Ctx, contextFor, joined, tell } from "./context.ts";
+import { type Ctx, contextFor, everyone, tell } from "./context.ts";
 import { type ReleaseRow, type TitleRow } from "./rows.ts";
 import type { GameFacts, ShowFacts, Sources } from "./sources.ts";
 import { type Dates, episodeCount, fullName, gameDates, hasCome, isReady, seasonDates } from "../../shared/rules.ts";
@@ -150,7 +150,7 @@ export function shelveIfReady(ctx: Ctx, id: string) {
   shelve(ctx, r);
   const all = r.state === "out";
   const what = r.kind === "game" ? (all ? "is out." : "is out in early access.") : all ? `is out, all ${r.episodes ?? ""} episodes.`.replace("  ", " ") : "has started.";
-  tell(ctx, joined(ctx), {
+  tell(ctx, everyone(ctx), {
     about: `out:${id}:${all ? "all" : "start"}`,
     subject: `${r.name} is ${r.kind === "game" ? "out" : "back"}`,
     body: `${r.season ? `Season ${r.season} of ${r.name}` : r.name} ${what} It's on the shelf.`,

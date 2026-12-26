@@ -1,6 +1,8 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/archivo";
+import "@fontsource/bagel-fat-one/latin-400.css";
+import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState } from "./app.tsx";
 import { go, useAddress } from "./route.tsx";
@@ -27,7 +29,7 @@ function Screen() {
   if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
   return (
-    <AppState out={<Out />} loading={<Page><main><p className="g wait">Loading</p></main></Page>}>
+    <AppState out={<Out />} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
       {first === "" ? <Now />
         : first === "shelf" ? <Shelf />
         : first === "new" ? <NewSeasons />

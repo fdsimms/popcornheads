@@ -6,7 +6,6 @@ import type { Kind, ReleaseState, When } from "../../shared/types.ts";
 export interface GroupRow {
   id: string;
   name: string;
-  households: string;
   tz: string;
   invite_code: string;
   calendar_key: string;
@@ -19,10 +18,14 @@ export interface PersonRow {
   id: string;
   group_id: string;
   name: string;
+  /** Everyone who watches in the same room has the same number. */
   household: number;
+  /** The order they joined in, which is the order they're listed and pick in. */
   seat: number;
+  /** Which popcorn box is theirs, as an index into BOXES. */
+  box: number;
   email: string;
-  joined_at: string | null;
+  joined_at: string;
 }
 export interface TitleRow {
   id: string;
@@ -96,9 +99,9 @@ export const nightsIn = (db: DB, groupId: string, state: NightRow["state"]) =>
   db.prepare("SELECT * FROM nights WHERE group_id = ? AND state = ? ORDER BY on_date, at_time").all(groupId, state) as unknown as NightRow[];
 export const copiesOf = (db: DB, titleId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, play_on FROM copies WHERE title_id = ?").all(titleId) as { person_id: string; play_on: string | null }[]).map((c) => [c.person_id, c.play_on]));
-export const servicesOf = (group: GroupRow): (string[] | null)[] => {
-  const said = JSON.parse(group.services) as (string[] | null)[];
-  return (JSON.parse(group.households) as string[]).map((_, i) => said[i] ?? null);
-};
+/** What each household can watch, by its number. One that's past the end hasn't said. */
+export const servicesOf = (group: GroupRow) => JSON.parse(group.services) as (string[] | null)[];
+/** The app put it there: a new season or a sequel. Something with nobody's name on it can also be from someone who has left. */
+export const fromApp = (db: DB, titleId: string) => !!db.prepare("SELECT 1 FROM releases WHERE title_id = ?").get(titleId);
 export const answersTo = (db: DB, nightId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, can FROM night_answers WHERE night_id = ?").all(nightId) as { person_id: string; can: number }[]).map((a) => [a.person_id, !!a.can]));

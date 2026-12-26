@@ -1,5 +1,5 @@
 import type { DB } from "./db.ts";
-import { type Ctx, type Notice, askedNights, contextFor, joined, tell } from "./context.ts";
+import { type Ctx, type Notice, askedNights, contextFor, everyone, tell } from "./context.ts";
 import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
@@ -74,7 +74,7 @@ function askForNext(ctx: Ctx) {
   if (!t || askedNights(ctx).length || nightsIn(db, group.id, "set").length) return;
   const last = nightsIn(db, group.id, "done").at(-1);
   if (!last || last.on_date > addDays(ctx.today, -2)) return;
-  tell(ctx, joined(ctx), { about: `next:${last.id}`, subject: "When's the next night?", body: `There's no night set for ${fullName(t)} yet. Say which nights you can make, and everyone else gets asked.`, button: "Pick nights", path: "/nights" });
+  tell(ctx, everyone(ctx), { about: `next:${last.id}`, subject: "When's the next night?", body: `There's no night set for ${fullName(t)} yet. Say which nights you can make, and everyone else gets asked.`, button: "Pick nights", path: "/nights" });
 }
 
 /** "Tonight at 8:30", to everyone who hasn't said they can't make it. */
@@ -88,7 +88,7 @@ export function remind(db: DB, now: Date) {
       const t = getTitle(db, id, n.instead_id) ?? getTitle(db, id, n.title_id)!;
       const what = episodesText({ kind: t.kind, episodes: t.episodes, perNight: t.per_night }, t.watched);
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));
-      tell(ctx, joined(ctx).filter((p) => !out.has(p.id)), {
+      tell(ctx, everyone(ctx).filter((p) => !out.has(p.id)), {
         about: `tonight:${n.id}`,
         subject: `Tonight at ${timeText(n.at_time)}`,
         body: `${fullName(t)}, tonight at ${timeText(n.at_time)}.${what ? ` ${what}.` : ""}${t.where_on ? ` It's on ${t.where_on}.` : ""}`,

@@ -8,6 +8,7 @@ import { openDb } from "./db.ts";
 import { LogMailer, ResendMailer } from "./mail.ts";
 import { sweepLinks } from "./members.ts";
 import { remind, sendNotices } from "./notices.ts";
+import { readPictures } from "./pictures.ts";
 import { NoPush, WebPushSender } from "./push.ts";
 import { liveSources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
@@ -63,7 +64,9 @@ async function lookUpAll() {
 function sweep() {
   remind(db, now());
   deliver();
-  void lookUpAll().catch(oops("Couldn't look up new seasons"));
+  void lookUpAll()
+    .then(() => readPictures(db, sources, now))
+    .catch(oops("Couldn't look up new seasons"));
 }
 function daily() {
   sweepLinks(db, now());

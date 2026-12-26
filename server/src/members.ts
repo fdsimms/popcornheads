@@ -1,18 +1,19 @@
 import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { count, words } from "./actions.ts";
-import { type GroupRow, type PersonRow, getPeople, servicesOf } from "./rows.ts";
+import { count, without, words } from "./actions.ts";
+import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
+import { type GroupRow, type PersonRow, getGroup, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
+import { BOXES } from "../../shared/boxes.ts";
 import { serviceKey } from "../../shared/rules.ts";
 import type { JoinView } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no accounts or passwords: someone opens the group's invite
-// link and says which person they are, and that device keeps a key. Only hashes of keys and links are stored.
+// link and adds themselves, and that device keeps a key. Only hashes of keys and links are stored.
 
 const DAY = 86_400_000;
 export const DEVICE_DAYS = 400;
 export const EMAIL_LINK_DAYS = 30;
-const MOST_PEOPLE = 8;
 
 export const emailOf = (value: unknown): string => {
   const s = typeof value === "string" ? value.trim() : "";
@@ -23,7 +24,6 @@ export const emailOf = (value: unknown): string => {
 export function addDevice(db: DB, personId: string, now: Date): string {
   const key = newKey();
   db.prepare("INSERT INTO devices (key_hash, person_id, created_at) VALUES (?, ?, ?)").run(hash(key), personId, now.toISOString());
-  db.prepare("UPDATE people SET joined_at = COALESCE(joined_at, ?) WHERE id = ?").run(now.toISOString(), personId);
   return key;
 }
 export const personWith = (db: DB, key: string | undefined) =>
@@ -44,29 +44,62 @@ export function useLink(db: DB, token: unknown, now: Date): string {
 }
 export const sweepLinks = (db: DB, now: Date) => db.prepare("DELETE FROM links WHERE expires_at <= ?").run(now.toISOString());
 
-/** Starts a group. `people` includes whoever is starting it, at `me`. Answers their device's key. */
+const BOX_TAKEN = "Someone in the group has that box. Pick another.";
+const boxFrom = (value: unknown, taken: number[]): number => {
+  const box = count(value, 0, BOXES.length - 1);
+  if (box === null) throw new HttpError(400, "Pick a box.");
+  if (taken.includes(box)) throw new HttpError(409, BOX_TAKEN);
+  return box;
+};
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
+function withFrom(value: unknown, others: PersonRow[]): PersonRow | null {
+  const p = value === null ? null : others.find((x) => x.id === value);
+  if (p === undefined) throw new HttpError(400, "Say who you watch with.");
+  return p;
+}
+/** The first household number nobody is using. */
+function unused(people: PersonRow[]): number {
+  let n = 0;
+  while (people.some((p) => p.household === n)) n++;
+  return n;
+}
+const saveServices = (db: DB, groupId: string, services: (string[] | null)[]) => db.prepare("UPDATE groups SET services = ? WHERE id = ?").run(JSON.stringify(services), groupId);
+/** Once nobody is in a household, forgets what it could watch, since its number is used again. `to` is where the last person went. */
+function leave(db: DB, groupId: string, from: number, to?: number) {
+  if (getPeople(db, groupId).some((p) => p.household === from)) return;
+  const all = servicesOf(getGroup(db, groupId));
+  // What they said goes with them, unless the people they're joining have already said.
+  if (to !== undefined) all[to] ??= all[from] ?? null;
+  all[from] = null;
+  saveServices(db, groupId, all);
+}
+
+/** Puts someone in a group, as they described themselves, and answers their id. */
+function addPerson(db: DB, groupId: string, b: Record<string, unknown>, now: Date): string {
+  const people = getPeople(db, groupId);
+  if (people.length >= BOXES.length) throw new HttpError(409, `This group is full. ${BOXES.length} people is the most.`);
+  const name = words(b.name, "your name", 30);
+  const there = people.find((p) => same(p.name, name));
+  if (there) throw new HttpError(409, `${there.name} is already in the group. If that's you, tap "I've already joined". If not, add a last initial so people can tell you apart.`);
+  const household = people.length ? (withFrom(b.with, people)?.household ?? unused(people)) : 0;
+  const box = boxFrom(b.box, people.map((p) => p.box));
+  const id = newId();
+  db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+    id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, now.toISOString(),
+  );
+  return id;
+}
+
+/** What a group is called until somebody changes it in Settings. */
+const FIRST_NAME = "Popcornheads";
+/** Starts a group with only whoever is starting it in it. Everyone else adds themselves. Answers their device's key. */
 export function createGroup(db: DB, b: Record<string, unknown>, now: Date): string {
-  const homes = Array.isArray(b.households) ? b.households.map((h) => words(h, "a name for each household", 30)) : [];
-  if (!homes.length || homes.length > MOST_PEOPLE) throw new HttpError(400, "Add at least one household.");
-  const list = Array.isArray(b.people) ? (b.people as Record<string, unknown>[]) : [];
-  const people = list.map((p) => ({ name: words(p?.name, "a name for each person", 30), household: count(p?.household, 0, homes.length - 1) ?? 0 }));
-  if (people.length < 2) throw new HttpError(400, "Add at least two people.");
-  if (people.length > MOST_PEOPLE) throw new HttpError(400, `That's too many people. ${MOST_PEOPLE} is the most.`);
-  if (new Set(people.map((p) => p.name.toLowerCase())).size < people.length) throw new HttpError(400, "Two people have the same name. Add a last initial to tell them apart.");
-  const mine = count(b.me, 0, people.length - 1);
-  if (mine === null) throw new HttpError(400, "Say which one is you.");
   if (!isZone(b.tz)) throw new HttpError(400, "Pick a time zone.");
   return tx(db, () => {
     const id = newId();
-    db.prepare("INSERT INTO groups (id, name, households, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-      id, words(b.name, "a name for the group", 40), JSON.stringify(homes), b.tz as string, newKey(), newKey(), now.toISOString(),
-    );
-    const ids = people.map((p, seat) => {
-      const pid = newId();
-      db.prepare("INSERT INTO people (id, group_id, name, household, seat) VALUES (?, ?, ?, ?, ?)").run(pid, id, p.name, p.household, seat);
-      return pid;
-    });
-    return addDevice(db, ids[mine], now);
+    db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, FIRST_NAME, b.tz as string, newKey(), newKey(), now.toISOString());
+    return addDevice(db, addPerson(db, id, b, now), now);
   });
 }
 
@@ -78,38 +111,77 @@ const groupWith = (db: DB, code: string) => {
 
 export function joinView(db: DB, code: string): JoinView {
   const g = groupWith(db, code);
-  const homes = JSON.parse(g.households) as string[];
-  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: homes[p.household] ?? "", taken: !!p.joined_at, hasEmail: !!p.email })) };
+  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, hasEmail: !!p.email })) };
 }
 
-/** The first time someone says who they are. After that their name is taken, and another device needs a link. */
-export function join(db: DB, code: string, personId: unknown, now: Date): string {
+/** Adds whoever opened the invite, and tells everyone else, since anyone who has the link can do this. Answers their device's key. */
+export function join(db: DB, code: string, b: Record<string, unknown>, now: Date): string {
   return tx(db, () => {
-    const p = getPeople(db, groupWith(db, code).id).find((x) => x.id === personId);
-    if (!p) throw new HttpError(404, "Pick your name from the list.");
-    if (p.joined_at) throw new HttpError(409, `${p.name} has already joined on another device. To use this one too, open Settings there and make a link for it.`);
-    return addDevice(db, p.id, now);
+    const g = groupWith(db, code);
+    const id = addPerson(db, g.id, b, now);
+    const p = getPeople(db, g.id).find((x) => x.id === id)!;
+    const ctx = contextFor(db, g.id, p, now);
+    tell(ctx, others(ctx), {
+      about: `joined:${id}`,
+      subject: `${p.name} joined`,
+      body: `${p.name} joined. If you don't know who that is, you can remove them in Settings.`,
+      button: "See who's in it",
+      path: "/settings",
+    });
+    return addDevice(db, id, now);
   });
 }
-export const takenPerson = (db: DB, code: string, personId: unknown) => getPeople(db, groupWith(db, code).id).find((x) => x.id === personId && x.joined_at);
+export const personIn = (db: DB, code: string, personId: unknown) => getPeople(db, groupWith(db, code).id).find((x) => x.id === personId);
+
+/**
+ * Takes someone out, along with their votes, answers and ratings. Anyone in the group can, because anyone with the link can get
+ * in. What they added stays, and then belongs to nobody.
+ */
+export function removePerson(ctx: Ctx, id: string) {
+  tx(ctx.db, () => {
+    const p = everyone(ctx).find((x) => x.id === id);
+    if (!p) throw new HttpError(404, "That person isn't in the group anymore.");
+    if (p.id === ctx.me!.id) throw new HttpError(409, "You can't remove yourself. Ask someone else in the group to.");
+    without(ctx, p, () => {
+      ctx.db.prepare("DELETE FROM people WHERE id = ?").run(p.id);
+      leave(ctx.db, ctx.group.id, p.household);
+    });
+    tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings" });
+  });
+}
 
 export function editGroup(db: DB, group: GroupRow, b: Record<string, unknown>) {
-  db.prepare("UPDATE groups SET name = ? WHERE id = ?").run(words(b.name, "a name for the group", 40), group.id);
+  const name = "name" in b ? words(b.name, "a name for the group", 40) : group.name;
+  const tz = "tz" in b ? b.tz : group.tz;
+  if (!isZone(tz)) throw new HttpError(400, "Pick a time zone.");
+  db.prepare("UPDATE groups SET name = ?, tz = ? WHERE id = ?").run(name, tz, group.id);
 }
-/** What my household can watch. Anyone there can change it. */
+/** What my household can watch. Anyone in it can change it. */
 export function setServices(db: DB, group: GroupRow, me: PersonRow, value: unknown) {
   if (!Array.isArray(value) || value.length > 30) throw new HttpError(400, "Pick what you have from the list.");
   const list: string[] = [];
   for (const v of value.map((x) => words(x, "the name of the service", 30))) if (!list.some((x) => serviceKey(x) === serviceKey(v))) list.push(v);
   const all = servicesOf(group);
   all[me.household] = list;
-  db.prepare("UPDATE groups SET services = ? WHERE id = ?").run(JSON.stringify(all), group.id);
+  saveServices(db, group.id, all);
 }
 export const newInvite = (db: DB, groupId: string) => db.prepare("UPDATE groups SET invite_code = ? WHERE id = ?").run(newKey(), groupId);
 
 export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
-  const name = "name" in b ? words(b.name, "your name", 30) : me.name;
-  const email = "email" in b ? emailOf(b.email) : me.email;
-  if (getPeople(db, me.group_id).some((p) => p.id !== me.id && p.name.toLowerCase() === name.toLowerCase())) throw new HttpError(409, "Someone else in the group has that name.");
-  db.prepare("UPDATE people SET name = ?, email = ? WHERE id = ?").run(name, email, me.id);
+  tx(db, () => {
+    const rest = getPeople(db, me.group_id).filter((p) => p.id !== me.id);
+    const name = "name" in b ? words(b.name, "your name", 30) : me.name;
+    const email = "email" in b ? emailOf(b.email) : me.email;
+    const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
+    if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
+    db.prepare("UPDATE people SET name = ?, email = ?, box = ? WHERE id = ?").run(name, email, box, me.id);
+    if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
+  });
+}
+/** Only they move. Anyone they were with stays together. */
+function moveIn(db: DB, me: PersonRow, other: PersonRow | null, rest: PersonRow[]) {
+  if (other ? other.household === me.household : !rest.some((p) => p.household === me.household)) return;
+  const to = other?.household ?? unused([me, ...rest]);
+  db.prepare("UPDATE people SET household = ? WHERE id = ?").run(to, me.id);
+  leave(db, me.group_id, me.household, to);
 }

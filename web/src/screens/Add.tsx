@@ -4,13 +4,13 @@ import { api, messageOf } from "../api.ts";
 import { A, go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { useMissing } from "../have.tsx";
-import { Art, Back, Choice, Field, Page, Stepper } from "../ui.tsx";
+import { Back, Choice, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import type { Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
 
 type To = "shelf" | "now" | "past" | "spare";
-const HEAD: Record<To, string> = { shelf: "Add a show or game", now: "What are you on?", past: "Add something you've finished", spare: "Add something for one night" };
+const HEAD: Record<To, string> = { shelf: "Add a show or game", now: "What's on now?", past: "Add something you've finished", spare: "Add something for one night" };
 const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history", spare: "/spare" };
 const BUTTON: Record<To, string> = { shelf: "Put it on the shelf", now: "Put it on Now", past: "Add it to History", spare: "Add it to One-offs" };
 const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["What is it?", "e.g. Trivia night"] };
@@ -64,17 +64,17 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
           {(id) => <input id={id} type={looks ? "search" : "text"} value={q} onChange={(e) => setQ(e.target.value)} placeholder={NAME[kind][1]} autoComplete="off" autoFocus maxLength={80} />}
         </Field>
         {!looks && <button className="btn main tall" disabled={!typed} onClick={() => setChosen(byName(kind, typed))}>Next</button>}
-        <div aria-live="polite">
+        <div aria-live="polite" className="finds">
           {looks && typed.length >= 2 && !found && <p className="g wait">Looking for {typed}</p>}
           {error && <p className="bad">{error}</p>}
           {found?.map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => setChosen(f)} />)}
           {found && (
-            <div className="stack rule">
-              <p className="g">{found.length ? "Not one of these?" : error ? "" : `Couldn't find a ${kind} called ${typed}.`}</p>
+            <div className="stack" style={{ marginTop: "0.5rem" }}>
+              <p>{found.length ? "Not one of these?" : error ? "" : `Couldn't find a ${kind} called ${typed}.`}</p>
               <button className="btn" onClick={() => setChosen(byName(kind, typed))}>
                 Add "{typed}" by name
               </button>
-              {to !== "spare" && <p className="g">We can't look for new {kind === "game" ? "sequels" : "seasons"} of something added by name.</p>}
+              {to !== "spare" && <p>We can't look for new {kind === "game" ? "sequels" : "seasons"} of something added by name.</p>}
             </div>
           )}
         </div>
@@ -126,10 +126,10 @@ function Confirm({ to, f, back, done }: { to: To; f: Found; back: () => void; do
         </div>
       </header>
       <main>
-        <div style={{ display: "flex", gap: "0.875rem" }}>
-          <Art t={{ ...f, wide: null }} size="thumb" />
-          <div className="lines">
-            <h1 style={{ fontSize: "1.75rem", color: "var(--ink)" }}>{f.name}</h1>
+        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+          <Thumb t={f} />
+          <div className="lines" style={{ flex: 1, gap: "0.25rem" }}>
+            <Name as="h1" most={2.2}>{f.name}</Name>
             {f.about && <span>{f.about}</span>}
           </div>
         </div>

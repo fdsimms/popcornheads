@@ -9,6 +9,7 @@ import { feed } from "./calendar.ts";
 import { type Limiter, clientOf, createLimiter } from "./limits.ts";
 import { type Mailer, compose } from "./mail.ts";
 import * as members from "./members.ts";
+import { readPictures } from "./pictures.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type ReleaseRow, type TitleRow, getNow, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
@@ -93,15 +94,16 @@ export function createApp(deps: Deps) {
   app.get("/api/join/:code", (c) => c.json(members.joinView(db, c.req.param("code"))));
   app.post("/api/join/:code", async (c) => {
     guard(c, guesses);
-    signIn(c, members.join(db, c.req.param("code"), (await body(c)).person, deps.now()));
+    signIn(c, members.join(db, c.req.param("code"), await body(c), deps.now()));
+    deps.deliver();
     return c.json({ ok: true });
   });
   app.post("/api/join/:code/email", async (c) => {
     guard(c, mails);
-    const p = members.takenPerson(db, c.req.param("code"), (await body(c)).person);
+    const p = members.personIn(db, c.req.param("code"), (await body(c)).person);
     if (!p?.email) throw new HttpError(409, "There's no email address to send a link to. Ask someone who's already in to make you one in Settings.");
     const link = `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 1, true)}`;
-    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Open Popcornheads", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
+    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Let me in", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
     return c.json({ ok: true });
   });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.
@@ -142,7 +144,12 @@ export function createApp(deps: Deps) {
 
   me.get("/state", state);
 
-  const lookSoon = (ctx: Ctx, ids: string[]) => void lookUp(db, sources, ctx.group.id, deps.now, ids).catch((e) => console.error("Couldn't look up what's next:", e));
+  const lookSoon = (ctx: Ctx, ids: string[]) =>
+    void lookUp(db, sources, ctx.group.id, deps.now, ids)
+      .then(() => readPictures(db, sources, deps.now))
+      .catch((e) => console.error("Couldn't look up what's next:", e));
+  /** So its page is in its own colors the first time it's opened. Not worth waiting long for: it's read later if this doesn't work. */
+  const colorSoon = (art: string | null) => art && Promise.race([readPictures(db, sources, deps.now, [art]), new Promise((done) => setTimeout(done, 2500).unref())]);
 
   // Adding things
   me.get("/find", async (c) => {
@@ -178,8 +185,9 @@ export function createApp(deps: Deps) {
       sourceId: known ? (b.sourceId as string) : null,
     };
   };
-  change("/titles", (ctx, b) => {
+  change("/titles", async (ctx, b) => {
     const t = newTitle(b, b.to === "spare");
+    await colorSoon(t.art);
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : b.to === "spare" ? "spare" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
@@ -255,6 +263,7 @@ export function createApp(deps: Deps) {
   // Settings
   change("/me", (ctx, b) => members.editMe(db, ctx.me!, b));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
+  change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));

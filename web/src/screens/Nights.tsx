@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Back, Field, Page, People, Send, Sure, title } from "../ui.tsx";
+import { Back, Field, Page, People, Send, Sure, Ticket, title } from "../ui.tsx";
+import { moodFor } from "./Now.tsx";
 import type { Night } from "../../../shared/types.ts";
 import { addDays, comingDays, dayText, listText, timeText } from "../../../shared/rules.ts";
 
@@ -36,18 +37,22 @@ function Set({ n }: { n: Night }) {
   const { s, act } = useApp();
   const what = title(n.instead ?? s.now!);
   return (
-    <section className="note stack">
-      <div className="tight">
-        {s.nights.length > 0 && <span>Set for now</span>}
-        <h2 className="big">{dayText(n.on, s.today)}</h2>
-        <span>{timeText(n.at)}</span>
-        <span>{what}</span>
-        {n.what && <span>{n.what}</span>}
-      </div>
+    <Ticket
+      stub={
+        <div className="tight">
+          {s.nights.length > 0 && <span className="b">Set for now</span>}
+          <h2 className="huge">{dayText(n.on, s.today)}</h2>
+          <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
+          <span className="b">{what}</span>
+          {n.what && <span>{n.what}</span>}
+        </div>
+      }
+    >
+      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
       <A href="/" className="btn main">Back to Now</A>
       <Send text={`It's set: ${what}, ${when(n, s.today)}.`} path="/" />
       <Sure ask="Call it off" warn="Everyone gets a message that this night is off." yes="Call it off" no="Keep it" onYes={() => void act(`/nights/${n.id}/cancel`)} />
-    </section>
+    </Ticket>
   );
 }
 
@@ -57,7 +62,7 @@ function Answer() {
   const done = s.answered.includes(s.me.id);
   const [yes, setYes] = useState<Record<string, boolean>>(() => Object.fromEntries(s.nights.map((n) => [n.id, n.answers[s.me.id] === true])));
   const [open, setOpen] = useState(!done);
-  const waiting = s.people.filter((p) => p.joined && !s.answered.includes(p.id));
+  const waiting = s.people.filter((p) => !s.answered.includes(p.id));
   const any = Object.values(yes).some(Boolean);
   const none = !waiting.length;
   return (
@@ -65,30 +70,35 @@ function Answer() {
       <p role="status">
         {open ? "Tap every night you can make. The first one that works for all of you gets set." : none ? "Everyone has answered, and no night works for all of you. Suggest another one, or go with one anyway." : `You've answered. Waiting for ${listText(waiting.map((p) => name(p.id)))}.`}
       </p>
-      <div>
-        {s.nights.map((n) => (
-          <div className="night" key={n.id}>
-            <div className="split" style={{ alignItems: "center" }}>
-              <div className="tight">
-                <h2>{dayText(n.on, s.today)}</h2>
-                <span className="g">{timeText(n.at)}</span>
+      {s.nights.map((n) => {
+        const can = (p: { id: string }) => (p.id === s.me.id && open ? !!yes[n.id] : n.answers[p.id]);
+        return (
+          <Ticket
+            key={n.id}
+            stub={
+              <div className="split" style={{ alignItems: "center" }}>
+                <div className="tight" style={{ gap: 0 }}>
+                  <h2>{dayText(n.on, s.today)}</h2>
+                  <span>{timeText(n.at)}</span>
+                </div>
+                {open && (
+                  <button className="btn can" aria-pressed={!!yes[n.id]} onClick={() => setYes({ ...yes, [n.id]: !yes[n.id] })} aria-label={`I can make ${when(n, s.today)}`}>
+                    {yes[n.id] ? "I can make it" : "Can you make it?"}
+                  </button>
+                )}
               </div>
-              {open && (
-                <button className="btn" aria-pressed={!!yes[n.id]} onClick={() => setYes({ ...yes, [n.id]: !yes[n.id] })} aria-label={`I can make ${when(n, s.today)}`}>
-                  {yes[n.id] ? "I can make it" : "Can you make it?"}
-                </button>
-              )}
-            </div>
-            <People word={(p) => (!p.joined ? "Not joined" : p.id === s.me.id && open ? (yes[n.id] ? "Can" : "Can't") : !(p.id in n.answers) ? "Not yet" : n.answers[p.id] ? "Can" : "Can't")} lit={(p) => (p.id === s.me.id && open ? !!yes[n.id] : n.answers[p.id] === true)} />
+            }
+          >
+            <People mood={(p) => moodFor(can(p))} said={(p) => (can(p) === undefined ? "Not yet:" : can(p) ? "Can make it:" : "Can't make it:")} />
             {!open && (
               <div className="bar">
                 <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.`} yes="Set this night" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />
                 <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Take off ${when(n, s.today)}`}>Take it off</button>
               </div>
             )}
-          </div>
-        ))}
-      </div>
+          </Ticket>
+        );
+      })}
       {open ? (
         <button className="btn main tall" disabled={busy} onClick={async () => (await act("/nights/answers", { answers: yes })) && setOpen(false)}>
           {any ? "Send my answers" : "None of these work for me"}
@@ -96,7 +106,7 @@ function Answer() {
       ) : (
         <>
           {!none && <Send text={`Which nights can you do for ${s.now!.name}?`} path="/nights" label="Remind the group chat" main />}
-          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>Change my answers</button>
+          <button className="link" onClick={() => setOpen(true)}>Change my answers</button>
         </>
       )}
       <Another />
@@ -143,7 +153,7 @@ function Suggest() {
   const picked = [...days, ...(later && !days.includes(later) ? [later] : [])].sort();
   const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at })), agreed });
   return (
-    <form className="stack" style={{ gap: "1.25rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
+    <form className="stack" style={{ gap: "1.5rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
       {s.night && !s.night.begun && <h2 className="big">Suggest another night</h2>}
       <p>Tap every night you can make, and everyone else gets asked about those. If you've already agreed on one, tap just that one.</p>
       <div className="days" role="group" aria-label="Nights you can make">

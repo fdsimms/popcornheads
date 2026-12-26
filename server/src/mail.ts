@@ -97,7 +97,7 @@ export class LogMailer implements Mailer {
   }
 }
 
-const C = { ink: "#17151f", muted: "#5d5968" };
+const C = { page: "#ffe9a8", card: "#fff7e0", ink: "#2b1020", muted: "#63393f", main: "#c8203a" };
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -111,13 +111,13 @@ export function compose(to: string, group: string, e: { subject: string; body: s
     text: [e.body, `${e.button}:\n${e.href}`, note, `--\n${group}`].join("\n\n"),
     html: `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(e.subject)}</title></head>
-<body style="margin:0;padding:0;background:#ffffff">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px"><tr><td style="padding:8px">
-<p style="margin:0 0 20px;font:600 15px/1.4 ${FONT};color:${C.muted}">${esc(group)}</p>
+<body bgcolor="${C.page}" style="margin:0;padding:0;background:${C.page}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px"><tr><td bgcolor="${C.card}" style="padding:28px 24px;background:${C.card};border-radius:22px">
+<p style="margin:0 0 20px;font:700 15px/1.4 ${FONT};color:${C.main}">${esc(group)}</p>
 <h1 style="margin:0 0 12px;font:800 28px/1.15 ${FONT};color:${C.ink}">${esc(e.subject)}</h1>
 <p style="margin:0 0 20px;font:400 17px/1.5 ${FONT};color:${C.ink}">${esc(e.body)}</p>
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:10px;background:${C.ink}"><a href="${esc(e.href)}" style="display:inline-block;padding:14px 28px;font:700 17px/1.2 ${FONT};color:#ffffff;text-decoration:none">${esc(e.button)}</a></td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:${C.main}"><a href="${esc(e.href)}" style="display:inline-block;padding:14px 28px;font:700 17px/1.2 ${FONT};color:#ffffff;text-decoration:none">${esc(e.button)}</a></td></tr></table>
 <p style="margin:16px 0 0;font:400 13px/1.5 ${FONT};color:${C.muted}">If the button doesn't work, copy this into your browser:<br><a href="${esc(e.href)}" style="color:${C.ink};word-break:break-all">${esc(e.href)}</a></p>
 <p style="margin:12px 0 0;font:400 13px/1.5 ${FONT};color:${C.muted}">${esc(note)}</p>
 </td></tr></table></td></tr></table></body></html>`,
