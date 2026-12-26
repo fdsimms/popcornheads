@@ -1,6 +1,6 @@
 import type { Mood } from "../../shared/boxes.ts";
 import { type Hair, type Outfit, shapeOf } from "../../shared/outfit.ts";
-import type { Flavor } from "../../shared/pile.ts";
+import { type Flavor, crest } from "../../shared/pile.ts";
 
 // How everything in the app is drawn: flat, bright pieces, each with a line around it in a darker shade of its own color (the owner's choice, 26
 // December 2026, over heavy black lines, which looked like an old Flash cartoon, and over cut paper). This is one piece, a strip, a line, and
@@ -179,7 +179,7 @@ export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mo
   // With no popcorn, that's the rim of the box, or the lid.
   if (mood !== "in") return { top: () => (mood === "wait" ? 54 : 47), around: () => BOX, reach: BOX };
   return {
-    top: (x) => Math.min(58, ...heap.filter((p) => Math.abs(p.x - x) < p.r).map((p) => p.y - Math.sqrt(p.r ** 2 - (p.x - x) ** 2))),
+    top: (x) => crest(heap, x),
     around: (y, x) => {
       const [l, r] = sidesOf(full, y, x), left = cross(heap, y).filter((s) => s[1] > l && s[0] < r);
       return y >= 58 || !left.length ? [l, r] : [Math.min(...left.map((s) => s[0])), Math.max(...left.map((s) => s[1]))];

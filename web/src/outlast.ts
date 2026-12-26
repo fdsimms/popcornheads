@@ -1,4 +1,5 @@
 import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
+import type { Crab } from "../../shared/crabs.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
@@ -43,6 +44,39 @@ const flame = (x: number, y: number, k: number) =>
       bit("M1.5 2C-2 2 -2 -2 1.5 -5Q5 -1 1.5 2Z", CREAM),
   );
 
+/** What color each kind of crab is: its shell, its legs and its claws. The spooky one is the Halloween crab, which lives on the coast of Panama. */
+const CRABS: Record<Crab["kind"], [shell: string, legs: string, claws: string]> = { rusty: ["#F0713A", "#E2562F", "#F58B4C"], spooky: ["#5B3A6E", "#F0713A", "#A277D0"], sandy: ["#EBC98A", "#D9A860", "#F3DBA6"] };
+const PINCER = "M-3 4.5Q-7.5 -1 -4 -7L-.6 -1.6L2.2 -8.4Q7.6 -3.4 4 3Q1 6.6 -3 4.5Z";
+/** Its arm to each claw, where the claw is and how it's turned: the side that leads, then the other. */
+const ARMS: Record<Crab["pose"], [arm: string, x: number, y: number, turn: number][]> = {
+  climb: [["M6 -4Q13 -9 9.5 -17", 8.5, -21, -16], ["M7 -3Q15 -3 14.5 -9", 14, -13, 4]],
+  hang: [["M6 -4Q12 -12 7.5 -20", 6.5, -24, -20], ["M7 -2Q14 -1 17 4", 19, 7, 118]],
+  proud: [["M7 -3Q14 -3 13 -12", 12.5, -15, -14], ["M7 -3Q14 -3 13 -12", 12.5, -15, -14]],
+};
+/** Its legs on each side. One that climbs has a different foot up on each. */
+const LEGS: Record<Crab["pose"], [string, string]> = {
+  climb: ["M7 -1Q15 -9 18 -4M7 2Q15 -1 18 5M5 5Q12 7 12 14", "M7 0Q15 -4 18 2M7 3Q14 4 16 11M4 5Q9 10 7 16"],
+  hang: ["M7 0Q14 -3 17 3M7 3Q13 4 14 11M4 5Q8 10 6 16", "M7 1Q13 4 12 11M6 4Q10 8 8 14M3 6Q5 11 2 16"],
+  proud: ["M7 1Q14 -3 16.5 4M7 3Q13 2 14.5 9M5 5Q10 6 10 12", "M7 1Q14 -3 16.5 4M7 3Q13 2 14.5 9M5 5Q10 6 10 12"],
+};
+/** One crab, with the middle of its shell at 0, 0. However small it is, its lines are nearly as thick as a big one's. */
+export function crabArt({ kind, pose, lead, k }: Pick<Crab, "kind" | "pose" | "lead" | "k">): string {
+  const [shell, legs, claws] = CRABS[kind], line = HAIR / k, leg = 2.1 / Math.max(k, 0.8), up = pose === "climb" ? 1 : 0;
+  const both = (draw: (s: number, i: 0 | 1) => string) => draw(lead, 0) + draw(-lead, 1);
+  return turn(
+    `scale(${k})`,
+    both((s, i) => turn(`scale(${s} 1)`, strap(LEGS[pose][i], num(leg), legs, num(line * 0.8)) + strap(ARMS[pose][i][0], num(leg * 1.3), legs, num(line * 0.8)))) +
+      both((s, i) => turn(`scale(${s} 1) translate(${ARMS[pose][i][1]} ${ARMS[pose][i][2]}) rotate(${ARMS[pose][i][3]})`, solid(PINCER, claws, num(line)))) +
+      both((s) => strap(`M${s * 3.4} -5V-9.5`, num(1.4 / Math.max(k, 0.8)), legs, num(line * 0.7))) +
+      solid("M-10.5 -1Q-10 -7.5 0 -7.5Q10 -7.5 10.5 -1Q9 6.8 0 6.8Q-9 6.8 -10.5 -1Z", shell, num(line)) +
+      both((s) => solid(oval(s * 3.4, -10, 2.8), CREAM, num(line * 0.8)) + bit(oval(s * 3.4, -10.2 - up * 0.9, 1.35))) +
+      // Its smile, or its back when it's on the way up.
+      (up ? pen("M-5 -2.4Q-3.4 .4 -5 3M5 -2.4Q3.4 .4 5 3", num(1.3 / k), kind === "spooky" ? claws : mix(shell, DARK, 0.42)) : pen("M-3 1.6Q0 4 3 1.6", num(1.3 / k), kind === "spooky" ? claws : mix(shell, DARK, 0.6))),
+  );
+}
+/** Crabs are drawn one at a time, over whatever they're on, because they can be knocked off (shared/crabs.ts). */
+const CLIMBING = () => "";
+
 export const PRINTS = {
   jungle: () =>
     split(27, 118, -14, 15, FERN) +
@@ -68,6 +102,7 @@ export const PRINTS = {
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join("") +
     pen("M35 62L48.5 119M85 62L71.5 119", 1, mix(KHAKI, DARK, 0.35)),
+  crabs: CLIMBING,
 };
 export const GLASSES = {
   binoculars: ({ mood: m, x: gx, y: gy }: Face) =>
@@ -117,6 +152,7 @@ export const FACES = {
     ),
   "bug-bites": () =>
     [[37, 104, 3.4], [44, 110, 2.6], [81, 110, 3.2], [34, 112, 2.2]].map(([x, y, r]) => bit(oval(x, y, r), "#E4776E") + bit(oval(x, y, num(r * 0.4)), "#B23A3A")).join("") + gnat(84, 101, 32),
+  crabs: CLIMBING,
 };
 export const HATS = {
   "bush-hat": {
@@ -203,6 +239,7 @@ export const HATS = {
         ).join("") +
       pen("M-9 -9Q0 -4.5 9 -9", 1.7),
   },
+  crabs: { draw: CLIMBING },
 } satisfies Record<string, Hat>;
 const bill = (a: number, x: number) =>
   turn(
@@ -292,4 +329,20 @@ export const HANDS = {
       strap("M4.2 -15L6 -24", 2.8, ROSE, 0),
   },
   money: { draw: () => bill(-16, -4) + bill(6, 0) + bill(28, 4) },
+  "hermit-crab": {
+    draw: () => {
+      const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
+      return (
+        solid("M-14 -13Q-18 -30 -5 -35Q1 -37.5 5 -43Q9 -47.5 11.5 -43Q12.5 -39.5 10.5 -36.5Q20 -27 16 -13Q1 -5 -14 -13Z", "#F6DDB4") +
+        pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A") +
+        both((s) => strap(`M${s * 6} -9Q${s * 14} -13 ${s * 16.5} -5M${s * 5} -7Q${s * 11} -8 ${s * 12} 1`, 2.2, legs, 1.4)) +
+        solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
+        both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
+        pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
+        // One claw is always bigger than the other.
+        turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
+        turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
+      );
+    },
+  },
 } satisfies Record<string, Held>;

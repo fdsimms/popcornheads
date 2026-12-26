@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
 import { HATS, dress, hatAlone } from "../../web/src/parts.ts";
@@ -63,6 +64,10 @@ describe("drawing it", () => {
     for (const part of parts)
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("draws every crab there can be", () => {
+    for (const mood of ["in", "wait", "out"] as const)
+      for (const c of crabsOn({ print: "crabs", face: "crabs", hat: "crabs", shape: "mound" }, mood, fullHeap("mound", mood))) fine(outlast.crabArt(c), `${mood} ${c.id}`);
   });
   it("draws a hat by itself when it can be knocked off", () => {
     for (const { id, sits, tied } of choicesOf("hat")) {

@@ -55,7 +55,7 @@ export const PARTS = {
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
     { id: "stars", name: "Stars" }, { id: "hearts", name: "Hearts" }, { id: "striped-shirt", name: "Striped shirt" }, { id: "overalls", name: "Overalls" }, { id: "tuxedo", name: "Tuxedo" }, { id: "cape", name: "Cape" },
-    { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "safari-vest", name: "Safari vest", from: "outlast" },
+    { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   shape: SHAPES,
   flavor: [
@@ -79,7 +79,7 @@ export const PARTS = {
   face: [
     { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers" }, { id: "bandage", name: "Bandage" },
     { id: "game-face", name: "Game face" }, { id: "stars", name: "Stars" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Beard" },
-    { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" },
+    { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   hat: [
     { id: "none", name: "No hat" }, { id: "usher", name: "Usher", over: true, sits: [23, 26] }, { id: "cap", name: "Cap", over: true, sits: [27, 29] }, { id: "beanie", name: "Beanie", over: true, sits: [27, 40] },
@@ -87,7 +87,7 @@ export const PARTS = {
     { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true, sits: [36, 33] }, { id: "top-hat", name: "Top hat", over: true, sits: [29, 43] }, { id: "wizard", name: "Wizard", over: true, sits: [31, 46] },
     { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" }, { id: "propeller", name: "Propeller", over: true, sits: [26, 38] },
     { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
-    { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25] },
+    { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25] }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [
@@ -96,7 +96,7 @@ export const PARTS = {
   hand: [
     { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
     { id: "clapperboard", name: "Clapperboard" }, { id: "foam-finger", name: "Foam finger" }, { id: "balloon", name: "Balloon" }, { id: "wand", name: "Wand" }, { id: "sword", name: "Sword" },
-    { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" },
+    { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" },
   ],
 } as const satisfies Record<string, readonly Choice[]>;
 
