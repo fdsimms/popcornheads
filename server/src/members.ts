@@ -7,7 +7,7 @@ import { type GroupRow, type PersonRow, getGroup, playsOnOf, getPeople, services
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
 import { outfitFrom, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
-import { PLAY_ON, serviceKey } from "../../shared/rules.ts";
+import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no passwords: someone opens the group's invite link, gives the
@@ -204,7 +204,9 @@ export function editGroup(db: DB, group: GroupRow, b: Record<string, unknown>) {
   const name = "name" in b ? words(b.name, "a name for the group", 40) : group.name;
   const tz = "tz" in b ? b.tz : group.tz;
   if (!isZone(tz)) throw new HttpError(400, "Pick a time zone.");
-  db.prepare("UPDATE groups SET name = ?, tz = ? WHERE id = ?").run(name, tz, group.id);
+  const nightMinutes = "nightMinutes" in b ? b.nightMinutes : group.night_minutes;
+  if (!NIGHT_LENGTHS.includes(nightMinutes as number)) throw new HttpError(400, "Pick how long a night is.");
+  db.prepare("UPDATE groups SET name = ?, tz = ?, night_minutes = ? WHERE id = ?").run(name, tz, nightMinutes as number, group.id);
 }
 /** What my household can watch. Anyone in it can change it. */
 export function setServices(db: DB, group: GroupRow, me: PersonRow, value: unknown) {

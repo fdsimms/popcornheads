@@ -1,7 +1,7 @@
 import type { DB } from "./db.ts";
-import { type GroupRow, type NightRow, type TitleRow, getGroup } from "./rows.ts";
+import { type GroupRow, type NightRow, type TitleRow, getGroup, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
-import { episodesText, fullName } from "../../shared/rules.ts";
+import { fullName } from "../../shared/rules.ts";
 
 // Nights as calendar events: a feed people subscribe to (Settings, "Calendar"), and one event attached to the email that
 // says a night is set. Times are written as instants, which every calendar app shows in its own time zone.
@@ -28,7 +28,7 @@ type Row = NightRow & { t: TitleRow; instead: TitleRow | undefined };
 
 function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
   const start = instantOf(n.on_date, n.at_time, group.tz);
-  const what = n.instead ? "" : n.state === "set" ? episodesText({ kind: n.t.kind, episodes: n.t.episodes, perNight: n.t.per_night }, n.t.watched) : "";
+  const what = n.instead ? "" : n.state === "set" ? whatOn(n.t, n) : "";
   return [
     "BEGIN:VEVENT",
     `UID:${n.id}@popcornheads`,

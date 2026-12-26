@@ -268,6 +268,15 @@ export const MIGRATIONS: string[] = [
   -- What each household plays games on, by its number like services: ["PC", "Switch"], or null until somebody there has said.
   ALTER TABLE groups ADD COLUMN plays_on TEXT NOT NULL DEFAULT '[]';
   `,
+  `
+  -- How long a game takes to beat, and when its picture and that were last asked about.
+  ALTER TABLE titles ADD COLUMN hours REAL;
+  ALTER TABLE titles ADD COLUMN looked_at TEXT;
+  -- A usual night, which says how many nights a game takes.
+  ALTER TABLE groups ADD COLUMN night_minutes INTEGER NOT NULL DEFAULT 120;
+  -- How many episodes a night is for, when it isn't the usual number.
+  ALTER TABLE nights ADD COLUMN episodes INTEGER;
+  `,
 ];
 
 export function openDb(path: string): DB {
