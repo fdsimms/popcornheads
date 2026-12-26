@@ -18,8 +18,8 @@ export function Now() {
         {(s.now || s.night) && <NextNight />}
         <Prompts />
         <div className="bar" style={{ marginTop: "auto" }}>
-          <A href="/settings" className="link">
-            Settings
+          <A href="/settings" className="icon-link" aria-label="Settings">
+            <Icon d={ICONS.gear} size={28} />
           </A>
         </div>
       </main>
