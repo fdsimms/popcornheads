@@ -1,13 +1,13 @@
 # Popcornheads
 
-For a group of friends in different places who watch one season, or play one game, at a time. It answers the two questions that
+For a group of friends in different homes who watch one season, or play one game, at a time. It answers the two questions that
 come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time, and new seasons and sequels of what you've finished.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
-- **Picking** goes round the group, a different household each time. The picker chooses from what's left, and everyone hears right away.
+- **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set.
 - **One-offs**: movies, party games and anything else for one night. When someone can't make it, the others can do one of these instead,
@@ -17,7 +17,8 @@ come up at every finale: what's next, and when.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
 
-There are no passwords. One person starts the group and sends the invite link, and everyone taps their name.
+There are no passwords. One person starts the group and sends the invite link, and everyone else adds themselves: their name, the popcorn box
+that stands for them, and who they watch with. Up to eight people.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email. Nights are also in a calendar anyone in the group can add (Settings).
@@ -78,5 +79,5 @@ One Node server (`server/`, Hono and Node's own SQLite) answers the API and serv
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
 Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https://www.wikidata.org), looked up once a day after 6 AM.
-Only the names searched for are sent to them. Volunteers keep both up to date, so a date can be missing or late, games most of all.
+Only the names searched for are sent to them. A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
 Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.

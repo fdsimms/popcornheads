@@ -20,9 +20,14 @@ export const game = (id: string): GameFacts => gameFacts(GAMES[id]);
 export class FakeSources implements Sources {
   shows = new Map<string, ShowFacts>(Object.keys(SHOWS).map((k) => [String(SHOWS[k].id), show(k)]));
   all = new Map<string, GameFacts>(Object.keys(GAMES).map((k) => [k, game(k)]));
+  pictures = new Map<string, Uint8Array>();
   down = false;
   private up() {
     if (this.down) throw new Error("down");
+  }
+  async picture(url: string) {
+    this.up();
+    return this.pictures.get(url) ?? null;
   }
   async findShows() {
     return [];
@@ -95,18 +100,19 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   };
 
   const first = device();
-  await first.post("/api/groups", {
-    code: "letmein", name: "Thursday crew", households: ["New York", "Boston"], tz: "America/New_York", me: 0,
-    people: NAMES.map((name, i) => ({ name, household: i < 2 ? 0 : 1 })),
-  });
-  const s = await first.state();
-  const code = s.group.inviteUrl.split("/").pop()!;
-  const ids = Object.fromEntries(s.people.map((p) => [p.name, p.id]));
+  await first.post("/api/groups", { code: "letmein", name: "Ana", box: 0, tz: "America/New_York" });
+  const code = (await first.state()).group.inviteUrl.split("/").pop()!;
   const all: Record<string, ReturnType<typeof device>> = { Ana: first };
-  for (const n of NAMES.slice(1)) {
-    all[n] = device();
-    await all[n].post(`/api/join/${code}`, { person: ids[n] });
+  const ids: Record<string, string> = { Ana: (await first.state()).me.id };
+  for (const [n, name] of NAMES.entries()) {
+    if (!n) continue;
+    all[name] = device();
+    // Ana and Ben watch together, and so do Cam and Dee.
+    await all[name].post(`/api/join/${code}`, { name, with: { Ben: ids.Ana, Dee: ids.Cam }[name] ?? null, box: n });
+    ids[name] = (await all[name].state()).me.id;
   }
+  // Everyone was told about everyone else. The tests start after that.
+  db.exec("DELETE FROM notices");
   const group = (db.prepare("SELECT id FROM groups").get() as { id: string }).id;
   /** Sets a night everyone has agreed on. Thursday, December 3, unless told otherwise. */
   const agree = (on = "2026-12-03", at = "20:30") => first.post("/api/nights", { nights: [{ on, at }], agreed: true });

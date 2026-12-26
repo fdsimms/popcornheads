@@ -29,9 +29,9 @@ export interface Notice {
   nightId?: string;
 }
 
-/** Everyone who has joined, less whoever is doing this: they can see it for themselves. */
-export const others = (ctx: Ctx) => joined(ctx).filter((p) => p.id !== ctx.me?.id);
-export const joined = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id).filter((p) => p.joined_at);
+export const everyone = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id);
+/** Everyone but whoever is doing this: they can see it for themselves. */
+export const others = (ctx: Ctx) => everyone(ctx).filter((p) => p.id !== ctx.me?.id);
 
 export const hasBegun = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now;
 /** The nights everyone is being asked about. One that goes by before they've all answered isn't a choice anymore. */

@@ -1,8 +1,9 @@
 import type { Ctx } from "./context.ts";
-import { askedNights, hasBegun, joined } from "./context.ts";
+import { askedNights, hasBegun, everyone } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
+import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, servicesOf, titlesIn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, nightsIn, servicesOf, titlesIn } from "./rows.ts";
 import type { Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
 
@@ -20,7 +21,9 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   whereOn: t.where_on,
   art: t.art,
   wide: t.wide,
+  colors: colorsOf(ctx.db, t.art),
   addedBy: t.added_by,
+  fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
   // Who has a game stops mattering once it's finished.
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
@@ -86,6 +89,7 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
     season: r.season,
     art: r.art,
     wide: r.wide,
+    colors: colorsOf(ctx.db, r.art),
     state: r.state,
     startOn: r.start_on,
     endOn: r.end_on,
@@ -116,25 +120,24 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
     me: { id: me.id, email: me.email, pushOn: devicesOf(db, me.id).length > 0 },
     group: {
       name: group.name,
-      households: JSON.parse(group.households),
       tz: group.tz,
       inviteUrl: `${webUrl}/join/${group.invite_code}`,
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
       services: servicesOf(group),
     },
-    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, color: p.seat, joined: !!p.joined_at })),
+    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box })),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
     night: set[0] ?? null,
     after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n)),
     nightTime: lastTime(ctx),
-    answered: asked.length ? joined(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
+    answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
     spare: titlesIn(db, group.id, "spare").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),
     round: round ? roundView(ctx, round) : null,
-    nextPickerId: nextPicker(joined(ctx), group.last_picker_id).id,
+    nextPickerId: nextPicker(everyone(ctx), group.last_picker_id).id,
     toRate: unrated?.title ?? null,
     history: past,
     pushKey,

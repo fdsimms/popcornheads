@@ -1,25 +1,37 @@
 import { useState } from "react";
 import { useApp } from "./app.tsx";
 import type { Title } from "../../shared/types.ts";
-import { PLAY_ON, copiesText, missingText } from "../../shared/rules.ts";
+import { PLAY_ON, copiesText, listText, missingText } from "../../shared/rules.ts";
 
 // Whether everyone can watch or play something: the services each household has, and who has a game.
 
-/** "Boston doesn't have Apple TV". Nothing when everyone does, or when it can't be told. */
+/** Everyone, named as they should read in a sentence: "You", then the others. */
+function useNamed() {
+  const { s, name } = useApp();
+  return [...s.people].sort((a, b) => +(b.id === s.me.id) - +(a.id === s.me.id)).map((p) => ({ ...p, name: name(p.id) }));
+}
+/** "you", or "you and Dee" for the people who watch in the same room. */
+export function useHome() {
+  const { me } = useApp();
+  return listText(useNamed().filter((p) => p.household === me.household).map((p) => (p.id === me.id ? "you" : p.name)));
+}
+
+/** "Cam and Dee don't have Apple TV". Nothing when everyone does, or when it can't be told. */
 export function useMissing() {
   const { s } = useApp();
-  return (t: Pick<Title, "kind" | "whereOn">) => (t.kind === "game" ? "" : missingText(t.whereOn, s.group.services, s.group.households));
+  const people = useNamed();
+  return (t: Pick<Title, "kind" | "whereOn">) => (t.kind === "game" ? "" : missingText(t.whereOn, s.group.services, people));
 }
 
 /** Where it is, who can't get it there, and who has it. For inside a `lines` or `tight` block. */
 export function Where({ t }: { t: Title }) {
-  const { s, name } = useApp();
+  const people = useNamed();
   const missing = useMissing()(t);
   return (
     <>
       {t.whereOn && <span>On {t.whereOn}</span>}
       {missing && <span className="b">{missing}</span>}
-      {t.kind === "game" && copiesText(t.copies, s.people.map((p) => ({ id: p.id, name: name(p.id) }))).map((x) => <span key={x}>{x}</span>)}
+      {t.kind === "game" && copiesText(t.copies, people).map((x) => <span key={x}>{x}</span>)}
     </>
   );
 }

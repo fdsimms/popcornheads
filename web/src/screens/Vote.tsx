@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, go } from "../route.tsx";
 import { Fix, Where, useMissing } from "../have.tsx";
-import { Art, Back, Page, People, Send, Sure, kindText, lengthText, title, useByText } from "../ui.tsx";
+import { Box, Kernels, type Mood } from "../popcorn.tsx";
+import { Back, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 
@@ -40,8 +41,11 @@ function Closed() {
   );
 }
 
+/** Your own box says how you feel about it. */
+const CHOICES: [V, string, Mood][] = [["no", "Rather not", "out"], ["fine", "Fine with it", "wait"], ["want", "Want to", "in"]];
+
 function Voting({ r }: { r: Round }) {
-  const { act } = useApp();
+  const { act, me, person } = useApp();
   const by = useByText();
   // What's been tapped but may not have reached the server yet, so the next one shows right away.
   const [mine, setMine] = useState<Record<string, V>>(r.mine);
@@ -52,48 +56,51 @@ function Voting({ r }: { r: Round }) {
   });
   const t = r.options[at];
   if (!t) return <Voted r={r} change={() => setAt(0)} />;
+  const show = (i: number) => (setAt(i), scrollTo(0, 0));
   const cast = async (vote: V) => {
     setMine({ ...mine, [t.id]: vote });
-    setAt(at + 1);
+    show(at + 1);
     if (!(await act("/round/vote", { title: t.id, vote }))) {
       setMine(({ [t.id]: _, ...rest }) => rest);
-      setAt(at);
+      show(at);
     }
   };
   const on = votes[t.id];
-  const choice = (v: V, text: string) => (
-    <button className={`btn tall${v === "want" && !on ? " main" : ""}`} aria-pressed={on ? on === v : undefined} onClick={() => cast(v)}>
-      {text}
-    </button>
-  );
+  const adder = person(t.addedBy);
   return (
-    <Page>
-      <header className="top" style={{ paddingBottom: "0.75rem", gap: "0.25rem" }}>
-        <div className="bar">
-          <span className="b">What should we do next?</span>
+    <Page of={t}>
+      <Poster key={t.id} t={t} more>
+        <div className="pillbar">
+          <Kernels done={at} of={r.options.length} label={`${at + 1} of ${r.options.length}`} />
           <A href="/" className="link">Finish later</A>
         </div>
-        <div className="seg" role="img" aria-label={`${at + 1} of ${r.options.length}`}>{r.options.map((o, i) => <i key={o.id} className={i <= at ? "on" : ""} />)}</div>
-      </header>
-      <Art key={t.id} t={t} size="hero more" />
-      <main style={{ paddingTop: "1rem", paddingBottom: "1rem" }}>
-        <div className="tight" style={{ gap: 0 }}>
-          <h1 style={{ marginBottom: "0.5rem" }}>{t.name}</h1>
-          <span>{kindText(t)}</span>
-          {lengthText(t) && <span>{lengthText(t)}</span>}
-          <Where t={t} />
-          <span>{by(t)}</span>
-        </div>
-        <div className="stack" style={{ marginTop: "auto", gap: "0.6rem" }}>
-          <p className="g">Nobody sees how you voted. It's off the list this time if anyone vetoes it, or if two of you would rather not.</p>
-          <div className="row three">
-            {choice("no", "Rather not")}
-            {choice("fine", "Fine with it")}
-            {choice("want", "Want to")}
+      </Poster>
+      <main>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: "1rem" }}>
+          <div className="tight" style={{ flex: 1, gap: "0.5rem" }}>
+            <Name as="h1" most={3.6} first>{t.name}</Name>
+            <div className="lines">
+              <span className="b">{kindText(t)}</span>
+              {lengthText(t) && <span>{lengthText(t)}</span>}
+              <Where t={t} />
+              {by(t) && <span>{by(t)}</span>}
+            </div>
           </div>
+          {adder && <Box box={adder.box} size="5rem" />}
+        </div>
+        <div className="stack" style={{ marginTop: "auto", gap: "1rem" }}>
+          <div className="votes" role="group" aria-label="Your vote">
+            {CHOICES.map(([v, text, mood]) => (
+              <button key={v} className={v === "want" && (!on || on === v) ? "yes" : ""} aria-pressed={on ? on === v : undefined} onClick={() => cast(v)}>
+                <Box box={me.box} mood={mood} size="min(100%, 3.2rem)" />
+                {text}
+              </button>
+            ))}
+          </div>
+          <p>Nobody sees how you voted.{at === 0 && " It's off the list this time if anyone vetoes it, or if two of you would rather not."}</p>
           <div className="bar">
             <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed it" : "Veto it"}</button>
-            {at > 0 && <button className="link" onClick={() => setAt(at - 1)}>Change my last vote</button>}
+            {at > 0 && <button className="link" onClick={() => show(at - 1)}>Change my last vote</button>}
           </div>
         </div>
       </main>
@@ -103,16 +110,17 @@ function Voting({ r }: { r: Round }) {
 
 function Voted({ r, change }: { r: Round; change: () => void }) {
   const { s, act, name } = useApp();
-  const waiting = s.people.filter((p) => p.joined && !r.voted.includes(p.id) && p.id !== s.me.id);
+  const has = (id: string) => r.voted.includes(id) || id === s.me.id;
+  const waiting = s.people.filter((p) => !has(p.id));
   const picker = r.pickerId === s.me.id;
   return (
     <Page>
       <Back title="You've voted" />
       <main>
         {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. Then {picker ? "it's your turn to pick" : `it's ${name(r.pickerId)}'s turn to pick`}.</p>}
-        <People word={(p) => (!p.joined ? "Not joined" : r.voted.includes(p.id) || p.id === s.me.id ? "Voted" : "Not yet")} lit={(p) => r.voted.includes(p.id) || p.id === s.me.id} />
+        <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not yet")} size="4.5rem" />
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
-        <button className="link" style={{ alignSelf: "flex-start" }} onClick={change}>Go through my votes again</button>
+        <button className="link" onClick={change}>Go through my votes again</button>
         {picker && waiting.length > 0 && (
           <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't get a say, or a veto, this time.`} yes="End the voting" no="Keep waiting" onYes={() => void act("/round/close")} />
         )}
@@ -149,21 +157,24 @@ function Pick({ r }: { r: Round }) {
         <p>{r.left.length ? `${r.left.length} of ${r.options.length} made it through the vote.` : "Add more ideas to the shelf, then vote again."}</p>
       </header>
       <main>
-        <div className="stack" style={{ gap: "0.5rem" }}>
+        <div className="stack" style={{ margin: "0 -7px" }}>
           {r.left.map(({ title: t, wants, nos }) => (
-            <button key={t.id} className="pick" aria-pressed={t.id === id} onClick={() => setId(t.id)}>
-              <Art t={t} size="thumb" />
-              <span className="lines">
-                <span className="h" style={{ fontSize: "1.3rem", color: "var(--ink)", marginBottom: "0.2rem" }}>{title(t)}</span>
-                {lengthText(t) && <span>{lengthText(t)}</span>}
-                <span>{wantText(wants, nos, of)}</span>
-                {nos > 0 && <span className="b">{nos} would rather not</span>}
-                {missing(t) && <span className="b">{missing(t)}</span>}
+            <button key={t.id} className="pick look" style={inLook(lookOf(t))} aria-pressed={t.id === id} onClick={() => setId(t.id)}>
+              <Thumb t={t} />
+              <span className="body">
+                <Name as="span" most={1.6}>{t.name}</Name>
+                <span className="lines">
+                  {t.season && <span>Season {t.season}</span>}
+                  {lengthText(t) && <span>{lengthText(t)}</span>}
+                  <span className="b">{wantText(wants, nos, of)}</span>
+                  {nos > 0 && <span className="b">{nos} would rather not</span>}
+                  {missing(t) && <span className="b">{missing(t)}</span>}
+                </span>
               </span>
             </button>
           ))}
         </div>
-        {off.map((x) => <p key={x} className="g">{x}</p>)}
+        {off.map((x) => <p key={x}>{x}</p>)}
         <div className="stack" style={{ marginTop: "auto", gap: "0.25rem" }}>
           {r.left.length > 0 ? (
             <button className="btn main tall" disabled={!on || busy} onClick={pick}>{on ? `Pick ${on.name}` : "Tap one to pick it"}</button>
@@ -181,11 +192,13 @@ function Pick({ r }: { r: Round }) {
 }
 
 function Picking({ r }: { r: Round }) {
-  const { name, act, busy } = useApp();
+  const { name, act, busy, person } = useApp();
+  const picker = person(r.pickerId);
   return (
     <Page>
       <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Nothing made it through this time"} />
       <main>
+        {r.remaining > 0 && picker && <Box box={picker.box} size="9rem" style={{ alignSelf: "center" }} />}
         <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from, and you'll hear as soon as it's picked.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>
@@ -205,16 +218,16 @@ function Picked({ r }: { r: Round }) {
   if (!t) return <Closed />;
   const mine = r.pickerId === s.me.id;
   return (
-    <Page>
-      <Art t={t} size="hero more" />
+    <Page of={t}>
+      <Poster t={t} more />
       <main>
-        <h1>{name(r.pickerId)} picked {t.name}</h1>
-        <div className="tight">
-          <span>{kindText(t)}</span>
+        <h1 className="split-name"><span>{name(r.pickerId)} picked</span> <Name as="span" most={3.6} first>{t.name}</Name></h1>
+        <div className="lines">
+          <span className="b">{kindText(t)}</span>
           {lengthText(t) && <span>{lengthText(t)}</span>}
           <Where t={t} />
-          <Fix t={t} />
         </div>
+        <Fix t={t} />
         {s.now && <p>You'll start it when you finish {title(s.now)}.</p>}
         <div className="stack" style={{ marginTop: "auto" }}>
           <Send text={`Next up: ${title(t)}.`} path="/" main={mine} />

@@ -1,6 +1,8 @@
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
+import type { Colors } from "./look.ts";
+
 /** Only a one-off can be a movie or something else. */
 export type Kind = "show" | "game" | "movie" | "other";
 export type Vote = "want" | "fine" | "no" | "veto";
@@ -10,21 +12,18 @@ export type When = "start" | "all";
 export interface Person {
   id: string;
   name: string;
-  /** Which of the group's households they're in, as an index into Group.households. */
+  /** Who they watch with: everyone in the same room has the same number. */
   household: number;
-  /** Their color, as an index into COLORS. */
-  color: number;
-  /** False until they've opened the invite link and said who they are. */
-  joined: boolean;
+  /** Which popcorn box is theirs, as an index into BOXES (shared/boxes.ts). */
+  box: number;
 }
 
 export interface Group {
   name: string;
-  households: string[];
   tz: string;
   inviteUrl: string;
   calendarUrl: string;
-  /** What each household can watch, in the order of `households`. Null until somebody there has said. */
+  /** What each household can watch, by its number. Null until somebody in it has said. */
   services: (string[] | null)[];
 }
 
@@ -42,8 +41,12 @@ export interface Title {
   art: string | null;
   /** The same, wider than it is tall. */
   wide: string | null;
-  /** Whose idea it was, or null for a new season or sequel the app put there. */
+  /** What its pages are drawn in, from its picture. Null when there isn't one, or it hasn't been read. */
+  colors: Colors | null;
+  /** Whose idea it was. Null for something the app put there, or from someone who isn't in the group anymore. */
   addedBy: string | null;
+  /** The app put it there: a new season, or a sequel. */
+  fromApp: boolean;
   watched: number;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;
@@ -98,6 +101,7 @@ export interface Release {
   season: number | null;
   art: string | null;
   wide: string | null;
+  colors: Colors | null;
   state: ReleaseState;
   /** YYYY-MM-DD, or only a year or a month (2028, 2028-05) when that's all anyone has said. */
   startOn: string | null;
@@ -185,7 +189,8 @@ export interface FoundSeason {
   over: boolean;
 }
 
+/** What someone who opens the invite link sees before they've joined. */
 export interface JoinView {
   group: string;
-  people: { id: string; name: string; household: string; taken: boolean; hasEmail: boolean }[];
+  people: { id: string; name: string; household: number; box: number; hasEmail: boolean }[];
 }

@@ -36,7 +36,15 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
-- **Each person has a color** (`web/src/styles.css`), and it's the only color in the app beside the pictures. It always means that person.
+- **Each person has a popcorn box** (`shared/boxes.ts`). Its color and shape always mean that person, and its popcorn is their answer: full is yes,
+  kernels are not yet, a lid is no. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
+- **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
+  yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
+  `server/test/look.test.ts` checks that any picture's page can be read.
+- **A household is only the people who say they watch in the same room** (the owner's choice: where someone is doesn't matter, so nobody is asked).
+  It has a number and no name, so a sentence about one names the people ("Cam and Dee don't have HBO Max").
+- **The group is often called the same as the app**, so only one of the two names is ever on a screen, and copy says "this app" where it can.
+- **Everyone adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
 - **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
 - **Any link that lets someone in also works pasted** (`linkIn`, `shared/links.ts`). An iPhone opens links in Safari, never in the Home Screen
   app, which can start signed out and is the only place notifications work there.

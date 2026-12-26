@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Art, Back, Page, colorOf, title } from "../ui.tsx";
+import { Box, Corn, Flying } from "../popcorn.tsx";
+import { Back, Name, Page, Poster, Rate, title } from "../ui.tsx";
 
 /** The last thing finished that you haven't rated: rate it, see everyone's, then on to the next one's first night. */
 export function Finale({ of }: { of?: string }) {
@@ -25,33 +26,32 @@ export function Finale({ of }: { of?: string }) {
   const picking = s.round && s.round.state !== "picked";
   const next = s.now && s.nights.length ? { href: "/nights", text: `Pick nights for ${s.now.name}` } : picking ? { href: "/vote", text: "Vote on what's next" } : { href: "/", text: "Back to Now" };
   return (
-    <Page className="finale">
-      <Art t={t} size="hero" />
-      <main style={{ gap: "1rem" }}>
-        <div className="tight">
-          <h1>{t.kind === "show" || t.kind === "game" ? `You finished ${t.name}` : `How was ${t.name}?`}</h1>
-          {t.season && <span>Season {t.season}</span>}
+    <Page of={t}>
+      <Poster t={t}><Flying drop /></Poster>
+      <main>
+        <div className="tight" style={{ gap: "0.5rem" }}>
+          <h1 className="split-name"><span>{t.kind === "show" || t.kind === "game" ? "You finished" : "How was it?"}</span> <Name as="span" most={3.4} first>{t.name}</Name></h1>
+          {t.season && <span className="b">Season {t.season}</span>}
           <span role="status">{mine ? (last.rated < people.length ? `${last.rated} of ${people.length} have rated it` : "Everyone has rated it") : others ? `${others} of ${people.length} have rated it. You'll see theirs once you've given yours.` : "You'll see everyone else's rating once you've given yours."}</span>
         </div>
-        <div className="scores" role="img" aria-label={mine ? people.map((p) => `${name(p.id)}: ${last.ratings[p.id] ?? "not yet"}`).join(", ") : "Ratings are hidden until you give yours"}>
-          {people.map((p) => {
+        <div className={`scores${mine ? " shown" : ""}`} style={{ "--n": people.length > 5 ? Math.ceil(people.length / 2) : people.length } as React.CSSProperties} role="img" aria-label={mine ? people.map((p) => `${name(p.id)}: ${last.ratings[p.id] ?? "not yet"}`).join(", ") : "Ratings are hidden until you give yours"}>
+          {people.map((p, i) => {
             const n = last.ratings[p.id];
             return (
-              <div key={p.id}>
-                <span className="n">{n ?? ""}</span>
-                <i style={{ height: n ? `${n * 1.7}rem` : 6, background: n ? colorOf(p) : "var(--line)" }} />
+              <div key={p.id} className={mine && !n ? "none" : ""}>
+                {n && <span className="h">{n}</span>}
+                <span className="tower">
+                  {Array.from({ length: n ?? 0 }, (_, k) => <span key={k} className="drop" style={{ animationDelay: `${(n! - k) * 90 + i * 60}ms` }}><Corn popped v={k + i} size="calc(var(--w) * 0.44)" style={{ transform: `translateX(${(k + i) % 2 ? 7 : -5}%) rotate(${((k * 97 + i * 53) % 60) - 30}deg)` }} /></span>)}
+                </span>
+                <Box box={p.box} mood={n ? "in" : "wait"} size="calc(var(--w) * 0.62)" />
                 <span className="b">{name(p.id)}</span>
               </div>
             );
           })}
         </div>
-        <div className="field" role="group" aria-label={`Your rating for ${title(t)}`}>
-          <div style={{ display: "flex", gap: "0.5rem" }}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} className="btn tall" style={{ flex: 1, padding: 0, fontSize: "1.25rem" }} aria-pressed={mine === n} disabled={busy} onClick={() => void act(`/titles/${t.id}/rate`, { stars: n })}>{n}</button>
-            ))}
-          </div>
-          <div className="split g"><span>Didn't like it</span><span>Loved it</span></div>
+        <div className="note stack" style={{ gap: "0.5rem" }}>
+          <span className="b" style={{ textAlign: "center" }}>Your rating</span>
+          <Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(stars) => void act(`/titles/${t.id}/rate`, { stars })} />
         </div>
         <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate it later"}</A>
       </main>

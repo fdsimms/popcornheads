@@ -174,6 +174,21 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE groups DROP COLUMN usual_day;
   ALTER TABLE groups DROP COLUMN usual_time;
   `,
+  `
+  -- Everyone adds themselves now, so nobody is in a group before they've joined it.
+  DELETE FROM people WHERE joined_at IS NULL;
+  ALTER TABLE people ADD COLUMN box INTEGER NOT NULL DEFAULT 0;  -- which popcorn box is theirs, from shared/boxes.ts
+  UPDATE people SET box = seat;
+  -- A household is only the people who say they watch together, by number. It has no name.
+  ALTER TABLE groups DROP COLUMN households;
+  CREATE UNIQUE INDEX people_box ON people(group_id, box);
+  -- What each picture's page is colored from: two colors, or empty when it couldn't be read.
+  CREATE TABLE pictures (
+    url TEXT PRIMARY KEY,
+    colors TEXT NOT NULL,
+    read_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

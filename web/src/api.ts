@@ -18,7 +18,7 @@ export async function api<T>(method: "GET" | "POST", path: string, body?: unknow
       signal: AbortSignal.timeout(20_000),
     });
   } catch {
-    throw new ApiError(0, "Couldn't reach Popcornheads. Check your connection, then try again.");
+    throw new ApiError(0, "Couldn't connect. Check your internet connection, then try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || data === null) throw new ApiError(res.status, data?.error ?? "Something went wrong here. Try again in a minute.");

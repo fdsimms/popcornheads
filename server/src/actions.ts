@@ -1,12 +1,12 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, askedNights, hasBegun, joined, others, tell } from "./context.ts";
-import { type TitleRow, answersTo, copiesOf, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
+import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
+import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, nightsIn, titlesIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, timeText,
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, episodesText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
@@ -146,7 +146,7 @@ export function logProgress(ctx: Ctx, watched: unknown) {
     if (n <= t.watched) return;
     if (halfway(pace(t), n)) {
       const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
-      tell(ctx, joined(ctx).filter((p) => !has.has(p.id)), {
+      tell(ctx, everyone(ctx).filter((p) => !has.has(p.id)), {
         about: `idea:${t.id}`,
         subject: "What should we do next?",
         body: `You're halfway through ${fullName(naming(t))}. Add one thing you'd like to watch or play next.`,
@@ -205,10 +205,10 @@ export function startRound(ctx: Ctx, why = "") {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     if (getRound(db, group.id)) throw new HttpError(409, "A vote is already open.");
-    const options = pickOptions(titlesIn(db, group.id, "shelf").map((t) => ({ id: t.id, addedBy: t.added_by, createdAt: t.created_at })));
+    const options = pickOptions(titlesIn(db, group.id, "shelf").map((t) => ({ id: t.id, addedBy: t.added_by ?? (fromApp(db, t.id) ? null : ""), createdAt: t.created_at })));
     if (!options.length) throw new HttpError(409, "There's nothing on the shelf to vote on. Add an idea first.");
     const id = newId();
-    const picker = nextPicker(joined(ctx), group.last_picker_id);
+    const picker = nextPicker(everyone(ctx), group.last_picker_id);
     db.prepare("INSERT INTO rounds (id, group_id, state, picker_id, created_at) VALUES (?, ?, 'voting', ?, ?)").run(id, group.id, picker.id, ctx.now.toISOString());
     options.forEach((o, i) => db.prepare("INSERT INTO round_options (round_id, title_id, place) VALUES (?, ?, ?)").run(id, o.id, i));
     tell(ctx, others(ctx), { about: `vote:${id}`, subject: "Vote on what's next", body: `${why ? `${why} ` : ""}Vote on what's next. It takes about a minute.`, button: "Vote", path: "/vote" });
@@ -229,7 +229,7 @@ export const votesIn = (ctx: Ctx, roundId: string) =>
 export function whoVoted(ctx: Ctx, roundId: string): string[] {
   const options = optionIds(ctx, roundId);
   const votes = votesIn(ctx, roundId);
-  return joined(ctx)
+  return everyone(ctx)
     .filter((p) => options.every((o) => votes.some((v) => v.titleId === o && v.personId === p.id)))
     .map((p) => p.id);
 }
@@ -253,7 +253,7 @@ function settleVote(ctx: Ctx) {
   const r = getRound(ctx.db, ctx.group.id);
   if (r?.state !== "voting") return;
   if (!optionIds(ctx, r.id).length) ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
-  else if (whoVoted(ctx, r.id).length === joined(ctx).length) toPicking(ctx, "Everyone has voted.");
+  else if (whoVoted(ctx, r.id).length === everyone(ctx).length) toPicking(ctx, "Everyone has voted.");
 }
 
 function toPicking(ctx: Ctx, why: string) {
@@ -304,7 +304,7 @@ export function pick(ctx: Ctx, titleId: unknown) {
 
 /** For the message about a game that was picked: who doesn't have it yet, or else that they should say. */
 function whoNeeds(ctx: Ctx, titleId: string): string {
-  const said = copiesText(copiesOf(ctx.db, titleId), joined(ctx));
+  const said = copiesText(copiesOf(ctx.db, titleId), everyone(ctx));
   return said.length ? `${said.join(". ")}.` : "Say whether you have it before the first night.";
 }
 
@@ -314,7 +314,7 @@ export function passTurn(ctx: Ctx) {
     const r = openRound(ctx);
     if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
     if (r.picker_id !== me(ctx).id) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
-    const next = nextPicker(joined(ctx), r.picker_id);
+    const next = nextPicker(everyone(ctx), r.picker_id);
     ctx.db.prepare("UPDATE rounds SET picker_id = ? WHERE id = ?").run(next.id, r.id);
     if (r.state === "picking") toPicking(ctx, `${me(ctx).name} passed.`);
   });
@@ -328,6 +328,28 @@ export function voteAgain(ctx: Ctx) {
     ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
     startRound(ctx, "We're voting again.");
   });
+}
+
+/**
+ * Takes someone out of whatever is going on. A turn of theirs goes to whoever is next, and so does a pick that hasn't started, which
+ * goes back on the shelf. Anything that was only waiting for them is settled. `remove` does the removing.
+ */
+export function without(ctx: Ctx, p: PersonRow, remove: () => void) {
+  const { db, group } = ctx;
+  const order = pickOrder(everyone(ctx));
+  const at = order.findIndex((x) => x.id === p.id);
+  if (group.last_picker_id === p.id) db.prepare("UPDATE groups SET last_picker_id = ? WHERE id = ?").run(order[(at + order.length - 1) % order.length].id, group.id);
+  const r = getRound(db, group.id);
+  const theirs = r?.picker_id === p.id ? r : null;
+  if (theirs) {
+    if (theirs.state === "picked") db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
+    db.prepare("UPDATE rounds SET picker_id = ?, picked_id = NULL WHERE id = ?").run(order[(at + 1) % order.length].id, theirs.id);
+  }
+  db.prepare("DELETE FROM rounds WHERE group_id = ? AND picker_id = ?").run(group.id, p.id);
+  remove();
+  if (theirs && theirs.state !== "voting") toPicking(ctx, `${p.name} isn't in the group anymore.`);
+  settleVote(ctx);
+  settleNights(ctx);
 }
 
 // ===== Nights =====
@@ -411,7 +433,7 @@ export function answerNights(ctx: Ctx, answers: unknown) {
 
 function settleNights(ctx: Ctx) {
   const asked = askedNights(ctx).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
-  const ids = joined(ctx).map((p) => p.id);
+  const ids = everyone(ctx).map((p) => p.id);
   if (!asked.length || !asked.every((n) => ids.every((id) => id in n.answers))) return;
   const good = firstThatWorks(asked, ids);
   if (good) return setNight(ctx, good.id);

@@ -1,11 +1,24 @@
-import { type ReactNode, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useState } from "react";
 import { A } from "./route.tsx";
 import { useApp } from "./app.tsx";
+import { Box, Corn, Edge, Flying, type Mood } from "./popcorn.tsx";
 import type { Person, Title } from "../../shared/types.ts";
+import { type Colors, type Look, look, standIn } from "../../shared/look.ts";
 import { fullName } from "../../shared/rules.ts";
 
-export const COLORS = ["#f5c518", "#17a398", "#d9377e", "#4c6fff", "#f08a24", "#7bb52e", "#a067e0", "#8c8798"];
-const color = (p: Person | undefined) => COLORS[(p?.color ?? 7) % COLORS.length];
+type Named = { name: string; colors?: Colors | null };
+const looks = new Map<string, Look>();
+/** The colors a show's or a game's pages and cards are drawn in. */
+export function lookOf(t: Named): Look {
+  const colors = t.colors ?? standIn(t.name);
+  const key = colors.join();
+  let l = looks.get(key);
+  if (!l) looks.set(key, (l = look(colors)));
+  return l;
+}
+/** The same, as the names styles.css uses. Goes with the class `look`. */
+export const inLook = (l: Look): CSSProperties =>
+  ({ "--page": l.page, "--ink": l.ink, "--title": l.title, "--shade": l.shade, "--soft": l.soft, "--main": l.main, "--on-main": l.onMain }) as CSSProperties;
 
 export function Icon({ d, size = 24 }: { d: string; size?: number }) {
   return (
@@ -30,15 +43,23 @@ const TABS = [
   ["/shelf", "Shelf", ICONS.shelf],
   ["/history", "History", ICONS.history],
 ] as const;
-export function Page({ children, tab, className = "" }: { children: ReactNode; tab?: "/" | "/shelf" | "/history"; className?: string }) {
+/** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. */
+export function Page({ children, tab, of }: { children: ReactNode; tab?: "/" | "/shelf" | "/history"; of?: Named }) {
+  const l = of && lookOf(of);
+  // The phone's own bars, and what shows past the ends of the page, go with it.
+  const back = l?.page ?? "";
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--back", back || "var(--page)");
+    for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
+  }, [back]);
   return (
-    <div className={className} style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+    <div className={`sheet${l ? " look" : ""}`} style={l && inLook(l)}>
       <div className="page">{children}</div>
       {tab && (
         <nav className="nav" aria-label="Main">
           {TABS.map(([to, label, d]) => (
             <A key={to} href={to} aria-current={to === tab ? "page" : undefined}>
-              <Icon d={d} />
+              <span><Icon d={d} size={22} /></span>
               <span>{label}</span>
             </A>
           ))}
@@ -62,59 +83,100 @@ export function Back({ title, to = "/", label = "Back" }: { title: string; to?: 
   );
 }
 
-type Pictured = Pick<Title, "name" | "art" | "wide"> & { addedBy?: string | null };
-/** `size` is a class from styles.css. The big ones use the wide picture, and the sharp version of a tall one. */
-export function Art({ t, size }: { t: Pictured; size: "hero" | "hero more" | "thumb" | "thumb s" | "thumb xs" }) {
-  const { person } = useApp();
-  const big = size.startsWith("hero");
-  const [broken, setBroken] = useState<string | null>(null);
-  const src = big ? (t.wide ?? t.art?.replace("/medium_portrait/", "/original_untouched/") ?? null) : t.art;
-  if (src && broken !== src) return <img className={`art ${size}`} src={src} alt="" style={big && !t.wide ? { objectPosition: "50% 25%" } : undefined} onError={() => setBroken(src)} loading={big ? "eager" : "lazy"} />;
+/** Roughly how wide a word is in the heading font, in ems. */
+const wideness = (word: string) => [...word].reduce((n, x) => n + (/[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
+/** A show's or a game's name in the big letters, sized so its longest word fits on a line. `most` is the biggest it gets, in rem. */
+export function Name({ children: text, as: As = "h2", most = 1.85, first }: { children: string; as?: "h1" | "h2" | "h3" | "span"; most?: number; first?: boolean }) {
+  // A long name at full size would push everything else off the screen.
+  const size = text.length > 44 ? most * 0.62 : text.length > 24 ? most * 0.78 : most;
+  const letters = Math.max(...text.split(/[\s-]+/).map(wideness), 1);
   return (
-    <span className={`letter ${size}`} style={{ background: color(person(t.addedBy ?? null)) }} aria-hidden="true">
-      {t.name.replace(/^(the|a|an) /i, "")[0]?.toUpperCase()}
-    </span>
+    <div className={`name${first ? " first" : ""}`} style={{ "--most": `${size}rem`, "--letters": letters } as CSSProperties}>
+      <As className={As === "span" ? "h" : undefined} style={As === "span" ? { display: "block" } : undefined}>{text}</As>
+    </div>
   );
 }
 
-/** Everyone in their own color, with a word under each. The color stays gray until `lit`. */
-export function People({ word, lit }: { word: (p: Person) => string; lit: (p: Person) => boolean }) {
+type Pictured = Named & Pick<Title, "art"> & { wide?: string | null };
+const initial = (name: string) => name.replace(/^(the|a|an) /i, "")[0]?.toUpperCase();
+function usePicture(src: string | null): [string | null, () => void] {
+  const [broken, setBroken] = useState<string | null>(null);
+  return [src && broken !== src ? src : null, () => setBroken(src)];
+}
+/** The picture across the top of a page: the wide one, or the sharp version of a tall one. */
+export function Poster({ t, more, children }: { t: Pictured; more?: boolean; children?: ReactNode }) {
+  const [src, broke] = usePicture(t.wide ?? t.art?.replace("/medium_portrait/", "/original_untouched/") ?? null);
+  return (
+    <div className={`poster${more ? " more" : ""}`}>
+      {src ? <img src={src} alt="" style={t.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} /> : (
+        <>
+          <Flying few />
+          <span className="letter h" aria-hidden="true">{initial(t.name)}</span>
+        </>
+      )}
+      {children}
+      <Edge />
+    </div>
+  );
+}
+export function Thumb({ t, size = "" }: { t: Pictured; size?: "" | "s" | "xs" }) {
+  const [src, broke] = usePicture(t.art);
+  if (src) return <img className={`thumb ${size}`} src={src} alt="" onError={broke} loading="lazy" />;
+  const l = lookOf(t);
+  return <span className={`thumb h ${size}`} style={{ background: l.soft, "--title": l.title } as CSSProperties} aria-hidden="true">{initial(t.name)}</span>;
+}
+
+/** Everyone's box, side by side. It pops when it changes. With no `word`, what the box says is said to anyone who can't see it. */
+export function People({ mood, word, said, size = "4rem" }: { mood: (p: Person) => Mood; word?: (p: Person) => string; said?: (p: Person) => string; size?: string }) {
   const { s, name } = useApp();
   return (
     <div className="people">
-      {s.people.map((p) => (
-        <div key={p.id}>
-          <span className="c" style={{ background: lit(p) ? color(p) : "var(--line)" }} />
-          <span className="b">{name(p.id)}</span>
-          <span className="w">{word(p)}</span>
-        </div>
-      ))}
+      {s.people.map((p) => {
+        const m = mood(p);
+        return (
+          <div key={p.id}>
+            <Box key={m} box={p.box} mood={m} size={`min(100%, ${size})`} label={said ? said(p) : undefined} pop={p.id === s.me.id} />
+            <span className="b">{name(p.id)}</span>
+            {word && <span className="w">{word(p)}</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** Ratings, or a dash for whoever hasn't given one. `tall` is how high a 5 goes. */
-export function Bars({ ratings, unit }: { ratings: Record<string, number>; unit: number }) {
-  const { s, name } = useApp();
+/** What a box looks like for a rating: full for one they liked, shut for one they didn't. */
+export const moodOf = (stars: number): Mood => (stars >= 4 ? "in" : stars >= 2 ? "wait" : "out");
+/** Rating something, as pieces of popcorn. */
+export function Rate({ label, value, disabled, onPick }: { label: string; value: number | undefined; disabled: boolean; onPick: (n: number) => void }) {
   return (
-    <div className="bars" role="img" aria-label={s.people.map((p) => `${name(p.id)}: ${ratings[p.id] ?? "not rated"}`).join(", ")}>
-      {s.people.map((p) => (
-        <div key={p.id}>
-          <span>{ratings[p.id] ?? ""}</span>
-          <i style={{ height: `${(ratings[p.id] ?? 0) * unit || 2}rem`, background: ratings[p.id] ? color(p) : "var(--line)", ...(ratings[p.id] ? {} : { height: 2 }) }} />
-        </div>
-      ))}
+    <div role="group" aria-label={label}>
+      <div className="rate">
+        {[1, 2, 3, 4, 5].map((n) => {
+          const on = n <= (value ?? 0);
+          return <button key={n} aria-label={`${n} of 5`} aria-pressed={n === value} disabled={disabled} onClick={() => onPick(n)}><Corn key={`${on}`} popped={on} v={n} pop={on} /></button>;
+        })}
+      </div>
+      <div className="bar" style={{ flexWrap: "nowrap" }}><span>Didn't like it</span><span>Loved it</span></div>
     </div>
   );
 }
-export const colorOf = color;
+
+/** A night, as a ticket. */
+export const Ticket = ({ stub, children }: { stub: ReactNode; children: ReactNode }) => (
+  <section className="ticket">
+    <div className="stub">{stub}</div>
+    <div className="rest">{children}</div>
+  </section>
+);
 
 /** Nothing for a one-off that's neither a movie nor a game: its name says what it is. */
 export const kindText = (t: Title) => (t.kind === "game" ? "Game" : t.kind === "movie" ? "Movie" : t.kind === "other" ? "" : t.season ? `Season ${t.season}` : "Show");
 export const lengthText = (t: Title) => (t.nights ? `About ${t.nights} ${t.nights === 1 ? "night" : "nights"}` : "");
 export function useByText() {
   const { name, s } = useApp();
-  return (t: Title) => (t.addedBy === s.me.id ? "Your idea" : t.addedBy ? `${name(t.addedBy)}'s idea` : t.kind === "game" ? "Sequel" : "New season");
+  // Nothing for an idea from someone who isn't in the group anymore.
+  return (t: Title) => (t.addedBy === s.me.id ? "Your idea" : t.addedBy ? `${name(t.addedBy)}'s idea` : !t.fromApp ? "" : t.kind === "game" ? "Sequel" : "New season");
 }
 export const title = fullName;
 
@@ -137,10 +199,10 @@ export function Choice<T extends string | number>({ label, value, options, onPic
   const id = useId();
   return (
     <div className="field" role="group" aria-labelledby={id}>
-      <span id={id} className={small ? "g" : "b"}>
+      <span id={id} className={small ? "" : "b"}>
         {label}
       </span>
-      <div className="row">
+      <div className="row fit">
         {options.map(([v, text]) => (
           <button key={v} type="button" className={`btn${small ? " small" : ""}`} aria-pressed={v === value} onClick={() => onPick(v)}>
             {text}
@@ -154,7 +216,7 @@ export function Choice<T extends string | number>({ label, value, options, onPic
 export function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
   const id = useId();
   return (
-    <div className="split" style={{ alignItems: "center" }} role="group" aria-labelledby={id}>
+    <div className="split" style={{ alignItems: "center", gap: "0.5rem 0.75rem" }} role="group" aria-labelledby={id}>
       <span id={id} className="b" style={{ flex: "1 1 8rem" }}>
         {label}
       </span>
@@ -162,7 +224,7 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
         <button type="button" className="btn" aria-label="One less" disabled={value <= min} onClick={() => onChange(value - 1)}>
           <Icon d="M5 12h14" size={20} />
         </button>
-        <span className="h big" style={{ minWidth: "2.5rem", textAlign: "center" }} aria-live="polite">
+        <span className="h big" style={{ minWidth: "2.75rem", textAlign: "center" }} aria-live="polite">
           {value}
         </span>
         <button type="button" className="btn" aria-label="One more" disabled={value >= max} onClick={() => onChange(value + 1)}>
