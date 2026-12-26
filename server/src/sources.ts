@@ -14,7 +14,9 @@ export interface ShowFacts {
   wide: string | null;
   whereOn: string;
   ended: boolean;
-  seasons: SeasonFacts[];
+  /** What it's about, to read before watching. Empty when TVmaze doesn't say. */
+  about: string;
+  seasons: (SeasonFacts & { about: string })[];
 }
 export interface GameFacts {
   id: string;
@@ -97,6 +99,20 @@ const wideOf = (s: any): string | null => {
   return ours(all.sort((a, b) => a.width - b.width)[0]?.url);
 };
 
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+/** The first paragraph of one of TVmaze's summaries, as plain words. Some seasons go on to list the cast and how it's set up, which is more than to read first. */
+export function blurb(html: unknown): string {
+  const first = String(html ?? "").split(/<\/p>|<br\s*\/?>/i).map((p) => p.replace(/<[^>]*>/g, "")).find((p) => p.trim()) ?? "";
+  return first
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, e: string) => {
+      if (e[0] !== "#") return NAMED[e.toLowerCase()] ?? all;
+      const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+      return n <= 0x10ffff ? String.fromCodePoint(n) : all;
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function showFacts(s: any): ShowFacts {
   const episodes = (s._embedded?.episodes ?? []) as any[];
   return {
@@ -106,6 +122,7 @@ export function showFacts(s: any): ShowFacts {
     wide: wideOf(s),
     whereOn: whereOf(s),
     ended: s.status === "Ended",
+    about: blurb(s.summary),
     seasons: ((s._embedded?.seasons ?? []) as any[])
       .filter((x) => Number.isInteger(x.number) && x.number > 0)
       .map((x) => ({
@@ -113,6 +130,7 @@ export function showFacts(s: any): ShowFacts {
         startOn: x.premiereDate || null,
         endOn: x.endDate || null,
         order: x.episodeOrder || null,
+        about: blurb(x.summary),
         // Specials air whenever they like (one of The Bear's came out seven weeks before its season), so they don't count.
         dates: episodes.filter((e) => e.season === x.number && e.type === "regular" && e.airdate).map((e) => e.airdate as string),
       })),
@@ -123,7 +141,7 @@ export function showFacts(s: any): ShowFacts {
 export const seasonChoices = (s: ShowFacts, today: string): FoundSeason[] =>
   s.seasons.map((x, i) => {
     const { state } = seasonDates(x, s.seasons[i - 1] ?? null, today);
-    return { number: x.number, episodes: episodeCount(x, state), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today), over: state === "out" };
+    return { number: x.number, episodes: episodeCount(x, state), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today), over: state === "out", about: x.about };
   });
 
 // ===== Wikidata =====

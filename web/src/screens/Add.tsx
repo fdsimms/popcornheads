@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SeasonAbout } from "../about.tsx";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
 import { A, go } from "../route.tsx";
@@ -90,7 +91,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
   const missing = useMissing()({ kind: f.kind, whereOn });
   const show = f.kind === "show";
   const known = f.sourceId !== "";
-  const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { seasons: [], wide: null });
+  const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { about: "", seasons: [], wide: null });
   const [season, setSeason] = useState(1);
   const [episodes, setEpisodes] = useState<number | null>(null);
   const [watched, setWatched] = useState(0);
@@ -107,7 +108,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
         if (s) (setSeason(s.number), setEpisodes(s.episodes));
       },
       // Fine without: the season can still be typed.
-      () => current && setInfo({ seasons: [], wide: null }),
+      () => current && setInfo({ about: "", seasons: [], wide: null }),
     );
     return () => {
       current = false;
@@ -138,6 +139,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
           <p className="g wait">Loading its seasons</p>
         ) : (
           <>
+            {info.about && <p className="g">{info.about}</p>}
             {show && (list.length ? (
               <Field label={to === "past" ? "The last season you finished" : "Which season?"} hint={to === "past" ? "We'll tell you when the next one is out." : undefined}>
                 {(id) => (
@@ -152,6 +154,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
                 <Field label="How many episodes?" optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={200} value={episodes ?? ""} onChange={(e) => setEpisodes(Number(e.target.value) || null)} placeholder="e.g. 8" />}</Field>
               </>
             ))}
+            {show && <SeasonAbout key={season} season={season} text={list.find((x) => x.number === season)?.about ?? ""} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
             {f.kind === "game" && to !== "past" && !tonight && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && <Field label={f.kind === "game" ? "What do you play it on?" : "Where is it?"} optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "game" ? "e.g. Steam" : f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
