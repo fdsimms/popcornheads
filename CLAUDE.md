@@ -38,6 +38,8 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
 - **Each person has a color** (`web/src/styles.css`), and it's the only color in the app beside the pictures. It always means that person.
 - **A link that signs someone in waits for a tap** (`/in/:token`), because chat apps open links to preview them and would use it up.
+- **Any link that lets someone in also works pasted** (`linkIn`, `shared/links.ts`). An iPhone opens links in Safari, never in the Home Screen
+  app, which can start signed out and is the only place notifications work there.
 - There are no tests for screens. Check a change in a browser at 320px, 390px, wide, dark, and with large text (`html { font-size: 24px }`).
 
 ## Copy
