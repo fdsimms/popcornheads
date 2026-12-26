@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { BOXES } from "../../shared/boxes.ts";
+import { BOXES, HEAPS, KERNELS, type Mood } from "../../shared/boxes.ts";
+import type { Doing, Look } from "../../shared/toss.ts";
 
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
 
@@ -8,48 +9,43 @@ const CREAM = "#FFF9E8";
 const CORN = "#FFF3CF";
 const GOLD = "#EDB84C";
 
-/** Each box's own heap, so two people can be told apart by shape as well as color. Pieces are x, y and size, back to front. */
-const HEAPS: [x: number, y: number, r: number][][] = [
-  [[60, 20, 14], [44, 26, 12], [77, 27, 12], [36, 44, 14], [84, 44, 14], [52, 40, 14], [69, 41, 14], [60, 52, 13]],
-  [[60, 16, 15], [38, 24, 14], [82, 24, 14], [26, 42, 14], [94, 42, 14], [48, 38, 16], [73, 38, 16], [60, 52, 14], [36, 54, 11], [85, 54, 11]],
-  [[30, 24, 14], [90, 24, 14], [42, 42, 14], [78, 42, 14], [60, 38, 15], [52, 53, 12], [70, 53, 12], [32, 52, 11], [88, 52, 11]],
-  [[78, 14, 13], [66, 24, 14], [86, 32, 12], [50, 34, 14], [38, 46, 13], [76, 46, 15], [57, 50, 13], [90, 50, 11]],
-  [[60, 2, 12], [50, 18, 13], [70, 18, 13], [58, 34, 14], [44, 48, 13], [76, 48, 13], [60, 52, 13], [32, 55, 10], [88, 55, 10]],
-  [[26, 34, 12], [43, 28, 12], [60, 24, 13], [77, 28, 12], [94, 34, 12], [36, 48, 13], [84, 48, 13], [60, 46, 15], [24, 53, 10], [96, 53, 10]],
-  [[24, 20, 12], [36, 32, 13], [48, 44, 14], [66, 40, 14], [82, 46, 14], [36, 52, 13], [60, 52, 13], [92, 54, 10]],
-  [[40, 22, 14], [80, 22, 14], [60, 32, 14], [30, 42, 13], [90, 42, 13], [46, 46, 14], [74, 46, 14], [60, 53, 12]],
-];
-
-const KernelAt = ({ x, y, turn }: { x: number; y: number; turn: number }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+const KernelAt = ({ x, y, turn, size = 1 }: { x: number; y: number; turn: number; size?: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
     <path d="M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z" fill={GOLD} stroke={INK} strokeWidth="3.6" strokeLinejoin="round" />
     <path d="M-3 -2q1 -3 3 -4" stroke={CORN} strokeWidth="2.4" strokeLinecap="round" fill="none" />
   </g>
 );
 
-/** Full when they're in, a few unpopped kernels while they haven't said, shut when they can't. */
-export type Mood = "in" | "wait" | "out";
+/** What a box holds when nobody has touched it. */
+const heapOf = (box: number, mood: Mood) =>
+  mood === "in" ? (HEAPS[box] ?? HEAPS[0]).map(([x, y, r], id) => ({ id, x, y, r })) : mood === "wait" ? KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 })) : [];
+/** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
+const AHEAD = { in: { x: 0, y: 0, doing: null }, wait: { x: 2, y: -3, doing: null }, out: { x: 0, y: 0, doing: null } };
 
-/** Someone's popcorn box. `size` is how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside it says the same. */
-export function Box({ box, mood = "in", size, label, style, pop }: { box: number; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean }) {
+/**
+ * Someone's popcorn box: full when they're in, a few unpopped kernels while they haven't said, shut when they can't. `size` is how wide
+ * it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
+ * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx).
+ */
+export function Box({ box, mood = "in", size, label, style, pop, look }: { box: number; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look }) {
   const { color } = BOXES[box] ?? BOXES[0];
   const line = { stroke: INK, strokeWidth: 4.6, strokeLinejoin: "round" as const };
-  const heap = HEAPS[box] ?? HEAPS[0];
+  const heap = look?.heap ?? heapOf(box, mood);
+  const inside = <path d="M22 64Q60 40 98 64Z" fill="#4A2233" stroke={INK} strokeWidth="4" />;
   return (
     <svg viewBox="0 -4 120 144" className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       {mood === "in" && (
         <>
-          {heap.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r + 4} fill={INK} />)}
-          {heap.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={CORN} />)}
-          {heap.map(([x, y, r], i) => i % 2 === 0 && <path key={i} d={`M${x - r * 0.45} ${y + r * 0.1}q${r * 0.45} ${-r * 0.75} ${r * 0.9} 0`} fill="none" stroke={GOLD} strokeWidth="3.6" strokeLinecap="round" />)}
+          {look?.short && inside}
+          {heap.map(({ id, x, y, r }) => <circle key={id} cx={x} cy={y} r={r + 4} fill={INK} />)}
+          {heap.map(({ id, x, y, r }) => <circle key={id} cx={x} cy={y} r={r} fill={CORN} />)}
+          {heap.map(({ id, x, y, r }) => id % 2 === 0 && <path key={id} d={`M${x - r * 0.45} ${y + r * 0.1}q${r * 0.45} ${-r * 0.75} ${r * 0.9} 0`} fill="none" stroke={GOLD} strokeWidth="3.6" strokeLinecap="round" />)}
         </>
       )}
       {mood === "wait" && (
         <>
-          <path d="M22 64Q60 40 98 64Z" fill="#4A2233" stroke={INK} strokeWidth="4" />
-          <KernelAt x={42} y={55} turn={-24} />
-          <KernelAt x={76} y={54} turn={18} />
-          <KernelAt x={59} y={50} turn={-4} />
+          {inside}
+          {heap.map(({ id, x, y, r }) => <KernelAt key={id} x={x} y={y} turn={KERNELS[id][2]} size={r / 9} />)}
         </>
       )}
       <path d="M20 66H100L91 131Q90 137 84 137H36Q30 137 29 131Z" fill={color} {...line} />
@@ -64,34 +60,48 @@ export function Box({ box, mood = "in", size, label, style, pop }: { box: number
       ) : (
         <path d="M15 60H105L102 77L92.5 71L83 78L71.5 71L60 78L48.5 71L37 78L27.5 71L18 77Z" fill={color} {...line} />
       )}
-      <Face mood={mood} />
+      <Eyes mood={mood} {...(look ?? AHEAD[mood])} />
+      <Mouth mood={mood} doing={look?.doing ?? null} />
     </svg>
   );
 }
 
-function Face({ mood }: { mood: Mood }) {
-  if (mood === "in") {
+const Line = ({ d }: { d: string }) => <path d={d} fill="none" stroke={INK} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />;
+
+/** `x` and `y` are where they're looking. */
+function Eyes({ mood, x, y, doing }: { mood: Mood; x: number; y: number; doing: Doing }) {
+  if (doing === "ouch") return <Line d="M42 84L51 89L42 94M78 84L69 89L78 94" />;
+  if (mood === "out") return <Line d="M40 89Q47 96 54 89M66 89Q73 96 80 89" />;
+  if (mood === "in" && doing !== "bare") return <>{[47, 73].map((at) => <circle key={at} cx={at + x} cy={90 + y} r="4.6" fill={INK} />)}</>;
+  return (
+    <>
+      {[47, 73].map((at) => <circle key={at} cx={at} cy="88" r="7.5" fill={CREAM} stroke={INK} strokeWidth="3" />)}
+      {[47, 73].map((at) => <circle key={at} cx={at + x} cy={88 + y} r="3.4" fill={INK} />)}
+    </>
+  );
+}
+
+function Mouth({ mood, doing }: { mood: Mood; doing: Doing }) {
+  if (doing === "bite") return <Line d="M50 105Q60 112 70 105" />;
+  if (doing === "chew") return <Line d="M53 109Q60 103 67 109" />;
+  if (doing === "ouch") return <Line d="M51 109L56 104L62 110L69 104" />;
+  if (doing === "bare") return <circle cx="60" cy="109" r="5" fill={INK} />;
+  if (doing === "open") {
     return (
       <>
-        <circle cx="47" cy="90" r="4.6" fill={INK} />
-        <circle cx="73" cy="90" r="4.6" fill={INK} />
-        <path d="M49 100H71Q70 113 60 113Q50 113 49 100Z" fill={INK} />
-        <path d="M54 109.5Q60 105 66 109.5Q63 113 60 113Q57 113 54 109.5Z" fill="#FF7A7A" />
+        <path d="M46 99H74Q75 124 60 124Q45 124 46 99Z" fill={INK} />
+        <path d="M51 119Q60 110 69 119Q66 124 60 124Q54 124 51 119Z" fill="#FF7A7A" />
       </>
     );
   }
-  if (mood === "wait") {
-    return (
-      <>
-        <circle cx="47" cy="88" r="7.5" fill={CREAM} stroke={INK} strokeWidth="3" />
-        <circle cx="73" cy="88" r="7.5" fill={CREAM} stroke={INK} strokeWidth="3" />
-        <circle cx="49" cy="85" r="3.4" fill={INK} />
-        <circle cx="75" cy="85" r="3.4" fill={INK} />
-        <path d="M54 107H66" stroke={INK} strokeWidth="4.4" strokeLinecap="round" />
-      </>
-    );
-  }
-  return <path d="M40 89Q47 96 54 89M66 89Q73 96 80 89M53 108Q60 102 67 108" fill="none" stroke={INK} strokeWidth="4.4" strokeLinecap="round" />;
+  if (mood === "wait") return <Line d="M54 107H66" />;
+  if (mood === "out") return <Line d="M53 108Q60 102 67 108" />;
+  return (
+    <>
+      <path d="M49 100H71Q70 113 60 113Q50 113 49 100Z" fill={INK} />
+      <path d="M54 109.5Q60 105 66 109.5Q63 113 60 113Q57 113 54 109.5Z" fill="#FF7A7A" />
+    </>
+  );
 }
 
 const PIECES: [x: number, y: number, r: number][][] = [

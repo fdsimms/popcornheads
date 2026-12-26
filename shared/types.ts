@@ -153,6 +153,8 @@ export interface State {
   nextPickerId: string;
   /** The last thing finished, while you haven't rated it. */
   toRate: Title | null;
+  /** Popcorn thrown at you that you haven't seen land yet, oldest first. */
+  hits: { id: string; from: string; pieces: number }[];
   history: Past[];
   pushKey: string | null;
   /** When new seasons were last looked up, as an instant. */

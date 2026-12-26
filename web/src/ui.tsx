@@ -1,7 +1,8 @@
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { A } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
-import { Box, Corn, Edge, Floor, Flying, type Mood } from "./popcorn.tsx";
+import { Box, Corn, Edge, Floor, Flying } from "./popcorn.tsx";
+import type { Mood } from "../../shared/boxes.ts";
 import type { Person, Title } from "../../shared/types.ts";
 import { type Colors, type Look, look, standIn } from "../../shared/look.ts";
 import { fullName } from "../../shared/rules.ts";
@@ -145,8 +146,8 @@ export function Thumb({ t, size = "" }: { t: Pictured; size?: "" | "s" | "xs" })
   return <span className={`thumb h ${size}`} style={{ background: l.soft, "--title": l.title } as CSSProperties} aria-hidden="true">{initial(t.name)}</span>;
 }
 
-/** Everyone's box, side by side. It pops when it changes. With no `word`, what the box says is said to anyone who can't see it. */
-export function People({ mood, word, said, size = "4rem" }: { mood: (p: Person) => Mood; word?: (p: Person) => string; said?: (p: Person) => string; size?: string }) {
+/** Everyone's box, side by side. It pops when it changes. With no `word`, what the box says is said to anyone who can't see it. `draw` is for boxes that do more (toss.tsx). */
+export function People({ mood, word, said, size = "4rem", draw }: { mood: (p: Person) => Mood; word?: (p: Person) => string; said?: (p: Person) => string; size?: string; draw?: (p: Person, mood: Mood) => ReactNode }) {
   const { s, name } = useApp();
   return (
     <div className="people">
@@ -154,7 +155,7 @@ export function People({ mood, word, said, size = "4rem" }: { mood: (p: Person) 
         const m = mood(p);
         return (
           <div key={p.id}>
-            <Box key={m} box={p.box} mood={m} size={`min(100%, ${size})`} label={said ? said(p) : undefined} pop={p.id === s.me.id} />
+            {draw ? draw(p, m) : <Box key={m} box={p.box} mood={m} size={`min(100%, ${size})`} label={said ? said(p) : undefined} pop={p.id === s.me.id} />}
             <span className="b">{name(p.id)}</span>
             {word && <span className="w">{word(p)}</span>}
           </div>

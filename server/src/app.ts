@@ -241,6 +241,10 @@ export function createApp(deps: Deps) {
   change("/nights/:id/instead", (ctx, b, id) => act.doInstead(ctx, id, b.title));
   change("/nights/:id/done", (ctx, b, id) => lookPast(ctx, act.insteadDone(ctx, id, b.did) ?? undefined));
 
+  // Popcorn
+  change("/people/:id/hit", (ctx, b, id) => act.throwAt(ctx, id, b.pieces));
+  change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
+
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
     const r = db.prepare("SELECT * FROM releases WHERE id = ? AND group_id = ? AND hidden = 0").get(id, ctx.group.id) as unknown as ReleaseRow | undefined;

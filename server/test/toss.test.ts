@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import type { Mood } from "../../shared/boxes.ts";
+import { type Piece, MOST_ON_TOP, Pile } from "../../shared/pile.ts";
+import { type Room, Toss, hitText } from "../../shared/toss.ts";
+
+/** Random numbers that come out the same every time, so a run that fails can be run again. */
+function seeded(n: number) {
+  return () => {
+    n = (n + 0x6d2b79f5) | 0;
+    let t = Math.imul(n ^ (n >>> 15), 1 | n);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const MOODS: Mood[] = ["in", "in", "out", "wait"];
+const IDS = ["ana", "ben", "cam", "dee"];
+/** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
+const phone = (y = 330): Room => ({
+  w: 390, floor: 700, shelf: { y, left: 26, right: 364 },
+  boxes: new Map(IDS.map((id, i) => [id, { x: 45 + i * 79, y: y + 170, k: 64 / 120 }])),
+});
+function start(random = seeded(1), moods = MOODS, room = phone()) {
+  const hits: string[] = [];
+  const t = new Toss({ random, hit: (who) => hits.push(who) });
+  t.seat(IDS.map((id, i) => ({ id, box: i, mood: moods[i] })));
+  t.place(room);
+  let at = 0;
+  const run = (seconds: number) => {
+    for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60);
+    at += seconds * 1000;
+  };
+  /** Runs until nothing is moving. Answers how long that took, in seconds. */
+  const rest = (most = 40) => {
+    let s = 0;
+    for (; s < most && !t.settled; s += 1 / 60) t.tick(1 / 60);
+    at += s * 1000;
+    return s;
+  };
+  const spot = (id: string, x: number, y: number): [number, number] => {
+    const b = room.boxes.get(id)!;
+    return [b.x + x * b.k, b.y + y * b.k];
+  };
+  /** Pulls one off somebody's heap and lets go of it at a place, moving at a speed. */
+  const throwFrom = (id: string, to: [number, number], v: [number, number] = [0, 0]) => {
+    const from = spot(id, 60, 10);
+    t.press(1, ...from, at, false, { box: id });
+    t.move(1, from[0], from[1] - 40, (at += 100));
+    for (let i = 4; i >= 0; i--) {
+      t.move(1, to[0] - v[0] * i * 0.016, to[1] - v[1] * i * 0.016, (at += 16));
+      t.tick(1 / 60);
+    }
+    t.release(1, ...to, at);
+  };
+  const heap = (id: string) => t.tubs.get(id)!.pile.pieces;
+  return { t, hits, run, rest, spot, throwFrom, heap };
+}
+
+/** What's in the air in a box: nothing under it, and above the rim. */
+const floating = (all: Piece[]) => all.filter((p) => p.id >= 1000 && p.y < 51.8 && !all.some((o) => o !== p && o.y > p.y && Math.hypot(o.x - p.x, o.y - p.y) <= (o.r + p.r) * 0.72 + 0.3));
+/** The same for loose pieces: not on the floor, the ticket, a lid or another piece. One under a heap can be pressed a little way into the ticket. */
+const hanging = (t: Toss, room: Room) =>
+  t.bits.filter((b) => {
+    const r = t.radius(b);
+    const on = (y: number) => b.y + r > y - 2 && b.y + r < y + 5;
+    const lid = [...t.tubs.values()].some((o) => o.mood === "out" && on(o.spot.y + 46 * o.spot.k));
+    return !on(room.floor) && !(room.shelf && on(room.shelf.y)) && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
+  });
+
+describe("the heap in a box", () => {
+  it("lets what landed on it fall when something under it is pulled out", () => {
+    const p = new Pile(1, "in");
+    const id = p.land(60)!;
+    const before = p.pieces.find((x) => x.id === id)!.y;
+    for (const o of p.pieces) if (o.id !== id) p.take(o.id);
+    for (let i = 0; i < 60; i++) p.settle(1 / 60);
+    expect(p.pieces).toHaveLength(1);
+    expect(p.pieces[0].y).toBeGreaterThan(before + 10);
+    expect(floating(p.pieces)).toEqual([]);
+  });
+  it("never leaves a piece in the air, whatever is pulled, dropped and grown back", () => {
+    const random = seeded(7);
+    for (const box of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const p = new Pile(box, "in");
+      for (let i = 0; i < 400; i++) {
+        const what = random();
+        if (what < 0.45) p.take(p.nearest(random() * 120, random() * 60)?.id ?? -1);
+        else if (what < 0.8) p.land(random() * 120);
+        else p.grow();
+        let n = 0;
+        while (p.settle(1 / 60).moving && n < 120) n++;
+        expect(n, `box ${box}, move ${i}`).toBeLessThan(120);
+        expect(floating(p.pieces), `box ${box}, move ${i}`).toEqual([]);
+      }
+    }
+  });
+  it("has room for a few on top, and gives a piece to only one finger", () => {
+    const p = new Pile(0, "in");
+    for (let i = 0; i < MOST_ON_TOP; i++) expect(p.land(60)).not.toBeNull();
+    expect(p.land(60)).toBeNull();
+    const { id } = p.nearest(60, 0)!;
+    expect(p.take(id)).toMatchObject({ id });
+    expect(p.take(id)).toBeNull();
+  });
+  it("has nothing to pull when the lid is on", () => {
+    expect(new Pile(0, "out").nearest(60, 0)).toBeNull();
+    expect(new Pile(0, "wait").pieces).toHaveLength(3);
+  });
+});
+
+describe("throwing", () => {
+  it("counts a hit on whoever was hit, once, and nothing for a piece that's only pulled off or dropped on the floor", () => {
+    const a = start();
+    a.throwFrom("ana", [200, 640]);
+    a.rest();
+    expect(a.hits).toEqual([]);
+    a.throwFrom("ana", a.spot("cam", -60, 100), [900, -150]);
+    a.run(0.4);
+    expect(a.hits).toEqual(["cam"]);
+  });
+  it("grows back what was taken", () => {
+    const a = start();
+    const full = a.heap("ben").length;
+    a.throwFrom("ben", [60, 640]);
+    expect(a.heap("ben")).toHaveLength(full - 1);
+    a.rest();
+    expect(a.heap("ben")).toHaveLength(full);
+    expect(a.t.bits).toHaveLength(1);
+  });
+  it("feeds somebody a piece let go at their mouth, and never leaves popcorn in a box that hasn't said yes", () => {
+    const a = start();
+    a.throwFrom("ana", a.spot("ben", 60, 106));
+    expect(a.t.bits).toHaveLength(0);
+    a.throwFrom("ana", [a.spot("dee", 60, 0)[0], 420]);
+    a.rest();
+    expect(a.t.bits).toHaveLength(0);
+    expect(a.heap("dee").map((p) => p.r)).toEqual([9, 9, 9]);
+  });
+  it("pops a kernel that's thrown hard at an edge", () => {
+    const a = start();
+    a.throwFrom("dee", [300, 100], [1600, 0]);
+    expect(a.t.bits[0].popped).toBe(false);
+    a.run(0.3);
+    expect(a.t.bits[0].popped).toBe(true);
+  });
+  it("lets what was resting on a piece fall when that one is picked up", () => {
+    // So narrow that they have to lie on top of each other.
+    const room: Room = { w: 90, floor: 700, shelf: null, boxes: new Map([["ana", { x: 13, y: 100, k: 64 / 120 }]]) };
+    const a = start(seeded(3), MOODS, room);
+    for (let i = 0; i < 12; i++) {
+      a.throwFrom("ana", [30 + (i % 3) * 14, 500]);
+      a.run(0.5);
+    }
+    a.rest();
+    const low = () => a.t.bits.reduce((p, q) => (q.y > p.y ? q : p));
+    expect(Math.min(...a.t.bits.map((b) => b.y))).toBeLessThan(660);
+    while (a.t.bits.length) {
+      const { id, x, y } = low();
+      a.t.press(1, x, y, 1e6, false, { bit: id });
+      a.t.release(1, x, y, 1e6 + 50);
+      a.rest();
+      expect(hanging(a.t, room)).toEqual([]);
+    }
+  });
+  it("sends what someone was hit with straight to their box, from outside the window, on a phone or a wide one", () => {
+    const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 64 / 120 }])) };
+    for (const room of [phone(), phone(120), wide]) {
+      for (const id of IDS) {
+        const a = start(seeded(5), MOODS, room);
+        for (let i = 0; i < 6; i++) {
+          a.t.arrive(id, i);
+          a.run(0.17);
+        }
+        a.run(0.4);
+        // It reached them: the box is still moving from it, and nobody else's is.
+        const moved = IDS.filter((o) => { const b = a.t.tubs.get(o)!; return Math.abs(b.rockV) + Math.abs(b.squashV) > 0.02; });
+        expect(moved, `${id} at ${room.w}`).toContain(id);
+        expect(a.hits).toEqual([]);
+        expect(a.rest()).toBeLessThan(39);
+        expect(hanging(a.t, room)).toEqual([]);
+      }
+    }
+  });
+  it("puts a piece straight back for someone who has asked for less motion", () => {
+    const a = start();
+    a.t.still = true;
+    a.throwFrom("ana", [200, 100], [900, -900]);
+    expect(a.t.bits).toHaveLength(0);
+    a.run(0.1);
+    expect(a.heap("ana")).toHaveLength(8);
+    expect(a.hits).toEqual([]);
+  });
+  it("says who threw it and how much", () => {
+    expect(hitText(["Eli"], 1)).toBe("Eli hit you with a piece of popcorn.");
+    expect(hitText(["Ana", "Ben"], 5)).toBe("Ana and Ben hit you with 5 pieces of popcorn.");
+  });
+});
+
+it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
+  for (let run = 0; run < 24; run++) {
+    const random = seeded(100 + run);
+    let room = phone();
+    const a = start(random);
+    const { t } = a;
+    const any = (from: number, to: number) => from + random() * (to - from);
+    let at = 0;
+    for (let i = 0; i < 40; i++) {
+      const what = random(), pointer = 1 + Math.floor(random() * 2);
+      if (what < 0.6) {
+        const id = IDS[Math.floor(random() * 4)], [x, y] = [any(0, 390), any(0, 700)];
+        const bit = random() < 0.4 && t.bits[Math.floor(random() * t.bits.length)];
+        if (bit) t.press(pointer, bit.x, bit.y, at, random() < 0.5, { bit: bit.id });
+        else {
+          const s = room.boxes.get(id)!;
+          t.press(pointer, s.x + any(10, 50), s.y + any(0, 30), at, random() < 0.5, { box: id });
+        }
+        const v = [any(-2500, 2500), any(-2500, 2500)];
+        if (random() < 0.85) for (let k = 5; k >= 0; k--) {
+          t.move(pointer, x - v[0] * k * 0.016, y - v[1] * k * 0.016, (at += 16));
+          t.tick(any(0.004, 0.034));
+        }
+        if (random() < 0.9) t.release(pointer, x, y, (at += 8), random() < 0.1);
+      } else if (what < 0.7) {
+        const y = any(-250, 660), by = y - room.shelf!.y;
+        t.place((room = phone(y)));
+        t.jolt(by);
+      } else if (what < 0.75) t.seat(IDS.map((id, n) => ({ id, box: n, mood: (["in", "wait", "out"] as const)[Math.floor(random() * 3)] })));
+      else if (what < 0.8) t.arrive(IDS[Math.floor(random() * 4)], i);
+      for (let k = any(0, 60); k > 0; k--) t.tick(any(0.004, 0.034));
+    }
+    for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
+    const took = a.rest();
+    const about = `run ${run}`;
+    expect(took, about).toBeLessThan(39);
+    for (const b of t.bits) expect(b.x > 0 && b.x < room.w && b.y > 0 && b.y < room.floor, `${about}: ${b.x}, ${b.y}`).toBe(true);
+    expect(hanging(t, room).map((b) => [b.x, b.y, b.on]), about).toEqual([]);
+    for (const o of t.tubs.values()) expect(floating(o.pile.pieces), about).toEqual([]);
+  }
+});

@@ -2,9 +2,11 @@ import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
-import { Box, type Mood } from "../popcorn.tsx";
+import { Box } from "../popcorn.tsx";
+import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { ICONS, Icon, Meter, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { TossRow } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
 
@@ -41,10 +43,12 @@ function Nothing() {
   const alone = s.people.length === 1;
   // Until something has been on, there may still be people to come.
   const fresh = !s.history.length && !s.round;
+  // One row of popcorn to throw at a time, and a night that's coming has its own.
+  const Row = s.night && !s.night.begun ? People : TossRow;
   return (
     <div className="stack" style={{ gap: "1.5rem" }}>
       <Name as="h1" most={3.4}>{s.group.name}</Name>
-      <People mood={() => "in"} size={alone ? "6rem" : "4rem"} />
+      <Row mood={() => "in"} size={alone ? "6rem" : "4rem"} />
       {alone && (
         <div className="stack">
           <p>You're the only one here. Send the invite link to your group chat so everyone else can join.</p>
@@ -184,7 +188,7 @@ function NextNight() {
         </div>
       }
     >
-      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossRow mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}

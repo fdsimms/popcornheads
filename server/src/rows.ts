@@ -107,3 +107,5 @@ export const servicesOf = (group: GroupRow) => JSON.parse(group.services) as (st
 export const fromApp = (db: DB, titleId: string) => !!db.prepare("SELECT 1 FROM releases WHERE title_id = ?").get(titleId);
 export const answersTo = (db: DB, nightId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, can FROM night_answers WHERE night_id = ?").all(nightId) as { person_id: string; can: number }[]).map((a) => [a.person_id, !!a.can]));
+/** Popcorn on its way to someone, oldest first. */
+export const hitsOn = (db: DB, personId: string) => db.prepare("SELECT id, from_id, pieces FROM hits WHERE to_id = ? ORDER BY rowid").all(personId) as { id: string; from_id: string; pieces: number }[];
