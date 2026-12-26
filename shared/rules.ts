@@ -139,6 +139,11 @@ export const listText = (names: string[]) => (names.length < 3 ? names.join(" an
 export const SERVICES = ["Netflix", "Hulu", "Disney+", "HBO Max", "Apple TV", "Prime Video", "Peacock", "Paramount+"];
 /** What a game can be played on, for saying who has it. */
 export const PLAY_ON = ["PC", "Mac", "PlayStation", "Xbox", "Switch", "Phone"];
+/** What there is to pick from for a game: what the households said they play on, or all of them when nobody has named one. */
+export function playOptions(devices: (string[] | null)[]): string[] {
+  const had = PLAY_ON.filter((x) => devices.some((l) => l?.includes(x)));
+  return had.length ? had : PLAY_ON;
+}
 
 /** Names the same service goes by, and HBO, whose shows are all on HBO Max. Other channels' shows could be anywhere. */
 const ALSO: Record<string, string> = { max: "hbomax", hbo: "hbomax", prime: "primevideo", amazon: "primevideo", amazonprime: "primevideo", amazonprimevideo: "primevideo", apple: "appletv" };

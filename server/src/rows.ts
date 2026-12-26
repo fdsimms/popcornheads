@@ -13,6 +13,7 @@ export interface GroupRow {
   checked_on: string | null;
   checked_at: string | null;
   services: string;
+  plays_on: string;
 }
 export interface PersonRow {
   id: string;
@@ -108,6 +109,8 @@ export const copiesOf = (db: DB, titleId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, play_on FROM copies WHERE title_id = ?").all(titleId) as { person_id: string; play_on: string | null }[]).map((c) => [c.person_id, c.play_on]));
 /** What each household can watch, by its number. One that's past the end hasn't said. */
 export const servicesOf = (group: GroupRow) => JSON.parse(group.services) as (string[] | null)[];
+/** What each household plays games on, the same way. */
+export const playsOnOf = (group: GroupRow) => JSON.parse(group.plays_on) as (string[] | null)[];
 /** The app put it there: a new season or a sequel. Something with nobody's name on it can also be from someone who has left. */
 export const fromApp = (db: DB, titleId: string) => !!db.prepare("SELECT 1 FROM releases WHERE title_id = ?").get(titleId);
 export const answersTo = (db: DB, nightId: string) =>
