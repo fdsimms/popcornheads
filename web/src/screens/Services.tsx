@@ -18,13 +18,13 @@ export function Services() {
   const add = extra.trim() && !has(extra) ? [...mine, extra.trim()] : mine;
   return (
     <Page>
-      <Back title={`What can ${home} watch?`} />
+      <Back title="Streaming services" />
       <main>
         <form className="stack" style={{ gap: "1.5rem" }} onSubmit={async (e) => {
           e.preventDefault();
           if (await act("/services", { services: add })) (say("Saved."), go("/"));
         }}>
-          <p>Tap everything you have. An idea that's on something else will say so before you vote.</p>
+          <p>Tap the ones {home} have. Ideas will show who can't watch them.</p>
           <div className="row fit" role="group" aria-label="Streaming services">
             {all.map((x) => <button key={x} type="button" className="btn" aria-pressed={has(x)} onClick={() => flip(x)}>{x}</button>)}
           </div>
