@@ -9,6 +9,7 @@ import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, talked } from "./talk.ts";
 import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
+import { savedOutfit } from "../../shared/outfit.ts";
 import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
 import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
@@ -164,7 +165,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
       calendarUrl: `${webUrl}/calendar/${group.calendar_key}.ics`,
       services: servicesOf(group),
     },
-    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, hasEmail: !!p.email })),
+    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email })),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
     night: set[0] ?? null,

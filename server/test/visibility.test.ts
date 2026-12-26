@@ -39,7 +39,7 @@ describe("someone who joins or leaves partway", () => {
     // What the invite link shows before joining says nothing about a vote, or anyone's address.
     const seen = (await a.device().call("GET", `/api/join/${a.code}`)).body;
     expect(Object.keys(seen).sort()).toEqual(["group", "people"]);
-    expect(Object.keys(seen.people[0]).sort()).toEqual(["box", "household", "id", "name"]);
+    expect(Object.keys(seen.people[0]).sort()).toEqual(["box", "household", "id", "name", "outfit"]);
     const x = await a.joinAs(a.code, { name: "Eve", box: 5 });
     // Nor does anyone's address go to the others once they're in.
     expect(JSON.stringify({ ...(await x.state()), me: null })).not.toContain("@");

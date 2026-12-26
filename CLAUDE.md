@@ -46,11 +46,20 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
-- **Each person has a popcorn box** (`shared/boxes.ts`). Its color and shape always mean that person, and its popcorn is their answer: full is yes,
-  kernels are not yet, a lid is no. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
+- **Each person has a popcorn box.** Its color is theirs alone (`shared/boxes.ts`) and always means that person. What it wears (`shared/outfit.ts`) is up to
+  them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
+  that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
+- **Everything drawn is cut paper** (`web/src/paper.ts`, the owner's choice, 26 December 2026, over heavy outlines): flat pieces with a pale edge and a small
+  shadow, no outlines, filters or gradients, moved a frame at a time and never stretched. A drawing never uses a `style` attribute, which the
+  pages don't allow (`Content-Security-Policy`, `app.ts`).
+- **A show gets a set of things to wear when the owner asks for one**, usually as a new show starts, and it's drawn by hand (the owner's choice, 26 December
+  2026, over the app making or unlocking them). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
+  owner, and look at every one on a box in all three moods. Look up what the show is known for, and keep anything that gives away what happens out of the set
+  and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved.
 - **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
-  `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them.
+  `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
+  shape in `shared/outfit.ts`, which is where the pieces of a full box are.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

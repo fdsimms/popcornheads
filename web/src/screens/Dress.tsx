@@ -1,0 +1,197 @@
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { useApp } from "../app.tsx";
+import { TINTS } from "../paper.ts";
+import { type Dressed, HANDS, HATS } from "../parts.ts";
+import { Box, Corn, Edge } from "../popcorn.tsx";
+import { go } from "../route.tsx";
+import { Icon, Name, Page } from "../ui.tsx";
+import { BOXES, type Mood, freeBoxes } from "../../../shared/boxes.ts";
+import { type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, nameOf, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
+import type { Person } from "../../../shared/types.ts";
+
+// Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
+// through and six made-up ones at a time). Only its color is yours alone.
+
+/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`. */
+const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
+const lit = (box: number) => ({ "--deep": STAGE[box][0], "--glow": STAGE[box][1] }) as CSSProperties;
+
+type Kind = Part | "color" | ShowId;
+const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
+  { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
+  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["print", "Pattern and clothes"]] },
+  { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
+  { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
+  { id: "mouth", label: "Mouth", icon: "M4 9h16q0 10-8 10T4 9zM8 9v3h8V9", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
+  { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },
+  { id: "hand", label: "Hand", icon: "M7 9h10l-1.5 12h-7zM5.5 9h13M12 9l1.5-6H17", sets: [["hand", "In your hand"]] },
+];
+const MOODS: [Mood, string][] = [["in", "In"], ["wait", "Not yet"], ["out", "Can't"]];
+const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO = "M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3";
+
+/** The part of the drawing a choice is in, up close. */
+const CLOSE: Record<Exclude<Part, "tint">, string> = {
+  print: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
+};
+/** What's left off, up close, so nothing covers what's being picked. */
+const BARE: Partial<Record<Part, Partial<Outfit>>> = {
+  print: { hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
+  mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" },
+};
+
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const random = (n: number) => Math.floor(Math.random() * n);
+
+/** `/box`, from Settings, and `/box?new`, right after somebody joins. */
+export function Dress({ fresh }: { fresh: boolean }) {
+  const { s, me, act, busy, say } = useApp();
+  const others = s.people.filter((p) => p.id !== me.id);
+  const [on, setOn] = useState<Dressed>({ box: me.box, outfit: me.outfit });
+  const [past, setPast] = useState<Dressed[]>([]);
+  const [tab, setTab] = useState(TABS[0]);
+  const [mood, setMood] = useState<Mood>("in");
+  const [move, setMove] = useState({ n: 0, how: "" });
+  const [air, setAir] = useState<{ key: number; style: CSSProperties }[]>([]);
+  const [made, setMade] = useState(false);
+  const spinning = useRef(0);
+  useEffect(() => () => clearTimeout(spinning.current), []);
+
+  /** Moves it once, the way `how` says (styles.css). */
+  const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
+  const wear = (next: Dressed) => {
+    if (spinning.current) return;
+    setPast((old) => [...old, on]);
+    setOn(next);
+    setMood("in");
+    jump("pop");
+  };
+  const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  const undo = () => {
+    if (spinning.current) return;
+    setOn(past[past.length - 1]);
+    setPast((old) => old.slice(0, -1));
+    jump("pop");
+  };
+  /** It jumps, and some popcorn comes out. */
+  const hop = () => {
+    if (spinning.current) return;
+    setMood("in");
+    jump("hop");
+    if (calm()) return;
+    setAir(Array.from({ length: 9 }, (_, i) => ({
+      key: Date.now() + i,
+      style: { "--x": `${random(260) - 130}px`, "--y": `${-60 - random(80)}px`, "--r": `${random(720) - 360}deg`, "--t": `${0.7 + Math.random() * 0.4}s` } as CSSProperties,
+    })));
+  };
+  const surprise = () => {
+    if (spinning.current) return;
+    const free = freeBoxes(others.map((p) => p.box));
+    setPast((old) => [...old, on]);
+    setMood("in");
+    let left = calm() ? 0 : 7;
+    const next = () => {
+      setOn({ box: free[random(free.length)], outfit: surpriseOutfit() });
+      if (left--) return void (spinning.current = window.setTimeout(next, 75));
+      spinning.current = 0;
+      hop();
+    };
+    next();
+  };
+  const save = async () => {
+    if (!(await act("/me", { ...on }))) return;
+    if (fresh) return setMade(true);
+    say("Saved.");
+    go("/settings");
+  };
+
+  if (made) return <Made me={me} others={others} />;
+  const sets = tab.sets.filter(([kind]) => kind !== "tint" || HATS[on.outfit.hat].tint);
+  return (
+    <Page lay="dress">
+      <main>
+        <div className="mirror" style={lit(on.box)}>
+          <h1 className="off">Make your box</h1>
+          <div className="helpers">
+            <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
+            <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} />Surprise me</button>
+          </div>
+          <Plate name={me.name} />
+          <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
+            <span><Box of={on} mood={mood} size="100%" alive /></span>
+          </button>
+          {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" /></span>)}
+          <div className="moods" role="group" aria-label="How it looks for each answer">
+            {MOODS.map(([m, word]) => <button key={m} type="button" aria-pressed={m === mood} onClick={() => setMood(m)}><Box of={on} mood={m} size="1.45rem" />{word}</button>)}
+          </div>
+          <Edge />
+        </div>
+        <div className="kinds" role="group" aria-label="What to change">
+          {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
+        </div>
+        <div className="choices">
+          {sets.map(([kind, label]) => (
+            <section key={kind} aria-label={label}>
+              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : isShow(kind) ? "Tap again to take it off" : nameOf(kind, on.outfit[kind])}</span></p>
+              {kind === "color" ? (
+                <Grid>
+                  {BOXES.map(({ name }, i) => {
+                    const whose = others.find((p) => p.box === i);
+                    if (whose) return <div key={i} className="cell whose"><Box of={whose} size="62%" />{whose.name}</div>;
+                    return <Cell key={i} name={name} on={on.box === i} onPick={() => wear({ ...on, box: i })} whole><Box of={{ box: i, outfit: { ...on.outfit, hat: "none", hand: "none" } }} size="62%" /></Cell>;
+                  })}
+                </Grid>
+              ) : kind === "tint" ? (
+                <div className="dabs">
+                  {PARTS.tint.map((t) => <button key={t.id} type="button" className="dab" aria-label={t.name} aria-pressed={on.outfit.tint === t.id} onClick={() => pick("tint", t.id)}><i style={{ background: TINTS[t.id] }} /></button>)}
+                </div>
+              ) : (
+                <Grid>
+                  {(isShow(kind) ? setFor(kind) : choicesOf(kind).map((c) => ({ ...c, part: kind }))).map(({ part, id, name }) => {
+                    const worn = on.outfit[part] === id;
+                    return <Cell key={part + id} name={name} on={worn} onPick={() => pick(part, worn && isShow(kind) ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
+                  })}
+                </Grid>
+              )}
+            </section>
+          ))}
+        </div>
+        <div className="under">
+          {!fresh && <button type="button" className="btn" onClick={() => go("/settings")}>Cancel</button>}
+          <button type="button" className="btn main" disabled={busy} onClick={save}>{fresh ? "Done" : "Save"}</button>
+        </div>
+      </main>
+    </Page>
+  );
+}
+const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
+
+const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
+const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
+  <button type="button" className={whole ? "cell whole" : "cell"} aria-label={name} aria-pressed={on} onClick={onPick}>{children}</button>
+);
+/** One choice up close, on the box it would go on. */
+function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dressed }) {
+  const view = part === "hand" && HANDS[id as Outfit["hand"]].behind ? "26 10 124 136" : CLOSE[part as keyof typeof CLOSE];
+  return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id } }} size="100%" view={view} />;
+}
+const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
+
+/** Right after somebody joins: everyone's boxes, glad to see theirs. */
+function Made({ me, others }: { me: Person; others: Person[] }) {
+  return (
+    <Page lay="dress">
+      <main className="made">
+        <div className="mirror" style={lit(me.box)}>
+          <div className="msg">
+            <h1>You're in, {me.name}</h1>
+            <p>{others.length ? "Now everyone can see your box." : "Next, send everyone else the invite link."}</p>
+          </div>
+          <div className="you"><Box of={me} size="100%" label="Your box" /></div>
+          <div className="seats">{others.map((p, i) => <span key={p.id} style={{ animationDelay: `${1.05 + i * 0.09}s` }}><Box of={p} size="100%" label={p.name} /></span>)}</div>
+          <Edge />
+        </div>
+        <div className="under"><button type="button" className="btn main" onClick={() => go("/", true)}>Go to Now</button></div>
+      </main>
+    </Page>
+  );
+}

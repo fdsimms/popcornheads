@@ -268,7 +268,7 @@ const Mark = ({ d }: { d: string }) => (
 );
 /** The boxes of whoever a prompt is about. Past three there's no room, and the words say the rest. */
 const Who = ({ people, mood = "in" }: { people: Person[]; mood?: Mood }) => (
-  <span className="who">{people.slice(0, 3).map((p) => <Box key={p.id} box={p.box} mood={mood} size={people.length > 1 ? "2rem" : "2.6rem"} />)}</span>
+  <span className="who">{people.slice(0, 3).map((p) => <Box key={p.id} of={p} mood={mood} size={people.length > 1 ? "2rem" : "2.6rem"} />)}</span>
 );
 
 /** Out in the last two months. Something older that they'd missed is on New seasons, but it isn't news. */

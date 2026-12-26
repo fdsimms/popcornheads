@@ -1,37 +1,66 @@
-import { HEAPS, KERNELS, type Mood } from "./boxes.ts";
+import { KERNELS, type Mood } from "./boxes.ts";
+import { type IdOf, type Outfit, shapeOf } from "./outfit.ts";
 
-// What's in one popcorn box while people pull pieces off it and drop others on: which of its own are still there, and what has
-// landed on top. Everything is in the units of the drawing (Box, web/src/popcorn.tsx), where y goes down.
+// What's in one popcorn box while people pull pieces off it and drop others on: which of its own are still there, what has
+// landed on top, and how far the hat has come down. Everything is in the units of the drawing (Box, web/src/popcorn.tsx), where y goes down.
 
+export type Flavor = IdOf<"flavor">;
 export interface Piece {
   /** Its place in the heap, or from LANDED up for one that landed on it. */
   id: number;
   x: number;
   y: number;
   r: number;
+  /** Whose popcorn it was, when it came from somebody else's box. */
+  flavor?: Flavor;
 }
 const LANDED = 1000;
 /** How low a piece sits with nothing under it: just inside the rim. */
-const RIM = 52;
+const RIM = 57;
 /** How many can land on a full box. After that they roll off. */
 export const MOST_ON_TOP = 6;
 const byHeight = (a: Piece, b: Piece) => b.y - a.y;
 
+/** What a box holds when nobody has touched it, back to front. The pieces that hang down over the front of the box come last. */
+export function fullHeap(shape: Outfit["shape"], mood: Mood): Piece[] {
+  if (mood === "out") return [];
+  if (mood === "wait") return KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 }));
+  const { back, front = [] } = shapeOf(shape);
+  return [...back, ...front].map(([x, y, r], id) => ({ id, x, y, r }));
+}
+/** How many of a shape's pieces are behind the front of the box. */
+export const behindOf = (shape: Outfit["shape"]) => shapeOf(shape).back.length;
+
+/** How far to each side of the middle of a hat something can hold it up. */
+const BRIM = 15;
+/** How far down a hat can go before the box itself holds it. */
+const HAT_STOPS = 44;
+
 export class Pile {
   private gone = new Set<number>();
   private landed: (Piece & { speed: number })[] = [];
+  /** Other people's popcorn that has filled a gap. */
+  private filled = new Map<number, Flavor>();
   private next = LANDED;
   private own: Piece[];
-  constructor(box: number, mood: Mood) {
-    const heap = HEAPS[box] ?? HEAPS[0];
-    this.own = mood === "in" ? heap.map(([x, y, r], id) => ({ id, x, y, r })) : mood === "wait" ? KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 })) : [];
+  /** Where a hat sits when the heap is whole, and how high the popcorn under it is. Null when there's no heap for one to sit on. */
+  private hatAt: { x: number; y: number; under: number } | null = null;
+  /** How far down from there the hat is now. */
+  hat = 0;
+  private hatSpeed = 0;
+  constructor(shape: Outfit["shape"], mood: Mood) {
+    this.own = fullHeap(shape, mood);
+    if (mood === "in") {
+      const [x, y] = shapeOf(shape).hat;
+      this.hatAt = { x, y, under: this.top(x) };
+    }
   }
 
   /** Everything in it, back to front. */
   get pieces(): Piece[] {
-    return [...this.landed, ...this.own.filter((p) => !this.gone.has(p.id))];
+    return [...this.landed, ...this.own.filter((p) => !this.gone.has(p.id)).map((p) => (this.filled.has(p.id) ? { ...p, flavor: this.filled.get(p.id) } : p))];
   }
-  /** Some of its own are missing, so the inside of the box shows. */
+  /** Some of its own are missing. */
   get short() {
     return this.gone.size > 0;
   }
@@ -44,6 +73,10 @@ export class Pile {
       if (across < reach) y = Math.min(y, p.y - Math.sqrt(reach * reach - across * across));
     }
     return y;
+  }
+  /** The top of the popcorn under a hat at `x`. */
+  private top(x: number): number {
+    return Math.min(RIM, ...this.pieces.filter((p) => Math.abs(p.x - x) < BRIM).map((p) => p.y - p.r));
   }
 
   /** The nearest piece with nothing on top of it. */
@@ -60,6 +93,7 @@ export class Pile {
     if (!p) return null;
     if (id < LANDED) this.gone.add(id);
     else this.landed = this.landed.filter((o) => o.id !== id);
+    this.filled.delete(id);
     return p;
   }
 
@@ -72,36 +106,43 @@ export class Pile {
   }
 
   /** One lands at `x`: in a gap if there is one, otherwise on top, wherever is lowest near there. Answers which it is now, or null when there's no room. */
-  land(x: number): number | null {
-    const filled = this.grow();
-    if (filled !== null) return filled;
+  land(x: number, flavor?: Flavor): number | null {
+    const gap = this.grow();
+    if (gap !== null) {
+      if (flavor) this.filled.set(gap, flavor);
+      return gap;
+    }
     if (this.landed.length >= MOST_ON_TOP) return null;
     const [at] = [-16, -8, 0, 8, 16].map((d) => Math.max(30, Math.min(90, x + d))).map((to) => ({ x: to, y: this.rest(to, 12) })).sort((a, b) => b.y - a.y);
-    const p = { id: this.next++, ...at, r: 12, speed: 0 };
+    const p = { id: this.next++, ...at, r: 12, flavor, speed: 0 };
     this.landed.push(p);
     return p.id;
   }
 
   /**
-   * Moves what has landed to where it now rests: down when something under it has gone, up when something has grown back. Without
-   * this it hangs in the air. Answers whether anything is still moving, and how hard one came down.
+   * Moves what has landed, and the hat, to where they now rest: down when something under them has gone, up when something has grown
+   * back or landed. Without this they hang in the air. Answers whether anything is still moving, and how hard one came down.
    */
   settle(dt: number): { moving: boolean; thud: number } {
     let moving = false, thud = 0;
+    /** One step of something at `y` toward `to`, down with gravity or up with a push. */
+    const step = (y: number, speed: number, to: number): [y: number, speed: number] => {
+      if (Math.abs(y - to) <= 0.05) return [y, 0];
+      moving = true;
+      if (y > to) return [y + (to - y) * Math.min(1, dt * 20), 0];
+      const v = speed + 700 * dt, next = Math.min(to, y + v * dt);
+      if (next < to) return [next, v];
+      thud = Math.max(thud, v);
+      return [to, 0];
+    };
     const under = this.pieces.filter((p) => p.id < LANDED);
     for (const p of [...this.landed].sort(byHeight)) {
-      const to = this.rest(p.x, p.r, under);
-      if (p.y < to - 0.05) {
-        p.speed += 700 * dt;
-        p.y = Math.min(to, p.y + p.speed * dt);
-        if (p.y === to) [thud, p.speed] = [Math.max(thud, p.speed), 0];
-        moving = true;
-      } else if (p.y > to + 0.05) {
-        p.y += (to - p.y) * Math.min(1, dt * 20);
-        p.speed = 0;
-        moving = true;
-      } else p.speed = 0;
+      [p.y, p.speed] = step(p.y, p.speed, this.rest(p.x, p.r, under));
       under.push(p);
+    }
+    if (this.hatAt) {
+      const { x, y, under: full } = this.hatAt;
+      [this.hat, this.hatSpeed] = step(this.hat, this.hatSpeed, Math.min(HAT_STOPS - y, this.top(x) - full));
     }
     return { moving, thud };
   }

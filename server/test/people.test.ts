@@ -19,7 +19,7 @@ describe("joining", () => {
     const x = a.device();
     await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 3, tz: "Europe/London" });
     const s = await x.state();
-    expect(s.people).toEqual([{ id: s.me.id, name: "Xan", household: 0, box: 3, hasEmail: true }]);
+    expect(s.people).toEqual([{ id: s.me.id, name: "Xan", household: 0, box: 3, outfit: expect.any(Object), hasEmail: true }]);
     expect(s.group).toMatchObject({ name: "Popcornheads", services: [] });
     const code = token(s.group.inviteUrl)!;
     await a.joinAs(code, { name: " Yaz ", with: s.me.id, box: 0 });
@@ -30,7 +30,7 @@ describe("joining", () => {
     expect(told(s.me.id)).toEqual(["Yaz joined. If you don't know who that is, you can remove them in Settings.", "Zed joined. If you don't know who that is, you can remove them in Settings."]);
     expect(told(after.people[2].id)).toEqual([]);
   });
-  it("gives each person a name and a box of their own", async () => {
+  it("gives each person a name and a color of their own", async () => {
     const a = await setup();
     const x = a.device();
     const email = "eve@example.com";
@@ -38,8 +38,8 @@ describe("joining", () => {
     // The code goes on working while they put right what they typed.
     const join = (b: object) => x.no(`/api/join/${a.code}`, { email, emailCode, name: "Eve", with: null, box: 4, ...b });
     expect(await join({ name: "ben" })).toBe("Ben is already in the group. If that's you, sign in with the email you joined with. If not, add a last initial so people can tell you apart.");
-    expect(await join({ box: 1 })).toContain("has that box");
-    expect(await join({ box: 8 })).toBe("Pick a box.");
+    expect(await join({ box: 1 })).toContain("has that color");
+    expect(await join({ box: 8 })).toBe("Pick a color.");
     // Who they watch with is never guessed, and has to be someone who's here.
     expect(await join({ with: undefined })).toBe("Say who you watch with.");
     expect(await join({ with: "somebody" })).toBe("Say who you watch with.");
@@ -66,7 +66,7 @@ describe("joining", () => {
     s = await a.Dee.post("/api/me", { with: a.ids.Ana });
     expect([homes(s), s.group.services]).toEqual([[0, 0, 0, 0], [["Hulu"], null, null]]);
     expect(await a.Dee.no("/api/me", { with: a.ids.Dee })).toBe("Say who you watch with.");
-    expect(await a.Cam.no("/api/me", { box: 0 })).toContain("has that box");
+    expect(await a.Cam.no("/api/me", { box: 0 })).toContain("has that color");
     expect(await a.Cam.no("/api/me", { name: "ana" })).toContain("has that name");
   });
   it("stops an old invite link when a new one is made", async () => {
@@ -175,7 +175,7 @@ describe("signing in", () => {
     const y = a.device();
     const checked = { email: ben, emailCode: await a.codeFor(y, ben) };
     const { which } = (await y.call("POST", "/api/sign-in", checked)).body;
-    expect(which).toEqual([{ id: a.ids.Ben, name: "Ben", box: 1, group: "Popcornheads" }, { id: other, name: "Benji", box: 2, group: "Popcornheads" }]);
+    expect(which).toEqual([{ id: a.ids.Ben, name: "Ben", box: 1, outfit: expect.any(Object), group: "Popcornheads" }, { id: other, name: "Benji", box: 2, outfit: expect.any(Object), group: "Popcornheads" }]);
     // Only one of those, whatever else is asked for.
     expect((await y.call("POST", "/api/sign-in", { ...checked, person: a.ids.Ana })).body.which).toHaveLength(2);
     await y.post("/api/sign-in", { ...checked, person: other });

@@ -2,10 +2,11 @@ import { type PointerEvent as Press, type ReactNode, createContext, memo, useCon
 import { createPortal, flushSync } from "react-dom";
 import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
-import { Box, Corn } from "./popcorn.tsx";
+import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
-import { MOST_WAITING, Toss, hitText, type Room } from "../../shared/toss.ts";
+import type { Flavor } from "../../shared/pile.ts";
+import { MOST_WAITING, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import type { Person, State } from "../../shared/types.ts";
 
 // The boxes on Now, whose popcorn can be pulled off and thrown. What happens to it is worked out in shared/toss.ts. This finds where
@@ -22,7 +23,7 @@ const landed = new Set<string>();
 class Stage {
   toss = new Toss({ hit: (key) => this.hit(personOf(key)), crumbs: (x, y, n) => this.crumbs(x, y, n) });
   /** Whose boxes are on the page, from the top down. */
-  private sitting = new Map<string, { box: number; mood: Mood }>();
+  private sitting = new Map<string, Omit<Seated, "id">>();
   /** The elements everything is drawn in. */
   boxes = new Map<string, HTMLElement>();
   rocks = new Map<string, HTMLElement>();
@@ -90,9 +91,9 @@ class Stage {
     const boxes: Room["boxes"] = new Map();
     let ticket: DOMRect | undefined;
     for (const [id, el] of this.boxes) {
-      const { x, y, width } = el.getBoundingClientRect(), k = width / 120;
-      // The drawing starts a little above its 0.
-      boxes.set(id, { x, y: y + 4 * k, k });
+      const { x, y, width } = el.getBoundingClientRect(), k = width / WIDE;
+      // The drawing starts a little above and to the left of its 0.
+      boxes.set(id, { x: x + 2 * k, y: y + 8 * k, k });
       ticket ??= el.closest(".ticket")?.getBoundingClientRect();
     }
     return {
@@ -111,7 +112,7 @@ class Stage {
     }
     return null;
   }
-  sit(key: string, who: { box: number; mood: Mood } | null) {
+  sit(key: string, who: Omit<Seated, "id"> | null) {
     if (who) this.sitting.set(key, who);
     else this.sitting.delete(key);
     this.toss.seat([...this.sitting].map(([id, w]) => ({ id, ...w })));
@@ -195,11 +196,12 @@ class Stage {
       });
     }
   }
-  /** Throws what they were hit with at one of their own boxes, then calls `after`. */
-  pelt(key: string, pieces: number, after: () => void) {
+  /** Throws what they were hit with at one of their own boxes, then calls `after`. `from` is the popcorn of whoever threw each. */
+  pelt(key: string, from: Flavor[], after: () => void) {
+    const pieces = from.length;
     const later = (ms: number, what: () => void) => this.timers.push(window.setTimeout(what, ms));
     if (less.matches) return after();
-    for (let i = 0; i < pieces; i++) later(i * 170, () => (this.toss.arrive(key, i), this.wake()));
+    from.forEach((flavor, i) => later(i * 170, () => (this.toss.arrive(key, i, flavor), this.wake())));
     later(pieces * 170 + 700, after);
   }
 }
@@ -208,7 +210,7 @@ const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 
 /** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them too the next time they're here. */
 export function Tossing({ children }: { children: ReactNode }) {
-  const { s, say, name } = useApp();
+  const { s, say, name, person } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
   const around = useMemo(() => ({ stage, drawn }), [stage, drawn]);
@@ -232,9 +234,9 @@ export function Tossing({ children }: { children: ReactNode }) {
       const now = latest.current.filter((h) => !landed.has(h.id));
       if (!now.length) return;
       for (const h of now) landed.add(h.id);
-      const pieces = now.reduce((sum, h) => sum + h.pieces, 0);
-      stage.pelt(mine, pieces, () => {
-        say(hitText([...new Set(now.map((h) => h.from))].map((id) => name(id)), pieces));
+      const from = now.flatMap((h) => Array<Flavor>(h.pieces).fill((person(h.from) ?? NOBODY).outfit.flavor));
+      stage.pelt(mine, from, () => {
+        say(hitText([...new Set(now.map((h) => h.from))].map((id) => name(id)), from.length));
         // If this doesn't get there, it lands again another time.
         void api<State>("POST", "/hits/seen", { ids: now.map((h) => h.id) }).catch(() => {});
       });
@@ -247,7 +249,7 @@ export function Tossing({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         <div className="air" aria-hidden="true" ref={(el) => void (stage.air = el)}>
-          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} held={b.held} size={stage.toss.size} stage={stage} />)}
+          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
           <div ref={(el) => void (stage.dust = el)} />
         </div>,
         document.body,
@@ -261,14 +263,15 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   const { s } = useApp();
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  useLayoutEffect(() => stage.sit(key, { box: p.box, mood }), [stage, key, p.box, mood]);
+  const { shape, flavor } = p.outfit;
+  useLayoutEffect(() => stage.sit(key, { shape, flavor, mood }), [stage, key, shape, flavor, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };
   return (
     <div className="tosser" style={{ width: size }} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <div ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
-        <Drawn key={mood} box={p.box} mood={mood} size="100%" pop={mine} look={t?.mood === mood && t.box === p.box ? t.look : undefined} />
+        <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
       </div>
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
       {mood !== "out" &&
@@ -288,10 +291,10 @@ export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "ni
 const Drawn = memo(Box);
 
 /** A piece that's been pulled off. A tap eats it, and that tap doesn't also press whatever it was lying on. */
-const Loose = memo(function Loose({ id, popped, held, size, stage }: { id: number; popped: boolean; held: boolean; size: number; stage: Stage }) {
+const Loose = memo(function Loose({ id, popped, flavor, held, size, stage }: { id: number; popped: boolean; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
   return (
     <div className={held ? "bit held" : "bit"} ref={(el) => void (el ? stage.bits.set(id, el) : stage.bits.delete(id))} onPointerDown={(e) => stage.press(e, { bit: id })} onTouchEnd={(e) => e.preventDefault()}>
-      <Corn popped={popped} v={id} size={`${(popped ? 31 : 25) * size}px`} />
+      <Corn popped={popped} v={id} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} />
     </div>
   );
 });

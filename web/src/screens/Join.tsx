@@ -3,10 +3,10 @@ import { api, messageOf } from "../api.ts";
 import { A, go, inside } from "../route.tsx";
 import { BigBox, Box, Tub } from "../popcorn.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
-import { PickBox, PickWith } from "../you.tsx";
+import { PickWith } from "../you.tsx";
 import { type Checked, EmailCode } from "../email.tsx";
 import type { JoinView, SignedIn, State } from "../../../shared/types.ts";
-import { BOXES, freeBox } from "../../../shared/boxes.ts";
+import { BOXES } from "../../../shared/boxes.ts";
 
 // Getting in: with an email and the code sent to it, whether that's to sign in, to join from an invite, or to start a group.
 
@@ -48,7 +48,7 @@ function Door({ invite, hint, onIn, onJoin }: { invite?: string; hint: string; o
       <h2>Which one are you?</h2>
       {which.people.map((p) => (
         <button key={p.id} className="btn tall" style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={() => enter(which.checked, p.id).catch((e) => setError(messageOf(e)))}>
-          <Box box={p.box} size="2.2rem" />
+          <Box of={p} size="2.2rem" />
           <span className="lines" style={{ textAlign: "left", overflowWrap: "anywhere" }}>
             <span>{p.name}</span>
             <span style={{ fontWeight: 400 }}>{p.group}</span>
@@ -69,14 +69,7 @@ export function Join({ code }: { code: string }) {
   const [checked, setChecked] = useState<Checked | null>(null);
   const [name, setName] = useState("");
   const [beside, setBeside] = useState<string | null>();
-  const [box, setBox] = useState<number | null>(null);
-  const load = useCallback(async () => {
-    const v = await api<JoinView>("GET", at);
-    setView(v);
-    const taken = v.people.map((p) => p.box);
-    // Somebody may have just taken the one that was picked.
-    setBox((b) => (b === null || taken.includes(b) ? freeBox(taken) : b));
-  }, [at]);
+  const load = useCallback(async () => setView(await api<JoinView>("GET", at)), [at]);
   useEffect(() => {
     load().catch((e) => setError(messageOf(e)));
     // Someone who's in already and taps the invite again.
@@ -89,8 +82,8 @@ export function Join({ code }: { code: string }) {
     setBusy(true);
     setError("");
     try {
-      await api("POST", at, { ...checked, name, with: beside, box });
-      go("/", true);
+      await api("POST", at, { ...checked, name, with: beside });
+      go("/box?new", true);
     } catch (x) {
       setError(messageOf(x));
       await load().catch(() => {});
@@ -114,7 +107,6 @@ export function Join({ code }: { code: string }) {
       <h2>Add yourself</h2>
       <form className="stack" style={{ gap: "1.75rem" }} onSubmit={join}>
         <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
-        <PickBox value={box} taken={view.people} onPick={setBox} />
         <PickWith value={beside} others={view.people} onPick={setBeside} />
         <div className="stack">
           {wrong}
@@ -183,12 +175,11 @@ export function Start() {
   const [needsCode, setNeedsCode] = useState(false);
   const [setup, setSetup] = useState("");
   const [name, setName] = useState("");
-  const [box, setBox] = useState(0);
   useEffect(() => {
     api<{ needsCode: boolean }>("GET", "/start").then((r) => setNeedsCode(r.needsCode), () => {});
   }, []);
   // Whoever starts it is usually in the time zone the nights are in, and Settings can change it.
-  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, box, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/", true));
+  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/box?new", true));
   return (
     <Page>
       <Back title="Start a group" />
@@ -201,7 +192,6 @@ export function Start() {
           first={
             <>
               <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
-              <PickBox value={box} taken={[]} onPick={setBox} />
               {needsCode && <Field label="Setup code" hint="The one you set on the server.">{(id) => <input id={id} type="password" value={setup} onChange={(e) => setSetup(e.target.value)} required autoComplete="off" />}</Field>}
             </>
           }

@@ -1,129 +1,81 @@
-import type { CSSProperties } from "react";
-import { BOXES, HEAPS, KERNELS, type Mood } from "../../shared/boxes.ts";
-import type { Doing, Look } from "../../shared/toss.ts";
+import { type CSSProperties, useMemo } from "react";
+import grain from "./grain.png";
+import { CREAM, FRONT, KERNEL, RED, SHADE, cut, heapArt, looseArt, mix } from "./paper.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, shocked, squeezed } from "./parts.ts";
+import { KERNELS, type Mood } from "../../shared/boxes.ts";
+import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
+import { type Flavor, type Piece, behindOf, fullHeap } from "../../shared/pile.ts";
+import type { Look } from "../../shared/toss.ts";
 
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
+// They're cut out of paper, which is paper.ts, and what a box can wear is parts.ts.
 
-const INK = "#2B1020";
-const CREAM = "#FFF9E8";
-const CORN = "#FFF3CF";
-const GOLD = "#EDB84C";
-
-const KernelAt = ({ x, y, turn, size = 1 }: { x: number; y: number; turn: number; size?: number }) => (
-  <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${size})`}>
-    <path d="M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z" fill={GOLD} stroke={INK} strokeWidth="3.6" strokeLinejoin="round" />
-    <path d="M-3 -2q1 -3 3 -4" stroke={CORN} strokeWidth="2.4" strokeLinecap="round" fill="none" />
-  </g>
+/** What every drawing shares: the fibers in the paper, and the front of a box, which a pattern on it is cut to. Once, before anything that's drawn. */
+export const Paper = () => (
+  <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
+    <defs>
+      <pattern id="grain" width="44" height="44" patternUnits="userSpaceOnUse"><image href={grain} width="44" height="44" /></pattern>
+      <clipPath id="front"><path d={FRONT} /></clipPath>
+    </defs>
+  </svg>
 );
+/** Something from paper.ts or parts.ts. */
+const Art = ({ svg, at, className }: { svg: string; at?: string; className?: string }) => (svg ? <g className={className} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
 
-/** What a box holds when nobody has touched it. */
-const heapOf = (box: number, mood: Mood) =>
-  mood === "in" ? (HEAPS[box] ?? HEAPS[0]).map(([x, y, r], id) => ({ id, x, y, r })) : mood === "wait" ? KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 })) : [];
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
-const AHEAD = { in: { x: 0, y: 0, doing: null }, wait: { x: 2, y: -3, doing: null }, out: { x: 0, y: 0, doing: null } };
+const AHEAD = { x: 0, y: 0, hat: 0, doing: null }, AWAY = { x: 2, y: -3, hat: 0, doing: null };
+/** For what's left of somebody who isn't in the group anymore. */
+export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
 /**
  * Someone's popcorn box: full when they're in, a few unpopped kernels while they haven't said, shut when they can't. `size` is how wide
  * it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
- * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx).
+ * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it, and an `alive` one
+ * blinks (screens/Dress.tsx).
  */
-export function Box({ box, mood = "in", size, label, style, pop, look }: { box: number; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look }) {
-  const { color } = BOXES[box] ?? BOXES[0];
-  const line = { stroke: INK, strokeWidth: 4.6, strokeLinejoin: "round" as const };
-  const heap = look?.heap ?? heapOf(box, mood);
-  const inside = <path d="M22 64Q60 40 98 64Z" fill="#4A2233" stroke={INK} strokeWidth="4" />;
+export function Box({ of, mood = "in", size, label, style, pop, look, view, alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean }) {
+  const { box, outfit } = of;
+  const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
+  const { x, y, hat, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
+  const heap = look?.heap ?? fullHeap(outfit.shape, mood), behind = behindOf(outfit.shape);
+  // As far as an eye can go is 1.
+  const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
+  const drawn = (p: Piece) => <Heaped key={p.id} p={p} mood={mood} outfit={outfit} />;
+  const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(outfit.shape, outfit.flavor).length;
   return (
-    <svg viewBox="0 -4 120 144" className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {mood === "in" && (
-        <>
-          {look?.short && inside}
-          {heap.map(({ id, x, y, r }) => <circle key={id} cx={x} cy={y} r={r + 4} fill={INK} />)}
-          {heap.map(({ id, x, y, r }) => <circle key={id} cx={x} cy={y} r={r} fill={CORN} />)}
-          {heap.map(({ id, x, y, r }) => id % 2 === 0 && <path key={id} d={`M${x - r * 0.45} ${y + r * 0.1}q${r * 0.45} ${-r * 0.75} ${r * 0.9} 0`} fill="none" stroke={GOLD} strokeWidth="3.6" strokeLinecap="round" />)}
-        </>
-      )}
-      {mood === "wait" && (
-        <>
-          {inside}
-          {heap.map(({ id, x, y, r }) => <KernelAt key={id} x={x} y={y} turn={KERNELS[id][2]} size={r / 9} />)}
-        </>
-      )}
-      <path d="M20 66H100L91 131Q90 137 84 137H36Q30 137 29 131Z" fill={color} {...line} />
-      <path d="M24.6 74H36L40.5 134.6H36.5Q32 134.6 31.4 130.5Z" fill={CREAM} />
-      <path d="M95.4 74H84L79.5 134.6H83.5Q88 134.6 88.6 130.5Z" fill={CREAM} />
-      {mood === "out" ? (
-        <>
-          <path d="M15 60L28 46H92L105 60L102 72H18Z" fill={color} {...line} />
-          <path d="M16 60H104" stroke={INK} strokeWidth="4" />
-          <path d="M44 46L52 60M76 46L68 60" stroke={INK} strokeWidth="3.4" />
-        </>
-      ) : (
-        <path d="M15 60H105L102 77L92.5 71L83 78L71.5 71L60 78L48.5 71L37 78L27.5 71L18 77Z" fill={color} {...line} />
-      )}
-      <Eyes mood={mood} {...(look ?? AHEAD[mood])} />
-      <Mouth mood={mood} doing={look?.doing ?? null} />
+    <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      <Art svg={parts.behind} className={alive ? "bob" : undefined} />
+      <Art svg={parts.inside} />
+      {heap.filter((p) => !hangs(p)).map(drawn)}
+      <Art svg={parts.front} />
+      <Art svg={parts.beard} />
+      <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" ? "blink" : undefined} />
+      <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} />
+      <Art svg={parts.face} />
+      <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
+      {heap.filter(hangs).map(drawn)}
+      <Art svg={parts.hat?.(hat) ?? ""} />
+      <Art svg={parts.hand} />
     </svg>
   );
 }
-
-const Line = ({ d }: { d: string }) => <path d={d} fill="none" stroke={INK} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />;
-
-/** `x` and `y` are where they're looking. */
-function Eyes({ mood, x, y, doing }: { mood: Mood; x: number; y: number; doing: Doing }) {
-  if (doing === "ouch") return <Line d="M42 84L51 89L42 94M78 84L69 89L78 94" />;
-  if (mood === "out") return <Line d="M40 89Q47 96 54 89M66 89Q73 96 80 89" />;
-  if (mood === "in" && doing !== "bare") return <>{[47, 73].map((at) => <circle key={at} cx={at + x} cy={90 + y} r="4.6" fill={INK} />)}</>;
-  return (
-    <>
-      {[47, 73].map((at) => <circle key={at} cx={at} cy="88" r="7.5" fill={CREAM} stroke={INK} strokeWidth="3" />)}
-      {[47, 73].map((at) => <circle key={at} cx={at + x} cy={88 + y} r="3.4" fill={INK} />)}
-    </>
-  );
+/** One piece in a box, or a kernel. One that landed on it is a loose one, and any of them can be somebody else's. */
+function Heaped({ p: { id, x, y, r, flavor }, mood, outfit }: { p: Piece; mood: Mood; outfit: Outfit }) {
+  if (mood === "wait") return <Art svg={KERNEL} at={`translate(${x} ${y}) rotate(${KERNELS[id][2]}) scale(${r / 9})`} />;
+  const own = heapArt(outfit.shape, flavor ?? outfit.flavor)[id];
+  return <Art svg={own ?? looseArt(flavor ?? outfit.flavor, id)} at={`translate(${x} ${y})${own ? "" : ` scale(${r / 10})`}`} />;
 }
 
-function Mouth({ mood, doing }: { mood: Mood; doing: Doing }) {
-  if (doing === "bite") return <Line d="M50 105Q60 112 70 105" />;
-  if (doing === "chew") return <Line d="M53 109Q60 103 67 109" />;
-  if (doing === "ouch") return <Line d="M51 109L56 104L62 110L69 104" />;
-  if (doing === "bare") return <circle cx="60" cy="109" r="5" fill={INK} />;
-  if (doing === "open") {
-    return (
-      <>
-        <path d="M46 99H74Q75 124 60 124Q45 124 46 99Z" fill={INK} />
-        <path d="M51 119Q60 110 69 119Q66 124 60 124Q54 124 51 119Z" fill="#FF7A7A" />
-      </>
-    );
-  }
-  if (mood === "wait") return <Line d="M54 107H66" />;
-  if (mood === "out") return <Line d="M53 108Q60 102 67 108" />;
-  return (
-    <>
-      <path d="M49 100H71Q70 113 60 113Q50 113 49 100Z" fill={INK} />
-      <path d="M54 109.5Q60 105 66 109.5Q63 113 60 113Q57 113 54 109.5Z" fill="#FF7A7A" />
-    </>
-  );
-}
-
-const PIECES: [x: number, y: number, r: number][][] = [
-  [[12, 14, 7], [22, 11, 7.5], [27, 20, 6.5], [17, 22, 7.5]],
-  [[11, 18, 7], [18, 10, 7], [27, 14, 7], [22, 23, 7]],
-];
-const Piece = ({ v }: { v: number }) => (
-  <>
-    {PIECES[v % 2].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r + 2.5} fill={INK} />)}
-    {PIECES[v % 2].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={CORN} />)}
-    <circle cx="18" cy="16" r="6" fill={CORN} />
-    <path d="M14 17q4 -6 8 -1" fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" />
-  </>
-);
 /** One piece of popcorn, or one kernel that hasn't popped. */
-export function Corn({ popped, v = 0, size, style, pop }: { popped: boolean; v?: number; size?: string; style?: CSSProperties; pop?: boolean }) {
+export function Corn({ popped, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {
   return (
-    <svg viewBox="0 0 36 34" className={pop ? "corn pop" : "corn"} style={{ width: size, ...style }} aria-hidden="true">
-      {popped ? <Piece v={v} /> : <KernelAt x={18} y={18} turn={0} />}
+    <svg viewBox="-13 -13 26 26" className={pop ? "corn pop" : "corn"} style={{ width: size, ...style }} aria-hidden="true">
+      <Art svg={popped ? looseArt(flavor, v) : KERNEL} />
     </svg>
   );
 }
+/** One in a bigger drawing, about as big as the one in `Corn` is at 36 across. */
+const Loose = ({ at: [x, y, size, turn], v }: { at: readonly [x: number, y: number, size: number, turn: number]; v: number }) => <Art svg={looseArt("butter", v)} at={`translate(${x} ${y}) rotate(${turn}) scale(${size * 1.36})`} />;
 
 /** Where a picture meets the page: a heaped edge in the page's color, like the top of a full box. */
 export function Edge() {
@@ -133,7 +85,12 @@ export function Edge() {
     const s = sizes[i % sizes.length];
     d += `a${s / 2 + 1} ${s / 2 + 1} 0 0 1 ${s} 0`;
   }
-  return <svg className="edge" width="1100" height="28" viewBox="0 0 1100 28" aria-hidden="true"><path d={`${d}V30Z`} fill="var(--page)" /></svg>;
+  return (
+    <svg className="edge" width="1100" height="28" viewBox="0 0 1100 28" aria-hidden="true">
+      {[[-5, 0.13], [-2.5, 0.18]].map(([by, alpha]) => <path key={by} d={`${d}V30Z`} fill={SHADE} fillOpacity={alpha} transform={`translate(0 ${by})`} />)}
+      <path d={`${d}V30Z`} fill="var(--page)" />
+    </svg>
+  );
 }
 
 /** Pieces flying about: x and y are percentages, and how big each is depends on the space. */
@@ -158,15 +115,18 @@ const TOP: [x: number, y: number, size: number, turn: number, v: number][] = [
   [302, 186, 2.3, 140, 1], [386, 182, 2.5, 260, 0], [-4, 210, 2.7, 50, 1], [78, 206, 2.5, 190, 0], [150, 212, 2.3, 330, 1], [216, 206, 2.7, 100, 0], [278, 210, 2.5, 230, 1],
   [340, 206, 2.5, 15, 0], [38, 230, 2.5, 290, 1], [112, 226, 2.7, 120, 0], [180, 232, 2.3, 40, 1], [252, 226, 2.5, 180, 0], [310, 230, 2.7, 70, 1], [374, 226, 2.5, 305, 0],
 ];
+/** Along the lip of a big box: a scallop for each of its eleven stripes, cut out of red paper. */
+const lipOf = (left: number, right: number, top: number, deep: number) => {
+  const step = (right - left) / 11;
+  return `M${left} ${top}H${right}V${top + deep}${`a${step / 2} ${step / 2.4} 0 0 1 ${-step} 0`.repeat(11)}Z`;
+};
 /** The heap and the lip of a box as wide as the page, for the page people join on. */
 export function BigBox() {
-  let lip = "M-6 0H396V34";
-  for (let i = 0; i < 11; i++) lip += `L${390 - (i + 0.5) * (390 / 11)} 60L${390 - (i + 1) * (390 / 11)} 34`;
   return (
     <svg className="bigbox" viewBox="0 0 390 272" aria-hidden="true">
       <rect width="390" height="214" fill="var(--page)" />
-      <svg width="390" height="214" overflow="hidden">{TOP.map(([x, y, size, turn, v], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-19 -17)`}><Piece v={v} /></g>)}</svg>
-      <path d={`${lip}L-6 34Z`} transform="translate(0 206)" fill="#C8203A" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+      <svg width="390" height="214" overflow="hidden">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</svg>
+      <Art svg={cut(lipOf(-6, 396, 206, 34), RED, { lift: 4, grain: true })} />
     </svg>
   );
 }
@@ -183,7 +143,7 @@ export function Floor() {
     <svg className="floor" width="100%" height="96" aria-hidden="true">
       <defs>
         <pattern id="spill" width={wide} height="96" patternUnits="userSpaceOnUse">
-          {SPILL.flatMap(([x, y, size, turn], i) => [-wide, 0, wide].map((by) => <g key={`${i}${by}`} transform={`translate(${x + by} ${y}) rotate(${turn}) scale(${size}) translate(-19 -17)`}><Piece v={i} /></g>))}
+          {SPILL.flatMap(([x, y, size, turn], i) => [-wide, 0, wide].map((by) => <Loose key={`${i}${by}`} at={[x + by, y, size, turn]} v={i} />))}
         </pattern>
       </defs>
       <rect width="100%" height="96" fill="url(#spill)" />
@@ -195,16 +155,12 @@ export function Floor() {
 export function Tub() {
   const [top, bottom, left, right, foot] = [212, 716, 62, 478, 54];
   const at = (n: number, y: "top" | "bottom") => (y === "top" ? left + ((right - left) * n) / 9 : left + foot + ((right - left - foot * 2) * n) / 9);
-  let lip = `M${left - 14} ${top - 6}H${right + 14}L${right + 8} ${top + 34}`;
-  const step = (right - left + 16) / 11;
-  for (let i = 0; i < 11; i++) lip += `L${right + 8 - (i + 0.5) * step} ${top + 62}L${right + 8 - (i + 1) * step} ${top + 34}`;
+  const body = `M${left} ${top}H${right}L${right - foot} ${bottom - 12}Q${right - foot - 2} ${bottom} ${right - foot - 14} ${bottom}H${left + foot + 14}Q${left + foot + 2} ${bottom} ${left + foot} ${bottom - 12}Z`;
+  const stripe = (n: number) => `M${at(n, "top")} ${top}H${at(n + 1, "top")}L${at(n + 1, "bottom")} ${bottom - 5}H${at(n, "bottom")}Z`;
   return (
     <svg className="whole" viewBox="0 0 540 724" aria-hidden="true">
-      <g transform="translate(66 -6) scale(1.045)">{TOP.map(([x, y, size, turn, v], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${turn}) scale(${size}) translate(-19 -17)`}><Piece v={v} /></g>)}</g>
-      <path d={`M${left} ${top}H${right}L${right - foot} ${bottom - 12}Q${right - foot - 2} ${bottom} ${right - foot - 14} ${bottom}H${left + foot + 14}Q${left + foot + 2} ${bottom} ${left + foot} ${bottom - 12}Z`} fill="#FFF7E0" stroke={INK} strokeWidth="10" strokeLinejoin="round" />
-      {[0, 2, 4, 6, 8].map((n) => <path key={n} d={`M${at(n, "top")} ${top}H${at(n + 1, "top")}L${at(n + 1, "bottom")} ${bottom - 5}H${at(n, "bottom")}Z`} fill="#C8203A" />)}
-      <path d={`M${left} ${top}L${left + foot} ${bottom - 12}Q${left + foot + 2} ${bottom} ${left + foot + 14} ${bottom}H${right - foot - 14}Q${right - foot - 2} ${bottom} ${right - foot} ${bottom - 12}L${right} ${top}`} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
-      <path d={`${lip}Z`} fill="#C8203A" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+      <g transform="translate(66 -6) scale(1.045)">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</g>
+      <Art svg={cut(body, CREAM, { lift: 4, grain: true }) + [0, 2, 4, 6, 8].map((n) => cut(stripe(n), RED, { lift: 1.5, grain: true })).join("") + cut(lipOf(left - 14, right + 14, top - 6, 42), mix(RED, SHADE, 0.08), { lift: 4, grain: true })} />
     </svg>
   );
 }
@@ -217,7 +173,7 @@ export function Sticker({ children }: { children: string }) {
   });
   return (
     <span className="sticker">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><path d={`M${points.join("L")}Z`} fill="#FF5F87" stroke={INK} strokeWidth="3" strokeLinejoin="round" /></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><Art svg={cut(`M${points.join("L")}Z`, "#F2728F", { lift: 1.6, grain: true })} /></svg>
       <b>{children}</b>
     </span>
   );

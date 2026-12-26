@@ -1,5 +1,6 @@
 import type { Mood } from "./boxes.ts";
-import { Pile } from "./pile.ts";
+import type { Outfit } from "./outfit.ts";
+import { type Flavor, type Piece, Pile } from "./pile.ts";
 import { listText } from "./rules.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
@@ -26,9 +27,13 @@ const FLICK = 55;
  */
 const TIRED = 8;
 
+/** The drawing of a box (popcorn.tsx): how wide it is, and where the eyes, the mouth and the top of a lid are. */
+export const WIDE = 124;
+const EYES = [60, 97] as const, MOUTH = [60, 109] as const, LID = 45;
+
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
-/** Where a box is: its drawing's top left corner, and how many pixels one of the drawing's units is. */
+/** Where a box is: where its drawing's 0, 0 is, and how many pixels one of the drawing's units is. */
 export interface Spot { x: number; y: number; k: number }
 /** Where everything is right now. */
 export interface Room {
@@ -44,17 +49,17 @@ export interface Room {
 export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | null;
 /** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
 export interface Look {
-  heap: { id: number; x: number; y: number; r: number }[];
-  short: boolean;
+  heap: Piece[];
+  /** How far the hat has come down. */
+  hat: number;
   x: number;
   y: number;
   doing: Doing;
 }
 
-interface Tub {
-  id: string;
-  box: number;
-  mood: Mood;
+/** Someone's box on the page: their popcorn, and what they've answered. */
+export interface Seated { id: string; shape: Outfit["shape"]; flavor: Flavor; mood: Mood }
+interface Tub extends Seated {
   pile: Pile;
   spot: Spot;
   /** Leaning and squashing, and how fast. */
@@ -82,6 +87,8 @@ interface Tub {
 export interface Bit {
   id: number;
   popped: boolean;
+  /** Whose popcorn it is. */
+  flavor: Flavor;
   x: number;
   y: number;
   /** Where it was a moment ago. */
@@ -160,17 +167,17 @@ export class Toss {
   // ===== Who's here, and where =====
 
   /** Who has a box, and what each has answered. A new answer is a new box of popcorn. */
-  seat(people: { id: string; box: number; mood: Mood }[]) {
+  seat(people: Seated[]) {
     let changed = false;
     for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) changed = this.tubs.delete(id);
-    for (const { id, box, mood } of people) {
+    for (const { id, shape, flavor, mood } of people) {
       const old = this.tubs.get(id);
-      if (old?.box === box && old.mood === mood) continue;
-      const pile = new Pile(box, mood);
+      if (old?.shape === shape && old.flavor === flavor && old.mood === mood) continue;
+      const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 };
       this.tubs.set(id, {
-        id, box, mood, pile, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
-        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, ...at, doing: null },
+        id, shape, flavor, mood, pile, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, hat: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
       changed = true;
@@ -187,7 +194,7 @@ export class Toss {
     for (const t of this.tubs.values()) t.spot = room.boxes.get(t.id) ?? t.spot;
     // Every piece is the same size, whichever box it came from.
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
-    if (biggest) this.size = (biggest * 120) / 64;
+    if (biggest) this.size = (biggest * WIDE) / 64;
     const narrower = room.w !== was.w || room.floor !== was.floor;
     for (const b of this.bits) {
       if (narrower) b.calm = 0;
@@ -229,7 +236,7 @@ export class Toss {
   private propped(b: Bit): boolean {
     if (b.on === null) return false;
     const r = this.radius(b), t = this.tubs.get(b.on);
-    const y = b.on === "floor" ? this.room.floor : b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, 46)[1];
+    const y = b.on === "floor" ? this.room.floor : b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, LID)[1];
     return (y !== undefined && b.y + r > y - 1) || this.bits.some((o) => o !== b && !o.held && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + this.radius(o) + 1);
   }
 
@@ -252,7 +259,7 @@ export class Toss {
     t.growAt = this.clock + 4;
     if (!t.pile.pieces.length) [t.emptied, t.growAt] = [true, this.clock + 1.1];
     t.stale = true;
-    return this.add(t.mood === "in", ...this.at(t, p.x, p.y));
+    return this.add(t.mood === "in", p.flavor ?? t.flavor, ...this.at(t, p.x, p.y));
   }
 
   /** What a tap on a heap does: one hops out. */
@@ -270,9 +277,9 @@ export class Toss {
   }
 
   /** One lands on a heap. False when there's no room for it. */
-  private land(t: Tub, x: number): boolean {
+  private land(t: Tub, x: number, flavor: Flavor): boolean {
     t.squashV += 5;
-    const id = t.pile.land(x);
+    const id = t.pile.land(x, flavor === t.flavor ? undefined : flavor);
     if (id === null) return false;
     t.fresh.set(id, this.clock);
     t.stale = true;
@@ -307,7 +314,7 @@ export class Toss {
       const v = b.held ? 1e6 : Math.hypot(b.vx, b.vy);
       if (v > fastest) [seen, fastest] = [b, v];
     }
-    const [x, y] = this.at(t, 60, 90);
+    const [x, y] = this.at(t, ...EYES);
     const away = seen ? Math.hypot(seen.x - x, seen.y - y) || 1 : 1;
     const to = seen ? [((seen.x - x) / away) * 3.2, ((seen.y - y) / away) * 3.2] : t.mood === "wait" ? [2, -3] : [0, 0];
     t.eyes = [0, 1].map((i) => t.eyes[i] + (to[i] - t.eyes[i]) * Math.min(1, dt * 16)) as [number, number];
@@ -327,16 +334,16 @@ export class Toss {
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const same = !t.stale && !t.moving && !t.fresh.size;
     if (same && doing === t.look.doing && x === t.look.x && y === t.look.y) return;
-    const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ id: p.id, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
-    t.look = { heap, short: t.pile.short, x, y, doing };
+    const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
+    t.look = { heap, hat: Math.round(t.pile.hat * 4) / 4, x, y, doing };
     t.stale = false;
     this.stale = true;
   }
 
   // ===== Loose pieces =====
 
-  private add(popped: boolean, x: number, y: number): Bit {
-    const b: Bit = { id: this.next++, popped, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9 };
+  private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
+    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9 };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -363,13 +370,13 @@ export class Toss {
     this.stale = true;
   }
 
-  /** One of the pieces someone was hit with while they were away, thrown from off the side of the window at their box. */
-  arrive(person: string, n: number) {
+  /** One of the pieces someone was hit with while they were away, thrown from off the side of the window at their box. `flavor` is the thrower's. */
+  arrive(person: string, n: number, flavor: Flavor) {
     const t = this.tubs.get(person);
     if (!t) return;
     const left = n % 2 === 0;
     const [x, y] = this.at(t, left ? 20 : 100, 100);
-    const b = this.add(true, left ? -20 : this.room.w + 20, Math.min(this.between(40, 140), y - 120));
+    const b = this.add(true, flavor, left ? -20 : this.room.w + 20, Math.min(this.between(40, 140), y - 120));
     // Wherever it starts, it gets there: this is the throw that gravity and the air bring down on the box.
     const time = 0.62 + Math.abs(x - b.x) / 2400, drag = dragOf(b), slowed = (1 - Math.exp(-drag * time)) / drag;
     b.vx = (x - b.x) / slowed;
@@ -475,7 +482,7 @@ export class Toss {
   }
 
   private fromMouth(t: Tub, b: Bit) {
-    const [x, y] = this.at(t, 60, 106);
+    const [x, y] = this.at(t, ...MOUTH);
     return Math.hypot(b.x - x, b.y - y) / this.size;
   }
   private feed(t: Tub, b: Bit) {
@@ -611,8 +618,8 @@ export class Toss {
   private meet(t: Tub, b: Bit): boolean {
     if (!t.spot.k) return false;
     const r = this.radius(b), out = t.mood === "out";
-    const [left, rim] = this.at(t, 16, 60), [right, bottom] = this.at(t, 104, 138);
-    const top = out ? this.at(t, 0, 46)[1] : rim;
+    const [left, rim] = this.at(t, 19, 64), [right, bottom] = this.at(t, 101, 143);
+    const top = out ? this.at(t, 0, LID)[1] : rim;
     const beside = b.x < left - r || b.x > right + r || b.y > bottom + r;
     if (b.past === t.id) {
       if (beside || (b.y < this.at(t, 0, 8)[1] - r && this.clock - b.since > 0.05)) b.past = null;
@@ -648,7 +655,7 @@ export class Toss {
     b.to = null;
     // Only somebody who's in has popcorn, so nothing thrown can make a box look like a yes. Their own kernel goes back where it was.
     if (t.mood === "wait" && !b.popped && t.pile.short) {
-      this.land(t, x);
+      this.land(t, x, b.flavor);
       return this.remove(b);
     }
     if (t.mood === "wait" || !b.popped) return this.swallow(t, b);
@@ -664,7 +671,7 @@ export class Toss {
       t.squashV += 8;
       return;
     }
-    if (this.land(t, x)) {
+    if (this.land(t, x, b.flavor)) {
       this.crumbs(b, 2);
       return this.remove(b);
     }

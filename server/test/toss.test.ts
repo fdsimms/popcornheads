@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Mood } from "../../shared/boxes.ts";
+import { SHAPES } from "../../shared/outfit.ts";
 import { type Piece, MOST_ON_TOP, Pile } from "../../shared/pile.ts";
-import { type Room, Toss, hitText } from "../../shared/toss.ts";
+import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 /** Random numbers that come out the same every time, so a run that fails can be run again. */
 function seeded(n: number) {
@@ -14,23 +15,25 @@ function seeded(n: number) {
 }
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
+/** Somebody whose popcorn is like nobody else's here. */
+const seated = (id: string, n: number, mood: Mood) => ({ id, shape: SHAPES[n % SHAPES.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
   w: 390, floor: 700, shelf: { y, left: 26, right: 364 },
-  boxes: new Map(IDS.map((id, i) => [id, { x: 45 + i * 79, y: y + 170, k: 64 / 120 }])),
+  boxes: new Map(IDS.map((id, i) => [id, { x: 45 + i * 79, y: y + 170, k: 64 / WIDE }])),
 });
 const FRONT = IDS.map((id) => `front/${id}`);
 /** The same, with a second row of smaller boxes further up, in front of the picture. */
 const twoRows = (y = 330): Room => {
   const room = phone(y);
-  FRONT.forEach((id, i) => room.boxes.set(id, { x: 75 + i * 63, y: y - 220, k: 52 / 120 }));
+  FRONT.forEach((id, i) => room.boxes.set(id, { x: 75 + i * 63, y: y - 220, k: 52 / WIDE }));
   return room;
 };
 function start(random = seeded(1), moods = MOODS, room = phone()) {
   const hits: string[] = [];
   const t = new Toss({ random, hit: (who) => hits.push(who) });
-  t.seat(IDS.map((id, i) => ({ id, box: i, mood: moods[i] })));
+  t.seat(IDS.map((id, i) => seated(id, i, moods[i])));
   t.place(room);
   let at = 0;
   const run = (seconds: number) => {
@@ -64,19 +67,19 @@ function start(random = seeded(1), moods = MOODS, room = phone()) {
 }
 
 /** What's in the air in a box: nothing under it, and above the rim. */
-const floating = (all: Piece[]) => all.filter((p) => p.id >= 1000 && p.y < 51.8 && !all.some((o) => o !== p && o.y > p.y && Math.hypot(o.x - p.x, o.y - p.y) <= (o.r + p.r) * 0.72 + 0.3));
+const floating = (all: Piece[]) => all.filter((p) => p.id >= 1000 && p.y < 56.8 && !all.some((o) => o !== p && o.y > p.y && Math.hypot(o.x - p.x, o.y - p.y) <= (o.r + p.r) * 0.72 + 0.3));
 /** The same for loose pieces: not on the floor, the ticket, a lid or another piece. One under a heap can be pressed a little way into the ticket. */
 const hanging = (t: Toss, room: Room) =>
   t.bits.filter((b) => {
     const r = t.radius(b);
     const on = (y: number) => b.y + r > y - 2 && b.y + r < y + 5;
-    const lid = [...t.tubs.values()].some((o) => o.mood === "out" && on(o.spot.y + 46 * o.spot.k));
+    const lid = [...t.tubs.values()].some((o) => o.mood === "out" && on(o.spot.y + 45 * o.spot.k));
     return !on(room.floor) && !(room.shelf && on(room.shelf.y)) && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
   });
 
 describe("the heap in a box", () => {
   it("lets what landed on it fall when something under it is pulled out", () => {
-    const p = new Pile(1, "in");
+    const p = new Pile("big", "in");
     const id = p.land(60)!;
     const before = p.pieces.find((x) => x.id === id)!.y;
     for (const o of p.pieces) if (o.id !== id) p.take(o.id);
@@ -87,7 +90,7 @@ describe("the heap in a box", () => {
   });
   it("never leaves a piece in the air, whatever is pulled, dropped and grown back", () => {
     const random = seeded(7);
-    for (const box of [0, 1, 2, 3, 4, 5, 6, 7]) {
+    for (const { id: box } of SHAPES) {
       const p = new Pile(box, "in");
       for (let i = 0; i < 400; i++) {
         const what = random();
@@ -96,22 +99,49 @@ describe("the heap in a box", () => {
         else p.grow();
         let n = 0;
         while (p.settle(1 / 60).moving && n < 120) n++;
-        expect(n, `box ${box}, move ${i}`).toBeLessThan(120);
-        expect(floating(p.pieces), `box ${box}, move ${i}`).toEqual([]);
+        expect(n, `${box}, move ${i}`).toBeLessThan(120);
+        expect(floating(p.pieces), `${box}, move ${i}`).toEqual([]);
       }
     }
   });
   it("has room for a few on top, and gives a piece to only one finger", () => {
-    const p = new Pile(0, "in");
+    const p = new Pile("mound", "in");
     for (let i = 0; i < MOST_ON_TOP; i++) expect(p.land(60)).not.toBeNull();
     expect(p.land(60)).toBeNull();
     const { id } = p.nearest(60, 0)!;
     expect(p.take(id)).toMatchObject({ id });
     expect(p.take(id)).toBeNull();
   });
+  it("lets a hat down when the popcorn under it goes, and lifts it back up", () => {
+    const still = (p: Pile) => { for (let i = 0; i < 240 && p.settle(1 / 60).moving; i++); return p.hat; };
+    for (const { id } of SHAPES) {
+      const p = new Pile(id, "in");
+      expect(still(p), id).toBe(0);
+      const all = p.pieces.map((x) => x.id);
+      for (const x of all) p.take(x);
+      expect(still(p), id).toBeGreaterThan(4);
+      while (p.grow() !== null);
+      expect(Math.abs(still(p)), id).toBeLessThan(0.1);
+    }
+    // Enough landing under it push it up.
+    const p = new Pile("mound", "in");
+    for (let i = 0; i < MOST_ON_TOP; i++) p.land(60);
+    expect(still(p)).toBeLessThan(-3);
+  });
+  it("keeps the flavor of what came from somebody else, until it's taken again", () => {
+    const p = new Pile("mound", "in");
+    p.take(3);
+    expect(p.land(60, "caramel")).toBe(3);
+    expect(p.pieces.find((x) => x.id === 3)!.flavor).toBe("caramel");
+    expect(p.take(3)!.flavor).toBe("caramel");
+    p.grow();
+    expect(p.pieces.find((x) => x.id === 3)!.flavor).toBeUndefined();
+    const top = p.land(60, "rainbow");
+    expect(p.pieces.find((x) => x.id === top)!.flavor).toBe("rainbow");
+  });
   it("has nothing to pull when the lid is on", () => {
-    expect(new Pile(0, "out").nearest(60, 0)).toBeNull();
-    expect(new Pile(0, "wait").pieces).toHaveLength(3);
+    expect(new Pile("mound", "out").nearest(60, 0)).toBeNull();
+    expect(new Pile("mound", "wait").pieces).toHaveLength(3);
   });
 });
 
@@ -136,7 +166,7 @@ describe("throwing", () => {
   });
   it("feeds somebody a piece let go at their mouth, and never leaves popcorn in a box that hasn't said yes", () => {
     const a = start();
-    a.throwFrom("ana", a.spot("ben", 60, 106));
+    a.throwFrom("ana", a.spot("ben", 60, 109));
     expect(a.t.bits).toHaveLength(0);
     a.throwFrom("ana", [a.spot("dee", 60, 0)[0], 420]);
     a.rest();
@@ -152,7 +182,7 @@ describe("throwing", () => {
   });
   it("lets what was resting on a piece fall when that one is picked up", () => {
     // So narrow that they have to lie on top of each other.
-    const room: Room = { w: 90, floor: 700, shelf: null, boxes: new Map([["ana", { x: 13, y: 100, k: 64 / 120 }]]) };
+    const room: Room = { w: 90, floor: 700, shelf: null, boxes: new Map([["ana", { x: 13, y: 100, k: 64 / WIDE }]]) };
     const a = start(seeded(3), MOODS, room);
     for (let i = 0; i < 12; i++) {
       a.throwFrom("ana", [30 + (i % 3) * 14, 500]);
@@ -170,12 +200,12 @@ describe("throwing", () => {
     }
   });
   it("sends what someone was hit with straight to their box, from outside the window, on a phone or a wide one", () => {
-    const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 64 / 120 }])) };
+    const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 64 / WIDE }])) };
     for (const room of [phone(), phone(120), wide]) {
       for (const id of IDS) {
         const a = start(seeded(5), MOODS, room);
         for (let i = 0; i < 6; i++) {
-          a.t.arrive(id, i);
+          a.t.arrive(id, i, "butter");
           a.run(0.17);
         }
         a.run(0.4);
@@ -194,7 +224,7 @@ describe("throwing", () => {
     a.throwFrom("ana", [200, 100], [900, -900]);
     expect(a.t.bits).toHaveLength(0);
     a.run(0.1);
-    expect(a.heap("ana")).toHaveLength(8);
+    expect(a.heap("ana")).toHaveLength(SHAPES[0].back.length);
     expect(a.hits).toEqual([]);
   });
   it("says who threw it and how much", () => {
@@ -211,7 +241,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     let room = layout();
     const a = start(random);
     const { t } = a;
-    t.seat(ids.map((id, n) => ({ id, box: n, mood: MOODS[n % 4] })));
+    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4])));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
@@ -235,8 +265,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         const y = any(-250, 660), by = y - room.shelf!.y;
         t.place((room = layout(y)));
         t.jolt(by);
-      } else if (what < 0.75) t.seat(ids.map((id, n) => ({ id, box: n, mood: (["in", "wait", "out"] as const)[Math.floor(random() * 3)] })));
-      else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i);
+      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)])));
+      else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       for (let k = any(0, 60); k > 0; k--) t.tick(any(0.004, 0.034));
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);

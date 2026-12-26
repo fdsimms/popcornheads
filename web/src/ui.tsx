@@ -54,8 +54,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
- * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's and the Join page's own. */
-export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "out" }) {
+ * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
+export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out" }) {
   const app = useAppIfIn();
   const l = of && lookOf(of);
   // The phone's own bars, and what shows past the ends of the page, go with it.
@@ -166,7 +166,7 @@ export function People({ mood, word, said, size = "4rem", draw }: { mood: (p: Pe
         const m = mood(p);
         return (
           <div key={p.id}>
-            {draw ? draw(p, m) : <Box key={m} box={p.box} mood={m} size={`min(100%, ${size})`} label={said ? said(p) : undefined} pop={p.id === s.me.id} />}
+            {draw ? draw(p, m) : <Box key={m} of={p} mood={m} size={`min(100%, ${size})`} label={said ? said(p) : undefined} pop={p.id === s.me.id} />}
             <span className="b">{name(p.id)}</span>
             {word && <span className="w">{word(p)}</span>}
           </div>

@@ -256,6 +256,10 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX said_in ON said(title_id, episode, at);
   CREATE UNIQUE INDEX said_guess ON said(title_id, episode, person_id) WHERE kind = 'guess';
   `,
+  `
+  -- What their popcorn box is dressed in, as JSON: shared/outfit.ts. Empty until they've dressed it.
+  ALTER TABLE people ADD COLUMN outfit TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export function openDb(path: string): DB {
