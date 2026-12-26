@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { BOXES } from "../../shared/boxes.ts";
 
-// The drawings: everyone's popcorn box, the kernels and popped pieces that count things, and the edges and heaps made of them.
+// The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
 
 const INK = "#2B1020";
 const CREAM = "#FFF9E8";
@@ -113,15 +113,6 @@ export function Corn({ popped, v = 0, size, style, pop }: { popped: boolean; v?:
       {popped ? <Piece v={v} /> : <KernelAt x={18} y={18} turn={0} />}
     </svg>
   );
-}
-
-/** More than this and the pieces are too small to count, so it's a plain bar. */
-const MOST_PIECES = 13;
-/** How far along something is: one kernel for each, popped once it's done. Give it a `label` when the words beside it don't say the same. */
-export function Kernels({ done, of, label }: { done: number; of: number; label?: string }) {
-  const said = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
-  if (of > MOST_PIECES) return <div className="meter" {...said}><i style={{ width: `${Math.min(1, done / of) * 100}%` }} /></div>;
-  return <div className="kernels" {...said}>{Array.from({ length: of }, (_, i) => <Corn key={`${i}${i < done}`} popped={i < done} v={i} />)}</div>;
 }
 
 /** Where a picture meets the page: a heaped edge in the page's color, like the top of a full box. */

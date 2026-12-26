@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, go } from "../route.tsx";
 import { Fix, Where, useMissing } from "../have.tsx";
-import { Box, Kernels, type Mood } from "../popcorn.tsx";
-import { Back, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
+import { Box, type Mood } from "../popcorn.tsx";
+import { Back, Meter, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 
@@ -71,7 +71,7 @@ function Voting({ r }: { r: Round }) {
     <Page of={t} lay="show">
       <Poster key={t.id} t={t} more beside>
         <div className="pillbar">
-          <Kernels done={at} of={r.options.length} label={`${at + 1} of ${r.options.length}`} />
+          <Meter done={at} of={r.options.length} role="img" aria-label={`${at + 1} of ${r.options.length}`} />
           <A href="/" className="link">Finish later</A>
         </div>
       </Poster>
@@ -97,7 +97,7 @@ function Voting({ r }: { r: Round }) {
               </button>
             ))}
           </div>
-          <p>Nobody sees how you voted.{at === 0 && " It's off the list this time if anyone vetoes it, or if two of you would rather not."}</p>
+          <p>Nobody sees how you voted.{at === 0 && " An idea is out of this vote if anyone vetoes it, or if two people say Rather not."}</p>
           <div className="bar">
             <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed it" : "Veto it"}</button>
             {at > 0 && <button className="link" onClick={() => show(at - 1)}>Change my last vote</button>}
@@ -120,9 +120,9 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
         {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. Then {picker ? "it's your turn to pick" : `it's ${name(r.pickerId)}'s turn to pick`}.</p>}
         <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not yet")} size="4.5rem" />
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
-        <button className="link" onClick={change}>Go through my votes again</button>
+        <button className="link" onClick={change}>Change my votes</button>
         {picker && waiting.length > 0 && (
-          <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't get a say, or a veto, this time.`} yes="End the voting" no="Keep waiting" onYes={() => void act("/round/close")} />
+          <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={() => void act("/round/close")} />
         )}
         <A href="/" className="btn">Back to Now</A>
       </main>
@@ -143,7 +143,7 @@ function Pick({ r }: { r: Round }) {
   const [id, setId] = useState<string | null>(null);
   const on = r.left.find((l) => l.title.id === id)?.title;
   const { length: of } = r.voted;
-  const off = [r.vetoed.length > 0 && `${listText(r.vetoed)} ${r.vetoed.length === 1 ? "was" : "were"} vetoed.`, r.dropped.length > 0 && `Two or more of you would rather not do ${listText(r.dropped)}.`].filter((x) => typeof x === "string");
+  const off = [r.vetoed.length > 0 && `${listText(r.vetoed)} ${r.vetoed.length === 1 ? "was" : "were"} vetoed.`, r.dropped.length > 0 && `${listText(r.dropped)} got two or more "Rather not" votes.`].filter((x) => typeof x === "string");
   const pick = async () => {
     const was = s.now;
     const next = await act("/round/pick", { title: id });
@@ -153,8 +153,8 @@ function Pick({ r }: { r: Round }) {
     <Page>
       <header className="top">
         <div className="bar"><A href="/" className="link">Finish later</A></div>
-        <h1>{r.left.length ? "It's your turn to pick" : "Nothing made it through this time"}</h1>
-        <p>{r.left.length ? `${r.left.length} of ${r.options.length} made it through the vote.` : "Add more ideas to the shelf, then vote again."}</p>
+        <h1>{r.left.length ? "It's your turn to pick" : "Every idea was voted out"}</h1>
+        <p>{r.left.length ? `${r.left.length} of ${r.options.length} ideas are left after the vote.` : "Add more ideas to the shelf, then vote again."}</p>
       </header>
       <main>
         <div className="stack" style={{ margin: "0 -7px" }}>
@@ -196,10 +196,10 @@ function Picking({ r }: { r: Round }) {
   const picker = person(r.pickerId);
   return (
     <Page>
-      <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Nothing made it through this time"} />
+      <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Every idea was voted out"} />
       <main>
         {r.remaining > 0 && picker && <Box box={picker.box} size="9rem" />}
-        <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from, and you'll hear as soon as it's picked.` : "Add more ideas to the shelf, then vote again."}</p>
+        <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>

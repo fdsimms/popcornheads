@@ -119,6 +119,10 @@ main.parts { gap: 3rem; }
 .link { border: 0; background: none; padding: 0.5rem 0; min-height: 2.75rem; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; align-self: flex-start; }
 a.link { display: inline-flex; align-items: center; }
 .link:disabled { opacity: 0.5; }
+/* Settings, in the top right: over the picture when there is one, else on its own above the page. */
+.gear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; }
+main > .gear { align-self: flex-end; margin: -0.75rem -0.5rem -1.75rem 0; }
+.poster > .gear { position: absolute; top: calc(0.75rem + env(safe-area-inset-top)); right: 0.75rem; background: var(--page); color: var(--ink); }
 .row { display: flex; gap: 0.625rem; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 7rem; }
 .row.fit > .btn { flex: 0 1 auto; }
@@ -164,9 +168,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* Drawings (popcorn.tsx). */
 .box { flex: none; overflow: visible; height: auto; }
 .corn { flex: none; overflow: visible; height: auto; }
-.kernels { display: flex; gap: 0.25rem; }
-.kernels > .corn { flex: 1 1 0; min-width: 0; max-width: 2.25rem; }
-.kernels.small > .corn { flex: 0 1 1.6rem; }
 .meter { height: 0.875rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--title); }
 .flying { position: absolute; inset: 0 0 1rem; }
@@ -251,7 +252,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .votes > button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--ink); }
 .votes > button:active { transform: scale(0.97); }
 .pillbar { --soft: #f3dfae; --title: #c8203a; position: absolute; z-index: 1; top: calc(1rem + env(safe-area-inset-top)); left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #fff7e0; color: #2b1020; border-radius: 999px; padding: 0 1.125rem; min-height: 3rem; }
-.pillbar > .kernels, .pillbar > .meter { flex: 0 1 9rem; }
+.pillbar > .meter { flex: 0 1 9rem; }
 
 /* Ratings: a tower of popcorn on each box. --w is each person's share of the width. */
 .scores { --w: min(5.5rem, calc((min(100vw, 35rem) - 2.5rem) / var(--n))); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.5rem 0; justify-items: center; align-items: end; text-align: center; line-height: 1.15; }
@@ -325,7 +326,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* A wide window. Up to here is a phone's one column. How each page is set out is its `lay` in ui.tsx. */
 @media (min-width: 56rem) {
   .roomy { display: revert; }
-  .tight-only { display: none; }
+  .gear { display: none; }
   .floor { display: block; flex: none; }
   .page:not(.out) { --between: clamp(2.5rem, 5.5vw, 5rem); max-width: 74rem; padding: 1.5rem 2.5rem 4rem; }
   .page:not(.out) > main, .top { padding: 0; }

@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { A } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
 import { Box, Corn, Edge, Floor, Flying, type Mood } from "./popcorn.tsx";
@@ -36,6 +36,7 @@ export const ICONS = {
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
   next: "M9 5l7 7-7 7",
+  gear: "M10.2 4.9L10.7 2.6L13.3 2.6L13.8 4.9L15.8 5.7L17.7 4.4L19.6 6.3L18.3 8.2L19.1 10.2L21.4 10.7L21.4 13.3L19.1 13.8L18.3 15.8L19.6 17.7L17.7 19.6L15.8 18.3L13.8 19.1L13.3 21.4L10.7 21.4L10.2 19.1L8.2 18.3L6.3 19.6L4.4 17.7L5.7 15.8L4.9 13.8L2.6 13.3L2.6 10.7L4.9 10.2L5.7 8.2L4.4 6.3L6.3 4.4L8.2 5.7zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
 };
 
 const TABS = [
@@ -67,7 +68,7 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
             </A>
           ))}
           <A href="/settings" className="roomy" aria-current={tab === "/settings" ? "page" : undefined}>
-            <Box box={app.me.box} size="1.6rem" />
+            <span><Icon d={ICONS.gear} size={22} /></span>
             <span>Settings</span>
           </A>
         </nav>
@@ -161,6 +162,14 @@ export function People({ mood, word, said, size = "4rem" }: { mood: (p: Person) 
       })}
     </div>
   );
+}
+
+/**
+ * How far along something is. Always a bar: pieces of popcorn mean what someone thinks of something, never a count
+ * (the owner's choice, 26 December 2026, over popcorn pieces and ticket stubs).
+ */
+export function Meter({ done, of, ...said }: { done: number; of: number } & HTMLAttributes<HTMLDivElement>) {
+  return <div className="meter" {...said}><i style={{ width: `${Math.min(1, done / of) * 100}%` }} /></div>;
 }
 
 /** What a box looks like for a rating: full for one they liked, shut for one they didn't. */

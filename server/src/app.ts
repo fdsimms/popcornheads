@@ -45,7 +45,7 @@ export function createApp(deps: Deps) {
   const looks = createLimiter(600, deps.now);
   const mails = createLimiter(5, deps.now);
   const guard = (c: Context, l: Limiter, who = clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME)) => {
-    if (!l.take(who)) throw new HttpError(429, "That's a lot of tries in a row. Wait an hour, then try again.");
+    if (!l.take(who)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
   };
 
   app.onError((e, c) => {
@@ -103,7 +103,7 @@ export function createApp(deps: Deps) {
     const p = members.personIn(db, c.req.param("code"), (await body(c)).person);
     if (!p?.email) throw new HttpError(409, "There's no email address to send a link to. Ask someone who's already in to make you one in Settings.");
     const link = `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 1, true)}`;
-    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Let me in", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
+    await deps.mailer.send(compose(p.email, "Popcornheads", { subject: "Your link to get in", body: `Open this on the device you want to use as ${p.name}.`, button: "Sign in", href: link, note: "It works once, for a day. If you didn't ask for it, you can ignore this email." }));
     return c.json({ ok: true });
   });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.

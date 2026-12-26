@@ -16,7 +16,7 @@ export function OneOffs() {
     <Page tab="/shelf" lay="cards">
       <Head on="/spare" />
       <main>
-        <p>For a night when someone can't make it. The others can do one of these, and nobody misses an episode.</p>
+        <p>Movies and games for nights when someone can't make it, so nobody misses an episode.</p>
         <A href="/add?to=spare" className="btn main add">Add a movie or game</A>
         {s.spare.length > 0 && <div className="shelf">{s.spare.map((t) => <Idea key={t.id} t={t} />)}</div>}
       </main>
@@ -44,7 +44,7 @@ export function Instead() {
     <Page>
       <Back title={`What will you do on ${dayText(n.on, s.today)}?`} />
       <main>
-        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{s.now ? ` ${s.now.name} waits until the next one.` : ""}</p>
+        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{s.now ? ` ${s.now.name} is on hold until the next night.` : ""}</p>
         {s.spare.length > 0 ? (
           <div className="stack" style={{ margin: "0 -7px" }}>
             {s.spare.map((t) => (

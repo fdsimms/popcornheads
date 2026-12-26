@@ -75,7 +75,7 @@ export function Join({ code }: { code: string }) {
   if (mine) {
     return (
       <Carton name={view.group}>
-        <h2>Let this device in too</h2>
+        <h2>Sign in on this device</h2>
         {sent ? (
           <p role="status">We emailed a link to {mine.name}. Open it on this device.</p>
         ) : mine.hasEmail ? (
@@ -151,9 +151,9 @@ export function In({ token, to }: { token: string; to: string | null }) {
   return (
     <div className="wait" style={{ flex: 1, display: "flex", flexDirection: "column" }}>
       <Carton name="Popcornheads">
-        <p>This link lets this device in, so you won't have to do it again.</p>
+        <p>Sign in on this device. You'll stay signed in.</p>
         <button className="btn main tall" disabled={busy} onClick={enter}>
-          Let me in
+          Sign in
         </button>
         {error && <p className="bad" role="alert">{error}</p>}
       </Carton>
@@ -170,11 +170,11 @@ export function Out() {
     e.preventDefault();
     const page = linkIn(link);
     if (page) go(page);
-    else setError("That isn't a link to get in. Copy the whole link, then paste it here.");
+    else setError("That isn't a sign-in or invite link. Copy the whole link, then paste it here.");
   };
   return (
     <Carton name="Popcornheads">
-      <p>To get in, open the invite link your group sent you, or paste it here.</p>
+      <p>To sign in, open the invite link your group sent you, or paste it here.</p>
       <form className="stack" onSubmit={open}>
         <Field label="Your link">{(id) => <input id={id} value={link} onChange={(e) => (setLink(e.target.value), setError(""))} placeholder={`e.g. ${location.host}/join/...`} inputMode="url" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} required />}</Field>
         {error && <p className="bad" role="alert">{error}</p>}
@@ -215,7 +215,7 @@ export function Start() {
     <Page>
       <Back title="Start a group" />
       <main>
-        <p>Just add yourself. You'll get a link to send, and everyone else adds themselves.</p>
+        <p>Add yourself first. Then you'll get a link to send so everyone else can join.</p>
         <form onSubmit={submit} className="stack" style={{ gap: "1.75rem" }}>
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
           <PickBox value={box} taken={[]} onPick={setBox} />

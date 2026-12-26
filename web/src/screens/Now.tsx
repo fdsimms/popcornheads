@@ -2,9 +2,9 @@ import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
-import { Box, Kernels, type Mood } from "../popcorn.tsx";
+import { Box, type Mood } from "../popcorn.tsx";
 import { DidYou } from "./OneOffs.tsx";
-import { ICONS, Icon, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, Meter, Name, Page, People, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, timeText } from "../../../shared/rules.ts";
 
@@ -12,22 +12,29 @@ export function Now() {
   const { s } = useApp();
   return (
     <Page tab="/" lay="now" of={s.now ?? undefined}>
-      {s.now && <Poster t={s.now} />}
+      {s.now && (
+        <Poster t={s.now}>
+          <Gear />
+        </Poster>
+      )}
       <main className={s.now ? undefined : "bare"}>
+        {!s.now && <Gear />}
         {s.now ? <Watching t={s.now} /> : <Nothing />}
         <div className="rest">
           {(s.now || s.night) && <NextNight />}
           <Prompts />
         </div>
-        <div className="bar tight-only" style={{ marginTop: "auto" }}>
-          <A href="/settings" className="link">
-            Settings
-          </A>
-        </div>
       </main>
     </Page>
   );
 }
+
+/** The way to Settings, in the top right corner. A wide window has it with the tabs instead. */
+const Gear = () => (
+  <A href="/settings" className="gear" aria-label="Settings">
+    <Icon d={ICONS.gear} size={26} />
+  </A>
+);
 
 function Nothing() {
   const { s } = useApp();
@@ -40,7 +47,7 @@ function Nothing() {
       <People mood={() => "in"} size={alone ? "6rem" : "4rem"} />
       {alone && (
         <div className="stack">
-          <p>So far it's only you. Send the invite link to your group chat, and everyone who opens it adds themselves.</p>
+          <p>You're the only one here. Send the invite link to your group chat so everyone else can join.</p>
           <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" main />
         </div>
       )}
@@ -69,7 +76,7 @@ function Watching({ t }: { t: Title }) {
       </div>
       <Fix t={t} />
       <div className="stack" style={{ gap: "0.5rem" }}>
-        {t.episodes ? <Kernels done={t.watched} of={t.episodes} /> : null}
+        {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
         <span>
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>
@@ -174,7 +181,7 @@ function NextNight() {
         <>
           <div className="lines">
             <Where t={n.instead} />
-            {s.now && <span>{s.after ? `Then ${s.now.name} on ${dayText(s.after.on, s.today)} at ${timeText(s.after.at)}` : `${s.now.name} waits until the next night`}</span>}
+            {s.now && <span>{s.after ? `Then ${s.now.name} on ${dayText(s.after.on, s.today)} at ${timeText(s.after.at)}` : `${s.now.name} is on hold until the next night`}</span>}
           </div>
           <div className="bar">
             {s.now && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {s.now.name} after all</button>}
@@ -248,16 +255,16 @@ function Prompts() {
           text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No night works for everyone yet"}
         />
       )}
-      {myTurn && <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Nothing made it through"} />}
+      {myTurn && <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Every idea was voted out"} />}
       {unvoted && <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
       {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
       {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Thumb t={r.picked} size="xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <Prompt href="/new" left={<Thumb t={fresh} size="xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? have(adders, "added theirs") : undefined} />}
-      {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens by itself with one night left" : undefined} />}
+      {!r && early && s.shelf.length > 0 && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : undefined} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
-      {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head={`Say what ${home} can watch`} text="Ideas will say when someone doesn't have the service they're on" />}
+      {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head="Add your streaming services" text="Ideas will show who can't watch them" />}
     </section>
   );
 }

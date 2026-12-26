@@ -3,7 +3,7 @@ import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
 import { go } from "../route.tsx";
 import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
-import { Back, Choice, Field, Name, Page, Thumb } from "../ui.tsx";
+import { Back, Choice, Field, Meter, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
 import { type Line, MOST_LINES, bestMatch, readList, sameName } from "../../../shared/paste.ts";
 
@@ -60,12 +60,12 @@ export function Paste() {
     <Page>
       <Back title="Paste a list" to="/history" />
       <main>
-        <p>Add what you've already finished, all at once. We look each one up, and tell you when there's a new season or a sequel.</p>
+        <p>Paste the shows or games you've finished. We'll tell you when there's a new season or a sequel.</p>
         <Choice label="What's in the list?" value={kind} options={[["show", "Shows"], ["game", "Games"]]} onPick={setKind} />
         <Field label="Your list" hint={`One on each line.${kind === "show" ? " Add the last season you finished if it isn't the latest." : ""}`}>
           {(id) => <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder={kind === "show" ? "e.g.\nSeverance season 2\nThe Bear\nFargo s1-4" : "e.g.\nOvercooked 2\nIt Takes Two\nPortal 2"} autoCapitalize="words" autoCorrect="off" spellCheck={false} />}
         </Field>
-        {many && <p className="bad">That's {lines.length}, and {MOST_LINES} is the most at once. Take some out, and paste them after.</p>}
+        {many && <p className="bad">That's {lines.length} lines. You can add up to {MOST_LINES} at once, so save the rest for a second list.</p>}
         <button className="btn main tall" disabled={!lines.length || many} onClick={() => setRows(lines.map((line, id) => ({ id, line, state: "waiting", found: [], pick: null, info: null, season: null })))}>
           {lines.length ? `Look up ${lines.length === 1 ? "1" : `all ${lines.length}`}` : "Look them up"}
         </button>
@@ -156,14 +156,14 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
       <main style={{ gap: "1.75rem" }}>
         {waiting.length > 0 && (
           <div className="tight">
-            <div className="meter" role="progressbar" aria-label="Looking up your list" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done}><i style={{ width: `${(done / rows.length) * 100}%` }} /></div>
+            <Meter done={done} of={rows.length} role="progressbar" aria-label="Looking up your list" aria-valuemin={0} aria-valuemax={rows.length} aria-valuenow={done} />
             <span className="g">{done} of {rows.length} looked up</span>
           </div>
         )}
         {stopped && (
           <div className="note stack">
             <span>{stopped}</span>
-            <button className="btn main" onClick={() => setStopped("")}>Carry on</button>
+            <button className="btn main" onClick={() => setStopped("")}>Keep going</button>
           </div>
         )}
         {check.length > 0 && (
@@ -189,7 +189,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
         {ready.length > 0 && (
           <section className="stack">
             <h2 className="big">Ready to add</h2>
-            {kind === "show" && <p>Pick the last season you finished. We'll watch for the one after it.</p>}
+            {kind === "show" && <p>Pick the last season you finished. We'll tell you when the next one is out.</p>}
             <div className="items">{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
           </section>
         )}

@@ -40,7 +40,7 @@ function Set({ n }: { n: Night }) {
     <Ticket
       stub={
         <div className="tight">
-          {s.nights.length > 0 && <span className="b">Set for now</span>}
+          {s.nights.length > 0 && <span className="b">Currently set</span>}
           <h2 className="huge">{dayText(n.on, s.today)}</h2>
           <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
           <span className="b">{what}</span>
@@ -93,7 +93,7 @@ function Answer() {
             {!open && (
               <div className="bar">
                 <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.`} yes="Set this night" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />
-                <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Take off ${when(n, s.today)}`}>Take it off</button>
+                <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Remove ${when(n, s.today)}`}>Remove it</button>
               </div>
             )}
           </Ticket>

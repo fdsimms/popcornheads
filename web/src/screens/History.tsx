@@ -45,7 +45,7 @@ export function History() {
                     {p.finishedOn && <span>{month(p.finishedOn)}</span>}
                     {p.missed.length > 0 && <span>Without {names(p.missed)}</span>}
                     {p.quit && <span>Stopped partway</span>}
-                    {hidden && <span>{p.rated === 1 ? "1 rating" : `${p.rated} ratings`}, shown once you rate it</span>}
+                    {hidden && <span>Rate it to see {p.rated === 1 ? "1 rating" : `${p.rated} ratings`}</span>}
                   </div>
                 </div>
                 {mine && (
