@@ -3,7 +3,7 @@ import { type Ctx, type Notice, askedNights, contextFor, everyone, tell } from "
 import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
-import { type PushSender, devicesOf } from "./push.ts";
+import { type Push, type PushSender, devicesOf } from "./push.ts";
 import { type PersonRow, getGroup, getNow, getTitle, nightsIn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
 import { addDays, episodesText, fullName, timeText } from "../../shared/rules.ts";
@@ -51,11 +51,15 @@ export async function sendNotices(db: DB, mailer: Mailer, push: PushSender, webU
 
 /** True once at least one of their devices has it. */
 async function notify(db: DB, push: PushSender, webUrl: string, n: Row): Promise<boolean> {
+  return pushTo(db, push, n.person_id, { title: n.subject, body: n.body, url: `${webUrl}${n.path}` });
+}
+
+async function pushTo(db: DB, push: PushSender, personId: string, p: Push, goodFor?: number): Promise<boolean> {
   if (!push.publicKey) return false;
   let got = false;
-  for (const d of devicesOf(db, n.person_id)) {
+  for (const d of devicesOf(db, personId)) {
     try {
-      if (await push.send(d, { title: n.subject, body: n.body, url: `${webUrl}${n.path}` })) got = true;
+      if (await push.send(d, p, goodFor)) got = true;
       else db.prepare("DELETE FROM push_devices WHERE endpoint = ?").run(d.endpoint);
     } catch (e) {
       console.error("Couldn't send a notification:", e instanceof Error ? e.message : e);
@@ -63,6 +67,9 @@ async function notify(db: DB, push: PushSender, webUrl: string, n: Row): Promise
   }
   return got;
 }
+
+/** For something that only matters this minute, like a pause. It isn't lined up with `tell`, because late, or by email, it would be wrong. */
+export const pushNow = (db: DB, push: PushSender, people: { id: string }[], p: Push) => Promise.all(people.map((x) => pushTo(db, push, x.id, p, 60)));
 
 /** When the day's reminder goes out. */
 const REMIND_AT = "10:00";

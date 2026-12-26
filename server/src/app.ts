@@ -1,21 +1,25 @@
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
+import { streamSSE } from "hono/streaming";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
+import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
 import { type Mailer, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
+import { pushNow } from "./notices.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type ReleaseRow, type TitleRow, getNow, getPeople, getTitle } from "./rows.ts";
 import { type Sources, isPicture, seasonChoices } from "./sources.ts";
+import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
-import { stateFor } from "./views.ts";
+import { liveFor, stateFor } from "./views.ts";
 import type { FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
@@ -47,6 +51,7 @@ export function createApp(deps: Deps) {
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
+  const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
   const caller = (c: Context) => clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME);
   const guard = (c: Context, l: Limiter, who = caller(c), why = "Too many tries. Wait an hour, then try again.") => {
     if (!l.take(who)) throw new HttpError(429, why);
@@ -87,6 +92,8 @@ export function createApp(deps: Deps) {
   // ===== Getting in =====
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+  // For a phone to work out how far off its own clock is (offsetFrom, shared/together.ts), so it does as little as it can.
+  app.get("/api/clock", (c) => c.json({ now: deps.now().getTime() }));
   app.get("/api/start", (c) => c.json({ needsCode: deps.setupCode !== null }));
   const canStart = (c: Context, setup: unknown) => {
     guard(c, starts);
@@ -160,7 +167,7 @@ export function createApp(deps: Deps) {
   const state = (c: Context<Env>) => {
     const old = c.get("ctx");
     const p = members.personWith(db, getCookie(c, COOKIE))!;
-    return c.json(stateFor(contextFor(db, old.group.id, p, deps.now()), webUrl, deps.push.publicKey));
+    return c.json(stateFor(contextFor(db, old.group.id, p, deps.now()), webUrl, deps.push.publicKey, live.here(old.group.id)));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -168,6 +175,8 @@ export function createApp(deps: Deps) {
       const b = await body(c);
       await fn(c.get("ctx"), b, c.req.param("id") ?? "");
       deps.deliver();
+      // Anything can change what's on tonight or who's coming.
+      live.tell(c.get("ctx").group.id);
       return state(c);
     });
 
@@ -269,6 +278,30 @@ export function createApp(deps: Deps) {
 
   change("/nights/:id/instead", (ctx, b, id) => act.doInstead(ctx, id, b.title));
   change("/nights/:id/done", (ctx, b, id) => lookPast(ctx, act.insteadDone(ctx, id, b.did) ?? undefined));
+
+  // Pressing play at the same time
+  me.get("/together/live", (c) => {
+    const { group, me: p } = c.get("ctx");
+    const key = getCookie(c, COOKIE);
+    return streamSSE(c, async (s) => {
+      const leave = live.join(group.id, p!.id, (data) => void s.writeSSE({ data }));
+      s.onAbort(leave);
+      // Something every so often keeps the connection from being closed for being quiet, and ends it for someone who isn't in the group anymore.
+      while (!s.aborted && members.personWith(db, key)) {
+        await s.sleep(20_000);
+        await s.write(": still here\n\n");
+      }
+      leave();
+    });
+  });
+  change("/together/ready", (ctx, b) => together.ready(ctx, b));
+  change("/together/start", (ctx) => together.startAnyway(ctx));
+  change("/together/pause", (ctx) => {
+    const paused = together.pause(ctx);
+    if (paused) void pushNow(db, deps.push, paused.to, { title: paused.title, body: paused.body, url: `${webUrl}/together` });
+  });
+  change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
+  change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
