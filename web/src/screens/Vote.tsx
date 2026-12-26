@@ -87,13 +87,13 @@ function Voting({ r }: { r: Round }) {
               {by(t) && <span>{by(t)}</span>}
             </div>
           </div>
-          {adder && <Box box={adder.box} size="5rem" />}
+          {adder && <Box of={adder} size="5rem" />}
         </div>
         <div className="stack" style={{ marginTop: "auto", gap: "1rem" }}>
           <div className="votes" role="group" aria-label="Your vote">
             {CHOICES.map(([v, text, mood]) => (
               <button key={v} className={v === "want" && (!on || on === v) ? "yes" : ""} aria-pressed={on ? on === v : undefined} onClick={() => cast(v)}>
-                <Box box={me.box} mood={mood} size="min(100%, 3.2rem)" />
+                <Box of={me} mood={mood} size="min(100%, 3.2rem)" />
                 {text}
               </button>
             ))}
@@ -199,7 +199,7 @@ function Picking({ r }: { r: Round }) {
     <Page>
       <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Every idea was voted out"} />
       <main>
-        {r.remaining > 0 && picker && <Box box={picker.box} size="9rem" />}
+        {r.remaining > 0 && picker && <Box of={picker} size="9rem" />}
         <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>

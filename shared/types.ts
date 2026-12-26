@@ -2,6 +2,7 @@
 // change answers with the new one, so the two never disagree.
 
 import type { Colors } from "./look.ts";
+import type { Outfit } from "./outfit.ts";
 import type { Line, Place } from "./talk.ts";
 import type { Play } from "./together.ts";
 
@@ -16,8 +17,10 @@ export interface Person {
   name: string;
   /** Who they watch with: everyone in the same room has the same number. */
   household: number;
-  /** Which popcorn box is theirs, as an index into BOXES (shared/boxes.ts). */
+  /** What color their popcorn box is, as an index into BOXES (shared/boxes.ts). Nobody else in the group has it. */
   box: number;
+  /** What it's dressed in. Anyone can wear the same. */
+  outfit: Outfit;
   /** False only for someone who joined before signing in took an email, and hasn't added theirs. */
   hasEmail: boolean;
 }
@@ -245,7 +248,7 @@ export interface FoundSeason {
 /** What someone who opens the invite link sees before they've joined. */
 export interface JoinView {
   group: string;
-  people: { id: string; name: string; household: number; box: number }[];
+  people: { id: string; name: string; household: number; box: number; outfit: Outfit }[];
 }
 /** The answer to an email and its code: you're in, you need to add yourself, or that email is in several groups and it's for you to say which. */
-export type SignedIn = { ok: true } | { join: true } | { which: { id: string; name: string; box: number; group: string }[] };
+export type SignedIn = { ok: true } | { join: true } | { which: { id: string; name: string; box: number; outfit: Outfit; group: string }[] };

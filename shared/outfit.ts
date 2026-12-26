@@ -1,0 +1,124 @@
+// What a popcorn box can be dressed in: the names of everything, and which of it goes with one show. The drawings are web/src/parts.ts,
+// which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new part goes
+// anywhere in its list.
+//
+// A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
+// the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
+// of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
+
+export const SHOWS = [{ id: "outlast", name: "Outlast" }] as const;
+export type ShowId = (typeof SHOWS)[number]["id"];
+
+/** Pieces of popcorn, back to front: x, y and size in the drawing. */
+export type Pieces = [x: number, y: number, r: number][];
+/** The popcorn is the hairdo. `hat` is where a hat sits on it, and how far it's turned. `front` hangs down over the box. */
+interface Shape { id: string; name: string; hat: [x: number, y: number, turn: number]; back: Pieces; front?: Pieces }
+
+/** The first eight are in the order of BOXES: before anyone could choose, each color came with one (`plainOutfit`). */
+export const SHAPES = [
+  { id: "mound", name: "Mound", hat: [60, 24, 0], back: [[45, 33, 12.5], [62, 25, 13.5], [78, 34, 12.5], [32, 47, 12.5], [88, 48, 12.5], [53, 41, 12.5], [70, 43, 12.5], [40, 57, 11.5], [60, 55, 12.5], [80, 58, 11.5]] },
+  { id: "big", name: "Big hair", hat: [60, 17, 0], back: [[60, 15, 14], [42, 20, 13], [78, 21, 13], [27, 32, 13], [93, 33, 13], [52, 32, 13], [70, 32, 13], [22, 49, 12], [98, 50, 12], [40, 45, 14], [80, 46, 14], [60, 47, 14], [48, 58, 11], [72, 58, 11]] },
+  { id: "pigtails", name: "Pigtails", hat: [60, 38, 0], back: [[29, 28, 12.5], [22, 18, 9.5], [91, 28, 12.5], [98, 18, 9.5], [46, 42, 12.5], [76, 42, 12.5], [61, 37, 13], [33, 50, 11.5], [88, 51, 11.5], [52, 54, 12], [70, 55, 12]] },
+  { id: "swoop", name: "Swoop", hat: [68, 26, 14], back: [[80, 13, 12], [92, 20, 9.5], [66, 22, 13], [83, 32, 12], [51, 32, 13], [38, 45, 12.5], [68, 41, 13], [91, 47, 11], [54, 51, 12.5], [77, 54, 12]] },
+  { id: "tower", name: "Tower", hat: [60, 5, 0], back: [[60, 1, 11.5], [51, 14, 12], [69, 16, 12], [60, 28, 12.5], [47, 37, 12], [74, 39, 12], [60, 46, 12.5], [35, 53, 11], [87, 54, 11], [49, 57, 11], [73, 58, 11]] },
+  { id: "flat", name: "Flat top", hat: [60, 29, 0], back: [[28, 40, 12], [43, 32, 12], [60, 29, 13], [77, 32, 12], [92, 40, 12], [37, 50, 12], [52, 46, 12], [69, 46, 12], [84, 50, 12], [60, 57, 11.5]] },
+  { id: "slide", name: "Slide", hat: [42, 28, -18], back: [[26, 19, 11.5], [37, 28, 13], [27, 38, 12], [51, 38, 13], [66, 42, 12.5], [81, 48, 11.5], [40, 49, 12.5], [56, 54, 12], [73, 57, 11.5], [92, 57, 9.5]] },
+  { id: "buns", name: "Two buns", hat: [60, 32, 0], back: [[36, 20, 12], [27, 28, 10], [84, 20, 12], [93, 28, 10], [60, 32, 12.5], [44, 38, 12], [76, 38, 12], [31, 49, 11.5], [89, 50, 11.5], [52, 51, 12], [69, 52, 12]] },
+  { id: "long", name: "Long", hat: [60, 24, 0], back: [[44, 33, 12.5], [60, 25, 13.5], [76, 33, 12.5], [29, 45, 12.5], [91, 45, 12.5], [52, 43, 12.5], [68, 43, 12.5], [60, 55, 11.5], [40, 56, 10.5], [80, 56, 10.5]], front: [[21, 60, 11.5], [99, 60, 11.5], [15, 76, 11.5], [105, 76, 11.5], [18, 92, 10.5], [102, 92, 10.5], [24, 106, 8.5], [96, 106, 8.5]] },
+  { id: "bangs", name: "Bangs", hat: [60, 23, 0], back: [[42, 31, 13.5], [60, 24, 13.5], [78, 31, 13.5], [29, 45, 12.5], [91, 45, 12.5], [50, 42, 12.5], [70, 42, 12.5], [60, 53, 12]], front: [[30, 62, 10.5], [45, 66, 11], [60, 64, 10.5], [75, 66, 11], [90, 62, 10.5]] },
+  { id: "ponytail", name: "Ponytail", hat: [55, 25, 0], back: [[113, 70, 8.5], [115, 57, 10], [109, 44, 11], [98, 34, 11], [56, 24, 13], [41, 31, 12.5], [74, 29, 12.5], [31, 45, 12], [86, 43, 12], [51, 43, 12.5], [69, 45, 12.5], [59, 56, 11.5]] },
+  { id: "mohawk", name: "Mohawk", hat: [60, 7, 0], back: [[60, 0, 10], [54, 12, 10.5], [67, 14, 10.5], [60, 26, 11.5], [52, 37, 11], [69, 39, 11], [60, 49, 12], [43, 57, 8.5], [77, 58, 8.5], [30, 61, 6.5], [90, 61, 6.5]] },
+] as const satisfies readonly Shape[];
+export type ShapeId = (typeof SHAPES)[number]["id"];
+export const shapeOf = (id: ShapeId): Shape => SHAPES.find((s) => s.id === id) ?? SHAPES[0];
+
+interface Choice { id: string; name: string; from?: ShowId }
+/** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
+export const PARTS = {
+  print: [
+    { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
+    { id: "stars", name: "Stars" }, { id: "hearts", name: "Hearts" }, { id: "striped-shirt", name: "Striped shirt" }, { id: "overalls", name: "Overalls" }, { id: "tuxedo", name: "Tuxedo" }, { id: "cape", name: "Cape" },
+    { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "safari-vest", name: "Safari vest", from: "outlast" },
+  ],
+  shape: SHAPES,
+  flavor: [
+    { id: "butter", name: "Butter" }, { id: "cheddar", name: "Cheddar" }, { id: "caramel", name: "Caramel" }, { id: "chocolate", name: "Chocolate" },
+    { id: "cotton-candy", name: "Cotton candy" }, { id: "blue-raspberry", name: "Blue raspberry" }, { id: "sour-apple", name: "Sour apple" }, { id: "rainbow", name: "Rainbow" },
+  ],
+  eyes: [
+    { id: "dots", name: "Dots" }, { id: "big", name: "Big" }, { id: "wide", name: "Wide" }, { id: "lashes", name: "Lashes" }, { id: "sleepy", name: "Sleepy" }, { id: "smiling", name: "Smiling" },
+    { id: "wink", name: "Wink" }, { id: "side-eye", name: "Side-eye" }, { id: "brows", name: "Eyebrows" }, { id: "starry", name: "Starry" }, { id: "love", name: "In love" }, { id: "one", name: "One eye" },
+  ],
+  glasses: [
+    { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts" },
+    { id: "stars", name: "Stars" }, { id: "visor", name: "Visor" }, { id: "mask", name: "Mask" }, { id: "monocle", name: "Monocle" }, { id: "eye-patch", name: "Eye patch" },
+    { id: "binoculars", name: "Binoculars", from: "outlast" },
+  ],
+  mouth: [
+    { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
+    { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
+    { id: "grub", name: "Grub", from: "outlast" },
+  ],
+  face: [
+    { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers" }, { id: "bandage", name: "Bandage" },
+    { id: "game-face", name: "Game face" }, { id: "stars", name: "Stars" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Beard" },
+    { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" },
+  ],
+  hat: [
+    { id: "none", name: "No hat" }, { id: "usher", name: "Usher" }, { id: "cap", name: "Cap" }, { id: "beanie", name: "Beanie" }, { id: "party", name: "Party" }, { id: "crown", name: "Crown" }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
+    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy" }, { id: "top-hat", name: "Top hat" }, { id: "wizard", name: "Wizard" }, { id: "cat-ears", name: "Cat ears" }, { id: "horns", name: "Horns" }, { id: "halo", name: "Halo" },
+    { id: "propeller", name: "Propeller" },
+    { id: "bush-hat", name: "Bush hat", from: "outlast" }, { id: "bug-net", name: "Bug net", from: "outlast" }, { id: "headlamp", name: "Headlamp", from: "outlast" }, { id: "banana-leaf", name: "Banana leaf", from: "outlast" }, { id: "tree-frog", name: "Tree frog", from: "outlast" },
+  ],
+  /** What color the hat is, for the hats that come in colors. */
+  tint: [
+    { id: "red", name: "Red" }, { id: "yellow", name: "Yellow" }, { id: "teal", name: "Teal" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "white", name: "White" }, { id: "plum", name: "Plum" },
+  ],
+  hand: [
+    { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
+    { id: "clapperboard", name: "Clapperboard" }, { id: "foam-finger", name: "Foam finger" }, { id: "balloon", name: "Balloon" }, { id: "wand", name: "Wand" }, { id: "sword", name: "Sword" },
+    { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" },
+  ],
+} as const satisfies Record<string, readonly Choice[]>;
+
+export type Part = keyof typeof PARTS;
+export type IdOf<P extends Part> = (typeof PARTS)[P][number]["id"];
+/** What someone's box is wearing: one of each part. */
+export type Outfit = { [P in Part]: IdOf<P> };
+export const PART_NAMES = Object.keys(PARTS) as Part[];
+
+/** What a part offers, as a plain list. */
+export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
+export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
+const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
+/** Everything made for a show. */
+export const setFor = (show: ShowId) => PART_NAMES.flatMap((part) => choicesOf(part).filter((c) => c.from === show).map((c) => ({ part, id: c.id, name: c.name })));
+
+const make = (pick: (part: Part) => string) => Object.fromEntries(PART_NAMES.map((part) => [part, pick(part)])) as Outfit;
+/** Nothing picked yet: the popcorn its color used to come with, so nobody's box changes until they change it. */
+export const plainOutfit = (box: number): Outfit => ({ ...make((part) => PARTS[part][0].id), shape: SHAPES[box % 8]?.id ?? "mound" });
+/** An outfit as it was saved. Anything that's missing is plain. */
+export function savedOutfit(json: string, box: number): Outfit {
+  const plain = plainOutfit(box);
+  if (!json) return plain;
+  const was = JSON.parse(json) as Record<string, unknown>;
+  return make((part) => (knows(part, was[part]) ? (was[part] as string) : plain[part]));
+}
+/** An outfit somebody sent, or null when any of it isn't something there is. */
+export function outfitFrom(value: unknown): Outfit | null {
+  if (!value || typeof value !== "object") return null;
+  const sent = value as Record<string, unknown>;
+  return PART_NAMES.every((part) => knows(part, sent[part])) ? make((part) => sent[part] as string) : null;
+}
+
+/** How often a surprise has one of these. Everything else is always something. */
+const OFTEN: Partial<Record<Part, number>> = { glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+/** One made up at random. A good share of them are plain butter, so a row of boxes still looks like popcorn. */
+export function surpriseOutfit(random: () => number = Math.random): Outfit {
+  return make((part) => {
+    const all = choicesOf(part), often = OFTEN[part];
+    if ((often !== undefined && random() >= often) || (part === "flavor" && random() < 0.35)) return all[0].id;
+    const from = often === undefined ? 0 : 1;
+    return all[from + Math.floor(random() * (all.length - from))].id;
+  });
+}

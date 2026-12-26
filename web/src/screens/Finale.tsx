@@ -41,9 +41,10 @@ export function Finale({ of }: { of?: string }) {
               <div key={p.id} className={mine && !n ? "none" : ""}>
                 {n && <span className="h">{n}</span>}
                 <span className="tower">
-                  {Array.from({ length: n ?? 0 }, (_, k) => <span key={k} className="drop" style={{ animationDelay: `${(n! - k) * 90 + i * 60}ms` }}><Corn popped v={k + i} size="calc(var(--w) * 0.44)" style={{ transform: `translateX(${(k + i) % 2 ? 7 : -5}%) rotate(${((k * 97 + i * 53) % 60) - 30}deg)` }} /></span>)}
+                  {Array.from({ length: n ?? 0 }, (_, k) => <span key={k} className="drop" style={{ animationDelay: `${(n! - k) * 90 + i * 60}ms` }}><Corn popped v={k + i} flavor={p.outfit.flavor} size="calc(var(--w) * 0.44)" style={{ transform: `translateX(${(k + i) % 2 ? 7 : -5}%) rotate(${((k * 97 + i * 53) % 60) - 30}deg)` }} /></span>)}
                 </span>
-                <Box box={p.box} mood={n ? "in" : "wait"} size="calc(var(--w) * 0.62)" />
+                {/* What they gave it is piled on top, so there's no room for a hat. */}
+                <Box of={n ? { box: p.box, outfit: { ...p.outfit, hat: "none" } } : p} mood={n ? "in" : "wait"} size="calc(var(--w) * 0.62)" />
                 <span className="b">{name(p.id)}</span>
               </div>
             );

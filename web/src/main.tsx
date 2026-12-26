@@ -6,9 +6,11 @@ import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState } from "./app.tsx";
 import { go, useAddress } from "./route.tsx";
+import { Paper } from "./popcorn.tsx";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
 import { Add } from "./screens/Add.tsx";
+import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { History } from "./screens/History.tsx";
 import { In, Join, Out, Start } from "./screens/Join.tsx";
@@ -45,6 +47,7 @@ function Screen() {
         : first === "together" ? <Together />
         : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
         : first === "history" ? <History />
+        : first === "box" ? <Dress fresh={searchParams.has("new")} />
         : first === "settings" ? <Settings />
         : <Lost />}
     </AppState>
@@ -56,4 +59,4 @@ function Lost() {
 }
 
 registerWorker();
-createRoot(document.getElementById("root")!).render(<StrictMode><Screen /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Paper /><Screen /></StrictMode>);

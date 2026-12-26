@@ -2,7 +2,7 @@ import { type PointerEvent, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
-import { Box } from "../popcorn.tsx";
+import { Box, NOBODY } from "../popcorn.tsx";
 import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
@@ -99,7 +99,7 @@ function NotYet({ talk, back }: { talk: Kept; back: string }) {
     <Page of={t}>
       <Back title={partway ? `Finish ${what} first` : `Watch ${what} first`} to={back} />
       <main>
-        <Box box={me.box} mood="wait" size="7rem" />
+        <Box of={me} mood="wait" size="7rem" />
         <About t={t} episode={episode} />
         <p>What everyone said will show up here at the minute they said it.</p>
         {partway ? (
@@ -181,7 +181,7 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
             <ul className="guesses">
               {guesses.map(([id, words]) => (
                 <li key={id}>
-                  <Box box={person(id)!.box} size="2.4rem" />
+                  <Box of={person(id)!} size="2.4rem" />
                   <span className="lines"><b>{name(id)}</b><span>{words}</span></span>
                 </li>
               ))}
@@ -203,7 +203,7 @@ function Row({ l, mine }: { l: Line; mine: boolean }) {
   return (
     <li>
       <span className="when">{l.at === BEFORE ? "Before" : clockText(l.at)}</span>
-      <Box box={person(l.by)?.box ?? 0} size="1.6rem" />
+      <Box of={person(l.by) ?? NOBODY} size="1.6rem" />
       <span className="lines">
         <b>{name(l.by)}</b>
         <span>{l.words || "Threw popcorn"}</span>

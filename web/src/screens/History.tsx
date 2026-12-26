@@ -54,7 +54,7 @@ export function History() {
                       const n = p.ratings[x.id];
                       return (
                         <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not yet"}`}>
-                          <Box box={x.box} mood={n ? moodOf(n) : "wait"} size="2.75rem" />
+                          <Box of={x} mood={n ? moodOf(n) : "wait"} size="2.75rem" />
                           <span className="h">{n ?? ""}</span>
                         </div>
                       );

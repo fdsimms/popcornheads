@@ -23,11 +23,13 @@ come up at every finale: what's next, and when.
   For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
+- **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle
+  things for Outlast.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. When it hits someone, it hits them too the next time they open the app.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
-group and sends the invite link, and everyone else adds themselves: their email, their name, the popcorn box that stands for them, and who
-they watch with. Up to eight people.
+group and sends the invite link, and everyone else adds themselves: their email, their name and who they watch with, and then the popcorn box
+that stands for them. Up to eight people.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).

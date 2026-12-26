@@ -42,7 +42,7 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
     <Card
       t={t}
       first={kindText(t) && <span className="b">{kindText(t)}</span>}
-      on={t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <span className="sitting"><Box box={adder.box} size="3rem" /></span>}
+      on={t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <span className="sitting"><Box of={adder} size="3rem" /></span>}
       under={(ask || open) && (
         <>
           <Fix t={t} always={open} />

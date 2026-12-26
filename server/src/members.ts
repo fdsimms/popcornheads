@@ -5,7 +5,8 @@ import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { type GroupRow, type PersonRow, getGroup, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
-import { BOXES } from "../../shared/boxes.ts";
+import { BOXES, freeBoxes } from "../../shared/boxes.ts";
+import { outfitFrom, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
 import { serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
@@ -40,12 +41,17 @@ export function useLink(db: DB, token: unknown, now: Date): string {
 }
 export const sweepLinks = (db: DB, now: Date) => db.prepare("DELETE FROM links WHERE expires_at <= ?").run(now.toISOString());
 
-const BOX_TAKEN = "Someone in the group has that box. Pick another.";
+const BOX_TAKEN = "Someone in the group has that color. Pick another.";
 const boxFrom = (value: unknown, taken: number[]): number => {
   const box = count(value, 0, BOXES.length - 1);
-  if (box === null) throw new HttpError(400, "Pick a box.");
+  if (box === null) throw new HttpError(400, "Pick a color.");
   if (taken.includes(box)) throw new HttpError(409, BOX_TAKEN);
   return box;
+};
+const outfitJson = (value: unknown): string => {
+  const outfit = outfitFrom(value);
+  if (!outfit) throw new HttpError(400, "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.");
+  return JSON.stringify(outfit);
 };
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
@@ -86,10 +92,13 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
     throw new HttpError(409, `${there.name} is already in the group. If that's you, ${back}. If not, add a last initial so people can tell you apart.`);
   }
   const household = people.length ? (withFrom(b.with, people)?.household ?? unused(people)) : 0;
-  const box = boxFrom(b.box, people.map((p) => p.box));
+  // They dress it once they're in. Until then it's a surprise, so nobody starts from a plain one, and nobody is held up by it.
+  const taken = people.map((p) => p.box), free = freeBoxes(taken);
+  const box = "box" in b ? boxFrom(b.box, taken) : free[Math.floor(Math.random() * free.length)];
+  const outfit = JSON.stringify(surpriseOutfit());
   const id = newId();
-  db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").run(
-    id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, email, now.toISOString(),
+  db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, outfit, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+    id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, outfit, email, now.toISOString(),
   );
   useUp(db, email);
   return id;
@@ -117,7 +126,7 @@ const groupWith = (db: DB, code: string) => {
 
 export function joinView(db: DB, code: string): JoinView {
   const g = groupWith(db, code);
-  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box })) };
+  return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box) })) };
 }
 
 const withEmail = (db: DB, email: string) => db.prepare("SELECT * FROM people WHERE email = ? ORDER BY joined_at").all(email) as unknown as PersonRow[];
@@ -144,7 +153,7 @@ export function signIn(db: DB, b: Record<string, unknown>, now: Date): { key: st
     return { join: true };
   }
   const p = who.length === 1 ? who[0] : who.find((x) => x.id === b.person);
-  if (!p) return { which: who.map((x) => ({ id: x.id, name: x.name, box: x.box, group: getGroup(db, x.group_id).name })) };
+  if (!p) return { which: who.map((x) => ({ id: x.id, name: x.name, box: x.box, outfit: savedOutfit(x.outfit, x.box), group: getGroup(db, x.group_id).name })) };
   return tx(db, () => {
     useUp(db, email);
     return { key: addDevice(db, p.id, now) };
@@ -211,8 +220,9 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
     const name = "name" in b ? words(b.name, "your name", 30) : me.name;
     const emails = "emails" in b ? (b.emails === true ? 1 : 0) : me.emails;
     const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
+    const outfit = "outfit" in b ? outfitJson(b.outfit) : me.outfit;
     if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
-    db.prepare("UPDATE people SET name = ?, emails = ?, box = ? WHERE id = ?").run(name, emails, box, me.id);
+    db.prepare("UPDATE people SET name = ?, emails = ?, box = ?, outfit = ? WHERE id = ?").run(name, emails, box, outfit, me.id);
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
   });
 }

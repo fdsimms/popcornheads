@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import type { Talk } from "./talk.ts";
-import { Box, Corn } from "./popcorn.tsx";
+import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import type { Flavor } from "../../shared/pile.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES } from "../../shared/talk.ts";
 import { clockText } from "../../shared/together.ts";
@@ -47,7 +48,7 @@ function puffPath(w: number, h: number): string {
 
 /** `at` is where your own TV is. With `throws`, tapping your box throws popcorn. `children` is what's there while nobody has said anything. */
 export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk | null; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: boolean; children?: ReactNode }) {
-  const { s, me, name } = useApp();
+  const { s, me, name, person } = useApp();
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [air, setAir] = useState<Flight[]>([]);
   /** How many times each box has hopped, so it can do it again. */
@@ -88,7 +89,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         const [w, h] = [li.offsetWidth, li.offsetHeight];
         const by = seatOf(el, li.dataset.by!)?.getBoundingClientRect();
         const x = by ? by.left - box.left + by.width / 2 - w / 2 : 0;
-        li.querySelector("path")!.setAttribute("d", puffPath(w, h));
+        for (const path of li.querySelectorAll(":scope > svg > path")) path.setAttribute("d", puffPath(w, h));
         li.style.transform = `translate(${Math.max(9, Math.min(box.width - w - 9, x))}px, ${-y}px)`;
         li.style.visibility = "visible";
         y += h + 7;
@@ -128,10 +129,10 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         <ol role="log">
           {puffs.map((p) => (
             <li key={p.id} className="puff" data-by={p.by} style={{ visibility: "hidden" }}>
-              <svg aria-hidden="true"><path fill="var(--paper)" stroke="var(--on-paper)" strokeWidth="4" strokeLinejoin="round" /></svg>
+              <svg aria-hidden="true"><path className="far" /><path className="near" /><path /></svg>
               <div>
                 <span className="by">
-                  <Box box={s.people.find((x) => x.id === p.by)?.box ?? 0} size="1.15rem" />
+                  <Box of={person(p.by) ?? NOBODY} size="1.15rem" />
                   <b>{name(p.by)}</b>
                   {p.late && <span>at {clockText(p.at)}</span>}
                 </span>
@@ -147,7 +148,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
           const mine = throws && p.id === me.id;
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} box={p.box} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || p.id === me.id} />
+              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="min(100%, 4rem)" pop={!!hops[p.id] || p.id === me.id} />
               <span className="b">{name(p.id)}</span>
               <span className="w">{mine && !thrown ? "Tap to throw popcorn" : word(p)}</span>
             </>
@@ -160,7 +161,7 @@ export function Stage({ talk, at, mood, word, throws, children }: { talk: Talk |
         })}
       </div>
       <div className="sky" aria-hidden="true">
-        {air.map((f) => <Piece key={f.key} f={f} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
+        {air.map((f) => <Piece key={f.key} f={f} flavor={(person(f.by) ?? NOBODY).outfit.flavor} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
       </div>
     </section>
   );
@@ -171,7 +172,7 @@ const SECONDS = 1.5;
 const FALL = 850;
 const STEPS = 18;
 /** Up out of a box and down again, bouncing off the sides. */
-function Piece({ f, done }: { f: Flight; done: () => void }) {
+function Piece({ f, flavor, done }: { f: Flight; flavor: Flavor; done: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const over = useRef(done);
   over.current = done;
@@ -192,5 +193,5 @@ function Piece({ f, done }: { f: Flight; done: () => void }) {
     fly.onfinish = () => over.current();
     return () => fly.cancel();
   }, [f]);
-  return <span ref={ref}><Corn popped v={f.key} size="100%" /></span>;
+  return <span ref={ref}><Corn popped v={f.key} flavor={flavor} size="100%" /></span>;
 }

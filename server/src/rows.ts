@@ -22,8 +22,10 @@ export interface PersonRow {
   household: number;
   /** The order they joined in, which is the order they're listed and pick in. */
   seat: number;
-  /** Which popcorn box is theirs, as an index into BOXES. */
+  /** What color their popcorn box is, as an index into BOXES. */
   box: number;
+  /** What it's dressed in, as JSON, or empty: read it with `savedOutfit` (shared/outfit.ts). */
+  outfit: string;
   /** What they sign in with. Empty only for someone who joined before that and hasn't added it. */
   email: string;
   /** 1 unless they've turned off messages by email. */

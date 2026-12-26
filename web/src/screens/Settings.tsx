@@ -7,7 +7,7 @@ import { useHome } from "../have.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
-import { PickBox, PickWith } from "../you.tsx";
+import { PickWith } from "../you.tsx";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 import { Credits } from "./Shelf.tsx";
@@ -20,7 +20,6 @@ export function Settings() {
   const has = s.group.services[me.household];
   const home = useHome();
   const [name, setName] = useState(me.name);
-  const [box, setBox] = useState(me.box);
   // Only sent once it's been changed, so saving a new name never undoes someone joining them in the meantime.
   const [beside, setBeside] = useState<string | null>();
   const [group, setGroup] = useState(s.group.name);
@@ -35,10 +34,13 @@ export function Settings() {
       <Back title="Settings" />
       <main className="parts">
         {!s.me.email && <Email />}
-        <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, box, with: beside })}>
+        <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, with: beside })}>
           <h2 className="big">You</h2>
+          <div className="item yours">
+            <Box of={me} size="6rem" />
+            <A href="/box" className="btn">Change your box</A>
+          </div>
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>
-          <PickBox value={box} taken={others} onPick={setBox} />
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
           <button className="btn main" disabled={busy}>Save</button>
         </form>
@@ -59,7 +61,7 @@ export function Settings() {
           <h2 className="big">Everyone</h2>
           {s.people.map((p) => (
             <div key={p.id} className="item">
-              <Box box={p.box} size="3.25rem" />
+              <Box of={p} size="3.25rem" />
               <div className="lines">
                 <span className="b">{p.id === s.me.id ? `${p.name} (you)` : p.name}</span>
                 {watchers(p) && <span>Watches with {watchers(p)}</span>}

@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { BOXES } from "../../shared/boxes.ts";
+import { type Outfit, PARTS, type Part, SHOWS, choicesOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import * as outlast from "../../web/src/outlast.ts";
+import { dress } from "../../web/src/parts.ts";
+import { setup } from "./helpers.ts";
+
+const parts = Object.keys(PARTS) as Part[];
+const outfitOf = async (a: Awaited<ReturnType<typeof setup>>, name: string) => (await a.Ana.state()).people.find((p) => p.name === name)!;
+
+describe("what a box wears", () => {
+  it("is a surprise when you join, in a color nobody has, until you change it", async () => {
+    const a = await setup();
+    const eve = await a.joinAs(a.code, { name: "Eve" });
+    const { box, outfit } = await outfitOf(a, "Eve");
+    expect([4, 5, 6, 7]).toContain(box);
+    expect(Object.keys(outfit).sort()).toEqual([...parts].sort());
+    const worn: Outfit = { ...plainOutfit(0), hat: "tree-frog", hand: "flare-gun" };
+    await eve.post("/api/me", { box: 7, outfit: worn });
+    expect(await outfitOf(a, "Eve")).toMatchObject({ box: 7, outfit: worn });
+    // Saving a new name leaves it on.
+    await eve.post("/api/me", { name: "Evie" });
+    expect((await outfitOf(a, "Evie")).outfit).toEqual(worn);
+    // Two people can wear the same thing. Only the color is theirs alone.
+    await a.Ben.post("/api/me", { outfit: worn });
+    expect((await outfitOf(a, "Ben")).outfit).toEqual(worn);
+  });
+  it("is only ever something that can be drawn", async () => {
+    const a = await setup();
+    const good = plainOutfit(1);
+    const before = (await outfitOf(a, "Ben")).outfit;
+    for (const outfit of [null, "hat", [], {}, { ...good, hat: "<svg>" }, { ...good, hat: undefined }, { ...good, hat: "constructor" }, { ...good, eyes: 3 }])
+      expect(await a.Ben.no("/api/me", { outfit })).toContain("isn't in this version of the app");
+    expect((await outfitOf(a, "Ben")).outfit).toEqual(before);
+    // Anything else sent along isn't kept.
+    await a.Ben.post("/api/me", { outfit: { ...good, cape: "x" } });
+    expect((await outfitOf(a, "Ben")).outfit).toEqual(good);
+  });
+  it("goes on for someone who joined before there was anything to wear, or whose hat is gone since", async () => {
+    const a = await setup();
+    a.db.prepare("UPDATE people SET outfit = '' WHERE id = ?").run(a.ids.Ben);
+    expect((await outfitOf(a, "Ben")).outfit).toEqual(plainOutfit(1));
+    expect(savedOutfit(JSON.stringify({ ...plainOutfit(1), hat: "long-gone", hand: "soda" }), 1)).toEqual({ ...plainOutfit(1), hand: "soda" });
+  });
+});
+
+describe("drawing it", () => {
+  const all = (box: number, outfit: Outfit) =>
+    (["in", "wait", "out"] as const).map((mood) => {
+      const { hat, ...rest } = dress({ box, outfit }, mood);
+      return [...Object.values(rest), hat?.(0) ?? "", hat?.(12) ?? ""].join("\n");
+    });
+  const fine = (svg: string, what: string) => {
+    expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
+    // The server's rules for the page don't allow a style written into the drawing, so it would only be left out there.
+    expect(svg, what).not.toMatch(/\sstyle=/);
+    // Every group that's opened is closed, or the rest of the box goes with it.
+    expect((svg.match(/<g[\s>]/g) ?? []).length, what).toBe((svg.match(/<\/g>/g) ?? []).length);
+  };
+  it("works for every part, on every answer", () => {
+    for (const part of parts)
+      for (const { id } of choicesOf(part))
+        for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("works for whatever Surprise me comes up with", () => {
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const outfit = surpriseOutfit(random);
+      for (const svg of all(i % BOXES.length, outfit)) fine(svg, JSON.stringify(outfit));
+    }
+  });
+});
+
+describe("a show's things", () => {
+  it("are all marked as that show's, and drawn in its own file", () => {
+    const drawn: Record<string, object> = { print: outlast.PRINTS, glasses: outlast.GLASSES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS };
+    const ids = Object.entries(drawn).flatMap(([part, art]) => Object.keys(art).map((id) => `${part}: ${id}`));
+    expect(setFor("outlast").map((t) => `${t.part}: ${t.id}`).sort()).toEqual(ids.sort());
+  });
+  it("have something for every show that's listed", () => {
+    for (const show of SHOWS) expect(setFor(show.id).length, show.name).toBeGreaterThan(5);
+  });
+});
