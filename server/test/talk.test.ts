@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Line, LONG_AGO, type Place, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, tvAt } from "../../shared/talk.ts";
+import { type Line, LONG_AGO, type Place, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, tvAt, threwText } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
 const T = 1_000_000_000;
 const MIN = 60_000;
-const line = (id: string, by: string, at: number, pieces = 0): Line => ({ id, by, at, words: pieces ? "" : id, pieces });
+const line = (id: string, by: string, at: number, pieces = 0): Line => ({ id, by, at, words: pieces ? "" : id, pieces, to: null });
 const place = (p: Partial<Place> = {}): Place => ({ position: 10 * MIN, startsAt: T, alone: false, seen: false, ...p });
 
 describe("what someone hears", () => {
@@ -73,6 +73,11 @@ it("moves a time without stopping it, and never before the start", () => {
 
 it("says how far apart two TVs are", () => {
   expect([-20_400, 3000, 61_000, -150_000].map(apartText)).toEqual(["20 sec behind", "", "61 sec ahead", "3 min behind"]);
+});
+
+it("says who popcorn was thrown at", () => {
+  const name = (id: string) => ({ a: "Ana", b: "Ben" })[id]!;
+  expect(["b", "a", null].map((to) => threwText({ to }, "a", name))).toEqual(["Threw popcorn at Ben", "Threw popcorn at you", "Threw popcorn"]);
 });
 
 describe("reading it back", () => {
@@ -160,7 +165,7 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/say", { ...a.ep, words: "  Don't   open it " });
     await a.Dee.post("/api/talk/throw", { ...a.ep, pieces: 5 });
     const h = await a.open(a.Ben);
-    expect(h.lines).toEqual([{ id: h.lines[0].id, by: a.ids.Ana, at: 31 * MIN, words: "Don't open it", pieces: 0 }, { id: h.lines[1].id, by: a.ids.Dee, at: 31 * MIN, words: "", pieces: 5 }]);
+    expect(h.lines).toEqual([{ id: h.lines[0].id, by: a.ids.Ana, at: 31 * MIN, words: "Don't open it", pieces: 0, to: null }, { id: h.lines[1].id, by: a.ids.Dee, at: 31 * MIN, words: "", pieces: 5, to: null }]);
     expect(await a.Ana.no("/api/talk/say", { ...a.ep, words: " " })).toContain("Type something to say");
     expect(await a.Ana.no("/api/talk/say", { ...a.ep, words: "x".repeat(141) })).toContain("too long");
     expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 13 })).toContain("1 to 12");
@@ -173,14 +178,14 @@ describe("a night", () => {
     await a.Dee.post("/api/talk/place", { ...a.ep, by: -60 });
     const cam = await a.listen(a.Cam);
     expect((await cam.next()).place).toMatchObject({ position: 31 * MIN - 60 });
-    await a.Ana.post("/api/talk/say", { ...a.ep, words: "NO" });
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "No no no" });
     await a.Dee.post("/api/talk/say", { ...a.ep, words: "Open it" });
     // The first thing Cam's phone is sent after that is Dee's, with nothing to say that Ana spoke.
     const h = await cam.next();
     expect(h.lines.map((l) => l.words)).toEqual(["Open it"]);
-    expect(JSON.stringify(h)).not.toContain("NO");
+    expect(JSON.stringify(h)).not.toContain("No no no");
     a.wait(60);
-    expect((await cam.next()).lines.map((l) => l.words)).toEqual(["NO"]);
+    expect((await cam.next()).lines.map((l) => l.words)).toEqual(["No no no"]);
     await cam.close();
     expect((await a.open(a.Ana)).tvs).toEqual({ [a.ids.Ben]: expect.anything(), [a.ids.Cam]: expect.anything(), [a.ids.Dee]: expect.anything() });
   });
@@ -368,6 +373,32 @@ describe("a night", () => {
     const s = await a.Ana.post("/api/finish", { quit: true });
     expect(s.talked).toMatchObject([{ episode: 5, done: true }]);
     expect(await a.said(a.Cam)).toEqual(["This got silly"]);
+  });
+
+  it("throws popcorn at someone, which everyone sees when their own TV gets there", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 3, to: a.ids.Cam });
+    const thrown = { by: a.ids.Ana, to: a.ids.Cam, at: 31 * MIN, words: "", pieces: 3 };
+    expect((await a.open(a.Ben)).lines).toMatchObject([thrown]);
+    // Not even the one it's thrown at, whose TV is behind.
+    expect((await a.open(a.Cam)).lines).toEqual([]);
+    expect(JSON.stringify(await a.Cam.state())).not.toContain('"pieces":3');
+    a.wait(10_000);
+    expect((await a.open(a.Cam)).lines).toMatchObject([thrown]);
+    // It stays in the episode, and doesn't hit them on Now as well.
+    expect((await a.Cam.state()).hits).toEqual([]);
+  });
+
+  it("refuses popcorn thrown at yourself or at someone who isn't in the group, and keeps what was thrown at someone who leaves", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 1, to: a.ids.Ana })).toContain("someone else");
+    for (const to of ["nobody", 3, ""]) expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 1, to })).toContain("isn't in the group");
+    await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 2, to: a.ids.Dee });
+    await a.Ana.post(`/api/people/${a.ids.Dee}/remove`);
+    expect((await a.open(a.Ana)).lines).toMatchObject([{ pieces: 2, to: null }]);
   });
 
   it("lets someone take back their own words, and nobody else's", async () => {
