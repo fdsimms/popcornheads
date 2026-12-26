@@ -173,7 +173,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .home + .poster { height: clamp(11rem, 28dvh, 16rem); }
 /* Everyone's boxes, in front of the picture and behind its edge. Up to eight fit across. */
 .seats { position: absolute; left: 1rem; right: 1rem; bottom: 0.3rem; display: flex; justify-content: center; gap: min(0.75rem, 3%); }
-.seats > span { flex: 0 1 3.25rem; min-width: 0; align-self: flex-end; }
+.seats > span { flex: 0 1 5.5rem; min-width: 0; align-self: flex-end; }
 @media (min-width: 40rem) { .page > .poster { margin-top: 1.5rem; border-radius: 28px 28px 0 0; } .home + .poster { margin-top: 0; } }
 .thumb { flex: none; width: 5.75rem; height: 5.75rem; border-radius: 20px; object-fit: cover; font-size: 2.75rem; }
 .thumb.s { width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.2rem; }
@@ -636,6 +636,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
-  .seats > span { flex-basis: 5rem; }
+  .seats > span { flex-basis: 7.5rem; }
   .page.now > main > .rest { grid-column: 2; grid-row: 1 / span 2; }
 }
