@@ -13,6 +13,8 @@ export interface Push {
   /** The screen it opens, as a full address. */
   url: string;
 }
+/** How long a notification is worth delivering, in seconds, to a phone that's off or has no signal. */
+const A_DAY = 24 * 3600;
 export interface Device {
   endpoint: string;
   p256dh: string;
@@ -22,7 +24,7 @@ export interface PushSender {
   /** What a browser needs to subscribe, or null when this server has no keys. */
   publicKey: string | null;
   /** False when the device is gone for good, so it can be dropped. */
-  send(to: Device, push: Push): Promise<boolean>;
+  send(to: Device, push: Push, goodFor?: number): Promise<boolean>;
 }
 
 const guarded = new Agent({ lookup: publicLookup });
@@ -42,12 +44,12 @@ export class WebPushSender implements PushSender {
     this.privateKey = privateKey;
     this.subject = subject;
   }
-  async send(to: Device, push: Push): Promise<boolean> {
+  async send(to: Device, push: Push, goodFor = A_DAY): Promise<boolean> {
     if (!pushAddress(to.endpoint)) return false;
     try {
       await sendNotification({ endpoint: to.endpoint, keys: { p256dh: to.p256dh, auth: to.auth } }, JSON.stringify(push), {
         vapidDetails: { subject: this.subject, publicKey: this.publicKey, privateKey: this.privateKey },
-        TTL: 24 * 3600,
+        TTL: goodFor,
         timeout: 10_000,
         agent: guarded,
       });

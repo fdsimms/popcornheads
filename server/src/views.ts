@@ -4,7 +4,8 @@ import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
 import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, servicesOf, titlesIn } from "./rows.ts";
-import type { Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
+import { cantMakeIt, playOf, tonight } from "./together.ts";
+import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { addDays, countVotes, episodesText, fullName, nextPicker } from "../../shared/rules.ts";
 
 // Everything one person sees. Two things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
@@ -103,7 +104,13 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): State {
+/** The same for everyone in the group, whoever is asking. */
+export function liveFor(ctx: Ctx, here: string[]): Live {
+  const on = tonight(ctx);
+  return { sentAt: ctx.now.getTime(), together: on && { ...playOf(ctx, on), title: titleView(ctx, on.title), here, out: cantMakeIt(ctx, on.night) } };
+}
+
+export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[]): State {
   const { db, group } = ctx;
   const me = ctx.me!;
   const now = getNow(db, group.id);
@@ -117,6 +124,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null): Stat
   const releases = db.prepare("SELECT * FROM releases WHERE group_id = ? AND hidden = 0").all(group.id) as unknown as ReleaseRow[];
   const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n));
   return {
+    ...liveFor(ctx, here),
     me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0 },
     group: {
       name: group.name,

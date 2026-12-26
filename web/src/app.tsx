@@ -1,6 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, messageOf } from "./api.ts";
-import type { Person, State } from "../../shared/types.ts";
+import type { Live, Person, State } from "../../shared/types.ts";
 
 // Everything the server knows that this person can see, and the one way to change it.
 
@@ -9,6 +9,8 @@ export interface App {
   /** Does something on the server and shows the result. Resolves the new state, or null after saying what went wrong. */
   act: (path: string, body?: unknown) => Promise<State | null>;
   busy: boolean;
+  /** Takes in what the server sends between answers (live.ts). */
+  hear: (live: Live) => void;
   say: (text: string) => void;
   person: (id: string | null) => Person | undefined;
   me: Person;
@@ -19,6 +21,9 @@ const Ctx = createContext<App | null>(null);
 export const useApp = () => useContext(Ctx)!;
 /** The same, or null on a page for someone who isn't in yet. */
 export const useAppIfIn = () => useContext(Ctx);
+
+/** An answer can be passed on its way by something the server sent after it, so whichever left last is what's shown. */
+const latest = (old: State | null, next: State): State => (old && old.sentAt > next.sentAt ? { ...next, sentAt: old.sentAt, together: old.together } : next);
 
 export function AppState({ children, out, loading }: { children: ReactNode; out: (retry: () => Promise<void>) => ReactNode; loading: ReactNode }) {
   const [s, setS] = useState<State | null>(null);
@@ -35,7 +40,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
     try {
       const next = await api<State>("GET", "/state");
       // Something changed while this was on its way, so it may be older than what's on screen.
-      if (changes.current === before) setS(next);
+      if (changes.current === before) setS((old) => latest(old, next));
       setGone(false);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setGone(true);
@@ -63,7 +68,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
       const mine = line.current.then(async () => {
         try {
           const next = await api<State>("POST", path, body);
-          setS(next);
+          setS((old) => latest(old, next));
           return next;
         } catch (e) {
           say(messageOf(e));
@@ -82,11 +87,13 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
     [refresh, say],
   );
 
+  const hear = useCallback((live: Live) => setS((old) => (old && old.sentAt <= live.sentAt ? { ...old, ...live } : old)), []);
+
   const app = useMemo<App | null>(() => {
     if (!s) return null;
     const person = (id: string | null) => s.people.find((p) => p.id === id);
-    return { s, act, busy: busy > 0, say, person, me: person(s.me.id)!, name: (id) => (id === s.me.id ? "You" : (person(id)?.name ?? "Someone")) };
-  }, [s, act, busy, say]);
+    return { s, act, busy: busy > 0, hear, say, person, me: person(s.me.id)!, name: (id) => (id === s.me.id ? "You" : (person(id)?.name ?? "Someone")) };
+  }, [s, act, busy, hear, say]);
 
   return (
     <>

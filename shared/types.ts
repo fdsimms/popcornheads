@@ -2,6 +2,7 @@
 // change answers with the new one, so the two never disagree.
 
 import type { Colors } from "./look.ts";
+import type { Play } from "./together.ts";
 
 /** A movie or something else takes one night. */
 export type Kind = "show" | "game" | "movie" | "other";
@@ -132,7 +133,22 @@ export interface Past {
   missed: string[];
 }
 
+/** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */
+export interface Together extends Play {
+  title: Title;
+  /** Who has this open right now. */
+  here: string[];
+  /** Who said they can't make it. */
+  out: string[];
+}
+/** What a phone with it open is sent whenever it changes. */
+export type Live = Pick<State, "sentAt" | "together">;
+
 export interface State {
+  /** When the server sent this, in milliseconds, to tell which of two is newer. */
+  sentAt: number;
+  /** Null when there's nothing to start together today. */
+  together: Together | null;
   /** `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. */
   me: { id: string; email: string; emails: boolean; pushOn: boolean };
   group: Group;

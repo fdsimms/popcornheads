@@ -5,6 +5,7 @@ import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
+import { togetherText } from "./Together.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
@@ -34,6 +35,7 @@ export function Now() {
         <main>
           {s.now ? <Watching t={s.now} /> : <Nothing />}
           <div className="rest">
+            {s.together?.title.id !== s.now?.id && <Tonight />}
             {(s.now || s.night) && <NextNight />}
             <Prompts />
           </div>
@@ -106,6 +108,7 @@ function Watching({ t }: { t: Title }) {
           {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
         </span>
       </div>}
+      {s.together?.title.id === t.id && <Tonight />}
       {asking || open ? (
         once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
       ) : (
@@ -250,6 +253,11 @@ function Prompt({ href, left, head, text }: { href: string; left: ReactNode; hea
       <Icon d={ICONS.next} size={20} />
     </A>
   );
+}
+/** Over everything else about what it's for, since it's what people open this for when a night begins. */
+function Tonight() {
+  const { s, name } = useApp();
+  return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
 }
 const Mark = ({ d }: { d: string }) => (
   <span className="mark">
