@@ -12,20 +12,27 @@ export function Now() {
   const { s } = useApp();
   return (
     <Page tab="/" of={s.now ?? undefined}>
-      {s.now && <Poster t={s.now} />}
+      {s.now && (
+        <Poster t={s.now}>
+          <Gear />
+        </Poster>
+      )}
       <main style={s.now ? undefined : { paddingTop: "calc(1.5rem + env(safe-area-inset-top))" }}>
+        {!s.now && <Gear />}
         {s.now ? <Watching t={s.now} /> : <Nothing />}
         {(s.now || s.night) && <NextNight />}
         <Prompts />
-        <div className="bar" style={{ marginTop: "auto" }}>
-          <A href="/settings" className="icon-link" aria-label="Settings">
-            <Icon d={ICONS.gear} size={28} />
-          </A>
-        </div>
       </main>
     </Page>
   );
 }
+
+/** The way to Settings, in the top right corner. */
+const Gear = () => (
+  <A href="/settings" className="gear" aria-label="Settings">
+    <Icon d={ICONS.gear} size={26} />
+  </A>
+);
 
 function Nothing() {
   const { s } = useApp();
