@@ -221,7 +221,7 @@ export const readAnswer = (json: string): unknown =>
     return key === "outfit" && value && typeof value === "object" ? drawable(value as Record<string, unknown>, typeof this.box === "number" ? this.box : 0) : value;
   });
 /** For part of an outfit that a newer version has. */
-export const NOT_HERE_YET = "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.";
+export const NOT_HERE_YET = "Part of that popcornhead isn't in this version of the app. Close the app, open it again, and try once more.";
 /** An outfit somebody sent, or null when any of it isn't something there is. */
 export function outfitFrom(value: unknown): Outfit | null {
   if (!value || typeof value !== "object") return null;

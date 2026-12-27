@@ -69,7 +69,7 @@ const HANDFUL = 700;
 const OUCH = 550;
 
 /** What there is to do with the boxes, for `children`. */
-export const HOW = "Say something, or tap a box to throw popcorn.";
+export const HOW = "Say something, or tap a popcornhead to throw popcorn.";
 
 /** What the face of whoever said something does about a reaction to it. */
 const FEELS: Record<Reaction, Doing> = { heart: "love", haha: "laugh", wow: "bare", down: "ouch", up: "open", what: "bare" };

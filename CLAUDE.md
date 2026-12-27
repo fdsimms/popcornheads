@@ -94,12 +94,14 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
+- **To people, it's their popcornhead** ("your popcornhead", never "your box"; the owner's choice, 27 December 2026, over "avatar", "character" and keeping "box"). The code, and these
+  notes, still say box. "Box" on a screen is only the body with that shape, and the mystery box.
 - **Each person has a popcorn box.** Its color is theirs alone (`shared/boxes.ts`) and always means that person. A guest's is white
   (`GUEST_BOX`, the owner's choice, 27 December 2026), so read a color with `boxColor`, and draw on it in `creamOn`, never from `BOXES` by itself. What it wears (`shared/outfit.ts`) is up to
   them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
   that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
 - **What holds the popcorn is a choice too**: a box, a tub, a slim paper bag or a microwave bag (the owner's choice, 27 December 2026; what was turned down is at the
-  top of `web/src/bodies.ts`, where they're drawn). It's called Body on the page where you make yours, and "your box" everywhere else, whichever it is. How wide each is
+  top of `web/src/bodies.ts`, where they're drawn). It's called Body on the page where you make yours, whichever it is. How wide each is
   to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
   outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
   has the box until they pick another.

@@ -19,8 +19,8 @@ come up at every finale: what's next, and when.
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
-- **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping someone else's
-  box throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
+- **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. Tapping someone else's
+  popcornhead throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
   is empty. SHOUTING, laughing, "nooooo" and "awww" act themselves out, and when three people are loud at once, everyone's popcorn goes up. A show with scenery has it
   behind the chat, with the lights down. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
   iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
@@ -28,7 +28,7 @@ come up at every finale: what's next, and when.
   opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
 - **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, rolls the credits of who threw and said the most with everyone's
-  boxes fading in, and then asks what you'd like to see added from that episode, to wear or for the scenery.
+  popcornheads fading in, and then asks what you'd like to see added from that episode, to wear or for the scenery.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
@@ -36,15 +36,15 @@ come up at every finale: what's next, and when.
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
 - **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
   word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
-- **Prizes**: one question for each show is for its prize, something for your box to hold that only whoever wins it can have, like a gold
+- **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
-- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
+- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's popcornheads on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
-  send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
+  send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcornhead
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is
   moved, somebody has to tell them. Up to four a night.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
@@ -54,39 +54,39 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
-- **Your popcorn box**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+- **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
-  whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
+  whatever color your popcornhead is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
 - **Suggesting things to add**: while a show is on, each of those tabs ends with a way to suggest something to wear from it, and the credits of an episode
   ask for things to wear or for the scenery. Everyone sees what's been suggested and
   can say they want it too. Whoever started the group gets a message, can copy the whole list, and says when something has been added, which tells
   everyone who wanted it. Each waits until you've seen as far as whoever suggested it.
-- **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
+- **Popcorn**: on Now, pull a piece off anyone's popcornhead and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
-  it's on. Any hit knocks some of the crabs off a box that's covered in them.
+  it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
 - **Tools**: the tab at the bottom right of Now opens a tray of them. Drag one off it to use it. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
-  The vacuum takes popcorn off the screen. It takes hats too, off a box or off the floor, and spits them out when you let go, so they
+  The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
-  The scoop fills up as you push it along, or in somebody's box. Flick it to throw what's in it, or hold it still over a box and let go to tip it in.
-  The duster brushes popcorn off a box, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
+  The scoop fills up as you push it along, or in somebody's popcornhead. Flick it to throw what's in it, or hold it still over one and let go to tip it in.
+  The duster brushes popcorn off a popcornhead, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
   Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
   tool stays on the pointer until you click. Esc puts it back.
   Everyone else with the app open sees who gets hit and who sneezes, but not your cleaning up.
-- **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
+- **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the
   bottom, and throw it. Only you see it, and the vacuum comes to the corner to clean up with.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
-  what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their box. It's only on Now, by your box in
+  what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their popcornhead. It's only on Now, by your popcornhead in
   Settings and where you make it, and there's none of it if your phone is set to reduce motion.
-- **What they're holding**: on Now, tap it, or the front of their box. During a show, tap your own. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
+- **What they're holding**: on Now, tap it, or the front of their popcornhead. During a show, tap your own. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
   flies off through a flare or a firework, it catches fire. Everyone who has Now open sees all of it as it happens.
-- **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
+- **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
   in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.
 - **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
@@ -96,7 +96,7 @@ come up at every finale: what's next, and when.
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote, guess and rate by themselves. Nobody in the real group sees any of it.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
-group and sends the invite link, and everyone else adds themselves: their email, their name and who watches on their TV, and then the popcorn box
+group and sends the invite link, and everyone else adds themselves: their email, their name and who watches on their TV, and then the popcornhead
 that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
@@ -155,7 +155,7 @@ Then open the address, tap Start a new group, and send the invite link to the ot
 To have every merge to `main` go online by itself, run `fly tokens create deploy` and save the answer as the repository's
 `FLY_API_TOKEN` secret (Settings, Secrets and variables, Actions).
 
-On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there. Its icon is your popcorn box.
+On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there. Its icon is your popcornhead.
 It asks you to sign in once, even if you're signed in in Safari.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
@@ -164,21 +164,21 @@ copies made before that, until they're replaced.
 ## The iPhone app
 
 A small test version, in `phone/`: the same site, full screen, with a card and an icon of its own. From an hour before a night there's a card on the Lock Screen and in the
-Dynamic Island, with everyone's popcorn box in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
+Dynamic Island, with everyone's popcornhead in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
-It also buzzes, which a website can't do on an iPhone: when popcorn hits your box, when a hat is knocked off, for the last three seconds before pressing play, when
-you tap what a box is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+It also buzzes, which a website can't do on an iPhone: when popcorn hits your popcornhead, when a hat is knocked off, for the last three seconds before pressing play, when
+you tap what a popcornhead is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 What it doesn't have yet:
 
 - Notifications. Keep the one on your Home Screen for those.
 - A card that comes up by itself. Open the app once in the hour before the night, or during it.
-- What the boxes are wearing.
+- What the popcornheads are wearing.
 - Guests, who have a link and no app.
 
-Its icon can match your popcorn box: in Settings, tap Use this icon. Only the color and the hat match, because Apple only allows icons that are built into the app. iOS says so each
-time it changes. The one you add from Safari is your box with everything on it, but it stays as it was when you added it.
+Its icon can match your popcornhead: in Settings, tap Use this icon. Only the color and the hat match, because Apple only allows icons that are built into the app. iOS says so each
+time it changes. The one you add from Safari is your popcornhead with everything on it, but it stays as it was when you added it.
 
 **To put it on a phone** you need a Mac with Xcode, and an Apple developer account. Plug the phone in, and then:
 
@@ -225,7 +225,7 @@ fly secrets set APPLE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)" APPLE_KEY_ID=XXXXXXXXXX
 
 The key ID is on the key's page, and the team ID is under Membership details.
 
-`npm run draw` in `phone/` draws the boxes on the card and the app's icons again, after a change to how they look on the site or when there's a new hat. The new ones are on phones after
+`npm run draw` in `phone/` draws the popcornheads on the card and the app's icons again, after a change to how they look on the site or when there's a new hat. The new ones are on phones after
 the next build. `phone/check/run.sh` reads what the
 server sends with the card's own code and takes pictures of every card in the simulator. The iPhone app workflow does that on GitHub after any change to the app, and keeps the pictures.
 
