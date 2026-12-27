@@ -18,3 +18,5 @@ export function lastsFor(minute: number): number {
   const waits = Object.values(BEGINS).map((at) => (at - minute + DAY) % DAY || DAY).sort((a, b) => a - b);
   return waits.find((w) => w >= HOUR)!;
 }
+/** How long it takes one light to come up over another, in seconds. The same as in styles.css. */
+export const TAKES = 1.8;

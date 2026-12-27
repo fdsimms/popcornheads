@@ -1,11 +1,12 @@
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
-import { Behind, CanoeFront, useAround } from "./behind.tsx";
+import { Behind, CanoeFront, castsAround, useAround } from "./behind.tsx";
 import { buzz, play } from "./buzz.ts";
 import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, along, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
 import { keepTyping } from "./keyboard.ts";
 import { land } from "./landing.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
+import { ByFire } from "./shading.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { Picture } from "./pics.tsx";
@@ -452,7 +453,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
   // The scenery goes with what the group is watching now, once I've unveiled it. A guest is only sent what's for their night, so they see the place without anything of the group's in it.
   const where = !framed ? null : s.visit ? placeOf(talk.title) : s.now?.id === talk.title.id && !s.unveil?.covered ? placeOf(s.now) : null;
   const things = !where ? null : (s.scenery?.things ?? NOTHING);
-  const around = useAround(root, things, seats.length);
+  const around = useAround(root, things, seats.length), casts = around && castsAround(around, things ?? NOTHING, s.light);
   return (
     <section className={`show${puffs.length ? " talking" : ""}${around ? " scene" : ""}`} ref={root} style={around ? ({ "--lift": `${around.lift}px` } as CSSProperties) : undefined} aria-label="What people are saying">
       {where && around && <Behind background={s.scenery?.background ?? backgroundIn(where, null)} light={s.light} things={things!} at={around} />}
@@ -499,7 +500,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
           const hand = held[p.id];
           const seat = (
             <>
-              <ChatBox engine={engine} p={hand ? { ...p, outfit: { ...p.outfit, hand } } : p} mood={m} hop={hops[p.id] ?? 0} doing={faces[p.id] ?? null} lift={around?.riders.includes(i) ? around.lift : 0} />
+              <ByFire casts={casts?.[i] ?? null}><ChatBox engine={engine} p={hand ? { ...p, outfit: { ...p.outfit, hand } } : p} mood={m} hop={hops[p.id] ?? 0} doing={faces[p.id] ?? null} lift={around?.riders.includes(i) ? around.lift : 0} /></ByFire>
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>

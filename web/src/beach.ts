@@ -36,7 +36,7 @@ export const COAST: Record<Light, Colors> = {
   },
 };
 /** Where the sun is, or the moon, and how big. */
-const SUN: Record<Light, readonly [x: number, y: number, r: number]> = { day: [410, -372, 32], sunset: [410, -304, 38], night: [440, -380, 28] };
+export const SUN: Record<Light, readonly [x: number, y: number, r: number]> = { day: [410, -372, 32], sunset: [410, -304, 38], night: [440, -380, 28] };
 /** Stars, as far up as a tall phone sees when it's showing the scenery over the whole screen, and out to the sides for a wide window. */
 export const stars = (from: number, to: number, low: number, many: number) => {
   let small = "", big = "";
