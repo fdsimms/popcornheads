@@ -54,8 +54,10 @@ come up at every finale: what's next, and when.
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
 - **The outline around the boxes on Now**: it helps them stand out from the picture. Settings turns it off for one device.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
-  pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
-  all of it as it happens.
+  pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
+  rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
+  bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Everyone who has Now open sees all
+  of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote, guess and rate by themselves. Nobody in the real group sees any of it.
 

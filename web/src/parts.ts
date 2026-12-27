@@ -490,6 +490,15 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
 
 // ===== In their hand =====
 
+/** A slice of pizza, held by its crust, with none, one and two bites out of it: the cheese, and what's on it. */
+const SLICES: readonly (readonly [string, readonly (readonly [number, number, number])[]])[] = [
+  ["M2 -42L19 -6Q1 1 -15 -6Z", [[2.2, -26, 3.2], [-4.5, -13, 3.5], [8.5, -14, 3.2]]],
+  ["M-4.6 -28Q-2.4 -21 1.4 -23.4Q5.6 -20 8.6 -28L19 -6Q1 1 -15 -6Z", [[-4.5, -13, 3.5], [8.5, -14, 3.2]]],
+  ["M-10.4 -16Q-8.4 -8.6 -3.6 -11.4Q1.2 -6.6 5.4 -11.6Q11 -8 14.4 -16L19 -6Q1 1 -15 -6Z", []],
+];
+/** All that's left after the third bite. */
+export const CRUST = solid("M-17.5 -8Q1 4 21 -8Q24.5 -3 19.5 1.2Q1 12 -15.6 1.2Q-21 -3 -17.5 -8Z", "#C98A4C") + pen("M-11 0.6Q-7 2.6 -3 3.4M9.6 2.4Q12.6 1.4 14.6 .2", 1.8, "#E3AE72");
+
 export const HANDS: Record<IdOf<"hand">, Held> = {
   none: { draw: () => "" },
   soda: {
@@ -497,11 +506,13 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       strap("M3 -24L8 -41L15 -43", 2.8, ROSE) +
       solid("M-10 -24H14L10.5 10H-6.5Z", CREAM) +
       bit("M-4 -23H1.5L1 9.5H-2.5Z M8 -23H12.5L9.3 9.5H6.3Z", RED) +
-      solid(tile(-12.5, -28.5, 29, 6, 2.4), CREAM),
+      solid(tile(-12.5, -28.5, 29, 6, 2.4), CREAM) +
+      `<g class="foam" opacity="0">${solid("M-13 -24Q-20 -27 -16.5 -32.5Q-17 -39 -9.5 -38.5Q-6 -45 1 -42Q7 -46.5 12 -40.5Q19.5 -41 19 -34Q24 -29.5 18 -24.5Q18.5 -15 14.5 -15Q11.5 -15.5 11.8 -22.5Q8.5 -20.5 5 -23Q5.5 -9.5 .5 -9.5Q-3.5 -10 -3 -22Q-6 -20.5 -8.5 -23Q-8.5 -17.5 -11.5 -17.5Q-14 -18 -13 -24Z", "#FFDCE9", THIN)}${bit(oval(-6, -33, 2.6) + oval(5, -36, 3.2) + oval(12, -31, 2), ROSE)}</g>`,
   },
   popcorn: {
     draw: (f) =>
-      clump([[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]], f) +
+      solid(oval(2, -16.5, 13.4, 5.6), "#4A2233", THIN) +
+      `<g class="handful">${clump([[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]], f)}</g>` +
       solid("M-12 -16a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0L11.5 10H-7.5Z", RED) +
       bit("M-6 -17H-1.5L-.5 9.5H-3.5Z M10 -17H5.5L4.5 9.5H7.5Z", CREAM),
   },
@@ -509,9 +520,9 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
     draw: () =>
       turn(
         "rotate(8)",
-        solid("M-15 -29Q0 -36 17 -29L1 9Z", "#FFC94A") +
-          solid("M-17.5 -28Q0 -41 19.5 -28Q18 -23 14 -24.5Q0 -31 -12.5 -24.5Q-16.5 -23 -17.5 -28Z", "#C98A4C") +
-          [[-3, -18, 3.5], [6.5, -20, 3], [1.5, -8, 2.8]].map(([x, y, r]) => bit(oval(x, y, r), RED)).join(""),
+        `<g class="slice">` +
+          SLICES.map(([cheese, on], i) => `<g class="left${i}" opacity="${i ? 0 : 1}">${solid(cheese, "#FFC94A")}${on.map(([x, y, r]) => bit(oval(x, y, r), RED)).join("")}</g>`).join("") +
+          `${CRUST}</g>`,
       ),
   },
   ticket: {
@@ -538,7 +549,7 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
         "translate(-1 -8) rotate(-8)",
         solid("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM) +
           pen("M-11 -3H-5M-8 -6V0", 2.4) +
-          bit(oval(9, -5, 2.2), RED) +
+          `<g class="jump">${bit(oval(9, -5, 2.4), RED)}</g>` +
           bit(oval(14, -1, 2.2), "#5B7DFF"),
       ),
   },
