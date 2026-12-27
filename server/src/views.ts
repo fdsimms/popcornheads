@@ -1,3 +1,4 @@
+import { NO_CALENDAR, busyOn, myCalendar } from "./busy.ts";
 import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
@@ -78,6 +79,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
     instead: instead ? titleView(ctx, instead) : null,
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     guestUrl: n.guest_code && `${webUrl}/guest/${n.guest_code}`,
+    busy: busyOn(ctx, everyone(ctx), n.on_date, n.at_time),
   };
 }
 /** A night as a guest sees it, whether they've joined yet or not. */
@@ -226,7 +228,7 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [],
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [],
   };
 }
 
@@ -269,6 +271,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n, webUrl)),
     nightTime: lastTime(ctx),
+    calendar: myCalendar(ctx),
     answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),

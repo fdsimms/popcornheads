@@ -5,6 +5,7 @@ import { streamSSE } from "hono/streaming";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
+import * as busy from "./busy.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
@@ -53,6 +54,8 @@ export interface Deps {
   deliver: () => void;
   /** Where someone can try it with pretend people. A demo has none of its own. */
   demos?: Demos;
+  /** Reads a calendar link (busy.ts). A demo has none. */
+  readLink?: busy.ReadLink;
   /** The cookie that says who's asking. A demo has its own. */
   cookie?: string;
 }
@@ -409,6 +412,13 @@ export function createApp(deps: Deps) {
 
   // Nights
   change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));
+  // What you have on (busy.ts).
+  change("/calendar/link", (ctx, b) => {
+    if (!looks.take(ctx.me!.id)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
+    return busy.connectLink(ctx, deps.readLink, b.url, webUrl);
+  });
+  change("/calendar/phone", (ctx, b) => busy.keepPhone(ctx, b.events));
+  change("/calendar/off", (ctx, b) => busy.disconnect(ctx, b.source));
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
   change("/nights/:id/episodes", (ctx, b, id) => act.planEpisodes(ctx, id, b.episodes));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));

@@ -42,3 +42,35 @@ const onIcon = (tell: () => void) => {
 export const useAppIcon = () => useSyncExternalStore(onIcon, appIcon);
 /** Only for an app that has icons. An older one would take the card down. */
 export const putIcon = (name: string | null) => app!.postMessage(JSON.stringify({ icon: name }));
+
+/** Whether the app can read the phone's calendars. One built before it could doesn't say so. */
+export const phoneCalendar = !!(window as { popcornheadsCalendar?: boolean }).popcornheadsCalendar;
+/** What the app read: when each thing is, and its name, which stays on this phone. */
+interface PhoneEvent { start: string; end: string; title: string }
+const TITLES = "calendar-titles";
+export const titleOnPhone = (key: string): string => {
+  try {
+    return (JSON.parse(localStorage.getItem(TITLES) ?? "{}") as Record<string, string>)[key] ?? "";
+  } catch {
+    return "";
+  }
+};
+/**
+ * Reads the phone's calendars, and answers with the times only. `ask` lets iOS ask for permission. Null when they can't be read, or the app
+ * doesn't answer.
+ */
+export const askCalendar = (ask: boolean) =>
+  new Promise<{ start: string; end: string }[] | null>((done) => {
+    const heard = (e: Event) => {
+      clearTimeout(late);
+      removeEventListener("popcornheads-calendar", heard);
+      const events = (e as CustomEvent).detail as PhoneEvent[] | null;
+      if (!events) return done(null);
+      localStorage.setItem(TITLES, JSON.stringify(Object.fromEntries(events.map((x) => [`${x.start}|${x.end}`, x.title]))));
+      done(events.map(({ start, end }) => ({ start, end })));
+    };
+    // Long enough to answer what iOS asks.
+    const late = setTimeout(() => (removeEventListener("popcornheads-calendar", heard), done(null)), 60_000);
+    addEventListener("popcornheads-calendar", heard);
+    app!.postMessage(JSON.stringify({ calendar: ask ? "ask" : "read" }));
+  });

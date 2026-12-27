@@ -95,6 +95,11 @@ that stands for them. Up to eight people. A guest doesn't sign in, and isn't one
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).
 
+You can also connect your own calendar (Settings, What you've got on), with a private link from Google, iCloud or Outlook, or from the
+iPhone app. Picking a night then shows you what you've already got on. Everyone else only sees that you're busy, on nights that are up for
+answers or set. A link is kept on the server (and in its backups), and can read that whole calendar until you disconnect it or reset the link
+where it came from. The iPhone app sends only times.
+
 ## Running it
 
 Needs Node 22.18 or later.

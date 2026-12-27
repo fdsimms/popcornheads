@@ -9,6 +9,7 @@ import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
 import { OnHomeScreen } from "../homeScreen.tsx";
 import { A } from "../route.tsx";
+import { MyCalendar } from "../conflicts.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
@@ -63,6 +64,7 @@ export function Settings() {
           <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add it to my calendar</a>
           <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
         </section>
+        <MyCalendar />
         <section className="stack">
           <h2 className="big">Streaming services</h2>
           <p>{has ? `${Home} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : "Add yours, and ideas will show who can't watch them."}</p>
