@@ -5,17 +5,17 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump" };
+export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32 };
 
-/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. `near` is how close a slice of pizza is to their mouth, from 0 to 1. */
+/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, or how far the two goblets lean in, in degrees. `near` is how close a slice of pizza is to their mouth, from 0 to 1. */
 export interface Arm { turn: number; up: number; part: number; near?: number }
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const ramp = (s: number, a: number, b: number) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -64,6 +64,12 @@ function moved(trick: Trick, s: number): Arm {
   if (trick === "pizza") { const at = hold(s, 0, 0.19, 0.34, 0.64); return { turn: -87 * at, up: 0, near: at, part: 0 }; }
   if (trick === "fling") return { turn: 42 * hold(s, 0, 0.12, 0.13, 0.18) - 40 * hold(s, 0.13, 0.2, 0.26, 0.55), up: 12 * hold(s, 0.02, 0.17, 0.26, 0.55), part: 0 };
   if (trick === "jump") return { turn: 0, up: -4 * hold(s, 0, 0.05, 0.08, 0.3), part: hold(s, 0, 0.04, 0.14, 0.3) };
+  if (trick === "clink") {
+    // They lean apart, meet, and rock where they stand.
+    const m = WHEN.clink, since = s - m;
+    const lean = s < 0.2 ? -15 * ramp(s, 0, 0.19) : since < 0 ? -15 + (MEET + 15) * ((s - 0.2) / (m - 0.2)) : MEET * Math.exp(-since * 14) - 8 * Math.sin(since * 21) * Math.exp(-since * 4.6);
+    return { turn: 0, up: 17 * hold(s, 0, 0.2, 1, 1.45), part: lean };
+  }
   if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
   return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
 }
@@ -72,6 +78,26 @@ function moved(trick: Trick, s: number): Arm {
 export const popIn = (s: number) => { const g = s / 0.26; return g >= 1 ? 1 : g < 0.6 ? 0.1 + (Math.max(0, g) / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25; };
 /** A jump, for the controller: how fast it starts and how fast it comes down, in the units of the drawing. */
 export const LEAPS = 385, FALLS = 1480, FLIPS = 0.44;
+/** How far each of the two goblets leans in when they touch, in degrees. */
+export const MEET = 8.5;
+/** The hearts out of the goblets: how many make the big one, how much later each pair goes than the one before, and how long one is on its way. */
+export const HEARTS = 20, PAIRS = 0.05, FLIES = 0.55;
+/** When the big one is all there, and when it comes apart, in seconds since the clink. */
+export const WHOLE = (HEARTS / 2) * PAIRS + FLIES, SPLITS = WHOLE + 1.2;
+/** When it beats, and how long somebody has hearts for eyes. */
+export const BEATS = [WHOLE + 0.08, WHOLE + 0.62], SMITTEN = 2.6;
+/** How big it is then. */
+export const beating = (s: number) => 1 + 0.15 * BEATS.reduce((sum, b) => sum + Math.sin(Math.PI * clamp((s - b) / 0.32, 0, 1)), 0);
+/** Where each of them goes, for a big heart that reaches 1 to either side of the middle. They're the same distance apart all the way around, from the dip at the top. */
+export const BIG_HEART: readonly (readonly [x: number, y: number])[] = (() => {
+  const fine = Array.from({ length: 721 }, (_, i) => {
+    const a = (i * Math.PI) / 360;
+    return [Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16] as const;
+  });
+  const along = [0];
+  for (let i = 1; i < fine.length; i++) along.push(along[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  return Array.from({ length: HEARTS }, (_, i) => fine[along.findIndex((d) => d >= (along[720] * i) / HEARTS)]);
+})();
 /** A box's hop: how long it's off the ground, and how high, in the units of the drawing. */
 export const HOPS = 0.42, HIGH = 30;
 export const liftOf = (s: number) => (s < 0 || s > HOPS ? 0 : (HIGH * 4 * s * (HOPS - s)) / HOPS ** 2);

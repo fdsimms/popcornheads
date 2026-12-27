@@ -20,11 +20,20 @@ const groom = cup(WINE) + solid("M0 -18.5L-7.5 -23V-14ZM0 -18.5L7.5 -23V-14Z", D
 
 export const HANDS = {
   goblet: { draw: () => foot(10) + stem(-15) + bowl(12, -38, -12) + brim(12, -38, WINE) },
-  /** The prize: two of them clinking. */
+  /** The prize: two of them, who clink when they're tapped (toss.tsx). */
   "just-married": {
-    draw: () => turn("translate(-3 1) scale(.93)", turn("translate(12 -3) rotate(11)", bride) + turn("translate(-7 1) rotate(-10)", groom) + solid(heartD(1, -53, 6), RED, THIN) + solid(heartD(-11, -47, 3.4), ROSE, HAIR)),
+    draw: () =>
+      turn(
+        "translate(-3 1) scale(.93)",
+        turn("translate(12 -3) rotate(11)", `<g class="bride">${bride}</g>`) +
+          turn("translate(-7 1) rotate(-10)", `<g class="groom">${groom}</g>`) +
+          `<g class="hearts">${solid(heartD(1, -53, 6), RED, THIN) + solid(heartD(-11, -47, 3.4), ROSE, HAIR)}</g>`,
+      ),
   },
 } satisfies Record<string, Held>;
+
+/** The three that come out of them. */
+export const LOVE = [RED, ROSE, mix(RED, ROSE, 0.5)].map((c) => solid(heartD(0, 0, 9.5), c, THIN) + pen("M-5.6 -3.4Q-5 -5.6 -3.2 -5.6", 1.8, mix(c, CREAM, 0.65)));
 
 /** A goblet at each end, leaning in as if to clink, with a heart over it. */
 const TOAST = (s: number) => turn(`translate(${s * -2} 17) rotate(${s * -12})`, HANDS.goblet.draw()) + solid(heartD(s * 19, -13, 5.4), RED, THIN) + solid(heartD(s * 22, 5, 3.4), ROSE, HAIR);

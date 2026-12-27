@@ -4,7 +4,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { AJAR, APART, CLIMB, PUFFS, REACH, SHELLS, SHOWS, STAYS, TAKES, type Trick, WHEN, armOf, burning, bursting, liftOf, popIn, trickOf } from "../../shared/tricks.ts";
+import { AJAR, APART, CLIMB, HEARTS, MEET, PUFFS, REACH, SHELLS, SHOWS, SPLITS, STAYS, TAKES, type Trick, WHEN, WHOLE, armOf, burning, bursting, liftOf, popIn, trickOf } from "../../shared/tricks.ts";
 
 // What happens on Now when what someone's holding is tapped.
 
@@ -923,4 +923,107 @@ it("with less motion, nothing that's tapped sends anything anywhere", () => {
 
 it("something new grows past its own size and back to it", () => {
   expect([popIn(0) < 0.2, popIn(0.15) > 1.1, popIn(0.3), popIn(1e6)]).toEqual([true, true, 1, 1]);
+});
+
+describe("the Just-married goblets", () => {
+  const MARRIED = "just-married";
+  /** Everything there is of the big heart. */
+  const hearts = (t: Toss) => t.props.filter((p) => p.kind === "heart");
+  it("lean apart, touch once, and stand up again", () => {
+    const at = (s: number) => armOf("clink", s, false).part;
+    expect(at(WHEN.clink - 0.13)).toBeLessThan(-10);
+    expect(at(WHEN.clink)).toBeCloseTo(MEET, 1);
+    for (let s = WHEN.clink + 0.02; s < TAKES.clink; s += 0.01) expect(at(s), `${s}`).toBeLessThan(MEET);
+  });
+  it("make a big heart with room for all of it on the page, over everybody beside them", () => {
+    for (const w of [320, 390, 1440])
+      for (const [id, y] of [["front/ana", 240], ["front/dee", 240], ["night/dee", 560], ["front/ana", 10]] as const) {
+        const { t, run, said } = start([MARRIED, "none", "none", MARRIED]), k = w > 1000 ? 1.4 : 64 / WIDE;
+        const x = (i: number) => 12 + (i % 4) * ((w > 1000 ? 600 : w - 90) / 3.2);
+        t.place({ w, floor: 900, shelf: null, boxes: new Map([...t.tubs.keys()].map((o, i) => [o, { x: x(i), y: i < 4 ? Math.min(y, 240) : 560, k }])) });
+        t.use(id);
+        run(WHEN.clink + WHOLE + 0.03);
+        expect(said.words).toEqual(["Clink!"]);
+        const all = hearts(t);
+        expect(all, `${id} at ${w}`).toHaveLength(HEARTS);
+        expect(all.every((p) => p.doing === "lies")).toBe(true);
+        run(SPLITS - WHOLE - 0.1, () => {
+          for (const p of hearts(t)) {
+            const r = 10 * p.size * p.flat;
+            expect(Math.min(p.x - r, w - p.x - r, p.y - r), `${id} at ${w}`).toBeGreaterThanOrEqual(0);
+          }
+        });
+        // The same on both sides, with the middle of the row in the middle.
+        const xs = hearts(t).map((p) => p.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+        expect(mid).toBeCloseTo((x(0) + x(3)) / 2 + 60 * k, 0);
+      }
+  });
+  it("give everybody heart eyes, whatever they've answered, and nothing in their boxes changes", () => {
+    const { t, run, rest } = start([MARRIED], ["in", "wait", "out", "in"]), all = [...t.tubs.values()], had = JSON.stringify(all.map((o) => o.look.heap));
+    t.use("front/ana");
+    const smitten = new Set<string>(), hopped = new Set<string>();
+    run(WHEN.clink + SPLITS + 1.1, () => {
+      for (const o of all) (o.look.doing === "love" && smitten.add(o.id), o.lift > 1 && hopped.add(o.id));
+      // Not before it gets to them.
+      if (hearts(t).some((p) => p.doing === "lies")) expect(smitten.size).toBe(0);
+    });
+    expect([smitten.size, hopped.size]).toEqual([8, 8]);
+    rest();
+    expect(all.map((o) => o.look.doing)).toEqual(all.map(() => null));
+    expect([t.props, t.bits]).toEqual([[], []]);
+    expect(JSON.stringify(all.map((o) => o.look.heap))).toBe(had);
+  });
+  it("make only one big heart when they're tapped again while it's there", () => {
+    const { t, run, said } = start([MARRIED]);
+    t.use("front/ana");
+    run(1);
+    t.use("front/ana");
+    run(0.6);
+    expect(said.words).toHaveLength(2);
+    expect(hearts(t)).toHaveLength(HEARTS);
+  });
+  it("have whoever has a gold goblet hold it up, and nobody else", () => {
+    const { t, run, box } = start([MARRIED, "goblet", "soda", "goblet"]);
+    t.use("front/ana");
+    run(WHEN.clink + 0.05);
+    expect(["ben", "cam", "dee"].map((p) => box(`front/${p}`).act?.trick)).toEqual(["raise", undefined, "raise"]);
+  });
+  it("do the same when they were tapped on another phone, and wait while a remote has everything stopped", () => {
+    const { t, run } = start([MARRIED, "remote"]);
+    t.follow("front/ana", true);
+    run(1);
+    t.use("front/ben");
+    run(0.3);
+    const was = JSON.stringify(hearts(t).map((p) => [p.x, p.y, p.flat]));
+    expect(hearts(t).length).toBeGreaterThan(5);
+    run(3);
+    expect(JSON.stringify(hearts(t).map((p) => [p.x, p.y, p.flat]))).toBe(was);
+    t.use("front/ben");
+    run(1);
+    expect(hearts(t)).toHaveLength(HEARTS);
+  });
+  it("don't leave a heart behind for somebody who isn't there anymore", () => {
+    const { t, run, rest } = start([MARRIED]);
+    t.use("front/ana");
+    run(WHEN.clink + SPLITS + 0.2);
+    t.seat([...t.tubs.values()].slice(0, 2).map(({ id, hand, mood, shape, flavor }): Seated => ({ id, hand, mood, hat: "none", shape, flavor, print: "plain", face: "none" })));
+    expect(rest()).toBeLessThan(8);
+    expect(t.props).toEqual([]);
+  });
+  it("show the big heart where it is with less motion, and nothing moves", () => {
+    const { t, run, rest, box } = start([MARRIED], undefined, true);
+    t.use("front/ana");
+    run(WHEN.clink + 0.1);
+    const was = hearts(t).map((p) => [p.x, p.y]);
+    expect(was).toHaveLength(HEARTS);
+    let love = 0;
+    run(SPLITS, () => {
+      if (hearts(t).length) expect(hearts(t).map((p) => [p.x, p.y])).toEqual(was);
+      for (const o of t.tubs.values()) expect(o.lift).toBe(0);
+      if (box("night/dee").look.doing === "love") love++;
+    });
+    expect(love).toBeGreaterThan(30);
+    rest();
+    expect(t.props).toEqual([]);
+  });
 });

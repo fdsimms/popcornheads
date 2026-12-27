@@ -137,14 +137,17 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
   rains on everyone, the hermit crab goes to get a piece of popcorn to wear, the soda fizzes over and shoots what's lying about into the air, the handful of popcorn is
-  thrown up, the pizza is eaten and its crust bounces off everyone beside them, and the controller makes everyone jump. Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of its own
+  thrown up, the pizza is eaten and its crust bounces off everyone beside them, the controller makes everyone jump, and the Just-married goblets clink (below). Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of its own
   (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
 - **A tap on what anybody is holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
   the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever taps next starts it
   again for everyone. What flies where is worked out on each phone, so the toucan can steal a different piece on each. Something new to hold gets all of this by
   having a trick in `shared/tricks.ts`: `use` answers with what to tell the others, and a trick never needs an address of its own.
+- **The Just-married goblets clink, and the hearts that come out of it make one big heart over everybody** (`clink`, `shared/toss.ts`; the owner asked for a clink, hearts, and
+  something a little more special, 27 December 2026). It beats twice, and then one flies to each person, who has heart eyes for a moment. Only the eyes change: the mouth, the lid and the kernels
+  still say what somebody's answer is. Anyone holding a plain gold goblet raises it.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
-  crust, a shell) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
+  crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
   drawing, and everywhere but on Now the drawing is shown as it is, so it has to look right before anything has been tapped.
 - **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at

@@ -193,6 +193,11 @@ export const squeezed = (eye: IdOf<"eyes">) =>
   pen(eye === "one" ? `M53 ${EY - 8}L68 ${EY - 2}L53 ${EY + 4}` : `M45 ${EY - 4.5}L53 ${EY}L45 ${EY + 4.5}M75 ${EY - 4.5}L67 ${EY}L75 ${EY + 4.5}`, 2.6);
 /** Somebody whose popcorn is all gone. */
 export const shocked = (eye: IdOf<"eyes">, f: Face) => (eye === "one" ? EYES.one(f, false) : pair((x) => ball(x, EY, 7.4, f.x * 3, f.y * 3, 2.3)));
+const blushing = () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84"));
+/** Somebody who has just had a heart fly to them. Blushing, too. */
+export const smitten = (eye: IdOf<"eyes">) =>
+  (eye === "one" ? solid(heartD(60, EY - 1, 10), RED, THIN) + bit(oval(55.6, EY - 5, 2), "#FFDCE9") : pair((x) => solid(heartD(x, EY + 0.4, 7), RED, HAIR) + bit(oval(x - 3, EY - 2.6, 1.4), "#FFDCE9"))) +
+  blushing();
 
 const frame = (d: string, c: string) => ring(d, c, 0.9);
 const glint = (x: number, y: number) => bit(`M${x} ${y}l3 -6h2.2l-3 6Z`, "#8B7484");
@@ -317,7 +322,7 @@ export const DOING = {
 
 export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
   none: () => "",
-  blush: () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84")),
+  blush: blushing,
   freckles: () =>
     cheeks((s) =>
       [[17, 105], [20.5, 107.5], [16.5, 109.5]].map(([x, y]) => bit(oval(cheek(s, x), y, 1.1), "#8A4A30")).join(""),
