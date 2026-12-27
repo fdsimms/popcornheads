@@ -11,6 +11,9 @@ import type { Title } from "./types.ts";
 // there while that season is on, like the crab tree. Some fit the place in any season, like a palm tree. The rest suit the show wherever it is, like a
 // campfire.
 //
+// While nothing is on, everyone's at home, in a living room (HOME; the owner's idea, 27 December 2026). It works the same way, and what the group
+// changes in it is there the next time nothing is on. A show without scenery has its picture, not this.
+//
 // There's one for the group, and anyone in it can change it. An id is what's saved, so it never changes. The drawings are web/src/camp.ts. Where
 // things are is in the units of the picture: it's WIDE across, and 0 is its bottom, with up as less than 0, as in a drawing.
 //
@@ -24,7 +27,9 @@ export const TALL = 420;
 /** Where a show is, by what it's called while it's there. What's behind everything there is drawn too (`BEHIND`, web/src/camp.ts). */
 interface Place { id: string; show: ShowId; name: string }
 export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle" }] as const satisfies readonly Place[];
-export type PlaceId = (typeof PLACES)[number]["id"];
+/** Where everyone is while nothing is on. */
+export const HOME = "living-room";
+export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
 interface Thing {
   id: string;
   name: string;
@@ -50,6 +55,10 @@ export const THINGS = [
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [664, -150] },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [306, -182] },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -158] },
+  { id: "couch", name: "Couch", from: HOME, half: 208, tall: 236, at: [384, -150], first: true },
+  { id: "tv", name: "TV", from: HOME, half: 98, tall: 226, at: [104, -168], first: true },
+  { id: "floor-lamp", name: "Lamp", from: HOME, half: 62, tall: 302, at: [608, -172], first: true },
+  { id: "houseplant", name: "Plant", from: HOME, half: 82, tall: 218, at: [688, -138], first: true },
 ] as const satisfies readonly Thing[];
 export type ThingId = (typeof THINGS)[number]["id"];
 export interface Placed {
@@ -74,12 +83,13 @@ export function signLines(words: string): string[] {
 export const isThing = (id: unknown): id is ThingId => THINGS.some((t) => t.id === id);
 export const thingFor = (id: ThingId): Thing & { id: ThingId } => THINGS.find((t) => t.id === id)!;
 type On = Pick<Title, "kind" | "name" | "season">;
-/** Where what's on is, or null when there's no scenery for that. */
-export const placeOf = (t: Pick<On, "kind" | "name">): PlaceId | null => (t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
-/** Everything there is for what's on, whether it's out or not. */
-export function thingsFor(t: On): (Thing & { id: ThingId })[] {
-  const at = PLACES.find((p) => p.id === placeOf(t));
-  return at ? (THINGS as readonly (Thing & { id: ThingId })[]).filter((x) => (x.from === at.id || x.from === at.show) && (x.season === undefined || x.season === t.season)) : [];
+/** Where what's on is, or null when there's no scenery for that. With nothing on (null), it's home. */
+export const placeOf = (t: Pick<On, "kind" | "name"> | null): PlaceId | null => (!t ? HOME : t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
+/** Everything there is for what's on, or for when nothing is, whether it's out or not. */
+export function thingsFor(t: On | null): (Thing & { id: ThingId })[] {
+  const all = THINGS as readonly (Thing & { id: ThingId })[], at = PLACES.find((p) => p.id === placeOf(t));
+  if (!t) return all.filter((x) => x.from === HOME);
+  return at ? all.filter((x) => (x.from === at.id || x.from === at.show) && (x.season === undefined || x.season === t.season)) : [];
 }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -105,7 +115,7 @@ export const sizeAt = (y: number) => 1 - 0.16 * clamp((NEAREST - y) / (NEAREST -
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
 /** What's there until somebody changes it. */
-export const startWith = (t: On): Placed[] => thingsFor(t).filter((t) => t.first).map((t) => fresh(t.id));
+export const startWith = (t: On | null): Placed[] => thingsFor(t).filter((t) => t.first).map((t) => fresh(t.id));
 /** One thing somebody put somewhere, or null when it makes no sense. */
 export function readPlaced(value: unknown): Placed | null {
   if (!value || typeof value !== "object") return null;
@@ -156,7 +166,7 @@ export interface Touched {
   round?: true;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3 };
+export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

@@ -718,7 +718,7 @@ export function Air({ stage }: { stage: Stage }) {
 }
 
 /** Someone's box, with popcorn to pull off and throw, inside `Tossing`. `row` says which of their boxes it is. */
-export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | "night"; p: Person; mood: Mood; size: string }) {
+export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p: Person; mood: Mood; size: string }) {
   const { s } = useApp(), p = useTried(who);
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
@@ -764,9 +764,9 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
   );
 }
 
-/** Everyone's box, as in `People`. */
-export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "night"; mood: (p: Person) => Mood; word?: (p: Person) => string; size?: string }) => (
-  <People {...rest} draw={(p, mood) => <TossBox row={row} p={p} mood={mood} size={`min(100%, ${size})`} />} />
+/** Everyone's box, as in `People`, on the next night's ticket. */
+export const TossPeople = (rest: { mood: (p: Person) => Mood; word: (p: Person) => string }) => (
+  <People {...rest} draw={(p, mood) => <TossBox row="night" p={p} mood={mood} size="min(100%, 4rem)" />} />
 );
 const Drawn = memo(Box);
 

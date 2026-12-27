@@ -45,7 +45,7 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  const place = s.now && placeOf(s.now);
+  const place = placeOf(s.now);
   if (!s.scenery || !place) return null;
   const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
   return { place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };

@@ -1,11 +1,13 @@
+import { FROM, TO, across } from "./backdrop.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
+import { ROOM, ROOM_BACK } from "./room.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 
-// The scenery from Outlast (shared/scenery.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
+// The scenery from Outlast (shared/scenery.ts; what's there while nothing is on is room.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
 // tapped (shared/stir.ts says how), around its own 0, 0. The crab tree and the canoe are drawn from what the group said about them, not from a picture.
 
 const TRUNK = "#8B6240", PALM = "#A9825A", PLANK = "#8A5733";
@@ -73,18 +75,17 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }>
   palm: { svg: palm, view: "-125 -285 235 300" },
   ferns: { svg: ferns, view: "-158 -138 316 164" },
   "camp-sign": { svg: strap("M-44 4L-42 -96M44 4L42 -96", 9, BARK, THIN), view: "-122 -152 244 168" },
+  ...ROOM,
 };
 
-// What's behind everything. It goes on far past WIDE on each side, for a window that's much wider than it's tall, and the camp is in the middle of it.
-const FROM = -760, TO = 1530, SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5A6", TRUNKS = "#5C7F4E", BUSH = "#5A8649", BUSH2 = "#74A057", GROUND = "#A07B50", VINE = "#4C763A";
+// What's behind everything.
+const SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5A6", TRUNKS = "#5C7F4E", BUSH = "#5A8649", BUSH2 = "#74A057", GROUND = "#A07B50", VINE = "#4C763A";
 /** A row of round shapes from one side to the other, over or under a line. */
 const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   let d = `M${from} 80V${y}`, x = from;
   for (let i = 0; x < TO; i++) { const w = sizes[i % sizes.length]; d += `q${w / 2} ${num(-w * 0.62 * up)} ${w} 0`; x += w; }
   return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -2400V")}V-2400Z`;
 };
-/** Something that comes back every `apart`, all the way across. */
-const across = (apart: number, draw: (x: number, i: number) => string) => Array.from({ length: Math.ceil((TO - FROM) / apart) }, (_, i) => draw(FROM + i * apart, i)).join("");
 const JUNGLE =
   bit(`M${FROM} 80V-2400H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
   bit("M196 -170C160 -300 214 -430 330 -452C410 -500 530 -470 560 -392C604 -320 596 -240 566 -170Z", LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) +
@@ -96,7 +97,7 @@ const JUNGLE =
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
 const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
 /** What's behind everything in each place, and what's at the edges of the picture, on the left. */
-export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR } };
+export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR }, "living-room": { far: ROOM_BACK, near: "" } };
 
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");

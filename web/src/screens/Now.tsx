@@ -32,7 +32,8 @@ export function Now() {
           <Name as="h1" most={1.9}>{s.group.name}</Name>
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
-        {s.now && (
+        {/* With nothing on, they're in a living room. */}
+        {(s.now || scenery) && (
           <Poster t={s.now} back={scenery && <Backdrop of={scenery.place} />}>
             {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
@@ -66,6 +67,7 @@ export function FrontRow({ aboard, full }: { aboard?: ReadonlyMap<number, number
   );
 }
 
+/** Everyone is in the living room over this. */
 function Nothing() {
   const { s } = useApp();
   const alone = s.people.length === 1;
@@ -73,7 +75,6 @@ function Nothing() {
   const fresh = !s.history.length && !s.round;
   return (
     <div className="stack" style={{ gap: "1.5rem" }}>
-      <TossPeople row="group" mood={() => "in"} size={alone ? "6rem" : "4rem"} />
       {alone && (
         <div className="stack">
           <p>You're the only one here. Send the invite link to your group chat so everyone else can join.</p>
@@ -242,7 +243,7 @@ function NextNight() {
         </div>
       }
     >
-      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossPeople mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}

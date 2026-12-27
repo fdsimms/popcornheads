@@ -371,7 +371,7 @@ export interface State {
   later: { title: string; episode: number | null }[];
   /** Which shows there are things to wear from. */
   sets: ShowId[];
-  /** Null when there's nothing to put around what's on. */
+  /** Null when there's nothing to put around what's on. With nothing on, it's a living room. */
   scenery: Around | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
