@@ -128,7 +128,7 @@ export function HatAlone({ outfit, mood, size }: { outfit: Outfit; mood: Mood; s
 }
 
 /** The same for a crab. */
-export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Crab; size: number }) {
+export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Parameters<typeof crabArt>[0]; size: number }) {
   const width = (size * 128) / WIDE;
   return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Outline><Art svg={crabArt(crab)} /></Outline></svg>;
 });

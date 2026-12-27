@@ -156,7 +156,7 @@ export interface Touched {
   round?: true;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 2.4, "camp-sign": 2.3 };
+export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

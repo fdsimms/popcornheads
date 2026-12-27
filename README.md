@@ -36,7 +36,8 @@ come up at every finale: what's next, and when.
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
 - **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add
-  more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree.
+  more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
+  that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box

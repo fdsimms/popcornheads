@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
 import { LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingsFor } from "../../shared/scenery.ts";
-import { type Drop, type Pose, REST, crabAt, crabLasts, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
+import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { State } from "../../shared/types.ts";
 import { CAMP } from "../../web/src/camp.ts";
+import { CANOE, canoeAt, riderAt } from "../../web/src/canoe.ts";
 
 const IDS = THINGS.map((t) => t.id);
 /** What's on in these: the season the crab tree and the canoe are from. */
@@ -216,14 +217,6 @@ describe("how it moves", () => {
         for (let s = 0; s < LASTS[id]; s += 1 / 60) if (pose(s).shows > 0.05 && pose(s + 1 / 60).wide > 0.05) expect([id, part, s, far(pose(s), pose(s + 1 / 60)) < 1]).toEqual([id, part, s, true]);
       }
     }
-    const drops: (Drop | null)[] = [null, { x: 40, y: -30, vx: 0, vy: 0 }, { x: 420, y: 10, vx: 300, vy: -700 }, { x: -60, y: 400, vx: 0, vy: 200 }];
-    for (const [i] of TREE_CRABS.entries()) for (const d of drops) {
-      const all = crabLasts(i, d);
-      expect([crabAt(i, -1, d), crabAt(i, 0, d), crabAt(i, all, d)]).toEqual([REST, REST, REST]);
-      for (let s = 0.001; s < all; s += 1 / 60) expect([i, s, far(crabAt(i, s, d), crabAt(i, s + 1 / 60, d)) < 1.3]).toEqual([i, s, true]);
-      // It starts where it was let go.
-      expect(crabAt(i, 0.0001, d)).toMatchObject({ x: expect.closeTo(d?.x ?? 0, 0), y: expect.closeTo(d?.y ?? 0, 0) });
-    }
     expect([spinAt(0, 1), spinAt(ROUND, 1), spinAt(null, 1)]).toEqual(Array(3).fill({ x: 0, y: 0, turn: 0 }));
     expect([spinAt(1.7, 1).x > 90, spinAt(1.7, -1).x < -90, spinAt(ROUND - 0.001, 1).turn > 719]).toEqual([true, true, true]);
     for (let s = 0; s < LASTS.canoe + 0.1; s += 1 / 60) expect(Math.abs(rockAt(s) - rockAt(s + 1 / 60))).toBeLessThan(1.5);
@@ -244,6 +237,46 @@ describe("how it moves", () => {
   });
 });
 
+describe("the canoe, as it goes around", () => {
+  const numbers = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+  /** How far one side of it goes to the left, to the right, up and down. */
+  const edges = (d: string) => { const all = numbers(d), xs = all.filter((_, i) => i % 2 === 0), ys = all.filter((_, i) => i % 2); return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]; };
+
+  it("is the same shape from every side, and starts and ends as it's drawn", () => {
+    const drawn = [CANOE.back, CANOE.front].map((svg) => [...svg.matchAll(/ d="([^"]*)"/g)].map(([, d]) => d));
+    expect(Object.values(canoeAt(0))).toEqual(drawn);
+    // All the way around, but for a hundredth here and there.
+    for (const turn of [360, 720, -720]) expect(Object.values(canoeAt(turn)).flat().map(numbers)).toEqual(drawn.flat().map((d) => numbers(d).map((n) => expect.closeTo(n, 1))));
+    let was = canoeAt(0);
+    for (let turn = 3; turn <= 720; turn += 3) {
+      const now = canoeAt(turn);
+      // What turns it writes each of these over the last one, so there have to be as many.
+      expect([now.back.length, now.front.length]).toEqual([was.back.length, was.front.length]);
+      expect([...now.back, ...now.front].join("")).not.toMatch(/NaN|undefined|Infinity/);
+      for (const [a, b] of [[was.back[0], now.back[0]], [was.front[0], now.front[0]]]) for (const [i, e] of edges(b).entries()) expect([turn, i, Math.abs(e - edges(a)[i]) < 12]).toEqual([turn, i, true]);
+      was = now;
+    }
+  });
+  it("is narrower end on, but never as thin as a picture of its side would be", () => {
+    const wide = (turn: number) => { const [left, right] = edges(canoeAt(turn).front[0]); return right - left; };
+    expect(wide(0)).toBeGreaterThan(330);
+    expect([wide(90), wide(270)].every((w) => w > 130 && w < 200)).toBe(true);
+  });
+  it("takes whoever is in it around, one past the other, and leaves both where they were", () => {
+    for (const from of [-90, 90]) {
+      for (const turn of [0, 720]) expect(riderAt(from, turn, 1)).toEqual({ x: expect.closeTo(0), y: expect.closeTo(0), near: false });
+      // Half way around, they've changed places.
+      expect(riderAt(from, 180, 1).x).toBeCloseTo(-2 * from);
+    }
+    for (const turn of [90, 270, 450, 630]) {
+      const [a, b] = [riderAt(-90, turn, 1), riderAt(90, turn, 1)], [near, far] = a.near ? [a, b] : [b, a];
+      expect([near.near, far.near]).toEqual([true, false]);
+      // The one behind is far enough up to be seen over the other.
+      expect(near.y - far.y).toBeGreaterThan(20);
+    }
+  });
+});
+
 describe("popcorn in the scenery", () => {
   const PEOPLE = ["ana", "ben", "cam", "dee"];
   const scene = (things: Placed[]): Scene => sceneIn({ x: 0, bottom: 330, width: 390, height: 236 }, things);
@@ -259,7 +292,9 @@ describe("popcorn in the scenery", () => {
     t.place(now(things));
     return t;
   };
-  const moved = (p: Pose) => p.x !== 0 || p.y !== 0;
+  /** The crabs that are off the tree. */
+  const off = (t: Toss) => TREE_CRABS.flatMap((_, i) => (t.isOff(i) ? [i] : []));
+  const loose = (t: Toss, i: number) => t.fallen.find((f) => f.key === `tree ${i}`)!.loose;
   const run = (t: Toss, seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
   /** A place on something in the scenery, on the page. */
   const spot = (id: ThingId, x: number, up: number): [number, number] => {
@@ -275,58 +310,116 @@ describe("popcorn in the scenery", () => {
   it("knocks crabs off the tree, and flies on as if they weren't there", () => {
     const path = (things: Placed[]) => {
       const t = start(things), [x, y] = spot("crab-tree", -60, 146), b = drop(t, [x - 60, y], [700, -60]), seen: number[][] = [];
-      let off = 0;
-      run(t, 0.35, () => (seen.push([b.x, b.y]), (off = Math.max(off, TREE_CRABS.filter((_, i) => moved(t.crabPose(i))).length))));
+      run(t, 0.35, () => seen.push([b.x, b.y]));
+      const fell = off(t).length;
       run(t, 25);
       expect([t.stirring, t.settled]).toEqual([false, true]);
-      return { seen, off };
+      return { seen, fell };
     };
     const met = path([fresh("crab-tree")]), without = path([]);
-    expect(met.off).toBeGreaterThan(0);
-    expect(met.off).toBeLessThan(TREE_CRABS.length);
-    expect(without.off).toBe(0);
+    expect(met.fell).toBeGreaterThan(0);
+    expect(met.fell).toBeLessThan(TREE_CRABS.length);
+    expect(without.fell).toBe(0);
     expect(met.seen).toEqual(without.seen);
   });
-  it("lets a crab be pulled off by hand, and it makes its own way back", () => {
+  it("drops every crab to the bottom of the page when the tree is shaken, and each gets back to its place", () => {
+    for (const flip of [false, true]) {
+      // With nothing else for them to land on.
+      const t = start([{ ...fresh("crab-tree"), flip }]), room = { ...now([{ ...fresh("crab-tree"), flip }]), shelf: null };
+      t.place(room);
+      const lay = new Set<number>(), from = new Map<number, [number, number]>(), last = new Map<number, [number, number]>();
+      expect(t.touch({ id: "crab-tree" })).toEqual({ id: "crab-tree" });
+      run(t, 8, () => {
+        for (const i of off(t)) {
+          const { x, y, on } = loose(t, i);
+          if (!from.has(i)) from.set(i, [x, y]);
+          last.set(i, [x, y]);
+          expect([i, x > 0 && x < room.w && y < room.floor]).toEqual([i, true]);
+          // The picture ends at 330, and the tabs are at 700.
+          if (on) (lay.add(i), expect([i, on, room.floor - y < 14]).toEqual([i, "floor", true]));
+        }
+      });
+      expect([lay.size, off(t), t.fallen, t.settled]).toEqual([TREE_CRABS.length, [], [], true]);
+      for (const [i, [x, y]] of last) expect([i, Math.hypot(x - from.get(i)![0], y - from.get(i)![1]) < 24]).toEqual([i, true]);
+    }
+  });
+  it("lands them on what's in the way, as it does with everything that's loose", () => {
+    const t = start([fresh("crab-tree")]), on = new Set<string | null>();
+    t.touch({ id: "crab-tree" });
+    run(t, 1.4, () => t.fallen.forEach((f) => on.add(f.loose.on)));
+    // The top of the ticket is under the whole tree here.
+    expect(on.has("shelf")).toBe(true);
+    // The page scrolls, and they go with what they're lying on.
+    const lying = off(t).filter((i) => loose(t, i).on === "shelf"), was = lying.map((i) => loose(t, i).y), up = now([fresh("crab-tree")]);
+    t.place({ ...up, shelf: { ...up.shelf!, y: up.shelf!.y - 30 } });
+    expect(lying.length).toBeGreaterThan(0);
+    expect(lying.map((i) => loose(t, i).y)).toEqual(was.map((y) => y - 30));
+  });
+  it("lets a crab be pulled off by hand and taken anywhere on the page, and it falls from there", () => {
     const t = start([fresh("crab-tree")]), i = 9, [, , x, y] = TREE_CRABS[i], [px, py] = spot("crab-tree", x, -y);
     expect([t.crabNear(px + 3, py - 2), t.crabNear(px + 150, py)]).toEqual([i, null]);
     t.pullCrab(i, px, py, 0, false);
+    expect(off(t)).toEqual([i]);
     run(t, 0.1);
-    t.moveCrab(px + 60, py - 40, 300);
-    // It's drawn in front of everything for as long as it's held, and not on the tree.
-    expect([t.crabPose(i).shows, t.crabPose(i, true).shows]).toEqual([0, 1]);
-    const k = scene([]).k * sizeAt(fresh("crab-tree").y);
-    expect([t.crabPose(i, true).x * k, t.crabPose(i, true).y * k]).toEqual([expect.closeTo(60), expect.closeTo(-40)]);
-    // Shaking the tree doesn't take it out of the hand, and nothing settles while it's there.
+    t.moveCrab(300, 560, 300);
+    run(t, 0.1);
+    expect(loose(t, i)).toMatchObject({ x: 300, y: 560 });
+    // Everyone has their eyes on it.
+    expect(t.tubs.get("ana")!.eyes[0]).toBeGreaterThan(1.5);
+    // Shaking the tree doesn't take it out of the hand, nothing settles while it's there, and it's never off the page.
     t.touch({ id: "crab-tree" });
+    t.moveCrab(-50, 900, 400);
     run(t, 12);
-    expect([t.settled, t.crabPose(i).shows]).toEqual([false, 0]);
+    expect([t.settled, off(t)]).toEqual([false, [i]]);
+    expect([loose(t, i).x > 0, loose(t, i).y < 700]).toEqual([true, true]);
+    t.moveCrab(200, 500, 19_000);
+    run(t, 0.1);
     expect(t.dropCrab(20_000)).toEqual({ id: "crab-tree", crab: i });
-    expect(t.crabPose(i)).toMatchObject({ shows: 1 });
-    run(t, 0.3);
-    expect(moved(t.crabPose(i))).toBe(true);
-    run(t, 8);
-    expect([t.settled, t.crabPose(i), t.dropCrab(0)]).toEqual([true, REST, null]);
+    run(t, 0.1);
+    // It was held still, so it falls straight down.
+    expect([loose(t, i).x, loose(t, i).y > 503]).toEqual([expect.closeTo(200), true]);
+    // One that's lying there can't be picked up again, and neither can a hat.
+    run(t, 1);
+    expect([loose(t, i).on, t.crabNear(loose(t, i).x, loose(t, i).y)]).toEqual(["floor", null]);
+    run(t, 6);
+    expect([t.settled, off(t), t.dropCrab(0)]).toEqual([true, [], null]);
     // On another phone it only comes off the tree.
     const other = start([fresh("crab-tree")]);
     other.touch({ id: "crab-tree", crab: i });
-    run(other, 0.2);
-    expect(TREE_CRABS.map((_, j) => moved(other.crabPose(j))).flatMap((m, j) => (m ? [j] : []))).toEqual([i]);
+    expect(off(other)).toEqual([i]);
   });
-  it("keeps a crab in the picture, however hard it's flung", () => {
+  it("flings a crab as hard as a finger does, and never off the page", () => {
     for (const flip of [false, true]) for (const [vx, vy] of [[3000, -900], [-3000, -900], [0, 3000], [2000, 0]]) {
-      const s = scene([]), t = start([{ ...fresh("crab-tree"), flip }]);
+      const t = start([{ ...fresh("crab-tree"), flip }]);
       t.pullCrab(4, 100, 200, 0, true);
-      for (let ms = 0; ms <= 80; ms += 16) (t.moveCrab(195 + vx * (ms - 80) / 1000, 200 + vy * (ms - 80) / 1000, ms), t.tick(1 / 60));
+      for (let ms = 0; ms <= 80; ms += 16) (t.moveCrab(195 + vx * (ms - 80) / 1000, 300 + vy * (ms - 80) / 1000, ms), t.tick(1 / 60));
       t.dropCrab(84);
-      const tree = fresh("crab-tree"), k = s.k * sizeAt(tree.y), way = flip ? -1 : 1;
+      expect(Math.sign(loose(t, 4).vx)).toBe(Math.sign(vx));
+      let landed = false;
       run(t, 9, () => {
-        const at = s.x + tree.x * s.k + (TREE_CRABS[4][2] + t.crabPose(4).x) * way * k;
-        expect(at).toBeGreaterThanOrEqual(0);
-        expect(at).toBeLessThanOrEqual(390);
+        if (!t.isOff(4)) return;
+        const { x, y, on } = loose(t, 4);
+        landed ||= on !== null;
+        expect([x > 0, x < 390, y < 700]).toEqual([true, true, true]);
       });
-      expect(t.settled).toBe(true);
+      expect([landed, t.settled]).toEqual([true, true]);
     }
+    // When the phone took the finger away, nobody meant to fling it.
+    const t = start([fresh("crab-tree")]);
+    t.pullCrab(4, 100, 200, 0, true);
+    for (let ms = 0; ms <= 80; ms += 16) t.moveCrab(100 + ms * 2, 200, ms);
+    t.dropCrab(84, true);
+    expect([loose(t, 4).vx, loose(t, 4).vy]).toEqual([0, 0]);
+  });
+  it("has nowhere for a crab to go back to once the tree has been taken away", () => {
+    const t = start([fresh("crab-tree")]);
+    t.touch({ id: "crab-tree" });
+    run(t, 0.8);
+    t.pullCrab(4, 100, 200, 0, true);
+    expect(off(t).length).toBe(TREE_CRABS.length);
+    t.place(now([]));
+    run(t, 1 / 60);
+    expect([off(t), t.fallen, t.dropCrab(50)]).toEqual([[], [], null]);
   });
   it("rocks the canoe, and sends it around when it's tapped again before that's over", () => {
     const t = start();
@@ -406,9 +499,17 @@ describe("popcorn in the scenery", () => {
     for (const id of IDS) t.touch({ id });
     run(t, 0.5);
     for (const id of IDS) expect(t.stirredFor(id)).toBeNull();
-    expect(TREE_CRABS.some((_, i) => moved(t.crabPose(i)))).toBe(false);
+    expect(off(t)).toEqual([]);
     expect(t.bits).toHaveLength(0);
     expect(t.stirring).toBe(true);
+    // One can still be pulled off, and it's back on the tree as soon as it's let go of.
+    t.pullCrab(4, 100, 200, 0, true);
+    t.moveCrab(200, 500, 100);
+    run(t, 0.5);
+    expect([off(t), loose(t, 4).x, loose(t, 4).turn]).toEqual([[4], 200, 0]);
+    expect(t.dropCrab(700)).toEqual({ id: "crab-tree", crab: 4 });
+    run(t, 1 / 60);
+    expect(off(t)).toEqual([]);
     run(t, 10);
     expect(t.settled).toBe(true);
   });
