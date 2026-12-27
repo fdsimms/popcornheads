@@ -503,7 +503,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 @container mirror (max-width: 18rem) { .pill { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. */
 @container mirror (min-height: 22rem) { .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
-.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-template-columns: repeat(8, minmax(max-content, 1fr)); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
+.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
 @media (max-width: 21rem) { .kinds > button { min-width: 3rem; } }
