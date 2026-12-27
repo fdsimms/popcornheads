@@ -177,7 +177,7 @@ export function createCards(db: DB, sender: CardSender, now: () => Date): Cards 
     if (!at) throw new HttpError(410, "This card is out of date. Open Popcornheads to see tonight's.");
     return { r, ...at };
   };
-  /** A phone changes a card to what's next by itself, but can be late about it, so it's told as well. */
+  /** A phone changes a card to what's next by itself, but over a minute late in the simulator, so it's told as well. */
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   async function bring(r: CardRow, card: Card | null) {
