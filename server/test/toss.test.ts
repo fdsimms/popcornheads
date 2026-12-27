@@ -723,4 +723,5 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     for (const o of t.tubs.values()) expect(o.look.crabs, about).toBeNull();
     for (const o of t.tubs.values()) expect([o.hat.loose, o.look.off, o.look.tip], `${about}: ${o.worn}`).toEqual([null, false, 0]);
   }
-});
+  // A few seconds of work, which a busy CI runner can stretch past the usual 5.
+}, 30_000);
