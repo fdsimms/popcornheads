@@ -319,6 +319,31 @@ export const FLYING = (() => {
     wing("#54404F")
   );
 })();
+/** One bill by itself, in the air. */
+export const BILL = turn("rotate(90) translate(-0.5 17)", bill(0, 0));
+const SHELL =
+  solid("M-14 -13Q-18 -30 -5 -35Q1 -37.5 5 -43Q9 -47.5 11.5 -43Q12.5 -39.5 10.5 -36.5Q20 -27 16 -13Q1 -5 -14 -13Z", "#F6DDB4") +
+  pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A");
+/** Its shell once it has been left somewhere. */
+export const OLD_SHELL = turn("translate(0 26)", SHELL);
+/** What it's wearing: its own shell, somebody's popcorn (which the page fills in), or nothing. It stands on 0, 0. */
+export function hermit(on: "shell" | "nothing" | string = "shell"): string {
+  const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
+  const step = (s: number, up: number) => strap(`M${s * 6} -9Q${s * 14} ${-13 - up * 2} ${s * (16.5 - up)} ${-5 - up * 4}M${s * 5} -7Q${s * 11} ${-8 + up} ${s * (12 + up * 2)} ${1 - up * 0.6}`, 2.2, legs, 1.4);
+  return (
+    `<g class="shell" opacity="${on === "shell" ? 1 : 0}">${SHELL}</g><g class="wearing">${on === "shell" || on === "nothing" ? "" : on}</g>` +
+    // What's under the shell: soft, and shy about it.
+    `<g class="bare" opacity="${on === "nothing" ? 1 : 0}">${solid("M-7 -13Q-8 -24 1 -26Q6 -31 10 -27Q8 -25 9 -21Q9 -16 7 -13Z", "#F9B7A4", THIN) + pen("M-4.6 -18.5Q1 -20.5 7 -18.5M-1 -23.5Q3 -25 7 -23", 1.4, "#D97F6C")}</g>` +
+    `<g class="legs0">${both((s) => step(s, s > 0 ? 0 : 1))}</g><g class="legs1" opacity="0">${both((s) => step(s, s > 0 ? 1 : 0))}</g>` +
+    solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
+    both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
+    pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
+    // One claw is always bigger than the other.
+    turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
+    turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
+  );
+}
+
 export const HANDS = {
   "flare-gun": {
     draw: (_, m) =>
@@ -401,23 +426,8 @@ export const HANDS = {
       bit(oval(1, -14.6, 12.4, 3.2), "#E6D9BD") +
       strap("M4.2 -15L6 -24", 2.8, ROSE, 0),
   },
-  money: { draw: () => bill(-16, -4) + bill(6, 0) + bill(28, 4) },
-  "hermit-crab": {
-    draw: () => {
-      const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
-      return (
-        solid("M-14 -13Q-18 -30 -5 -35Q1 -37.5 5 -43Q9 -47.5 11.5 -43Q12.5 -39.5 10.5 -36.5Q20 -27 16 -13Q1 -5 -14 -13Z", "#F6DDB4") +
-        pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A") +
-        both((s) => strap(`M${s * 6} -9Q${s * 14} -13 ${s * 16.5} -5M${s * 5} -7Q${s * 11} -8 ${s * 12} 1`, 2.2, legs, 1.4)) +
-        solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
-        both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
-        pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
-        // One claw is always bigger than the other.
-        turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
-        turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
-      );
-    },
-  },
+  money: { draw: () => `<g class="cash">${bill(-16, -4)}${bill(6, 0)}${bill(28, 4)}</g>` },
+  "hermit-crab": { draw: () => `<g class="crab">${hermit()}</g>` },
 } satisfies Record<string, Held>;
 
 /** The leaves at one end of the title: `s` is -1 on the left. */
