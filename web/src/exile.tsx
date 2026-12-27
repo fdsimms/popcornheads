@@ -76,6 +76,8 @@ export function useRide(): Rides {
       // Only while they can see it: not in another tab, further down the page, under something else, or while a remote has stopped everything. On a phone
       // that's lying on its side there's more of it than fits, and then most of the window is enough.
       if (!row || document.visibilityState !== "visible" || Math.min(row.bottom, floor) - Math.max(row.top, 0) < Math.min(row.height - 1, floor * 0.75) || stage.toss.paused || performance.now() - opened.current < SETTLES || document.querySelector('[aria-modal="true"]')) return;
+      // Whoever is in the lean-to comes back first.
+      if (stage.hut && !stage.hut.clear()) return;
       clearInterval(timer);
       go();
     }, 200);
@@ -95,9 +97,9 @@ export const ridden = (p: Person, { sad, gun, held }: Has): Person & { rides?: t
 
 // ===== What there is to see =====
 
-/** Somebody's place in the front row, and what goes to the island from there. Their tears go over any glasses. */
-export function Spot({ p, rides: { now }, children }: { p: Person; rides: Rides; children: ReactNode }) {
-  const mine = now?.who === p.id ? now : null;
+/** Somebody's place in the front row, and what goes to the island from there, or to the lean-to (hut.tsx). Their tears go over any glasses. */
+export function Spot({ p, rides, children }: { p: Person; rides?: Rides; children: ReactNode }) {
+  const now = rides?.now, mine = now?.who === p.id ? now : null;
   return (
     <div className="rides" data-person={p.id}>
       {children}

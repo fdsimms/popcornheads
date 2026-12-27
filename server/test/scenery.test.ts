@@ -96,6 +96,19 @@ describe("what's around everyone on Now", () => {
     expect([s.now, s.scenery, s.history[0].scene!.things]).toEqual([null, left, startWith(JUNGLE)]);
     await Promise.all([ana.close(), ben.close()]);
   });
+  it("has the same person go under the lean-to in the rain, and come out of it, on every phone", async () => {
+    const a = await on(), ben = await onNow(a.Ben);
+    await ben.sent();
+    const hears = async (touched: Record<string, unknown>) => (await a.Ana.post("/api/popcorn/touch", touched), (await ben.sent())[0]?.touched);
+    expect(await hears({ id: "rain", under: a.ids.Cam })).toEqual({ id: "rain", under: a.ids.Cam });
+    expect(await hears({ id: "lean-to", out: 0 })).toEqual({ id: "lean-to", out: 0 });
+    expect(await hears({ id: "lean-to", out: 4987412 })).toEqual({ id: "lean-to", out: 4987412 });
+    // Only somebody in the group can, and only from the lean-to.
+    expect(await hears({ id: "rain", under: "somebody" })).toEqual({ id: "rain" });
+    expect(await hears({ id: "lean-to", under: a.ids.Cam, out: "0" })).toEqual({ id: "lean-to" });
+    expect(await hears({ id: "palm", under: a.ids.Cam, out: 3 })).toEqual({ id: "palm" });
+    await ben.close();
+  });
   it("has the background that anyone picked behind it, for everyone, with everything where it was", async () => {
     const a = await on(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
     await a.Ben.post("/api/scenery", put());

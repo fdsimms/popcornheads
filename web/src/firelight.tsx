@@ -84,12 +84,17 @@ function Nightfall({ things, canoe, fire, up, background, sea, comes }: Omit<Lit
     </g>
   );
 }
+/** Where the fire isn't as big as usual. */
+const sizes = new WeakSet<HTMLElement>();
 /** Makes the light as big as the fire is now (`lightOf`): bigger when it flares up, and gone with all the shadows when it's out. */
 export function lightCamp(el: HTMLElement, size: number) {
-  if (size === 1 && !el.style.getPropertyValue("--fire")) return;
+  if (size === 1 && !sizes.has(el)) return;
+  if (size === 1) sizes.delete(el);
+  else sizes.add(el);
   el.classList.toggle("unlit", !size);
-  if (size === 1) el.style.removeProperty("--fire");
-  else el.style.setProperty("--fire", size.toFixed(3));
+  // On each of them, because on all of the camp it would make a phone work out how everything in it looks again, in every frame.
+  // It fades in steps, which nobody can see in something this faint, because everyone is drawn again for each.
+  if (size) for (const it of el.querySelectorAll<HTMLElement | SVGElement>(".cast, .darker")) it.style.setProperty("--fire", `${Math.ceil(Math.min(1, size) * 8) / 8}`);
   for (const it of el.querySelectorAll<SVGPathElement>("[data-ring]")) {
     const r = ringsAt(+it.dataset.up!, size)[+it.dataset.ring!];
     put(it, "d", it.dataset.dark === undefined ? ringD(r) : darkD(r));

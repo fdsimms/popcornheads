@@ -102,11 +102,12 @@ function changeLight(ctx: Ctx, light: unknown) {
   ctx.db.prepare("UPDATE groups SET light = ?, light_until = ? WHERE id = ?").run(...(light === lightAt(minute) ? [null, null] : [light, until]), ctx.group.id);
 }
 /** Something was done to a thing that's there, so it does the same on every phone. Null when it's gone: somebody has just taken it away. */
-export function touchScenery(ctx: Ctx, { id, crab, round }: Record<string, unknown>): Touched | null {
+export function touchScenery(ctx: Ctx, { id, crab, round, under, out }: Record<string, unknown>): Touched | null {
   const known = crab === undefined || (id === "crab-tree" && Number.isInteger(crab) && !!TREE_CRABS[crab as number]);
   if (!(isThing(id) || id === "rain") || !known) throw new HttpError(400, "Tap something that's there.");
   if (!isThere(ctx, id)) return null;
-  return { id, ...(crab === undefined ? {} : { crab: crab as number }), ...(id === "canoe" && round === true ? { round } : {}) };
+  const goes = id === "rain" ? everyone(ctx).find((p) => p.id === under)?.id : undefined, comes = id === "lean-to" && Number.isSafeInteger(out) && (out as number) >= 0;
+  return { id, ...(crab === undefined ? {} : { crab: crab as number }), ...(id === "canoe" && round === true ? { round } : {}), ...(goes ? { under: goes } : {}), ...(comes ? { out: out as number } : {}) };
 }
 /** Who that can be told to: everyone who can know that it's there. */
 export const whoKnows = (ctx: Ctx, { id }: Touched): string[] => everyone(ctx).filter((me) => (id === "rain" ? isThere(ctx, id) : sceneryOn({ ...ctx, me })?.offered.includes(id))).map((p) => p.id);

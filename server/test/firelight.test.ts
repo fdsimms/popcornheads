@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIGHTS } from "../../shared/daylight.ts";
 import { standsAt, WAYS_OUT } from "../../shared/exile.ts";
-import { clearAt, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, ringsAt } from "../../shared/firelight.ts";
+import { awayBy, clearAt, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, ringsAt } from "../../shared/firelight.ts";
 import { type BackgroundId, HOME, LASTS, type Placed, THINGS, fresh } from "../../shared/scenery.ts";
 import { CAMP, MOONS } from "../../web/src/camp.ts";
 import { outlineOf } from "../../web/src/draw.ts";
@@ -66,6 +66,18 @@ describe("a shadow", () => {
     for (let x = -300; x < 300; x += 2) {
       const [a, b] = [liesBy(x, 20), liesBy(x + 2, 20)];
       expect(Math.abs(a.along - b.along) + Math.abs(a.down - b.down)).toBeLessThan(0.15);
+    }
+  });
+  it("is on the side of somebody that's turned away from the fire, bit by bit as they're further to the side, and never all over them", () => {
+    expect(awayBy(0)).toBe(0);
+    let last = -1;
+    for (let dx = -768; dx <= 768; dx += 4) {
+      const now = awayBy(dx);
+      expect(now).toBeGreaterThan(last);
+      expect(Math.abs(now)).toBeLessThan(0.9);
+      expect(Math.sign(now)).toBe(Math.sign(dx));
+      if (dx > -768) expect(now - last).toBeLessThan(0.05);
+      last = now;
     }
   });
   it("isn't there for what's far out in the dark", () => {

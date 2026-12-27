@@ -6,6 +6,7 @@ import { moveCamp } from "./camp.ts";
 import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { Holding, useHolding, useTried } from "./holding.tsx";
+import type { Hut } from "./lodger.ts";
 import { type Real, RealPopcorn } from "./idle.ts";
 import { LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
@@ -131,6 +132,8 @@ export class Stage {
   camp: { el: HTMLElement; things: readonly Placed[]; whole: boolean } | null = null;
   /** Whoever is on their way to the island or back, which moves them before anything else in a frame (ride.ts). */
   ride: { draw: () => void } | null = null;
+  /** Whoever is asleep in the lean-to or out of the rain under it, while there's scenery (hut.tsx). */
+  hut: Hut | null = null;
   /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
   scroll: (() => void) | null = null;
   private fire = new FireDrawn();
@@ -218,7 +221,7 @@ export class Stage {
     for (const [id, el] of this.boxes) {
       const { x, y, width } = el.getBoundingClientRect(), k = width / WIDE;
       // The drawing starts a little above and to the left of its 0.
-      boxes.set(id, { x: x + 2 * k, y: y + 8 * k, k });
+      boxes.set(id, this.hut?.spotOf(id) ?? { x: x + 2 * k, y: y + 8 * k, k });
       ticket ??= el.closest(".ticket")?.getBoundingClientRect();
     }
     const w = this.air?.clientWidth ?? innerWidth;
@@ -262,6 +265,7 @@ export class Stage {
     const dt = Math.max(0.001, Math.min(0.034, (now - this.last) / 1000));
     this.last = now;
     this.ride?.draw();
+    const strolls = this.hut?.draw();
     const room = this.room();
     toss.place(room);
     this.tools.run(dt, room);
@@ -330,7 +334,7 @@ export class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
-    const moving = this.tools.draw(dt, room, this.tall) || (this.ride && !toss.paused);
+    const moving = this.tools.draw(dt, room, this.tall) || ((this.ride || strolls) && !toss.paused);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
     this.frame = toss.settled && !moving && !toss.stale ? 0 : requestAnimationFrame(this.next);
@@ -527,7 +531,7 @@ export class Stage {
   }
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
   get calm() {
-    return !this.toss.paused && this.toss.settled && !this.tools.busy && !this.ride;
+    return !this.toss.paused && this.toss.settled && !this.tools.busy && !this.ride && !this.hut?.moving;
   }
   sneeze(key: string, side: Side) {
     this.toss.place(this.room());
@@ -588,7 +592,10 @@ export class Stage {
   touch(what: Touched, came = false) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
-    const tell = this.toss.touch(what);
+    // Whoever is in the lean-to comes out, instead of it falling down on them.
+    const out = what.id === "lean-to" ? (this.hut?.out(what.out) ?? null) : null;
+    const tell = out === null ? this.toss.touch(what) : { id: what.id, out };
+    if (tell && this.toss.rainedFor() === 0) tell.under = this.hut?.rain(what.under);
     if (tell && !came && !this.local) sendTouched(tell);
     this.wake();
   }
@@ -764,8 +771,8 @@ export function Air({ stage }: { stage: Stage }) {
 }
 
 /** Someone's box, with popcorn to pull off and throw, inside `Tossing`. `row` says which of their boxes it is. */
-export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p: Person; mood: Mood; size: string }) {
-  const { s } = useApp(), p = useTried(who);
+export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p: Person & { /** They're having a nap in the lean-to (hut.tsx), and a tap wakes them. */ asleep?: true }; mood: Mood; size: string }) {
+  const { s, name } = useApp(), p = useTried(who), { asleep } = who;
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
   const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
@@ -778,7 +785,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
     return () => void stage.lefts.delete(key);
   }, [stage, key, left]);
   const t = stage.toss.tubs.get(key);
-  const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side), soaked: () => stage.toss.soaked(key) }), [stage, key]);
+  const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side), soaked: () => { const wet = stage.toss.soaked(key); return wet && { ...wet, dry: !!stage.hut?.has(key) }; } }), [stage, key]);
   useLayoutEffect(() => (stage.faces.set(key, real), () => void stage.faces.delete(key)), [stage, key, real]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
@@ -787,7 +794,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const look = t?.mood === mood && t.shape === shape ? t.look : undefined;
   return (
     <>
-    <div className="tosser" style={{ width: size }} {...hold} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
+    <div className={asleep ? "tosser asleep" : "tosser"} style={{ width: size }} {...(asleep ? {} : hold)} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <Cast><Drawn of={p} mood={mood} size="100%" look={look} shadow /></Cast>
       <div className={stage.toss.paused ? "stopped" : undefined} ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
         <RealPopcorn.Provider value={real}>
@@ -795,21 +802,22 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
         </RealPopcorn.Provider>
       </div>
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
-      {mood !== "out" &&
+      {asleep && <button type="button" className="wake" aria-label={mine ? "Wake your popcornhead up" : `Wake ${name(p.id)} up`} onClick={() => stage.touch({ id: "lean-to" })} />}
+      {!asleep && mood !== "out" &&
         (mine && row !== "night" ? (
           <button type="button" aria-label="Take a piece of popcorn from your popcornhead" onClick={(e) => e.detail === 0 && stage.hop(key)} {...grab} />
         ) : (
           <div {...grab} />
         ))}
-      {(mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
+      {!asleep && (mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
       {left && mood !== "out" && (mine && row !== "night"
         ? <button type="button" className="use-left" aria-label={useLabel(left, left === "scroll" && !spent && !stage.local)} onClick={() => stage.useLeft(key, left)} />
         : <div className="use-left" onClick={() => stage.useLeft(key, left)} />)}
-      {swap}
+      {!asleep && swap}
       {stage.toss.paused === key && <PauseSign />}
     </div>
     {/* Not what's to pick from. */}
-    {menu && <ByFire casts={null}>{menu}</ByFire>}
+    {!asleep && menu && <ByFire casts={null}>{menu}</ByFire>}
     </>
   );
 }

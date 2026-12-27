@@ -19,6 +19,8 @@ import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx
 import { ByFire, type Casts } from "../shading.tsx";
 import { type Rides, Chopper, Passing, Spot, VotedOff, ridden, useRide } from "../exile.tsx";
 import { Scroll } from "../scroll.tsx";
+import { isAsleep } from "../hut.tsx";
+import type { Stay } from "../lodger.ts";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
@@ -42,7 +44,7 @@ export function Now() {
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
           <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} whole={scenery.full} sea />}>
-            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, casts) => <RidingRow aboard={aboard} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
+            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, stay, casts) => <RidingRow aboard={aboard} stay={stay} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
         {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
@@ -70,27 +72,28 @@ function useMoods() {
   return (p: Person) => (answers ? moodFor(answers[p.id]) : "in");
 }
 /** The front row in its scenery, where somebody can be voted off the island (exile.tsx, scroll.tsx). */
-function RidingRow({ aboard, casts, background, light }: { aboard: ReadonlyMap<number, number>; casts: Casts[] | null; background: BackgroundId; light: Light }) {
+function RidingRow({ aboard, stay, casts, background, light }: { aboard: ReadonlyMap<number, number>; stay: Stay | null; casts: Casts[] | null; background: BackgroundId; light: Light }) {
   const rides = useRide();
   return (
     <>
       <Chopper rides={rides} background={background} light={light} />
-      <FrontRow aboard={aboard} casts={casts} rides={rides} />
+      <FrontRow aboard={aboard} casts={casts} rides={rides} stay={stay} />
       <Passing rides={rides} background={background} light={light} />
       <Scroll />
     </>
   );
 }
-/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx), and `casts` is where everyone's shadow goes at night by the fire. `full` is for a scene from History, which has nothing to do with the next night. */
-export function FrontRow({ aboard, casts, full, rides }: { aboard?: ReadonlyMap<number, number>; casts?: Casts[] | null; full?: boolean; rides?: Rides }) {
+/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx), `stay` is whoever isn't in their place because of the lean-to (hut.tsx), and `casts` is where everyone's shadow goes at night by the fire. `full` is for a scene from History, which has nothing to do with the next night. */
+export function FrontRow({ aboard, casts, full, rides, stay = null }: { aboard?: ReadonlyMap<number, number>; casts?: Casts[] | null; full?: boolean; rides?: Rides; stay?: Stay | null }) {
   const { s } = useApp(), moods = useMoods();
   return (
     <div className="seats">
       {s.people.map((p, i) => {
-        const mood = full ? "in" : moods(p), off = rides?.now?.who === p.id ? rides.now : null;
-        const box = <TossBox row="front" p={off ? ridden(p, off) : p} mood={mood} size="100%" />;
-        // Out on the water nobody is in the canoe, and it doesn't move whoever has hold of the ladder.
-        return <span key={p.id} className={aboard?.has(i) && !off?.far ? "aboard" : undefined} data-from={off?.held || off?.far ? undefined : aboard?.get(i)}><ByFire casts={(!off && casts?.[i]) || null}>{rides ? <Spot p={p} rides={rides}>{box}</Spot> : box}</ByFire></span>;
+        const mood = full ? "in" : moods(p), off = rides?.now?.who === p.id ? rides.now : null, stays = stay?.who === p.id ? stay : null;
+        // What's in their other hand would be under them.
+        const box = <TossBox row="front" p={off ? ridden(p, off) : isAsleep(stays) ? { ...p, left: undefined, asleep: true } : p} mood={mood} size="100%" />;
+        // Out on the water or in the lean-to nobody is in the canoe, and it doesn't move whoever has hold of the ladder.
+        return <span key={p.id} className={aboard?.has(i) && !off?.far && !stays ? "aboard" : undefined} data-from={off?.held || off?.far || stays ? undefined : aboard?.get(i)}><ByFire casts={(!off && !stays && casts?.[i]) || null}>{aboard ? <Spot p={p} rides={rides}>{box}</Spot> : box}</ByFire></span>;
       })}
     </div>
   );
