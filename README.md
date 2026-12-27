@@ -97,6 +97,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
+| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The card on an iPhone's Lock Screen ("The iPhone app" below). Without all three, there isn't one. |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `TMDB_API_KEY` | Movie posters and lengths, and shows and movies like the ones you've finished, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, there are none of them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
@@ -128,10 +129,70 @@ It asks you to sign in once, even if you're signed in in Safari.
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
 copies made before that, until they're replaced.
 
+## The iPhone app
+
+A small test version, in `phone/`: the same site, full screen, with one thing more. From an hour before a night there's a card on the Lock Screen and in the
+Dynamic Island, with everyone's popcorn box in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
+point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
+
+What it doesn't have yet:
+
+- Notifications. Keep the one on your Home Screen for those.
+- A card that comes up by itself. Open the app once in the hour before the night, or during it.
+- What the boxes are wearing.
+- Guests, who have a link and no app.
+
+**To put it on a phone** you need a Mac with Xcode, and an Apple developer account. Plug the phone in, and then:
+
+```bash
+cd phone
+npm install
+npm run ios:phone
+```
+
+It opens the real site. For another one, put `EXPO_PUBLIC_WEB_URL=https://...` in front of the last line.
+
+**To put it on TestFlight**, the app is built on the Mac too, and then uploaded. This also needs CocoaPods and fastlane (`brew install cocoapods fastlane`). Once:
+
+```bash
+cd phone
+npx eas-cli@latest login     # an Expo account, which keeps the signing certificates and the build number
+npx eas-cli@latest init      # adds the project's id to app.json: commit that
+```
+
+Each time:
+
+```bash
+npm run build:ios            # writes ~/Builds/<date>_<time>_popcornheads.ipa, and prints the next command
+npx eas-cli@latest submit --platform ios --path <the .ipa>
+```
+
+The first build asks you to sign in to your Apple account, then makes a certificate, and a profile for the app and one for its card. The first upload makes the app in
+App Store Connect. If the name Popcornheads is taken there, it adds a few letters to it, which you can change. The name under the icon stays Popcornheads.
+
+People who are on your team in App Store Connect can have a build as soon as Apple has finished with it, which includes your own phones. Anybody else has to wait until Apple has
+reviewed the first one. A build stops opening 90 days after it's uploaded, so upload a new one before then. Install it over the one from the Mac, which it replaces.
+
+**To bring the card up to date**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
+key with Apple Push Notifications service turned on, for Sandbox and Production both if it offers that. An app that's put on a phone from a Mac uses Sandbox, and one from TestFlight uses
+Production. Download the .p8 file, which Apple only gives you once, then:
+
+```bash
+fly secrets set APPLE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)" APPLE_KEY_ID=XXXXXXXXXX APPLE_TEAM_ID=XXXXXXXXXX
+```
+
+The key ID is on the key's page, and the team ID is under Membership details.
+
+`npm run draw` in `phone/` draws the boxes on the card and the app's icon again, after a change to how they look on the site. `phone/check/run.sh` reads what the
+server sends with the card's own code and takes pictures of every card in the simulator. The iPhone app workflow does that on GitHub after any change to the app, and keeps the pictures.
+
 ## How it's built
 
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
+
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`). What's on the card is written by the
+server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`) whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people
 (`cast.ts`) do everything through the same API as anyone's phone, and what they say is in `script.ts`. It ends after half an hour without being
