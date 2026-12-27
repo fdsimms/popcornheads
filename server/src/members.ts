@@ -3,10 +3,10 @@ import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
-import { type GroupRow, type PersonRow, getGroup, playsOnOf, getPeople, servicesOf } from "./rows.ts";
+import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { outfitFrom, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, outfitFrom, sameOutfit, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
@@ -240,6 +240,17 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
   });
 }
+/** Keeps an outfit to put back on. One they've saved already is left where it is. */
+export function saveOutfit(db: DB, me: PersonRow, value: unknown) {
+  const json = outfitJson(value);
+  tx(db, () => {
+    const saved = outfitsOf(db, me);
+    if (saved.some((x) => sameOutfit(x.outfit, savedOutfit(json, me.box)))) return;
+    if (saved.length >= MOST_SAVED) throw new HttpError(409, `You have ${MOST_SAVED} saved outfits, which is the most. Remove one, then add this one.`);
+    db.prepare("INSERT INTO outfits (id, person_id, outfit) VALUES (?, ?, ?)").run(newId(), me.id, json);
+  });
+}
+export const removeOutfit = (db: DB, me: PersonRow, id: string) => db.prepare("DELETE FROM outfits WHERE id = ? AND person_id = ?").run(id, me.id);
 /** Refuses an email that someone else in the group has, since it's how a device knows which of them it is. */
 export function emailIsFree(db: DB, me: PersonRow, email: string) {
   if (getPeople(db, me.group_id).some((p) => p.id !== me.id && p.email === email)) throw new HttpError(409, EMAIL_TAKEN);

@@ -3,7 +3,7 @@ import { askedNights, hasBegun, everyone } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, outfitsOf, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
@@ -162,7 +162,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
   const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n));
   return {
     ...liveFor(ctx, here),
-    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0 },
+    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0, outfits: outfitsOf(db, me) },
     group: {
       name: group.name,
       tz: group.tz,

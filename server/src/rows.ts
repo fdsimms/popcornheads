@@ -1,5 +1,6 @@
 import type { DB } from "./db.ts";
 import { episodesText, gameNights } from "../../shared/rules.ts";
+import { savedOutfit } from "../../shared/outfit.ts";
 import type { Kind, ReleaseState, When } from "../../shared/types.ts";
 
 // The tables as they're read, and the few reads nearly everything needs.
@@ -135,3 +136,6 @@ export const answersTo = (db: DB, nightId: string) =>
   Object.fromEntries((db.prepare("SELECT person_id, can FROM night_answers WHERE night_id = ?").all(nightId) as { person_id: string; can: number }[]).map((a) => [a.person_id, !!a.can]));
 /** Popcorn on its way to someone, oldest first. */
 export const hitsOn = (db: DB, personId: string) => db.prepare("SELECT id, from_id, pieces FROM hits WHERE to_id = ? ORDER BY rowid").all(personId) as { id: string; from_id: string; pieces: number }[];
+/** The outfits someone has saved, newest first. */
+export const outfitsOf = (db: DB, { id, box }: Pick<PersonRow, "id" | "box">) =>
+  (db.prepare("SELECT id, outfit FROM outfits WHERE person_id = ? ORDER BY rowid DESC").all(id) as { id: string; outfit: string }[]).map((o) => ({ id: o.id, outfit: savedOutfit(o.outfit, box) }));

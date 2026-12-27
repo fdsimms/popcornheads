@@ -137,6 +137,11 @@ export function outfitFrom(value: unknown): Outfit | null {
   return PART_NAMES.every((part) => knows(part, sent[part])) ? make((part) => sent[part] as string) : null;
 }
 
+/** Every part is the same, so there's no need to save it twice. */
+export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a[part] === b[part]);
+/** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
+export const MOST_SAVED = 24;
+
 /** How often a surprise has one of these. Everything else is always something. */
 const OFTEN: Partial<Record<Part, number>> = { glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /** One made up at random. A good share of them are plain butter, so a row of boxes still looks like popcorn. */
