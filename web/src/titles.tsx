@@ -4,7 +4,7 @@ import { Art } from "./art.tsx";
 import { type ShowTitle, inkOf } from "./draw.ts";
 import { TITLES } from "./parts.ts";
 import { ICONS, Icon, wideness } from "./ui.tsx";
-import { SHOWS, type ShowId } from "../../shared/outfit.ts";
+import type { ShowId } from "../../shared/outfit.ts";
 
 // The titles of the shows there are things to wear from, on the page where somebody dresses their box (screens/Dress.tsx). Each is drawn for its
 // show: its name in crooked letters, on a color of its own, with something from the show at each end (`TITLES`, parts.ts).
@@ -44,13 +44,12 @@ function Title({ show, card }: { show: ShowId; card?: boolean }) {
 }
 const board = (show: ShowId) => ({ "--board": TITLES[show].ground, "--edge": inkOf(TITLES[show].ground) }) as CSSProperties;
 
-/** The show that's open to begin with: the only one there is, or none, which is all of their titles. */
-export const FIRST: ShowId | null = SHOWS.length < 2 ? SHOWS[0].id : null;
 /**
  * Every show's title on a wall, to pick one from, or the title of the one that's `open` (the owner's choice, 27 December 2026, over folding the shows up
  * in one list, and over a row to swipe). While there's only one show, its title is all there is.
+ * `sets` is the shows whose things are out: one that waits isn't here at all.
  */
-export function Titles({ open, onOpen }: { open: ShowId | null; onOpen: (show: ShowId | null) => void }) {
+export function Titles({ sets, open, onOpen }: { sets: readonly ShowId[]; open: ShowId | null; onOpen: (show: ShowId | null) => void }) {
   const all = useRef<HTMLDivElement>(null), from = useRef(0);
   /** Opens one at its top, and goes back to where the wall was. */
   const see = (show: ShowId | null) => {
@@ -64,11 +63,11 @@ export function Titles({ open, onOpen }: { open: ShowId | null; onOpen: (show: S
     <div className="titles" ref={all}>
       {open ? (
         <>
-          {!FIRST && <button type="button" className="link" onClick={() => see(null)}>All shows</button>}
+          {sets.length > 1 && <button type="button" className="link" onClick={() => see(null)}>All shows</button>}
           <div className="band" style={board(open)}><Title show={open} /></div>
         </>
       ) : (
-        <div className="wall">{SHOWS.map(({ id }) => <button key={id} type="button" className="band" data-show={id} style={board(id)} onClick={() => see(id)}><Title show={id} card /></button>)}</div>
+        <div className="wall">{sets.map((id) => <button key={id} type="button" className="band" data-show={id} style={board(id)} onClick={() => see(id)}><Title show={id} card /></button>)}</div>
       )}
     </div>
   );

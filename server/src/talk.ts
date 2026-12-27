@@ -54,7 +54,7 @@ export const guessesIn = (ctx: Ctx, { title, episode }: On): Record<string, stri
 
 const mine = (ctx: Ctx, on: On) => placesIn(ctx.db, on).get(ctx.me!.id) ?? null;
 /** Their TV has got going, now or before a pause. */
-const begun = (p: Place, now: number) => tvAt(p, now) > 0 || (p.startsAt !== null && p.startsAt <= now);
+export const begun = (p: Place, now: number) => tvAt(p, now) > 0 || (p.startsAt !== null && p.startsAt <= now);
 
 /** How far in I am, for something I'm saying now. While everyone is getting ready, it's BEFORE. */
 function speaking(ctx: Ctx, on: On): number {

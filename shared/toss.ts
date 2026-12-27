@@ -5,7 +5,7 @@ import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import type { Hit } from "./thrown.ts";
-import { BANG, BURNS, CLIMB, type Cut, FALLS, FLIPS, LEAPS, MEETS, NEXT, PUFFS, STAYS, TAKES, type Trick, WHEN, blocks, burning, liftOf, openOf, trickOf } from "./tricks.ts";
+import { APART, BANG, BEATS, BIG_HEART, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LEAPS, MEETS, NEXT, PAIRS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
 // box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
@@ -80,7 +80,7 @@ export interface Room {
 }
 
 /** What a face is doing besides its answer. "bare" is somebody whose box is empty. */
-export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | null;
+export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | "love" | null;
 /** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
 export interface Look {
   heap: Piece[];
@@ -106,16 +106,18 @@ export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor;
 export interface Fallen { key: string; box: string; mood: Mood; crab: Crab | null; loose: Loose }
 /** A hat that's inside the vacuum: whose it is. */
 export type Kept = Pick<Fallen, "box" | "mood">;
-/** A flare, or an ember on its way from a torch to a kernel, which is `bit`. It takes `takes` seconds to get from one place to the other. */
+/** A flare, a firework, or an ember on its way from a torch to a kernel, which is `bit`. It takes `takes` seconds to get from one place to the other. */
 export interface Light {
   id: number;
-  kind: "flare" | "ember" | "spark" | "bang";
+  kind: "flare" | "firework" | "ember" | "spark" | "bang";
   x: number;
   y: number;
   scale: number;
+  /** How big it is beside others like it: a firework goes by how big the boxes are, or it would cover them on a phone, and so does the spark when two goblets clink. */
+  size: number;
   /** How much of it still burns, from 1 to 0. */
   left: number;
-  /** A flare that has gone off. */
+  /** A flare that has gone off, or a firework that has burst. */
   lit: boolean;
   born: number;
   from: [x: number, y: number];
@@ -146,11 +148,11 @@ export interface Bird {
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
-/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, or a hermit crab's own shell. It's never popcorn, so nobody can pick it up. */
+/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, or a heart. It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell";
-  /** Sways the bills differently from each other. */
+  kind: "bill" | "drop" | "crust" | "shell" | "heart";
+  /** Sways the bills differently from each other, and says what color a heart is. */
   v: number;
   x: number;
   y: number;
@@ -170,10 +172,12 @@ export interface Prop {
   takes: number;
   /** The piece a drop is aimed at. */
   bit: number;
-  /** The box a bill has come down on. It does that once. */
+  /** The box a bill has come down on, which it does once, or the one a heart came from. */
   on: string | null;
-  /** Who a crust still has to bounce off, in order. */
+  /** Who a crust still has to bounce off, in order, or who a heart is for. */
   path: string[];
+  /** The middle of the big heart that this one is part of. */
+  mid: [x: number, y: number];
 }
 /** A hermit crab that's out looking for a shell. */
 export interface Walker {
@@ -227,6 +231,8 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   aweTill: number;
   /** It got a fright, until then. */
   scareTill: number;
+  /** It has hearts for eyes until then. */
+  loveTill: number;
   /** Which of `GRIPS` its animal has, or is after. */
   grip: number;
   lift: number;
@@ -426,7 +432,7 @@ export class Toss {
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -589,7 +595,7 @@ export class Toss {
       if (v > fastest) [seen, fastest] = [b, v];
     }
     const [x, y] = this.at(t, ...EYES);
-    const flare = this.lights.findLast((l) => l.kind === "flare");
+    const flare = this.lights.findLast((l) => l.kind === "flare" || l.kind === "firework");
     const bird = this.birds[0];
     const thing = this.watched(t);
     if (fastest < 1e6 && bird && bird.id !== t.id) seen = bird;
@@ -712,7 +718,7 @@ export class Toss {
   private draw(t: Tub) {
     const { clock } = this;
     const doing: Doing =
-      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : (t.open || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
+      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const same = !t.stale && !t.moving && !t.fresh.size;
     const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose, licks = t.lick ? this.tongueOf(t)!.side : 0;
@@ -892,6 +898,7 @@ export class Toss {
     if (open) return;
     this.later(WHEN[trick], () => {
       if (trick === "flare") this.fire(t);
+      if (trick === "fireworks") this.celebrate(t);
       if (trick === "remote") [this.paused, this.stale] = [t.id, true];
       if (trick === "clap") this.cut(t);
       if (trick === "torch") this.flareUp(t);
@@ -906,6 +913,7 @@ export class Toss {
       if (trick === "handful") this.tossUp(t);
       if (trick === "pizza") this.bite(t);
       if (trick === "jump") this.jump(t);
+      if (trick === "clink") this.clink(t);
     });
   }
 
@@ -922,18 +930,37 @@ export class Toss {
     t.squashV += 7;
     for (let i = 0; i < 4; i++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.3);
   }
-  private light(l: Pick<Light, "kind" | "from" | "to" | "takes"> & { bit?: number }) {
-    this.lights = [...this.lights, { id: this.next++, x: l.from[0], y: l.from[1], scale: 1, left: 1, lit: false, born: this.clock, bit: -1, smoked: 0, ...l }];
+  /** Fireworks go up one after another, to the left, to the right, and a bit higher in the middle. */
+  private celebrate(t: Tub) {
+    if (this.still) {
+      const by = this.at(t, 114, 25);
+      return this.light({ kind: "firework", from: by, to: by, takes: 0 });
+    }
+    // Far enough in from the sides and the top that all of each one can be seen, and with all three beside each other.
+    const { w } = this.room, size = clamp(t.spot.k * 0.9, 0.5, 1), reach = REACH * size, apart = clamp(w / 2 - reach - 4, 40, reach * 2.1);
+    const middle = clamp(t.spot.x + 60 * t.spot.k, Math.min(w / 2, reach + 4 + apart), Math.max(w / 2, w - reach - 4 - apart));
+    for (let i = 0; i < SHELLS; i++)
+      this.later(i * APART, () => {
+        if (!this.tubs.has(t.id)) return;
+        const [x, y] = this.at(t, 95, 68), side = [-1, 1, 0][i % 3];
+        this.light({ kind: "firework", from: [x, y], to: [middle + side * apart, Math.min(y - 40, Math.max(reach + (side ? 22 : 6), y - (side ? 210 : 250)))], takes: CLIMB, size });
+        t.rockV -= 4;
+        t.squashV += 6;
+        for (let n = 0; n < 3; n++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.1);
+      });
+  }
+  private light(l: Pick<Light, "kind" | "from" | "to" | "takes"> & { bit?: number; size?: number }) {
+    this.lights = [...this.lights, { id: this.next++, x: l.from[0], y: l.from[1], scale: 1, size: 1, left: 1, lit: false, born: this.clock, bit: -1, smoked: 0, ...l }];
     this.stale = true;
   }
-  /** Moves the flares and embers on. */
+  /** Moves the flares, fireworks and embers on. */
   private burn() {
     const gone = new Set<Light>();
     for (const l of this.lights) {
       const s = this.clock - l.born;
       if (l.kind === "spark" || l.kind === "bang") {
         const p = s / l.takes;
-        [l.scale, l.left] = [l.kind === "bang" ? 0.45 + 0.75 * Math.min(1, p * 2.2) : 0.3 + 0.4 * Math.min(1, p * 2), Math.min(1, (1 - p) * 2)];
+        [l.scale, l.left] = [l.kind === "bang" ? 0.45 + 0.75 * Math.min(1, p * 2.2) : (0.3 + 0.4 * Math.min(1, p * 2)) * l.size, Math.min(1, (1 - p) * 2)];
         if (p >= 1) gone.add(l);
         continue;
       }
@@ -951,11 +978,21 @@ export class Toss {
         continue;
       }
       const p = l.takes ? Math.min(1, s / l.takes) : 1, lit = p === 1;
-      if (lit !== l.lit) [l.lit, this.stale] = [lit, true];
+      if (lit !== l.lit) {
+        [l.lit, this.stale] = [lit, true];
+        // Everyone cheers at each one.
+        if (l.kind === "firework") for (const o of this.tubs.values()) o.hopAt = this.clock;
+      }
       if (!lit) {
         const up = 1 - (1 - p) ** 2.1;
         [l.x, l.y] = [l.from[0] + (l.to[0] - l.from[0]) * p, l.from[1] + (l.to[1] - l.from[1]) * up];
         if (this.clock - l.smoked > 0.04) [l.smoked] = [this.clock, this.hooks.smoke?.(l.x + this.between(-2, 2), l.y + 8, 0.8)];
+        continue;
+      }
+      if (l.kind === "firework") {
+        const b = bursting(s - l.takes);
+        [l.x, l.y, l.scale, l.left] = this.still ? [...l.to, 0.4, b.left] : [l.to[0], l.to[1] + b.down, b.scale * l.size, b.left];
+        if (s - l.takes > SHOWS) gone.add(l);
         continue;
       }
       const b = burning(s - l.takes);
@@ -1439,17 +1476,99 @@ export class Toss {
   private watched(t: Tub): { x: number; y: number } | null {
     const crust = this.props.find((p) => p.kind === "crust" && p.doing !== "goes");
     if (crust) return crust;
+    const heart = this.props.find((p) => p.kind === "heart" && p.path[0] === t.id && p.doing === "down") ?? this.props.find((p) => p.kind === "heart" && (p.doing === "up" || p.doing === "lies"));
+    if (heart) return heart.doing === "down" ? heart : { x: heart.mid[0], y: heart.mid[1] };
     const [x, y] = this.at(t, ...EYES), far = (p: Prop) => Math.hypot(p.x - x, p.y - y);
     const bills = this.props.filter((p) => p.kind === "bill" && p.doing !== "lies" && p.doing !== "goes" && p.y < y + 90);
     if (bills.length) return bills.sort((a, b) => far(a) - far(b))[0];
     return this.walkers.find((w) => w.doing !== "wait") ?? null;
   }
   private prop(p: Pick<Prop, "kind" | "x" | "y"> & Partial<Prop>): Prop {
-    const made: Prop = { id: this.next++, v: 0, vx: 0, vy: 0, turn: 0, spin: 0, size: 1, flat: 1, left: 1, born: this.clock, doing: "up", since: this.clock, from: [p.x, p.y], to: [p.x, p.y], takes: 0, bit: -1, on: null, path: [], ...p };
+    const made: Prop = { id: this.next++, v: 0, vx: 0, vy: 0, turn: 0, spin: 0, size: 1, flat: 1, left: 1, born: this.clock, doing: "up", since: this.clock, from: [p.x, p.y], to: [p.x, p.y], takes: 0, bit: -1, on: null, path: [], mid: [0, 0], ...p };
     this.props = [...this.props, made];
     this.stale = true;
     return made;
   }
+  // ----- The Just-married goblets
+
+  /** Hearts come out where they touch and make one big one over the boxes. It beats twice, and then everybody gets one of them. */
+  private clink(t: Tub) {
+    const by = this.at(t, 101, 64), { w } = this.room, k = t.spot.k;
+    this.light({ kind: "spark", from: by, to: by, takes: 0.32, size: 0.85 * k });
+    this.hooks.word?.(by[0], by[1] - 46 * k, "Clink!");
+    t.squashV += 4;
+    // Whoever has a gold goblet joins in.
+    for (const o of this.tubs.values()) if (o.hand === "goblet" && !o.act) o.act = { trick: "raise", at: this.clock };
+    // One big heart at a time from each of them.
+    if (this.props.some((p) => p.kind === "heart" && p.on === t.id && (p.doing === "up" || p.doing === "lies"))) return;
+    const wide = clamp(112 * k, 52, Math.min(120, w * 0.3)), size = wide / 74, room = wide * 1.15 + 12 * size;
+    // Over everybody who's beside them, all of it on the page.
+    const row = [...this.tubs.values()].filter((o) => o.spot.k && Math.abs(o.spot.y - t.spot.y) < 60 * k).map((o) => o.spot.x);
+    const mid: Prop["mid"] = [clamp((Math.min(...row) + Math.max(...row)) / 2 + 60 * k, room, w - room), Math.max(room * 0.86, t.spot.y - wide * 1.15)];
+    const places = BIG_HEART.map(([x, y]): [number, number] => [mid[0] + x * wide, mid[1] + y * wide]);
+    // Everybody gets the one that's nearest, and there's one for each of them.
+    const left = places.map((_, i) => i), mine = new Map<number, string>();
+    for (const o of [...this.tubs.values()].filter((o) => o.spot.k).sort((a, b) => a.spot.y - b.spot.y || a.spot.x - b.spot.x)) {
+      const [x, y] = this.at(o, 60, 60), far = (i: number) => Math.hypot(places[i][0] - x, places[i][1] - y);
+      const i = left.sort((a, b) => far(a) - far(b)).shift();
+      if (i !== undefined) mine.set(i, o.id);
+    }
+    const born = this.clock;
+    places.forEach((to, i) => {
+      // From the tip at the bottom up both sides at once.
+      const wait = this.still ? 0 : Math.abs(i - HEARTS / 2) * PAIRS, path = mine.has(i) ? [mine.get(i)!] : [];
+      this.later(wait, () => {
+        if (this.tubs.has(t.id)) this.prop({ kind: "heart", ...(this.still ? { x: to[0], y: to[1], doing: "lies", left: 0.02 } : { x: by[0], y: by[1] }), to, mid, born, size, v: i % 3, on: t.id, path, from: by });
+      });
+    });
+    if (!this.still) for (const b of BEATS) this.later(b, () => [...this.tubs.values()].forEach((o) => (o.squashV += 2.5)));
+  }
+  private moveHeart(p: Prop) {
+    const s = this.clock - p.since, all = this.clock - p.born, [mx, my] = p.mid, go = (doing: Prop["doing"]) => ([p.doing, p.since, p.from] = [doing, this.clock, [p.x, p.y]]);
+    const t = p.path.length ? this.tubs.get(p.path[0]) : undefined;
+    const charm = (o: Tub) => ([o.loveTill, o.hopAt] = [this.clock + SMITTEN, this.clock]);
+    if (this.still) {
+      // It shows, and it's gone, and everybody has the eyes meanwhile.
+      if (p.doing === "lies" && all > 0.3 && t) charm(t), (p.path = []);
+      p.left = clamp(Math.min(0.02 + all / 0.3, (SPLITS - all) / 0.4), 0, 1);
+      return;
+    }
+    if (p.doing === "up") {
+      // It swings out to one side on the way.
+      const q = clamp(s / FLIES, 0, 1), e = 1 - (1 - q) ** 2.4, bow = Math.sin(Math.PI * e) * 0.22 * Math.sign(p.to[0] - mx || 1);
+      const dx = p.to[0] - p.from[0], dy = p.to[1] - p.from[1];
+      [p.x, p.y, p.flat] = [p.from[0] + dx * e - dy * bow, p.from[1] + dy * e + dx * bow, popIn(s * 0.6)];
+      if (q >= 1) go("lies");
+    } else if (p.doing === "lies") {
+      const b = beating(all);
+      [p.x, p.y, p.flat] = [mx + (p.to[0] - mx) * b, my + (p.to[1] - my) * b, b];
+      if (all > SPLITS) go(t ? "down" : "goes");
+    } else if (p.doing === "down") {
+      if (!t) return go("goes");
+      // Up a little first, and then down to them, wherever they are by then.
+      const q = clamp(s / 0.75, 0, 1), e = q * q * (3 - 2 * q), [x, y] = this.at(t, 60, 88 - t.lift);
+      p.x = p.from[0] + (x - p.from[0]) * e;
+      p.y = p.from[1] + (y - p.from[1]) * e * e - Math.sin(Math.PI * Math.min(1, q * 1.4)) * 26 * p.size;
+      p.flat = 1 + 0.5 * Math.sin(Math.PI * q);
+      if (q < 1) return;
+      p.left = 0;
+      charm(t);
+      t.squashV += 5;
+      // Two little ones come off it.
+      for (const side of [-1, 1]) {
+        const [hx, hy] = this.at(t, 60 + side * 30, 52);
+        this.later(0.02, () => this.prop({ kind: "heart", doing: "goes", x: hx, y: hy, mid: [x, y], size: p.size * 0.6, v: p.v + side + 3, on: t.id }));
+      }
+    } else {
+      // The rest float off.
+      const side = Math.sign(p.from[0] - mx) || 1;
+      p.x = p.from[0] + side * (s * 16 + Math.sin(s * 5 + p.v) * 7);
+      p.y = p.from[1] - s * 34 - s * s * 30;
+      p.turn = Math.sin(s * 5 + p.v) * 0.22;
+      p.left = 1 - s / 1.3;
+    }
+  }
+
   /** The top of whatever is on a box, in the units of its drawing: its popcorn, its hat, or its umbrella. */
   private headOf(t: Tub): number {
     if (t.act?.trick === "umbrella" && openOf(this.since(t.act)) > 0.6) return 88 - this.canopy(t).up;
@@ -1866,6 +1985,7 @@ export class Toss {
       if (p.kind === "bill") this.moveBill(p, dt);
       else if (p.kind === "drop") this.moveDrop(p, dt);
       else if (p.kind === "crust") this.moveCrust(p, dt);
+      else if (p.kind === "heart") this.moveHeart(p);
       else {
         // An old shell rolls a little way, and is gone.
         const { floor } = this.room, r = 13 * p.size;
@@ -2432,7 +2552,7 @@ export class Toss {
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>
-        !t.act && !t.lift && !t.stock.gone && this.clock > Math.max(t.stock.back + 0.3, t.aweTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
+        !t.act && !t.lift && !t.stock.gone && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
         !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
     );
   }

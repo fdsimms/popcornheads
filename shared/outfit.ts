@@ -1,4 +1,5 @@
 import type { HatSize } from "./hat.ts";
+import type { Kind } from "./types.ts";
 
 // What a popcorn box can be dressed in: the names of everything, and which of it goes with one show. The drawings are web/src/parts.ts,
 // which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new one goes
@@ -7,9 +8,17 @@ import type { HatSize } from "./hat.ts";
 // A pattern, its color and what's worn over it are picked separately, so a box can have any pattern under its clothes (the owner's choice,
 // 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
-// A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
-// the app (the owner's choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
+// A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand, never made up by the app (the owner's
+// choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
 // the show's title in a file of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
+//
+// One thing in a set can be its `prize`. It's only for whoever got everything right on the question the group asked for it
+// (shared/questions.ts), which can be nobody. It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
+// set, or a set with no prize yet, can still be won: it's saved, and they have the prize once it's drawn. A prize is something to hold: that's
+// all that can be drawn by itself or in gray (`PrizeAlone`, web/src/asking.tsx; `gray`, web/src/parts.ts).
+//
+// A show can also wait (`waits`): its things are drawn, but they aren't anywhere in the app until the group has it on, that day or later.
+// Love Is Blind does, until they watch it next (the owner's choice, 27 December 2026). Magnolia Motel is the show in the demo.
 //
 // Everything else is what somebody might really have on or be holding at home on a normal night. That's kept short, so a show's set is
 // something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
@@ -17,9 +26,23 @@ import type { HatSize } from "./hat.ts";
 // back as part of its set: give it `from` instead of `away`, and move its drawing to that show's file. Whoever has one on keeps it until they
 // take it off, and it stays in any outfit they've saved.
 
+interface Show { id: string; kind: Kind; name: string; waits?: string }
 /** The newest first. */
-export const SHOWS = [{ id: "outlast", name: "Outlast" }] as const;
+export const SHOWS = [
+  { id: "love-is-blind", kind: "show", name: "Love Is Blind", waits: "2026-12-27" },
+  { id: "magnolia-motel", kind: "show", name: "Magnolia Motel", waits: "2026-12-27" },
+  { id: "outlast", kind: "show", name: "Outlast" },
+] as const satisfies readonly Show[];
 export type ShowId = (typeof SHOWS)[number]["id"];
+const showWith = (id: ShowId): Show => SHOWS.find((s) => s.id === id)!;
+export const showName = (id: ShowId) => showWith(id).name;
+/** Lower case, with nothing but letters and numbers in it, so a colon or a capital doesn't matter. */
+const plainName = (name: string) => name.normalize("NFKD").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Which set goes with something they watch or play. One made in another country counts ("Love Is Blind: UK"), and a game with a show's name doesn't. */
+export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s) => s.kind === t.kind && `${plainName(t.name)} `.startsWith(`${plainName(s.name)} `))?.id ?? null;
+/** Which sets there are to pick from. `had` is what the group has on or has finished, and the day it was. */
+export const setsOut = (had: { kind: Kind; name: string; on: string }[]): ShowId[] =>
+  SHOWS.filter(({ id }) => { const { waits } = showWith(id); return !waits || had.some((t) => showFor(t) === id && t.on >= waits); }).map((s) => s.id);
 /** The kind of show that something put away would suit. */
 type Suits = "movies" | "fantasy" | "spooky" | "superheroes" | "space" | "western" | "costume drama" | "pirates" | "dating" | "talent" | "sports" | "cartoon";
 
@@ -60,9 +83,10 @@ export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => D
  * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
  * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
  * tall it is. One that's `tied` too never comes off, and one that `hops` is an animal, and goes back on its own legs. Without `sits`, a
- * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it.
+ * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it, and `prize` for what
+ * has to be won.
  */
-interface Choice { id: string; name: string; from?: ShowId; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true }
+interface Choice { id: string; name: string; from?: ShowId; prize?: true; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   print: [
@@ -123,6 +147,9 @@ export const PARTS = {
     { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket", away: "movies" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
     { id: "clapperboard", name: "Clapperboard", away: "movies" }, { id: "foam-finger", name: "Foam hand", away: "sports" }, { id: "balloon", name: "Balloon", away: "cartoon" }, { id: "wand", name: "Wand", away: "fantasy" }, { id: "sword", name: "Sword", away: "fantasy" },
     { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" },
+    { id: "gold-flare-gun", name: "Gold flare gun", from: "outlast", prize: true },
+    { id: "goblet", name: "Gold goblet", from: "love-is-blind" }, { id: "just-married", name: "Just-married goblets", from: "love-is-blind", prize: true },
+    { id: "gold-key", name: "Gold room key", from: "magnolia-motel", prize: true },
   ],
 } as const satisfies Record<string, readonly Choice[]>;
 
@@ -134,17 +161,29 @@ export const PART_NAMES = Object.keys(PARTS) as Part[];
 
 /** Everything there is for a part, put away or not: all of it can be drawn and saved. */
 export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
-/** What someone can pick for a part. Something that's put away is only there for whoever has it on (`worn`). */
-export const offered = (part: Part, worn: readonly string[]) => choicesOf(part).filter((c) => !c.away || worn.includes(c.id));
+/**
+ * What someone can pick for a part. What's put away, what's from a show that isn't out (`sets`, from `setsOut`) and what has to be won are
+ * only there for whoever has them already (`theirs`): they're wearing it, or they've won it.
+ */
+export const offered = (part: Part, theirs: readonly string[], sets: readonly ShowId[]) => choicesOf(part).filter((c) => theirs.includes(c.id) || (!c.away && !c.prize && (!c.from || sets.includes(c.from))));
 /** The same, sorted: everyday things, with no `show`, then each show's. One with nothing for this part is left out. */
-export const offeredBySet = (part: Part, worn: readonly string[]) =>
-  [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, things: offered(part, worn).filter((c) => c.from === show) })).filter(({ things }) => things.length);
+export const offeredBySet = (part: Part, theirs: readonly string[], sets: readonly ShowId[]) =>
+  [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, things: offered(part, theirs, sets).filter((c) => c.from === show) })).filter(({ things }) => things.length);
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
 export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
 const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
-/** Everything made for a show. */
-export const setFor = (show: ShowId) => PART_NAMES.flatMap((part) => choicesOf(part).filter((c) => c.from === show).map((c) => ({ part, id: c.id, name: c.name })));
+export interface Thing { part: Part; id: string; name: string }
+const thingsIn = (is: (c: Choice) => boolean): Thing[] => PART_NAMES.flatMap((part) => choicesOf(part).filter(is).map((c) => ({ part, id: c.id, name: c.name })));
+/** Everything made for a show that anyone can wear. */
+export const setFor = (show: ShowId) => thingsIn((c) => c.from === show && !c.prize);
+/** What there is to win for a show, or null when it hasn't been drawn. */
+export const prizeOf = (show: ShowId | null): Thing | null => (show ? (thingsIn((c) => c.from === show && !!c.prize)[0] ?? null) : null);
+/** The prizes somebody has on, and which show each is from. */
+export const prizesOn = (outfit: Outfit) => PART_NAMES.flatMap((part) => { const c = choicesOf(part).find((x) => x.id === outfit[part]); return c?.prize ? [{ part, id: c.id, from: c.from! }] : []; });
+/** The same outfit with what they `had` on before in place of some of it, or with nothing there when nobody knows. */
+export const putBack = (outfit: Outfit, parts: readonly Part[], had: Record<string, unknown>, box: number): Outfit =>
+  parts.length ? drawable({ ...outfit, ...Object.fromEntries(parts.map((part) => [part, had[part]])) }, box) : outfit;
 
 const make = (pick: (part: Part) => string) => Object.fromEntries(PART_NAMES.map((part) => [part, pick(part)])) as Outfit;
 /** Nothing picked yet: the popcorn its color used to come with, so nobody's box changes until they change it. */
@@ -188,7 +227,7 @@ const OFTEN: Partial<Record<Part, number>> = { ink: 0.5, glasses: 0.35, face: 0.
  */
 export function firstOutfit(random: () => number = Math.random): Outfit {
   return make((part) => {
-    const all = offered(part, []).filter((c) => !c.from), often = OFTEN[part];
+    const all = offered(part, [], []), often = OFTEN[part];
     if ((often !== undefined && random() >= often) || (part === "flavor" && random() < 0.35)) return all[0].id;
     const from = often === undefined ? 0 : 1;
     return all[from + Math.floor(random() * (all.length - from))].id;
@@ -196,11 +235,12 @@ export function firstOutfit(random: () => number = Math.random): Outfit {
 }
 /** How often Surprise me puts on something from a show: seldom, so it's still something special (the owner's choice, 27 December 2026). */
 const FROM_A_SHOW = 0.25;
-/** What Surprise me comes up with: everyday things, and once in a while up to three from one show with them. */
-export function surpriseOutfit(random: () => number = Math.random): Outfit {
+/** What Surprise me comes up with: everyday things, and once in a while up to three from one show with them, never its prize. `sets` is which there are. */
+export function surpriseOutfit(sets: readonly ShowId[], random: () => number = Math.random): Outfit {
   const outfit = firstOutfit(random), one = <T>(all: readonly T[]) => all[Math.floor(random() * all.length)];
-  if (random() >= FROM_A_SHOW) return outfit;
-  const set = setFor(one(SHOWS).id), on: Partial<Record<Part, string>> = {};
+  const all = sets.map(setFor).filter((set) => set.length);
+  if (!all.length || random() >= FROM_A_SHOW) return outfit;
+  const set = one(all), on: Partial<Record<Part, string>> = {};
   // Two for the same part leave only one of them on.
   for (let n = one([1, 2, 3]); n; n--) {
     const { part, id } = one(set);
