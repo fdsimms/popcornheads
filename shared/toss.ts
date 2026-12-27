@@ -10,6 +10,7 @@ import { isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
 import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
+import { ARCS, CATCHES, IN_BILL, IN_THROAT, type Pose, SWALLOWS, THROAT, TIP, TOSSES, eating, onBill, swallowing } from "./toucan.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
 // box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
@@ -166,8 +167,17 @@ export interface Bird {
   face: 1 | -1;
   turn: number;
   wing: number;
-  doing: "out" | "eat" | "home";
+  /** `eat` is with a piece in its bill, or in the air over it (shared/toucan.ts). */
+  doing: "out" | "eat" | "gulp" | "home";
   since: number;
+  /** How far its head is turned, in degrees, and how far its bill is open, from 0 to 1. */
+  nod: number;
+  open: number;
+  /** Where it stays while it eats, and where it tossed the piece from. */
+  stays: [x: number, y: number];
+  tossed: [x: number, y: number] | null;
+  /** When it last swallowed one. */
+  fed: number | null;
   /** What it's after: a loose piece, or one in somebody's box. */
   bit: number | null;
   prey: string | null;
@@ -1479,7 +1489,7 @@ export class Toss {
     if (bird) return void (bird.want = Math.min(3, bird.want + 1));
     if (this.still) return this.hooks.word?.(...this.at(t, 104, 60), "Squawk!");
     const [x, y] = this.perch(t);
-    this.birds = [...this.birds, { id: t.id, x, y, vx: 60, vy: -420, face: 1, turn: 0, wing: 0, doing: "out", since: this.clock, bit: null, prey: null, want: 1 }];
+    this.birds = [...this.birds, { id: t.id, x, y, vx: 60, vy: -420, face: 1, turn: 0, wing: 0, doing: "out", since: this.clock, nod: 0, open: 0, stays: [x, y], tossed: null, fed: null, bit: null, prey: null, want: 1 }];
     t.away = this.stale = true;
     t.squashV += 5;
     this.hooks.word?.(...this.at(t, 104, 50), "Squawk!");
@@ -1508,9 +1518,10 @@ export class Toss {
         this.shoo(bird);
         continue;
       }
-      const s = this.clock - bird.since, big = t.spot.k, beak = () => [bird.x + bird.face * 38 * big, bird.y + 2 * big] as const;
+      const s = this.clock - bird.since, big = t.spot.k;
       const now = (doing: Bird["doing"]) => ([bird.doing, bird.since] = [doing, this.clock]);
-      let to: { x: number; y: number };
+      const at = (spot: readonly [number, number]) => { const [x, y] = onBill(spot, bird); return [bird.x + x * big, bird.y + y * big] as const; };
+      let to: { x: number; y: number }, pose: Pose | null = null, near = 0;
       if (bird.doing === "out") {
         const prey = this.preyOf(bird);
         if (!prey) {
@@ -1518,10 +1529,11 @@ export class Toss {
           continue;
         }
         if (Math.abs(prey.x - bird.x) > 24 * big) bird.face = prey.x > bird.x ? 1 : -1;
-        to = { x: prey.x - bird.face * 38 * big, y: prey.y - 2 * big };
-        // It goes up before it goes anywhere.
-        if (s < 0.22) to = { x: bird.x + bird.vx, y: bird.y - 200 };
-        else if (Math.hypot(to.x - bird.x, to.y - bird.y) < 13 * big) {
+        const [x, y] = at(TIP), far = Math.hypot(prey.x - x, prey.y - y);
+        to = { x: bird.x + prey.x - x, y: bird.y + prey.y - y };
+        // It goes up off its perch before it goes anywhere.
+        if (s < 0.22 && bird.fed === null) to = { x: bird.x + bird.vx, y: bird.y - 200 };
+        else if (far < 13 * big) {
           let b = this.bits.find((o) => o.id === bird.bit);
           if (!b && bird.prey !== null) {
             const from = this.tubs.get(bird.prey)!, p = from.pile.nearest(60, 0);
@@ -1530,27 +1542,46 @@ export class Toss {
             from.scareTill = this.clock + 0.7;
           }
           if (b) {
-            Object.assign(b, { beak: true, to: null, aims: [], of: null, on: null, thrown: false, jolted: false, vx: 0, vy: 0 });
-            [bird.bit, bird.prey] = [b.id, null];
+            Object.assign(b, { beak: true, to: null, aims: [], of: null, on: null, thrown: false, jolted: false, vx: 0, vy: 0, spin: 0 });
+            [bird.bit, bird.prey, bird.tossed] = [b.id, null, null];
+            // Up from there, with room over it for the toss, and all of it on the page.
+            bird.stays = [clamp(bird.x, 76 * big, Math.max(76 * big, this.room.w - 76 * big)), Math.max(bird.y - 64 * big, 118 * big)];
             now("eat");
             this.stir();
           }
-        }
+        } else near = clamp(1 - (far - 13 * big) / (130 * big), 0, 1);
       } else if (bird.doing === "eat") {
-        to = { x: bird.x + bird.face * 30, y: bird.y - 90 * big - 30 };
-        const b = this.bits.find((o) => o.id === bird.bit), [x, y] = beak(), down = clamp((s - 0.3) / 0.2, 0, 1);
-        // Somebody can still take it out of its beak.
-        if (b?.beak) {
-          [b.x, b.y, b.wasX, b.wasY] = [x - bird.face * down * 16 * big, y - Math.sin(down * Math.PI) * 14 * big, x, y];
-          b.scale = 1 - down * 0.75;
-          b.turn += bird.face * dt * 5;
-        }
-        if (s > 0.5 || !b?.beak) {
-          if (b?.beak) this.eat(b);
+        const b = this.bits.find((o) => o.id === bird.bit);
+        pose = eating(s);
+        to = { x: bird.stays[0], y: bird.stays[1] };
+        // Somebody can still take it out of its bill, or out of the air.
+        if (!b?.beak) {
           bird.bit = null;
-          if (b?.beak) bird.want--;
-          now(bird.want > 0 ? "out" : "home");
+          now("out");
+        } else if (s < TOSSES) {
+          const [x, y] = at(TIP), quick = Math.min(1, s / 0.1);
+          [b.x, b.y] = [b.x + (x - b.x) * quick, b.y + (y - b.y) * quick];
+          b.scale += (IN_BILL - b.scale) * Math.min(1, dt * 16);
+        } else {
+          bird.tossed ??= [b.x, b.y];
+          const p = clamp((s - TOSSES) / (CATCHES - TOSSES), 0, 1), [x, y] = at(THROAT), [fromX, fromY] = bird.tossed;
+          [b.x, b.y] = [fromX + (x - fromX) * p, fromY + (y - fromY) * p - ARCS * big * 4 * p * (1 - p)];
+          b.scale = IN_BILL + (IN_THROAT - IN_BILL) * p ** 3;
+          b.turn += bird.face * dt * 11;
+          if (p === 1) {
+            this.eat(b);
+            [bird.bit, bird.fed] = [null, this.clock];
+            bird.want--;
+            // It lands with a bump.
+            bird.vy += 90 * big;
+            now("gulp");
+          }
         }
+        if (b) [b.wasX, b.wasY] = [b.x, b.y];
+      } else if (bird.doing === "gulp") {
+        pose = swallowing(s);
+        to = { x: bird.stays[0], y: bird.stays[1] };
+        if (s > SWALLOWS) now(bird.want > 0 ? "out" : "home");
       } else {
         const [x, y] = this.perch(t);
         to = { x, y };
@@ -1566,13 +1597,17 @@ export class Toss {
         if (bird.want > 0) now("out");
       }
       const dx = to.x - bird.x, dy = to.y - bird.y, far = Math.hypot(dx, dy) || 1;
-      const fast = Math.min(bird.doing === "eat" ? 170 : 680, far * 7 + 50), gain = Math.min(1, dt * (6 + s * 5));
+      const fast = pose ? Math.min(300, far * 7) : Math.min(680, far * 7 + 50), gain = Math.min(1, dt * (pose ? 10 : 6 + s * 5));
       bird.vx += ((dx / far) * fast - bird.vx) * gain;
       bird.vy += ((dy / far) * fast - bird.vy) * gain;
       bird.x += bird.vx * dt;
       bird.y += bird.vy * dt;
-      bird.wing += dt * (bird.vy > 120 ? 13 : bird.doing === "eat" ? 27 : 22);
-      bird.turn += (clamp((bird.vy / 900) * bird.face, -0.7, 0.7) - bird.turn) * Math.min(1, dt * 9);
+      bird.wing += dt * (bird.vy > 120 ? 13 : pose ? 27 : 22);
+      // It never jumps from one pose to another, even when what it has is taken away halfway through.
+      const { nod, lean, open } = pose ?? { nod: 0, lean: clamp(bird.vy / 900, -0.7, 0.7), open: near };
+      bird.turn += (lean * bird.face - bird.turn) * Math.min(1, dt * (pose ? 18 : 9));
+      bird.nod += (nod - bird.nod) * Math.min(1, dt * 26);
+      bird.open += (open - bird.open) * Math.min(1, dt * 34);
     }
   }
 

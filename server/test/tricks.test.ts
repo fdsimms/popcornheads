@@ -507,6 +507,71 @@ describe("a toucan", () => {
       expect(rest(), change).toBeLessThan(39);
     }
   });
+  it("tosses each piece up and catches it in its throat, all of it on the page", () => {
+    for (const x of [6, 200, 384]) {
+      const { t, run, rest, box } = start(["toucan"]);
+      t.hop("front/dee");
+      const [b] = t.bits;
+      Object.assign(b, { x, y: 740, vx: 0, vy: 0 });
+      run(2);
+      t.use("front/ana");
+      run(0.2);
+      const k = box("front/ana").spot.k, doing = new Set<string>();
+      let high = Infinity, tipped = 0;
+      while (!t.birds[0]?.fed) {
+        t.tick(1 / 60);
+        const [bird] = t.birds;
+        doing.add(bird.doing);
+        // It's picked up from where it was, and then it's never anywhere that the toucan couldn't have put it.
+        if (bird.doing !== "eat" || !t.bits.includes(b)) continue;
+        high = Math.min(high, b.y - bird.y);
+        tipped = Math.min(tipped, bird.nod);
+        expect(Math.hypot(b.x - bird.x, b.y - bird.y), `${x}`).toBeLessThan(110 * k);
+      }
+      expect([...doing]).toEqual(["out", "eat", "gulp"]);
+      expect(t.bits.includes(b)).toBe(false);
+      // Over its head, with the head back and the bill open.
+      expect(high).toBeLessThan(-60 * k);
+      expect(tipped).toBeLessThan(-60);
+      const [{ x: at, y, open }] = t.birds;
+      expect(open).toBeGreaterThan(0.9);
+      expect(at > 40 * k && at < 390 - 40 * k && y > 90 * k, `${x}`).toBe(true);
+      expect(rest()).toBeLessThan(6);
+      expect(t.birds).toEqual([]);
+    }
+  });
+  it("never jumps from one way of holding itself to another, even when its popcorn is taken out of the air", () => {
+    for (const taken of [false, true]) {
+      const { t } = start(["toucan"]);
+      t.use("front/ana");
+      let was: { nod: number; open: number; x: number; y: number } | null = null, took = false;
+      for (let i = 0; i < 400; i++) {
+        t.tick(1 / 60);
+        const [bird] = t.birds, b = t.bits.find((o) => o.beak);
+        if (taken && !took && b && bird.tossed) (t.press(1, b.x, b.y, 0, true, { bit: b.id }), (took = true), expect(b.beak).toBe(false));
+        if (bird && was) {
+          expect(Math.abs(bird.nod - was.nod), `${i}`).toBeLessThan(45);
+          expect(Math.abs(bird.open - was.open), `${i}`).toBeLessThan(0.6);
+          expect(Math.hypot(bird.x - was.x, bird.y - was.y), `${i}`).toBeLessThan(14);
+        }
+        was = bird ? { ...bird } : null;
+      }
+      expect(took).toBe(taken);
+    }
+  });
+  it("eats one for every tap, up to three", () => {
+    const { t, run, rest, mess } = start(["toucan"]);
+    mess();
+    let ate = 0, fed: number | null = null;
+    for (let i = 0; i < 5; i++) (t.use("front/ana"), run(0.2));
+    while (t.birds.length) {
+      t.tick(1 / 60);
+      const now: number | null = t.birds[0]?.fed ?? fed;
+      if (now !== fed) [fed, ate] = [now, ate + 1];
+    }
+    expect(ate).toBe(3);
+    expect(rest()).toBeLessThan(39);
+  });
   it("only squawks with less motion", () => {
     const { t, run, said } = start(["toucan"], undefined, true);
     t.use("front/ana");
