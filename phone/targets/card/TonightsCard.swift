@@ -27,16 +27,7 @@ struct TonightsCard: Widget {
           Big(attributes: attributes, face: face, size: 26).foregroundStyle(Color(hex: colors.title)).padding(.trailing, 6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(face.head).font(.archivo(16, bold: true))
-              Text(face.sub).font(.archivo(14)).lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            CardButton(attributes: attributes, state: state, face: face, colors: colors)
-          }
-          .foregroundStyle(Color(hex: colors.ink))
-          .padding(.horizontal, 6)
+          Opened(attributes: attributes, state: state, face: face, colors: colors)
         }
       } compactLeading: {
         BoxPicture(person: face.row.first, width: 21)
@@ -54,6 +45,27 @@ struct TonightsCard: Widget {
   }
 }
 private let together = URL(string: "popcornheads://together")
+
+/// The lower part of the Dynamic Island when it's held down.
+struct Opened: View {
+  let attributes: CardAttributes
+  let state: CardAttributes.ContentState
+  let face: CardAttributes.Face
+  let colors: CardAttributes.Colors
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 10) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(face.head).font(.archivo(16, bold: true))
+        Text(face.sub).font(.archivo(14)).lineLimit(2)
+      }
+      Spacer(minLength: 0)
+      CardButton(attributes: attributes, state: state, face: face, colors: colors)
+    }
+    .foregroundStyle(Color(hex: colors.ink))
+    .padding(.horizontal, 6)
+  }
+}
 
 struct FrontRow: View {
   let attributes: CardAttributes

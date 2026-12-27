@@ -45,7 +45,7 @@ struct Check: App {
     let args = CommandLine.arguments
     return args.firstIndex(of: name).flatMap { args.indices.contains($0 + 1) ? Int(args[$0 + 1]) : nil }
   }
-  private let page = asked("--page"), live = asked("--live")
+  private let page = asked("--page"), island = asked("--island"), live = asked("--live")
 
   init() {
     // For run.sh, which can't tell an app that has quit from one that has crashed.
@@ -53,7 +53,7 @@ struct Check: App {
   }
   var body: some Scene {
     WindowGroup {
-      if let live { Live(sent: Fixtures.all[live]) } else { Page(number: page ?? 0) }
+      if let live { Live(sent: Fixtures.all[live]) } else if let island { Islands(number: island) } else { Page(number: page ?? 0) }
     }
   }
 }
@@ -78,30 +78,49 @@ struct Page: View {
   }
 }
 
-/// Puts a real countdown up, wakes the phone up for it once this app is in the background, and then leaves it to change at 0 by itself.
+/// The Dynamic Island held down, four at a time. iOS lays out the real one and nothing but a finger opens it, so this is only close: what's in it is the
+/// same code, in about as much room.
+struct Islands: View {
+  let number: Int
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      ForEach(Array(Fixtures.all.dropFirst(number * 4).prefix(4).enumerated()), id: \.offset) { _, sent in
+        let (attributes, face, colors) = (sent.attributes(), sent.card.face, sent.card.colors.onBlack)
+        Text(sent.name).font(.caption)
+        VStack(spacing: 4) {
+          HStack(alignment: .top) {
+            BoxPicture(person: face.row.first, width: 34).padding(.leading, 6)
+            Spacer(minLength: 126)
+            Big(attributes: attributes, face: face, size: 26).foregroundStyle(Color(hex: colors.title)).padding(.trailing, 6)
+          }
+          Opened(attributes: attributes, state: sent.card, face: face, colors: colors)
+        }
+        .padding(16)
+        .background(.black)
+        .clipShape(RoundedRectangle(cornerRadius: 44))
+        .frame(width: 371)
+      }
+      Spacer()
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.gray)
+  }
+}
+
+/// Puts a real countdown up, and then leaves it alone.
 struct Live: View {
   let sent: Sent
   @State private var said = "Starting"
-  @Environment(\.scenePhase) private var phase
 
   var body: some View {
-    Text(said).task(id: phase) {
-      guard phase == .active, said == "Starting" else { return }
+    Text(said).task {
       for old in Activity<CardAttributes>.activities { await old.takeDown() }
-      let attributes = sent.attributes(early: 50)
+      let attributes = sent.attributes(early: 30)
       let zero = attributes.onThisPhone(sent.card.next!.at)
-      let content = ActivityContent(state: sent.card, staleDate: zero)
       do {
-        let card = try Activity.request(attributes: attributes, content: content, pushType: nil)
+        _ = try Activity.request(attributes: attributes, content: ActivityContent(state: sent.card, staleDate: zero), pushType: nil)
         try String(Int(zero.timeIntervalSince1970)).write(to: URL.documentsDirectory.appending(path: "zero.txt"), atomically: true, encoding: .utf8)
         said = "Up"
-        let time = UIApplication.shared.beginBackgroundTask()
-        Task {
-          while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.5)) }
-          try? await Task.sleep(for: .seconds(6))
-          await card.update(content, alertConfiguration: AlertConfiguration(title: "Press play at 0", body: "", sound: .default))
-          UIApplication.shared.endBackgroundTask(time)
-        }
       } catch {
         said = "Couldn't put it up: \(error)"
       }
