@@ -32,6 +32,8 @@ export function useKeyboard() {
 
 /** What's being typed in to say something, if it is. */
 export const typing = () => (document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest(".say") ? document.activeElement : null);
+/** For a tap that starts it, which has to be in the tap itself: an iPhone doesn't bring the keyboard up for anything later. */
+export const startTyping = () => document.querySelector<HTMLTextAreaElement>(".say textarea")?.focus({ preventScroll: true });
 /** For what's tapped while typing. The keyboard would otherwise go away, and the page would move from under the tap. */
 export const keepTyping = (e: MouseEvent) => {
   if (typing() && e.target !== typing()) e.preventDefault();

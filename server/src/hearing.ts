@@ -1,3 +1,4 @@
+import { during } from "../../shared/talk.ts";
 import type { Heard } from "../../shared/types.ts";
 
 // Phones that have a talk open. Each hears something once it's been said and that person's own TV has reached the minute, whichever is later,
@@ -8,6 +9,8 @@ export interface Listener extends Record<string, unknown> {
   personId: string;
   title: string;
   episode: number | null;
+  /** Whether its page knows what's said after the end. One that has been open since before there was any would show it at a minute that isn't there. */
+  after: boolean;
 }
 interface Phone extends Listener {
   send: (data: string) => void;
@@ -22,13 +25,15 @@ export interface Hearing {
   join(who: Listener, send: (data: string) => void): () => void;
   /** Something changed in a group, so each phone is sent what's new to it. */
   tell(groupId: string): void;
+  /** Whether somebody has this one in front of them. A page closes its connection when it's put away (`useStream`, web/src/live.ts). */
+  open(who: Pick<Listener, "personId" | "title" | "episode">): boolean;
 }
 
 export interface Reading {
   talk: Omit<Heard, "first" | "gone">;
   /** How long until the next thing they haven't heard, in milliseconds. */
   next: number | null;
-  /** Everything that's been said and every reaction, by id, to tell what someone has taken back. */
+  /** Everything that's been said, every reaction, every change and what every link goes to, by id, to tell what someone has taken back. */
   ids: string[];
 }
 /** `read` is what one person can hear now. Null once it isn't there anymore. */
@@ -41,15 +46,15 @@ export function createHearing(read: (who: Listener) => Reading | null): Hearing 
       phones.delete(p);
       return p.send("null");
     }
-    const { lines, reactions, ...others } = r.talk;
+    const { lines, reactions, edits, previews, ...others } = r.talk;
     const first = p.sent === null;
     const sent = (p.sent ??= new Set());
     const unsent = <T extends { id: string }>(all: T[]) => all.filter((x) => !sent.has(x.id) && sent.add(x.id));
-    const fresh = { lines: unsent(lines), reactions: unsent(reactions) };
+    const fresh = { lines: unsent(p.after ? lines : during(lines)), reactions: unsent(reactions), edits: unsent(edits), previews: unsent(previews) };
     const gone = [...sent].filter((id) => !r.ids.includes(id));
     for (const id of gone) sent.delete(id);
     const rest = JSON.stringify(others);
-    if (first || fresh.lines.length || fresh.reactions.length || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, ...fresh, first, gone } satisfies Heard));
+    if (first || Object.values(fresh).some((x) => x.length) || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, ...fresh, first, gone } satisfies Heard));
     p.rest = rest;
     // A few milliseconds late, so it never wakes just before the minute and has to wait again.
     if (r.next !== null) p.timer = setTimeout(() => catchUp(p), r.next + 5).unref();
@@ -67,5 +72,6 @@ export function createHearing(read: (who: Listener) => Reading | null): Hearing 
     tell(groupId) {
       for (const p of phones) if (p.groupId === groupId) catchUp(p);
     },
+    open: (who) => [...phones].some((p) => p.personId === who.personId && p.title === who.title && p.episode === who.episode),
   };
 }

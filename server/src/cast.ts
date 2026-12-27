@@ -3,14 +3,14 @@ import { type Ctx, askedNights, contextFor, thereOn } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
-import { type NightRow, type TitleRow, answersTo, getPeople, getRound, guestsOf, hitsOn } from "./rows.ts";
-import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
+import { type NightRow, type TitleRow, answersTo, getPeople, getTitle, getRound, guestsOf, hitsOn } from "./rows.ts";
+import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { questionsFor } from "./questions.ts";
-import { linesIn } from "./talk.ts";
+import { lately, linesIn, whoIsDone } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
-import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
+import { AFTER, BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
 import { type Tooled, type Volley, tapped } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
@@ -41,6 +41,8 @@ const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
 const SOON = 3000;
 const inTurn = (i: number) => SOON + i * 1800;
+/** How long after you each of them, and the guest, has finished it too. */
+const ENDS = [3000, 4000, 7000, 8000];
 /** How long one of them takes to throw popcorn back. */
 const DUCKS = 1000;
 
@@ -204,7 +206,29 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       played += at - Math.max(last, play.startsAt);
       await perform(ctx, crew, what);
     }
-    await answerYou(ctx, crew, what);
+    if (!whoIsDone(ctx, what).includes(you)) await answerYou(ctx, crew, what);
+  }
+
+  /** What each of them still has to say about what you've finished, and when you did. */
+  const about = new Map<string, { from: number; left: Night["since"] }>();
+  /** Once you've finished something, they do too, and talk about it with you, until you all go on to the next one. */
+  async function talkAbout(ctx: Ctx) {
+    const last = lately(contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === you)!, now()));
+    const title = last && getTitle(db, groupId, last.title);
+    if (!title) return;
+    const on: On = { title, episode: last.episode }, what = { title: title.id, episode: last.episode };
+    const night = tonight(ctx), crew = night ? crewOf(ctx, night.night) : them;
+    const places = placesIn(db, on), done = whoIsDone(ctx, on, places), key = `${title.id}:${last.episode}`;
+    // One tap speaks for whoever shares a TV, so the second and the guest only do it themselves when it hadn't started for them.
+    for (const [i, p] of crew.entries()) if (!done.includes(p.id) && held(`end:${key}:${p.id}`, ENDS[i])) await post(p, "/talk/seen", what);
+    if (!about.has(key)) about.set(key, { from: at, left: title.kind === "show" ? [...(TONIGHT[(last.episode ?? 0) - WATCHED - 1]?.since ?? [])] : [] });
+    const { from, left } = about.get(key)!, next = left[0];
+    if (next && at - from >= next.after * 1000) {
+      left.shift();
+      const p = [...them, guest][next.by];
+      if (done.includes(p.id)) await post(p, "/talk/say", { ...what, words: next.say, re: linesIn(ctx, on).findLast((l) => l.words === next.re)?.id });
+    }
+    await answerYou(ctx, crew, on);
   }
 
   /** They wait for you to be there, so you see them come. */
@@ -228,7 +252,9 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
 
   async function perform(ctx: Ctx, crew: Phone[], on: On) {
     const what = { title: on.title.id, episode: on.episode };
-    const places = placesIn(db, on);
+    const places = placesIn(db, on), done = whoIsDone(ctx, on, places);
+    // Once you've finished, there's nothing left of it for you to hear.
+    if (done.includes(you)) return;
     for (const [i, p] of crew.entries()) {
       const place = places.get(p.id);
       // Everyone started without them.
@@ -240,10 +266,12 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       const b = left[i][0];
       if (!b || b.after * 1000 > played || (!going && !("ads" in b))) continue;
       left[i].shift();
-      if ("say" in b) await post(p, "/talk/say", { ...what, words: b.say });
+      const lineOf = (words: string) => linesIn(ctx, on).findLast((l) => l.words === words)?.id;
+      if ("say" in b) await post(p, "/talk/say", { ...what, words: b.say, re: b.re && lineOf(b.re) });
+      else if ("edits" in b) await post(p, "/talk/edit", { ...what, id: lineOf(b.edits), words: b.to });
       else if ("throws" in b) await post(p, "/talk/throw", { ...what, pieces: b.throws, to: b.at === undefined ? null : idOf(b.at) });
       else if ("uses" in b) await post(p, "/talk/use", what);
-      else if ("reacts" in b) await post(p, "/talk/react", { ...what, id: linesIn(ctx, on).findLast((l) => l.words === b.to)?.id, what: b.reacts });
+      else if ("reacts" in b) await post(p, "/talk/react", { ...what, id: lineOf(b.to), what: b.reacts });
       else if ("ads" in b) await post(p, "/talk/place", { ...what, going: !b.ads });
       else {
         await post(p, "/together/pause");
@@ -260,15 +288,18 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
 
   /** Someone whose TV has got that far reacts to what you say and answers it, throws back what you throw, and uses what they're holding when you use yours. Only the last of several things. */
   async function answerYou(ctx: Ctx, crew: Phone[], on: On) {
-    const yours = linesIn(ctx, on).filter((l) => l.by === you && !did.has(l.id));
+    const lines = linesIn(ctx, on);
+    const yours = lines.filter((l) => l.by === you && !did.has(l.id));
     const l = yours.pop();
     for (const x of yours) did.add(x.id);
     if (!l) return;
-    const places = placesIn(db, on);
-    const heard = crew.filter((p) => l.at === BEFORE || (places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
+    const places = placesIn(db, on), done = whoIsDone(ctx, on, places);
+    const heard = crew.filter((p) => l.at === BEFORE || done.includes(p.id) || (l.at !== AFTER && places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
     // A guest has only what they came with, which can be nothing.
     const able = l.used ? heard.filter((x) => x !== guest) : heard;
-    const p = l.to && !l.used ? heard.find((x) => x.id === l.to) : able.length ? any(able) : undefined;
+    // Whoever you're answering is the one who says something back.
+    const to = l.re ? lines.find((x) => x.id === l.re)?.by : undefined;
+    const p = l.to && !l.used ? heard.find((x) => x.id === l.to) : able.find((x) => x.id === to) ?? (able.length ? any(able) : undefined);
     if (!p) return;
     const what = { title: on.title.id, episode: on.episode };
     const asks = l.words.endsWith("?");
@@ -280,7 +311,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     did.add(l.id);
     if (l.used) await post(p, "/talk/use", what);
     else if (l.pieces) await post(p, "/talk/throw", { ...what, pieces: Math.min(MOST_PIECES, l.pieces + 2), to: l.to && you });
-    else await post(p, "/talk/say", { ...what, words: any(asks ? NO_IDEA : BACK) });
+    else await post(p, "/talk/say", { ...what, words: any(asks ? NO_IDEA : BACK), ...((asks || to) && { re: l.id }) });
   }
 
   let busy = false;
@@ -299,6 +330,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         await throwBack(ctx);
         await toolBack();
         await watch(ctx);
+        await talkAbout(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);
         last = at;
       } finally {

@@ -7,7 +7,7 @@ import type { Live } from "../../shared/types.ts";
 // What Start together needs: hearing about a change right away, and one clock for every phone.
 
 /** Counts up each time the page is shown again. A phone that was locked has missed things, and its connections are gone. */
-function useShown(): [boolean, number] {
+export function useShown(): [boolean, number] {
   const [shown, setShown] = useState({ on: document.visibilityState === "visible", n: 0 });
   useEffect(() => {
     const look = () => setShown((old) => ({ on: document.visibilityState === "visible", n: old.n + 1 }));

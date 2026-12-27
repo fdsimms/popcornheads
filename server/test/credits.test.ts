@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cast, credits, roomEach, seats } from "../../shared/credits.ts";
-import type { Line } from "../../shared/talk.ts";
+import { AFTER, type Line } from "../../shared/talk.ts";
 
 const line = (id: string, by: string, at: number, pieces = 0, to: string | null = null): Line => ({ id, by, at, words: pieces ? "" : id, pieces, to });
 const at = (ms: number) => String(ms / 60_000);
@@ -18,6 +18,11 @@ describe("credits", () => {
   it("gives a tie to everyone level, and leaves out what nobody did", () => {
     expect(credits([line("a", "ana", 0), line("b", "ben", 0)], at)).toEqual([{ head: "Said the most", who: ["ana", "ben"], detail: "1 message" }]);
     expect(credits([], at)).toEqual([]);
+  });
+  it("is about what went on during it, and not what anyone says afterward", () => {
+    const during = [line("a", "ana", 0)], after = [line("b", "ben", AFTER), line("c", "ben", AFTER)];
+    expect(credits([...during, ...after], at)).toEqual(credits(during, at));
+    expect(cast([...during, ...after], "ana")).toEqual(["ana"]);
   });
   it("stars whoever is watching first, then anyone who did or caught something", () => {
     expect(cast([line("a", "ben", 0, 1, "cam")], "ana")).toEqual(["ana", "ben", "cam"]);

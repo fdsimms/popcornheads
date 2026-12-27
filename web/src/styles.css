@@ -522,7 +522,8 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
  * screen is at the end of this part. */
 .on { display: flex; align-items: center; gap: 0.5rem; }
 .on > .corner { margin: 0 0 0 -0.5rem; }
-.on > .tight { flex: 1; gap: 0; }
+.on > .tight { flex: 1; min-width: 0; gap: 0; }
+.after-side { display: none; }
 .btn.tv { flex: none; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .btn.tv > span { font-size: 0.8125rem; font-weight: 600; }
 .aside { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -550,6 +551,25 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .puff .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .puff b { font-weight: 800; }
 .puff p { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+/* What a reply is to, inside its bubble, on one line. A tap on it goes there. */
+.quote { box-sizing: border-box; display: flex; align-items: center; gap: 0.35rem; max-width: min(15.5rem, 100% + 0.6rem); margin: 0.2rem -0.3rem 0.3rem; border: 0; border-radius: 0.8rem; background: var(--paper-soft); padding: 0.35rem 0.6rem 0.35rem 0.4rem; font: inherit; font-size: 0.875rem; font-weight: 500; line-height: 1.2; color: inherit; text-align: left; touch-action: inherit; -webkit-tap-highlight-color: transparent; }
+button.quote { position: relative; cursor: pointer; }
+/* As easy to tap as anything else, without covering the words. */
+button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0.25rem; }
+.quote > .box { flex: none; }
+.quote > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.puff.yours .quote { background: color-mix(in srgb, var(--main) 78%, #fff); }
+.edited { display: block; margin-top: 0.1rem; font-size: 0.8125rem; line-height: 1.3; }
+/* Only an emoji, or up to three: big, and with nothing around it. In a reply it's still in a bubble, with what it's to. */
+.puff.emoji:not(:has(.quote)) { padding: 0.35rem 0.6rem 0.1rem; color: var(--ink); }
+.puff.emoji:not(:has(.quote)) > svg { display: none; }
+.puff.emoji p { font-size: 2.4rem; line-height: 1.1; }
+.puff.emoji:not(:has(.quote)) p { font-size: 3.4rem; }
+/* Where it ended, and the days since. */
+.the-end { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; margin: 1.5rem 1rem 0.5rem; text-align: center; text-wrap: balance; }
+.the-end > b { font: 400 2rem/1 "Bagel Fat One", "Arial Black", sans-serif; color: var(--title); }
+.the-end > span, .said-on { font-size: 0.9375rem; }
+.said-on { align-self: center; margin: 1.25rem 0 0; }
 .said-link { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 /* The way it's said (`actOf`, shared/acting.ts). What moves only does so when it's new. */
 .puff p i { font-style: normal; display: inline-block; }
@@ -602,10 +622,12 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .reacts.none { width: 2rem; height: 2rem; justify-content: center; border-radius: 50%; background: var(--paper); color: var(--on-paper); border: 2px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); opacity: 0; }
 .reacts.none:focus-visible, .puff:hover > .reacts.none { opacity: 1; }
 .reacted { display: flex; align-items: center; margin-top: 0.25rem; }
-.stage > ol { touch-action: manipulation; }
+/* Up and down scrolls. Going sideways is for answering what's under the finger (`useSwipe`, answers.tsx). */
+.stage > ol { touch-action: pan-y pinch-zoom; }
+.puff[data-swiped]::before { content: ""; position: absolute; right: calc(100% + 0.9rem); top: calc(50% - 1rem); width: 2rem; height: 2rem; border-radius: 50%; opacity: var(--swiped, 0); scale: calc(0.6 + 0.4 * var(--swiped, 0)); background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 5L4 11l6 6M4 11h9a7 7 0 0 1 7 7v1'/%3E%3C/svg%3E") center / 1.25rem no-repeat; }
 .finger { display: none; }
 @media (hover: none) {
-  /* Holding is for this, so it doesn't pick out words too. They can be copied from History. */
+  /* Holding is for this, so it doesn't pick out words too. What it opens has Copy. */
   .stage > ol, .reacting { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .reacts.none { width: 1px; height: 1px; min-height: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
   .show:has(> .reacting) .stage { overflow: hidden; }
@@ -627,6 +649,16 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 24.5rem)); max-width: 24rem; border-radius: 1.5rem; padding: 0.6rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .yours > .who { margin: 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 24.5rem)) 0 0.5rem; }
 .who > li { display: flex; align-items: center; gap: 0.35rem; }
+/* Something long, cut short so there's room for the rest. */
+.reacting .puff.cut { max-height: 42cqh; clip-path: inset(-12px -12px 0); }
+.reacting .puff.cut > div { max-height: 100%; overflow: hidden; }
+@supports not (height: 1cqh) { .reacting .puff.cut { max-height: 42dvh; } }
+.do { box-sizing: border-box; width: 12rem; margin-left: max(0.5rem, var(--in, 0px)); display: flex; flex-direction: column; border-radius: 1.5rem; padding: 0.25rem; background: var(--paper); color: var(--on-paper); border: 3px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); }
+.yours > .do { margin: 0 max(0.5rem, var(--in, 0px)) 0 0; }
+.do > button { min-height: 2.75rem; border: 0; background: none; padding: 0 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font: inherit; font-weight: 700; color: inherit; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.do > button + button { border-top: 2px solid var(--paper-line); }
+.do > button:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -3px; border-radius: 1rem; }
+.do > button.red { color: #b3122d; }
 @keyframes over { 0% { opacity: 0; } }
 /* Only when it's taking a while. */
 .puff.going > * { animation: going 0.2s 0.6s forwards; }
@@ -663,6 +695,11 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .page.talk .scene .stage > ol { padding-bottom: calc(0.75rem + var(--lift, 0px)); }
 .sky > span { position: absolute; left: 0; top: 0; width: 2.1rem; opacity: 0; }
 .say { display: flex; flex-direction: column; gap: 0.5rem; }
+.replying { display: flex; align-items: center; gap: 0.5rem; border-radius: 1rem; background: var(--soft); padding: 0.45rem 0.25rem 0.45rem 0.8rem; font-size: 0.9375rem; line-height: 1.25; }
+.replying > .box { flex: none; }
+.replying > span { flex: 1; min-width: 0; }
+.replying > span > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.replying > button { flex: none; width: 2.75rem; height: 2.75rem; margin: -0.3rem 0; border: 0; background: none; color: inherit; display: grid; place-items: center; cursor: pointer; }
 .say > form { position: relative; }
 /* The words are in it twice, once out of sight, so the field is as tall as what's in it. */
 .grows { display: grid; }
@@ -684,9 +721,23 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .gifs img { display: block; width: 100%; height: auto; border-radius: 0.6rem; }
 .chosen { align-self: center; max-width: 100%; max-height: min(15rem, 34dvh); border-radius: 0.8rem; }
 /* As wide as it can be without being taller than 14rem. */
-.pic { display: block; width: min(15rem, 100%, calc(14rem * var(--across))); height: auto; margin-top: 0.3rem; border-radius: 0.6rem; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pic { display: block; width: min(15rem, calc(14rem * var(--across))); max-width: 100%; height: auto; margin-top: 0.3rem; border-radius: 0.6rem; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .big-pic { position: fixed; inset: 0; z-index: 60; border: 0; padding: 1rem; background: rgb(0 0 0 / 0.92); display: grid; place-items: center; }
 .big-pic img { max-width: 100%; max-height: calc(100dvh - 2rem); }
+.big-pic > video { max-width: 100%; max-height: calc(100dvh - 8rem); width: auto; height: auto; min-width: min(20rem, 100%); }
+.big-pic > button { position: fixed; top: calc(var(--notch) + 0.5rem); right: 0.5rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.18); color: white; display: grid; place-items: center; cursor: pointer; }
+/* A video has what plays it in its middle, and how long it is in its corner. */
+.clip { position: relative; display: block; width: fit-content; max-width: 100%; }
+.clip > :is(i, b) { position: absolute; background: rgb(0 0 0 / 0.65); color: white; pointer-events: none; }
+.clip > i { left: 50%; top: 50%; translate: -50% -50%; height: min(3.25rem, 50%); aspect-ratio: 1; border-radius: 999px; display: grid; place-items: center; }
+.clip > i svg { width: 58%; height: 58%; }
+.clip > i path { fill: currentColor; }
+.clip > b { right: 0.4rem; bottom: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 0.4rem; font-size: min(0.875rem, 16px); font-variant-numeric: tabular-nums; }
+/* What a link goes to. A tall picture is cut off, so the title is never far from it. */
+.link-card { display: block; width: 15rem; max-width: 100%; margin: 0.35rem 0 0.15rem; border-radius: 0.8rem; overflow: hidden; background: var(--paper-soft); color: var(--on-paper); text-decoration: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.link-card > img { display: block; width: 100%; height: auto; max-height: 11rem; object-fit: cover; }
+.link-card > span { display: block; padding: 0.45rem 0.65rem 0.55rem; font-size: 0.9375rem; line-height: 1.25; overflow-wrap: anywhere; }
+.link-card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 800; }
 .acts > .menu, .menu > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
 .menu > .rest > * { flex-shrink: 0; }
 .acts .row > .note { flex: 1 0 100%; }
@@ -707,6 +758,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
   .page.talk .people > div { flex: 1 1 0; }
   .page.talk .people .b { margin-top: 0.25rem; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .page.talk .people .w { font-size: 0.8125rem; min-height: 1.15em; }
+  @container chat (max-width: 18em) { header.on > .btn.small { max-width: 5.75rem; padding-inline: 0.5rem; white-space: normal; line-height: 1.15; } }
   /* With large text on a small phone, Your TV is only its time, so it doesn't cover the name. The words are still read out. */
   @container chat (max-width: 15em) {
     header.on { gap: 0.25rem; }
@@ -1578,6 +1630,8 @@ button.band { cursor: pointer; }
   .page.talk .menu { gap: 1rem; }
   .page.talk .menu > .phone { display: none; }
   .page.talk .people { padding-inline: max(0.125rem, calc((100% - 48rem) / 2)); }
+  .after-side { grid-row: 2 / span 3; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; }
+  .after-side > .stack { align-self: stretch; }
   .on > .corner { display: none; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }

@@ -65,6 +65,11 @@ export const SAID: Record<number, Said[]> = {
     ["22:41", 1, "She has the ninth key"], ["22:48", 0, 12], ["22:50", 2, 12], ["29:30", 2, "Take the stairs"], ["37:16", 0, "I can't look"], ["43:20", 1, "They can't stop there"],
   ],
 };
+/** What they've said about each since the end, and what that was a reply to. For the one you missed, it's there once you've finished it. */
+export const SINCE: Record<number, [Who, string, string?][]> = {
+  [THERE]: [[1, "I keep thinking about the pool"], [0, "Go back and look at the clerk's hands"], [2, "I did. I wish I hadn't", "Go back and look at the clerk's hands"]],
+  [MISSED]: [[2, "So nobody was driving the van"], [1, "The dog was driving the van", "So nobody was driving the van"], [0, "😱🐕"]],
+};
 /** What was put on some of that: when, who by, which one, and what they'd said. */
 export const REACTED: Record<number, [string, Who, Reaction, string][]> = {
   [THERE]: [
@@ -91,14 +96,17 @@ export const ASKED: { by: Them; words: string; choices: string[]; one: boolean; 
 
 /**
  * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, `pause`
- * pauses everyone and says why, `uses` is what they're holding (HOLDS, demo.ts), and `reacts` is to words that have been said by then.
+ * pauses everyone and says why, `uses` is what they're holding (HOLDS, demo.ts), and `reacts` is to words that have been said by then. So is
+ * what a reply is to (`re`), and what they give other words (`edits`).
  */
-export type Beat = { after: number; by: Talker } & ({ say: string } | { throws: number; at?: Who } | { uses: true } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
+export type Beat = { after: number; by: Talker } & ({ say: string; re?: string } | { edits: string; to: string } | { throws: number; at?: Who } | { uses: true } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
 export interface Night {
   /** While everyone gets ready: a sealed guess each, and something to say. */
   guesses: string[];
   before: { by: Talker; say: string }[];
   beats: Beat[];
+  /** About all of it, once you've finished and they have too. `after` is how long after you, in seconds. */
+  since: { after: number; by: Talker; say: string; re?: string }[];
 }
 /** Tonight's episodes, in order. */
 export const TONIGHT: Night[] = [
@@ -114,7 +122,7 @@ export const TONIGHT: Night[] = [
       { after: 27, by: 1, say: "WHY IS THE ICE MACHINE ON" },
       { after: 32, by: 2, say: "Ads already" },
       { after: 34, by: 2, ads: true },
-      { after: 39, by: 0, say: "Nobody gets ice at 3 AM" },
+      { after: 39, by: 0, say: "Nobody gets ice at 3 AM", re: "WHY IS THE ICE MACHINE ON" },
       { after: 42, by: 1, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 45, by: 1, throws: 5, at: 0 },
       // The umbrella goes up, and the rest bounces off it.
@@ -132,19 +140,27 @@ export const TONIGHT: Night[] = [
       { after: 80, by: 1, say: "awww" },
       { after: 83, by: 2, uses: true },
       { after: 90, by: 1, pause: "Sorry, someone's at the door" },
-      { after: 95, by: 1, say: "It was the neighbor" },
+      { after: 95, by: 1, say: "It was the nieghbor" },
+      { after: 99, by: 1, edits: "It was the nieghbor", to: "It was the neighbor" },
       { after: 101, by: 2, throws: 7, at: 1 },
       // With this it's three of them at once, so everyone goes off (shared/acting.ts).
       { after: 104, by: 3, throws: 5 },
       { after: 106, by: 1, say: "hahahaha stop" },
       { after: 108, by: 0, say: "What is in room nine?" },
-      { after: 117, by: 2, say: "It's another lobby" },
+      { after: 117, by: 2, say: "It's another lobby", re: "What is in room nine?" },
+      { after: 121, by: 3, say: "😱" },
       { after: 126, by: 1, throws: 9 },
       { after: 134, by: 0, say: "Noooooo" },
       { after: 143, by: 2, say: "Called it" },
       { after: 146, by: 1, reacts: "down", to: "Called it" },
-      { after: 151, by: 1, say: "You did not call it" },
+      { after: 151, by: 1, say: "You did not call it", re: "Called it" },
       { after: 154, by: 0, reacts: "haha", to: "You did not call it" },
+    ],
+    since: [
+      { after: 10, by: 2, say: "WAIT. The dog knew the whole time??" },
+      { after: 17, by: 1, say: "Go back to the lobby in the first minute. He barks at the clerk before anybody else has even looked up, and then he goes and sits in front of room nine", re: "WAIT. The dog knew the whole time??" },
+      { after: 24, by: 0, say: "I'm not over it" },
+      { after: 31, by: 3, say: "I only came for the snacks and now I need a week off" },
     ],
   },
   {
@@ -152,7 +168,7 @@ export const TONIGHT: Night[] = [
     before: [{ by: 1, say: "Refilled the popcorn" }, { by: 0, say: "Last one. I'm not ready" }],
     beats: [
       { after: 4, by: 2, say: "It's snowing now?" },
-      { after: 11, by: 0, say: "It was June a minute ago" },
+      { after: 11, by: 0, say: "It was June a minute ago", re: "It's snowing now?" },
       { after: 14, by: 1, reacts: "haha", to: "It was June a minute ago" },
       { after: 18, by: 1, throws: 5 },
       { after: 25, by: 1, say: "EVERY ROOM IS NINE" },
@@ -174,6 +190,11 @@ export const TONIGHT: Night[] = [
       { after: 97, by: 2, say: "I'm keeping the dog" },
       { after: 101, by: 1, reacts: "heart", to: "I'm keeping the dog" },
       { after: 103, by: 0, reacts: "heart", to: "I'm keeping the dog" },
+    ],
+    since: [
+      { after: 10, by: 0, say: "That can't be the end" },
+      { after: 16, by: 2, say: "The dog gets the motel. I'm happy", re: "That can't be the end" },
+      { after: 23, by: 1, say: "Who's feeding him though?" },
     ],
   },
 ];

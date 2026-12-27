@@ -3,7 +3,7 @@ import { useApp } from "./app.tsx";
 import { Box, NOBODY } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { A, go } from "./route.tsx";
-import { talkPath, thing } from "./saying.tsx";
+import { afterPath, talkPath, thing } from "./saying.tsx";
 import { type Talk, useTalk } from "./talk.ts";
 import { Title as ShowTitle, Sticker } from "./titles.tsx";
 import { Back, Choice, Field, Name, Page, Sure, lookOf } from "./ui.tsx";
@@ -19,11 +19,11 @@ import { MOST_WANTED_WORDS, PLACES, type WornAt, wantText } from "../../shared/w
 
 export const creditsPath = (t: { id: string }, episode: number | null) => `/credits/${t.id}${episode ? `/${episode}` : ""}`;
 
-/** How an episode ends. One tap speaks for a home, and it ends their chat, so it asks first: their TV may not be at the end yet. */
+/** How an episode ends. One tap speaks for a home, and it shows them everything, so it asks first: their TV may not be at the end yet. */
 export function RollCredits({ t, episode }: { t: Title; episode: number | null }) {
   const { act } = useApp();
   const roll = async () => (await act("/talk/seen", { title: t.id, episode })) && go(creditsPath(t, episode));
-  return <Sure main ask="Roll credits" warn={`Wait until your TV gets to the end. This ends the chat for your home, and shows everything anyone said and guessed during ${thing(t, episode)}.`} yes="Roll credits" no="Not yet" onYes={() => void roll()} />;
+  return <Sure main ask="Roll credits" warn={`Wait until your TV gets to the end. Your whole home will see everything anyone has said and guessed about ${thing(t, episode)}.`} yes="Roll credits" no="Not yet" onYes={() => void roll()} />;
 }
 
 /** `/credits/:title/:episode` */
@@ -118,7 +118,7 @@ function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
   );
 }
 
-/** What's asked once they've rolled, while the show is the one that's on: there's nothing to add to anything else. */
+/** What's next once they've rolled: the way on to talking about it, and what they'd like added, while the show is the one that's on. There's nothing to add to anything else. */
 function After({ talk }: { talk: Talk }) {
   const { s, person } = useApp();
   const { title: t, episode } = talk;
@@ -128,6 +128,7 @@ function After({ talk }: { talk: Talk }) {
     <Page of={t}>
       <Back title="The end" />
       <main>
+        <A href={afterPath(t, episode)} className="btn main tall">Talk about it</A>
         {asking && (
           <section className="stack">
             <h2>What cosmetics would you like to see added from episode {episode}?</h2>
@@ -172,7 +173,7 @@ function Suggest({ t, episode }: { t: Title; episode: number }) {
   const [open, setOpen] = useState(false);
   const [words, setWords] = useState("");
   const [place, setPlace] = useState<WornAt | null>(null);
-  if (!open) return <button type="button" className="btn main" onClick={() => setOpen(true)}>Suggest something</button>;
+  if (!open) return <button type="button" className="btn" onClick={() => setOpen(true)}>Suggest something</button>;
   const save = async () => {
     if (!(await act("/wanted", { words, place, title: t.id, episode }))) return;
     say("Suggested.");

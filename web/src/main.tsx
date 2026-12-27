@@ -10,7 +10,7 @@ import { useIcon } from "./homeScreen.tsx";
 import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
-import { registerWorker } from "./push.ts";
+import { registerWorker, useRead } from "./push.ts";
 import { Loading } from "./ui.tsx";
 import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
@@ -40,6 +40,7 @@ import { Vote } from "./screens/Vote.tsx";
 import { Drawings } from "./screens/Drawings.tsx";
 import { Week } from "./screens/Week.tsx";
 import { Weekly } from "./screens/Weekly.tsx";
+import { After } from "./screens/After.tsx";
 import { Credits } from "./credits.tsx";
 import { wantedPage } from "./wanted.tsx";
 
@@ -60,13 +61,15 @@ function Screen() {
 }
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
-  useBringPush();
-  useIcon();
   const { pathname, searchParams } = new URL(address, location.origin);
+  useBringPush();
+  useRead(pathname);
+  useIcon();
   const [, first, second, third] = pathname.split("/");
   const night =
     first === "together" ? <Together />
     : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} from={searchParams.has("back") ? inside(searchParams.get("back")) : null} />
+    : first === "after" && second ? <After key={pathname} id={second} episode={third} back={(searchParams.has("back") && inside(searchParams.get("back"))) || "/"} />
     : first === "credits" && second ? <Credits key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
     : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />

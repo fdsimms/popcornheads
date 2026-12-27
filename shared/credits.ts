@@ -1,4 +1,4 @@
-import { type Line, best, moments } from "./talk.ts";
+import { type Line, best, during, moments } from "./talk.ts";
 
 // The credits that roll once an episode is over, from what was said and thrown during it.
 
@@ -21,7 +21,8 @@ function most(all: [string, number][]): { who: string[]; n: number } | null {
 }
 
 /** Only what happened: nothing is shown for an award that nobody did anything to get. `at` writes a time as the TV shows it. */
-export function credits(lines: Line[], at: (ms: number) => string): Credit[] {
+export function credits(all: Line[], at: (ms: number) => string): Credit[] {
+  const lines = during(all);
   const said = lines.filter((l) => l.words || l.pic);
   const thrown = lines.filter((l) => l.pieces);
   const award = (head: string, top: ReturnType<typeof most>, one: string, many: string): Credit[] => (top ? [{ head, who: top.who, detail: count(top.n, one, many) }] : []);
@@ -46,4 +47,4 @@ export const seats = (n: number): { right: boolean; top: number; after: number }
 /** The room each has, down to the next one on the same side. */
 export const roomEach = (n: number): number => (2 * SPREAD) / Math.max(2, n - 1);
 /** Everyone who's in them: whoever is watching, and anyone who said or threw something or was thrown at. `me` goes first. */
-export const cast = (lines: Line[], me: string): string[] => [...new Set([me, ...lines.flatMap((l) => (l.to ? [l.by, l.to] : [l.by]))])];
+export const cast = (lines: Line[], me: string): string[] => [...new Set([me, ...during(lines).flatMap((l) => (l.to ? [l.by, l.to] : [l.by]))])];

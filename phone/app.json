@@ -17,7 +17,8 @@
       "infoPlist": {
         "NSSupportsLiveActivities": true,
         "NSSupportsLiveActivitiesFrequentUpdates": true,
-        "NSCameraUsageDescription": "Popcornheads uses the camera when you take a photo to send in the chat."
+        "NSCameraUsageDescription": "Popcornheads uses the camera when you take a photo or a video to send in the chat.",
+        "NSMicrophoneUsageDescription": "Popcornheads uses the microphone for the sound when you take a video to send in the chat."
       }
     },
     "plugins": [

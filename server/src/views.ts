@@ -4,7 +4,7 @@ import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
-import { devicesOf } from "./push.ts";
+import { hasPush } from "./push.ts";
 import { questionsFor } from "./questions.ts";
 import { exileOn, isSpent } from "./exile.ts";
 import { type Held, drawings, fill, heldBy, isKeeper, itemOf, remind, weeklySetup } from "./weekly.ts";
@@ -19,7 +19,7 @@ import { dayIn, instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
-import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
+import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
@@ -188,9 +188,12 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const now = ctx.now.getTime();
   const places = placesIn(ctx.db, on);
   const p = places.get(me) ?? null;
-  const done = doneWith(ctx, on, places);
+  const finished = whoIsDone(ctx, on, places);
+  const done = finished.includes(me);
   const all = linesIn(ctx, on);
   const reactions = reactionsIn(ctx, on);
+  const edits = editsIn(ctx, on);
+  const previews = previewsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
   return {
     talk: {
@@ -202,11 +205,15 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
       lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
+      edits: heard(edits, me, p, done, now),
+      previews: heard(previews, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
+      // That somebody else is through with it says how long it is, to whoever isn't.
+      finished: done ? finished : [],
     },
-    next: nextIn([...all, ...reactions], me, p, done, now),
-    ids: [...all, ...reactions].map((x) => x.id),
+    next: nextIn([...all, ...reactions, ...edits], me, p, done, now),
+    ids: [...all, ...reactions, ...edits, ...previews].map((x) => x.id),
   };
 }
 
@@ -222,12 +229,14 @@ export function guestView(db: Ctx["db"], code: string, who: PersonRow | undefine
   return { state, group, today: ctx.today, visit: visitView(ctx, night), people: thereOn(ctx, night.id).map(joined), back: back && joined(back) };
 }
 
+/** What this server can do, by what it was set up with: what can be sent in the chat besides words and photos, and where notifications can go. */
+type Can = Pick<State, "gifs" | "videos" | "pushKey" | "pushApp">;
 /** All that a guest sees. It's every field, so that something new has to be thought about here before it reaches one. */
-function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
+function guestState(ctx: Ctx, here: string[], can: Can): State {
   const n = ctx.visit!;
   return {
     ...liveFor(ctx, here),
-    me: { id: ctx.me!.id, email: "", emails: false, pushOn: false, outfits: [] },
+    me: { id: ctx.me!.id, email: "", emails: false, pushOn: false, pings: { replies: false, after: false }, outfits: [] },
     visit: visitView(ctx, n),
     group: { name: ctx.group.name, tz: ctx.group.tz, inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: ctx.group.night_minutes, ownCountdown: !!ctx.group.own_countdown },
     // Whether somebody has given an email is only for the group, which can help them back in.
@@ -235,12 +244,12 @@ function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[], gifs: boolean): State {
-  if (ctx.visit) return guestState(ctx, here, gifs);
+export function stateFor(ctx: Ctx, webUrl: string, here: string[], card: string | null, atRiver: string[], can: Can): State {
+  if (ctx.visit) return guestState(ctx, here, can);
   const { db, group } = ctx;
   const me = ctx.me!;
   // What the calendar has brought around since anyone last looked.
@@ -258,7 +267,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
   const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n, webUrl));
   return {
     ...liveFor(ctx, here),
-    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0, outfits: outfitsOf(db, me) },
+    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: hasPush(db, me.id), pings: { replies: !!me.ping_replies, after: !!me.ping_after }, outfits: outfitsOf(db, me) },
     visit: null,
     group: {
       name: group.name,
@@ -294,6 +303,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     hits: hitsOn(db, me.id).map((h) => ({ id: h.id, from: h.from_id, pieces: h.pieces })),
     history: past,
     talked: talked(ctx),
+    chat: lately(ctx),
     ...questionsFor(ctx),
     drawings: isKeeper(ctx, me.id) ? drawings(ctx) : [],
     keeper: isKeeper(ctx, me.id),
@@ -305,9 +315,8 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     atRiver: canRace(ctx) ? atRiver : [],
     prizes: prizesFor(ctx),
     wants: wantsFor(ctx),
-    pushKey,
     card,
-    gifs,
+    ...can,
     checkedAt: group.checked_at,
   };
 }

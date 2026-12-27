@@ -3,6 +3,8 @@ import { createApp } from "../src/app.ts";
 import type { CardAddress, CardSender } from "../src/apple.ts";
 import { createCards } from "../src/cards.ts";
 import { openDb } from "../src/db.ts";
+import type { Files } from "../src/files.ts";
+import type { LookAt } from "../src/previews.ts";
 import { LogMailer } from "../src/mail.ts";
 import { remind, sendNotices } from "../src/notices.ts";
 import type { Device, Push, PushSender } from "../src/push.ts";
@@ -79,6 +81,14 @@ export class FakeSources implements Sources {
 
 class FakePush implements PushSender {
   publicKey = "key";
+  /** An iPhone's address is in `to` as well. */
+  iphones: PushSender["iphones"] = {
+    notify: async (to, push) => {
+      if (this.gone.has(to.token)) return null;
+      this.sent.push({ to: to.token, push });
+      return { ...to, test: true };
+    },
+  };
   sent: { to: string; push: Push }[] = [];
   gone = new Set<string>();
   async send(to: Device, push: Push) {
@@ -105,7 +115,7 @@ class FakeApple implements CardSender {
 export const WEB = "https://popcornheads.example";
 export const NAMES = ["Ana", "Ben", "Cam", "Dee"];
 
-export async function setup(start = "2026-12-01T17:00:00Z") {
+export async function setup(start = "2026-12-01T17:00:00Z", { files, lookAt }: { files?: Files; lookAt?: LookAt } = {}) {
   const db = openDb(":memory:");
   let at = new Date(start);
   const now = () => at;
@@ -121,7 +131,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
     if (text === undefined) throw new Error("nothing there");
     return text;
   };
-  const app = createApp({ db, sources, mailer, push, cards, readLink, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+  const app = createApp({ db, sources, mailer, push, cards, readLink, files, lookAt, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
 
   const device = () => {
     let cookie = "";
@@ -147,7 +157,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
       if (r.status < 400) throw new Error(`${path} was allowed`);
       return r.body.error;
     };
-    return { raw, call, post, no, state: async () => (await call("GET", "/api/state")).body as State };
+    return { raw, call, post, no, cookie: () => cookie, state: async () => (await call("GET", "/api/state")).body as State };
   };
 
   type Device = ReturnType<typeof device>;

@@ -1,47 +1,6 @@
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { MOST_PHOTO } from "../../shared/pics.ts";
 
-// Photos people send in the chat. They're files beside the database rather than rows in it, because it's copied whole every day (backups.ts),
-// and that would keep 14 copies of every photo. So a copy of the database doesn't have them.
-
-export interface Photos {
-  put(id: string, bytes: Uint8Array): void;
-  get(id: string): Uint8Array | null;
-  remove(id: string): void;
-  /** Deletes every one but these. For what went with a show, a group or a person. */
-  sweep(keep: ReadonlySet<string>): void;
-}
-
-export function memoryPhotos(): Photos {
-  const all = new Map<string, Uint8Array>();
-  return {
-    put: (id, bytes) => void all.set(id, bytes),
-    get: (id) => all.get(id) ?? null,
-    remove: (id) => void all.delete(id),
-    sweep: (keep) => all.forEach((_, id) => keep.has(id) || all.delete(id)),
-  };
-}
-
-/** An id is letters, digits, "-" and "_" (shared/talk.ts), so it's safe as a file's name. */
-export function diskPhotos(dir: string): Photos {
-  const file = (id: string) => join(dir, `${id}.jpg`);
-  mkdirSync(dir, { recursive: true });
-  return {
-    put: (id, bytes) => writeFileSync(file(id), bytes),
-    get(id) {
-      try {
-        return readFileSync(file(id));
-      } catch {
-        return null;
-      }
-    },
-    remove: (id) => rmSync(file(id), { force: true }),
-    sweep(keep) {
-      for (const f of readdirSync(dir)) if (f.endsWith(".jpg") && !keep.has(f.slice(0, -4))) rmSync(join(dir, f), { force: true });
-    },
-  };
-}
+// Photos people send in the chat. Where they're kept is files.ts.
 
 export interface Jpeg {
   bytes: Uint8Array;

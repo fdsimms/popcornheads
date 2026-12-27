@@ -6,7 +6,7 @@ import { OpenDemo } from "../demo.tsx";
 import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
-import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
+import { Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
 import { ICONS, Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
@@ -125,7 +125,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
       {!t.position && !talk.done && !cant && <Guess t={t.title} episode={t.episode} talk={talk} />}
       {!t.position && !s.visit && <BeforeIt t={t} />}
       <div className="lines">
-        {last && <A href={talkPath(t.title, last.episode)} className="link">What everyone said in episode {last.episode}</A>}
+        {last && <A href={afterPath(t.title, last.episode)} className="link">Talk about episode {last.episode}</A>}
         <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
         {/* Which episode it is is up to the group. */}
         {t.episode && t.episode > t.title.watched + 1 && !t.position && !s.visit ? (
@@ -181,7 +181,7 @@ function Spot({ t, asking }: { t: Going; asking: boolean }) {
 
 /** For ending it, without waiting for somebody to say how far the group got. */
 function Over({ t, talk }: { t: Going; talk: Talk }) {
-  if (talk.done) return <A href={talkPath(t.title, t.episode)} className="link">See what everyone said</A>;
+  if (talk.done) return <A href={afterPath(t.title, t.episode)} className="link">Talk about it</A>;
   if (!talk.place || (!talk.place.position && talk.place.startsAt === null)) return null;
   return <RollCredits t={t.title} episode={t.episode} />;
 }
@@ -207,8 +207,9 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
   if (talk.done || !talk.place) {
     return (
       <Plain t={t} live={live}>
-        {talk.done ? <p>You've seen this one, so you can read it all back.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
-        {talk.done && <A href={creditsPath(t.title, t.episode)} className="btn main">Roll credits</A>}
+        {talk.done ? <p>You've finished this one.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
+        {talk.done && <A href={afterPath(t.title, t.episode)} className="btn main">Talk about it</A>}
+        {talk.done && <A href={creditsPath(t.title, t.episode)} className="btn">Roll credits</A>}
         {talk.done && <A href={talkPath(t.title, t.episode)} className="btn">What everyone said</A>}
         {onward}
       </Plain>
@@ -236,7 +237,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         <>
           {onward}
           <Tonights t={t} />
-          {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings/notifications">turn on notifications</A>.</p>}
+          {(s.pushKey || s.pushApp) && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings/notifications">turn on notifications</A>.</p>}
         </>
       }
     >

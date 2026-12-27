@@ -39,6 +39,9 @@ export interface PersonRow {
   email: string;
   /** 1 unless they've turned off messages by email. */
   emails: number;
+  /** What they want to be notified of from the chat: replies to them during a show, and what's said after the end. */
+  ping_replies: number;
+  ping_after: number;
   joined_at: string;
   /** 1 for a guest, who isn't in the group (guests.ts). */
   guest: number;

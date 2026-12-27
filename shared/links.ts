@@ -1,8 +1,6 @@
-import { MOST_WORDS } from "./talk.ts";
-
 // Links in what someone says. A pasted address is often longer than anything anyone would type, so each one counts as only a few characters.
 
-/** How much a link counts toward `MOST_WORDS`, however long it is. */
+/** How much a link counts toward the most that can be said (`mostWords`, talk.ts), however long it is. */
 const COUNTS_AS = 23;
 /** The most that's ever sent, links written out. */
 export const MOST_SENT = 2000;
@@ -42,9 +40,16 @@ export function parts(words: string): Part[] {
   return out;
 }
 
+/** Where the first link in it goes. */
+export const firstLink = (words: string) => parts(words).find((p) => p.href)?.href;
+/** What's left to read once the first link is shown as what it goes to. One in the middle of a sentence is part of it, so that one stays. */
+export function besideLink(words: string): string {
+  const all = parts(words), at = all.findIndex((p) => p.href);
+  return at === 0 || at === all.length - 1 ? all.filter((_, i) => i !== at).map((p) => p.text).join("").trim() : words;
+}
 export const hasLink = (words: string) => parts(words).some((p) => p.href);
-/** Whether there's too much of it to send. */
-export const tooLong = (words: string) => words.length > MOST_SENT || parts(words).reduce((n, p) => n + (p.href ? Math.min(p.text.length, COUNTS_AS) : p.text.length), 0) > MOST_WORDS;
+/** Whether there's more of it than `most`. */
+export const tooLong = (words: string, most: number) => words.length > MOST_SENT || parts(words).reduce((n, p) => n + (p.href ? Math.min(p.text.length, COUNTS_AS) : p.text.length), 0) > most;
 
 const SHOWN = 34;
 /** A link as it's shown: without "https://" or "www.", and cut off when it's long. */

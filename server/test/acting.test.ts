@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, keptOff, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
+import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Outfit } from "../../shared/outfit.ts";
-import { BEFORE, type Line, moments, toRead } from "../../shared/talk.ts";
+import { AFTER, BEFORE, type Line, MOST_WORDS, moments, toRead } from "../../shared/talk.ts";
 import { TAKES, trickOf } from "../../shared/tricks.ts";
 
 const MIN = 60_000;
@@ -18,8 +18,13 @@ describe("how something is said", () => {
     expect(how(["nooooo", "Sooo good", "whaaaat"])).toEqual(["drawn", "drawn", "drawn"]);
   });
   it("is plain for nearly everything", () => {
-    for (const x of ["It was the dog", "OK", "HBO", "I know", "A TV", "Ha", "He has a hat", "Shall we?", "1999", "...", "That's awful", "Hello", "Same!", "它在动"]) expect([x, actOf(x)]).toEqual([x, null]);
+    for (const x of ["It was the dog", "OK", "HBO", "I know", "A TV", "Ha", "He has a hat", "Shall we?", "1999", "...", "That's awful", "Hello", "Same!", "它在动", `${"So here's what I think. ".repeat(9).slice(0, MOST_WORDS)}!!`]) expect([x, actOf(x)]).toEqual([x, null]);
   });
+});
+
+it("draws one to three emoji big, and nothing with words in it", () => {
+  for (const x of ["😱", "❤️", "👍🏽", "👨‍👩‍👧‍👦", "🇺🇸", "🏳️‍🌈", "❤️‍🔥", "1️⃣", "😱🍿", "😂 😂 😂"]) expect([x, onlyEmoji(x)]).toEqual([x, true]);
+  for (const x of ["😂😂😂😂", "ok 😂", "12", "#", "™", "", "!!", "https://example.com"]) expect([x, onlyEmoji(x)]).toEqual([x, false]);
 });
 
 it("only uses what does something here", () => {
@@ -48,7 +53,7 @@ describe("everyone going off at once", () => {
   it("isn't set off by plain words, by what they're holding, or before it starts", () => {
     expect(uproars([says("x", "a", 0, "Oh"), throws("y", "b", 0), says("z", "c", 0, "hahaha")])).toEqual([]);
     expect(uproars([uses("x", "a", 0, "soda"), throws("y", "b", 0), says("z", "c", 0, "hahaha")])).toEqual([]);
-    expect(uproars(three().map((l) => ({ ...l, at: BEFORE })))).toEqual([]);
+    for (const at of [BEFORE, AFTER]) expect(uproars(three().map((l) => ({ ...l, at })))).toEqual([]);
   });
   it("doesn't come again right away", () => {
     const soon = uproars([...three(), ...three(30_000, "def"), ...three(8000 + AGAIN, "ghi")]);

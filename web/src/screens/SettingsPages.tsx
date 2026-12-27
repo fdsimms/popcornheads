@@ -8,7 +8,7 @@ import { Groups, useGroups } from "../groups.tsx";
 import { OnHomeScreen } from "../homeScreen.tsx";
 import { Notifications } from "../notifications.tsx";
 import { Box } from "../popcorn.tsx";
-import { pushOnHere, turnOffPush } from "../push.ts";
+import { turnOffPush } from "../push.ts";
 import { Behind, Rows, useTapped } from "../settingsParts.tsx";
 import { Field, ICONS, Icon, Send, Sure } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
@@ -244,7 +244,7 @@ function SignOut() {
   const [busy, setBusy] = useState(false);
   const out = async () => {
     setBusy(true);
-    if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});
+    await turnOffPush().catch(() => {});
     await api("POST", "/sign-out").then(() => location.assign("/"), (e) => (say(messageOf(e)), setBusy(false)));
   };
   return (

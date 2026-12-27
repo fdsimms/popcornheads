@@ -3,7 +3,7 @@ import { type Ctx, type Notice, askedNights, contextFor, everyone, tell } from "
 import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
-import { type Push, type PushSender, devicesOf } from "./push.ts";
+import { A_DAY, type Iphone, type Push, type PushSender, devicesOf, iphonesOf } from "./push.ts";
 import { type PersonRow, getGroup, getNow, getTitle, nightsIn, whatOn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
 import { addDays, fullName, timeText } from "../../shared/rules.ts";
@@ -55,16 +55,29 @@ async function notify(db: DB, push: PushSender, webUrl: string, n: Row): Promise
   return pushTo(db, push, n.person_id, { title: n.subject, body: n.body, url: `${webUrl}${n.path}` });
 }
 
-async function pushTo(db: DB, push: PushSender, personId: string, p: Push, goodFor?: number): Promise<boolean> {
-  if (!push.publicKey) return false;
+/** To every device of theirs that has them on. True once at least one has it. */
+export async function pushTo(db: DB, push: PushSender, personId: string, p: Push, goodFor = A_DAY): Promise<boolean> {
+  const { publicKey, iphones } = push;
   let got = false;
-  for (const d of devicesOf(db, personId)) {
-    try {
-      if (await push.send(d, p, goodFor)) got = true;
-      else db.prepare("DELETE FROM push_devices WHERE endpoint = ?").run(d.endpoint);
-    } catch (e) {
-      console.error("Couldn't send a notification:", e instanceof Error ? e.message : e);
+  /** `send` answers false for one that's gone for good. */
+  const each = async <T>(all: T[], send: (to: T) => Promise<boolean>, drop: (to: T) => unknown) => {
+    for (const to of all) {
+      try {
+        if (await send(to)) got = true;
+        else drop(to);
+      } catch (e) {
+        console.error("Couldn't send a notification:", e instanceof Error ? e.message : e);
+      }
     }
+  };
+  if (publicKey) await each(devicesOf(db, personId), (d) => push.send(d, p, goodFor), (d) => db.prepare("DELETE FROM push_devices WHERE endpoint = ?").run(d.endpoint));
+  if (iphones) {
+    const send = async (d: Iphone) => {
+      const took = await iphones.notify(d, p, goodFor);
+      if (took && took.test !== d.test) db.prepare("UPDATE iphones SET test = ? WHERE token = ?").run(took.test ? 1 : 0, d.token);
+      return !!took;
+    };
+    await each(iphonesOf(db, personId), send, (d) => db.prepare("DELETE FROM iphones WHERE token = ?").run(d.token));
   }
   return got;
 }

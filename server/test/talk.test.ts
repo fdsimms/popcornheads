@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import type { Files } from "../src/files.ts";
+import type { LookAt } from "../src/previews.ts";
+import { fileNames } from "../src/talk.ts";
+import { PNG, TAKEN_AT, bigFiles, video } from "./madeUp.ts";
+import { describe, expect, it, vi } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
-import { type Line, LONG_AGO, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText } from "../../shared/talk.ts";
+import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits, withPreviews } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
-import { setup } from "./helpers.ts";
+import { WEB, setup } from "./helpers.ts";
 
 const T = 1_000_000_000;
 const MIN = 60_000;
@@ -27,6 +31,13 @@ describe("what someone hears", () => {
     expect(next(place({ startsAt: T + COUNTDOWN }))).toBe(20_000 + COUNTDOWN);
     // Never for their own, or while their TV is stopped, or with nothing left.
     expect([next(null), next(place({ startsAt: null })), next(place(), T + MIN), next(place(), T, true)]).toEqual([null, null, null, null]);
+  });
+  it("is what was said after the end only for whoever has finished, however long their TV has been on", () => {
+    const after = [line("theirs", "b", AFTER), line("own", "a", AFTER)];
+    const p = place({ startsAt: T - LONG_AGO });
+    expect(heard(after, "a", p, false, T).map((l) => l.id)).toEqual(["own"]);
+    expect(nextIn(after, "a", p, false, T)).toBeNull();
+    expect(heard(after, "a", p, true, T)).toHaveLength(2);
   });
   it("goes no further than where they started once it's lost track of someone watching alone", () => {
     const p = place({ alone: true });
@@ -61,6 +72,13 @@ it("counts each person's last reaction to something, and none once they've taken
   const r = (line: string, by: string, at: number, what: Reaction | null): Reacted => ({ id: `${line}${by}${at}`, line, by, at, what });
   const on = reactionsOn([r("x", "b", 30, "haha"), r("x", "a", 10, "heart"), r("x", "a", 40, "up"), r("y", "a", 10, "wow"), r("y", "a", 20, null), r("z", "a", 10, "up"), r("z", "a", 20, null), r("z", "a", 30, "down")]);
   expect([...on].map(([line, by]) => [line, Object.fromEntries(by)])).toEqual([["x", { a: "up", b: "haha" }], ["z", { a: "down" }]]);
+});
+
+it("has the last words somebody put there, whatever order they came in", () => {
+  const e = (id: string, on: string, at: number) => ({ id, line: on, by: "a", at, words: id });
+  const lines = [line("x", "a", 0), line("y", "a", 0)];
+  expect(withEdits(lines, [e("second", "x", 9), e("first", "x", 5), e("gone", "z", 5)])).toEqual([{ ...lines[0], words: "second", edited: true }, lines[1]]);
+  expect(withEdits(lines, [])).toBe(lines);
 });
 
 it("takes where the group stopped from whoever got furthest", () => {
@@ -98,6 +116,9 @@ describe("reading it back", () => {
     expect(moments([])).toEqual([]);
     expect(moments([line("before", "a", -1), line("b", "a", 0)])).toEqual([{ from: 0, to: 30_000, words: 1, pieces: 0 }]);
   });
+  it("leaves out what was said before it started, and after the end", () => {
+    expect(moments([line("a", "a", MIN), line("b", "a", AFTER), line("c", "a", -1)])).toEqual(moments([line("a", "a", MIN)]));
+  });
   it("fits whatever is said at the very end of a part", () => {
     for (const at of [0, 29_999, 30_000, 12 * MIN - 1, 12 * MIN, 24 * MIN, 150 * MIN]) {
       const m = moments([line("a", "a", at)]);
@@ -107,9 +128,12 @@ describe("reading it back", () => {
   });
 });
 
+/** The least that's laid out as a JPEG. */
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
+
 describe("a night", () => {
-  const night = async () => {
-    const a = await setup();
+  const night = async (more: { files?: Files; lookAt?: LookAt } = {}) => {
+    const a = await setup(undefined, more);
     const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now", watched: 4 });
     await a.agree();
     a.go("2026-12-04T01:20:00Z");
@@ -123,8 +147,8 @@ describe("a night", () => {
       wait(COUNTDOWN + to);
     };
     /** Everything someone's phone has when it opens the talk. */
-    const listen = async (d: typeof a.Ana, on: { title: string; episode: number | null } = ep) => {
-      const res = await d.raw("GET", `/api/talk/live?title=${on.title}${on.episode ? `&episode=${on.episode}` : ""}`);
+    const listen = async (d: typeof a.Ana, on: { title: string; episode: number | null } = ep, after = true) => {
+      const res = await d.raw("GET", `/api/talk/live?title=${on.title}${on.episode ? `&episode=${on.episode}` : ""}${after ? "&after=1" : ""}`);
       if (res.status !== 200) throw new Error(`${res.status} ${(await res.json()).error}`);
       const reader = res.body!.getReader();
       let text = "";
@@ -285,7 +309,9 @@ describe("a night", () => {
     await a.Dee.post("/api/talk/seen", a.ep);
     expect((await a.Dee.state()).talked[0].done).toBe(true);
     expect(await a.Dee.no("/api/talk/alone", a.ep)).toContain("already seen");
-    expect(await a.Dee.no("/api/talk/say", { ...a.ep, words: "More" })).toContain("read it back");
+    // Now it's about the whole of it, and not at a minute.
+    await a.Dee.post("/api/talk/say", { ...a.ep, words: "More" });
+    expect((await a.open(a.Ana)).lines.at(-1)).toMatchObject({ words: "More", at: AFTER });
   });
 
   it("keeps guesses sealed until each person has seen it", async () => {
@@ -420,9 +446,7 @@ describe("a night", () => {
     await a.begin(31 * MIN);
     await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
     const id = "photo-photo-0001";
-    // The least that's laid out as a JPEG.
-    const data = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
-    await a.Ana.post("/api/talk/photo", { ...a.ep, id, data });
+    await a.Ana.post("/api/talk/photo", { ...a.ep, id, data: JPEG });
     const get = async (d: typeof a.Ana) => (await d.raw("GET", `/api/photo/${id}`)).status;
     expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "photo", w: 30, h: 20 } }]);
     expect([await get(a.Ana), await get(a.Ben), await get(a.Cam)]).toEqual([200, 200, 404]);
@@ -431,6 +455,91 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/unsay", { id });
     expect(await get(a.Ben)).toBe(404);
     expect(await a.Ana.no("/api/talk/photo", { ...a.ep, data: "bm90IG9uZQ==" })).toContain("Couldn't send that photo");
+  });
+
+  it("sends a video, which only someone who has got that far can open, and whose files go with it", async () => {
+    const { all, files } = bigFiles(), a = await night({ files }), id = "video-video-0001";
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    const send = (d: typeof a.Ana, as: string, bytes = video(), type = "video/mp4") => a.app.request(`/api/video/${as}?size=${bytes.length}`, { method: "PUT", headers: { "Content-Type": type, Cookie: d.cookie() }, body: new Uint8Array(bytes) });
+    const said = { ...a.ep, id, frame: JPEG, seconds: 12 };
+    expect(await a.Ana.no("/api/talk/video", said)).toBe("Couldn't send that video. Try again.");
+    expect((await send(a.Ana, id)).status).toBe(200);
+    expect(Buffer.from(all.get(`videos/${id}.mp4`)!).includes(TAKEN_AT)).toBe(false);
+    // Nobody can open it before it's said, whoever sent it included.
+    const get = async (d: typeof a.Ana, what = "video") => (await d.raw("GET", `/api/${what}/${id}`)).status;
+    expect([await get(a.Ana), await get(a.Ben)]).toEqual([404, 404]);
+    await a.Ana.post("/api/talk/video", said);
+    expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "video", w: 30, h: 20, seconds: 12 } }]);
+    expect((await a.open(a.Cam)).lines).toEqual([]);
+    expect([await get(a.Ana), await get(a.Ben), await get(a.Cam), await get(a.Cam, "photo")]).toEqual([200, 200, 404, 404]);
+    // Nobody can put another one in its place.
+    expect((await send(a.Ben, id)).status).toBe(400);
+    a.wait(10_000);
+    expect([await get(a.Cam), await get(a.Cam, "photo")]).toEqual([200, 200]);
+    expect(fileNames(a.db)).toEqual(new Set([`photos/${id}.jpg`, `videos/${id}.mp4`]));
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect([await get(a.Ben), all.size]).toEqual([404, 0]);
+    const long = await send(a.Ana, "video-video-0002", video(45));
+    expect([long.status, await long.json()]).toEqual([400, { error: "That video is 45 seconds long. Pick one of up to 30 seconds." }]);
+    // A form on another site can't send one.
+    expect((await send(a.Ana, "video-video-0003", video(), "text/plain")).status).toBe(403);
+    expect([(await a.Ana.state()).videos, all.size]).toEqual([true, 0]);
+  });
+
+  it("shows what a link goes to, no sooner than the link, and with a picture that only they can open", async () => {
+    const asked: string[] = [], { all, files } = bigFiles();
+    const lookAt: LookAt = async (url) => (asked.push(url), url.includes("nothing") ? null : { title: "A night at a motel", site: "example.com", picture: { bytes: PNG, w: 600, h: 300 } });
+    const a = await night({ files, lookAt });
+    const soon = () => new Promise((done) => setTimeout(done, 5));
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    const cam = await a.listen(a.Cam), ben = await a.listen(a.Ben), id = "link-link-link-1";
+    await cam.next(), await ben.next();
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "There's a real one https://example.com/motel", id });
+    expect(await ben.next()).toMatchObject({ lines: [{ id, words: "There's a real one https://example.com/motel" }] });
+    // It comes by itself once it's known.
+    expect(await ben.next()).toMatchObject({ lines: [], previews: [{ line: id, url: "https://example.com/motel", title: "A night at a motel", site: "example.com", w: 600, h: 300 }], gone: [] });
+    expect((await a.open(a.Cam)).previews).toEqual([]);
+    const get = async (d: typeof a.Ana) => (await d.raw("GET", `/api/link/${id}`)).status;
+    expect([await get(a.Ben), await get(a.Cam)]).toEqual([200, 404]);
+    expect((await a.Ben.raw("GET", `/api/link/${id}`)).headers.get("content-type")).toBe("image/png");
+    a.wait(10_000);
+    const later = await a.open(a.Cam);
+    expect([later.lines.length, later.previews.length, await get(a.Cam)]).toEqual([1, 1, 200]);
+    expect(fileNames(a.db)).toEqual(new Set([`links/${id}`]));
+    // Changed to go somewhere else, it isn't about that.
+    expect(withPreviews(later.lines, later.previews)[0].preview?.title).toBe("A night at a motel");
+    expect(withPreviews([{ ...later.lines[0], words: "https://example.com/other" }], later.previews)[0].preview).toBeUndefined();
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect((await ben.next()).gone).toEqual([id, `p${id}`]);
+    expect([await get(a.Ben), all.size]).toEqual([404, 0]);
+    // Nothing for one that can't be read, and it never asks this app about its own.
+    for (const words of ["https://nothing.example/", `${WEB}/join/abc`, "no link"]) await a.Ana.post("/api/talk/say", { ...a.ep, words });
+    await soon();
+    expect((await a.open(a.Ana)).previews).toEqual([]);
+    expect(asked).toEqual(["https://example.com/motel", "https://nothing.example/"]);
+    await cam.close(), await ben.close();
+  });
+
+  it("keeps nothing of a link that was taken back while it was being looked at", async () => {
+    let found = () => {};
+    const { all, files } = bigFiles(), wait = new Promise<void>((done) => (found = done));
+    const a = await night({ files, lookAt: async () => (await wait, { title: "Late", site: "example.com", picture: { bytes: PNG, w: 600, h: 300 } }) }), id = "link-link-link-2";
+    await a.begin(MIN);
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "https://example.com/", id });
+    await a.Ana.post("/api/talk/unsay", { id });
+    found();
+    await new Promise((done) => setTimeout(done, 5));
+    expect([all.size, (await a.open(a.Ana)).previews]).toEqual([0, []]);
+  });
+
+  it("has no videos where there's nowhere to keep them", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    expect((await a.Ana.state()).videos).toBe(false);
+    expect((await a.Ana.raw("PUT", "/api/video/video-video-0001?size=10", {})).status).toBe(404);
+    expect(await a.Ana.no("/api/talk/video", { ...a.ep, id: "video-video-0001", frame: JPEG, seconds: 3 })).toContain("Couldn't send that video");
   });
 
   it("takes a GIF only from KLIPY", async () => {
@@ -629,11 +738,13 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/unsay", { id });
     expect((await ben.next()).gone.sort()).toEqual([id, on].sort());
     await ben.close();
-    // Once it's over it can be read back, and not added to.
+    // Once they've finished it, it's kept with what's said after the end, so nobody who's still watching finds out that they have.
     await a.Ana.post("/api/talk/say", { ...a.ep, words: "The end" });
     const last = (await a.open(a.Ana)).lines.at(-1)!;
     await a.Dee.post("/api/talk/seen", a.ep);
-    expect(await no({ id: last.id })).toContain("read it back but not add to it");
+    await a.Dee.post("/api/talk/react", { ...a.ep, id: last.id, what: "heart" });
+    expect((await a.open(a.Dee)).reactions).toMatchObject([{ line: last.id, at: AFTER }]);
+    expect((await a.open(a.Ana)).reactions).toEqual([]);
   });
 
   it("lets someone take back their own words, and nobody else's", async () => {
@@ -649,6 +760,151 @@ describe("a night", () => {
     await ben.close();
   });
 
+  it("answers something somebody said, never at a minute before it", async () => {
+    const a = await night();
+    await a.begin(10 * MIN);
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "He was already dead" });
+    const { id } = (await a.open(a.Ben)).lines[0];
+    // Ben's TV turns out to be behind. What he answered is still at the minute of what it's on, or somebody would hear the answer first.
+    await a.Ben.post("/api/talk/place", { ...a.ep, by: -MIN });
+    await a.Ben.post("/api/talk/say", { ...a.ep, words: "Who?", re: id });
+    const cam = (await a.open(a.Cam)).lines;
+    expect(cam).toMatchObject([{ id }, { words: "Who?", re: id, at: 10 * MIN }]);
+    // Something that isn't there, or in another episode, is left off, so nobody finds out whether it is.
+    for (const re of ["nope", 7, null]) await a.Dee.post("/api/talk/say", { ...a.ep, words: "Odd", re });
+    expect((await a.open(a.Cam)).lines.filter((l) => l.words === "Odd").map((l) => l.re)).toEqual([undefined, undefined, undefined]);
+    // The answer stays when what it's on is taken back.
+    await a.Ana.post("/api/talk/unsay", { id });
+    const left = (await a.open(a.Cam)).lines.find((l) => l.words === "Who?")!;
+    expect(left).not.toHaveProperty("re");
+  });
+
+  it("changes words at the minute they were changed, for each home", async () => {
+    const a = await night();
+    await a.begin(25 * MIN);
+    // Three minutes of ads put Ana and Ben's home behind.
+    await a.Ben.post("/api/talk/place", { ...a.ep, going: false });
+    a.wait(3 * MIN);
+    await a.Ben.post("/api/talk/place", { ...a.ep, going: true });
+    await a.Dee.post("/api/talk/say", { ...a.ep, words: "Its the sister" });
+    a.wait(3 * MIN);
+    const cam = await a.listen(a.Cam);
+    const [{ id }] = (await cam.next()).lines;
+    await a.Dee.post("/api/talk/edit", { ...a.ep, id, words: "It's the brother" });
+    expect(await cam.next()).toMatchObject({ lines: [], edits: [{ line: id, words: "It's the brother", at: 31 * MIN }] });
+    const now = async (d: typeof a.Ana) => { const h = await a.open(d); return withEdits(h.lines, h.edits).map((l) => [l.words, !!l.edited]); };
+    expect(await now(a.Cam)).toEqual([["It's the brother", true]]);
+    expect(await now(a.Ben)).toEqual([["Its the sister", false]]);
+    a.wait(3 * MIN);
+    expect(await now(a.Ben)).toEqual([["It's the brother", true]]);
+    // Taking it back takes the change with it.
+    await a.Dee.post("/api/talk/unsay", { id });
+    expect((await cam.next()).gone).toHaveLength(2);
+    await cam.close();
+  });
+
+  it("only lets someone change their own words, and only words", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "Oops" });
+    await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 2 });
+    const [said, thrown] = (await a.open(a.Ana)).lines;
+    const no = (d: typeof a.Ana, id: unknown, words: unknown = "Hi") => d.no("/api/talk/edit", { ...a.ep, id, words });
+    for (const [d, id] of [[a.Ben, said.id], [a.Ana, thrown.id], [a.Ana, "nope"], [a.Ana, null]] as const) expect(await no(d, id)).toBe("That isn't here anymore.");
+    expect(await no(a.Ana, said.id, " ")).toContain("Type something to say");
+    expect(await no(a.Ana, said.id, "x".repeat(141))).toContain("under 140 characters");
+    // The same words again isn't a change, and neither is changing them back at the same minute.
+    await a.Ana.post("/api/talk/edit", { ...a.ep, id: said.id, words: " Oops " });
+    await a.Ana.post("/api/talk/edit", { ...a.ep, id: said.id, words: "Oh" });
+    await a.Ana.post("/api/talk/edit", { ...a.ep, id: said.id, words: "Oops" });
+    expect((await a.open(a.Ana)).edits).toEqual([]);
+  });
+
+  describe("after the end", () => {
+    const over = async () => {
+      const a = await night();
+      await a.begin(44 * MIN);
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "Wait for it" });
+      await a.Ana.post("/api/talk/seen", a.ep);
+      return a;
+    };
+    it("goes on for whoever has finished, and nobody else is told that it does", async () => {
+      const a = await over();
+      const cam = await a.listen(a.Cam);
+      await cam.next();
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "So it was the sister all along" });
+      await a.Ben.post("/api/talk/say", { ...a.ep, words: "x".repeat(MOST_AFTER) });
+      expect(await a.Ben.no("/api/talk/say", { ...a.ep, words: "x".repeat(MOST_AFTER + 1) })).toContain("under 1,000 characters");
+      const mine = await a.open(a.Ana);
+      expect(mine.lines.map((l) => [l.at === AFTER, l.on])).toEqual([[false, undefined], [true, "2026-12-03"], [true, "2026-12-03"]]);
+      expect(mine.finished.sort()).toEqual([a.ids.Ana, a.ids.Ben].sort());
+      // Cam's home is still watching. Neither their phones nor the rest of the app say that there's anything.
+      expect(await a.open(a.Cam)).toMatchObject({ done: false, finished: [], lines: [{ words: "Wait for it" }] });
+      expect((await a.Cam.state()).chat).toBeNull();
+      expect(await a.Cam.no("/api/talk/say", { ...a.ep, words: "x".repeat(141) })).toContain("under 140 characters");
+      // The next thing Cam's phone hears is the answer to rolling the credits, with all of it.
+      await a.Cam.post("/api/talk/seen", a.ep);
+      const h = await cam.next();
+      expect(h.done).toBe(true);
+      expect(h.lines.map((l) => l.at)).toEqual([AFTER, AFTER]);
+      expect(h.finished).toHaveLength(4);
+      await cam.close();
+      // It has no minute to throw popcorn at.
+      expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 2 })).toBe("You've finished this one.");
+    });
+    it("isn't sent to a page from before there was any", async () => {
+      const a = await over();
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "All along" });
+      const old = await a.listen(a.Ana, a.ep, false);
+      expect((await old.next()).lines.map((l) => l.words)).toEqual(["Wait for it"]);
+      await old.close();
+    });
+    it("tells nobody who's partway through that somebody has been talking about it since", async () => {
+      const a = await night();
+      await a.begin(8 * MIN);
+      await a.Cam.post("/api/talk/place", { ...a.ep, going: false });
+      a.wait(36 * MIN);
+      await a.Ana.post("/api/together/pause");
+      await a.Ana.post("/api/progress", { watched: 5 });
+      a.go("2026-12-06T22:00:00Z");
+      // Only what's said after the end, days later: Cam has the same as before anybody said it.
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "Still thinking about it" });
+      expect((await a.Cam.state()).talked).toEqual([]);
+      expect((await a.Ben.state()).talked).toMatchObject([{ on: "2026-12-06", done: true }]);
+    });
+    it("is on Now until the next one starts, with how much of it is new", async () => {
+      const a = await over();
+      const chat = async (d: typeof a.Ana) => (await d.state()).chat;
+      expect(await chat(a.Ben)).toEqual({ ...a.ep, fresh: 0 });
+      a.wait(1000);
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "One" });
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "Two" });
+      expect([await chat(a.Ana), await chat(a.Ben)]).toEqual([{ ...a.ep, fresh: 0 }, { ...a.ep, fresh: 2 }]);
+      expect((await a.Ben.post("/api/talk/caught-up", a.ep)).chat).toMatchObject({ fresh: 0 });
+      a.wait(1000);
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "Three" });
+      expect(await chat(a.Ben)).toMatchObject({ fresh: 1 });
+      // Logging it changes nothing, and neither does getting ready for the next one. Pressing play does.
+      await a.Ana.post("/api/together/pause");
+      await a.Ana.post("/api/progress", { watched: 5 });
+      expect(await chat(a.Ben)).toMatchObject({ fresh: 1 });
+      for (const d of [a.Ana, a.Cam]) await a.ready(d, 0, 6);
+      expect(await chat(a.Ben)).toBeNull();
+    });
+    it("is there for a while once the show is over, and until there's a night for something else", async () => {
+      const a = await night();
+      await a.begin(44 * MIN);
+      await a.Ana.post("/api/together/pause");
+      await a.Ana.post("/api/progress", { watched: 10 });
+      const chat = async () => (await a.Ana.state()).chat;
+      expect(await chat()).toEqual({ ...a.ep, fresh: 0 });
+      a.go("2026-12-16T22:00:00Z");
+      expect(await chat()).toEqual({ ...a.ep, fresh: 0 });
+      a.go("2026-12-19T22:00:00Z");
+      expect(await chat()).toBeNull();
+    });
+  });
+
   it("isn't there for another group, a game or an episode that isn't in the season", async () => {
     const a = await night();
     const x = a.device();
@@ -661,6 +917,164 @@ describe("a night", () => {
     }
     const game = (await a.Ana.post("/api/titles", { kind: "game", name: "Quips", to: "shelf" })).shelf[0].id;
     expect(await a.Ana.no("/api/talk/guess", { title: game, words: "Hi" })).toContain("isn't here anymore");
+  });
+
+  describe("notifications from it", () => {
+    /** Everyone has them on, on something that isn't open. */
+    const quiet = async () => {
+      const a = await night();
+      for (const [name, d] of [["Ana", a.Ana], ["Ben", a.Ben], ["Cam", a.Cam], ["Dee", a.Dee]] as const) await d.post("/api/push/on", { endpoint: `https://push.example/${name}`, keys: { p256dh: "p", auth: "a" } });
+      const line = async (d: typeof a.Ana, words: string, re?: string, ep = a.ep) => {
+        const id = `${words.replace(/\W/g, "").slice(0, 12)}-${Math.random().toString(36).slice(2, 5)}`.padEnd(16, "0").slice(0, 16);
+        await d.post("/api/talk/say", { ...ep, words, id, re });
+        return id;
+      };
+      /** What's been sent since the last time this was asked, as "Cam: Ana replied to you: Yes". */
+      const sent = async () => {
+        await new Promise((done) => setImmediate(done));
+        const all = a.push.sent.splice(0);
+        urls = [...new Set(all.map((x) => x.push.url))];
+        return all.map(({ to, push }) => `${to.split("/").pop()}: ${push.title}: ${push.body}`).sort();
+      };
+      /** Where those go. */
+      let urls: string[] = [];
+      return { ...a, line, sent, urls: () => urls };
+    };
+
+    it("are only replies during a show, once that person's own TV gets there", async () => {
+      const a = await quiet();
+      await a.begin(10 * MIN);
+      await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+      const first = await a.line(a.Cam, "Who is that");
+      expect(await a.sent()).toEqual([]);
+      a.wait(1000);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        await a.line(a.Ana, "Her sister", first);
+        // Cam's TV isn't there yet, and saying that there's something would be a clue as well.
+        vi.advanceTimersByTime(9_990);
+        expect(await a.sent()).toEqual([]);
+        a.wait(10_000);
+        vi.advanceTimersByTime(20);
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(await a.sent()).toEqual(["Cam: Ana replied to you: Her sister"]);
+      expect(a.urls()).toEqual([`${WEB}/together`]);
+      // Once, and nobody hears about answering themselves.
+      a.wait(60_000);
+      await a.line(a.Cam, "Oh right", first);
+      expect(await a.sent()).toEqual([]);
+      // It's no use by email.
+      await a.deliver();
+      expect(a.mailer.sent.map((m) => m.subject).filter((x) => x.includes("replied"))).toEqual([]);
+    });
+
+    it("don't come while the chat is open, or for what's been taken back, and say what it says now", async () => {
+      const a = await quiet();
+      await a.begin(10 * MIN);
+      const first = await a.line(a.Cam, "Who is that");
+      const cam = await a.listen(a.Cam);
+      await cam.next();
+      await a.line(a.Ana, "Her sister", first);
+      expect((await cam.next()).lines).toMatchObject([{ words: "Her sister" }]);
+      await cam.close();
+      await new Promise((done) => setTimeout(done, 5));
+      expect(await a.sent()).toEqual([]);
+      // Having another one open doesn't count.
+      const other = await a.listen(a.Cam, { ...a.ep, episode: 4 });
+      await a.line(a.Ana, "Or her twin", first);
+      expect(await a.sent()).toEqual(["Cam: Ana replied to you: Or her twin"]);
+      await other.close();
+      await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+      const wrong = await a.line(a.Ana, "It's her mom", first), typo = await a.line(a.Ben, "Hre mom", first);
+      await a.Ana.post("/api/talk/unsay", { id: wrong });
+      await a.Ben.post("/api/talk/edit", { ...a.ep, id: typo, words: "Her mom" });
+      a.wait(10_000);
+      await a.Dee.post("/api/talk/throw", { ...a.ep, pieces: 1 });
+      expect(await a.sent()).toEqual(["Cam: Ben replied to you: Her mom"]);
+    });
+
+    it("are everything after the end, for whoever has finished it", async () => {
+      const a = await quiet();
+      await a.begin(40 * MIN);
+      const first = await a.line(a.Cam, "Who is that");
+      // One tap is for a home.
+      await a.Ana.post("/api/talk/seen", a.ep);
+      const re = await a.line(a.Ana, "That ending", first);
+      expect(await a.sent()).toEqual(["Ben: Ana, on episode 5: That ending"]);
+      expect(a.urls()).toEqual([`${WEB}/after/${a.ep.title}/5`]);
+      await a.Cam.post("/api/talk/seen", a.ep);
+      // What was said before that is there to read, and isn't sent all at once.
+      expect(await a.sent()).toEqual([]);
+      await a.line(a.Dee, "Wow ".repeat(80).trim(), re);
+      const all = await a.sent();
+      expect(all.map((x) => x.slice(0, 32))).toEqual(["Ana: Dee, on episode 5: Wow Wow ", "Ben: Dee, on episode 5: Wow Wow ", "Cam: Dee, on episode 5: Wow Wow "]);
+      expect(all[0].endsWith("…") && all[0].length < 240).toBe(true);
+      // Nor is a reply that was waiting for somebody's TV, once the credits have shown them all of it.
+      const c = await quiet();
+      await c.begin(40 * MIN);
+      const asked = await c.line(c.Cam, "Who is that");
+      await c.Cam.post("/api/talk/place", { ...c.ep, position: 20 * MIN });
+      await c.line(c.Ana, "Her sister", asked);
+      c.wait(2 * MIN);
+      await c.Cam.post("/api/talk/seen", c.ep);
+      expect([await c.sent(), c.db.prepare("SELECT COUNT(*) AS n FROM pings").get()]).toEqual([[], { n: 0 }]);
+      // One from somebody who's still watching comes right away.
+      await c.line(c.Ana, "Or her twin", asked);
+      expect(await c.sent()).toEqual(["Cam: Ana replied to you: Or her twin"]);
+      // Not to somebody in the middle of another one.
+      await a.Ben.post("/api/talk/alone", { ...a.ep, episode: 4 });
+      await a.line(a.Dee, "Ready for six");
+      expect(await a.sent()).toEqual(["Ana: Dee, on episode 5: Ready for six", "Cam: Dee, on episode 5: Ready for six"]);
+    });
+
+    it("can each be turned off, and are only for whoever is in the group", async () => {
+      const a = await quiet();
+      expect((await a.Ana.state()).me).toMatchObject({ pushOn: true, pings: { replies: true, after: true } });
+      const riley = a.device();
+      await riley.post((await a.Ana.state()).night!.guestUrl!.replace(`${WEB}/`, "/api/"), { name: "Riley", with: a.ids.Ana });
+      a.push.sent = [];
+      await a.begin(10 * MIN);
+      const theirs = await a.line(riley, "Who is that"), first = await a.line(a.Cam, "Good question");
+      await a.line(a.Ana, "Her sister", theirs);
+      expect(a.db.prepare("SELECT COUNT(*) AS n FROM pings").get()).toEqual({ n: 0 });
+      expect(await a.sent()).toEqual([]);
+      expect((await a.Cam.post("/api/me", { pingReplies: false })).me.pings).toEqual({ replies: false, after: true });
+      await a.line(riley, "Not her sister", first);
+      expect(await a.sent()).toEqual([]);
+      expect((await a.Ben.post("/api/me", { pingAfter: false })).me.pings).toEqual({ replies: true, after: false });
+      await a.Ana.post("/api/talk/seen", a.ep);
+      await a.Cam.post("/api/talk/seen", a.ep);
+      await a.line(a.Ana, "That ending");
+      expect(await a.sent()).toEqual(["Cam: Ana, on episode 5: That ending", "Dee: Ana, on episode 5: That ending"]);
+      expect((await a.Ana.state()).me.emails).toBe(false);
+    });
+
+    it("reach the iPhone app too, until it's gone from the phone", async () => {
+      const a = await night(), iphone = "ab".repeat(32);
+      expect((await a.Cam.state())).toMatchObject({ pushApp: true, me: { pushOn: false } });
+      expect(await a.Cam.no("/api/push/on", { iphone: "nope" })).toContain("Couldn't turn on notifications");
+      expect((await a.Cam.post("/api/push/on", { iphone })).me.pushOn).toBe(true);
+      await a.begin(10 * MIN);
+      const say = async (words: string) => {
+        await a.Cam.post("/api/talk/say", { ...a.ep, words: "Who is that", id: "cam-cam-cam-cam1" });
+        await a.Ana.post("/api/talk/say", { ...a.ep, words, re: "cam-cam-cam-cam1" });
+        await new Promise((done) => setTimeout(done, 5));
+        return a.push.sent.splice(0).map((x) => [x.to, x.push.body]);
+      };
+      expect(await say("Her sister")).toEqual([[iphone, "Her sister"]]);
+      // Apple said which of its services this one is from, so the next one goes there first.
+      expect(a.db.prepare("SELECT test FROM iphones").get()).toEqual({ test: 1 });
+      // It's somebody else's now.
+      await a.Dee.post("/api/push/on", { iphone });
+      expect([(await a.Cam.state()).me.pushOn, (await a.Dee.state()).me.pushOn, await say("Her twin")]).toEqual([false, true, []]);
+      await a.Cam.post("/api/push/off", { iphone });
+      expect((await a.Dee.state()).me.pushOn).toBe(true);
+      await a.Cam.post("/api/push/on", { iphone });
+      a.push.gone.add(iphone);
+      expect([await say("Her mom"), (await a.Cam.state()).me.pushOn]).toEqual([[], false]);
+    });
   });
 
   it("stops a flood", async () => {

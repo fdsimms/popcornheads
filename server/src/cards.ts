@@ -1,5 +1,5 @@
 import { type Ctx, contextFor, thereOn } from "./context.ts";
-import type { CardSender } from "./apple.ts";
+import { type CardSender, isToken } from "./apple.ts";
 import { type DB, hash, newKey } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { colorsOf } from "./pictures.ts";
@@ -216,7 +216,7 @@ export function createCards(db: DB, sender: CardSender, now: () => Date): Cards 
     holder: (key) => find(key).ctx,
     keepToken(key, token) {
       const { r } = find(key);
-      if (typeof token !== "string" || !/^[0-9a-f]{32,400}$/i.test(token)) throw new HttpError(400, "That isn't an address from Apple.");
+      if (!isToken(token)) throw new HttpError(400, "That isn't an address from Apple.");
       db.prepare("UPDATE cards SET token = ? WHERE key_hash = ?").run(token, r.key_hash);
     },
     answer(ctx, key) {

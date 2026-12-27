@@ -8,7 +8,7 @@ import { Fix, Where, useHome } from "../have.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
-import { talkPath } from "../saying.tsx";
+import { afterPath, talkPath, thing } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Mark, Prompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
@@ -312,6 +312,15 @@ function CatchUp() {
   return t && <Prompt href={talkPath(t, x.episode)} left={<Mark d={ICONS.talk} />} head={x.episode ? `Catch up on episode ${x.episode}` : `Catch up on ${t.name}`} text="What everyone said shows up at the right minute" />;
 }
 
+/** For what you've finished, until the group starts the next one. */
+function TalkAbout() {
+  const { s } = useApp();
+  const t = s.chat && titleIn(s, s.chat.title);
+  if (!s.chat || !t) return null;
+  const { episode, fresh } = s.chat;
+  return <Prompt href={afterPath(t, episode)} left={<Mark d={ICONS.talk} />} head={`Talk about ${thing(t, episode)}`} text={fresh ? `${fresh} new ${fresh === 1 ? "message" : "messages"}` : undefined} />;
+}
+
 /** What's waiting for you, most pressing first. */
 function Prompts() {
   const { s, name, me, person } = useApp();
@@ -334,6 +343,7 @@ function Prompts() {
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
       <CatchUp />
+      <TalkAbout />
       <QuestionPrompts only="rest" />
       {s.nights.length > 0 && (
         <Prompt

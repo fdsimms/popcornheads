@@ -525,6 +525,62 @@ export const MIGRATIONS: string[] = [
   -- The one there was when something was finished. Null for what was finished before there was any but day.
   ALTER TABLE titles ADD COLUMN scene_light TEXT;
   `,
+  `
+  -- What it's a reply to. Null for what isn't one, and once that has been taken back.
+  ALTER TABLE said ADD COLUMN re_id TEXT REFERENCES said(id) ON DELETE SET NULL;
+  CREATE INDEX said_re ON said(re_id) WHERE re_id IS NOT NULL;
+  -- When it was sent, in milliseconds, whatever minute of the show it's at. Null for what was said before this was kept.
+  ALTER TABLE said ADD COLUMN sent_at INTEGER;
+  -- Other words for something, from the minute they were changed: shared/talk.ts. Like a reaction, because someone whose TV is behind still has the words
+  -- from before.
+  CREATE TABLE edits (
+    id TEXT PRIMARY KEY,
+    said_id TEXT NOT NULL REFERENCES said(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL,                 -- where their TV was, like said.at
+    words TEXT NOT NULL
+  );
+  CREATE INDEX edits_of ON edits(said_id, at);
+  -- When each person last had what's said after the end open, for how much of it is new. Episode 0 is a movie's.
+  CREATE TABLE caught_up (
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    episode INTEGER NOT NULL,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (title_id, episode, person_id)
+  );
+  `,
+
+  `
+  -- What a link in something that was said goes to: previews.ts. \`w\` and \`h\` are its picture's, and null without one.
+  CREATE TABLE previews (
+    said_id TEXT PRIMARY KEY REFERENCES said(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    site TEXT NOT NULL,
+    w INTEGER,
+    h INTEGER
+  );
+  `,
+
+  `
+  -- What somebody is notified of from the chat, once they could read it there: pings.ts. Each row goes as that's settled.
+  CREATE TABLE pings (
+    said_id TEXT NOT NULL REFERENCES said(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    PRIMARY KEY (said_id, person_id)
+  );
+  CREATE INDEX pings_person ON pings (person_id);
+  ALTER TABLE people ADD COLUMN ping_replies INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE people ADD COLUMN ping_after INTEGER NOT NULL DEFAULT 1;
+
+  -- The iPhone apps that have notifications on, by the address Apple gave each. \`test\` is as it is for cards.
+  CREATE TABLE iphones (
+    token TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    test INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX iphones_person ON iphones (person_id);
+  `,
 ];
 
 export function openDb(path: string): DB {

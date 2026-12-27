@@ -1,11 +1,15 @@
-import { type KeyObject, createPrivateKey, sign } from "node:crypto";
+import { type KeyObject, createPrivateKey, randomUUID, sign } from "node:crypto";
 import { type ClientHttp2Session, connect } from "node:http2";
+import type { IphoneSender, Push } from "./push.ts";
 
-// Sends what's on a card on an iPhone's Lock Screen (cards.ts) through Apple, which only takes HTTP/2, so `fetch` can't. Nothing else goes this way:
-// notifications are push.ts.
+// Sends what goes to the iPhone app through Apple: what's on its card on the Lock Screen (cards.ts), and notifications (push.ts). Apple only takes
+// HTTP/2, so `fetch` can't. A notification for the app on the Home Screen or in a browser goes another way (push.ts).
 
 /** The iPhone app's bundle identifier, as in phone/app.json (server/test/cards.test.ts checks). */
 export const APP_ID = "com.fdsimms.popcornheads";
+
+/** Whether something could be an address from Apple. */
+export const isToken = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f]{32,400}$/i.test(x);
 
 /** Where to send to. A build put on a phone from Xcode gets its address from Apple's test service, and one from TestFlight or the App Store from the real one. */
 export interface CardAddress {
@@ -33,8 +37,9 @@ const GOOD_FOR = 4 * 3600;
 const QUIET = 60_000;
 /** A countdown is ten seconds, so one that hasn't been taken by now is sent again. */
 const PATIENCE = 3000;
+const inSeconds = (more: number) => String(Math.floor(Date.now() / 1000) + more);
 
-export class AppleCards implements CardSender {
+export class Apple implements CardSender, IphoneSender {
   ready = true;
   private key: KeyObject;
   private keyId: string;
@@ -51,12 +56,24 @@ export class AppleCards implements CardSender {
     this.hosts = hosts;
   }
 
-  async send(to: CardAddress, aps: Record<string, unknown>): Promise<CardAddress | null> {
+  send(to: CardAddress, aps: Record<string, unknown>): Promise<CardAddress | null> {
+    const headers = { "apns-topic": `${APP_ID}.push-type.liveactivity`, "apns-push-type": "liveactivity", "apns-expiration": inSeconds(GOOD_FOR) };
+    return this.deliver(to, headers, { aps });
+  }
+
+  notify(to: CardAddress, { title, body, url }: Push, goodFor: number): Promise<CardAddress | null> {
+    // It's sent again when Apple doesn't answer in time, and with one name for both, a phone that got both shows one.
+    const headers = { "apns-topic": APP_ID, "apns-push-type": "alert", "apns-expiration": inSeconds(goodFor), "apns-collapse-id": randomUUID() };
+    // Expo gives the app what's in `body`, and nothing else (phone/App.tsx).
+    return this.deliver(to, headers, { aps: { alert: { title, body }, sound: "default" }, body: { url } });
+  }
+
+  private async deliver(to: CardAddress, headers: Record<string, string>, payload: object): Promise<CardAddress | null> {
     // The phone doesn't say which service its address is from, and the wrong one answers that there's no such address. A key can be for only one
     // of them as well.
     let notOurs = "";
     for (const test of [to.test, !to.test]) {
-      const { status, reason } = await this.post(test, to.token, aps);
+      const { status, reason } = await this.post(test, to.token, headers, payload);
       if (status === 200) return { token: to.token, test };
       if (status === 410) return null;
       if (reason === "BadEnvironmentKeyIdInToken") notOurs = test ? "Sandbox" : "Production";
@@ -66,29 +83,27 @@ export class AppleCards implements CardSender {
     return null;
   }
 
-  private async post(test: boolean, token: string, aps: Record<string, unknown>) {
+  private async post(test: boolean, token: string, headers: Record<string, string>, payload: object) {
     const host = test ? this.hosts.test : this.hosts.real;
     const on = this.connection(host);
     try {
-      return await this.ask(on, token, aps);
+      return await this.ask(on, token, headers, payload);
     } catch {
       // The connection may have been the problem, so once more on a new one.
       on.destroy();
       if (this.open.get(host) === on) this.open.delete(host);
-      return this.ask(this.connection(host), token, aps);
+      return this.ask(this.connection(host), token, headers, payload);
     }
   }
 
-  private ask(on: ClientHttp2Session, token: string, aps: Record<string, unknown>): Promise<{ status: number; reason: string }> {
+  private ask(on: ClientHttp2Session, token: string, headers: Record<string, string>, payload: object): Promise<{ status: number; reason: string }> {
     return new Promise((resolve, reject) => {
       const req = on.request({
         ":method": "POST",
         ":path": `/3/device/${token}`,
         authorization: `bearer ${this.passNow()}`,
-        "apns-topic": `${APP_ID}.push-type.liveactivity`,
-        "apns-push-type": "liveactivity",
         "apns-priority": "10",
-        "apns-expiration": String(Math.floor(Date.now() / 1000) + GOOD_FOR),
+        ...headers,
       });
       let status = 0;
       let body = "";
@@ -107,7 +122,7 @@ export class AppleCards implements CardSender {
         }
         resolve({ status, reason });
       });
-      req.end(JSON.stringify({ aps }));
+      req.end(JSON.stringify(payload));
     });
   }
 

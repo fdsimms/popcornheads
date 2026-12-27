@@ -1,6 +1,6 @@
 import type { Outfit } from "./outfit.ts";
 import { hasLink } from "./links.ts";
-import { BEFORE, type Line } from "./talk.ts";
+import { AFTER, BEFORE, type Line, MOST_WORDS } from "./talk.ts";
 import { TAKES, blocks, trickOf } from "./tricks.ts";
 
 // What happens in the window where everyone talks during a show: how something is said, which popcorn sticks to it, and when everyone goes off at
@@ -18,8 +18,9 @@ const AWW = /\baw{2,}\b/iu;
 export const DRAWN = /(\p{L})\1{2,}/iu;
 
 export function actOf(words: string): Act | null {
-  // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it.
-  if (hasLink(words)) return null;
+  // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it. And after the
+  // end somebody can write a whole paragraph, which one "!!" doesn't make a shout.
+  if (hasLink(words) || words.length > MOST_WORDS) return null;
   const letters = words.replace(/[^\p{L}]/gu, "");
   if (LAUGHS.test(words)) return "laugh";
   if (LOVES.test(words) || AWW.test(words)) return "love";
@@ -27,6 +28,13 @@ export function actOf(words: string): Act | null {
   if ((letters.length > 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) || /!!|\?!|!\?/.test(words)) return "shout";
   return DRAWN.test(words) ? "drawn" : null;
 }
+// One emoji: a flag, a key in a box, or a picture with its skin tone and anything it's joined to. Some are plain letters unless something after them
+// says otherwise, like the heart suit and the sign for a trademark, so those need it.
+const PICTURE = String.raw`(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}(?=[\uFE0F\u{1F3FB}-\u{1F3FF}\u200D]))(?:\uFE0F|\p{Emoji_Modifier})?`;
+const EMOJI = String.raw`(?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|${PICTURE}(?:\u200D(?:${PICTURE}|\p{Extended_Pictographic}))*[\u{E0020}-\u{E007F}]*)`;
+const FEW = new RegExp(`^${EMOJI}(?:\\s*${EMOJI}){0,2}$`, "u");
+/** Only an emoji, or two or three. They're drawn big, with nothing around them. */
+export const onlyEmoji = (words: string) => FEW.test(words);
 /** Words that count toward everyone going off at once. */
 const LOUD: readonly (Act | null)[] = ["shout", "laugh", "drawn"];
 
@@ -51,12 +59,12 @@ export interface Uproar {
   by: string[];
 }
 const inOrder = (lines: readonly Line[]) => [...lines].sort((a, b) => a.at - b.at);
-/** When everyone goes off: enough people shouting, laughing or throwing popcorn at about the same minute. Never before it starts. */
+/** When everyone goes off: enough people shouting, laughing or throwing popcorn at about the same minute. Never before it starts, or after the end, when there are no minutes. */
 export function uproars(lines: readonly Line[]): Uproar[] {
   const out: Uproar[] = [];
   let loud: Line[] = [];
   for (const l of inOrder(lines)) {
-    if (l.at === BEFORE || !(l.pieces || LOUD.includes(actOf(l.words)))) continue;
+    if (l.at === BEFORE || l.at === AFTER || !(l.pieces || LOUD.includes(actOf(l.words)))) continue;
     if (out.length && l.at - out.at(-1)!.at < AGAIN) continue;
     loud = [...loud.filter((o) => l.at - o.at <= TOGETHER), l];
     const by = [...new Set(loud.map((o) => o.by))];

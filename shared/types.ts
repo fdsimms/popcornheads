@@ -9,7 +9,7 @@ import type { Outfit, ShowId } from "./outfit.ts";
 import type { Light } from "./daylight.ts";
 import type { BackgroundId, Placed, ThingId } from "./scenery.ts";
 import type { Unveil } from "./unveil.ts";
-import type { Line, Place, Reacted } from "./talk.ts";
+import type { Edited, Line, Place, Preview, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
 
@@ -249,6 +249,8 @@ export interface Heard {
   /** What's new to this phone since it was last sent something, or all of it when it's the `first` time. */
   lines: Line[];
   reactions: Reacted[];
+  edits: Edited[];
+  previews: Preview[];
   first: boolean;
   /** Which of those are gone, by id. */
   gone: string[];
@@ -256,6 +258,8 @@ export interface Heard {
   guesses: Record<string, string>;
   /** Who has made one. */
   sealed: string[];
+  /** Who has finished it, by id, once you have. */
+  finished: string[];
 }
 /** An episode or a movie the group has finished, with something said about it. */
 export interface Talked {
@@ -355,6 +359,13 @@ export interface Around {
   later: number | null;
 }
 
+/** What somebody is notified of from the chat. */
+export interface Pings {
+  /** Replies to them during a show. */
+  replies: boolean;
+  /** Everything after the end, of what they've finished. */
+  after: boolean;
+}
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
   drawings: { title: string; name: string; missing: Drawing[] }[];
@@ -366,9 +377,10 @@ export interface State {
   together: Together | null;
   /**
    * `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. `outfits` are the ones
-   * you've saved to put back on, newest first. Nobody else is told about them.
+   * you've saved to put back on, newest first. `pushOn` is whether any of your devices gets notifications, and `pings` is which you get from the chat.
+   * Nobody else is told about them.
    */
-  me: { id: string; email: string; emails: boolean; pushOn: boolean; outfits: { id: string; outfit: Outfit }[] };
+  me: { id: string; email: string; emails: boolean; pushOn: boolean; pings: Pings; outfits: { id: string; outfit: Outfit }[] };
   /** Why a guest can see any of this. Null for everyone in the group. */
   visit: Visit | null;
   group: Group;
@@ -400,6 +412,8 @@ export interface State {
   hits: { id: string; from: string; pieces: number }[];
   history: Past[];
   talked: Talked[];
+  /** What I've finished that there's still something to say about, and how many messages about it are new. Null once the next one has started. */
+  chat: { title: string; episode: number | null; fresh: number } | null;
   /** Everything I can be shown, oldest first. `later` is where there's one that waits until I've seen as far as that episode. */
   questions: Question[];
   later: { title: string; episode: number | null }[];
@@ -418,9 +432,13 @@ export interface State {
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;
+  /** What a browser needs to get notifications, and whether the iPhone app can get them. */
   pushKey: string | null;
+  pushApp: boolean;
   /** Whether there are GIFs to send in the chat. */
   gifs: boolean;
+  /** And videos. */
+  videos: boolean;
   /** The night an iPhone with the app should have a card for on its Lock Screen (web/src/phone.ts). */
   card: string | null;
   /** When new seasons were last looked up, as an instant. */

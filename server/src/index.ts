@@ -4,7 +4,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { readLink, readLinks } from "./busy.ts";
-import { AppleCards, NoCards } from "./apple.ts";
+import { Apple, NoCards } from "./apple.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
 import { createCards } from "./cards.ts";
 import { sweepCodes } from "./codes.ts";
@@ -14,8 +14,10 @@ import { liveIgdb } from "./igdb.ts";
 import { liveTmdb } from "./tmdb.ts";
 import { openDb } from "./db.ts";
 import { liveGifs } from "./klipy.ts";
-import { diskPhotos } from "./photos.ts";
-import { photoIds } from "./talk.ts";
+import { bucket, keysIn } from "./bucket.ts";
+import { diskFiles, movedOver } from "./files.ts";
+import { get, looksAt } from "./previews.ts";
+import { fileNames } from "./talk.ts";
 import { createDemos } from "./demo.ts";
 import { LogMailer, NoMailer, ResendMailer } from "./mail.ts";
 import { sweepLinks } from "./members.ts";
@@ -40,7 +42,9 @@ mkdirSync(dirname(path), { recursive: true });
 const db = openDb(path);
 if (production && !(env.RESEND_API_KEY && env.MAIL_FROM)) console.error("Nobody can sign in on a new device until RESEND_API_KEY and MAIL_FROM are set, because codes are emailed.");
 const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : production ? new NoMailer() : new LogMailer();
-const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl) : new NoPush();
+// What the iPhone app is sent, which is its card and its notifications.
+const apple = env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new Apple(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : null;
+const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl, apple) : new NoPush(apple);
 const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
 // Says what kind of app this is, not its name: that's the group's own, and nobody else's business.
@@ -53,12 +57,13 @@ const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT}
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
-const cards = createCards(db, env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new AppleCards(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : new NoCards(), now);
+const cards = createCards(db, apple ?? new NoCards(), now);
 
 const gifs = env.KLIPY_API_KEY ? liveGifs(env.KLIPY_API_KEY, fetch) : undefined;
-const photos = diskPhotos(join(dirname(path), "photos"));
+const keys = keysIn(env);
+const files = keys ? movedOver(dirname(path), bucket(keys, now)) : diskFiles(dirname(path));
 
-const app = createApp({ db, gifs, photos, sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
+const app = createApp({ db, gifs, files, lookAt: looksAt(get), sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
 
 // The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
 app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
@@ -103,7 +108,7 @@ function sweep() {
 function daily() {
   sweepLinks(db, now());
   sweepCodes(db, now());
-  photos.sweep(photoIds(db));
+  void files.sweep(fileNames(db)).catch(oops("Couldn't clear away photos"));
   db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
   try {
     backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP);

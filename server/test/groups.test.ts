@@ -137,6 +137,7 @@ describe("deleting a group", () => {
     await a.Ana.post("/api/round").catch(() => {});
     await a.Ben.post("/api/round/vote", { title: (await a.Ben.state()).round!.options[0].id, vote: "want" });
     await a.Ben.post("/api/push/on", sub);
+    await a.Ben.post("/api/push/on", { iphone: "ab".repeat(32) });
     expect(await a.Ben.no("/api/group/delete")).toBe("Other people are still in this group. Remove everyone else first, then delete it.");
     for (const p of ["Ana", "Cam", "Dee"]) await a.Ben.post(`/api/people/${a.ids[p]}/remove`);
     const live = (await a.Ben.raw("GET", "/api/together/live")).body!.getReader();
