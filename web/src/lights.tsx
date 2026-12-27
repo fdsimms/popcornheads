@@ -4,7 +4,7 @@ import { FLYING } from "./outlast.ts";
 import { CREAM, GOLD, HAIR, THIN, bit, num, oval, solid, starD, tile } from "./draw.ts";
 
 // What flies off the things people hold on Now (shared/tricks.ts): a flare on its way up and once it has gone off, an ember from a torch, a spark from a
-// sword, a balloon as it bursts, and a toucan. The sign over a remote that has paused everything is here too. This flare burns out. A small one that stays lit is how a flare gun says someone
+// blade, a balloon as it bursts, and a toucan. The sign over a remote that has paused everything is here too. This flare burns out. A small one that stays lit is how a flare gun says someone
 // can't make it (outlast.ts), so the two have to look different.
 
 const FLARE = "#E36A35";

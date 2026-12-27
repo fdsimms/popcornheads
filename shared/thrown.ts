@@ -21,14 +21,14 @@ export interface Thrown {
   /** Whose box it came out of. Null for one that was lying about. */
   from: string | null;
   popped: boolean;
-  /** A sword has cut it, so it's only half a piece. */
+  /** A blade has cut it, so it's only half a piece. */
   half: boolean;
   flavor: Flavor;
   /** Which piece it was on the phone it was thrown on, so one that bounces off someone and hits another is one piece everywhere. */
   piece: number;
   /** Null when it was thrown with a tap, which never misses. */
   hit: Hit | null;
-  /** Their sword or their umbrella kept it off them, so it got as far as that and didn't hit them. */
+  /** Their blade or their umbrella kept it off them, so it got as far as that and didn't hit them. */
   blocked: boolean;
 }
 /** One thrown with a tap, out of the thrower's own box. */

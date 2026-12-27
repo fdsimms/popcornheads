@@ -111,7 +111,9 @@ export function looseArt(flavor: Flavor, v: number): string {
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
-/** Half a loose piece, after a sword: the left (-1) or the right (1) of it, cut straight, and lighter along the cut. It goes a little past the middle, or it's a sliver. */
+/** Behind a blade as it's swung, from the hand it's in. It's only there during a swing (`arm`, toss.tsx). */
+export const swish = () => `<g class="swish" opacity="0">${bit("M0 -56A56 56 0 0 1 54 -14Q40 -30 0 -22Z", CREAM, 0.9) + bit("M0 -44A44 44 0 0 1 40 -16Q26 -27 0 -27Z", "#C9D3DC", 0.8)}</g>`;
+/** Half a loose piece, after a blade: the left (-1) or the right (1) of it, cut straight, and lighter along the cut. It goes a little past the middle, or it's a sliver. */
 export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1): string {
   const { colors } = FLAVORS[flavor], c = popped ? colors[v % colors.length] : "#EDB84C", x = half * -2.5;
   // How far up and down the piece goes there.

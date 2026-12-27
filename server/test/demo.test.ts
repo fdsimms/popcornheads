@@ -259,8 +259,8 @@ describe("the pretend people", () => {
     await a.post("/popcorn/throw", at(a.id("Gus"), 5));
     await a.wait(2);
     expect((await a.state()).hits).toMatchObject([{ from: a.id("Gus"), pieces: 3 }]);
-    // Gus has a sword, and swings it at whatever else you throw.
-    expect(got.filter((v) => v)).toMatchObject([{ by: a.id("Gus"), thrown: [], used: { of: a.id("Gus"), hand: "sword", on: true } }, { by: a.id("Gus"), thrown: [{ popped: true }, { popped: true }, { popped: true }], saved: (await a.state()).hits[0].id }]);
+    // Gus has a machete, and swings it at whatever else you throw.
+    expect(got.filter((v) => v)).toMatchObject([{ by: a.id("Gus"), thrown: [], used: { of: a.id("Gus"), hand: "machete", on: true } }, { by: a.id("Gus"), thrown: [{ popped: true }, { popped: true }, { popped: true }], saved: (await a.state()).hits[0].id }]);
   });
   it("throw it back while everyone gets ready, kernels until they are", async () => {
     const a = await demo();

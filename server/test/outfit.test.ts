@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, offered, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
@@ -172,6 +172,39 @@ describe("a page that has been open since before a part was added", () => {
     const read = readAnswer(JSON.stringify(state).replaceAll('"eyes":"angry"', '"eyes":"made-later"')) as typeof state;
     expect(read.people.find((p) => p.name === "Cam")!.outfit).toEqual({ ...worn, eyes: "dots" });
     expect(readAnswer('{"outfit":null,"x":[1,"outfit"]}')).toEqual({ outfit: null, x: [1, "outfit"] });
+  });
+});
+
+describe("what's put away until a show suits it", () => {
+  const away = parts.flatMap((part) => choicesOf(part).filter((c) => c.away).map((c) => ({ part, ...c })));
+  const wizard: Outfit = { ...plainOutfit(1), hat: "wizard" };
+  it("can't be picked, unless it's what they have on", () => {
+    expect(away.length).toBeGreaterThan(0);
+    for (const { part, id } of away) {
+      expect(offered(part, ["none", "dots"]).map((c) => c.id), id).not.toContain(id);
+      // It's where it always was, with everything else.
+      expect(offered(part, [id]), id).toEqual(choicesOf(part).filter((c) => !c.away || c.id === id));
+    }
+  });
+  it("is never something a show has, or what a box starts with", () => {
+    for (const { part, id, from } of away) expect([from, id === PARTS[part][0].id], id).toEqual([undefined, false]);
+    for (const show of SHOWS) for (const { part, id } of setFor(show.id)) expect(offered(part, []).map((c) => c.id)).toContain(id);
+  });
+  it("isn't in a surprise, so nobody who joins gets any of it", () => {
+    let seed = 3;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 500; i++) {
+      const outfit = surpriseOutfit(random);
+      expect(away.filter(({ part, id }) => outfit[part] === id)).toEqual([]);
+    }
+  });
+  it("stays on whoever has it on, and in their saved outfits", async () => {
+    const a = await setup();
+    await a.Ben.post("/api/me", { outfit: wizard });
+    await a.Ben.post("/api/me/outfits", { outfit: wizard });
+    await a.Ben.post("/api/me", { name: "Benny" });
+    expect((await outfitOf(a, "Benny")).outfit).toEqual(wizard);
+    expect((await a.Ben.state()).me.outfits.map((o) => o.outfit)).toEqual([wizard]);
   });
 });
 

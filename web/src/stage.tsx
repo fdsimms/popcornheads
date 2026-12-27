@@ -35,9 +35,9 @@ interface Flight {
   flavor: Flavor;
   /** False for a kernel, from someone who isn't ready yet. */
   popped: boolean;
-  /** A sword on Now has cut it, so it's only half a piece. */
+  /** A blade on Now has cut it, so it's only half a piece. */
   half: boolean;
-  /** Their sword or their umbrella kept it off them, so they don't feel it. */
+  /** Their blade or their umbrella kept it off them, so they don't feel it. */
   blocked: boolean;
   after: number;
   across: number;
@@ -160,7 +160,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
 
   // While everyone is getting ready, what's thrown comes by itself.
   useVolleys(throws === "room", (v) => {
-    // What people are holding only does something on Now. In here popcorn just bounces off whoever had a sword or an umbrella up.
+    // What people are holding only does something on Now. In here popcorn just bounces off whoever had a blade or an umbrella up.
     if (v.used) return;
     hop([v.by]);
     const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
