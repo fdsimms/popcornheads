@@ -20,6 +20,8 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
+/** How many pieces a sneeze sends out of a box, and how long until they go home, in seconds. */
+const SNEEZED = 4, HOME = 2.8;
 /** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
@@ -78,8 +80,8 @@ const BEHIND = [-17, -13] as const, STICKS = [35, 110] as const;
 const STAYS_ON = 2.4, STUNS = 0.5;
 /** How long one that's on fire flies in circles before it gets away, in seconds, and how many. How fast it goes is in the units of its drawing a second. */
 const PANICS = 1.5, CIRCLES = 2, FRANTIC = 800;
-/** How far a flare burns around its middle, in pixels: one on its way up, and one that has gone off, at its biggest. */
-const SCORCH = [16, 40] as const;
+/** How far from its middle a flare or a firework sets something on fire, in pixels: on its way up, and once it has gone off. A firework is thin at its edge. */
+const scorches = (l: Light) => (!l.lit ? 16 * l.size : l.scale * (l.kind === "firework" ? REACH * 0.8 : 40));
 /** How far apart two on the same head are. */
 const ON_TOP = 30;
 
@@ -192,7 +194,7 @@ export interface Gull {
   shot: { x: number; y: number; turn: number; from: [x: number, y: number]; at: number; takes: number } | null;
   /** When the plunger got it, and which way that's stuck on its drawing. */
   stuck: { at: number; turn: number } | null;
-  /** When it flew into a flare, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
+  /** When it flew into a flare or a firework, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
   fire: { at: number; across: number; smoked: number } | null;
   /** How much of it there is to see, from 1 to 0. */
   left: number;
@@ -423,7 +425,8 @@ export interface Hooks {
   shed?: (person: string) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
-  word?: (x: number, y: number, text: string) => void;
+  /** `lasts` is how much longer than usual it stays, for something nobody tapped. */
+  word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
   feathers?: (x: number, y: number) => void;
   random?: () => number;
@@ -1165,14 +1168,41 @@ export class Toss {
       if (!this.still) o.squashV += 5;
     }
     if (this.still) return void (this.bits = this.bits.filter((b) => b.held));
-    for (const b of this.bits) {
-      if (b.held || b.going || b.beak) continue;
-      const home = this.homeOf(b);
-      if (!home) continue;
-      const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
-      b.going = { id: home.id, at: this.clock + this.between(0, 0.22), x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
-      Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+    for (const b of this.bits) this.sendHome(b, this.between(0, 0.22));
+  }
+  /** One loose piece goes back where it came from, unless something has it. */
+  private sendHome(b: Bit, after: number) {
+    const home = b.held || b.going || b.beak ? undefined : this.homeOf(b);
+    if (!home) return;
+    const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
+    b.going = { id: home.id, at: this.clock + after, x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
+    Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+  }
+
+  /**
+   * Somebody has sneezed (idle.ts), and a few pieces jump out of their box. Nobody threw them, so none is ever a hit: they go past everyone else, lie about
+   * for a moment and then go home, or a page that's left open would slowly be covered in popcorn. One that somebody picks up or cuts isn't part of it anymore.
+   */
+  sneeze(person: string, side: -1 | 1) {
+    const t = this.tubs.get(person);
+    if (!t || t.mood !== "in") return;
+    this.hooks.word?.(...this.at(t, 60 + side * 30, this.headOf(t) + 4), "Achoo!", 1.6);
+    if (this.still) return;
+    t.squashV += 9;
+    t.rockV += side * 2;
+    t.hat.nudge(side * 2.6);
+    const out: Bit[] = [];
+    for (let i = 0; i < Math.min(SNEEZED, t.pile.pieces.length >> 1); i++) {
+      const p = t.pile.nearest(60 + (i - 1.5) * 14, 0), b = p && this.pluck(t, p.id);
+      if (!b) continue;
+      const far = i / (SNEEZED - 1);
+      Object.assign(b, { vx: side * (40 + 230 * far) + this.between(-40, 40), vy: -this.between(620, 760) + far * 160, spin: side * this.between(5, 14), jolted: true });
+      out.push(b);
     }
+    // Nobody is picking at it, so it doesn't hurt, and nothing grows back while they're still on their way.
+    t.ouchTill = 0;
+    t.growAt = this.clock + HOME + 2;
+    this.later(HOME, () => out.forEach((b, i) => this.bits.includes(b) && !b.thrown && !b.half && this.sendHome(b, i * 0.16)));
   }
   /** The box a loose piece goes back to: its own, or for one that was thrown from somewhere else, the nearest it can drop into. */
   private homeOf(b: Bit): Tub | undefined {
@@ -1665,20 +1695,20 @@ export class Toss {
     const over = (g: Gull) => g.left <= 0 && this.clock - g.born > TAKES.gull;
     if (this.gulls.some(over)) [this.gulls, this.stale] = [this.gulls.filter((g) => !over(g)), true];
   }
-  /** One that flies off through a flare catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
+  /** One that flies off through a flare or a firework catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
   private scorch(g: Gull, dt: number) {
     if (this.still) return;
     const { w } = this.room, size = FRANTIC * g.k, round = (Math.PI * 2 * CIRCLES) / PANICS;
     if (!g.fire) {
-      const l = this.lights.find((o) => o.kind === "flare" && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < (o.lit ? SCORCH[1] * o.scale : SCORCH[0]) + 16 * g.k);
+      const l = this.lights.find((o) => (o.kind === "flare" || o.kind === "firework") && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < scorches(o) + 16 * g.k);
       if (!l) return;
       // The circles go down from where it is and towards the middle, so all of them can be seen.
       g.face = g.x < w / 2 ? 1 : -1;
       g.fire = { at: this.clock, across: clamp((w / 2 - g.x - g.face * 0.7 * (size / round)) / PANICS, -140 * g.k, 140 * g.k), smoked: 0 };
       this.stale = true;
       this.hooks.feathers?.(g.x, g.y - 18 * g.k);
-      // Over the flare, which would cover it, and never off the top.
-      this.hooks.word?.(l.x, Math.max(34, l.y - 40), "SQUAWK!");
+      // Over what did it, which would cover it, and never off the top.
+      this.hooks.word?.(l.x, Math.max(34, l.y - scorches(l)), "SQUAWK!");
     }
     const { fire } = g, s = this.clock - fire.at, a = s * round;
     if (this.clock - fire.smoked > 0.04) [fire.smoked] = [this.clock, this.hooks.smoke?.(g.x - g.vx * 0.03 + this.between(-3, 3), g.y - 18 * g.k - g.vy * 0.03 + this.between(-3, 3), 1.2 * g.k)];

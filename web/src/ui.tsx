@@ -304,9 +304,9 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
 }
 
 /** For what can't be undone: the first tap says what will happen, and the second does it. */
-export function Sure({ ask, warn, yes, no, onYes }: { ask: string; warn: string; yes: string; no: string; onYes: () => void }) {
+export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: string; yes: string; no: string; onYes: () => void; main?: boolean }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button className="link" onClick={() => setOpen(true)}>{ask}</button>;
+  if (!open) return <button className={main ? "btn main small" : "link"} onClick={() => setOpen(true)}>{ask}</button>;
   return (
     <div className="note stack">
       <span>{warn}</span>

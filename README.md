@@ -49,6 +49,9 @@ come up at every finale: what's next, and when.
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
+- **Suggesting things to wear**: while a show is on, each of those tabs ends with a way to suggest something from it. Everyone sees what's been suggested and
+  can say they want it too. Whoever started the group gets a message, can copy the whole list, and says when something has been drawn, which tells
+  everyone who wanted it. Each waits until you've seen as far as whoever suggested it.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
@@ -58,12 +61,15 @@ come up at every finale: what's next, and when.
   Tap your own box twice and it shakes off everything that landed on it, for everyone who has Now open.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
+- **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
+  what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their box. It's only on Now, by your box in
+  Settings and where you make it, and there's none of it if your phone is set to reduce motion.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
-  flies off through a flare, it catches fire. Everyone who has Now open sees all of it as it happens.
+  flies off through a flare or a firework, it catches fire. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
   in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.

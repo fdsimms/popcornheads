@@ -5,6 +5,7 @@ import { moveCamp } from "./camp.ts";
 import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { Holding, useHolding, useTried } from "./holding.tsx";
+import { RealPopcorn } from "./idle.ts";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
@@ -14,6 +15,7 @@ import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { poseOf } from "../../shared/hat.ts";
+import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type Placed, type ThingId, sceneIn } from "../../shared/scenery.ts";
@@ -404,7 +406,7 @@ class Stage {
     c.animate([{ transform: "scale(0.6)", opacity: 0.75 }, { transform: `translate(${Math.random() * 16 - 8}px, -10px) scale(1.7)`, opacity: 0 }], { duration: 1300, easing: "ease-out" })
       .onfinish = () => c.remove();
   }
-  private word(x: number, y: number, text: string) {
+  private word(x: number, y: number, text: string, lasts = 1) {
     const c = document.createElement("span");
     c.className = "shout";
     c.textContent = text;
@@ -415,7 +417,7 @@ class Stage {
     c.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
     const up = (y: number, opacity: number, offset?: number, scale = 1) => ({ transform: `translate(-50%, ${y}%) scale(${scale})`, opacity, offset });
     const moves = less.matches ? [up(-100, 1), up(-100, 1, 0.8), up(-100, 0)] : [up(-20, 0, 0, 0.3), up(-104, 1, 0.18, 1.14), up(-100, 1, 0.28), up(-100, 1, 0.78), up(-116, 0)];
-    c.animate(moves, { duration: 900, easing: "ease-out" }).onfinish = () => c.remove();
+    c.animate(moves, { duration: 900 * lasts, easing: "ease-out" }).onfinish = () => c.remove();
   }
   /** What a seagull leaves behind. They rock from side to side on the way down. */
   private feathers(x: number, y: number) {
@@ -475,6 +477,15 @@ class Stage {
   floor = () => this.room().floor;
   hop(key: string, at: number) {
     if (!this.tap(key, at)) this.toss.hop(key);
+    this.wake();
+  }
+  /** Nothing is moving, and nobody has stopped it or is holding anything. */
+  get calm() {
+    return !this.toss.paused && this.toss.settled;
+  }
+  sneeze(key: string, side: Side) {
+    this.toss.place(this.room());
+    this.toss.sneeze(key, side);
     this.wake();
   }
   /** One tap on a box. Whether it's the second of two, and shook off what had landed on it. */
@@ -681,6 +692,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
   useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
+  const real = useMemo(() => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
   const use = { className: "use", onClick: (e: MouseEvent) => (hand === "none" ? stage.bare(key, e, open) : stage.use(key, e.timeStamp)) };
@@ -689,7 +701,9 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
     <>
     <div className="tosser" style={{ width: size }} {...hold} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <div className={stage.toss.paused ? "stopped" : undefined} ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
-        <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
+        <RealPopcorn.Provider value={real}>
+          <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively idles look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
+        </RealPopcorn.Provider>
       </div>
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
       {mood !== "out" &&

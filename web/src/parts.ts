@@ -89,14 +89,24 @@ const dot =
   (x: number) =>
     bit(oval(x + gx * 2, EY + dy + gy * 1.6, 2.8, 3.5));
 const shut = () => pair((x) => pen(`M${x - 4} ${EY}Q${x} ${EY + 4} ${x + 4} ${EY}`));
+/** Eyes that are on their way shut (`lid`). All the way is a line, because one that's only squashed is a smudge. */
+const lidded = ({ lid = 0 }: Face, eyes: string) =>
+  lid < 0.02 ? eyes : lid > 0.8 ? pair((x) => pen(`M${x - 4.6} ${EY + 0.6}Q${x} ${EY + 3} ${x + 4.6} ${EY + 0.6}`, 2.4)) : turn(`translate(0 ${num(EY * lid)}) scale(1 ${num(1 - lid)})`, eyes);
 /** Looking away, with a brow up. Glasses take the place of the brow. */
-const lookAway = (f: Face, worn: boolean) => pair((x) => dot(f)(x) + (worn ? "" : pen(`M${x - 3} ${EY - 9}Q${x + 1} ${EY - 11.6} ${x + 4.2} ${EY - 9.4}`, 1.9)));
+const lookAway = (f: Face, worn: boolean) => lidded(f, pair(dot(f))) + (worn ? "" : pair((x) => pen(`M${x - 3} ${num(EY - 9 + (f.brow ?? 0))}q4 -2.6 7.2 -.4`, 1.9)));
+/** Shut, or with the left one open a crack (`peek`) and its brow up. */
+const shutOr = (f: Face) => {
+  const { peek = 0 } = f;
+  if (peek < 0.12) return shut();
+  return pen(`M66.5 ${EY}Q70.5 ${EY + 4} 74.5 ${EY}`) + cracked(peek, ball(49.5, EY, 6.6, f.x * 3.4, 0, 3)) + pen(`M43.6 ${num(EY - 4 * peek)}Q49.5 ${num(EY - 6 * peek)} 55.4 ${num(EY - 4 * peek)}`, 2);
+};
+const cracked = (peek: number, eye: string) => turn(`translate(0 ${num(EY * (1 - peek * 0.62))}) scale(1 ${num(peek * 0.62)})`, eye);
 const balls = (f: Face) => pair((x) => ball(x, EY, 7, f.x * 2.9, f.y * 2.6));
 /** `now` is for when they're in. `away` is for while they haven't said, when it isn't plain dots. */
 const eyes =
   (now: (f: Face) => string, away: (f: Face, worn: boolean) => string = lookAway, always: (f: Face, worn: boolean) => string = () => "") =>
   (f: Face, worn: boolean) =>
-    (f.mood === "in" ? now(f) : f.mood === "wait" ? away(f, worn) : shut()) + always(f, worn);
+    (f.mood === "in" ? lidded(f, now(f)) : f.mood === "wait" ? (away === lookAway ? away(f, worn) : lidded(f, away(f, worn))) : shutOr(f)) + always(f, worn);
 const shiny = (f: Face) => pair((x) => bit(oval(x + f.x * 1.2, EY + f.y, 5, 6)) + bit(oval(x + 1.7 + f.x * 1.4, EY - 2.2 + f.y * 1.9, 1.6), CREAM));
 /** An eyelid over a `ball`, down to `h` below its middle, and turned: more than 0 is lower on the right. Turned all the way round, it's the one underneath. */
 const eyelid = (x: number, h: number, tilt: number, { skin }: Face) => {
@@ -104,10 +114,12 @@ const eyelid = (x: number, h: number, tilt: number, { skin }: Face) => {
   return turn(`rotate(${num(tilt)} ${x} ${EY})`, bit(`M${x - w} ${EY + h}A7.4 7.4 0 ${h > 0 ? 1 : 0} 1 ${x + w} ${EY + h}Z`, mix(skin, DARK, 0.2)) + pen(`M${num(x - w - 0.2)} ${EY + h}H${num(x + w + 0.2)}`, 1.5));
 };
 /** A mood keeps its eyebrows whatever someone's answer is. They go up a little while they haven't said, as everyone's do. */
-const brow = (draw: (x: number, s: number) => string) => ({ mood }: Face) => turn(`translate(0 ${mood === "wait" ? -1.6 : 0})`, pair(draw));
+const brow = (draw: (x: number, s: number) => string) => ({ mood, brow: by = 0 }: Face) => turn(`translate(0 ${num((mood === "wait" ? -1.6 : 0) + by)})`, pair(draw));
 /** Out from the middle in half circles, each bigger than the last, twice around. */
 const spiral = (x: number, s: number) => `M${x} ${EY}${[1, 2.1, 3.2, 4.3].map((r, i) => `a${r} ${r} 0 0 ${s > 0 ? 1 : 0} ${num((i % 2 ? -2 : 2) * r * s)} 0`).join("")}`;
 const TEAR = "#8ED4F7";
+/** A drop of sweat, `down` from where it starts (0) to where it's gone (1). */
+const sweat = (down: number, worn: boolean) => tear(num((worn ? 89 : 81.6) + down * 3), num(EY - (worn ? 12 : 9.4) + down * 15), num(2.2 * Math.min(1, Math.max(0.1, (1 - down) * 5))));
 /** A tear with its point up, `r` across from the middle. */
 const tear = (x: number, y: number, r: number) => solid(`M${x} ${num(y - r * 2)}Q${num(x + r * 1.3)} ${num(y - r * 0.3)} ${num(x + r)} ${num(y + r * 0.35)}A${r} ${r} 0 0 1 ${num(x - r)} ${num(y + r * 0.35)}Q${num(x - r * 1.3)} ${num(y - r * 0.3)} ${x} ${num(y - r * 2)}Z`, TEAR, 1.4);
 /** `worn` is whether there are glasses over them. */
@@ -126,17 +138,17 @@ export const EYES: Record<IdOf<"eyes">, (f: Face, worn: boolean) => string> = {
         return pen(`M${num(x + s * (2.4 + out))} ${num(EY - 2.6 + up)}l${s * 3.4} -2.3M${num(x + s * (3 + out))} ${num(EY + up)}l${s * 3.6} -.6`, 1.7);
       }),
   ),
-  sleepy: eyes((f) => pair((x) => ball(x, EY, 7, f.x * 2.6, 2.4) + eyelid(x, 0.4, 0, f)), balls),
+  sleepy: eyes((f) => pair((x) => ball(x, EY, 7, f.x * 2.6, 2.4) + eyelid(x, num(Math.min(6.4, 0.4 + (f.droop ?? 0))), 0, f)), balls),
   smiling: eyes(() => pair((x) => pen(`M${x - 4.4} ${EY + 1.6}Q${x} ${EY - 4.6} ${x + 4.4} ${EY + 1.6}`, 2.5))),
-  wink: eyes((f) => dot(f)(49.5) + pen(`M66 ${EY + 1.4}Q70.5 ${EY - 4} 75 ${EY + 1.4}`, 2.5)),
+  wink: eyes((f) => dot(f)(49.5) + ((f.open ?? 0) > 0.3 ? turn(`translate(0 ${num(EY * (1 - f.open!))}) scale(1 ${num(f.open!)})`, dot(f)(70.5)) : pen(`M66 ${EY + 1.4}Q70.5 ${EY - 4} 75 ${EY + 1.4}`, 2.5))),
   "side-eye": eyes((f) => pair((x) => ball(x, EY, 7, f.x || f.y ? f.x * 3.6 : 3.6, 0.6)) + pen(`M42 ${EY - 3.6}H57M63 ${EY - 3.6}H78`, 2.1), balls),
   brows: (f) =>
-    (f.mood === "out" ? pair((x) => pen(`M${x - 4} ${EY + 1.4}Q${x} ${EY + 5.4} ${x + 4} ${EY + 1.4}`)) : pair(dot(f, 1))) +
+    (f.mood === "out" ? (f.peek ? shutOr(f) : pair((x) => pen(`M${x - 4} ${EY + 1.4}Q${x} ${EY + 5.4} ${x + 4} ${EY + 1.4}`))) : lidded(f, pair(dot(f, 1)))) +
     pair((x, s) =>
-      turn(`translate(${x + s * 0.6} ${EY - (f.mood === "wait" ? 10.5 : 7.5)}) rotate(${s * (f.mood === "out" ? 16 : f.mood === "wait" ? -6 : 4)})`, solid("M-6.5 1.6Q-3 -2.8 6.5 -1Q6.5 1.8 5.5 2Q-1 1 -5.5 3Z", DARK, HAIR)),
+      turn(`translate(${x + s * 0.6} ${num(EY - (f.mood === "wait" ? 10.5 : 7.5) + (f.brow ?? 0))}) rotate(${s * (f.mood === "out" ? 16 : f.mood === "wait" ? -6 : 4)})`, solid("M-6.5 1.6Q-3 -2.8 6.5 -1Q6.5 1.8 5.5 2Q-1 1 -5.5 3Z", DARK, HAIR)),
     ),
-  starry: eyes(() => pair((x) => solid(starD(x, EY, 8.4, 0.52), "#F6CF63", THIN))),
-  love: eyes(() => pair((x) => solid(oval(x, EY, 7.6), CREAM, THIN) + bit(heartD(x, EY + 0.4, 4.6), RED))),
+  starry: eyes(({ spin = 0, size = 1 }) => pair((x, s) => turn(`translate(${x} ${EY}) rotate(${num(spin * s)}) scale(${num(size)})`, solid(starD(0, 0, 8.4, 0.52), "#F6CF63", THIN)))),
+  love: eyes(({ size = 1 }) => pair((x) => solid(oval(x, EY, 7.6), CREAM, THIN) + bit(heartD(x, EY + 0.4, num(4.6 * size)), RED))),
   laughing: eyes(
     () => pair((x) => pen(`M${x - 5} ${EY + 2.4}Q${x} ${EY - 7} ${x + 5} ${EY + 2.4}`, 2.7)),
     lookAway,
@@ -174,7 +186,7 @@ export const EYES: Record<IdOf<"eyes">, (f: Face, worn: boolean) => string> = {
     (f) => pair((x) => ball(x, EY, 8.2, f.x * 4.6, f.y * 4.4, 1.6)),
     (f) => pair((x) => ball(x, EY, 8.2, f.x * 4.6, f.y * 4.4, 1.6)),
     // Glasses would cover half of the sweat, so it's further out beside them.
-    (f, worn) => brow((x, s) => pen(`M${x - s * 3.6} ${EY - 13.4}Q${x + s * 1.4} ${EY - 14} ${x + s * 5} ${EY - 11}`, 1.9))(f) + (worn ? tear(89, EY - 12, 2.2) : tear(81.6, EY - 9.4, 2.2)),
+    (f, worn) => brow((x, s) => pen(`M${x - s * 3.6} ${EY - 13.4}Q${x + s * 1.4} ${EY - 14} ${x + s * 5} ${EY - 11}`, 1.9))(f) + sweat(f.drop ?? 0, worn),
   ),
   angry: eyes(
     (f) => pair((x, s) => ball(x, EY, 7, f.x * 2.6, 1.6 + f.y * 1.6) + eyelid(x, -1.6, s * -20, f)),
@@ -190,12 +202,14 @@ export const EYES: Record<IdOf<"eyes">, (f: Face, worn: boolean) => string> = {
     balls,
     brow((x, s) => (s < 0 ? pen(`M${x - 6} ${EY - 7.8}L${x + 6} ${EY - 6}`, 2.7) : pen(`M${x - 5.6} ${EY - 11.6}Q${x + 0.6} ${EY - 17} ${x + 6.4} ${EY - 11.4}`, 2.7))),
   ),
-  "eye-roll": eyes((f) => pair((x) => ball(x, EY, 7, 1.4 + f.x, -4) + eyelid(x, -4.4, 0, f)), balls),
-  dizzy: eyes(() => pair((x, s) => solid(oval(x, EY, 7.8), CREAM, THIN) + pen(spiral(x, s), 1.4)), balls),
-  one: (f) => (f.mood === "out" ? pen(`M52 ${EY - 1}Q60 ${EY + 6} 68 ${EY - 1}`, 2.6) : ball(60, EY - 2, 9.6, f.x * 3.8, f.y * 3.8, 4.2)),
+  "eye-roll": eyes((f) => pair((x) => ball(x, EY, 7, num(1.4 + f.x + Math.sin(f.roll ?? 0) * 4), num(Math.cos(f.roll ?? 0) * -4)) + eyelid(x, num(-4.4 + (f.droop ?? 0)), 0, f)), balls),
+  dizzy: eyes(({ spin = 0 }) => pair((x, s) => solid(oval(x, EY, 7.8), CREAM, THIN) + turn(`rotate(${num(spin * s)} ${x} ${EY})`, pen(spiral(x, s), 1.4))), balls),
+  one: (f) => {
+    const { lid = 0, peek = 0 } = f, eye = ball(60, EY - 2, 9.6, f.x * 3.8, f.y * 3.8, 4.2);
+    if (f.mood === "out") return peek < 0.12 ? pen(`M52 ${EY - 1}Q60 ${EY + 6} 68 ${EY - 1}`, 2.6) : cracked(peek, eye);
+    return lid < 0.02 ? eye : lid > 0.8 ? pen(`M51 ${EY - 1}Q60 ${EY + 4} 69 ${EY - 1}`, 2.6) : turn(`translate(0 ${num((EY - 2) * lid)}) scale(1 ${num(1 - lid)})`, eye);
+  },
 };
-/** Shut when they're in, so they don't blink. Tears would be squashed with them. */
-export const SHUT = new Set<IdOf<"eyes">>(["smiling", "laughing", "crying"]);
 /** Hit by something. */
 export const squeezed = (eye: IdOf<"eyes">) =>
   pen(eye === "one" ? `M53 ${EY - 8}L68 ${EY - 2}L53 ${EY + 4}` : `M45 ${EY - 4.5}L53 ${EY}L45 ${EY + 4.5}M75 ${EY - 4.5}L67 ${EY}L75 ${EY + 4.5}`, 2.6);
@@ -236,11 +250,11 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
   hearts: () => pen(`M57 ${EY - 2}H63`, 2.2, "#C2456B") + pair((x) => solid(heartD(x, EY, 9), "#F0559A", HAIR) + bit(heartD(x, EY, 5.2), "#8E2F50")),
   stars: () => pen(`M57 ${EY}H63`, 2.2, "#A87A1C") + pair((x) => solid(starD(x, EY, 12, 0.58), GOLD, HAIR) + bit(starD(x, EY, 6.6, 0.62), "#7A5516")),
   visor: () => solid(tile(27, EY - 7, 66, 13, 6), "#2FC4B2") + bit(tile(32, EY - 4.2, 26, 2.6, 1.3), "#A5E0D8"),
-  mask: ({ mood: m, x: gx, y: gy }) =>
+  mask: ({ mood: m, x: gx, y: gy, lid = 0 }) =>
     solid(
       `M31 ${EY - 9}Q46 ${EY - 12} 60 ${EY - 6.5}Q74 ${EY - 12} 89 ${EY - 9}Q90 ${EY + 9} 73 ${EY + 9}Q65 ${EY + 8.5} 60 ${EY + 3}Q55 ${EY + 8.5} 47 ${EY + 9}Q30 ${EY + 9} 31 ${EY - 9}Z`,
       "#6A3F86",
-    ) + pair((x) => (m === "out" ? pen(`M${x - 4.4} ${EY}Q${x} ${EY + 4} ${x + 4.4} ${EY}`, 2.3, CREAM) : ball(x, EY, 5.8, gx * 2.2, gy * 1.9, 2.6))),
+    ) + pair((x) => (m === "out" || lid > 0.5 ? pen(`M${x - 4.4} ${EY}Q${x} ${EY + 4} ${x + 4.4} ${EY}`, 2.3, CREAM) : ball(x, EY, 5.8, gx * 2.2, gy * 1.9, 2.6))),
   monocle: () => pen(`M78 ${EY + 6}Q85 ${EY + 14} 82 ${EY + 26}`, 1.2, "#A87A1C") + frame(oval(70.5, EY, 10) + oval(70.5, EY, 7.6), GOLD),
   "eye-patch": () =>
     strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, HAIR) +
@@ -253,7 +267,11 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
 const lips = (w: number, h: number) =>
   solid(`M${60 - w} ${MY}Q${60 - w * 0.5} ${MY - h} 60 ${num(MY - h * 0.5)}Q${60 + w * 0.5} ${MY - h} ${60 + w} ${MY}Q60 ${num(MY + h * 1.5)} ${60 - w} ${MY}Z`, RED, HAIR) + pen(`M${60 - w + 2} ${MY}Q60 ${num(MY + h * 0.3)} ${60 + w - 2} ${MY}`, 1.3, "#7E1F22");
 const nose = () => bit(`M57.2 ${MY - 7}H62.8L60 ${MY - 3.6}Z`, ROSE);
-const gum = (r: number) => solid(oval(60, MY - 1 + r, r), "#F2A0C4") + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
+export const gum = (r: number) => solid(oval(60, MY - 1 + r, r), "#F2A0C4") + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
+/** The lips of a kiss, and the heart that comes from them, which is let go of when they blow one (moves.ts). Where it is before that is `KISS`. */
+export const pucker = () => pen(`M58.4 ${MY - 3.6}Q63.4 ${MY - 3.8} 62.6 ${MY - 0.8}Q62 ${MY + 0.4} 59.8 ${MY + 0.4}Q63.6 ${MY + 0.4} 63 ${MY + 3.2}Q62 ${MY + 5.4} 58.4 ${MY + 4.4}`, 2.3);
+export const blown = (x: number, y: number, r: number) => solid(heartD(x, y, r), RED, 1.4);
+export const KISS = [73, MY - 1, 3.4] as const;
 const frown = () => pen(`M51.6 ${MY + 4}Q60 ${MY - 6} 68.4 ${MY + 4}`, 2.7);
 /** A glad one is only there when they're in. One that isn't can stay whatever the answer is, because that's never told by the mouth alone. */
 export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
@@ -313,7 +331,7 @@ export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
       ? frown()
       : bit(`M48.6 ${MY + 9.6}Q46.8 ${MY - 4.6} 60 ${MY - 4.6}Q73.2 ${MY - 4.6} 71.4 ${MY + 9.6}Q60 ${MY + 5.8} 48.6 ${MY + 9.6}Z`) +
         bit(`M52.4 ${MY + 7.6}Q55 ${MY + 2.6} 60 ${MY + 3.4}Q65 ${MY + 2.6} 67.6 ${MY + 7.6}Q60 ${MY + 5.4} 52.4 ${MY + 7.6}Z`, "#D9756F"),
-  kiss: say(() => pen(`M58.4 ${MY - 3.6}Q63.4 ${MY - 3.8} 62.6 ${MY - 0.8}Q62 ${MY + 0.4} 59.8 ${MY + 0.4}Q63.6 ${MY + 0.4} 63 ${MY + 3.2}Q62 ${MY + 5.4} 58.4 ${MY + 4.4}`, 2.3) + solid(heartD(73, MY - 1, 3.4), RED, 1.4)),
+  kiss: say(() => pucker() + blown(...KISS)),
   gum: (m) => (m === "out" ? sad() + bit(oval(64.5, MY + 4.4, 2.3), "#F2A0C4") : gum(m === "in" ? 7.4 : 4)),
   ...outlast.MOUTHS,
 };
