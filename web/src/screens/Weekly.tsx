@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { titleIn } from "../asking.tsx";
+import { Box } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Back, Choice, Field, Page, title } from "../ui.tsx";
 import { showFor } from "../../../shared/outfit.ts";
@@ -45,7 +46,8 @@ export function Weekly({ id }: { id: string }) {
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        {flip(home, setHome, `Pass a ${item} around`, `${show === "outlast" ? "It's a fire starter from the show. " : ""}Whoever gets this question right holds it until someone else does`)}
+        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: itemFor(show) }} size="8rem" label={`Your box holding the ${item}`} style={{ alignSelf: "center" }} />
+        {flip(home, setHome, `Play for the ${item}`, `${show === "outlast" ? "A ferro rod is a fire starter. " : ""}Guess this question right and your box holds it, until someone else guesses right`)}
         {home && (
           <div className="stack">
             <Field label="The question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>
