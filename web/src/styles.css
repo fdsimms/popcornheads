@@ -129,6 +129,15 @@ main > .rest { display: flex; flex-direction: column; gap: 1.5rem; }
 .btn.tall { min-height: 3.625rem; font-size: 1.125rem; }
 .btn.small { min-height: 2.75rem; padding: 0.4rem 1rem; font-size: 1rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
+/* A code being checked (email.tsx): not faded like a button that's off, and its popcorn hops in turn. */
+.btn.checking:disabled { opacity: 1; gap: 0.25rem; }
+.btn.checking [role="status"] { margin-right: 0.25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn.checking .corn { animation: checking 0.75s ease-in-out infinite; }
+  .btn.checking .corn:nth-of-type(2) { animation-delay: 0.12s; }
+  .btn.checking .corn:nth-of-type(3) { animation-delay: 0.24s; }
+}
+@keyframes checking { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-0.4rem) rotate(20deg); } }
 .btn:not(:disabled):active { transform: scale(0.98); }
 .link { border: 0; background: none; padding: 0.5rem 0; min-height: 2.75rem; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; align-self: flex-start; }
 a.link { display: inline-flex; align-items: center; }
