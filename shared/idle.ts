@@ -14,7 +14,7 @@ type Who = Pick<Sitting, "outfit" | "mood">;
 const has = <P extends "eyes" | "mouth" | "face">(part: P, ...ids: IdOf<P>[]) => ({ outfit }: Who) => (ids as string[]).includes(outfit[part]);
 const isIn = ({ mood }: Who) => mood === "in";
 /** Glasses that nobody can see their eyes through. */
-const DARK: IdOf<"glasses">[] = ["shades", "binoculars", "3d", "hearts", "stars", "visor"];
+const DARK: IdOf<"glasses">[] = ["shades", "3d", "hearts", "stars", "visor"];
 const seen = ({ outfit }: Who) => !DARK.includes(outfit.glasses);
 /** Eyes that can look somewhere else. The others are shut, or are a star, a heart or a spiral. */
 const looks = has("eyes", "dots", "big", "wide", "lashes", "sleepy", "side-eye", "brows", "teary", "worried", "scared", "angry", "suspicious", "doubtful", "one");
@@ -78,6 +78,11 @@ export const ACT_IDS = Object.keys(ACTS) as ActId[];
 export const canDo = (act: ActId, w: Who) => ACTS[act].can(w);
 /** When in a sneeze it comes out, in seconds. */
 export const ACHOO = 1.05;
+/**
+ * How long until the first sneeze and between two of them, in seconds (the owner's choice, 27 December 2026: about every two minutes was too often), how
+ * soon there can be one when somebody comes back, and how long nothing has to have been asked for before they were away.
+ */
+const FIRST_SNEEZE = [90, 300] as const, SNEEZES = [240, 480] as const, SETTLE = 30, AWAY = 20;
 
 /** Shut already, or with tears that would be squashed along with them. */
 const SHUT = has("eyes", "smiling", "laughing", "crying");
@@ -101,7 +106,8 @@ export function beside(all: readonly Sitting[], one: Sitting): { who: Sitting; s
 export class Idle {
   private last = "";
   private lately: ActId[] = [];
-  private sneezeAt: number | null = null;
+  private sneezeIn: number | null = null;
+  private asked = -Infinity;
   constructor(private random: () => number = Math.random) {}
 
   private between = (a: number, b: number) => a + this.random() * (b - a);
@@ -115,12 +121,15 @@ export class Idle {
 
   /** What happens now, or null when nobody here can do anything. */
   next(here: readonly Sitting[], now: number): Turn | null {
-    // Nobody sneezes the moment the page opens.
-    this.sneezeAt ??= now + this.between(30, 60);
+    // Only the time the page is being looked at counts, or somebody would sneeze each time it's opened again.
+    this.sneezeIn ??= this.between(...FIRST_SNEEZE);
+    const since = now - this.asked;
+    this.sneezeIn = since > AWAY ? Math.max(this.sneezeIn, SETTLE) : this.sneezeIn - since;
+    this.asked = now;
     const others = here.length > 1 ? here.filter((w) => w.id !== this.last) : here;
-    const sneezes = now >= this.sneezeAt ? others.filter((w) => canDo("sneeze", w)) : [];
+    const sneezes = this.sneezeIn <= 0 ? others.filter((w) => canDo("sneeze", w)) : [];
     if (sneezes.length) {
-      this.sneezeAt = now + this.between(70, 130);
+      this.sneezeIn = this.between(...SNEEZES);
       return this.does({ who: this.one(sneezes).id, act: "sneeze", side: this.side() });
     }
     // Everybody is as likely, however much there is that they could do.

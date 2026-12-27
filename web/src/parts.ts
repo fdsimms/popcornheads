@@ -57,6 +57,30 @@ export const inkOn = (ink: IdOf<"ink">, box: number) => (ink === "white" ? cream
 /** What's worn over the pattern, and over what's painted on a face, so mud and the like go behind it (the owner's choice, 27 December 2026). */
 export const CLOTHES: Record<IdOf<"clothes">, () => string> = {
   none: () => "",
+  // The everyday ones start low and are open at the neck, so that a mouth and most of what's painted on a face still show.
+  "t-shirt": () =>
+    solid("M14 118L40 116Q60 136 80 116L106 118V152H14Z", "#3F8F6B") +
+    pen("M40 116.5Q60 136 80 116.5", 3.4, "#2F6E52"),
+  hoodie: () =>
+    solid("M14 116Q30 112 42 115Q60 134 78 115Q90 112 106 116V152H14Z", "#8D8794") +
+    solid("M36 112Q42 112 45 117Q60 132 75 117Q78 112 84 112Q82 128 60 135Q38 128 36 112Z", "#A7A1AE", THIN) +
+    [52, 68].map((x) => pen(`M${x} 131V140`, 2, CREAM) + bit(oval(x, 141, 1.8), CREAM)).join(""),
+  sweater: () =>
+    solid("M14 118L40 115Q60 137 80 115L106 118V152H14Z", "#B8483E") +
+    pen("M40 116Q60 136 80 116", 4, "#8F332C") +
+    pen("M20 134L26 129L32 134L38 129L44 134L50 139L55 136L60 141L65 136L70 139L76 134L82 129L88 134L94 129L100 134", 2.2, CREAM),
+  pajamas: () =>
+    solid("M14 117L42 115L60 134L78 115L106 117V152H14Z", "#8FB8E8") +
+    [24, 34, 86, 96].map((x) => pen(`M${x} 121V148`, 1.6, "#FFFFFF", 0.7)).join("") +
+    solid("M41 112L60 134L48 135L37 118Z", "#B9D4F2", THIN) +
+    solid("M79 112L60 134L72 135L83 118Z", "#B9D4F2", THIN) +
+    bit(oval(60, 139, 2.4), "#3F5F93"),
+  bathrobe: () =>
+    solid("M14 114L38 112L60 139L82 112L106 114V152H14Z", "#D8A7C4") +
+    strap("M39 113L63 142M81 113L68 128", 6, "#EBCBDD", THIN) +
+    solid(tile(14, 133, 92, 6.5, 2), "#B97FA0", THIN) +
+    strap("M58 138L54 148M63 138L67 147", 3, "#B97FA0", 1.7) +
+    solid(oval(60.5, 136.5, 4.8, 4.2), "#B97FA0", THIN),
   "striped-shirt": () =>
     solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
@@ -261,7 +285,6 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
   "eye-patch": () =>
     strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, HAIR) +
     solid(`M62 ${EY - 7}Q71 ${EY - 9} 80 ${EY - 5}Q81 ${EY + 8} 71 ${EY + 8.5}Q61 ${EY + 8} 62 ${EY - 7}Z`, DARK, THIN),
-  ...outlast.GLASSES,
 };
 
 // ===== Mouths are small. The popcorn already says what their answer is. =====
@@ -464,14 +487,24 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   headphones: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [x, y], mood: m, wide: [l], on }) => {
+    draw: ({ tint: t, at: [x], mood: m, wide: [l], on }) => {
       // How much closer the cups are when there's no popcorn between them, only a narrow box.
       const near = m === "in" ? 0 : l - BOX[0];
-      // The band goes over the popcorn wherever it's highest, so it leans with it.
-      const high = m === "in" ? Math.min(y - 15, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 6)) : 5, c = num((high - 19) / 0.75), lean = m === "in" ? num((x - 60) * 1.3) : 0;
+      // A round band, resting on the popcorn wherever it's highest.
+      const L = 18 + near, R = 102 - near, cy = 76;
+      const top = m === "in" ? Math.min(...[-24, -12, 0, 12, 24].map((d) => on.top(x + d))) - 1 : 24;
+      const bend = num(cy - (cy - top) * 0.72), shell = deep(t, 0.3);
+      const band = `M${L} ${cy - 6}C${L - 6} ${bend} 31 ${num(top)} 60 ${num(top)}C89 ${num(top)} ${R + 6} ${bend} ${R} ${cy - 6}`;
+      // Each cup, with its cushion against the box. `s` is -1 for the left one and 1 for the right.
+      const cup = (cx: number, s: number) =>
+        solid(tile(cx - s * 2 - 6, cy - 14, 12, 28, 6), "#3E2A3A", 2.6) +
+        solid(oval(cx + s * 4.5, cy, 9.5, 14), t) +
+        bit(oval(cx + s * 5.5, cy, 5, 8.5), shell) + bit(oval(cx + s * 4, cy - 5, 1.6, 2.6), pale(t));
       return (
-        strap(`M${20 + near} 76C${12 + near + lean} ${c} ${108 - near + lean} ${c} ${100 - near} 76`, 5.6, deep(t, 0.35)) +
-        [20 + near, 100 - near].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
+        strap(band, 5, shell, 2.6) +
+        strap(`M42 ${num(top + 2.6)}Q60 ${num(top - 3)} 78 ${num(top + 2.6)}`, 9, t, 2.6) +
+        pen(`M48 ${num(top - 1.6)}Q60 ${num(top - 4)} 72 ${num(top - 1.6)}`, 1.6, mix(t, CREAM, 0.6)) +
+        cup(L, -1) + cup(R, 1)
       );
     },
   },
@@ -581,11 +614,13 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   controller: {
     draw: () =>
       turn(
-        "translate(-1 -8) rotate(-8)",
-        solid("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM) +
-          pen("M-11 -3H-5M-8 -6V0", 2.4) +
-          `<g class="jump">${bit(oval(9, -5, 2.4), RED)}</g>` +
-          bit(oval(14, -1, 2.2), "#5B7DFF"),
+        "translate(-1 -9) rotate(-8)",
+        solid("M-12 -15H14Q23 -14 23 1Q23 18 15 18Q10 18 8 11H-6Q-8 18 -13 18Q-21 18 -21 1Q-21 -14 -12 -15Z", CREAM) +
+          pen("M-13 -4H-5M-9 -8V0", 2.8) +
+          `<g class="jump">${bit(oval(9, -7, 2.9), RED)}</g>` +
+          bit(oval(15, -1.5, 2.7), "#5B7DFF") +
+          // Its two sticks.
+          bit(oval(-3, 6, 2.6), "#8B7C88") + bit(oval(5, 6, 2.6), "#8B7C88"),
       ),
   },
   clapperboard: {
@@ -645,7 +680,7 @@ export interface Dressed { box: number; outfit: Outfit; /** What it's holding is
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
   const { size } = sitsOf(hat);
   if (!size) return "";
-  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX) }));
+  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX), alone: true }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit, gray, left }: Dressed, mood: Mood) {

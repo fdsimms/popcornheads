@@ -109,7 +109,8 @@ export const PARTS = {
     { id: "purple", name: "Purple" }, { id: "blue", name: "Blue" }, { id: "teal", name: "Teal" }, { id: "green", name: "Green" }, { id: "plum", name: "Plum" },
   ],
   clothes: [
-    { id: "none", name: "None" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
+    { id: "none", name: "None" }, { id: "t-shirt", name: "T-shirt" }, { id: "hoodie", name: "Hoodie" }, { id: "sweater", name: "Sweater" }, { id: "pajamas", name: "Pajamas" }, { id: "bathrobe", name: "Bathrobe" },
+    { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
     { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
   ],
   shape: SHAPES,
@@ -126,7 +127,6 @@ export const PARTS = {
   glasses: [
     { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
-    { id: "binoculars", name: "Binoculars", from: "outlast" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
@@ -242,7 +242,7 @@ export const MOST_SAVED = 24;
 export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.
