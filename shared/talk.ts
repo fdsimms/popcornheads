@@ -51,7 +51,6 @@ export const ID = /^[\w-]{16}$/;
 export const MOST_WORDS = 140;
 export const MOST_GUESS = 80;
 export const MOST_PIECES = 12;
-export const SHOUTS = ["What?!", "No no no", "Called it", "Who's that?", "Ha!"];
 
 /** What's shown for popcorn. `name` is what someone is called, and `me` is who's reading. */
 export const threwText = ({ to }: Pick<Line, "to">, me: string, name: (id: string) => string) => (to ? `Threw popcorn at ${to === me ? "you" : name(to)}` : "Threw popcorn");
