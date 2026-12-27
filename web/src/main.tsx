@@ -22,7 +22,8 @@ import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
 import { Services } from "./screens/Services.tsx";
 import { Devices } from "./screens/Devices.tsx";
-import { NewSeasons, Shelf } from "./screens/Shelf.tsx";
+import { Shelf } from "./screens/Shelf.tsx";
+import { Suggestions } from "./screens/Suggestions.tsx";
 import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
 import { Over, Try } from "./screens/Try.tsx";
@@ -57,7 +58,7 @@ function Inside({ address }: { address: string }) {
   if (night) return night;
   return first === "" ? <Now />
     : first === "shelf" ? <Shelf />
-    : first === "new" ? <NewSeasons />
+    : first === "new" ? <Suggestions />
     : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />

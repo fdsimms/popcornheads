@@ -148,6 +148,23 @@ export interface Release {
   liked: [number, number] | null;
 }
 
+/** Something like what they've finished. */
+export interface Suggestion {
+  id: string;
+  kind: Kind;
+  name: string;
+  art: string | null;
+  wide: string | null;
+  colors: Colors | null;
+  whereOn: string;
+  /** A movie's length. */
+  hours: number | null;
+  /** How many nights a game takes. */
+  nights: number | null;
+  /** What they finished that it's like. */
+  because: string;
+}
+
 export interface Past {
   title: Title;
   finishedOn: string | null;
@@ -240,6 +257,7 @@ export interface State {
   answered: string[];
   shelf: Title[];
   releases: Release[];
+  suggestions: Suggestion[];
   round: Round | null;
   /** Whoever picks next, for when there's no vote on. */
   nextPickerId: string;

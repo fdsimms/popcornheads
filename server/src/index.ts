@@ -18,6 +18,7 @@ import { NoPush, WebPushSender } from "./push.ts";
 import { liveSources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { lookUp } from "./track.ts";
+import { suggest } from "./suggest.ts";
 
 const env = process.env;
 const production = env.NODE_ENV === "production";
@@ -36,7 +37,7 @@ const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
 // Says what kind of app this is, not its name: that's the group's own, and nobody else's business.
 const kind = "TVAndGameTracker/1.0";
-// Game covers and times to beat, and movie posters and lengths. Each is left out until its key is set.
+// Game covers and times to beat, movie posters and lengths, and suggestions. Each is left out until its key is set.
 const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT})` : kind, fetch, {
   igdb: env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET ? liveIgdb(env.TWITCH_CLIENT_ID, env.TWITCH_CLIENT_SECRET) : undefined,
   tmdb: env.TMDB_API_KEY ? liveTmdb(env.TMDB_API_KEY) : undefined,
@@ -50,7 +51,7 @@ const app = createApp({ db, sources, mailer, push, webUrl, setupCode: env.SETUP_
 app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
 app.get("/*", serveStatic({ root: "dist", path: "index.html" }));
 
-/** When the day's lookup of new seasons happens, in each group's own time. */
+/** When the day's lookup of new seasons and suggestions happens, in each group's own time. */
 const LOOK_AT = "06:00";
 let looking = false;
 /** When every lookup for a group failed, the sites are left alone for an hour. */
@@ -59,10 +60,13 @@ async function lookUpAll() {
   if (looking) return;
   looking = true;
   try {
-    for (const g of db.prepare("SELECT id, tz, checked_on FROM groups").all() as { id: string; tz: string; checked_on: string | null }[]) {
+    for (const g of db.prepare("SELECT id, tz, checked_on, suggested_on FROM groups").all() as { id: string; tz: string; checked_on: string | null; suggested_on: string | null }[]) {
       const at = now();
-      if (g.checked_on === dayIn(g.tz, at) || timeIn(g.tz, at) < LOOK_AT || at.getTime() < (restUntil.get(g.id) ?? 0)) continue;
-      await lookUp(db, sources, g.id, now);
+      const today = dayIn(g.tz, at);
+      if ((g.checked_on === today && g.suggested_on === today) || timeIn(g.tz, at) < LOOK_AT || at.getTime() < (restUntil.get(g.id) ?? 0)) continue;
+      if (g.checked_on !== today) await lookUp(db, sources, g.id, now);
+      // After the sequels, which it leaves out.
+      if (g.suggested_on !== today) await suggest(db, sources, g.id, now);
       restUntil.set(g.id, now().getTime() + 3_600_000);
       deliver();
     }

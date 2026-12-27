@@ -4,13 +4,13 @@ import { useApp } from "./app.tsx";
 import { Fix, useMissing, useNamed } from "./have.tsx";
 import { Box, Sticker } from "./popcorn.tsx";
 import { Facts, Name, Poster, Thumb, inLook, kindText, lengthText, lookOf } from "./ui.tsx";
-import type { Release, Title } from "../../shared/types.ts";
+import type { Release, Suggestion, Title } from "../../shared/types.ts";
 import { copiesText, dayText, nightFor } from "../../shared/rules.ts";
 
-// A show or a game in its own colors: on the shelf and among the new seasons.
+// A show or a game in its own colors: on the shelf and among the suggestions.
 
 /** `children` go under the picture and the words, across the whole card. */
-export function Card({ t, first, on, wide, children, under }: { t: Pick<Title | Release, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
+export function Card({ t, first, on, wide, children, under }: { t: Pick<Title | Release | Suggestion, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
   return (
     <article className="card look" style={inLook(lookOf(t))}>
       {on}

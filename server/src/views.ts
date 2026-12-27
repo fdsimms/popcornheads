@@ -4,7 +4,7 @@ import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
 import { invited } from "./guests.ts";
-import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, outfitsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
@@ -12,7 +12,7 @@ import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
-import { addDays, countVotes, fullName, nextPicker } from "../../shared/rules.ts";
+import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
 import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
@@ -199,7 +199,7 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map(personView),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, checkedAt: null,
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, checkedAt: null,
   };
 }
 
@@ -242,6 +242,12 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),
+    suggestions: suggestionsOf(db, group.id).map((x) => ({
+      id: x.id, kind: x.kind, name: x.name, art: x.art, wide: x.wide, colors: colorsOf(db, x.art), whereOn: x.where_on,
+      hours: x.kind === "movie" ? x.hours : null,
+      nights: x.kind === "game" && x.hours ? gameNights(x.hours, group.night_minutes) : null,
+      because: x.after_name,
+    })),
     round: round ? roundView(ctx, round) : null,
     nextPickerId: nextPicker(everyone(ctx), group.last_picker_id).id,
     toRate: unrated?.title ?? null,

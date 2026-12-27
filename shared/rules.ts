@@ -113,6 +113,11 @@ export function nextPicker<T extends { id: string; household: number }>(people: 
 export const NIGHT_LENGTHS = [60, 90, 120, 150, 180, 240, 300];
 export const hoursText = (hours: number) => `${hours} ${hours === 1 ? "hour" : "hours"}`;
 /** How many nights a game takes, from how long it takes to beat. */
+/** A movie's length, as 1 hr 34 min. */
+export const runtimeText = (hours: number) => {
+  const m = Math.round(hours * 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`;
+};
 export const gameNights = (hours: number, nightMinutes: number) => Math.max(1, Math.ceil((hours * 60) / nightMinutes));
 
 /** Whether one night is all it takes, so it can be done while what's on waits. A game counts when somebody said it takes one. */
@@ -270,3 +275,15 @@ export function gameDates(full: string | null, early: string | null, today: stri
   if (full || early) return { state: "dated", startOn: early ?? full, endOn: full, endGuessed: false };
   return { state: "undated", startOn: null, endOn: null, endGuessed: false };
 }
+
+// ===== Suggestions =====
+
+export const MOST_SUGGESTIONS = 6;
+/** How many finished things are asked about, the latest first. */
+export const MOST_SEEDS = 8;
+/** Something rated under this on average isn't a reason to suggest more like it. */
+const LIKED = 3;
+
+/** What's worth finding more like: everything finished, the latest first, but not what they didn't care for. */
+export const suggestionSeeds = <T extends { stars: number[] }>(finished: T[]): T[] =>
+  finished.filter((t) => !t.stars.length || t.stars.reduce((a, b) => a + b, 0) / t.stars.length >= LIKED).slice(0, MOST_SEEDS);

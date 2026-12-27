@@ -271,7 +271,7 @@ const Who = ({ people, mood = "in" }: { people: Person[]; mood?: Mood }) => (
   <span className="who">{people.slice(0, 3).map((p) => <Box key={p.id} of={p} mood={mood} size={people.length > 1 ? "2rem" : "2.6rem"} />)}</span>
 );
 
-/** Out in the last two months. Something older that they'd missed is on New seasons, but it isn't news. */
+/** Out in the last two months. Something older that they'd missed is on Suggestions, but it isn't news. */
 function isNews(r: Release, today: string): boolean {
   const on = r.state === "out" ? r.endOn : r.state === "early" || (r.state === "airing" && r.when === "start") ? r.startOn : null;
   return !!on && on.length === 10 && daysBetween(on, today) <= 60;

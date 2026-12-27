@@ -105,6 +105,32 @@ export interface ReleaseRow {
   shelved: number;
 }
 
+export interface SuggestionRow {
+  id: string;
+  group_id: string;
+  kind: "show" | "game" | "movie";
+  source: "tvmaze" | "wikidata";
+  source_id: string;
+  after_id: string | null;
+  name: string;
+  art: string | null;
+  wide: string | null;
+  where_on: string;
+  hours: number | null;
+  place: number;
+  hidden: number;
+}
+
+/** The ones to show: not turned down, not something that's since been added, and after something that's still in History as finished. */
+export const suggestionsOf = (db: DB, groupId: string) =>
+  db
+    .prepare(
+      `SELECT s.*, a.name AS after_name FROM suggestions s JOIN titles a ON a.id = s.after_id AND a.status = 'done'
+       WHERE s.group_id = ? AND s.hidden = 0 AND NOT EXISTS (SELECT 1 FROM titles t WHERE t.group_id = s.group_id AND t.source = s.source AND t.source_id = s.source_id)
+       ORDER BY s.place`,
+    )
+    .all(groupId) as unknown as (SuggestionRow & { after_name: string })[];
+
 export const getGroup = (db: DB, id: string) => db.prepare("SELECT * FROM groups WHERE id = ?").get(id) as unknown as GroupRow;
 /** Everyone in the group. Never its guests, so nothing that counts people or asks them something has to leave them out. */
 export const getPeople = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? AND guest = 0 ORDER BY seat").all(groupId) as unknown as PersonRow[];

@@ -4,7 +4,7 @@ For a group of friends in different homes who watch one season, or play one game
 come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
-- **Shelf**: ideas anyone can add at any time, and new seasons and sequels of what you've finished.
+- **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
 - **What it's about**: a show's, game's or movie's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
@@ -75,8 +75,8 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers and how long games take, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have neither. |
-| `TMDB_API_KEY` | Movie posters and lengths, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, movies have neither. |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
+| `TMDB_API_KEY` | Movie posters and lengths, and shows and movies like the ones you've finished, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, there are none of them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
 | `BACKUP_DIR`, `BACKUP_KEEP` | Where the daily copies of the database go, and how many are kept. |
 | `PORT` | 8787 unless set. |
@@ -118,6 +118,6 @@ Shows come from [TVmaze](https://www.tvmaze.com) and games from [Wikidata](https
 Movies are looked up on Wikidata too, and a game's or a movie's description is the start of its
 [Wikipedia](https://en.wikipedia.org) article, keeping only what it is and what happens. Only the names searched for, and which of
 the results was picked, are sent to them. With the keys below set, game covers and times to beat come from IGDB, and movie posters and lengths from TMDB.
-Each is only asked about the thing Wikidata names there, not what was typed.
+Each is only asked about the thing Wikidata names there, not what was typed. Both are also asked what's like the things you've finished, and TMDB finds a show by its IMDb number.
 A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
 Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.
