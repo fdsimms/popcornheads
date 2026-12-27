@@ -6,8 +6,9 @@ import { Box } from "./popcorn.tsx";
 import { ICONS, Icon } from "./ui.tsx";
 import { Mark, Prompt } from "./prompt.tsx";
 import { type Outfit, type Part, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
-import { dueOn, lastLock, locksText } from "../../shared/questions.ts";
+import { dueOn, lastLock, locksText, pickedText } from "../../shared/questions.ts";
 import { daysBetween } from "../../shared/rules.ts";
+import { itemFor, itemName } from "../../shared/weekly.ts";
 import type { Person, Question, State, Title } from "../../shared/types.ts";
 
 // Questions about what's on, and what the closest guess wins (shared/questions.ts): the pieces the screens for them share, and where the rest of the
@@ -54,7 +55,7 @@ export function PrizeLine({ t, head, text }: { t: Title; head: string; text?: st
 }
 
 /** What there is to pick from, with a way to say none of it. `picks` is null while nothing has been picked. */
-export function Picks({ label, choices, one, picks, onPick }: { label: string; choices: string[]; one: boolean; picks: number[] | null; onPick: (picks: number[]) => void }) {
+export function Picks({ label, choices, one, picks, onPick, none = "None of these", gone = [] }: { label: string; choices: string[]; one: boolean; picks: number[] | null; onPick: (picks: number[]) => void; none?: string | null; gone?: number[] }) {
   const has = (n: number) => !!picks?.includes(n);
   const flip = (n: number) => onPick(has(n) ? picks!.filter((x) => x !== n) : one ? [n] : [...(picks ?? []), n].sort((a, b) => a - b));
   const row = (key: string, text: string, on: boolean, tap: () => void) => (
@@ -62,12 +63,16 @@ export function Picks({ label, choices, one, picks, onPick }: { label: string; c
   );
   return (
     <div className={`opts${one ? " one" : ""}`} role="group" aria-label={label}>
-      {choices.map((c, n) => row(String(n), c, has(n), () => flip(n)))}
-      {row("none", "None of these", picks?.length === 0, () => onPick([]))}
+      {choices.map((c, n) => !gone.includes(n) && row(String(n), c, has(n), () => flip(n)))}
+      {none !== null && row("none", none, picks?.length === 0, () => onPick([]))}
     </div>
   );
 }
 /** A few boxes in a row, beside words that say how many. */
+/** What a question calls picking nothing, or null when something has to be picked. */
+export const noneOf = (q: Question) => (!q.weekly ? "None of these" : q.weekly.yesno ? null : "Nobody");
+/** What was picked, in the words for this question. */
+export const picked = (q: Question, picks: number[]) => (picks.length ? pickedText(picks, q.choices) : [noneOf(q) ?? "Nothing"]);
 export const Boxes = ({ of }: { of: Person[] }) => <span className="boxes">{of.map((p) => <Box key={p.id} of={p} size="1.9rem" label={p.name} />)}</span>;
 /** What each answer got, with the ones that happened marked once that's known. */
 export function Tally({ q, guesses, happened }: { q: Question; guesses: Record<string, number[]>; happened?: number[] }) {
@@ -86,8 +91,11 @@ export function Tally({ q, guesses, happened }: { q: Question; guesses: Record<s
   const none = all.filter((p) => !guesses[p.id].length);
   return (
     <ul className="tally">
-      {q.choices.map((c, n) => row(String(n), c, all.filter((p) => guesses[p.id].includes(n)), happened && happened.includes(n)))}
-      {(none.length > 0 || happened?.length === 0) && row("none", "None of these", none, happened && !happened.length)}
+      {q.choices.map((c, n) => {
+        const who = all.filter((p) => guesses[p.id].includes(n));
+        return (!q.weekly?.gone.includes(n) || who.length > 0) && row(String(n), c, who, happened && happened.includes(n));
+      })}
+      {noneOf(q) !== null && (none.length > 0 || happened?.length === 0) && row("none", noneOf(q)!, none, happened && !happened.length)}
     </ul>
   );
 }
@@ -97,16 +105,23 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
   const { s } = useApp();
   const over = (id: string) => { const past = s.history.find((p) => p.title.id === id); return past ? (past.finishedOn ? daysBetween(past.finishedOn, s.today) : Infinity) : null; };
   const about = s.questions.filter((q) => (!of || q.title === of.id) && (!only || (q.prize && q.title === s.now?.id) === (only === "lead"))), due = (what: ReturnType<typeof dueOn>) => about.filter((q) => dueOn(q, s.me.id, titleIn(s, q.title)?.watched ?? 0, over(q.title)) === what);
-  const small = due("guess").filter((q) => !q.prize);
+  const small = due("guess").filter((q) => !q.prize && !q.weekly);
+  // Each episode's weekly ones are answered together.
+  const weeks = [...new Set(due("guess").filter((q) => q.weekly).map((q) => `${q.title}/${q.locks}`))];
   const back = of && `/finale/${of.id}`;
   const left = (q: Question) => {
     const t = titleIn(s, q.title), prize = q.prize && t && prizeFor(t);
     return prize ? <span className="mark"><PrizeAlone prize={prize} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />;
   };
   const kind = (q: Question) => titleIn(s, q.title)?.kind ?? "show";
+  const item = (title: string) => { const t = titleIn(s, title); return itemName(itemFor(t ? showFor(t) : null)); };
   return (
     <>
-      {due("look").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={!q.prize ? "See if you were right" : q.mine ? "See if you won" : "See who won"} text={q.words} />)}
+      {due("look").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.weekly?.pass ? `See who has the ${item(q.title)}` : !q.prize ? "See if you were right" : q.mine ? "See if you won" : "See who won"} text={q.weekly ? [`Episode ${q.locks}`, q.words] : q.words} />)}
+      {weeks.map((key) => {
+        const [title, locks] = key.split("/"), n = due("guess").filter((q) => q.weekly && `${q.title}/${q.locks}` === key).length;
+        return <Prompt key={key} href={`/week/${key}`} left={<Mark d={ICONS.ask} />} head={`Episode ${locks}: ${n === 1 ? "1 question" : `${n} questions`}`} text={`Locks before episode ${locks}`} />;
+      })}
       {due("vote").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Vote on who gets the prize" text={q.words} />)}
       {due("won").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="See who won the prize" text={q.words} />)}
       {due("guess").filter((q) => q.prize).map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.words} text={["The closest guess wins a prize", `Locks ${locksText(kind(q), q.locks)}`]} />)}
@@ -115,7 +130,7 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
         if (!more.length) return <Prompt key={title} href={questionPath(q, back)} left={left(q)} head={q.words} text={`Locks ${locks}`} />;
         return <Prompt key={title} href={`/questions/${title}`} left={left(q)} head={`${more.length + 1} questions to guess on`} text={`The first one locks ${locks}`} />;
       })}
-      {due("answer").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Say what happened" text={q.words} />)}
+      {due("answer").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Say what happened" text={q.weekly ? [`Episode ${q.locks}`, q.words] : q.words} />)}
       {only !== "lead" && s.later.filter((x) => !of || x.title === of.id).map((x) => <Prompt key={x.title} href={`/questions/${x.title}`} left={<Mark d={ICONS.ask} />} head="There's a question for you" text={x.episode ? `It's for when you've seen episode ${x.episode}` : "It's for when you've seen it"} />)}
     </>
   );

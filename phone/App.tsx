@@ -51,6 +51,11 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
+          // Tells the site this app can open other apps (web/src/phone.ts).
+          injectedJavaScriptBeforeContentLoaded="window.popcornheadsOpensApps = true; true;"
+          // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
+          // scheme ahead of time, so "googlegmail://" would do nothing.
+          originWhitelist={["*"]}
           onLoadEnd={shown}
           // The site leaves room for the notch and the home bar itself.
           contentInsetAdjustmentBehavior="never"

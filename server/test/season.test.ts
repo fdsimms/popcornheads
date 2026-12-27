@@ -27,7 +27,8 @@ describe("a whole season", () => {
     // Halfway: whoever has nothing on the shelf is asked for an idea, once.
     await a.Ben.post("/api/titles", idea("Quarry"));
     s = await a.Ana.post("/api/progress", { watched: 4 });
-    expect(a.told("Ana")).toEqual(["What should we do next?"]);
+    // Ana started the group, so is also reminded to have the show drawn (weekly.ts).
+    expect(a.told("Ana")).toEqual(["Get the drawings for Low Tide before you start", "What should we do next?"]);
     expect(a.told("Ben")).toEqual([]);
     expect(a.told("Dee")).toEqual(["What should we do next?"]);
     // Nothing is planned for them. They agree on Thursday while they're still talking, and everyone else gets it in writing.
@@ -182,11 +183,12 @@ describe("nights", () => {
     const a = await planned();
     const { id } = (await a.agree()).night!;
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
-    expect(a.told("Ana")).toEqual([]);
+    const drawings = "Get the drawings for Low Tide before you start";
+    expect(a.told("Ana")).toEqual([drawings]);
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
-    expect(a.told("Ana")).toEqual(["Ben can't make Thu, Dec 3"]);
+    expect(a.told("Ana")).toEqual([drawings, "Ben can't make Thu, Dec 3"]);
   });
   it("asks how far they got once a night has begun, and starts from that time for the next", async () => {
     const a = await planned();

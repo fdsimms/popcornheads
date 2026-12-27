@@ -272,6 +272,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: 52.5%; height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Over the other hand, and in front of the rest of the box's own tap. */
+.tosser > .use-left { position: absolute; z-index: 2; left: -8%; width: 40%; top: 45%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tosser > .swap { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; pointer-events: none; }
 .tosser > .paused { position: absolute; z-index: 2; width: 46%; left: 27%; bottom: 104%; overflow: visible; pointer-events: none; }
 /* What else could be in your hand, over your own box while it's held (holding.tsx), or that it can be held. The point is at --tip. */
@@ -567,6 +569,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .prize + .people { margin-top: 0.75rem; }
 /* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
 main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+.passed { align-self: center; padding: 1.5rem 0.5rem 0; }
 .winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
 /* On or off, with what it does beside it. */
 .flip { border: 0; background: none; padding: 0; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; cursor: pointer; }

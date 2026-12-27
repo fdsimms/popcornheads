@@ -436,6 +436,17 @@ export const MIGRATIONS: string[] = [
   UPDATE guesses SET opened = 2 WHERE opened = 1;
   `,
   `
+  -- Weekly questions (weekly.ts). A title's setup is JSON, and each question it asks says which of them it is.
+  ALTER TABLE titles ADD COLUMN weekly TEXT;
+  -- 1 once nobody wants to be reminded to have things drawn for it.
+  ALTER TABLE titles ADD COLUMN no_drawings INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE questions ADD COLUMN weekly TEXT;
+  ALTER TABLE questions ADD COLUMN yesno INTEGER NOT NULL DEFAULT 0;
+  -- 1 when whoever it turns out to be is off the show after.
+  ALTER TABLE questions ADD COLUMN leaves INTEGER NOT NULL DEFAULT 0;
+  CREATE UNIQUE INDEX questions_weekly ON questions(title_id, locks, weekly) WHERE weekly IS NOT NULL;
+  `,
+  `
   -- What a group has around everyone's boxes on Now while a show is on (scenery.ts). There's no row until somebody changes it.
   CREATE TABLE scenery (
     group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,

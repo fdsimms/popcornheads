@@ -46,6 +46,8 @@ export interface Used {
   hand: Outfit["hand"];
   /** False when all it did was start everything again after a remote. */
   on: boolean;
+  /** It was what's in their other hand, the item that gets passed around. */
+  left?: true;
   /** Whose head the seagull comes to, for a bow. A phone that can't show it there picks somebody else. */
   to?: string;
 }
@@ -96,7 +98,7 @@ export function readThrown(value: unknown): Thrown | null {
 export function readUsed(value: unknown): Omit<Used, "hand"> | null {
   const u = obj(value);
   if (!u || typeof u.of !== "string" || typeof u.row !== "string" || u.row.length > 20 || typeof u.on !== "boolean") return null;
-  return { of: u.of, row: u.row, on: u.on, ...(typeof u.to === "string" && { to: u.to }) };
+  return { of: u.of, row: u.row, on: u.on, ...(u.left === true && { left: true as const }), ...(typeof u.to === "string" && { to: u.to }) };
 }
 /** Which of their own boxes a phone says shook itself, or null when it makes no sense. */
 export function readShook(value: unknown): Shook | null {

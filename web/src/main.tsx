@@ -33,6 +33,9 @@ import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
 import { Over, Try } from "./screens/Try.tsx";
 import { Vote } from "./screens/Vote.tsx";
+import { Drawings } from "./screens/Drawings.tsx";
+import { Week } from "./screens/Week.tsx";
+import { Weekly } from "./screens/Weekly.tsx";
 import { wantedPage } from "./wanted.tsx";
 
 function Screen() {
@@ -79,6 +82,9 @@ function Inside({ address }: { address: string }) {
     : first === "ask" && second ? <Ask key={address} id={second} prize={searchParams.has("prize")} back={back ?? "/"} />
     : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
     : first === "questions" && second ? <Questions key={second} id={second} />
+    : first === "weekly" && second ? <Weekly key={second} id={second} />
+    : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
+    : first === "drawings" && second ? <Drawings key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />

@@ -9,6 +9,8 @@ import { RealPopcorn } from "./idle.ts";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
+import { playItem, useLabel } from "./passing.ts";
+import type { ItemId } from "../../shared/weekly.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendShook, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
@@ -100,6 +102,8 @@ class Stage {
   air: HTMLElement | null = null;
   vacuum = new HandVacuum(this);
   dust: HTMLElement | null = null;
+  /** The boxes with the item that gets passed around. */
+  lefts = new Map<string, ItemId>();
   lights = new Map<number, HTMLElement>();
   birds = new Map<string, HTMLElement>();
   props = new Map<number, HTMLElement>();
@@ -504,6 +508,21 @@ class Stage {
     else if (e.detail && this.toss.extraOn(key)) this.opening = window.setTimeout(open, TWICE);
     else open();
   }
+  /** A tap on the item that gets passed around, in their other hand. */
+  useLeft(key: string, item: ItemId) {
+    const did = this.strike(key, item);
+    if (did) sendUsed({ of: personOf(key), row: rowOf(key), on: true, left: true });
+  }
+  private strike(key: string, item: ItemId) {
+    const box = this.boxes.get(key);
+    if (!box) return false;
+    this.toss.play();
+    this.wake();
+    // After it's all started again, or what comes off would be stopped with it.
+    this.stop(false);
+    playItem(box, item, this.dust, less.matches);
+    return true;
+  }
   use(key: string, at: number) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
@@ -514,8 +533,12 @@ class Stage {
     this.wake();
   }
   /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
-  follow({ of, row, hand, on, to }: Used): boolean {
+  follow({ of, row, hand, on, to, left }: Used): boolean {
     const key = this.find(of, row) ?? this.all(of)[0];
+    if (left) {
+      const item = key ? this.lefts.get(key) : undefined;
+      return !!item && this.strike(key, item);
+    }
     if (!key || this.sitting.get(key)?.hand !== hand) return false;
     this.toss.place(this.room());
     this.toss.still = less.matches;
@@ -711,6 +734,12 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
   const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
   useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
+  const { left } = p;
+  useLayoutEffect(() => {
+    if (!left) return;
+    stage.lefts.set(key, left);
+    return () => void stage.lefts.delete(key);
+  }, [stage, key, left]);
   const t = stage.toss.tubs.get(key);
   const real = useMemo(() => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
@@ -733,6 +762,9 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
           <div {...grab} />
         ))}
       {(mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
+      {left && mood !== "out" && (mine && row !== "night"
+        ? <button type="button" className="use-left" aria-label={useLabel(left)} onClick={() => stage.useLeft(key, left)} />
+        : <div className="use-left" onClick={() => stage.useLeft(key, left)} />)}
       {swap}
       {stage.toss.paused === key && <PauseSign />}
     </div>

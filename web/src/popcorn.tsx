@@ -43,8 +43,8 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean }) {
-  const { box, outfit, gray } = of;
-  const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
+  const { box, outfit, gray, left } = of;
+  const parts = useMemo(() => dress({ box, outfit, gray, left }, mood), [box, outfit, mood, gray, left]);
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const { moves, ref } = useIdle(idles, outfit, mood);
   // What's happening to somebody goes before what they'd do by themselves.
@@ -88,6 +88,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
         <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
         <Art svg={parts.hand} className="arm" />
+        <Art svg={parts.other} className="other" />
         <Art svg={does.off ?? ""} />
       </Outline>
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}
