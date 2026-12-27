@@ -32,7 +32,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts` or `race.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts`, `race.ts` or `exile.ts`**, not in the app.
 - **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy
   (`Night.busy`) and never what or when, only for nights that are put to the group or set, because trying times on the page where you suggest them would work
   out somebody's hours. Guests get none of it. A link is as good as a password: it's never logged or sent back, and only calendar hosts are fetched
@@ -149,6 +149,18 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
   Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no
   sparks or anything else that looks caught halfway (the owner's choice, 27 December 2026).
+- **In The Jungle the passed item is the scroll, and whoever has it can vote one of the others off the island with it** (`SCROLL`, `shared/weekly.ts`; `server/src/exile.ts`; the owner's idea, 27 December
+  2026, over the ferro rod, which is a tool now). It's the only passed item that's good for something: one vote for each time they win it, and then it's drawn as used. It only changes where that person's
+  popcornhead is on Now. They can still do everything, their answer still shows on the ticket, and nobody gets a message. It lasts until the next night starts (over a day, because the app isn't used the same way between nights), or until
+  the group has watched on without setting one. There's one person out there at a time, and a second vote brings the first one back: refusing it would tell somebody who can't know of the first.
+  It gives things away twice: that there's a scroll waits until you've seen its episode, and until then you see the ferro rod in that hand, and who used it on whom waits until you've looked at that week's answer. `exileOn` is the only
+  place that answers with it. Anything new that shows it gets a case in `server/test/exile.test.ts`.
+- **Whoever is voted off fires a flare gun, and a helicopter comes for them, lets down a rope ladder and drops them on an island with a shark** (`shared/exile.ts` says where everything is when, tested; `web/src/exile.tsx`, `ride.ts`; the
+  owner's choice, 27 December 2026, over them only being on the island from then on). It comes back for them when the next night starts. Each phone plays it once, when Now is in view, and keeps what it has shown. It takes
+  its time, because the owner thought that it came too fast at first. The sea and the island are only there while somebody is on it (the owner's choice, over them always being there), though on the beach there's always the sea, so only the island comes up. Whoever flies past the trees on the right is
+  behind them. The shark swims forward, and in front of whoever is out there. With less motion turned on they're just there. A popcornhead is only moved by its `.rides`, so what's thrown at it still hits it, out on the island too.
+- **The helicopter's wind moves the whole camp** (`shared/wind.ts`; what's drawn is `web/src/wind.ts` and `gust` in `camp.ts`; the owner's idea, 27 December 2026): leaves, vines, the roof, the canoe, fires, loose popcorn, crabs and hats, which all come
+  back. It's hardest right under it. None of it is ever a hit, and it never changes how full somebody is. Something new in the scenery that would move in wind gets a `gust`, or `leans` when it stands up from its foot.
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
   whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever can't win anymore,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
@@ -214,7 +226,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
   die, which the owner didn't want.
-- **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
+- **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
   popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
@@ -228,6 +240,9 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   Popcorn that's batted, flicked or tipped out is a throw like any other. Cleaning up is only seen by whoever does it, and so is all of it in a scene from History (`local`). A thrown tool is never saved as a hit, and a blade or an umbrella
   keeps it off. The paddle leaves alone what's on its way to somebody else, as a blade does. A new tool needs a drawing, its places in `SPECS` (`web/src/tools.tsx`), its size, and what
   it does to each kind of thing on the page. What a finger lands on has to be an element of its own (`.grip`), because on a drawing a finger scrolls the page.
+- **The ferro rod sets loose popcorn on fire** (`shared/fire.ts`, drawn in `web/src/fire.ts`; the owner's idea, 27 December 2026), and it's only in the tray while everyone is in the jungle (`toolsIn`, `shared/tools.ts`). It takes a few strikes. Fire spreads to
+  what's beside it and burns it to ash, and pieces that burn close together make one bigger fire (over a little flame for each). A piece that's thrown at somebody makes them cough, on every phone (`lit`, `Thrown`), the rain puts all of it out, and a hat or
+  a crab that's lying in it hops away. What's in a popcornhead never burns, because how full it is is somebody's answer. Each phone burns only what's lying about on it.
 - **Tapping what a box is holding does something, on Now and during a show** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
@@ -293,7 +308,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
 - **A place can have more than one background, and anyone picks the one the group has** (`BACKGROUNDS`, `shared/scenery.ts`; the owner asked for it, 27 December 2026, because Outlast: The Jungle is on a beach as well). Only what's behind the
   things changes, so everything stays where it was put, and the way in, the rain and what can be put there go with the place, whichever background it has. What's finished keeps the one it had. The first one listed for a place is there until somebody picks another. A new one needs its entry there and a
-  drawing in `BEHIND` (`web/src/camp.ts`; the beach is `web/src/beach.ts`), with the ground coming as far up as the jungle's, or things stand in the air. It's never from an episode: `sceneryOn` answers with it for everyone. A guest has the first one.
+  drawing in `BEHIND` (`web/src/camp.ts`; the beach is `web/src/beach.ts`), with the ground coming as far up as the jungle's, or things stand in the air. In The Jungle it also needs the way out to the island (`WAYS_OUT`, `shared/exile.ts`; `sea` in `BEHIND`), and leaves that move in the helicopter's wind. It's never from an episode: `sceneryOn` answers with it for everyone. A guest has the first one.
 - **What a new show has behind everyone is covered up on Now until each person unveils it** (`shared/unveil.ts` says what happens when, tested; `web/src/unveiling.tsx`; the owner asked for a big to-do, 27 December 2026).
   In a place with a way in drawn for it, everyone goes in (`WAYS`, `web/src/ways.ts`; `way` in `PLACES`): in The Jungle they push through the leaves and look around as things come up. Everything else gets a curtain, which opens on the
   scenery, or on the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same thing for every show). So a new place needs a way in of its own, taken from what it's like to

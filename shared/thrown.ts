@@ -34,6 +34,8 @@ export interface Thrown {
   blocked: boolean;
   /** Their frog caught it and ate it, so it was `blocked` too. */
   caught: boolean;
+  /** It was on fire (fire.ts), so it makes them cough. */
+  lit?: true;
 }
 /** One thrown with a tap, out of the thrower's own box. */
 export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, half: false, flavor: by.flavor, piece, hit: null, blocked: false, caught: false });
@@ -99,12 +101,12 @@ export function readThrown(value: unknown): Thrown | null {
   if (!t || typeof t.popped !== "boolean" || !isFlavor(t.flavor) || !Number.isSafeInteger(t.piece)) return null;
   if ([t.to, t.from].some((x) => x !== null && typeof x !== "string")) return null;
   // An app that was opened before anything could be cut, blocked or caught doesn't say.
-  const { to, from, popped, half = false, flavor, piece, blocked = false, caught = false } = t as unknown as Thrown;
+  const { to, from, popped, half = false, flavor, piece, blocked = false, caught = false } = t as unknown as Thrown, lit = t.lit === true && { lit: true as const };
   if (typeof half !== "boolean" || typeof blocked !== "boolean" || typeof caught !== "boolean" || (blocked && !t.hit) || (caught && !blocked)) return null;
-  if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked, caught };
+  if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked, caught, ...lit };
   const h = obj(t.hit), hit = readHit(h);
   if (!h || !hit || to === null || !isRow(h.row)) return null;
-  return { to, from, popped, half, flavor, piece, hit: { row: h.row, ...hit }, blocked, caught };
+  return { to, from, popped, half, flavor, piece, hit: { row: h.row, ...hit }, blocked, caught, ...lit };
 }
 /** What a phone says a tool did, or null when it makes no sense. */
 export function readTooled(value: unknown): Tooled | null {

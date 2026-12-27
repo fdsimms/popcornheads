@@ -496,6 +496,17 @@ export const MIGRATIONS: string[] = [
     FROM (SELECT *, kind = 'show' AND lower(name) LIKE 'outlast%jungle%' AS jungle FROM titles WHERE status = 'now') t JOIN people p ON p.group_id = t.group_id AND p.guest = 0;
   `,
   `
+  -- Somebody who was voted off the island with the scroll (exile.ts), and which win was spent on that. When it's over is worked out from the nights.
+  CREATE TABLE exiles (
+    question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    by_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    who_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    upto INTEGER NOT NULL,               -- how many episodes the group will have seen after the night it was done on
+    at TEXT NOT NULL,
+    PRIMARY KEY (question_id, by_id)
+  );
+  `,
+  `
   -- What a group has picked to be behind the scenery in each place (scenery.ts). It isn't with the things, because a row there also says that somebody has
   -- changed those. There's no row until somebody picks one.
   CREATE TABLE backgrounds (

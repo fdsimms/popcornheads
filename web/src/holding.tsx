@@ -107,9 +107,9 @@ export function Holding({ children }: { children: ReactNode }) {
 }
 
 /** Somebody as they are, or you with what you're trying on. */
-export function useTried(p: Person): Person {
+export function useTried(p: Person & { /** They're on their way to the island (exile.tsx), and what they look like then isn't up to them. */ rides?: true }): Person {
   const { s } = useApp(), { has, tried } = useContext(Yours)!;
-  const outfit = p.id === s.me.id ? (tried ?? has) : p.outfit;
+  const outfit = p.id === s.me.id && !p.rides ? (tried ?? has) : p.outfit;
   // What's tried on is made new each time, so it's compared by what's in it.
   const worn = useRef(outfit);
   if (!sameOutfit(worn.current, outfit)) worn.current = outfit;

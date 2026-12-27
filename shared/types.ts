@@ -21,6 +21,8 @@ export type When = "start" | "all";
 export interface Person {
   /** What they are holding in their other hand, as far as this person has seen (weekly.ts). */
   left?: ItemId;
+  /** They've used the scroll, so it's torn. */
+  spent?: true;
   id: string;
   name: string;
   /** Who they watch with: everyone in the same room has the same number. */
@@ -51,6 +53,8 @@ export interface Group {
 export interface Title {
   /** The questions that ask themselves every week, when somebody has set them up. */
   weekly?: WeeklySetup;
+  /** What those pass around, when it isn't just what's drawn for the show (`itemOn`, weekly.ts). */
+  item?: ItemId;
   id: string;
   kind: Kind;
   name: string;
@@ -81,6 +85,14 @@ export interface Title {
   watched: number;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;
+}
+
+export interface Exile {
+  /** Whoever was voted off, and whoever did it. */
+  who: string;
+  by: string;
+  /** Which vote it was, so a phone can tell the next one from the one it has shown already. */
+  vote: string;
 }
 
 export interface Night {
@@ -396,6 +408,8 @@ export interface State {
   scenery: Around | null;
   /** What I haven't seen yet of what's on (shared/unveil.ts). Null when nothing is. */
   unveil: Unveil | null;
+  /** Who has been voted off the island until the next night starts, and who did it (exile.ts), as far as I can know. */
+  exile: Exile | null;
   /** Who's waiting at the beach for a race to start (race.ts), when it's something I can know about. */
   atRiver: string[];
   /** What everyone has won, as far as I can know about it. */
