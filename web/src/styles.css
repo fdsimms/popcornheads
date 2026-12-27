@@ -111,6 +111,9 @@ main > .box { align-self: center; }
 .home > .name { flex: 1; }
 .home + main { padding-top: 0.75rem; }
 .logo { flex: none; width: min(2.5rem, 12vw); height: auto; border-radius: 24%; }
+/* Your own face (face.tsx), as big as the logo at the other end, and as far from the edge. */
+.home > .corner { width: auto; min-width: 2.75rem; margin-right: 0; justify-content: flex-end; }
+.face { flex: none; display: block; width: min(2.5rem, 12vw); aspect-ratio: 1; border: 2px solid; border-radius: 50%; overflow: hidden; }
 main > .rest { display: flex; flex-direction: column; gap: 1.5rem; }
 main.parts { gap: 3rem; }
 .top { padding: calc(1.5rem + var(--notch)) 1.25rem 0; display: flex; flex-direction: column; gap: 1rem; }
@@ -130,7 +133,7 @@ main.parts { gap: 3rem; }
 .link { border: 0; background: none; padding: 0.5rem 0; min-height: 2.75rem; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; align-self: flex-start; }
 a.link { display: inline-flex; align-items: center; }
 .link:disabled { opacity: 0.5; }
-.gear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-right: -0.5rem; border-radius: 999px; }
+.corner { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-right: -0.5rem; border-radius: 999px; }
 .row { display: flex; gap: 0.625rem; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 7rem; }
 .row.fit > .btn { flex: 0 1 auto; }
@@ -267,7 +270,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 /* Talking while it's on (stage.tsx, saying.tsx). What's said pops out of the box of whoever said it and pushes the rest up. How it fills a phone's
  * screen is at the end of this part. */
 .on { display: flex; align-items: center; gap: 0.5rem; }
-.on > .gear { margin: 0 0 0 -0.5rem; }
+.on > .corner { margin: 0 0 0 -0.5rem; }
 .on > .tight { flex: 1; gap: 0; }
 .btn.tv { flex: none; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .btn.tv > span { font-size: 0.8125rem; font-weight: 600; }
@@ -745,7 +748,7 @@ button.band { cursor: pointer; }
   .roomy { display: revert; }
   /* Its name is still there for anyone hearing the page. */
   .home { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .home > .gear { display: none; }
+  .home > .corner { display: none; }
   .floor { display: block; flex: none; }
   .page:not(.out) { --between: clamp(2.5rem, 5.5vw, 5rem); max-width: 74rem; padding: 1.5rem 2.5rem 4rem; }
   .page:not(.out) > main, .top { padding: 0; }
@@ -754,6 +757,7 @@ button.band { cursor: pointer; }
   .nav, .nav:not(.roomy) { order: 0; position: static; display: flex; justify-content: flex-start; gap: 0.5rem; width: 100%; max-width: 74rem; margin: 0 auto; padding: 1.25rem 2.5rem 0; border: 0; background: none; }
   .nav a { flex: none; max-width: none; min-height: 3rem; flex-direction: row; gap: 0.5rem; padding: 0 1.125rem; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; }
   .nav a > span:first-child { width: auto; height: auto; }
+  .nav .face { width: 1.875rem; }
   .nav a[aria-current] { background: var(--pick); color: var(--on-pick); font-weight: 700; }
   .nav a:not([aria-current]):hover { background: var(--soft); }
   .nav a.roomy { margin-left: auto; display: flex; }
@@ -829,7 +833,7 @@ button.band { cursor: pointer; }
   .page.talk > main > .acts { gap: 1rem; }
   .page.talk .more { display: none; }
   .page.talk .people { padding-inline: max(0.125rem, calc((100% - 48rem) / 2)); }
-  .on > .gear { display: none; }
+  .on > .corner { display: none; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
