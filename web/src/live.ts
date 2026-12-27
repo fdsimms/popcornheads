@@ -17,12 +17,12 @@ function useShown(): [boolean, number] {
   return [shown.on, shown.n];
 }
 
-/** Keeps a connection open while the page is showing, and hands `take` what comes. False while there isn't one, when what's on screen may be old. */
-export function useStream(path: string, take: (data: unknown) => void): boolean {
+/** Keeps a connection open while the page is showing, and hands `take` what comes. False while there isn't one, when what's on screen may be old. No `path` is no connection. */
+export function useStream(path: string | null, take: (data: unknown) => void): boolean {
   const [on, setOn] = useState(false);
   const [shown, n] = useShown();
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || path === null) return;
     let from: EventSource;
     let again: ReturnType<typeof setTimeout> | undefined;
     const open = () => {

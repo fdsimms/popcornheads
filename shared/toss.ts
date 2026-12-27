@@ -4,6 +4,7 @@ import { GRAVITY, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
+import type { Hit } from "./thrown.ts";
 import { BURNS, CLIMB, NEXT, TAKES, type Trick, WHEN, burning, liftOf, trickOf } from "./tricks.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
@@ -167,18 +168,28 @@ export interface Bit {
   jolted: boolean;
   /** The one box it's on its way to, for something thrown while they were away. */
   to: string | null;
+  /** Whose box it came off, or null for one that came from off the screen. */
+  from: string | null;
+  /** The throw on somebody else's phone that this is, and who it still has to hit, in order. */
+  of: string | null;
+  aims: Aim[];
   /** Somebody here threw it, so it counts when it hits someone. */
   thrown: boolean;
+  /** How it was when it last came to a box. */
+  came: Came;
   hitAt: number;
   /** When it last shook crabs off a box. One that bounces against it a few times does that once. */
   shookAt: number;
-  /** The box it came off. */
-  from: string | null;
   /** On its way straight back to a box, past everything. */
   going: { id: string; at: number; x: number; y: number; takes: number; up: number } | null;
   /** Whose hat it has bounced off. It does that once, and then it can drop into the box, or a hat would keep all the popcorn out. */
   bounced: string | null;
 }
+
+/** How a piece came to a box. Hitting it can pop a kernel. */
+export type Came = Omit<Hit, "row"> & { popped: boolean };
+/** Someone that a throw from another phone hits, and how. `left` is how long until it does, in seconds, once it's on its way to them. */
+interface Aim { to: string; hit: Omit<Hit, "row">; left: number }
 
 interface Hand {
   x: number;
@@ -201,8 +212,8 @@ interface Hand {
 }
 
 export interface Hooks {
-  /** Something thrown here hit somebody. */
-  hit?: (person: string) => void;
+  /** Something thrown here hit somebody. `b` is what did. */
+  hit?: (person: string, b: Bit, came: Came) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
   word?: (x: number, y: number, text: string) => void;
@@ -271,7 +282,12 @@ export class Toss {
   place(room: Room) {
     const was = this.room;
     this.room = room;
-    for (const t of this.tubs.values()) t.spot = room.boxes.get(t.id) ?? t.spot;
+    for (const t of this.tubs.values()) {
+      const old = t.spot;
+      t.spot = room.boxes.get(t.id) ?? old;
+      // What's on its way to a box from another phone goes with it when the page moves.
+      if (old.k) for (const b of this.bits) if (b.aims[0]?.to === t.id) [b.x, b.y] = [b.x + t.spot.x - old.x, b.y + t.spot.y - old.y];
+    }
     // Every piece is the same size, whichever box it came from.
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
     if (biggest) this.size = (biggest * WIDE) / 64;
@@ -352,9 +368,7 @@ export class Toss {
     t.growAt = this.clock + 4;
     if (!t.pile.pieces.length) [t.emptied, t.growAt] = [true, this.clock + 1.1];
     t.stale = true;
-    const b = this.add(t.mood === "in", p.flavor ?? t.flavor, ...this.at(t, p.x, p.y));
-    b.from = t.id;
-    return b;
+    return Object.assign(this.add(t.mood === "in", p.flavor ?? t.flavor, ...this.at(t, p.x, p.y)), { from: t.id });
   }
 
   /** What a tap on a heap does: one hops out. */
@@ -512,7 +526,7 @@ export class Toss {
   // ===== Loose pieces =====
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
-    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, to: null, thrown: false, hitAt: -9, shookAt: -9, bounced: null, from: null, going: null };
+    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, going: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -546,12 +560,72 @@ export class Toss {
     const left = n % 2 === 0;
     const [x, y] = this.at(t, left ? 20 : 100, 100);
     const b = this.add(true, flavor, left ? -20 : this.room.w + 20, Math.min(this.between(40, 140), y - 120));
-    // Wherever it starts, it gets there: this is the throw that gravity and the air bring down on the box.
-    const time = 0.62 + Math.abs(x - b.x) / 2400, drag = dragOf(b), slowed = (1 - Math.exp(-drag * time)) / drag;
+    this.lob(b, t, x, y, 0.62 + Math.abs(x - b.x) / 2400);
+  }
+  /** Sends one to a place on a box, to be there in `time` seconds. Wherever it starts, it gets there: gravity and the air bring it down on it. */
+  private lob(b: Bit, to: Tub, x: number, y: number, time: number) {
+    const drag = dragOf(b), slowed = (1 - Math.exp(-drag * time)) / drag;
     b.vx = (x - b.x) / slowed;
     b.vy = GRAVITY / drag + (y - b.y - (GRAVITY * time) / drag) / slowed;
     b.spin = this.between(-14, 14);
-    b.to = t.id;
+    b.to = to.id;
+  }
+
+  // ===== Other people's throws =====
+
+  /**
+   * Plays a throw that hit somebody on another phone. It flies out of the thrower's box, `by`, and then goes on just as it did there, so it
+   * lands in the box, knocks the hat off or bounces away as it did for them. `from` is the box it was taken out of, which can be someone
+   * else's. Either is null when it isn't on this screen. `of` is the same for a piece that has already hit someone, which goes on from there.
+   */
+  replay({ of, by, from, to, popped, flavor, hit }: { of: string; by: string | null; from: string | null; to: string; popped: boolean; flavor: Flavor; hit: Omit<Hit, "row"> | null }) {
+    const t = this.tubs.get(to);
+    if (!t || this.still) return;
+    const b = this.bits.find((o) => o.of === of && !o.held && (o.aims.length > 0 || o.on === null)) ?? this.appear(t, by === null ? undefined : this.tubs.get(by), from === null ? undefined : this.tubs.get(from));
+    Object.assign(b, { popped, flavor, of, calm: 0, awake: 0, past: null, bounced: null, thrown: false });
+    if (!hit) return this.lob(b, t, ...this.at(t, this.between(25, 95), 90), 0.62 + Math.abs(this.at(t, 60, 0)[0] - b.x) / 2400);
+    b.aims.push({ to, hit, left: 0 });
+    if (b.aims.length === 1) this.aim(b);
+  }
+  /** A piece in the thrower's box, about to fly to `t`. Without that box on the screen, it comes from off the side of it. */
+  private appear(t: Tub, thrower: Tub | undefined, source: Tub | undefined): Bit {
+    const [over, top] = this.at(t, 60, -40), away = over < this.room.w / 2 ? this.room.w + 20 : -20;
+    const [x, y] = thrower ? this.at(thrower, 60, thrower.mood === "out" ? LID : 34) : [away, top];
+    if (thrower) {
+      thrower.squashV += 4;
+      thrower.rockV += clamp((over - x) * 0.02, -3, 3);
+    }
+    const p = source?.pile.nearest(60, 0), b = p && this.pluck(source!, p.id);
+    if (!b) return this.add(true, t.flavor, x, y);
+    if (source === thrower) return b;
+    this.crumbs(b, 3);
+    return Object.assign(b, { x, y, wasX: x, wasY: y });
+  }
+  /** On its way to the next one it hits. A hard throw gets there sooner, but never so soon that nobody sees it. */
+  private aim(b: Bit) {
+    const a = b.aims[0], t = a && this.tubs.get(a.to);
+    if (!t) return void Object.assign(b, { aims: [], to: null });
+    // It comes from where the thrower's box is here, which can be the other side of them, so it's all the other way round.
+    const over = this.at(t, 60, 0)[0] - b.x, { x, vx } = a.hit;
+    if (Math.abs(over) > 40 && Math.abs(vx) > 150 && Math.sign(over) !== Math.sign(vx)) a.hit = { ...a.hit, x: 120 - x, vx: -vx };
+    const [toX, toY] = this.at(t, a.hit.x, a.hit.y);
+    a.left = clamp(Math.hypot(toX - b.x, toY - b.y) / (Math.hypot(a.hit.vx, a.hit.vy) || 1), 0.34, 0.75);
+    this.lob(b, t, toX, toY, a.left);
+  }
+  /** It's there, and what happens next is worked out just as it was on the phone it was thrown on. */
+  private arrived(b: Bit) {
+    const [{ to, hit }, ...more] = b.aims, t = this.tubs.get(to)!;
+    [b.x, b.y] = this.at(t, hit.x, hit.y);
+    Object.assign(b, { vx: hit.vx, vy: hit.vy, wasX: b.x - hit.vx / 240, wasY: b.y - hit.vy / 240, to: null, aims: [], past: null, bounced: null, shookAt: -9 });
+    const felt = () => t.ouchTill + t.rockV + t.squashV, before = felt();
+    this.meet(t, b);
+    // Their popcorn or their hat may not be where it was over there. It still hits them.
+    if (felt() === before) this.front(t, b, hit.vx, hit.vy);
+    if (!more.length) return;
+    // It has landed in this box, and over there it bounced off.
+    const next = this.bits.includes(b) ? b : Object.assign(this.add(b.popped, b.flavor, b.x, b.y), { of: b.of });
+    next.aims = more;
+    this.aim(next);
   }
 
   // ===== What they're holding =====
@@ -616,7 +690,8 @@ export class Toss {
         [l.x, l.y] = [l.from[0] + (l.to[0] - l.from[0]) * p, l.from[1] + (l.to[1] - l.from[1]) * p - 260 * p * (1 - p)];
         if (p < 1) continue;
         gone.add(l);
-        if (!b || b.popped || b.held) continue;
+        // One somebody else is throwing at a box still has to get there.
+        if (!b || b.popped || b.held || b.aims.length) continue;
         this.pop(b);
         Object.assign(b, { vx: this.between(-190, 190), vy: -this.between(420, 680), on: null, calm: 0, awake: 0, thrown: false, jolted: false });
         continue;
@@ -657,7 +732,7 @@ export class Toss {
       if (!home) continue;
       const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
       b.going = { id: home.id, at: this.clock + this.between(0, 0.22), x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
-      Object.assign(b, { on: null, to: null, calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+      Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
     }
   }
   /** The box a loose piece goes back to: its own, or for one that was thrown from somewhere else, the nearest it can drop into. */
@@ -697,7 +772,7 @@ export class Toss {
     const [x, y] = this.at(t, 107, 72);
     this.gaze = { x, y, till: this.clock + 0.9 };
     if (this.still) return void this.bits.forEach((b) => !b.popped && this.pop(b));
-    const kernels = this.bits.filter((b) => !b.popped && !b.held && !b.going).map((b) => ({ b, far: Math.hypot(b.x - x, b.y - y) })).sort((p, q) => p.far - q.far);
+    const kernels = this.bits.filter((b) => !b.popped && !b.held && !b.going && !b.aims.length).map((b) => ({ b, far: Math.hypot(b.x - x, b.y - y) })).sort((p, q) => p.far - q.far);
     kernels.forEach(({ b, far }, i) => {
       this.later(i * 0.09, () => this.light({ kind: "ember", from: [x, y], to: [b.x, b.y], bit: b.id, takes: 0.34 + far / 1500 }));
     });
@@ -753,8 +828,9 @@ export class Toss {
   private hold(h: Hand, b: Bit) {
     h.bit = b;
     b.held = true;
+    b.on = b.to = b.of = b.bounced = null;
+    b.aims = [];
     b.going = null;
-    b.on = b.to = b.bounced = null;
     b.jolted = false;
     this.stale = true;
     this.stir();
@@ -823,9 +899,14 @@ export class Toss {
     // Let go in front of a box, it falls past it. Thrown there, it hits the front of the box and comes back off it.
     if (fast < THROW) b.past = inFront?.id ?? null;
     else if (inFront && inFront.id === b.past && inFront.id !== h.home) {
-      this.smack(inFront, b, -Math.sign(vx), fast, vx, vy);
-      [b.vx, b.vy] = [vx * -0.35, Math.min(vy * -0.35, -180)];
+      this.mark(inFront, b);
+      this.front(inFront, b, vx, vy);
     }
+  }
+  /** Thrown at the front of a box from right in front of it, it comes back off it. */
+  private front(t: Tub, b: Bit, vx: number, vy: number) {
+    this.smack(t, b, -Math.sign(vx), Math.max(200, Math.hypot(vx, vy)), vx, vy);
+    Object.assign(b, { vx: vx * -0.35, vy: Math.min(vy * -0.35, -180), past: t.id, since: this.clock });
   }
   /** How fast a hand is going, over the last so many milliseconds. */
   private pace({ trail }: Hand, ms: number): [vx: number, vy: number] {
@@ -913,7 +994,7 @@ export class Toss {
     // One that bounces off their hat and then lands in their box is one hit.
     if (!b.thrown || this.clock - b.hitAt < (b.bounced === t.id ? 9 : 0.5)) return;
     b.hitAt = this.clock;
-    this.hooks.hit?.(t.id);
+    this.hooks.hit?.(t.id, b, b.came);
   }
 
   /** Meets something that doesn't move. `nx` and `ny` point away from it, and `deep` is how far in it is. Answers how hard it hit. */
@@ -956,6 +1037,12 @@ export class Toss {
       b.on = null;
       // Something on its way in starts outside the window, and comes past everyone else's box.
       const to = b.to !== null && this.tubs.get(b.to);
+      if (to && b.aims.length) {
+        b.aims[0].left -= dt;
+        if (b.aims[0].left <= 0) this.arrived(b);
+        continue;
+      }
+      b.aims = [];
       if (to) {
         this.meet(to, b);
         if (b.y < floor - r) continue;
@@ -1073,6 +1160,10 @@ export class Toss {
     b.to = null;
   }
 
+  private mark(t: Tub, b: Bit) {
+    const [x, y] = this.on(t, b.x, b.y);
+    b.came = { x, y, vx: b.vx, vy: b.vy, popped: b.popped };
+  }
   /** A piece in the air meets a box, or doesn't. */
   private meet(t: Tub, b: Bit): boolean {
     if (!t.spot.k) return false;
@@ -1083,6 +1174,7 @@ export class Toss {
       if (!this.reaches(t, b) && (b.y > rim || this.clock - b.since > 0.05)) b.past = null;
       return false;
     }
+    this.mark(t, b);
     if (this.meetHat(t, b) || this.meetLumps(t, b)) return true;
     if (b.x < left - r || b.x > right + r || b.y > bottom + r) return false;
     const [x] = this.on(t, b.x, 0);

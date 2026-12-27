@@ -272,3 +272,41 @@ it("tapped twice in a row, does it once", () => {
   run(0.6);
   expect(t.lights.length).toBe(1);
 });
+
+describe("popcorn somebody else is throwing", () => {
+  const at = (t: Toss, popped: boolean) => t.replay({ of: "dee 1", by: "front/dee", from: "front/dee", to: "front/ana", popped, flavor: "caramel", hit: { x: 100, y: 90, vx: -900, vy: 100 } });
+  it("goes back too when the clapperboard claps, and never gets there", () => {
+    const { t, run, box } = start(["clapperboard"]);
+    t.use("front/ana");
+    run(WHEN.clap - 0.1);
+    at(t, true);
+    run(0.15);
+    expect(t.bits).toMatchObject([{ of: null, aims: [], going: { id: "front/dee" } }]);
+    let hit = false;
+    run(3, () => (hit ||= box("front/ana").look.doing === "ouch"));
+    expect(hit).toBe(false);
+    expect(t.bits).toEqual([]);
+  });
+  it("waits while a remote has everything stopped, and gets there after", () => {
+    const { t, run, box } = start(["remote"]);
+    t.use("front/ana");
+    run(0.5);
+    expect(t.paused).toBe("front/ana");
+    at(t, true);
+    run(2);
+    expect(t.bits).toMatchObject([{ aims: [{ to: "front/ana" }] }]);
+    t.play();
+    let hit = false;
+    run(1.5, () => (hit ||= box("front/ana").look.doing === "ouch"));
+    expect(hit).toBe(true);
+  });
+  it("isn't popped by a torch on its way, so it lands as it did for them", () => {
+    const { t, run, box } = start(["none", "torch"]);
+    let hit = false;
+    t.use("front/ben");
+    run(WHEN.torch - 0.05);
+    at(t, false);
+    run(1.5, () => (hit ||= box("front/ana").look.doing === "ouch"));
+    expect(hit).toBe(true);
+  });
+});

@@ -1,11 +1,10 @@
 import { newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, hitsOn, nightsIn, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
-import { MOST_WAITING } from "../../shared/toss.ts";
 import {
   FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
@@ -623,19 +622,6 @@ export function target(ctx: Ctx, id: unknown, people: PersonRow[]): string {
   if (!p) throw new HttpError(404, "That person isn't here anymore.");
   if (p.id === me(ctx).id) throw new HttpError(409, "Throw it at someone else.");
   return p.id;
-}
-/**
- * Popcorn that hit someone on this person's screen, so it hits them too when they next open the app. No message goes out about
- * it, and past MOST_WAITING the rest is let go without a word, so nobody can be buried.
- */
-export function throwAt(ctx: Ctx, id: string, pieces: unknown) {
-  tx(ctx.db, () => {
-    target(ctx, id, everyone(ctx));
-    const n = count(pieces, 1, MOST_WAITING);
-    if (n === null) throw new HttpError(400, `Throw between 1 and ${MOST_WAITING} pieces at once.`);
-    const room = MOST_WAITING - hitsOn(ctx.db, id).reduce((sum, h) => sum + h.pieces, 0);
-    if (room > 0) ctx.db.prepare("INSERT INTO hits (id, to_id, from_id, pieces) VALUES (?, ?, ?, ?)").run(newId(), id, me(ctx).id, Math.min(n, room));
-  });
 }
 /** They've seen these land. Only ones thrown at them. */
 export function sawHits(ctx: Ctx, ids: unknown) {

@@ -3,7 +3,7 @@ import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
 import { useAwake, useNow } from "./live.ts";
 import { A } from "./route.tsx";
-import { Stage, toEnd } from "./stage.tsx";
+import { HOW, Stage, toEnd } from "./stage.tsx";
 import type { Talk } from "./talk.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
@@ -188,9 +188,9 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
           {/* A new one each time, so it never opens on a question from before. */}
           <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
         </div>
-        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws list={list}>
+        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws="talk" list={list}>
           <p className="hush">
-            {begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}
+            {begun ? "Press play on your TV now" : HOW}
             {!begun && <span className="finger">Hold what someone says to react to it.</span>}
           </p>
         </Stage>

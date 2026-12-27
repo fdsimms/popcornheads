@@ -1,15 +1,16 @@
 import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
+import { landed, saw, send, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { poseOf } from "../../shared/hat.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { MOST_WAITING, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import type { Thrown } from "../../shared/thrown.ts";
+import { type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { AJAR, type Trick, armOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
@@ -18,12 +19,16 @@ import type { Person, State } from "../../shared/types.ts";
 // everything is still.
 //
 // Everyone can be there twice, in the front row and on the ticket. Popcorn goes from either to either, and a hit on one is a hit on them.
+//
+// A hit goes to everyone else who has the app open (thrown.ts), and is played again there.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 const keyOf = (row: string, person: string) => `${row}/${person}`;
 const personOf = (key: string) => key.slice(key.indexOf("/") + 1);
-/** Hits that have landed on this screen. The server is told, but an answer already on its way can still have them. */
-const landed = new Set<string>();
+const rowOf = (key: string) => key.slice(0, key.indexOf("/"));
+/** How long after each other pieces that were sent together are thrown, in milliseconds. */
+const EACH = 90;
+
 /** What tapping what's in your own hand does, for a screen reader. */
 const DOES: Record<Trick, string> = {
   flare: "Fire your flare gun", remote: "Pause everything with your remote", clap: "Clap your clapperboard, which puts everything back", torch: "Make your torch flare up", wave: "Start a wave with your foam hand", raise: "Hold up what's in your hand",
@@ -32,7 +37,15 @@ const DOES: Record<Trick, string> = {
 const STOPPED = 10_000;
 
 class Stage {
-  toss = new Toss({ hit: (key) => this.hit(personOf(key)), crumbs: (...a) => this.crumbs(...a), smoke: (...a) => this.smoke(...a), word: (...a) => this.word(...a) });
+  toss = new Toss({
+    hit: (key, b, { popped, ...hit }) => {
+      const to = personOf(key);
+      if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit } }]);
+    },
+    crumbs: (x, y, n) => this.crumbs(x, y, n),
+    smoke: (...a) => this.smoke(...a),
+    word: (...a) => this.word(...a),
+  });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
   /** The elements everything is drawn in. */
@@ -57,9 +70,6 @@ class Stage {
   private frame = 0;
   private last = 0;
   private timers: number[] = [];
-  /** Who has been hit since the server was last told. */
-  private hits = new Map<string, number>();
-  private telling = 0;
 
   /** Listens to the page. Answers how to stop. */
   open() {
@@ -80,13 +90,11 @@ class Stage {
       this.toss.jolt(by);
       moved();
     };
-    const leave = () => document.visibilityState === "hidden" && this.tell(true);
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", up);
     addEventListener("scroll", scrolled, { passive: true });
     addEventListener("resize", moved);
-    document.addEventListener("visibilitychange", leave);
     // Something above the boxes opening or loading moves them too.
     const size = new ResizeObserver(moved);
     size.observe(document.body);
@@ -96,13 +104,11 @@ class Stage {
       removeEventListener("pointercancel", up);
       removeEventListener("scroll", scrolled);
       removeEventListener("resize", moved);
-      document.removeEventListener("visibilitychange", leave);
       size.disconnect();
       cancelAnimationFrame(this.frame);
       this.frame = 0;
       this.timers.forEach(clearTimeout);
       clearTimeout(this.playing);
-      this.tell(true);
     };
   }
 
@@ -126,13 +132,14 @@ class Stage {
       boxes,
     };
   }
-  /** Your own box, when all of one is in view. */
-  mine() {
-    for (const [key, el] of this.boxes) {
+  /** Somebody's box, when all of one is in view: the one in `row` if there's a choice. */
+  find(person: string, row?: string) {
+    const { floor } = this.room();
+    const inView = [...this.boxes].filter(([key, el]) => {
       const { top, bottom } = el.getBoundingClientRect();
-      if (personOf(key) === this.me && top >= 0 && bottom <= this.room().floor) return key;
-    }
-    return null;
+      return personOf(key) === person && top >= 0 && bottom <= floor;
+    });
+    return (inView.find(([key]) => rowOf(key) === row) ?? inView[0])?.[0] ?? null;
   }
   sit(key: string, who: Omit<Seated, "id"> | null) {
     if (who) this.sitting.set(key, who);
@@ -270,38 +277,35 @@ class Stage {
 
   // ===== Hits =====
 
-  private hit(id: string) {
-    if (id === this.me) return;
-    this.hits.set(id, Math.min(MOST_WAITING, (this.hits.get(id) ?? 0) + 1));
-    // A few at a time, not a request for each.
-    this.telling ||= window.setTimeout(() => this.tell(), 1500);
-  }
-  private tell(last = false) {
-    clearTimeout(this.telling);
-    this.telling = 0;
-    for (const [id, pieces] of this.hits) {
-      this.hits.delete(id);
-      // It's only popcorn, so nothing is said when it doesn't get there. With no connection it goes with the next one.
-      api<State>("POST", `/people/${id}/hit`, { pieces }, last).catch((e) => {
-        if (e instanceof ApiError && !e.status) this.hits.set(id, Math.min(MOST_WAITING, pieces + (this.hits.get(id) ?? 0)));
-      });
-    }
+  private later(ms: number, what: () => void) {
+    this.timers.push(window.setTimeout(what, ms));
   }
   /** Throws what they were hit with at one of their own boxes, then calls `after`. `from` is the popcorn of whoever threw each. */
   pelt(key: string, from: Flavor[], after: () => void) {
     const pieces = from.length;
-    const later = (ms: number, what: () => void) => this.timers.push(window.setTimeout(what, ms));
     if (less.matches) return after();
     // Nobody could see it land while everything is stopped.
     if (this.toss.play()) this.wake();
-    from.forEach((flavor, i) => later(i * 170, () => (this.toss.arrive(key, i, flavor), this.wake())));
-    later(pieces * 170 + 700, after);
+    from.forEach((flavor, i) => this.later(i * 170, () => (this.toss.arrive(key, i, flavor), this.wake())));
+    this.later(pieces * 170 + 700, after);
+  }
+  /** Somebody is throwing right now. What hits a box that isn't in view isn't shown. */
+  play(by: string, thrown: Thrown[]) {
+    if (less.matches) return;
+    thrown.forEach((t, i) => this.later(i * EACH, () => {
+      const to = this.find(t.to ?? by, t.hit?.row), row = to ? rowOf(to) : undefined;
+      if (!to) return;
+      this.toss.place(this.room());
+      if (t.to === null) this.toss.hop(to);
+      else this.toss.replay({ ...t, of: `${by} ${t.piece}`, by: this.find(by, row), from: t.from && this.find(t.from, row), to });
+      this.wake();
+    }));
   }
 }
 
 const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 
-/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them too the next time they're here. */
+/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
 export function Tossing({ children }: { children: ReactNode }) {
   const { s, say, name, person } = useApp();
   const [stage] = useState(() => new Stage());
@@ -311,8 +315,31 @@ export function Tossing({ children }: { children: ReactNode }) {
   stage.draw = draw;
   useEffect(() => stage.open(), [stage]);
 
+  /** Thrown at them just now, with their own box out of view. */
+  const [missed, setMissed] = useState<State["hits"]>([]);
+  /** Who has hit them while they're here. They're told the first time. After that they can see it, unless nothing moves. */
+  const told = useRef(new Set<string>());
+  const news = useRef<string[]>([]);
+  const tell = useRef(() => {});
+  tell.current = () => {
+    const by = news.current.splice(0);
+    say(hitText([...new Set(by)].map((id) => name(id)), by.length));
+  };
+  useVolleys(true, (v) => {
+    const at = v.thrown.filter((t) => t.to === stage.me), { saved } = v;
+    const here = less.matches || stage.find(stage.me) !== null;
+    stage.play(v.by, here ? v.thrown : v.thrown.filter((t) => !at.includes(t)));
+    if (!at.length) return;
+    if (!here) return void (saved && setMissed((old) => [...old, { id: saved, from: v.by, pieces: at.length }]));
+    if (saved) saw([saved]);
+    if (told.current.has(v.by) && !less.matches) return;
+    told.current.add(v.by);
+    if (!news.current.length) setTimeout(() => tell.current(), 1000);
+    news.current.push(...at.map(() => v.by));
+  });
+
   // What they were hit with waits until their own box has been on the screen for a moment, so they see it land.
-  const hits = s.hits.filter((h) => !landed.has(h.id));
+  const hits = [...s.hits, ...missed.filter((h) => !s.hits.some((o) => o.id === h.id))].filter((h) => !landed.has(h.id));
   const latest = useRef(hits);
   latest.current = hits;
   const waiting = hits.length > 0;
@@ -320,7 +347,7 @@ export function Tossing({ children }: { children: ReactNode }) {
     if (!waiting) return;
     let looks = 0;
     const timer = setInterval(() => {
-      const mine = document.visibilityState === "visible" ? stage.mine() : null;
+      const mine = document.visibilityState === "visible" ? stage.find(stage.me) : null;
       looks = mine ? looks + 1 : 0;
       if (!mine || looks < 2) return;
       looks = 0;
@@ -330,8 +357,7 @@ export function Tossing({ children }: { children: ReactNode }) {
       const from = now.flatMap((h) => Array<Flavor>(h.pieces).fill((person(h.from) ?? NOBODY).outfit.flavor));
       stage.pelt(mine, from, () => {
         say(hitText([...new Set(now.map((h) => h.from))].map((id) => name(id)), from.length));
-        // If this doesn't get there, it lands again another time.
-        void api<State>("POST", "/hits/seen", { ids: now.map((h) => h.id) }).catch(() => {});
+        saw(now.map((h) => h.id));
       });
     }, 400);
     return () => clearInterval(timer);
