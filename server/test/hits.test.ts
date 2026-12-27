@@ -4,7 +4,7 @@ import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import { setup } from "./helpers.ts";
 
-const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, half: false, flavor: "butter", piece: 1, hit: null, blocked: false, ...more });
+const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, half: false, flavor: "butter", piece: 1, hit: null, blocked: false, caught: false, ...more });
 const pieces = (to: string, n: number) => ({ thrown: Array.from({ length: n }, (_, i) => piece(to, { piece: i })) });
 type Phone = Awaited<ReturnType<typeof setup>>["Ana"];
 const hit = (d: Phone, to: string, n: number) => d.post("/api/popcorn/throw", pieces(to, n));
@@ -165,11 +165,14 @@ describe("popcorn thrown while others have the app open", () => {
     const good = { ...piece("ben"), hit: { row: "front", x: 20.4, y: 90, vx: 1500, vy: 0 } };
     expect(readThrown({ ...good, words: "hello", hit: { ...good.hit, words: "hello" } })).toEqual({ ...good, hit: { ...good.hit, x: 20 } });
     expect(readThrown({ ...good, hit: { ...good.hit, x: 1e9, vy: -1e9 } })!.hit).toMatchObject({ x: 400, vy: -6000 });
-    expect(readThrown(tapped({ id: "ana", flavor: "butter" }, null, false, 4))).toEqual({ to: null, from: "ana", popped: false, half: false, flavor: "butter", piece: 4, hit: null, blocked: false });
+    expect(readThrown(tapped({ id: "ana", flavor: "butter" }, null, false, 4))).toEqual({ to: null, from: "ana", popped: false, half: false, flavor: "butter", piece: 4, hit: null, blocked: false, caught: false });
     // An app that was opened before anything could be cut or blocked doesn't say.
-    expect(readThrown({ ...good, half: undefined, blocked: undefined })).toMatchObject({ half: false, blocked: false });
+    expect(readThrown({ ...good, half: undefined, blocked: undefined, caught: undefined })).toMatchObject({ half: false, blocked: false, caught: false });
     expect(readThrown({ ...good, half: true })).toMatchObject({ half: true });
     expect(readThrown({ ...good, blocked: true })).toMatchObject({ blocked: true });
+    expect(readThrown({ ...good, blocked: true, caught: true })).toMatchObject({ caught: true });
+    // What a frog caught never hit them.
+    expect(readThrown({ ...good, caught: true })).toBeNull();
     for (const bad of [null, 3, [], { ...good, to: 3 }, { ...good, from: undefined }, { ...good, popped: 1 }, { ...good, half: 1 }, { ...good, flavor: "soap" }, { ...good, piece: 1.5 }, { ...good, hit: undefined }, { ...good, to: null }, { ...good, hit: { ...good.hit, vx: NaN } }, { ...good, hit: { ...good.hit, row: 3 } }, { ...good, blocked: 1 }, { ...piece("ben"), blocked: true }]) expect(readThrown(bad)).toBeNull();
   });
   it("can't come from someone who isn't here, and is held back when there's far too much of it", async () => {

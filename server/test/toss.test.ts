@@ -27,6 +27,8 @@ const twoRows = (y = 330): Room => {
 function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["hat"][] = [], heard?: (who: string, b: Bit, came: Came) => void, blocked?: (who: string) => void) {
   const hits: string[] = [];
   const t = new Toss({ random, blocked, hit: (who, b, came) => (hits.push(who), heard?.(who, b, came)) });
+  // A frog that ate what was thrown would spoil what these are about. It has tests of its own.
+  t.catches = 0;
   t.seat(IDS.map((id, i) => seated(id, i, moods[i], hats[i])));
   t.place(room);
   let at = 0;
@@ -1117,7 +1119,9 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     let room = layout();
     const a = start(random);
     const { t } = a;
-    const hat = (n: number) => PARTS.hat[(n * 7 + run) % PARTS.hat.length].id;
+    // Often there are frogs about, and they catch all they can.
+    t.catches = 1;
+    const hat = (n: number) => (run % 3 === 0 && n % 2 ? "tree-frog" : PARTS.hat[(n * 7 + run) % PARTS.hat.length].id);
     const hand = (n: number) => TRICKY[(n * 3 + run) % TRICKY.length];
     const me = (id: string) => ({ me: id.endsWith(IDS[run % 4]) });
     t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n)) })));
@@ -1152,7 +1156,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       }
       else {
         const one = () => ids[Math.floor(random() * ids.length)], from = one();
-        for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null, blocked: random() < 0.3 });
+        for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null, ...((blocked) => ({ blocked, caught: blocked && random() < 0.5 }))(random() < 0.3) });
       }
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
@@ -1187,6 +1191,113 @@ it("always comes to rest with nothing in the air and nothing outside the window,
   }
   // A few seconds of work, which a busy CI runner can stretch past the usual 5.
 }, 30_000);
+
+describe("a frog that catches popcorn", () => {
+  /** Everyone is in, and Cam has the frog, which catches this many of them. */
+  const pond = (catches = 1, hand: Outfit["hand"] = "none") => {
+    const caught: [string, Came][] = [], hits: string[] = [];
+    const t = new Toss({ random: seeded(4), caught: (who, _, came) => caught.push([who, came]), hit: (who) => hits.push(who) }), room = phone();
+    t.catches = catches;
+    t.seat(IDS.map((id, i) => seated(id, i, "in", id === "cam" ? "tree-frog" : "none", false, id === "cam" ? hand : "none")));
+    t.place(room);
+    const run = (seconds: number) => { for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60); };
+    const rest = () => { for (let i = 0; i < 2400 && !t.settled; i++) t.tick(1 / 60); return t.settled; };
+    const cam = () => t.tubs.get("cam")!, at = (x: number, y: number) => { const { k, ...s } = room.boxes.get("cam")!; return { x: s.x + x * k, y: s.y + y * k }; };
+    /** One that Ana threw is right here, going this way. */
+    const toss = (x: number, y: number, vx: number, vy: number) => Object.assign(t.hop("ana")!, { ...at(x, y), vx, vy, thrown: true, past: null });
+    return { t, caught, hits, run, rest, cam, at, toss };
+  };
+
+  it("eats it before it hits them, from either side and from above", () => {
+    for (const [x, y, vx, vy] of [[-40, -60, 900, 200], [160, -60, -900, 200], [60, -130, 0, 700]]) {
+      const a = pond(), b = a.toss(x, y, vx, vy), about = `from ${x}, ${y}`;
+      for (let i = 0; i < 60 && !a.caught.length; i++) a.run(1 / 60);
+      expect(a.caught.map(([who]) => who), about).toEqual(["cam"]);
+      a.run(0.08);
+      const { side, long } = a.t.tongueOf(a.cam())!;
+      if (vx) expect(side, about).toBe(Math.sign(-vx));
+      expect(long, about).toBeGreaterThan(20);
+      expect(a.cam().look.licks, about).toBe(side);
+      a.run(0.5);
+      expect(a.t.bits, about).not.toContain(b);
+      expect([a.hits, a.t.tongueOf(a.cam()), a.cam().look.licks], about).toEqual([[], null, 0]);
+      expect(a.rest(), about).toBe(true);
+    }
+  });
+  it("only does it sometimes, and has one chance at each throw", () => {
+    let caught = 0;
+    const a = pond(new Toss().catches);
+    for (let i = 0; i < 90; i++) {
+      const before = a.caught.length;
+      a.toss(60, -130, 0, 700);
+      a.run(0.5);
+      caught += a.caught.length - before;
+      a.rest();
+    }
+    expect(caught).toBeGreaterThan(15);
+    expect(caught).toBeLessThan(45);
+    // What it doesn't catch hits them as it always did.
+    expect(a.hits.filter((id) => id === "cam")).toHaveLength(90 - caught);
+  });
+  it("leaves it to a blade or an umbrella that's up, and catches nothing while it's off or nobody threw anything", () => {
+    for (const hand of ["machete", "coconut"] as const) {
+      const a = pond(1, hand);
+      a.t.follow("cam", true);
+      a.run(0.4);
+      a.toss(-40, -60, 900, 200);
+      a.run(1);
+      expect(a.caught, hand).toEqual([]);
+    }
+    const b = pond();
+    b.cam().hat.knock([200, 300], 0, 0.5, [0, -400, 3]);
+    b.toss(-40, -60, 900, 200);
+    b.run(0.5);
+    const c = pond();
+    c.toss(-40, -60, 900, 200).thrown = false;
+    c.run(1);
+    expect([b.caught, c.caught]).toEqual([[], []]);
+  });
+  it("gets one that's still in the hand that swings it", () => {
+    const a = pond();
+    a.t.press(1, ...Object.values(a.at(-300, 10)) as [number, number], 0, false, { box: "ana" });
+    for (let i = 0; i <= 20; i++) {
+      const { x, y } = a.at(-300 + i * 18, -60 + i * 3);
+      a.t.move(1, x, y, 100 + i * 8);
+      a.t.tick(1 / 120);
+    }
+    expect(a.caught.map(([who]) => who)).toEqual(["cam"]);
+    expect(a.hits).toEqual([]);
+    expect(a.rest()).toBe(true);
+  });
+  it("does the same on every other phone, whatever they'd have done there", () => {
+    const hit = { x: 10, y: -40, vx: 900, vy: 200 };
+    const a = pond(0);
+    const b = a.t.replay({ of: "eli 1", by: "ana", from: "ana", to: "cam", popped: true, flavor: "butter", hit, blocked: true, caught: true })!;
+    for (let i = 0; i < 90 && !a.cam().lick; i++) a.run(1 / 60);
+    expect(a.cam().lick?.bit).toBe(b.id);
+    a.run(0.5);
+    expect(a.t.bits).not.toContain(b);
+    expect([a.caught, a.hits, a.cam().ouchTill]).toEqual([[], [], 0]);
+    // Its frog is off here, so it only falls past them.
+    const o = pond();
+    o.cam().hat.knock([200, 300], 0, 0.5, [0, -400, 3]);
+    o.t.replay({ of: "eli 1", by: "ana", from: "ana", to: "cam", popped: true, flavor: "butter", hit, blocked: true, caught: true });
+    o.run(1.5);
+    expect([o.cam().lick, o.cam().ouchTill]).toEqual([null, 0]);
+    expect(o.rest()).toBe(true);
+  });
+  it("drops it when the frog is knocked off, or its box is gone, with its tongue out", () => {
+    for (const how of ["off", "gone", "new"] as const) {
+      const a = pond(), b = a.toss(-40, -60, 900, 200);
+      for (let i = 0; i < 60 && !a.caught.length; i++) a.run(1 / 60);
+      if (how === "off") a.cam().hat.knock([200, 300], 0, 0.5, [0, -400, 3]);
+      else a.t.seat(IDS.filter((id) => how === "new" || id !== "cam").map((id, i) => seated(id, i, how === "new" && id === "cam" ? "out" : "in", id === "cam" ? "tree-frog" : "none")));
+      a.run(1 / 60);
+      expect(b.beak, how).toBe(false);
+      expect(a.rest(), how).toBe(true);
+    }
+  });
+});
 
 describe("the hand vacuum", () => {
   /** Pulls pieces off the boxes that are in until this many are lying about. Some drop straight back into a box. */

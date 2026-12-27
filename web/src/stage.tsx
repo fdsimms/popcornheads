@@ -58,7 +58,7 @@ const OUCH = 550;
 export const HOW = "Say something, or tap a box to throw popcorn.";
 
 /** Someone who's just been hit. */
-const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: "ouch" } as const;
+const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0, short: false, crabs: null, doing: "ouch" } as const;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let flights = 0, taps = 0;

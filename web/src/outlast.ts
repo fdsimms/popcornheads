@@ -178,13 +178,19 @@ const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0
 const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
 /** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
 export const OUT_OF_MOUTH = [MOUTH, "M-6 -70H70V20H4V-11.4H-6Z"];
+const PINK = "#F2718E", STICKY = 4.4;
+/** How long the strip of its tongue is. */
+export const STRIP = 41;
+const strip = strap(`M0 9V-${STRIP}`, 4.4, PINK, THIN);
+/** Its open mouth, and its tongue starting inside it. */
+const tongue = (svg: string, lip: (svg: string) => string) => lip(bit(MOUTH) + pen(LIP, 2.2, inkOf(FROG.green))) + `<g clip-path="url(#tongue)">${svg}</g>` + lip(pen(BACK, 2.2, inkOf(FROG.green)));
+/** The one that catches popcorn. Where it goes and how long it is comes from shared/toss.ts, and toss.tsx moves it. */
+export const SNAP = part("snap", tongue(turn("translate(0 -7)", part("aim", part("strip", strip) + part("tip", solid(oval(0, 0, STICKY), PINK, THIN)))), (svg) => svg));
 /** A fly, and the tongue that gets it: up and to the right of it, from its mouth. The tongue lies over the far side of its bottom lip and behind the near side, and both lunge with the frog. */
 export const CATCH =
   part(
     "torso",
-    hidden("lip", bit(MOUTH) + pen(LIP, 2.2, inkOf(FROG.green))) +
-      `<g clip-path="url(#tongue)">${turn("translate(0 -7) rotate(64)", hidden("tongue", strap("M0 9V-41", 4.4, "#F2718E", THIN) + solid(oval(0, -42.5, 4.4), "#F2718E", THIN)))}</g>` +
-      hidden("lip", pen(BACK, 2.2, inkOf(FROG.green))),
+    tongue(turn("translate(0 -7) rotate(64)", hidden("tongue", strip + solid(oval(0, -42.5, STICKY), PINK, THIN))), (svg) => hidden("lip", svg)),
   ) +
   hidden(
     "bug",
