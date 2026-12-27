@@ -85,7 +85,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
     setMood("in");
     jump("pop");
   };
-  const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  const pick = (part: Part, id: string) => {
+    if (on.outfit[part] !== id) wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  };
   /** What's been on since this opened. Something that's put away stays here until they leave without it, in case taking it off was a slip. */
   const worn = (part: Part) => [on, ...past].map((d) => d.outfit[part]);
   const theirs = (part: Part) => [...worn(part), ...wonBy(s, part)];
@@ -187,7 +189,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
                 </>
               ) : (
                 offeredBySet(kind, theirs(kind), s.sets).map(({ show, things }, i, all) => {
-                  const grid = <Grid key={show ?? ""}>{things.map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}</Grid>;
+                  const grid = <Grid key={show ?? ""}>{things.map((x) => <OnOff key={x.id} thing={{ part: kind, ...x }} on={on} onPick={pick} />)}</Grid>;
                   if (all.length < 2) return grid;
                   const at = `${kind} ${show}`, open = folds[at] ?? (i < 2 || things.some(({ id }) => id === me.outfit[kind]));
                   return <Fold key={at} show={show} open={open} onFold={() => setFolds((old) => ({ ...old, [at]: !open }))}>{grid}</Fold>;
@@ -213,7 +215,7 @@ const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{c
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
   <button type="button" className={whole ? "cell whole" : "cell"} aria-label={name} aria-pressed={on} onClick={onPick}>{children}</button>
 );
-/** Something of a show's, which comes off again when it's tapped again. */
+/** One thing to wear, which comes off again when it's tapped again: back to the first of its part, which is nothing for a hat or clothes. */
 function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const worn = on.outfit[part] === id;
   return <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
