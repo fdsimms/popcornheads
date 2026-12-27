@@ -1,17 +1,17 @@
 import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
-import { LightArt, PauseSign } from "./lights.tsx";
+import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
-import { landed, saw, send, useVolleys } from "./thrown.ts";
+import { landed, saw, send, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { poseOf } from "../../shared/hat.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import type { Thrown } from "../../shared/thrown.ts";
-import { type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
-import { AJAR, type Trick, armOf, trickOf } from "../../shared/tricks.ts";
+import type { Thrown, Used } from "../../shared/thrown.ts";
+import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { AJAR, SLASH, type Trick, armOf, blocks, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
 // The boxes on Now, whose popcorn can be pulled off and thrown, and who do something with what they're holding when it's tapped. What happens is
@@ -20,7 +20,8 @@ import type { Person, State } from "../../shared/types.ts";
 //
 // Everyone can be there twice, in the front row and on the ticket. Popcorn goes from either to either, and a hit on one is a hit on them.
 //
-// A hit goes to everyone else who has the app open (thrown.ts), and is played again there.
+// A hit goes to everyone else who has the app open (thrown.ts), and is played again there. So does one that was kept off somebody by their sword or
+// their umbrella, and so does a tap on what anybody is holding, which does the same on every phone.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 const keyOf = (row: string, person: string) => `${row}/${person}`;
@@ -31,20 +32,28 @@ const EACH = 90;
 
 /** What tapping what's in your own hand does, for a screen reader. */
 const DOES: Record<Trick, string> = {
-  flare: "Fire your flare gun", remote: "Pause everything with your remote", clap: "Clap your clapperboard, which puts everything back", torch: "Make your torch flare up", wave: "Start a wave with your foam hand", raise: "Hold up what's in your hand",
+  flare: "Fire your flare gun",
+  remote: "Pause everything with your remote",
+  clap: "Clap your clapperboard, which puts everything back",
+  torch: "Make your torch flare up",
+  wave: "Start a wave with your foam hand",
+  sword: "Swing your sword, which cuts popcorn in half",
+  umbrella: "Open your umbrella, which keeps popcorn off",
+  toucan: "Send your toucan for popcorn",
+  balloon: "Blow up your balloon",
+  raise: "Hold up what's in your hand",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
 
 class Stage {
   toss = new Toss({
-    hit: (key, b, { popped, ...hit }) => {
-      const to = personOf(key);
-      if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit } }]);
-    },
+    hit: (key, b, came) => this.tell(key, b, came, false),
+    blocked: (key, b, came) => this.tell(key, b, came, true),
     crumbs: (x, y, n) => this.crumbs(x, y, n),
     smoke: (...a) => this.smoke(...a),
     word: (...a) => this.word(...a),
+    scraps: (...a) => this.scraps(...a),
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -56,6 +65,7 @@ class Stage {
   air: HTMLElement | null = null;
   dust: HTMLElement | null = null;
   lights = new Map<number, HTMLElement>();
+  birds = new Map<string, HTMLElement>();
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
   /** Whose arm isn't where it rests. */
@@ -64,6 +74,11 @@ class Stage {
   private stopped = false;
   private playing = 0;
   me = "";
+  /** Tells everyone else where something thrown here got to. */
+  private tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean) {
+    const to = personOf(key);
+    if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked }]);
+  }
   draw = () => {};
   /** How tall the window is. */
   private tall = 0;
@@ -187,6 +202,13 @@ class Stage {
       el.style.transform = Math.abs(lean) + Math.abs(squash) > 0.002 || up ? `translateY(${-up}px) rotate(${lean}rad) scale(${1 + squash * 0.7}, ${1 - squash})` : "";
       this.arm(id, el);
     }
+    for (const b of toss.birds) {
+      const el = this.birds.get(b.id);
+      if (!el) continue;
+      el.style.transform = `translate(${b.x}px, ${b.y - this.tall}px) rotate(${b.turn}rad) scale(${b.face}, 1)`;
+      const flap = Math.sin(b.wing);
+      for (const w of el.querySelectorAll(".flap")) w.setAttribute("transform", `scale(1 ${flap > 0 ? 0.35 + flap * 0.75 : 0.35 + flap * 1.15}) skewX(${flap * -12})`);
+    }
     let glow = 0;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
@@ -202,17 +224,42 @@ class Stage {
   /** Moves the arm of a box that's doing something with what it holds, and the piece of that which moves. */
   private arm(id: string, el: HTMLElement) {
     const t = this.toss.tubs.get(id), act = t?.act;
-    if (!act && !this.busy.has(id)) return;
+    const puff = t?.puff, blown = !!puff && t.hand === "balloon" && (puff.n > 0 || puff.gone > 0 || Math.abs(puff.size - 1) + Math.abs(puff.v) > 0.01);
+    const doing = !!act || !!t?.away || blown;
+    if (!doing && !this.busy.has(id)) return;
     const part = (name: string) => el.querySelector(`.arm .${name}`);
-    const a = act ? armOf(act.trick, this.toss.since(t!), less.matches) : { turn: 0, up: 0, part: 0 };
-    for (const arm of el.querySelectorAll(".arm")) arm.setAttribute("transform", `translate(0 ${-a.up}) rotate(${a.turn} 97 116)`);
+    const a = act ? armOf(act.trick, this.toss.since(act), less.matches) : { turn: 0, up: 0, part: 0 };
+    let at = `translate(0 ${-a.up}) rotate(${a.turn} 97 116)`;
+    if (t?.hand === "sword") {
+      const s = this.toss.since(t.cut), cut = t.cut && s < SLASH ? slashOf(t.cut, s) : null;
+      if (cut) at = `translate(${cut.x} ${cut.y}) rotate(${cut.turn} 101 113)`;
+      part("swish")?.setAttribute("opacity", cut ? `${cut.swish}` : "0");
+      part("swish")?.setAttribute("transform", `scale(${t.cut?.side ?? 1} 1)`);
+    }
+    if (t?.hand === "toucan") part("bird")?.setAttribute("opacity", t.away ? "0" : "1");
+    if (puff && t.hand === "balloon") {
+      part("skin")?.setAttribute("transform", `translate(12 -62) rotate(${puff.v * 1.5}) scale(${puff.size + puff.v * 0.012} ${puff.size - puff.v * 0.012}) translate(-12 62)`);
+      part("skin")?.setAttribute("opacity", puff.gone ? "0" : "1");
+      part("string")?.setAttribute("transform", puff.gone ? "rotate(118) scale(1 .7)" : "");
+      el.parentElement!.style.zIndex = puff.size > 1.05 ? "2" : "";
+    }
+    if (t?.hand === "coconut") {
+      // It comes up out of the popcorn as it opens.
+      const u = this.toss.shadeOf(t), up = Math.min(1, u.open);
+      for (const shade of el.querySelectorAll(".shade")) {
+        shade.setAttribute("opacity", u.open > 0.05 ? "1" : "0");
+        shade.setAttribute("transform", `translate(${60 + (u.x - 60) * up} ${88 + (u.y - 88) * up}) rotate(${(u.turn * 180) / Math.PI}) scale(${u.open * (1 + u.dent * 0.08)} ${up * (1 - u.dent * 0.3)})`);
+      }
+      part("brolly")?.setAttribute("opacity", u.open > 0.05 ? "0" : "1");
+    }
+    for (const arm of el.querySelectorAll(".arm")) arm.setAttribute("transform", at);
     part("stick")?.setAttribute("transform", `rotate(${act?.trick === "clap" ? a.part : AJAR} -14 -18)`);
     const lit = act?.trick === "remote" && a.part > 0;
     part("beam")?.setAttribute("opacity", lit ? "1" : "0");
     part("led")?.setAttribute("transform", lit ? "translate(1.5 -28.5) scale(1.5) translate(-1.5 28.5)" : "");
     const size = act?.trick === "torch" ? a.part : 1;
     part("flicker")?.setAttribute("transform", size === 1 ? "" : `translate(6 -27) scale(${(size - 1) * 0.8 + 1} ${size}) translate(-6 27)`);
-    if (act) this.busy.add(id);
+    if (doing) this.busy.add(id);
     else this.busy.delete(id);
   }
   /** Smoke, crumbs and words stop along with everything else, and it all starts again by itself after a while, so nobody is left wondering. */
@@ -233,7 +280,7 @@ class Stage {
   }
   private word(x: number, y: number, text: string) {
     // Far enough from the sides to be read.
-    const c = document.createElement("span"), half = 40;
+    const c = document.createElement("span"), half = 24 + text.length * 7;
     c.className = "shout";
     c.textContent = text;
     c.style.cssText = `left:${Math.max(half, Math.min(innerWidth - half, x))}px;top:${y}px`;
@@ -241,6 +288,23 @@ class Stage {
     const up = (y: number, opacity: number, offset?: number, scale = 1) => ({ transform: `translate(-50%, ${y}%) scale(${scale})`, opacity, offset });
     const moves = less.matches ? [up(-100, 1), up(-100, 1, 0.8), up(-100, 0)] : [up(-20, 0, 0, 0.3), up(-104, 1, 0.18, 1.14), up(-100, 1, 0.28), up(-100, 1, 0.78), up(-116, 0)];
     c.animate(moves, { duration: 900, easing: "ease-out" }).onfinish = () => c.remove();
+  }
+  /** What's left of a balloon. */
+  private scraps(x: number, y: number) {
+    if (less.matches) return;
+    for (let i = 0; i < 9; i++) {
+      const c = document.createElement("i"), size = 9 + Math.random() * 9, a = (Math.PI * 2 * i) / 9, far = 50 + Math.random() * 50;
+      const dx = Math.cos(a) * far, dy = Math.sin(a) * far, spin = Math.random() * 720 - 360;
+      c.className = "scrap";
+      c.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size * 0.7}px`;
+      this.dust?.append(c);
+      const moves = [
+        { transform: "none" },
+        { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg)`, offset: 0.25, easing: "ease-in" },
+        { transform: `translate(${dx * 1.3}px, ${dy + 190}px) rotate(${spin * 2}deg)`, opacity: 0 },
+      ];
+      c.animate(moves, { duration: 1100, easing: "ease-out" }).onfinish = () => c.remove();
+    }
   }
   private crumbs(x: number, y: number, howMany: number) {
     for (let i = 0; i < howMany; i++) {
@@ -271,35 +335,51 @@ class Stage {
   use(key: string) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
-    this.toss.use(key);
+    const of = personOf(key), did = this.held(of, key).map((k) => this.toss.use(k)).find((x) => x);
+    if (did) sendUsed({ of, row: rowOf(key), on: did === "on" });
     this.wake();
   }
+  /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
+  follow({ of, row, hand, on }: Used): boolean {
+    const key = this.find(of, row) ?? this.all(of)[0];
+    if (!key || this.sitting.get(key)?.hand !== hand) return false;
+    this.toss.place(this.room());
+    this.toss.still = less.matches;
+    for (const k of this.held(of, key)) this.toss.follow(k, on);
+    this.wake();
+    return true;
+  }
+  /** What a tap on one of somebody's boxes is for. What hits any of them hits that person, so what keeps popcorn off goes up in front of all of them. */
+  private held = (person: string, key: string) => (blocks(this.sitting.get(key)?.hand ?? "none") ? this.all(person) : [key]);
+  private all = (person: string) => [...this.boxes.keys()].filter((key) => personOf(key) === person);
 
   // ===== Hits =====
 
   private later(ms: number, what: () => void) {
     this.timers.push(window.setTimeout(what, ms));
   }
-  /** Throws what they were hit with at one of their own boxes, then calls `after`. `from` is the popcorn of whoever threw each. */
-  pelt(key: string, from: Flavor[], after: () => void) {
-    const pieces = from.length;
-    if (less.matches) return after();
+  /** Throws what they were hit with at one of their own boxes, then calls `after` with what each was, unless nothing moves. `from` is the popcorn of whoever threw each. */
+  pelt(key: string, from: Flavor[], after: (came: (Bit | undefined)[]) => void) {
+    const pieces = from.length, came: (Bit | undefined)[] = [];
+    if (less.matches) return after(came);
     // Nobody could see it land while everything is stopped.
     if (this.toss.play()) this.wake();
-    from.forEach((flavor, i) => this.later(i * 170, () => (this.toss.arrive(key, i, flavor), this.wake())));
-    this.later(pieces * 170 + 700, after);
+    from.forEach((flavor, i) => this.later(i * 170, () => ((came[i] = this.toss.arrive(key, i, flavor)), this.wake())));
+    this.later(pieces * 170 + 700, () => after(came));
   }
-  /** Somebody is throwing right now. What hits a box that isn't in view isn't shown. */
-  play(by: string, thrown: Thrown[]) {
-    if (less.matches) return;
+  /** Somebody is throwing right now. What hits a box that isn't in view isn't shown. Answers with what each is here, once it has been thrown. */
+  play(by: string, thrown: Thrown[]): Map<Thrown, Bit | undefined> {
+    const here = new Map<Thrown, Bit | undefined>();
+    if (less.matches) return here;
     thrown.forEach((t, i) => this.later(i * EACH, () => {
       const to = this.find(t.to ?? by, t.hit?.row), row = to ? rowOf(to) : undefined;
       if (!to) return;
       this.toss.place(this.room());
       if (t.to === null) this.toss.hop(to);
-      else this.toss.replay({ ...t, of: `${by} ${t.piece}`, by: this.find(by, row), from: t.from && this.find(t.from, row), to });
+      else here.set(t, this.toss.replay({ ...t, of: `${by} ${t.piece}`, by: this.find(by, row), from: t.from && this.find(t.from, row), to }));
       this.wake();
     }));
+    return here;
   }
 }
 
@@ -307,7 +387,7 @@ const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 
 /** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
 export function Tossing({ children }: { children: ReactNode }) {
-  const { s, say, name, person } = useApp();
+  const { s, say, name, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
   const around = useMemo(() => ({ stage, drawn }), [stage, drawn]);
@@ -319,23 +399,32 @@ export function Tossing({ children }: { children: ReactNode }) {
   const [missed, setMissed] = useState<State["hits"]>([]);
   /** Who has hit them while they're here. They're told the first time. After that they can see it, unless nothing moves. */
   const told = useRef(new Set<string>());
-  const news = useRef<string[]>([]);
+  const news = useRef<{ by: string; piece: () => Bit | undefined }[]>([]);
   const tell = useRef(() => {});
   tell.current = () => {
-    const by = news.current.splice(0);
+    // What their own sword or umbrella kept off them never hit them.
+    const by = news.current.splice(0).filter((n) => !n.piece()?.fended).map((n) => n.by);
+    if (!by.length) return;
+    for (const id of by) told.current.add(id);
     say(hitText([...new Set(by)].map((id) => name(id)), by.length));
   };
   useVolleys(true, (v) => {
-    const at = v.thrown.filter((t) => t.to === stage.me), { saved } = v;
+    if (v.used) {
+      const { used } = v;
+      // They've only just picked it up, so it's played once this phone knows.
+      if (!stage.follow(used)) void refresh().then(() => setTimeout(() => stage.follow(used), 50));
+      return;
+    }
+    const at = v.thrown.filter((t) => t.to === stage.me && !t.blocked), { saved } = v;
     const here = less.matches || stage.find(stage.me) !== null;
-    stage.play(v.by, here ? v.thrown : v.thrown.filter((t) => !at.includes(t)));
+    const played = stage.play(v.by, here ? v.thrown : v.thrown.filter((t) => t.to !== stage.me));
     if (!at.length) return;
     if (!here) return void (saved && setMissed((old) => [...old, { id: saved, from: v.by, pieces: at.length }]));
     if (saved) saw([saved]);
-    if (told.current.has(v.by) && !less.matches) return;
-    told.current.add(v.by);
-    if (!news.current.length) setTimeout(() => tell.current(), 1000);
-    news.current.push(...at.map(() => v.by));
+    if (less.matches ? stage.toss.covered : told.current.has(v.by)) return;
+    // By then they have all been thrown and got here.
+    if (!news.current.length) setTimeout(() => tell.current(), 1000 + v.thrown.length * EACH);
+    news.current.push(...at.map((t) => ({ by: v.by, piece: () => played.get(t) })));
   });
 
   // What they were hit with waits until their own box has been on the screen for a moment, so they see it land.
@@ -354,9 +443,10 @@ export function Tossing({ children }: { children: ReactNode }) {
       const now = latest.current.filter((h) => !landed.has(h.id));
       if (!now.length) return;
       for (const h of now) landed.add(h.id);
-      const from = now.flatMap((h) => Array<Flavor>(h.pieces).fill((person(h.from) ?? NOBODY).outfit.flavor));
-      stage.pelt(mine, from, () => {
-        say(hitText([...new Set(now.map((h) => h.from))].map((id) => name(id)), from.length));
+      const from = now.flatMap((h) => Array<string>(h.pieces).fill(h.from));
+      stage.pelt(mine, from.map((id) => (person(id) ?? NOBODY).outfit.flavor), (came) => {
+        const by = from.filter((_, i) => !came[i]?.fended);
+        if (by.length) say(hitText([...new Set(by)].map((id) => name(id)), by.length));
         saw(now.map((h) => h.id));
       });
     }, 400);
@@ -369,11 +459,16 @@ export function Tossing({ children }: { children: ReactNode }) {
       {createPortal(
         <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
           <div className="tint" ref={(el) => void (stage.tint = el)} />
-          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
+          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
           {/* In front of popcorn, because that's what they land on. */}
           {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
             <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
               {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
+            </div>
+          ))}
+          {stage.toss.birds.map(({ id }) => (
+            <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
+              <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
             </div>
           ))}
           <div ref={(el) => void (stage.dust = el)} />
@@ -391,7 +486,7 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
   const shape = hairOf(p.outfit), { flavor, hat, print, face, hand } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { shape, flavor, hat, print, face, hand, mood }), [stage, key, shape, flavor, hat, print, face, hand, mood]);
+  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
@@ -422,10 +517,10 @@ export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "ni
 const Drawn = memo(Box);
 
 /** A piece that's been pulled off. A tap eats it, and that tap doesn't also press whatever it was lying on. */
-const Loose = memo(function Loose({ id, popped, flavor, held, size, stage }: { id: number; popped: boolean; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
+const Loose = memo(function Loose({ id, v, popped, half, flavor, held, size, stage }: { id: number; v: number; popped: boolean; half: Bit["half"]; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
   return (
     <div className={held ? "bit held" : "bit"} ref={(el) => void (el ? stage.bits.set(id, el) : stage.bits.delete(id))} onPointerDown={(e) => stage.press(e, { bit: id })} onTouchEnd={(e) => e.preventDefault()}>
-      <Corn popped={popped} v={id} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} />
+      <Corn popped={popped} half={half} v={v} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} />
     </div>
   );
 });

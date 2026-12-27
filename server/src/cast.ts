@@ -73,7 +73,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   /** Opens Start together, and leaves it open. */
   async function look(p: Phone) {
     const ends = [await connect<Live>(p, "/together/live", (x) => (here = x.together?.here ?? []))];
-    if (p === guest) ends.push(await connect<Volley | null>(p, "/popcorn/live", (x) => (atGuest += x?.thrown.filter((t) => t.to === p.id).length ?? 0)));
+    if (p === guest) ends.push(await connect<Volley | null>(p, "/popcorn/live", (x) => (atGuest += x?.thrown.filter((t) => t.to === p.id && !t.blocked).length ?? 0)));
     open.set(p.id, () => ends.forEach((end) => end()));
   }
   /** One connection that stays open. Answers with what closes it. */
@@ -125,7 +125,10 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   let thrown = 0;
   /** How much has hit the guest since they last threw back. It isn't saved for them, so they only know because they were there. */
   let atGuest = 0;
-  /** Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. */
+  /**
+   * Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. On Now they use what
+   * they're holding first, so a flare goes off, or what you throw next stops at a sword or an umbrella.
+   */
   async function throwBack(ctx: Ctx) {
     const night = tonight(ctx);
     const there = thereOn(ctx, night?.night.id);
@@ -135,9 +138,10 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       const hits = hitsOn(db, p.id);
       if (!(p === guest ? atGuest : hits.length) || !held(`hits:${p.id}`, DUCKS)) continue;
       const row = there.find((x) => x.id === p.id)!;
-      const { flavor } = savedOutfit(row.outfit, row.box);
+      const { flavor, hand } = savedOutfit(row.outfit, row.box);
       if (p === guest) atGuest = 0;
       else await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
+      if (p !== guest && !play && hand !== "none") await post(p, "/popcorn/use", { of: p.id, row: "front", on: true });
       await post(p, "/popcorn/throw", { thrown: [0, 1, 2].map(() => tapped({ id: p.id, flavor }, you, !kernels.includes(p.id), thrown++)) });
     }
   }
