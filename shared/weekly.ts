@@ -35,8 +35,3 @@ export interface Weekly {
   /** Who had the item before this one's answer, once this person has looked at it. */
   from: string[];
 }
-/** What there is to draw for a show before or while it's on. */
-export type Missing = "set" | "prize" | "item";
-export const MISSING: Record<Missing, string> = { set: "Things to wear, with its title and scene", prize: "Its prize", item: "The item that gets passed around" };
-/** What to ask for, to paste to whoever draws them. */
-export const askFor = (name: string, missing: Missing[]) => `Draw these for ${name} in Popcornheads:\n${missing.map((m) => `- ${MISSING[m]}`).join("\n")}`;

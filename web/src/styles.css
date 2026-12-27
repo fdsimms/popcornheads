@@ -1037,6 +1037,44 @@ button.band { cursor: pointer; }
 .toast button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; min-height: 2.75rem; padding: 0 0.625rem; cursor: pointer; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
+/* What there is to have drawn for a show (screens/Drawings.tsx). */
+.to-draw { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.to-draw > li { display: flex; align-items: flex-start; gap: 0.75rem; }
+.to-draw .tight { gap: 0; line-height: 1.35; }
+.to-draw i { flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 2px solid var(--ink); border-radius: 50%; }
+.to-draw .done i { background: var(--ink); color: var(--page); }
+
+/* ----- Unveiling a new show (unveiling.tsx): what it's covered up with on Now, and then all of it over the whole screen. ----- */
+.cover { position: absolute; inset: 0; overflow: hidden; container-type: size; cursor: pointer; }
+.cover > *, .drape > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.leaves { overflow: visible; transform-origin: 0 78%; }
+.leaves[data-side="1"] { transform-origin: 100% 78%; }
+.drape { width: 54% !important; }
+.drape:nth-child(2) { left: auto !important; right: 0; scale: -1 1; }
+.drape > svg { overflow: visible; transform-origin: 0 0; }
+.valance { height: min(20cqw, 6.5rem) !important; overflow: visible; }
+.uncover { position: absolute; left: 50%; top: 1rem; translate: -50%; min-height: 2.75rem; border: 0; border-radius: 999px; padding: 0.5rem 1.35rem; background: var(--paper); color: var(--on-paper); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.springs { animation: springs 0.7s ease-out backwards; }
+@keyframes springs { 0% { transform: scale(1, 0); } 45% { transform: scale(0.86, 1.2); } 70% { transform: scale(1.07, 0.92); } 100% { transform: scale(1, 1); } }
+.unveiling { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--page); color: var(--ink); touch-action: none; -webkit-user-select: none; user-select: none; }
+.unveiling > .whole { position: absolute; inset: 0; transform-origin: 0 0; container-type: size; }
+.whole > * { position: absolute; inset: 0; }
+.whole > .view { overflow: hidden; transform-origin: 0 0; background: var(--soft); }
+.whole img { width: 100%; height: 100%; object-fit: cover; }
+.whole .letter { position: absolute; inset: 42% 0 18%; display: grid; place-items: center; font-size: min(38cqh, 60cqw); color: var(--title); text-shadow: 0 0.06em 0 var(--shade); }
+.whole > .dark { background: #0d0610; opacity: 0; }
+.whole > .spots { width: 100%; height: 100%; fill: #ffe9a6; fill-opacity: 0.26; opacity: 0; }
+.whole .seats > span { flex-basis: max(5.5rem, min(16cqw, 29cqh)); transform-origin: 50% 100%; }
+.whole .seats > .aboard > span { display: block; translate: 0 calc(-1 * var(--lift)); }
+.whole > .before { inset: auto 1rem 0.3rem; }
+.whole .piece { position: absolute; left: 37%; bottom: 55%; width: 26%; opacity: 0; }
+.whole > .billing { --across: min(78cqw, 25rem, 56cqh); inset: calc(var(--notch) + 14cqh) auto auto 50%; width: var(--across); margin-left: calc(var(--across) / -2); opacity: 0; text-align: center; }
+.billing .title { height: auto; max-height: 30cqh; }
+.billing > .placard { animation: none; }
+.billing > .ropes { position: absolute; left: 12%; right: 12%; bottom: 100%; height: 100cqh; border: solid #5b4130; border-width: 0 4px; }
+.unveiling > .skip { position: absolute; right: calc(1rem + env(safe-area-inset-right)); top: calc(0.75rem + var(--notch)); min-height: 2.75rem; border: 0; border-radius: 999px; padding: 0.5rem 1.2rem; background: var(--paper); color: var(--on-paper); font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .springs { animation: none; } }
+
 /* ----- Seeing who was right (reveal.tsx), over the whole screen. What's drawn on it comes from the show (scenes.ts), and so do its colors. ----- */
 .reveal { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--page); color: var(--ink); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--notch) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 0.75rem); text-align: center; --between: 1.35rem; --all: 45dvh; --w: min(/* So a winner at the end of a row has room to get bigger. */ (100vw - 2rem - (var(--across) - 1) * var(--gap)) / (var(--across) + 0.36 - 0.12 * var(--rows)), (var(--all) / var(--rows) - 1.5rem - var(--between)) / 1.26, 11rem); }
 .reveal > * { position: relative; }

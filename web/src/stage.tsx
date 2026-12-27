@@ -423,8 +423,8 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
   const seats = [...[...s.people, ...guests].filter((p) => p.id !== me.id), me];
   there.current = seats.filter((p) => mood(p) !== "out" && (throws === "room" || mood(p) === "in")).map((p) => p.id);
 
-  // The scenery goes with what the group is watching now. A guest is only sent what's for their night, so they see the place without anything of the group's in it.
-  const where = !framed ? null : s.visit ? placeOf(talk.title) : s.now?.id === talk.title.id ? placeOf(s.now) : null;
+  // The scenery goes with what the group is watching now, once I've unveiled it. A guest is only sent what's for their night, so they see the place without anything of the group's in it.
+  const where = !framed ? null : s.visit ? placeOf(talk.title) : s.now?.id === talk.title.id && !s.unveil?.covered ? placeOf(s.now) : null;
   const things = !where ? null : (s.scenery?.things ?? NOTHING);
   const around = useAround(root, things, seats.length);
   return (

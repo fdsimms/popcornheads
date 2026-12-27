@@ -183,7 +183,7 @@ describe("what a guest can't see or do", () => {
     for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
-    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: ["outlast"], scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [] });
+    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: ["outlast"], scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [], keeper: false });
     expect(group).toEqual({ name: "Popcornheads", tz: "America/New_York", inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: 120, ownCountdown: false });
     expect([sentAt > 0, together!.episode, me.id, visit!.night.guests.length, people.length, guests.length, today, talked]).toEqual([true, 5, riley.id, 1, 4, 1, "2026-12-03", []]);
   });

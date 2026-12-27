@@ -4,6 +4,7 @@ import { useApp } from "./app.tsx";
 import { Fix, useMissing, useNamed } from "./have.tsx";
 import { Cobweb, Curtain, Sitter } from "./lively.tsx";
 import { Sticker } from "./popcorn.tsx";
+import { A, DEMO } from "./route.tsx";
 import { Facts, Name, Poster, Thumb, inLook, kindText, lengthText, lookOf } from "./ui.tsx";
 import type { Release, Suggestion, Title } from "../../shared/types.ts";
 import { copiesText, dayText, dustyWeeks, nightFor } from "../../shared/rules.ts";
@@ -58,6 +59,7 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
           {t.hasAbout && <TitleAbout t={t} />}
           {(ask || open) && <Fix t={t} always={open} />}
           {open && !night && start}
+          {open && s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See what to get drawn</A>}
           {open && !night && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>}
           {open && !night && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
         </>

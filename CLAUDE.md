@@ -147,7 +147,6 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   2026). Their answers list everyone, and `Weekly.gone` hides who has left (only answers to a question marked `leaves`), again only as far as that person has looked.
 - **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
-  Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).
   Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no
   sparks or anything else that looks caught halfway (the owner's choice, 27 December 2026).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
@@ -282,12 +281,22 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
+- **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
+  for who won, the prize, the scenery, its way in and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
+  once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
+  there. So something new that every show gets drawn for it goes in `DRAWINGS` and `checklistFor`, or nobody is reminded to ask for it.
 - **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle). There's one for the group, anyone in it
   can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts` or `room.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
   what has happened in it. An id that has shipped is never renamed or removed.
 - **Scenery goes with the place a season is in, and most things with that season alone** (`PLACES`, and `from` and `season` in `THINGS`; the owner's choice, 27 December 2026, over all of it going with the show). So
   something new from what's on gets that season's number, as the crab tree has. Only what suits the place in any season (a palm tree) goes without one, and only what suits the show anywhere (a campfire) is from the show
   itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
+- **What a new show has behind everyone is covered up on Now until each person unveils it** (`shared/unveil.ts` says what happens when, tested; `web/src/unveiling.tsx`; the owner asked for a big to-do, 27 December 2026).
+  In a place with a way in drawn for it, everyone goes in (`WAYS`, `web/src/ways.ts`; `way` in `PLACES`): in The Jungle they push through the leaves and look around as things come up. Everything else gets a curtain, which opens on the
+  scenery, or on the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same thing for every show). So a new place needs a way in of its own, taken from what it's like to
+  arrive there, and has the curtain until it's drawn. It plays over the whole screen once for each person, for each season in each place. They can skip it or play it again, and with less motion turned on there's no cover at all.
+- **There's little scenery when a season starts, so how long it takes goes by how much is there** (`planOf`), and whatever is put there later comes up on Now the first time each person sees it (`fresh`, `server/src/unveil.ts`), and
+  then does what it does when it's tapped. A new thing gets all of that by itself. What each person has seen is theirs alone, and is only ever compared with what `sceneryOn` answers, so nothing tells of something from an episode they haven't seen.
 - **While nothing is on, everyone is in a living room** (`HOME`, `shared/scenery.ts`; drawn in `web/src/room.ts`; the owner's idea, 27 December 2026), and what the group changes in it is there the next time. It's
   only for when nothing is on: a show without scenery still has its picture. As with clothes, it only has what somebody might really have at home.
 - **Something in the scenery that's from an episode waits until you've seen it** (`episode`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)

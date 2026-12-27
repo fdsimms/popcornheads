@@ -1,11 +1,13 @@
 import type { Busy } from "./busy.ts";
-import type { ItemId, Missing, Weekly, WeeklySetup } from "./weekly.ts";
+import type { ItemId, Weekly, WeeklySetup } from "./weekly.ts";
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
+import type { Drawing } from "./checklist.ts";
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
 import type { Placed, ThingId } from "./scenery.ts";
+import type { Unveil } from "./unveil.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
@@ -340,7 +342,9 @@ export interface Around {
 
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
-  drawings: { title: string; name: string; missing: Missing[] }[];
+  drawings: { title: string; name: string; missing: Drawing[] }[];
+  /** I'm the one who has things drawn, so I can look at what there is to ask for (shared/checklist.ts). */
+  keeper: boolean;
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
   /** Null when there's nothing to start together today. */
@@ -388,6 +392,8 @@ export interface State {
   sets: ShowId[];
   /** Null when there's nothing to put around what's on. With nothing on, it's a living room. */
   scenery: Around | null;
+  /** What I haven't seen yet of what's on (shared/unveil.ts). Null when nothing is. */
+  unveil: Unveil | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;
