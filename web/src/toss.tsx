@@ -224,7 +224,7 @@ class Stage {
     for (const { key, loose } of toss.fallen) {
       const el = this.fallen.get(key);
       if (!el) continue;
-      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad) scale(${1 / Math.sqrt(loose.stretch)}, ${loose.stretch})`;
+      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad) scale(${loose.small / Math.sqrt(loose.stretch)}, ${loose.small * loose.stretch})`;
       // Only an animal is drawn differently for it (styles.css).
       el.dataset.pose = poseOf(loose);
     }
@@ -580,7 +580,7 @@ export function Tossing({ children }: { children: ReactNode }) {
         </div>,
         document.body,
       )}
-      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} clinging={stage.toss.clinging} />, document.body)}
+      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} hats={stage.toss.kept.map(({ box, mood }) => ({ outfit: (person(personOf(box)) ?? NOBODY).outfit, mood }))} clinging={stage.toss.clinging} />, document.body)}
     </Around.Provider>
   );
 }

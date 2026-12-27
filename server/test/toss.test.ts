@@ -539,16 +539,51 @@ describe("hats", () => {
       expect(inside(a)).toBeLessThan(2);
       expect(700 - l.y).toBeGreaterThan(15);
     });
-    it("stay out of the vacuum when it takes the popcorn from under them, unless they're an animal", () => {
+    it("go into the vacuum with it, stay in there for as long as it's running, and are spat out when it's let go of", () => {
+      for (const hat of FALLS.filter((id) => !sitsOf(id).hops)) {
+        const a = piled(hat, 200, 42), l = a.drop({ x: 200, y: 560 });
+        a.run(0.5);
+        const { x, y } = l, pieces = a.t.bits.length;
+        a.t.vacuum(x, y - 45);
+        a.run(1 / 60);
+        // It's pulled there, getting smaller, and doesn't jump there.
+        expect(l.kept, hat).toBe(false);
+        expect(Math.hypot(l.x - x, l.y - y), hat).toBeLessThan(15);
+        a.run(0.5);
+        expect(l.kept, hat).toBe(true);
+        expect(l.small, hat).toBeLessThan(0.5);
+        expect(a.t.kept, hat).toEqual([{ box: "ben", mood: "in" }]);
+        expect(a.t.fallen, hat).toEqual([]);
+        expect(a.t.bits.length, hat).toBeLessThan(pieces);
+        // Longer than a hat is ever off its box otherwise, and wherever it goes.
+        a.run(7);
+        a.t.vacuum(300, 300);
+        a.run(1 / 60);
+        expect(l, hat).toMatchObject({ kept: true, x: 300, y: 300 });
+        a.t.vacuumOff();
+        a.run(1 / 60);
+        expect(a.t.kept, hat).toEqual([]);
+        expect(l, hat).toMatchObject({ kept: false, on: null, back: null });
+        expect(l.vy, hat).toBeLessThan(-400);
+        expect(l.vx, hat).toBeLessThan(0);
+        a.run(0.4);
+        expect(l.small, hat).toBeGreaterThan(0.95);
+        a.rest();
+        expect(hatOf(a), hat).toMatchObject({ loose: null, tip: 0 });
+      }
+    });
+    it("fall again when the vacuum is taken away before they're in it", () => {
       const a = piled("cap", 200, 42), l = a.drop({ x: 200, y: 560 });
       a.run(0.5);
-      const { y } = l, pieces = a.t.bits.length;
-      let highest = y;
-      a.t.vacuum(l.x, y - 45);
-      for (let i = 0; i < 30; i++) (a.run(1 / 60), (highest = Math.min(highest, l.y)));
-      expect(a.t.bits.length).toBeLessThan(pieces);
-      expect(y - highest).toBeLessThan(8);
-      expect(l.y).toBeGreaterThan(y + 5);
+      const { x, y } = l;
+      a.t.vacuum(x, y - 78);
+      a.run(0.05);
+      expect(l.y).toBeLessThan(y);
+      expect(l.small).toBeLessThan(1);
+      a.t.vacuum(x, y - 300);
+      a.run(0.6);
+      expect(l).toMatchObject({ kept: false, on: "floor" });
+      expect(l.small).toBeGreaterThan(0.95);
     });
     describe("when they're an animal and the vacuum gets them", () => {
       /** The frog is lying on the pile, and the vacuum is brought to just above it. */
@@ -629,15 +664,24 @@ describe("hats", () => {
         expect(l.cling).toBeNull();
         expect(l.on).toBe("floor");
       });
-      it("are pulled off their box when it's brought right up to them, which other hats aren't", () => {
-        for (const hat of ["tree-frog", "cap"] as const) {
+      it("are pulled off their box when it's brought right up to them, and so are hats, which hold on for a moment", () => {
+        for (const hat of ["tree-frog", "cap", ...TIED] as const) {
           const a = wearing(hat), { shape, mood } = a.t.tubs.get("ben")!, [seat, brim] = seatOf(shape, mood), [x, y] = a.spot("ben", seat, brim);
           a.t.vacuum(x, y - 70);
           a.run(0.5);
           expect(hatOf(a).loose, hat).toBeNull();
-          a.t.vacuum(x, y - 40);
-          a.run(0.5);
+          a.t.vacuum(x + 25, y - 32);
+          a.run(0.2);
+          expect(!!hatOf(a).loose, hat).toBe(hat === "tree-frog");
+          if (hat !== "tree-frog") {
+            // It tips toward the vacuum, however hard it's shaken.
+            let tip = 0;
+            for (let i = 0; i < 6; i++) (a.run(1 / 60), (tip += hatOf(a).tip / 6));
+            expect(tip, hat).toBeGreaterThan(0);
+          }
+          a.run(0.6);
           expect(!!hatOf(a).loose?.cling, hat).toBe(hat === "tree-frog");
+          expect(!!hatOf(a).loose?.kept, hat).toBe(hat === "cap");
           a.t.vacuumOff();
           a.rest();
           expect(a.t.tubs.get("ben")!.look.off, hat).toBe(false);
@@ -665,6 +709,27 @@ describe("hats", () => {
         expect(a.t.settled).toBe(true);
         expect(a.t.fallen).toEqual([]);
       });
+    });
+    it("all fit in the vacuum at once, and nothing breaks however it's waved about", () => {
+      const random = seeded(8), a = start(seeded(7), ["in", "in", "in", "in"], phone(), ["cap", "wizard", "banana-leaf", "tree-frog"]);
+      let [x, y, most] = [200, 400, 0];
+      for (let i = 0; i < 80; i++) {
+        const [toX, toY, n] = random() < 0.6 ? [a.spot(IDS[i % 4], 60, 0)[0], a.spot(IDS[i % 4], 60, 0)[1] - 25, 45] : [random() * 390, random() * 700, 4 + Math.round(random() * 40)];
+        for (let j = 1; j <= n; j++) {
+          const s = Math.min(1, j / 20);
+          a.t.vacuum(x + (toX - x) * s, y + (toY - y) * s);
+          a.run(1 / 60);
+          most = Math.max(most, a.t.kept.length);
+          for (const { loose: l } of a.t.fallen) expect([l.x, l.y, l.turn, l.stretch, l.small].every(Number.isFinite) && l.y < 700 && l.small > 0.3 && l.small <= 1).toBe(true);
+        }
+        [x, y] = [toX, toY];
+        if (random() < 0.15) (a.t.vacuumOff(), a.run(random()));
+      }
+      expect(most).toBe(3);
+      a.t.vacuumOff();
+      a.rest();
+      expect(a.t.settled).toBe(true);
+      expect([...a.t.fallen, ...a.t.kept]).toEqual([]);
     });
     it("go along when it's bounced by the page moving, and aren't picked up by what flies past", () => {
       const a = piled("tree-frog", 200, 42), l = a.drop({ x: 200, y: 560 });
@@ -705,11 +770,13 @@ describe("hats", () => {
     at(a, KNOCK * 2);
     a.run(0.3);
     expect(hatOf(a)).toMatchObject({ tip: 0, loose: null });
-    const b = wearing("tree-frog"), [x, y] = b.spot("ben", 60, 0);
-    b.t.still = true;
-    b.t.vacuum(x, y);
-    b.run(0.5);
-    expect(hatOf(b).loose).toBeNull();
+    for (const hat of ["tree-frog", "cap"] as const) {
+      const b = wearing(hat), [x, y] = b.spot("ben", 60, 0);
+      b.t.still = true;
+      b.t.vacuum(x, y);
+      b.run(0.8);
+      expect(hatOf(b), hat).toMatchObject({ tip: 0, loose: null });
+    }
   });
 });
 
@@ -1353,6 +1420,21 @@ describe("the hand vacuum", () => {
     s.t.vacuumOff();
     s.run(0.1);
     expect(s.t.cluttered).toBe(false);
+  });
+  it("goes away when it's let go with only a hat in it", () => {
+    const s = start(seeded(3), ["in", "in", "in", "in"], phone(), ["cap"]), [x, y] = s.spot("ana", 60, 0);
+    for (let i = 0; i < 300 && !s.t.cluttered; i++) (s.t.hop(IDS[i % 4]), s.rest());
+    s.t.vacuumAll();
+    s.t.vacuum(x, y - 25);
+    s.run(1);
+    expect(s.t.kept).toHaveLength(1);
+    expect(s.t.cluttered).toBe(true);
+    s.t.vacuumOff();
+    s.run(0.1);
+    expect(s.t).toMatchObject({ cluttered: false, kept: [] });
+    s.rest();
+    expect(s.t.settled).toBe(true);
+    expect(s.t.tubs.get("ana")!.look.off).toBe(false);
   });
   it("leaves what's lying still where it can settle again, when it's let go part way", () => {
     const s = mess(20), b = s.t.bits[0];

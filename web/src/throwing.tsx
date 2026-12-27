@@ -139,7 +139,7 @@ export function Throwing(): ReactNode {
         </div>,
         document.body,
       )}
-      {createPortal(<Vacuum tool={yard.vacuum} out={yard.toss.cluttered} inside={yard.toss.inside} clinging={yard.toss.clinging} />, document.body)}
+      {createPortal(<Vacuum tool={yard.vacuum} out={yard.toss.cluttered} inside={yard.toss.inside} hats={[]} clinging={yard.toss.clinging} />, document.body)}
     </>
   );
 }
