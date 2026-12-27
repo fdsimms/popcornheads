@@ -1,3 +1,4 @@
+import { itemName } from "../../../shared/weekly.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
@@ -110,6 +111,7 @@ function Watching({ t }: { t: Title }) {
           </div>
         </div>
         <Fix t={t} />
+        <Passed />
         <div className="far stack">
           {!once && <div className="stack" style={{ gap: "0.5rem" }}>
             <span className="b">
@@ -135,11 +137,21 @@ function Watching({ t }: { t: Title }) {
       {s.together?.title.id === t.id && <Tonight />}
       {/* Cards like the rows above, not text links, which floated between the cards (the owner's choice, 27 December 2026, over a button in the card or a full-width button). */}
       <div className="prompts">
+        {t.kind === "show" && <Prompt href={`/weekly/${t.id}`} head="Weekly questions" text={t.weekly && (t.weekly.home || t.weekly.propose || t.weekly.own.length) ? "On" : "Ask before every episode"} />}
         {s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}`} head="What everyone said" />}
         {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <Prompt href={`/questions/${t.id}`} head="Questions and guesses" /> : canAsk(s, t) && <Prompt href={askPath(t, { prize: "" })} head="Ask everyone a question" />}
       </div>
     </div>
   );
+}
+
+/** Who has the item that the weekly questions pass around. */
+function Passed() {
+  const { s } = useApp();
+  const holders = s.people.filter((p) => p.left);
+  if (!holders.length) return null;
+  const many = holders.length > 1 || holders[0].id === s.me.id;
+  return <span className="b">{listText(holders.map((p) => (p.id === s.me.id ? "You" : p.name)))} {many ? "have" : "has"} the {itemName(holders[0].left!)}</span>;
 }
 
 /** For a movie or anything else that's one night. */
@@ -303,6 +315,7 @@ function Prompts() {
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
       <CatchUp />
       <QuestionPrompts only="rest" />
       {s.nights.length > 0 && (

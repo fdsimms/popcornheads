@@ -111,6 +111,15 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   who guessed is tied. Nobody votes for themselves, so between two it's up to the others. It ends once everyone has voted or `VOTE_DAYS` have gone by (`settlePrizes`,
   `server/src/questions.ts`), and when the vote is a tie too, they all win. How somebody voted is never told to anyone else. That there's a vote at all says nobody was right, so nobody
   hears of one before they've looked at what happened, and who won is a second thing to look at (`opened`, 1 and then 2).
+- **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions asked by nobody, one of each for the next
+  episode, and they never send a message. Who holds the item is never saved: it's worked out from the answers each person has looked at, so someone who's
+  behind still sees who had it. Each show words the one that passes the item itself (the owner's choice, 27 December
+  2026). Their answers list everyone, and `Weekly.gone` hides who has left (only answers to a question marked `leaves`), again only as far as that person has looked.
+- **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
+  season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
+  Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).
+  Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no
+  sparks or anything else that looks caught halfway (the owner's choice, 27 December 2026).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
   whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever can't win anymore,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
