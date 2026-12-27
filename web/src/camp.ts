@@ -98,22 +98,24 @@ const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + l
 /** What's behind everything in each place, and what's at the edges of the picture, on the left. */
 export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR } };
 
-// A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn twice, one above the other, so
-// it can go on falling for as long as it likes. It reaches well past the picture's sides, for a wide window.
+// A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
+// it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.
 /** How far a sheet falls before it looks the same again. */
 const SHEET = 480;
+/** How many of them are drawn one above the other, enough to reach the top of a phone that's showing the scenery over the whole screen. */
+const STACK = 5;
 /** A number from 0 to 1 that looks picked at random, and is the same on every phone. */
 const scatter = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 const drops = (n: number, long: number, wide: number, c: string, from: number) =>
-  pen(Array.from({ length: n * 2 }, (_, i) => {
+  pen(Array.from({ length: n * STACK }, (_, i) => {
     // Across in even steps and nudged, so there are no gaps and no stripes.
-    const k = i % n, x = -150 + ((k + scatter(k + from)) / n) * 1100, y = scatter(k * 3 + from + 7) * SHEET - SHEET * 2 + (i < n ? 0 : SHEET);
+    const k = i % n, x = -300 + ((k + scatter(k + from)) / n) * 1400, y = (scatter(k * 3 + from + 7) + Math.floor(i / n) - (STACK - 1)) * SHEET;
     return `M${num(x)} ${num(y)}l${num(-long * 0.16)} ${long}`;
   }).join(""), wide, c);
 const splashes = (from: number) =>
   pen(Array.from({ length: 16 }, (_, i) => { const x = ((i * 211 + from) % 860) - 40, y = -8 - ((i * 47 + from) % 150); return `M${x - 9} ${y - 7}l5 6M${x} ${y - 11}v8M${x + 9} ${y - 7}l-5 6`; }).join(""), 2.6, "#DCEFF5");
 export const RAIN =
-  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(130, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(80, 44, 3.4, "#E3F4FA", 577)}</g>` +
+  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
   `<g class="splash0">${splashes(17)}</g><g class="splash1">${splashes(433)}</g>`;
 /** Puts the rain where it is `s` seconds in. */
 function pour(el: HTMLElement, s: number | null) {
