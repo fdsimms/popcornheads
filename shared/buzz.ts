@@ -1,5 +1,6 @@
 import { KNOCK } from "./hat.ts";
 import { APART, CLIMB, HOPS, MEETS, SHELLS, type Trick, WHEN } from "./tricks.ts";
+import type { Reaction } from "./talk.ts";
 import type { ItemId } from "./weekly.ts";
 
 // What a phone does under a finger, in the iPhone app (phone/). The app plays one tap at a time, whichever kind it's sent (web/src/buzz.ts), so all
@@ -62,6 +63,16 @@ export const TRICK_FEELS: Record<Trick, Feel> = {
   clink: [[WHEN.clink, "rigid"], [WHEN.clink + 0.06, "light"], [WHEN.clink + 0.14, "soft"]],
   // The string is pulled, a notch at a time, and let go.
   gull: [...run(0.86, 4, 0.12, "soft"), [WHEN.gull, "rigid"]],
+};
+/** Your own reaction, in seconds since it landed on what was said: that, and then what it does of its own (web/src/landing.ts). */
+export const REACTION_FEELS: Record<Reaction, Feel> = {
+  heart: [[0, "rigid"], [0.17, "medium"], [0.51, "soft"]],
+  // It springs up, and comes down again.
+  up: [[0, "rigid"], [0.34, "light"]],
+  down: [[0, "heavy"], [0.17, "soft"]],
+  haha: [[0, "rigid"], ...run(0.15, 5, 0.075, "light")],
+  wow: [[0, "heavy"], [0.09, "medium"], ...run(0.17, 4, 0.085, "light")],
+  what: [[0, "rigid"], [0.17, "light"], [0.34, "light"]],
 };
 /** One beat of the big heart that comes out of the goblets. */
 export const BEAT: Feel = [[0, "medium"], [0.12, "soft"]];

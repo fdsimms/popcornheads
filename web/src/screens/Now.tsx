@@ -9,10 +9,11 @@ import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
 import { talkPath } from "../saying.tsx";
-import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Mark, Prompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
-import { QuestionPrompts, askPath, canAsk, titleIn } from "../asking.tsx";
+import { Stop, seasonPath, settingsName } from "./Season.tsx";
+import { QuestionPrompts, titleIn } from "../asking.tsx";
 import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx";
 import { type Rides, Chopper, Shark, Spot, VotedOff, ridden, useRide } from "../exile.tsx";
@@ -135,11 +136,15 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
       <section className="going stack">
         {pictured && <Poster t={t} />}
-        <div className="split">
-          <h3>{kindText(t)}</h3>
-          <div className="lines">
-            <Where t={t} />
+        {/* The rest of what can be done with it is behind this, so it doesn't take up Now (the owner's choice, 27 December 2026, over rows under the card or a second button beside Update progress). */}
+        <div className="head">
+          <div className="tight">
+            <h3>{kindText(t)}</h3>
+            <div className="lines">
+              <Where t={t} />
+            </div>
           </div>
+          <A href={seasonPath(t)} className="btn round" aria-label={settingsName(t)}><Icon d={ICONS.sliders} size={22} /></A>
         </div>
         <Fix t={t} />
         <Passed />
@@ -155,24 +160,13 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
             once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
           ) : (
             <button className="btn" onClick={() => setOpen(true)} disabled={busy}>
-              {once ? "Finish or stop it" : "Update how far you are"}
+              {once ? "Finish or stop it" : "Update progress"}
             </button>
           )}
-          {open && !asking && (
-            <>
-              {t.kind === "show" && <Details t={t} />}
-              <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
-            </>
-          )}
+          {open && !asking && once && <Stop t={t} onStop={() => (setOpen(false), void act("/finish", { quit: true }))} />}
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}
-      {/* Cards like the rows above, not text links, which floated between the cards (the owner's choice, 27 December 2026, over a button in the card or a full-width button). */}
-      <div className="prompts">
-        {t.kind === "show" && <Prompt href={`/weekly/${t.id}`} head="Weekly questions" text={t.weekly && (t.weekly.home || t.weekly.propose || t.weekly.own.length) ? "On" : "Ask before every episode"} />}
-        {s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}`} head="What everyone said" />}
-        {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <Prompt href={`/questions/${t.id}`} head="Questions and guesses" /> : canAsk(s, t) && <Prompt href={askPath(t, { prize: "" })} head="Ask everyone a question" />}
-      </div>
     </div>
   );
 }
@@ -227,17 +221,6 @@ function HowFar({ t, asking, close }: { t: Title; asking: boolean; close: () => 
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-/** For when a season's length is unknown or wrong, or they watch more or fewer at a time. */
-function Details({ t }: { t: Title }) {
-  const { act } = useApp();
-  return (
-    <div className="stack">
-      <Stepper label="Episodes a night" value={t.perNight} min={1} max={10} onChange={(perNight) => void act(`/titles/${t.id}/edit`, { perNight })} />
-      <Stepper label="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} onChange={(episodes) => void act(`/titles/${t.id}/edit`, { episodes })} />
     </div>
   );
 }

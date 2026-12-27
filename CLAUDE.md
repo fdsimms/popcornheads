@@ -51,7 +51,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   server sends in `phone/check/cards.json`, and a Mac reads it with the Swift after every change to it (`.github/workflows/ios.yml`). That's also the only place the Swift is
   compiled, so look at the pictures it takes before you say a change to the card works. A phone keeps the app it has when the server changes, so add a field as optional, and don't take one away.
 - **What buzzes in the iPhone app, and how, is `shared/buzz.ts`** (the owner's choice, 27 December 2026): popcorn that hits your own box on Now, a hat that you knock off or lose, the last three
-  seconds of a countdown and its start, a tap on what a box is holding, on the phone it was tapped on, and what opens when a finger holds a message or your box. What others say or throw during a show doesn't. The
+  seconds of a countdown and its start, a tap on what a box is holding, on the phone it was tapped on, what opens when a finger holds a message or your box, and your own reaction as it lands, each in its own way (`REACTION_FEELS`). What others say or throw during a show doesn't. The
   app only plays the one tap it's sent, so changing any of it needs no new build. A new trick or item to pass around needs a feel there. An app from before it could buzz takes every message
   for the card and would take that down, so whatever else the site ever sends has to wait until the app says it can (`popcornheadsBuzzes`, `phone/App.tsx`).
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
@@ -68,7 +68,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   (`web/src/keyboard.ts`), or it puts the keyboard away.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, and go with them. A phone never moves what's
-  being read to make room for one, so they sit over a corner.
+  being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
+  own (`web/src/landing.ts`; the owner asked for more than a small pop, 27 December 2026). Yours comes over from where you picked it. A new one needs its moves in `MOVES` there, and a feel.
 - **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
   as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
   (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
@@ -190,6 +191,9 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
   time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
   else wants it inside. An award nobody did anything to get isn't shown.
+- **Names in the credits are in each person's color, in crooked letters with a box's cream outline** (`Sticker`, `web/src/titles.tsx`; the owner's choice, 27 December 2026, over plain letters on a page that's
+  always dark, and over a front row along the bottom). On a pale page the colors by themselves can't be read, and the outline is why none has to be changed. What isn't about a person is never in a color somebody
+  could have. Whoever's name goes by the middle hops, and everybody does at "The end", which stops there for a moment. When is worked out as it starts (`useRoll`, `web/src/credits.tsx`), from how far down each name is.
 - **Anyone in the group can suggest something to wear, or for the scenery, from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
   want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set or scenery, never an everyday thing, so with no show on there's no way to
   suggest anything (the owner's choice, 27 December 2026). What was suggested stays on the list after the show is over. In code it's "wanted", because "suggestions" are shows and games
@@ -231,7 +235,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
   vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
-  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`).
+  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it: the pull and the tool beside it
+  are solid (`corner`, `Room.tray`), so it rolls off them to the left, and it lies on top of the tabs without hanging over them (`low`, `shared/toss.ts`).
   There it's a toolbox instead of the pull (`.crate`), because with no tabs to stick out from behind, the pull was a dark block standing by itself. Everyone moves up when it's opened.
 - **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in

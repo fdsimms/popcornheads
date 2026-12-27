@@ -27,8 +27,8 @@ come up at every finale: what's next, and when.
   of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
   opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
-- **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, rolls the credits of who threw and said the most with everyone's
-  popcornheads fading in, and then asks what you'd like to see added from that episode, to wear or for the scenery.
+- **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, and rolls the credits of who threw and said the most, with names in each person's
+  color and everyone's popcornheads down the sides, who hop when their name goes by. Then it asks what you'd like to see added from that episode, to wear or for the scenery.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
@@ -179,7 +179,7 @@ Dynamic Island, with everyone's popcornhead in a row. It says who you're waiting
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
 It also buzzes, which a website can't do on an iPhone: when popcorn hits your popcornhead, when a hat is knocked off, for the last three seconds before pressing play, when
-you tap what a popcornhead is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 What it doesn't have yet:
 

@@ -71,14 +71,31 @@ function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["
 
 /** What's in the air in a box: nothing under it, and above the rim. */
 const floating = (all: Piece[]) => all.filter((p) => p.id >= 1000 && p.y < 56.8 && !all.some((o) => o !== p && o.y > p.y && Math.hypot(o.x - p.x, o.y - p.y) <= (o.r + p.r) * 0.72 + 0.3));
-/** The same for loose pieces: not on the floor, the ticket, a lid or another piece. One under a heap can be pressed a little way into the ticket. */
+/** How far the outline around a loose piece goes past it. The floor and the tray hold that up as well. */
+const rimOf = (t: Toss, b: Bit) => t.radius(b) * (t.reach - 1);
+/** How far the middle of a piece is from the outline of what stands in the tray's corner, or less than 0 behind it. */
+const offTray = ({ tray, floor }: Room, b: Bit): number => {
+  const all = (tray ?? []).flatMap(([x, up], i, points) => {
+    const [toX, toUp] = points[i + 1] ?? [x, up];
+    return Array.from({ length: 101 }, (_, q) => [x + ((toX - x) * q) / 100, up + ((toUp - up) * q) / 100]);
+  });
+  const near = Math.min(Infinity, ...all.map(([x, up]) => Math.hypot(b.x - x, floor - b.y - up)));
+  const over = all.filter(([x]) => Math.abs(x - b.x) < 1).map(([, up]) => up);
+  return over.length && floor - b.y < Math.max(...over) ? -near : near;
+};
+/** The same for loose pieces: not on the floor, the ticket, a lid, the tray or another piece. One under a heap can be pressed a little way into the ticket. */
 const hanging = (t: Toss, room: Room) =>
   t.bits.filter((b) => {
     const r = t.radius(b);
     const on = (y: number) => b.y + r > y - 2 && b.y + r < y + 5;
     const lid = [...t.tubs.values()].some((o) => o.mood === "out" && on(o.spot.y + 45 * o.spot.k));
-    return !on(room.floor) && !(room.shelf && on(room.shelf.y)) && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
+    return !on(room.floor - rimOf(t, b)) && offTray(room, b) > r + rimOf(t, b) + 3 && !(room.shelf && on(room.shelf.y)) && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
   });
+
+/** The tray's pull in the corner of a window this wide, and the end of a tool beside it unless that's out. */
+const standing = (w: number, tool: "vacuum" | null): NonNullable<Room["tray"]> => [[w - 128, 0], [w - 128, 18], [w - 80, 18], ...(tool ? [[w - 59, 50], [w + 60, 64]] as const : [[w - 80, 0]] as const)];
+/** The toolbox that's there instead with the scenery over a whole phone, and the end of a tool out of it. */
+const toolbox = (w: number): NonNullable<Room["tray"]> => [[w - 114, 0], [w - 114, 53], [w - 86, 57], [w - 74, 95], [w + 60, 111]];
 
 describe("the heap in a box", () => {
   it("lets what landed on it fall when something under it is pulled out", () => {
@@ -1258,12 +1275,80 @@ describe("popcorn that's kept off somebody", () => {
   });
 });
 
+describe("what's lying about", () => {
+  /** Drops this many between two places, one after another. */
+  const drop = (a: ReturnType<typeof start>, many: number, from: number, to: number) => {
+    const random = seeded(many);
+    for (let i = 0; i < many; i++) {
+      // It takes a moment for more to grow in a box that has none left.
+      let b = a.t.hop(IDS[i % 2]);
+      for (; !b; b = a.t.hop(IDS[i % 2])) a.run(0.2);
+      Object.assign(b, { x: from + random() * (to - from), y: 560, vx: 0, vy: 0, past: null, popped: i % 3 > 0 });
+      a.run(0.15);
+    }
+    expect(a.rest()).toBeLessThan(39);
+  };
+  it("is on top of the tabs, outline and all, so none of it hangs over them", () => {
+    for (const room of [phone(), { ...phone(), tray: standing(390, "vacuum") }]) {
+      const a = start(seeded(3), MOODS, room);
+      drop(a, 6, 30, 230);
+      const low = a.t.bits.map((b) => room.floor - b.y - a.t.radius(b) - rimOf(a.t, b));
+      expect(low.length).toBeGreaterThan(3);
+      expect(Math.min(...low)).toBeGreaterThan(-0.2);
+      expect(Math.min(...low)).toBeLessThan(0.5);
+    }
+  });
+  /** How near the edge of any of them is to the tray. Less than 0 is behind it. */
+  const nearest = (t: Toss, room: Room) => Math.min(...t.bits.map((b) => offTray(room, b) - t.radius(b) - rimOf(t, b)));
+  it("is never behind the tray's pull or the tool beside it: it rolls off them, and lies beside them", () => {
+    for (const w of [320, 390, 1440]) for (const many of [1, 2, 8]) for (const tray of [standing(w, "vacuum"), toolbox(w)]) {
+      const room = { ...phone(), w, tray }, a = start(seeded(5), MOODS, room), left = tray[0][0], about = `${many} on ${w} from ${left}`;
+      drop(a, many, left + 3, w - 15);
+      expect(nearest(a.t, room), about).toBeGreaterThan(-1);
+      // One or two never stay on top of it.
+      if (many < 3) for (const b of a.t.bits) expect([b.on, b.x + a.t.radius(b) < left], about).toEqual(["floor", true]);
+    }
+  });
+  it("can lie where a tool was, and is pushed out of there when that comes back", () => {
+    const room = { ...phone(), tray: standing(390, null) }, a = start(seeded(6), MOODS, room), back = { ...room, tray: standing(390, "vacuum") };
+    drop(a, 1, 345, 370);
+    expect(a.t.bits.map((b) => [b.on, b.x > 310])).toEqual([["floor", true]]);
+    a.t.place(back);
+    expect(a.rest()).toBeLessThan(10);
+    expect(nearest(a.t, back)).toBeGreaterThan(-1);
+  });
+  it("can be heaped against the tray, and still comes to rest", () => {
+    const room = { ...phone(), tray: standing(390, "vacuum") }, a = start(seeded(7), MOODS, room);
+    drop(a, 38, 180, 385);
+    expect(a.t.bits.length).toBeGreaterThan(30);
+    expect(hanging(a.t, room)).toEqual([]);
+    // One at the bottom of a heap is pressed in a little.
+    expect(nearest(a.t, room)).toBeGreaterThan(-5);
+  });
+  it("isn't thrown at whoever it lies in front of when a paddle or another piece hits it", () => {
+    for (const how of ["paddle", "piece"] as const) {
+      // Scrolled, so that somebody's box is behind what's on the tabs.
+      const a = start(seeded(8), MOODS, phone(460)), [x] = a.spot("ben", 60, 0);
+      drop(a, 1, 20, 21);
+      const [b] = a.t.bits;
+      Object.assign(b, { x, on: "floor", vx: 0, vy: 0, calm: 1, past: null });
+      if (how === "paddle") expect(a.t.bat(x, b.y + 5, x, b.y + 45, 0, -900)).toBe(true);
+      else Object.assign(b, { vx: 300, calm: 0, thrown: true });
+      a.run(0.05);
+      expect(a.hits, how).toEqual([]);
+    }
+  });
+});
+
 it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
   for (let run = 0; run < 24; run++) {
     const random = seeded(100 + run);
     // Every other time, everyone is there twice.
     const [ids, layout] = run % 2 ? [[...IDS, ...FRONT], twoRows] : [IDS, phone];
-    let room = layout();
+    // The tray is in the corner for a third of them, and now and then its tool is taken out or put back.
+    let out = false;
+    const corner = () => (run % 3 === 1 ? { tray: standing(390, out ? null : "vacuum") } : {});
+    let room: Room = { ...layout(), ...corner() };
     const a = start(random);
     const { t } = a;
     // Often there are frogs about, and they catch all they can.
@@ -1307,7 +1392,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         if (random() < 0.9) t.release(pointer, x, y, (at += 8), random() < 0.1);
       } else if (what < 0.7) {
         // Scrolled, and now and then the tabs move too.
-        t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
+        if (run % 3 === 1 && tooling() < 0.4) out = !out;
+        t.place((room = { ...layout(any(-250, 660)), ...corner(), floor: random() < 0.3 ? any(640, 740) : room.floor }));
       } else if (what < 0.75) t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n), body(n)) })));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       else if (what < 0.9) {
