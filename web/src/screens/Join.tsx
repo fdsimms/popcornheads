@@ -168,7 +168,7 @@ export function Out({ onIn, more }: { onIn: () => unknown; /** For someone who's
         <A href="/start" className="btn">
           Start a new group
         </A>
-        {more && <A href="/settings" className="link" style={{ alignSelf: "center" }}>Cancel</A>}
+        {more && <A href="/settings/groups" className="link" style={{ alignSelf: "center" }}>Cancel</A>}
       </div>
     </Carton>
   );

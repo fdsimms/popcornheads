@@ -157,27 +157,39 @@ export function readPlaced(value: unknown): Placed | null {
   return settled({ id, x, y, flip, words: id === "camp-sign" ? [...words.replace(/\s+/g, " ").trim()].slice(0, MOST_WORDS).join("") : "" });
 }
 
-/** Where the scenery is on a page: where its 0, 0 is, how many pixels one of its units is, and what's there. */
-export interface Scene { x: number; y: number; k: number; things: readonly Placed[] }
-export const sceneIn = (r: { x: number; bottom: number; width: number; height: number }, things: readonly Placed[]): Scene => {
-  const k = Math.min(r.width / WIDE, r.height / TALL);
-  return { x: r.x + (r.width - WIDE * k) / 2, y: r.bottom, k, things };
+/** How much of an upright screen is ground. */
+const DEEP = 0.4;
+/**
+ * How much further back everything but the front row is, in the units of the picture, when it's shown over a whole screen. It's drawn wide, so on a phone
+ * that's held upright it would be a strip along the bottom with nothing over it. There the ground goes on further, and all of it is further up in one
+ * piece, so it's still just as the group has put it (the owner's choice, 27 December 2026, over spreading it out to fill the screen, which moved their
+ * furniture around, and over making it bigger and swiping to see the sides).
+ */
+export const backBy = ({ width, height }: { width: number; height: number }): number => {
+  const upright = clamp((height / Math.max(1, width) - 1) / 0.6, 0, 1);
+  return Math.round(Math.max(0, ((height * WIDE) / Math.max(1, width)) * DEEP + FURTHEST) * upright);
+};
+/** Where the scenery is on a page: where 0, 0 is for everything behind the front row, how many pixels one of its units is, and what's there. `whole` is when it's shown over a whole screen, and then the front row is `up` units closer. */
+export interface Scene { x: number; y: number; k: number; up: number; things: readonly Placed[] }
+export const sceneIn = (r: { x: number; bottom: number; width: number; height: number }, things: readonly Placed[], whole: boolean): Scene => {
+  const k = Math.min(r.width / WIDE, r.height / TALL), up = whole ? backBy(r) : 0;
+  return { x: r.x + (r.width - WIDE * k) / 2, y: r.bottom - up * k, k, up, things };
 };
 
-/** The front row, in the units of the picture: the middle of each box, how far up they stand, and how big one unit of a box's drawing is. */
-export interface Row { mids: readonly number[]; foot: number; size: number }
+/** The front row, in the units of the picture: the middle of each box, how far up they stand, how big one unit of a box's drawing is, and how much bigger the canoe can be there, when they are. */
+export interface Row { mids: readonly number[]; foot: number; size: number; near?: number }
 /** How far the canoe goes to each side, how high its near side is where people sit, and how far up from a box's foot its mouth is, with some room. */
 const HULL = 172, SIDE = 54, CHIN = 24;
 /**
  * How the canoe goes in front of the boxes on this screen. It stops between two people, so both are in it, and it's no longer than leaves whoever
  * is beside them in full view. Whoever is in it (`riders`) sits up high enough (`lift`) that it's under their mouth, because a face is an answer.
  */
-export function boat({ x, y }: Placed, { mids, foot, size }: Row): { x: number; k: number; riders: number[]; lift: number } {
-  const lift = (k: number) => Math.max(0, SIDE * k - y - foot - CHIN * size);
-  if (mids.length < 2) return { x: mids[0] ?? x, k: sizeAt(y), riders: mids.map((_, i) => i), lift: lift(sizeAt(y)) };
+export function boat({ x, y }: Placed, { mids, foot, size, near = 1 }: Row): { x: number; k: number; riders: number[]; lift: number } {
+  const lift = (k: number) => Math.max(0, SIDE * k - y - foot - CHIN * size), most = sizeAt(y) * near;
+  if (mids.length < 2) return { x: mids[0] ?? x, k: most, riders: mids.map((_, i) => i), lift: lift(most) };
   const gaps = mids.slice(1).map((m, i) => (m + mids[i]) / 2);
   const at = gaps.reduce((best, g, i) => (Math.abs(g - x) < Math.abs(gaps[best] - x) ? i : best), 0), apart = mids[at + 1] - mids[at];
-  const k = Math.min(sizeAt(y), (apart * 1.5 - 45 * size * 0.8) / HULL);
+  const k = Math.min(most, (apart * 1.5 - 45 * size * 0.8) / HULL);
   return { x: gaps[at], k, riders: [at, at + 1], lift: lift(k) };
 }
 

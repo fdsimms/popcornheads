@@ -1,4 +1,4 @@
-import { FROM, TO, across, frondD } from "./backdrop.ts";
+import { FROM, TO, across, again, frondD } from "./backdrop.ts";
 import { DARK, THIN, bit, mix, num, oval, pen, solid, starD, turn } from "./draw.ts";
 import { isle, rings } from "./exileArt.ts";
 import { FERN, LEAF, LIME, leaf } from "./outlast.ts";
@@ -108,20 +108,26 @@ const coast = (of: Colors, light: Light, view: string) => {
     pen("M252 -258h34M340 -253h22M424 -259h40M516 -252h26M272 -235h28M372 -238h44M480 -232h30M556 -243h24", 3, of.shine) + view +
     // The sand is wet where the last wave was, and this one has foam along its edge.
     bit(sand(0), of.wet) + bit(sand(17), of.sand) + bit(washes(7, 2), of.foam) + bit(washes(6, -6), of.light) + pen("M262 -216q16 -7 32 0t32 0M364 -207q18 -7 36 0t36 0M482 -215q15 -7 30 0t30 0", 4, of.foam) +
-    leftOf(of) + rightOf(of) +
-    across(420, (x) => turn(`translate(${x} 0)`, pen("M60 -140q18 -5 34 0t34 0M300 -146q16 -5 30 0M170 -104q18 -5 34 0t34 0M20 -74q18 -5 34 0M340 -88q18 -5 34 0t34 0M214 -44q18 -5 34 0", 2.8, mix(of.sand, DARK, 0.24)))) +
-    across(840, (x) => turn(`translate(${x} 0)`, [[52, -118, -20], [330, -128, 30], [590, -108, 10], [706, -128, -30]].map(([at, y, a]) => shell(at, y, a, of.sand)).join("") + bit(starD(436, -124, 11, 0.5), of.star)))
+    leftOf(of) + rightOf(of)
   );
 };
+/** The sand, going on from there, which is `up` further back than in a wide picture. */
+const sandOf = (of: Colors) => (up: number) =>
+  bit(`M${FROM} 80V${-160 - up}H${TO}V80Z`, of.sand) +
+  again(up, (dx, y) => across(420, (x) => turn(`translate(${x + dx} ${y})`, pen("M60 -140q18 -5 34 0t34 0M300 -146q16 -5 30 0M170 -104q18 -5 34 0t34 0M20 -74q18 -5 34 0M340 -88q18 -5 34 0t34 0M214 -44q18 -5 34 0", 2.8, mix(of.sand, DARK, 0.24)))) +
+    across(840, (x) => turn(`translate(${x + dx} ${y})`, [[52, -118, -20], [330, -128, 30], [590, -108, 10], [706, -128, -30]].map(([at, down, a]) => shell(at, down, a, of.sand)).join("") + bit(starD(436, -124, 11, 0.5), of.star))));
 
 /** The leaves closest to whoever is looking, at the left edge: a palm's from above, and what grows where the sand ends. */
 const nearOf = ({ near: [a, b, c] }: Colors) =>
   ([[58, 168, a], [24, 176, b], [-8, 150, c]] as const).map(([turned, l, color]) => turn(`translate(-34 -446) rotate(${turned})`, gust(solid(frondD(l), color, THIN), 0, 0, 14))).join("") + gust(leaf(-14, -168, 40, 78, 20, c), -14, -168, 24) + gust(leaf(-12, -160, 68, 66, 18, b), -12, -160, 28);
+/** What hangs down over an upright screen, from the middle of its top edge: palms, from both corners. */
+const highOf = ({ near: [a, b, c] }: Colors) =>
+  [1, -1].map((s) => turn(`scale(${s} 1)`, ([[118, 210, a], [146, 236, b], [174, 222, a], [96, 170, c]] as const).map(([turned, l, color]) => turn(`translate(268 -40) rotate(${turned})`, gust(solid(frondD(l), color, THIN), 0, 0, 14))).join(""))).join("");
 /** What the canoe is in: some of the sea that has run up around it. */
 const pool = ({ foam, light }: Colors) => bit(oval(0, 2, 212, 20), foam) + bit(oval(0, 2, 204, 15), light) + pen("M-186 -3Q-160 -9 -140 -3M148 -3Q168 -9 188 -3M-60 11Q-30 6 0 11", 2.6, foam);
 /** The way out to the island (exileArt.ts). The sea is always there here, so only the island comes up. */
 const OUT = `<clipPath id="water"><path d="M150 ${HORIZON}H640V-160H150Z"/></clipPath><g clip-path="url(#water)">${rings(WAYS_OUT.beach)}</g>${isle(WAYS_OUT.beach)}`;
 export const beach = (light: Light) => {
   const of = COAST[light];
-  return { far: coast(of, light, ""), sea: coast(of, light, tint(OUT, light)), over: rightOf(of), near: nearOf(of), ground: of.sand, water: pool(of) };
+  return { far: coast(of, light, ""), sea: coast(of, light, tint(OUT, light)), over: rightOf(of), floor: sandOf(of), near: nearOf(of), high: highOf(of), sky: of.sky, ground: of.sand, water: pool(of) };
 };

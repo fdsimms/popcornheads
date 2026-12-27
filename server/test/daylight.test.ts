@@ -86,7 +86,7 @@ describe("the light the scenery is in", () => {
   it("has a drawing of everything for each, all of them different", () => {
     for (const { id } of BACKGROUNDS) {
       const all = LIGHTS.map((light) => behindIn(id, light));
-      for (const { far, near, water, sea, over } of all) expect(far + near + water + (sea ?? "") + (over ?? "")).not.toMatch(/style=|NaN|undefined/);
+      for (const { far, near, water, high, floor, sea, over } of all) expect(far + near + water + high + floor(0) + floor(237) + (sea ?? "") + (over ?? "")).not.toMatch(/style=|NaN|undefined/);
       expect(new Set(all.map((b) => b.far)).size, id).toBe(LIGHTS.length);
     }
     for (const { id } of THINGS) for (const light of LIGHTS) {

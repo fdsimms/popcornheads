@@ -1,4 +1,4 @@
-import { CREAM, GOLD, HAIR, KERNEL, RED, ROSE, THIN, bit, halfArt, looseArt, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
+import { CREAM, DARK, GOLD, HAIR, KERNEL, RED, ROSE, THIN, bit, halfArt, looseArt, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
 import { FERRO } from "./fireArt.ts";
 import { vacuumArt } from "./vacuum.tsx";
 import { HEAPED, type ToolId } from "../../shared/tools.ts";
@@ -27,3 +27,9 @@ const PADDLE = solid("M16 -23C24 -19 27 -12 30 -9V9C27 12 24 19 16 23C4 30 -30 2
 
 /** Each of them with nothing in it. */
 export const TOOL_ART: Record<ToolId, string> = { vacuum: vacuumArt([], [], []), scoop: scoopArt([]), duster: DUSTER, paddle: PADDLE, ferro: FERRO };
+
+/** What they're all in with the scenery over the whole screen. The bottom of it is out of sight. */
+const TIN = "#2E9FD0";
+export const TOOLBOX =
+  strap("M34 22V13Q34 7 40 7H64Q70 7 70 13V22", 6, GOLD, THIN) + solid(tile(4, 20, 96, 90, 8), TIN, 3) + bit("M7 41H97V45.5H7Z", mix(TIN, DARK, 0.3)) + bit("M12 26H50V28.5H12Z", mix(TIN, "#ffffff", 0.45)) +
+  solid(tile(18, 36, 15, 17, 4), GOLD, THIN) + solid(tile(71, 36, 15, 17, 4), GOLD, THIN);

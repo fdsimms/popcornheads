@@ -52,6 +52,7 @@ export const ICONS = {
   back: "M15 5l-7 7 7 7",
   down: "M5 9l7 7 7-7",
   send: "M12 20V5M5 12l7-7 7 7",
+  share: "M12 15V4M8 8l4-4 4 4M5 12v8h14v-8",
   photo: "M4 7h4l1.5-2h5L16 7h4v12H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
   talk: "M4 5h16v11h-9l-4 4v-4H4z",
   react: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM9.2 9.6v.6M14.8 9.6v.6M8.4 14q3.6 3.4 7.2 0",
@@ -339,13 +340,13 @@ export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: s
   );
 }
 
-/** Opens the phone's share sheet, or copies where there isn't one. With no `path`, the text is all there is to send. Pretend people have no group chat to send anything to. */
-export function Send({ text, path, label = "Send this to the group chat", copied = "Copied. Paste it into your group chat.", main }: { text: string; path?: string; label?: string; copied?: string; main?: boolean }) {
+interface Sent { text: string; path?: string; copied?: string }
+/** Opens the phone's share sheet, or copies where there isn't one. With no `path`, the text is all there is to send. */
+export function useSend({ text, path, copied = "Copied. Paste it into your group chat." }: Sent) {
   const { say } = useApp();
-  if (DEMO) return null;
   const url = path === undefined ? "" : path.startsWith("http") ? path : location.origin + path;
   const all = `${text} ${url}`.trim();
-  const send = async () => {
+  return async () => {
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: all });
       await navigator.clipboard.writeText(all);
@@ -355,8 +356,13 @@ export function Send({ text, path, label = "Send this to the group chat", copied
       if ((e as Error).name !== "AbortError") say(`Couldn't copy it. Here it is: ${url || text}`);
     }
   };
+}
+/** The same as a button. Pretend people have no group chat to send anything to. */
+export function Send({ label = "Send this to the group chat", main, ...what }: Sent & { label?: string; main?: boolean }) {
+  const send = useSend(what);
+  if (DEMO) return null;
   return (
-    <button type="button" className={`btn${main ? " main" : ""}`} onClick={send}>
+    <button type="button" className={`btn${main ? " main" : ""}`} onClick={() => void send()}>
       {label}
     </button>
   );

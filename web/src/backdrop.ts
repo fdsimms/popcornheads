@@ -6,6 +6,8 @@ import { num } from "./draw.ts";
 export const FROM = -760, TO = 1530;
 /** Something that comes back every `apart`, all the way across. */
 export const across = (apart: number, draw: (x: number, i: number) => string) => Array.from({ length: Math.ceil((TO - FROM) / apart) }, (_, i) => draw(FROM + i * apart, i)).join("");
+/** What's on the ground, for as far back as it goes: the same again every so far down, moved over by `dx` so that nobody notices. */
+export const again = (up: number, draw: (dx: number, y: number) => string) => Array.from({ length: Math.floor(up / 130) + 1 }, (_, i) => draw(-i * 97, i * 130 - up)).join("");
 /** A palm leaf's outline, `l` long, from its stem to the right. */
 export const frondD = (l: number) => {
   const at = (x: number, y: number) => `${num(x * l)} ${num(y * l)}`;

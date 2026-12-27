@@ -40,7 +40,7 @@ export function Now() {
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
-          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} sea />}>
+          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} whole={scenery.full} sea />}>
             {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <RidingRow aboard={aboard} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
@@ -326,7 +326,7 @@ function Prompts() {
   const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
-      {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
+      {!s.me.email && <Prompt href="/settings/name" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
       <CatchUp />

@@ -71,7 +71,7 @@ export const Behind = memo(function Behind({ background, light, things, at }: { 
   return (
     <span className="behind" aria-hidden="true" style={{ "--strip": `${at.strip}px` } as CSSProperties}>
       <svg {...frame(at)}>
-        <g transform={middle(at)}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).far} />}</Dawning>{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} background={background} light={light} />)}</g>
+        <g transform={middle(at)}><Dawning light={light}>{(it) => { const { far, floor } = behindIn(background, it); return <Art svg={far + floor(0)} />; }}</Dawning>{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} background={background} light={light} />)}</g>
         <g transform={`translate(0 ${h}) scale(${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <rect width={w} height={h} className="dusk" />

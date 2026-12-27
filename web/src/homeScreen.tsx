@@ -48,14 +48,25 @@ export function useIcon() {
 /** Since iOS 26, Safari has both of these put away. */
 const WHERE_ADD_IS = "If you don't see Share, tap ••• first. If you don't see Add to Home Screen, tap View More.";
 
-/** In Settings: what the icon would look like now, and how to get it. Only on an iPhone. The demo has no Settings. */
+/**
+ * What Settings says about it, or null where there's no icon to change: only an iPhone has one, and a version of the app from before there were icons, or
+ * before there was one for this, has nothing to offer. The demo has no Settings.
+ */
+export function useIconRow(): { head: string; now: string } | null {
+  const { me } = useApp();
+  const has = useAppIcon(), name = iconName(iconOf(me));
+  if (app) return has?.all.includes(name) ? { head: "The app's icon", now: has.now === name ? "Matches your popcornhead" : has.now ? "How your popcornhead used to look" : "The usual one" } : null;
+  if (!needsHomeScreen() && !(installed() && /iPhone|iPad/.test(navigator.userAgent))) return null;
+  return { head: "On your Home Screen", now: "Your popcornhead can be the icon" };
+}
+
+/** `/settings/icon`: what the icon would look like now, and how to get it. */
 export function OnHomeScreen() {
   const { me } = useApp();
+  if (!useIconRow()) return <p>You can only change the icon on an iPhone.</p>;
   if (app) return <InApp />;
-  if (!needsHomeScreen() && !(installed() && /iPhone|iPad/.test(navigator.userAgent))) return null;
   return (
     <section className="stack">
-      <h2 className="big">On your Home Screen</h2>
       <div className="item icon">
         <Icon of={me} />
         <span>{installed() ? "The icon stays as it was when you added the app. To get this one, add the app again." : `Your popcornhead is the icon. To add it, tap Share, then Add to Home Screen. ${WHERE_ADD_IS}`}</span>
@@ -75,13 +86,10 @@ export function OnHomeScreen() {
 /** The same in the iPhone app, where a tap changes it. */
 function InApp() {
   const { me } = useApp();
-  const has = useAppIcon();
+  const has = useAppIcon()!;
   const of = iconOf(me), name = iconName(of);
-  // A version of the app from before there were icons, or before there was one for this.
-  if (!has?.all.includes(name)) return null;
   return (
     <section className="stack">
-      <h2 className="big">The app's icon</h2>
       <div className="item icon">
         <Icon of={of} />
         <div className="lines">
