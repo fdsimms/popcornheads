@@ -22,8 +22,11 @@ export const boxColor = (box: number): string => (box === GUEST_BOX ? "#FFFFFF" 
 /** The colors nobody has. */
 export const freeBoxes = (taken: number[]): number[] => BOXES.map((_, i) => i).filter((i) => !taken.includes(i));
 
-/** How someone's box looks: full when they're in, a few unpopped kernels while they haven't said, shut when they can't. */
+/** How someone's box looks: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. */
 export type Mood = "in" | "wait" | "out";
 
-/** The kernels in a box that hasn't said: x, y and how far each is turned. */
-export const KERNELS: [x: number, y: number, turn: number][] = [[37, 54, -20], [83, 54, 22], [60, 51, 4]];
+/** The kernels in a box that hasn't said, back to front: x, y and how far each is turned. They come up to a low mound, well under where popcorn does. */
+export const KERNELS: [x: number, y: number, turn: number][] = [
+  [59, 43, 12], [48, 46, -70], [71, 45, 105], [38, 49, -28], [83, 50, 40], [28, 56, -100], [92, 56, 75],
+  [54, 51, 150], [65, 51, -35], [44, 54, 20], [76, 53, -120], [35, 58, 65], [54, 59, -65], [65, 58, 80], [84, 58, -15],
+];
