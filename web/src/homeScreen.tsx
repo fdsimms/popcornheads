@@ -47,7 +47,7 @@ function usePicture(of: Dressed | null): string | null {
 
 /**
  * Makes your box the icon for whoever adds the site to their Home Screen. The iPhone reads it off the page at that moment and never again. It's the
- * picture itself and not an address, because people have reported that iOS 27 doesn't load one with an address.
+ * picture itself and not an address, so nobody's box has to be kept on the server for it.
  */
 export function useIcon() {
   const { me } = useApp();
