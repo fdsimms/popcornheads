@@ -59,7 +59,7 @@ class Stage {
       const by = scrollY - scrolledTo;
       scrolledTo = scrollY;
       this.toss.still = less.matches;
-      this.toss.shake(by);
+      this.toss.jolt(by);
       moved();
     };
     const leave = () => document.visibilityState === "hidden" && this.tell(true);

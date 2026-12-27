@@ -299,12 +299,12 @@ describe("throwing", () => {
     const lying = a.t.bits.filter((b) => b.on === "floor");
     const was = lying.map((b) => b.y);
     expect(lying.length).toBeGreaterThan(2);
-    a.t.shake(-20);
+    a.t.jolt(-20);
     a.run(0.1);
     lying.forEach((b, i) => expect(b.y).toBeLessThan(was[i] - 10));
     // A long scroll keeps them going without sending them higher and higher.
     for (let s = 0; s < 240; s++) {
-      a.t.shake(60);
+      a.t.jolt(60);
       a.t.tick(1 / 60);
       for (const b of lying) expect(b.y).toBeGreaterThan(700 - 130);
     }
