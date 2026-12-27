@@ -197,6 +197,9 @@ describe("popcorn thrown while others have the app open", () => {
     expect(readThrown({ ...good, half: true })).toMatchObject({ half: true });
     expect(readThrown({ ...good, blocked: true })).toMatchObject({ blocked: true });
     expect(readThrown({ ...good, blocked: true, caught: true })).toMatchObject({ caught: true });
+    // On fire, which only comes along when it is.
+    expect(readThrown({ ...good, lit: true })).toEqual({ ...good, hit: { ...good.hit, x: 20 }, lit: true });
+    for (const lit of [false, 1, "yes", undefined]) expect(readThrown({ ...good, lit })).not.toHaveProperty("lit");
     // What a frog caught never hit them.
     expect(readThrown({ ...good, caught: true })).toBeNull();
     for (const bad of [null, 3, [], { ...good, to: 3 }, { ...good, from: undefined }, { ...good, popped: 1 }, { ...good, half: 1 }, { ...good, flavor: "soap" }, { ...good, piece: 1.5 }, { ...good, hit: undefined }, { ...good, to: null }, { ...good, hit: { ...good.hit, vx: NaN } }, { ...good, hit: { ...good.hit, row: 3 } }, { ...good, blocked: 1 }, { ...piece("ben"), blocked: true }]) expect(readThrown(bad)).toBeNull();

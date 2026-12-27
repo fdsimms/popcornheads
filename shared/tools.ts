@@ -1,10 +1,15 @@
 import { GRAVITY, type HatSize } from "./hat.ts";
+import type { PlaceId } from "./scenery.ts";
 
 // The tools in the tray on Now (web/src/tools.tsx): how big each is, and what popcorn does in the scoop. What they do to popcorn and to people is in
 // toss.ts, with everything else that moves.
 
-export const TOOLS = ["vacuum", "scoop", "duster", "paddle"] as const;
+export const TOOLS = ["vacuum", "scoop", "duster", "paddle", "ferro"] as const;
 export type ToolId = (typeof TOOLS)[number];
+/** The ones that are only in the tray where they'd be used: a ferro rod for lighting fires in the jungle (fire.ts; the owner's idea, 27 December 2026). */
+const ONLY_IN: Partial<Record<ToolId, PlaceId>> = { ferro: "jungle" };
+/** What's in the tray with this around everyone, or nothing. */
+export const toolsIn = (place: PlaceId | null): readonly ToolId[] => TOOLS.filter((id) => !ONLY_IN[id] || ONLY_IN[id] === place);
 
 /**
  * Let go of, a tool flies and falls as a hat does (hat.ts), in the units of its drawing, which lies flat with the handle to the right. `mid` is the
@@ -15,6 +20,7 @@ export const SHAPES: Record<ToolId, { mid: readonly [x: number, y: number]; size
   scoop: { mid: [17, -0.5], size: [59, 45.2], rest: 0 },
   duster: { mid: [15.6, 0], size: [50.7, 45.2], rest: 27 },
   paddle: { mid: [16.5, 0], size: [48, 40.6], rest: 21 },
+  ferro: { mid: [12, -4], size: [58, 32], rest: 6 },
 };
 
 /** Where each piece in the scoop is, from the first one in. That's also how many it holds. */
