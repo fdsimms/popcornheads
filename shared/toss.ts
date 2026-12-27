@@ -209,9 +209,9 @@ export class Toss {
       const old = this.tubs.get(id);
       if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face) continue;
       const pile = new Pile(shape, mood);
-      const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied } = sitsOf(hat);
+      const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        id, shape, flavor, mood, pile, worn: hat, hat: new Hat(size, tied), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        id, shape, flavor, mood, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -378,7 +378,8 @@ export class Toss {
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
     if (!t.hat.tick(dt, this.room, at, turn)) return;
-    t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
+    // An animal lands on its feet, and doesn't rock.
+    if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
     this.stir();
   }

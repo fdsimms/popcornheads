@@ -50,8 +50,9 @@ describe("drawing it", () => {
   const all = (box: number, outfit: Outfit) =>
     (["in", "wait", "out"] as const).map((mood) => {
       const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
+      const on = (...now: Parameters<typeof hat>) => { const { svg, at = "" } = hat(...now); return `${at}\n${svg}`; };
       // With all of its popcorn, some of it, and none.
-      return [...Object.values(rest), hat(0, heap, 0), hat(12, heap.slice(4), -9.5), hat(12, [], 0)].join("\n");
+      return [...Object.values(rest), on(0, heap, 0), on(12, heap.slice(4), -9.5), on(12, [], 0)].join("\n");
     });
   const fine = (svg: string, what: string) => {
     expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);

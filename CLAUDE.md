@@ -78,7 +78,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **A hat wobbles when popcorn hits it, and a hard throw knocks it off for a few seconds** (`shared/hat.ts`), only on Now. A new hat that sits on top of the
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
-  popcorn out of the box.
+  popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does.
+- **The tree frog ribbits and catches flies by itself** (`web/src/frog.tsx`), only on a `lively` box: Now, your own in Settings and the one being dressed. It
+  stays still everywhere else, above all in the chat during a show.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.

@@ -512,6 +512,50 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .star .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 0.42s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
 
+/* The tree frog (frog.tsx, and its drawing in outlast.ts). On a box it ribbits, and catches a fly. How long each takes is in frog.tsx too. */
+.frog text { font: 400 19px "Bagel Fat One", "Arial Black", sans-serif; text-anchor: middle; fill: #cbe77f; stroke: #2f4a22; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; }
+.frog.ribbit .rib { animation: croak 0.62s 0.1s backwards; }
+.frog.ribbit .rib + .rib { animation: croak 0.86s 0.56s backwards; }
+.frog.ribbit .throat { transform-origin: 0 -6px; animation: ribbit 1.5s; }
+.frog.ribbit .eyes { animation: raise 1.5s ease-in-out; }
+.frog.fly .tongue { animation: lick 3.4s linear; }
+.frog.fly .bug { animation: bug 3.4s ease-in-out; }
+.frog.fly .wings { transform-origin: 0 -2.5px; animation: buzz 0.07s ease-in-out infinite alternate; }
+.frog.fly .pupil { animation: follow 3.4s ease-in-out; }
+.frog.fly .torso { animation: lunge 3.4s ease-in-out; }
+.frog.fly .gape { animation: gape 3.4s step-end; }
+.frog.fly .smile { animation: unsmile 3.4s step-end; }
+.frog.fly .shut { animation: gulp 3.4s step-end; }
+.frog.fly .throat { transform-origin: 0 -6px; animation: swallow 3.4s ease-in-out; }
+.frog.down .torso { animation: sit 0.38s ease-out; }
+@keyframes croak { 0% { opacity: 0; transform: translateY(12px) scale(0.3); } 30% { opacity: 1; transform: translateY(-2px) scale(1.12); } 45%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-5px); } }
+@keyframes ribbit { 0%, 5% { opacity: 1; transform: scale(0); } 17% { opacity: 1; transform: scale(0.8); } 33% { opacity: 1; transform: scale(0.25); } 48%, 64% { opacity: 1; transform: scale(1.05); } 84%, 100% { opacity: 1; transform: scale(0); } }
+@keyframes raise { 0%, 5%, 33%, 84%, 100% { transform: none; } 17% { transform: translateY(-1px); } 48%, 64% { transform: translateY(-2px); } }
+@keyframes bug { 0% { opacity: 0; transform: translate(88px, -58px); } 6% { opacity: 1; } 13% { transform: translate(60px, -20px); } 21% { transform: translate(40px, -52px); } 29% { transform: translate(20px, -40px); } 37% { transform: translate(46px, -20px); } 44%, 52%, 55% { opacity: 1; transform: translate(38.6px, -25.8px); animation-timing-function: linear; } 60% { opacity: 1; transform: translate(0, -7px) scale(0.6); } 60.1%, 100% { opacity: 0; transform: translate(0, -7px) scale(0.6); } }
+@keyframes lick { 0%, 50% { opacity: 1; transform: scaleY(0); } 53%, 55% { opacity: 1; transform: scaleY(1); } 60% { opacity: 1; transform: scaleY(0); } 60.1%, 100% { opacity: 0; transform: scaleY(0); } }
+@keyframes follow { 0%, 4% { transform: none; } 13% { transform: translate(calc(var(--side) * 2.8px), 0); } 21% { transform: translate(calc(var(--side) * 2.2px), -1.4px); } 29% { transform: translate(calc(var(--side) * 1px), -1.4px); } 37% { transform: translate(calc(var(--side) * 2.6px), -0.4px); } 44%, 55% { transform: translate(calc(var(--side) * 2px), -1px); } 62%, 100% { transform: none; } }
+@keyframes lunge { 0%, 42% { transform: none; } 49% { transform: translateY(2px); } 53%, 55% { transform: translateY(-2.5px) rotate(calc(var(--side) * 4deg)); } 61% { transform: translateY(1.5px); } 66%, 100% { transform: none; } }
+@keyframes gape { 0%, 100% { opacity: 0; } 50% { opacity: 1; } 60% { opacity: 0; } }
+@keyframes unsmile { 0%, 100% { opacity: 1; } 50% { opacity: 0; } 60% { opacity: 1; } }
+@keyframes gulp { 0%, 100% { opacity: 0; } 61% { opacity: 1; } 73% { opacity: 0; } }
+@keyframes swallow { 0%, 62% { opacity: 1; transform: scale(0); } 68% { opacity: 1; transform: scale(0.62); } 76%, 100% { opacity: 1; transform: scale(0); } }
+@keyframes buzz { from { transform: scaleY(1.15); } to { transform: scaleY(-0.35); } }
+@keyframes sit { 0% { transform: translateY(5px); } 55% { transform: translateY(-1.5px); } }
+/* Knocked off on Now, it's thrown about with its legs out, sits there, ribbits, and hops back. */
+.fallen .torso, .fallen .kick, .fallen .reach { transition: transform 0.12s ease-out; }
+.fallen .kick { transform-origin: 8px -2px; }
+.fallen .reach { transform-origin: 12px -5px; }
+.fallen:is([data-pose="flail"], [data-pose="up"], [data-pose="down"]) .sprung { opacity: 1; }
+.fallen:is([data-pose="flail"], [data-pose="up"], [data-pose="down"]) .sat { opacity: 0; }
+.fallen[data-pose="flail"] .kick { animation: kick 0.13s ease-in-out infinite alternate; }
+.fallen[data-pose="flail"] .gape { opacity: 1; }
+.fallen[data-pose="flail"] .smile { opacity: 0; }
+.fallen[data-pose="down"] .kick { transform: rotate(-42deg); }
+.fallen[data-pose="down"] .reach { transform: rotate(48deg); }
+.fallen[data-pose="crouch"] .torso { transform: translateY(3.2px); }
+.fallen[data-pose="sit"] .throat { transform-origin: 0 -6px; animation: ribbit 0.9s 0.05s; }
+@keyframes kick { from { transform: rotate(-60deg); } to { transform: rotate(-15deg); } }
+
 /* The page people join on is a box of popcorn. */
 .carton { --stripe: calc(100% / 11); padding: 0 0 calc(2rem + env(safe-area-inset-bottom)); background: repeating-linear-gradient(90deg, #c8203a 0 var(--stripe), #fff7e0 var(--stripe) calc(var(--stripe) * 2)); }
 .carton .bigbox { width: 100%; height: auto; }
