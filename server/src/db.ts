@@ -404,6 +404,28 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX cards_group ON cards(group_id);
   `,
+  `
+  -- Things to wear that people would like drawn (wanted.ts), for whoever started the group. Nobody wrote down who that was before this, so it's taken to
+  -- be whoever has been in it the longest.
+  ALTER TABLE groups ADD COLUMN started_by TEXT REFERENCES people(id) ON DELETE SET NULL;
+  UPDATE groups SET started_by = (SELECT id FROM people WHERE group_id = groups.id AND guest = 0 ORDER BY seat LIMIT 1);
+  CREATE TABLE wanted (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    by_id TEXT REFERENCES people(id) ON DELETE SET NULL,
+    words TEXT NOT NULL,
+    place TEXT NOT NULL,                 -- where it goes: PLACES in shared/wanted.ts
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,  -- the show it's for, which was on
+    seen INTEGER NOT NULL,               -- how far whoever suggested it had got in that, so it can wait for everyone else
+    made_at TEXT NOT NULL
+  );
+  CREATE INDEX wanted_group ON wanted(group_id);
+  CREATE TABLE wanted_too (
+    wanted_id TEXT NOT NULL REFERENCES wanted(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    PRIMARY KEY (wanted_id, person_id)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

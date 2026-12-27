@@ -56,7 +56,7 @@ function begunTo(ctx: Ctx, t: TitleRow): number {
 }
 const onOf = (t: TitleRow, n: number): On => ({ title: t, episode: t.kind === "show" ? n : null });
 /** How far I've got myself, which can be further than the group when I've watched ahead or nobody has said yet. */
-function reached(ctx: Ctx, t: TitleRow): number {
+export function reached(ctx: Ctx, t: TitleRow): number {
   const mine = ctx.db.prepare("SELECT episode, position, starts_at, alone, seen FROM places WHERE title_id = ? AND person_id = ?").all(t.id, ctx.me!.id) as { episode: number; position: number; starts_at: number | null; alone: number; seen: number }[];
   return Math.max(t.watched, ...mine.filter((p) => p.seen || begun({ position: p.position, startsAt: p.starts_at, alone: !!p.alone, seen: false }, ctx.now.getTime())).map((p) => p.episode || 1));
 }
@@ -73,8 +73,8 @@ function behindOn(ctx: Ctx, t: TitleRow, to: number): number | null {
   return null;
 }
 
-/** Whether what it asks could give something away to me. Someone can ask partway through an episode, and then it waits until the others have finished it. */
-const waits = (ctx: Ctx, t: TitleRow, q: QuestionRow) => q.by_id !== ctx.me!.id && behindOn(ctx, t, q.asked_after) !== null;
+/** Whether what it asks, or suggests (wanted.ts), could give something away to me. Someone can ask partway through an episode, and then it waits until the others have finished it. */
+export const waits = (ctx: Ctx, t: TitleRow, q: Pick<QuestionRow, "by_id" | "asked_after">) => q.by_id !== ctx.me!.id && behindOn(ctx, t, q.asked_after) !== null;
 
 /** Everything there is to ask about: what's on, and what a coming night is for instead. */
 const askable = (ctx: Ctx, t: TitleRow | undefined): t is TitleRow => !!t && (t.status === "now" || booked(ctx.db, ctx.group.id).has(t.id));
