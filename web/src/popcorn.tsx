@@ -1,8 +1,9 @@
 import { type CSSProperties, memo, useMemo } from "react";
 import { Art } from "./art.tsx";
 import { FRONT, KERNEL, type Puff, bit, halfArt, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
-import { Frog } from "./frog.tsx";
+import { Frog, useFrog } from "./frog.tsx";
 import { ROUND, crabArt } from "./outlast.ts";
+import { Outline, useOutline } from "./outline.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
@@ -47,36 +48,42 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
   // On the page where somebody dresses their box, they're always on the move, each in its own time.
   const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c, i) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={alive ? "climb" : undefined} style={alive ? { animationDelay: `${i * -0.17}s` } : undefined} /></g>);
+  const frog = useFrog(outfit.hat === "tree-frog" && lively, off);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
-      <Art svg={parts.back} />
-      {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
-      {(mood === "wait" || short) && <Art svg={inside} />}
-      {drawn(heap.filter((p) => !hangs(p)))}
-      <Art svg={parts.front} />
-      {climbing("print")}
-      <Art svg={parts.beard} />
-      <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} />
-      <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} />
-      <Art svg={parts.face} />
-      {climbing("face")}
-      <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
-      {drawn(heap.filter(hangs))}
-      {outfit.hat === "tree-frog" ? <Frog {...parts.hat(hat, heap, tip)} off={off} lively={lively} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
-      {climbing("hat")}
-      {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
-      {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
-      <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
-      <Art svg={parts.hand} className="arm" />
+      <Outline>
+        {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
+        <Art svg={parts.back} />
+        {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
+        {(mood === "wait" || short) && <Art svg={inside} />}
+        {drawn(heap.filter((p) => !hangs(p)))}
+        <Art svg={parts.front} />
+        {climbing("print")}
+        <Art svg={parts.beard} />
+        <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} inner />
+        <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} inner />
+        <Art svg={parts.face} />
+        {climbing("face")}
+        <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
+        {drawn(heap.filter(hangs))}
+        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, tip)} doing={frog} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
+        {climbing("hat")}
+        {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
+        {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
+        <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
+        <Art svg={parts.hand} className="arm" />
+      </Outline>
     </svg>
   );
 }
 /** One piece in a box, or a kernel: its line, or the popcorn. Any of them can be somebody else's, and one that landed on top is a loose one. */
 function Heaped({ part, p: { id, x, y, r, flavor }, mood, outfit }: { part: keyof Puff; p: Piece; mood: Mood; outfit: Outfit }) {
+  const outline = useOutline();
   if (mood === "wait") return <Art svg={KERNEL} at={`translate(${x} ${y}) rotate(${KERNELS[id][2]}) scale(${r / 9})`} />;
   const own = heapArt(hairOf(outfit), flavor ?? outfit.flavor)[id];
+  // Its line goes further than it does.
+  if (own && outline && part === "corn") return null;
   if (own) return <Art svg={own[part]} at={`translate(${x} ${y})`} />;
   return part === "corn" ? <Art svg={looseArt(flavor ?? outfit.flavor, id)} at={`translate(${x} ${y}) scale(${r / 10})`} /> : null;
 }
@@ -85,20 +92,20 @@ function Heaped({ part, p: { id, x, y, r, flavor }, mood, outfit }: { part: keyo
 export function HatAlone({ outfit, mood, size }: { outfit: Outfit; mood: Mood; size: number }) {
   const art = useMemo(() => hatAlone(outfit, seatOf(hairOf(outfit), mood)[2]), [outfit, mood]);
   const width = (size * 128) / WIDE;
-  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={art} /></svg>;
+  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Outline><Art svg={art} /></Outline></svg>;
 }
 
 /** The same for a crab. */
 export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Crab; size: number }) {
   const width = (size * 128) / WIDE;
-  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={crabArt(crab)} /></svg>;
+  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Outline><Art svg={crabArt(crab)} /></Outline></svg>;
 });
 
 /** One piece of popcorn, or one kernel that hasn't popped. With `half`, only the left (-1) or the right (1) of it, after a blade. */
 export function Corn({ popped, half = 0, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; half?: -1 | 0 | 1; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {
   return (
     <svg viewBox="-13 -13 26 26" className={pop ? "corn pop" : "corn"} style={{ width: size, ...style }} aria-hidden="true">
-      <Art svg={half ? halfArt(popped, flavor, v, half) : popped ? looseArt(flavor, v) : KERNEL} />
+      <Outline wide={2.5}><Art svg={half ? halfArt(popped, flavor, v, half) : popped ? looseArt(flavor, v) : KERNEL} /></Outline>
     </svg>
   );
 }

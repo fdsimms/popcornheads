@@ -1,6 +1,7 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { Art } from "./art.tsx";
 import { CATCH } from "./outlast.ts";
+import { useOutline } from "./outline.tsx";
 
 // The tree frog, which does things by itself while it sits on a box: now and then it ribbits, and sometimes a fly comes by and it catches
 // it. What moves is by class name in its drawing (outlast.ts), and how is in styles.css. When it has been knocked off, the way it hops back
@@ -12,10 +13,12 @@ const TAKES = { ribbit: 1500, fly: 3400, down: 380 };
 type Act = keyof typeof TAKES;
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** `at` is where it sits. It isn't there while it's `off`, and only a `lively` one does anything. */
-export function Frog({ svg, at, off, lively }: { svg: string; at?: string; off: boolean; lively: boolean }) {
-  // The fly comes from either side.
-  const [doing, setDoing] = useState<{ act: Act; side: 1 | -1 } | null>(null);
+/** What it's doing, and the side the fly comes from. */
+type Doing = { act: Act; side: 1 | -1 } | null;
+
+/** What the frog on a box is up to. It isn't there while it's `off`, and only a `lively` one does anything. */
+export function useFrog(lively: boolean, off: boolean): Doing {
+  const [doing, setDoing] = useState<Doing>(null);
   const wasOff = useRef(off);
   useLayoutEffect(() => {
     const back = wasOff.current && !off;
@@ -35,12 +38,18 @@ export function Frog({ svg, at, off, lively }: { svg: string; at?: string; off: 
     else wait(between(900, 2200));
     return () => clearTimeout(timer);
   }, [lively, off]);
-  if (off) return null;
+  return doing;
+}
+
+/** `at` is where it sits. */
+export function Frog({ svg, at, doing }: { svg: string; at?: string; doing: Doing }) {
+  // What it says has a line of its own around it.
+  const words = !useOutline() && doing?.act === "ribbit";
   return (
     <g transform={at} className={doing ? `frog ${doing.act}` : "frog"} style={{ "--side": doing?.side ?? 1 } as CSSProperties}>
       <Art svg={svg} />
       {doing?.act === "fly" && <Art svg={CATCH} at={`scale(${doing.side} 1)`} />}
-      {doing?.act === "ribbit" && ["rib", "bit"].map((word, i) => <g key={word} transform={i ? "translate(17 -23) rotate(14)" : "translate(-17 -21) rotate(-14)"}><text className={word} textAnchor={i ? "start" : "end"}>{word}</text></g>)}
+      {words && ["rib", "bit"].map((word, i) => <g key={word} transform={i ? "translate(17 -23) rotate(14)" : "translate(-17 -21) rotate(-14)"}><text className={word} textAnchor={i ? "start" : "end"}>{word}</text></g>)}
     </g>
   );
 }

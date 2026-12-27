@@ -3,6 +3,7 @@ import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
+import { Outlined } from "./outline.tsx";
 import { landed, saw, send, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
@@ -246,20 +247,23 @@ class Stage {
     const puff = t?.puff, blown = !!puff && t.hand === "balloon" && (puff.n > 0 || puff.gone > 0 || Math.abs(puff.size - 1) + Math.abs(puff.v) > 0.01);
     const doing = !!act || !!t?.away || blown;
     if (!doing && !this.busy.has(id)) return;
-    const part = (name: string) => el.querySelector(`.arm .${name}`);
+    // Each is there twice while the box has an outline (outline.tsx).
+    const part = (name: string, attr: "transform" | "opacity", value: string) => {
+      for (const it of el.querySelectorAll(`.arm .${name}`)) it.setAttribute(attr, value);
+    };
     const a = act ? armOf(act.trick, this.toss.since(act), less.matches) : { turn: 0, up: 0, part: 0 };
     let at = `translate(0 ${-a.up}) rotate(${a.turn} 97 116)`;
     if (t && trickOf(t.hand) === "sword") {
       const s = this.toss.since(t.cut), cut = t.cut && s < SLASH ? slashOf(t.cut, s) : null;
       if (cut) at = `translate(${cut.x} ${cut.y}) rotate(${cut.turn} 101 113)`;
-      part("swish")?.setAttribute("opacity", cut ? `${cut.swish}` : "0");
-      part("swish")?.setAttribute("transform", `scale(${t.cut?.side ?? 1} 1)`);
+      part("swish", "opacity", cut ? `${cut.swish}` : "0");
+      part("swish", "transform", `scale(${t.cut?.side ?? 1} 1)`);
     }
-    if (t?.hand === "toucan") part("bird")?.setAttribute("opacity", t.away ? "0" : "1");
+    if (t?.hand === "toucan") part("bird", "opacity", t.away ? "0" : "1");
     if (puff && t.hand === "balloon") {
-      part("skin")?.setAttribute("transform", `translate(12 -62) rotate(${puff.v * 1.5}) scale(${puff.size + puff.v * 0.012} ${puff.size - puff.v * 0.012}) translate(-12 62)`);
-      part("skin")?.setAttribute("opacity", puff.gone ? "0" : "1");
-      part("string")?.setAttribute("transform", puff.gone ? "rotate(118) scale(1 .7)" : "");
+      part("skin", "transform", `translate(12 -62) rotate(${puff.v * 1.5}) scale(${puff.size + puff.v * 0.012} ${puff.size - puff.v * 0.012}) translate(-12 62)`);
+      part("skin", "opacity", puff.gone ? "0" : "1");
+      part("string", "transform", puff.gone ? "rotate(118) scale(1 .7)" : "");
       el.parentElement!.style.zIndex = puff.size > 1.05 ? "2" : "";
     }
     if (t?.hand === "coconut") {
@@ -269,15 +273,15 @@ class Stage {
         shade.setAttribute("opacity", u.open > 0.05 ? "1" : "0");
         shade.setAttribute("transform", `translate(${60 + (u.x - 60) * up} ${88 + (u.y - 88) * up}) rotate(${(u.turn * 180) / Math.PI}) scale(${u.open * (1 + u.dent * 0.08)} ${up * (1 - u.dent * 0.3)})`);
       }
-      part("brolly")?.setAttribute("opacity", u.open > 0.05 ? "0" : "1");
+      part("brolly", "opacity", u.open > 0.05 ? "0" : "1");
     }
     for (const arm of el.querySelectorAll(".arm")) arm.setAttribute("transform", at);
-    part("stick")?.setAttribute("transform", `rotate(${act?.trick === "clap" ? a.part : AJAR} -14 -18)`);
+    part("stick", "transform", `rotate(${act?.trick === "clap" ? a.part : AJAR} -14 -18)`);
     const lit = act?.trick === "remote" && a.part > 0;
-    part("beam")?.setAttribute("opacity", lit ? "1" : "0");
-    part("led")?.setAttribute("transform", lit ? "translate(1.5 -28.5) scale(1.5) translate(-1.5 28.5)" : "");
+    part("beam", "opacity", lit ? "1" : "0");
+    part("led", "transform", lit ? "translate(1.5 -28.5) scale(1.5) translate(-1.5 28.5)" : "");
     const size = act?.trick === "torch" ? a.part : 1;
-    part("flicker")?.setAttribute("transform", size === 1 ? "" : `translate(6 -27) scale(${(size - 1) * 0.8 + 1} ${size}) translate(-6 27)`);
+    part("flicker", "transform", size === 1 ? "" : `translate(6 -27) scale(${(size - 1) * 0.8 + 1} ${size}) translate(-6 27)`);
     if (doing) this.busy.add(id);
     else this.busy.delete(id);
   }
@@ -396,8 +400,8 @@ class Stage {
 
 const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 
-/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
-export function Tossing({ children }: { children: ReactNode }) {
+/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. The front row and what comes off it can be `outlined` (outline.tsx). */
+export function Tossing({ outlined, children }: { outlined: boolean; children: ReactNode }) {
   const { s, say, name, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
@@ -466,19 +470,21 @@ export function Tossing({ children }: { children: ReactNode }) {
 
   return (
     <Around.Provider value={around}>
-      {children}
+      <Outlined on={outlined}>{children}</Outlined>
       {createPortal(
         <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
           <div className="tint" ref={(el) => void (stage.tint = el)} />
           {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
             <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
-              {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
+              <Outlined on={outlined && rowOf(box) === "front"}>
+                {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
+              </Outlined>
             </div>
           ))}
-          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
+          <Outlined on={outlined}>{stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}</Outlined>
           {stage.toss.birds.map(({ id }) => (
             <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
-              <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
+              <Outlined on={outlined && rowOf(id) === "front"}><BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} /></Outlined>
             </div>
           ))}
           <div ref={(el) => void (stage.dust = el)} />
@@ -521,9 +527,9 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   );
 }
 
-/** Everyone's box, as in `People`. */
+/** Everyone's box, as in `People`. They're on a plain page, so they need no outline. */
 export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "night"; mood: (p: Person) => Mood; word?: (p: Person) => string; size?: string }) => (
-  <People {...rest} draw={(p, mood) => <TossBox row={row} p={p} mood={mood} size={`min(100%, ${size})`} />} />
+  <Outlined on={false}><People {...rest} draw={(p, mood) => <TossBox row={row} p={p} mood={mood} size={`min(100%, ${size})`} />} /></Outlined>
 );
 const Drawn = memo(Box);
 
