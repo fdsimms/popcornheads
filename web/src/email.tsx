@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { mailButton } from "../../shared/mail.ts";
 import { api, messageOf } from "./api.ts";
 import { app, appOpensApps } from "./phone.ts";
+import { Corn } from "./popcorn.tsx";
 import { Field } from "./ui.tsx";
 
 /** An email, and the code that was sent to it. The server wants both again with whatever they're for. */
@@ -9,6 +10,9 @@ export interface Checked {
   email: string;
   emailCode: string;
 }
+
+/** How long a code is being checked before the answer shows. The server is quick enough that going straight on looks like nothing checked it. */
+const CHECKING = 1100;
 
 /** An iPad says it's a Mac, and only its touch screen gives it away. */
 const iphone = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -58,6 +62,7 @@ export function EmailCode({ ask = {}, label = "Your email", hint, first, remembe
   const [again, setAgain] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (sentTo) box.current?.focus();
@@ -79,7 +84,17 @@ export function EmailCode({ ask = {}, label = "Your email", hint, first, remembe
     setSentTo(to);
   };
   const send = (to: string) => doing(async () => (await api("POST", "/code", { ...ask, email: to }), setAgain(to === sentTo), moveTo(to)));
-  const check = (emailCode: string) => doing(async () => (await onCode({ email: sentTo, emailCode }), remember && waiting.set("")));
+  const check = (emailCode: string) =>
+    doing(async () => {
+      setChecking(true);
+      try {
+        await new Promise((done) => setTimeout(done, CHECKING));
+        await onCode({ email: sentTo, emailCode });
+        if (remember) waiting.set("");
+      } finally {
+        setChecking(false);
+      }
+    });
   const wrong = error && <p className="bad" role="alert">{error}</p>;
   if (!sentTo) {
     return (
@@ -112,6 +127,7 @@ export function EmailCode({ ask = {}, label = "Your email", hint, first, remembe
               if (digits.length === 6 && digits !== code && !busy) void check(digits);
             }}
             inputMode="numeric"
+            readOnly={checking}
             autoComplete="one-time-code"
             required
           />
@@ -119,7 +135,16 @@ export function EmailCode({ ask = {}, label = "Your email", hint, first, remembe
       </Field>
       {wrong}
       {again && <p role="status">We sent a new code. The old one doesn't work anymore.</p>}
-      <button className="btn main tall" disabled={busy || code.length !== 6}>Continue</button>
+      <button className={`btn main tall${checking ? " checking" : ""}`} disabled={busy || code.length !== 6}>
+        {checking ? (
+          <>
+            <span role="status">Checking code</span>
+            {[0, 1, 2].map((i) => <Corn key={i} popped v={i} size="1.25rem" outlined />)}
+          </>
+        ) : (
+          "Continue"
+        )}
+      </button>
       <div>
         <button type="button" className="link" disabled={busy} onClick={() => void send(sentTo)}>Send a new code</button>
         <button type="button" className="link" style={{ display: "block" }} disabled={busy} onClick={() => (moveTo(""), setError(""), setAgain(false))}>Use a different email</button>
