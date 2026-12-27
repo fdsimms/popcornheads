@@ -261,7 +261,6 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
   "eye-patch": () =>
     strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, HAIR) +
     solid(`M62 ${EY - 7}Q71 ${EY - 9} 80 ${EY - 5}Q81 ${EY + 8} 71 ${EY + 8.5}Q61 ${EY + 8} 62 ${EY - 7}Z`, DARK, THIN),
-  ...outlast.GLASSES,
 };
 
 // ===== Mouths are small. The popcorn already says what their answer is. =====
@@ -464,14 +463,24 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   headphones: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [x, y], mood: m, wide: [l], on }) => {
+    draw: ({ tint: t, at: [x], mood: m, wide: [l], on }) => {
       // How much closer the cups are when there's no popcorn between them, only a narrow box.
       const near = m === "in" ? 0 : l - BOX[0];
-      // The band goes over the popcorn wherever it's highest, so it leans with it.
-      const high = m === "in" ? Math.min(y - 15, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 6)) : 5, c = num((high - 19) / 0.75), lean = m === "in" ? num((x - 60) * 1.3) : 0;
+      // A round band, resting on the popcorn wherever it's highest.
+      const L = 18 + near, R = 102 - near, cy = 76;
+      const top = m === "in" ? Math.min(...[-24, -12, 0, 12, 24].map((d) => on.top(x + d))) - 1 : 24;
+      const bend = num(cy - (cy - top) * 0.72), shell = deep(t, 0.3);
+      const band = `M${L} ${cy - 6}C${L - 6} ${bend} 31 ${num(top)} 60 ${num(top)}C89 ${num(top)} ${R + 6} ${bend} ${R} ${cy - 6}`;
+      // Each cup, with its cushion against the box. `s` is -1 for the left one and 1 for the right.
+      const cup = (cx: number, s: number) =>
+        solid(tile(cx - s * 2 - 6, cy - 14, 12, 28, 6), "#3E2A3A", 2.6) +
+        solid(oval(cx + s * 4.5, cy, 9.5, 14), t) +
+        bit(oval(cx + s * 5.5, cy, 5, 8.5), shell) + bit(oval(cx + s * 4, cy - 5, 1.6, 2.6), pale(t));
       return (
-        strap(`M${20 + near} 76C${12 + near + lean} ${c} ${108 - near + lean} ${c} ${100 - near} 76`, 5.6, deep(t, 0.35)) +
-        [20 + near, 100 - near].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
+        strap(band, 5, shell, 2.6) +
+        strap(`M42 ${num(top + 2.6)}Q60 ${num(top - 3)} 78 ${num(top + 2.6)}`, 9, t, 2.6) +
+        pen(`M48 ${num(top - 1.6)}Q60 ${num(top - 4)} 72 ${num(top - 1.6)}`, 1.6, mix(t, CREAM, 0.6)) +
+        cup(L, -1) + cup(R, 1)
       );
     },
   },
@@ -581,11 +590,13 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   controller: {
     draw: () =>
       turn(
-        "translate(-1 -8) rotate(-8)",
-        solid("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM) +
-          pen("M-11 -3H-5M-8 -6V0", 2.4) +
-          `<g class="jump">${bit(oval(9, -5, 2.4), RED)}</g>` +
-          bit(oval(14, -1, 2.2), "#5B7DFF"),
+        "translate(-1 -9) rotate(-8)",
+        solid("M-12 -15H14Q23 -14 23 1Q23 18 15 18Q10 18 8 11H-6Q-8 18 -13 18Q-21 18 -21 1Q-21 -14 -12 -15Z", CREAM) +
+          pen("M-13 -4H-5M-9 -8V0", 2.8) +
+          `<g class="jump">${bit(oval(9, -7, 2.9), RED)}</g>` +
+          bit(oval(15, -1.5, 2.7), "#5B7DFF") +
+          // Its two sticks.
+          bit(oval(-3, 6, 2.6), "#8B7C88") + bit(oval(5, 6, 2.6), "#8B7C88"),
       ),
   },
   clapperboard: {
@@ -645,7 +656,7 @@ export interface Dressed { box: number; outfit: Outfit; /** What it's holding is
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
   const { size } = sitsOf(hat);
   if (!size) return "";
-  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX) }));
+  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX), alone: true }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit, gray, left }: Dressed, mood: Mood) {
