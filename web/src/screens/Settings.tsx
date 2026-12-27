@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
+import { app } from "../phone.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
@@ -122,8 +123,8 @@ export function Settings() {
   );
 }
 
-/** Opened from the Home Screen, where there's no reload button and coming back to it doesn't load the page again. */
-const installed = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+/** Opened from the Home Screen or in the iPhone app, where there's no reload button and coming back to it doesn't load the page again. */
+const installed = () => !!app || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});
@@ -203,7 +204,7 @@ function Notifications() {
       {canPush() ? (
         <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
       ) : (
-        <p>{needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there, sign in with your email, and come back to this page." : "This browser can't show notifications."}</p>
+        <p>{app ? "This app can't show notifications yet. For those, keep the one on your Home Screen that you added from Safari." : needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there, sign in with your email, and come back to this page." : "This browser can't show notifications."}</p>
       )}
     </section>
   );

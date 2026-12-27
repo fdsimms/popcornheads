@@ -389,6 +389,21 @@ export const MIGRATIONS: string[] = [
   -- What someone had on where they're wearing a prize now, as JSON, for whoever hasn't seen what happened yet.
   ALTER TABLE people ADD COLUMN had_on TEXT NOT NULL DEFAULT '{}';
   `,
+  `
+  -- Cards on the Lock Screens of iPhones that have the app (cards.ts), one for each night. A card stays here when its night, person or device is
+  -- gone, until its phone has been told to take it down.
+  CREATE TABLE cards (
+    key_hash TEXT PRIMARY KEY,           -- the phone has the key, which can only do what the card's button does
+    device TEXT NOT NULL,                -- devices.key_hash
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    night_id TEXT NOT NULL,
+    token TEXT,                          -- where Apple takes updates to it. Null until the phone has put it up
+    test INTEGER NOT NULL DEFAULT 0,     -- 1 when that's Apple's service for builds that aren't from TestFlight or the App Store
+    sent TEXT NOT NULL DEFAULT '',       -- JSON: what it was last told, or empty when that didn't get through
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX cards_group ON cards(group_id);
+  `,
 ];
 
 export function openDb(path: string): DB {

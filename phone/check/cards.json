@@ -1,0 +1,384 @@
+[
+  {
+    "name": "Before",
+    "card": {
+      "colors": {
+        "page": "#a9cbe0",
+        "ink": "#001927",
+        "title": "#001927",
+        "soft": "#d6e9f5",
+        "main": "#001927",
+        "onMain": "#dff2fe"
+      },
+      "episode": 5,
+      "position": 0,
+      "face": {
+        "head": "Lantern Hill",
+        "sub": "Episode 5 tonight",
+        "text": "8:30",
+        "row": [
+          {
+            "box": 0,
+            "mood": "in"
+          },
+          {
+            "box": 1,
+            "mood": "wait"
+          },
+          {
+            "box": 2,
+            "mood": "wait"
+          },
+          {
+            "box": 3,
+            "mood": "wait"
+          }
+        ]
+      },
+      "next": {
+        "at": 1796347200,
+        "face": {
+          "head": "Waiting for you and 3 others",
+          "sub": "Pause episode 5 right at the start",
+          "button": {
+            "label": "I'm ready",
+            "does": "ready",
+            "main": true
+          },
+          "row": [
+            {
+              "box": 0,
+              "mood": "wait"
+            },
+            {
+              "box": 1,
+              "mood": "wait"
+            },
+            {
+              "box": 2,
+              "mood": "wait"
+            },
+            {
+              "box": 3,
+              "mood": "wait"
+            }
+          ]
+        }
+      }
+    },
+    "at": 1796344800
+  },
+  {
+    "name": "Getting ready",
+    "card": {
+      "colors": {
+        "page": "#a9cbe0",
+        "ink": "#001927",
+        "title": "#001927",
+        "soft": "#d6e9f5",
+        "main": "#001927",
+        "onMain": "#dff2fe"
+      },
+      "episode": 5,
+      "position": 0,
+      "face": {
+        "head": "Waiting for you and 3 others",
+        "sub": "Pause episode 5 right at the start",
+        "button": {
+          "label": "I'm ready",
+          "does": "ready",
+          "main": true
+        },
+        "row": [
+          {
+            "box": 0,
+            "mood": "wait"
+          },
+          {
+            "box": 1,
+            "mood": "wait"
+          },
+          {
+            "box": 2,
+            "mood": "wait"
+          },
+          {
+            "box": 3,
+            "mood": "wait"
+          }
+        ]
+      }
+    },
+    "at": 1796347200
+  },
+  {
+    "name": "Ready",
+    "card": {
+      "colors": {
+        "page": "#a9cbe0",
+        "ink": "#001927",
+        "title": "#001927",
+        "soft": "#d6e9f5",
+        "main": "#001927",
+        "onMain": "#dff2fe"
+      },
+      "episode": 5,
+      "position": 0,
+      "face": {
+        "head": "Waiting for Cam and Dee",
+        "sub": "The countdown starts when everyone is ready",
+        "button": {
+          "label": "You're ready",
+          "does": "unready",
+          "main": false
+        },
+        "row": [
+          {
+            "box": 0,
+            "mood": "in"
+          },
+          {
+            "box": 1,
+            "mood": "in"
+          },
+          {
+            "box": 2,
+            "mood": "wait"
+          },
+          {
+            "box": 3,
+            "mood": "wait"
+          }
+        ]
+      }
+    },
+    "at": 1796347200
+  },
+  {
+    "name": "Countdown",
+    "card": {
+      "colors": {
+        "page": "#a9cbe0",
+        "ink": "#001927",
+        "title": "#001927",
+        "soft": "#d6e9f5",
+        "main": "#001927",
+        "onMain": "#dff2fe"
+      },
+      "episode": 5,
+      "position": 0,
+      "face": {
+        "head": "Press play at 0",
+        "sub": "Episode 5 of Lantern Hill",
+        "until": 1796347210,
+        "button": {
+          "label": "Stop the countdown",
+          "does": "pause",
+          "main": false
+        },
+        "row": [
+          {
+            "box": 2,
+            "mood": "in"
+          },
+          {
+            "box": 0,
+            "mood": "in"
+          },
+          {
+            "box": 1,
+            "mood": "in"
+          },
+          {
+            "box": 3,
+            "mood": "in"
+          }
+        ]
+      },
+      "next": {
+        "at": 1796347210,
+        "face": {
+          "head": "Watching together",
+          "sub": "Episode 5 of Lantern Hill",
+          "since": 1796347210,
+          "button": {
+            "label": "Pause everyone",
+            "does": "pause",
+            "main": false
+          },
+          "row": [
+            {
+              "box": 2,
+              "mood": "in"
+            },
+            {
+              "box": 0,
+              "mood": "in"
+            },
+            {
+              "box": 1,
+              "mood": "in"
+            },
+            {
+              "box": 3,
+              "mood": "in"
+            }
+          ]
+        }
+      }
+    },
+    "at": 1796347200
+  },
+  {
+    "name": "Paused",
+    "card": {
+      "colors": {
+        "page": "#a9cbe0",
+        "ink": "#001927",
+        "title": "#001927",
+        "soft": "#d6e9f5",
+        "main": "#001927",
+        "onMain": "#dff2fe"
+      },
+      "episode": 5,
+      "position": 761000,
+      "face": {
+        "head": "You paused at",
+        "sub": "Go to 12:41 on your TV and leave it paused.",
+        "text": "12:41",
+        "button": {
+          "label": "I'm ready",
+          "does": "ready",
+          "main": true
+        },
+        "row": [
+          {
+            "box": 2,
+            "mood": "wait"
+          },
+          {
+            "box": 0,
+            "mood": "wait"
+          },
+          {
+            "box": 1,
+            "mood": "wait"
+          },
+          {
+            "box": 3,
+            "mood": "wait"
+          }
+        ]
+      }
+    },
+    "at": 1796347971
+  },
+  {
+    "name": "Ad break",
+    "card": {
+      "colors": {
+        "page": "#bba8ec",
+        "ink": "#181128",
+        "title": "#181128",
+        "soft": "#d8cef5",
+        "main": "#181128",
+        "onMain": "#f0ebfe"
+      },
+      "episode": 5,
+      "position": 761000,
+      "face": {
+        "head": "Ad break",
+        "sub": "Episode 5 of The Slow Cartographers",
+        "text": "19:40",
+        "button": {
+          "label": "Pause everyone",
+          "does": "pause",
+          "main": false
+        },
+        "row": [
+          {
+            "box": 0,
+            "mood": "in"
+          },
+          {
+            "box": 1,
+            "mood": "in"
+          },
+          {
+            "box": 2,
+            "mood": "in"
+          },
+          {
+            "box": 3,
+            "mood": "in"
+          }
+        ]
+      }
+    },
+    "at": 1796348400
+  },
+  {
+    "name": "Eight and a guest",
+    "card": {
+      "colors": {
+        "page": "#3a1430",
+        "ink": "#f8eace",
+        "title": "#ffb84d",
+        "soft": "#532b48",
+        "main": "#ffb84d",
+        "onMain": "#3a1430"
+      },
+      "episode": 5,
+      "position": 1180000,
+      "face": {
+        "head": "You paused at",
+        "sub": "Go to 19:40 on your TV and leave it paused.",
+        "text": "19:40",
+        "button": {
+          "label": "I'm ready",
+          "does": "ready",
+          "main": true
+        },
+        "row": [
+          {
+            "box": 0,
+            "mood": "wait"
+          },
+          {
+            "box": 1,
+            "mood": "wait"
+          },
+          {
+            "box": 2,
+            "mood": "wait"
+          },
+          {
+            "box": 3,
+            "mood": "out"
+          },
+          {
+            "box": 4,
+            "mood": "wait"
+          },
+          {
+            "box": 5,
+            "mood": "wait"
+          },
+          {
+            "box": 6,
+            "mood": "wait"
+          },
+          {
+            "box": 7,
+            "mood": "wait"
+          },
+          {
+            "box": -1,
+            "mood": "wait"
+          }
+        ]
+      }
+    },
+    "at": 1796348400
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Popcornheads",
+    "slug": "popcornheads",
+    "version": "1.0.0",
+    "scheme": "popcornheads",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "platforms": ["ios"],
+    "ios": {
+      "bundleIdentifier": "com.fdsimms.popcornheads",
+      "deploymentTarget": "17.2",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "entitlements": { "aps-environment": "development" },
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "NSSupportsLiveActivitiesFrequentUpdates": true
+      }
+    },
+    "plugins": [
+      "./plugins/withCard",
+      ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#FFC94A" }]
+    ]
+  }
+}
