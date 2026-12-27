@@ -52,6 +52,41 @@ export const starD = (x: number, y: number, r: number, k = 0.48) =>
 export const heartD = (x: number, y: number, r: number) =>
   `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
 
+// ===== An outline =====
+
+/** How much bigger or smaller a `transform` makes something. */
+export function scaleOf(at = ""): number {
+  const by = /scale\((-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/.exec(at);
+  return by ? Math.sqrt(Math.abs(+by[1] * +(by[2] ?? by[1]))) || 1 : 1;
+}
+const said = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+/**
+ * A drawing as only the outline around it, `wide` past its edges and all one color, to go behind it (outline.tsx). Its groups stay as they are, so
+ * whatever moves in the drawing moves in this too. What's cut to the front of a box never reaches the edge, and what can be seen through isn't outlined.
+ */
+export function outlineOf(svg: string, wide: number): string {
+  const scales = [1];
+  let cut = 0;
+  return svg.replace(/<(\/?)(g|path|svg)\b[^>]*>/g, (tag, end: string, name: string) => {
+    if (name === "svg") {
+      // Half a piece of popcorn is cut to this, so it's made bigger by as much.
+      if (end) return tag;
+      const [x, y, w, h] = said(tag, "viewBox")!.split(" ").map(Number), at = `${num(x - wide)}" y="${num(y - wide)}" width="${num(w + wide * 2)}" height="${num(h + wide * 2)}"`;
+      return `<svg x="${at} viewBox="${num(x - wide)} ${num(y - wide)} ${num(w + wide * 2)} ${num(h + wide * 2)}">`;
+    }
+    if (name === "g") {
+      if (cut || said(tag, "clip-path") === "url(#front)") return (cut += end ? -1 : 1), "";
+      if (end) scales.pop();
+      else scales.push(scales.at(-1)! * scaleOf(said(tag, "transform")));
+      // The frog's throat is cut to what's outside of it, and that does reach the edge.
+      return tag.replace(/ clip-path="[^"]*"/, "");
+    }
+    if (cut || /-opacity="/.test(tag)) return "";
+    const line = said(tag, "stroke") ? +(said(tag, "stroke-width") ?? 1) : 0, hole = said(tag, "fill-rule");
+    return `<path d="${said(tag, "d")}" fill="${said(tag, "fill") === "none" ? "none" : CREAM}"${hole ? ` fill-rule="${hole}"` : ""} stroke="${CREAM}" stroke-width="${num(line + (wide * 2) / scales.at(-1)!)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+}
+
 // ===== Popcorn =====
 
 /** What color each is, and the crease on it. A mix has a crease for each of its colors. */

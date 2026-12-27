@@ -44,6 +44,7 @@ come up at every finale: what's next, and when.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them. When 10 or more pieces are lying about, a hand vacuum
   comes out: drag it over them to take them off the screen.
+- **The outline around the boxes on Now**: it helps them stand out from the picture. Settings turns it off for one device.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
   all of it as it happens.
