@@ -70,6 +70,10 @@ const FOOT = 141.8;
 const BEHIND = [-17, -13] as const, STICKS = [35, 110] as const;
 /** How long a seagull that nobody shoots stays, and how long one that was hit takes to get away, in seconds. */
 const STAYS_ON = 2.4, STUNS = 0.5;
+/** How long one that's on fire flies in circles before it gets away, in seconds, and how many. How fast it goes is in the units of its drawing a second. */
+const PANICS = 1.5, CIRCLES = 2, FRANTIC = 800;
+/** How far a flare burns around its middle, in pixels: one on its way up, and one that has gone off, at its biggest. */
+const SCORCH = [16, 40] as const;
 /** How far apart two on the same head are. */
 const ON_TOP = 30;
 
@@ -166,7 +170,7 @@ export interface Gull {
   vy: number;
   /** How many pixels one of the drawing's units is. */
   k: number;
-  /** Which way it's facing, 1 is right: always away from the bow, so it never sees it coming. */
+  /** Which way it's facing, 1 is right: away from the bow, so it never sees it coming. One on fire turns to where there's more room. */
   face: 1 | -1;
   turn: number;
   wing: number;
@@ -180,6 +184,8 @@ export interface Gull {
   shot: { x: number; y: number; turn: number; from: [x: number, y: number]; at: number; takes: number } | null;
   /** When the plunger got it, and which way that's stuck on its drawing. */
   stuck: { at: number; turn: number } | null;
+  /** When it flew into a flare, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
+  fire: { at: number; across: number; smoked: number } | null;
   /** How much of it there is to see, from 1 to 0. */
   left: number;
 }
@@ -1504,7 +1510,7 @@ export class Toss {
     const face = x < this.at(t, 101, 0)[0] ? -1 : 1;
     // It comes down from over the bow, starting where it can't be seen yet.
     const far = Math.max(0, Math.min((face > 0 ? x + 60 * k : this.room.w - x + 60 * k) / 0.8, (y + 60 * k) / 0.6)), from: Gull["from"] = [x - face * 0.8 * far, y - 0.6 * far];
-    const g: Gull = { id: this.next++, by: t.id, on: on.id, x: from[0], y: from[1], vx: 0, vy: 0, k, face, turn: 0, wing: 0, doing: "comes", born: this.clock, since: this.clock, from, aim: 0, shot: null, stuck: null, left: 1 };
+    const g: Gull = { id: this.next++, by: t.id, on: on.id, x: from[0], y: from[1], vx: 0, vy: 0, k, face, turn: 0, wing: 0, doing: "comes", born: this.clock, since: this.clock, from, aim: 0, shot: null, stuck: null, fire: null, left: 1 };
     this.gulls = [...this.gulls, g];
     this.stale = true;
     // It's there for the popcorn, but it never gets away with any.
@@ -1538,7 +1544,8 @@ export class Toss {
         [g.x, g.y] = [g.x + g.vx * dt, g.y + g.vy * dt];
         g.wing += dt * 36;
         g.turn = g.face * (-0.25 + Math.sin(s * 17) * 0.3 * Math.exp(-s * 1.6));
-        if (g.y < -90 * g.k || g.x < -90 * g.k || g.x > this.room.w + 90 * g.k || s > 4) g.left = 0;
+        this.scorch(g, dt);
+        if (g.y < -90 * g.k || g.x < -90 * g.k || g.x > this.room.w + 90 * g.k || this.clock - (g.fire?.at ?? g.since) > 4) g.left = 0;
       } else if (!on) go("goes");
       else {
         // Two on the same head stand on each other.
@@ -1577,6 +1584,29 @@ export class Toss {
     // The arm it was called with still asks where it was (`aimOf`).
     const over = (g: Gull) => g.left <= 0 && this.clock - g.born > TAKES.gull;
     if (this.gulls.some(over)) [this.gulls, this.stale] = [this.gulls.filter((g) => !over(g)), true];
+  }
+  /** One that flies off through a flare catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
+  private scorch(g: Gull, dt: number) {
+    if (this.still) return;
+    const { w } = this.room, size = FRANTIC * g.k, round = (Math.PI * 2 * CIRCLES) / PANICS;
+    if (!g.fire) {
+      const l = this.lights.find((o) => o.kind === "flare" && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < (o.lit ? SCORCH[1] * o.scale : SCORCH[0]) + 16 * g.k);
+      if (!l) return;
+      // The circles go down from where it is and towards the middle, so all of them can be seen.
+      g.face = g.x < w / 2 ? 1 : -1;
+      g.fire = { at: this.clock, across: clamp((w / 2 - g.x - g.face * 0.7 * (size / round)) / PANICS, -140 * g.k, 140 * g.k), smoked: 0 };
+      this.stale = true;
+      this.hooks.feathers?.(g.x, g.y - 18 * g.k);
+      // Over the flare, which would cover it, and never off the top.
+      this.hooks.word?.(l.x, Math.max(34, l.y - 40), "SQUAWK!");
+    }
+    const { fire } = g, s = this.clock - fire.at, a = s * round;
+    if (this.clock - fire.smoked > 0.04) [fire.smoked] = [this.clock, this.hooks.smoke?.(g.x - g.vx * 0.03 + this.between(-3, 3), g.y - 18 * g.k - g.vy * 0.03 + this.between(-3, 3), 1.2 * g.k)];
+    if (s >= PANICS) return;
+    // It starts and ends each one going the way it leaves.
+    [g.vx, g.vy] = [g.face * Math.cos(a - Math.PI / 4) * size + fire.across, Math.sin(a - Math.PI / 4) * size];
+    g.turn = g.face * (a - 0.25);
+    g.wing += dt * 24;
   }
   private moveShot(g: Gull, shot: NonNullable<Gull["shot"]>, on: Tub | undefined) {
     const p = shot.takes ? clamp((this.clock - shot.at) / shot.takes, 0, 1) : 1, [toX, toY] = this.behind(g), [x, y] = shot.from, up = Math.hypot(toX - x, toY - y) * 0.09;
