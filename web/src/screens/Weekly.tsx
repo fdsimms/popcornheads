@@ -9,7 +9,7 @@ import { MOST_ASK, linesOf } from "../../../shared/questions.ts";
 import { HOME, MOST_OWN, MOST_PEOPLE, PROPOSE, itemName, itemOn } from "../../../shared/weekly.ts";
 
 /** `/weekly/:title`: sets up the questions that ask themselves before every episode. */
-export function Weekly({ id }: { id: string }) {
+export function Weekly({ id, back }: { id: string; back: string }) {
   const { s, act, busy } = useApp();
   const t = titleIn(s, id), was = t?.weekly;
   const [people, setPeople] = useState(was?.people.join("\n") ?? "");
@@ -21,7 +21,7 @@ export function Weekly({ id }: { id: string }) {
   if (!t || t.kind !== "show") {
     return (
       <Page>
-        <Back title="Weekly questions" />
+        <Back title="Weekly questions" to={back} />
         <main><p>You can only set these up for a show while it's on.</p></main>
       </Page>
     );
@@ -33,7 +33,7 @@ export function Weekly({ id }: { id: string }) {
   const show = showFor(t), item = itemOn(t), called = itemName(item);
   // Only a dating show has proposals. One that's already asking keeps the switch, so it can be turned off.
   const proposals = show === "love-is-blind" || !!was?.propose;
-  const save = async (body: object) => { if (await act(`/titles/${id}/weekly`, body)) go("/"); };
+  const save = async (body: object) => { if (await act(`/titles/${id}/weekly`, body)) go(back); };
   const flip = (on: boolean, set: (on: boolean) => void, head: string, text: string) => (
     <button type="button" role="switch" aria-checked={on} className="flip" onClick={() => set(!on)}>
       <span className="tight"><span className="b">{head}</span><span>{text}</span></span>
@@ -42,7 +42,7 @@ export function Weekly({ id }: { id: string }) {
   );
   return (
     <Page of={t}>
-      <Back title="Weekly questions" label="Cancel" />
+      <Back title="Weekly questions" to={back} label="Cancel" />
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>

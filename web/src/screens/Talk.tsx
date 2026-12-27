@@ -19,30 +19,31 @@ import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
 
-export function Talk({ id, episode }: { id: string; episode?: string }) {
+export function Talk({ id, episode, from }: { id: string; episode?: string; from: string | null }) {
   const { s } = useApp();
   const all = s.talked.filter((x) => x.title === id);
   // A movie has only the one, so there's nothing to choose between.
-  if (episode === undefined && all.length !== 1) return <Episodes id={id} />;
+  const q = from ? `?${new URLSearchParams({ back: from })}` : "";
+  if (episode === undefined && all.length !== 1) return <Episodes id={id} from={from} q={q} />;
   const n = episode === undefined ? all[0].episode : Number(episode) || null;
-  return <One key={n} id={id} episode={n} back={all.length > 1 ? `/talk/${id}` : homeOf(s.history.some((p) => p.title.id === id))} />;
+  return <One key={n} id={id} episode={n} back={all.length > 1 ? `/talk/${id}${q}` : (from ?? homeOf(s.history.some((p) => p.title.id === id)))} />;
 }
 const homeOf = (past: boolean) => (past ? "/history" : "/");
 
 /** Every episode with something to read back. */
-function Episodes({ id }: { id: string }) {
+function Episodes({ id, from, q }: { id: string; from: string | null; q: string }) {
   const { s } = useApp();
   const t = [s.visit?.title, s.now, ...s.history.map((p) => p.title), ...s.shelf].find((x) => x?.id === id);
   const all = s.talked.filter((x) => x.title === id);
   if (!t || !all.length) return <Gone />;
   return (
     <Page of={t}>
-      <Back title="What everyone said" to={homeOf(!s.visit && t.id !== s.now?.id)} />
+      <Back title="What everyone said" to={from ?? homeOf(!s.visit && t.id !== s.now?.id)} />
       <main>
         <About t={t} />
         <div className="prompts">
           {all.map((x) => (
-            <A key={x.episode} href={talkPath(t, x.episode)} className="prompt">
+            <A key={x.episode} href={`${talkPath(t, x.episode)}${q}`} className="prompt">
               <span className="tight">
                 <span className="b">Episode {x.episode}</span>
                 <span>{dayText(x.on, s.today)}</span>
@@ -156,10 +157,8 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
       </Page>
     );
   }
-  const held = startsAt === null;
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={null}>
-      <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." stop="Pause" resume="Play" mood={() => "in"} word={() => ""} more={null}>
       <RollCredits t={t} episode={episode} />
     </Playing>
   );

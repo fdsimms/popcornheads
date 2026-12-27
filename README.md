@@ -27,8 +27,8 @@ come up at every finale: what's next, and when.
   of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
   opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
-- **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, rolls the credits of who threw and said the most with everyone's
-  popcornheads fading in, and then asks what you'd like to see added from that episode, to wear or for the scenery.
+- **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, and rolls the credits of who threw and said the most, with names in each person's
+  color and everyone's popcornheads down the sides, who hop when their name goes by. Then it asks what you'd like to see added from that episode, to wear or for the scenery.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.

@@ -44,6 +44,7 @@ export const ICONS = {
   no: "M6 6l12 12M18 6L6 18",
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6",
   next: "M9 5l7 7-7 7",
   back: "M15 5l-7 7 7 7",
   down: "M5 9l7 7 7-7",
@@ -135,8 +136,8 @@ export function Back({ title, to = "/", label = "Back" }: { title: string; to?: 
   );
 }
 
-/** Roughly how wide a word is in the heading font, in ems. */
-export const wideness = (word: string) => [...word].reduce((n, x) => n + (/[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
+/** Roughly how wide a word is in the heading font, in ems. An emoji, or a character from Chinese, Japanese or Korean, is as wide as it's tall. */
+export const wideness = (word: string) => [...word].reduce((n, x) => n + (/[\u1100-\u11ff\u2e80-\ud7ff\uff00-\uff60]|\p{Extended_Pictographic}/u.test(x) ? 1 : /[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
 /** A show's or a game's name in the big letters, sized so its longest word fits on a line. `most` is the biggest it gets, in rem. */
 export function Name({ children: text, as: As = "h2", most = 1.85, first }: { children: string; as?: "h1" | "h2" | "h3" | "span"; most?: number; first?: boolean }) {
   // A long name at full size would push everything else off the screen.

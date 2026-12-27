@@ -218,12 +218,14 @@ export class Stage {
       boxes.set(id, { x: x + 2 * k, y: y + 8 * k, k });
       ticket ??= el.closest(".ticket")?.getBoundingClientRect();
     }
+    const w = this.air?.clientWidth ?? innerWidth;
     return {
-      w: this.air?.clientWidth ?? innerWidth,
+      w,
       // The tabs are fixed along the bottom of a phone, and along the top of a wide window. Only their height is asked, never where they are,
       // which a phone can answer wrongly while the page is pulled past one of its ends.
       floor: nav && getComputedStyle(nav).position === "fixed" ? tall - nav.offsetHeight : tall,
       shelf: ticket ? { y: ticket.top, left: ticket.left + 6, right: ticket.right - 6 } : null,
+      tray: this.tools.corner(w),
       boxes,
       scenery: this.camp && sceneIn(this.camp.el.getBoundingClientRect(), this.camp.things),
     };

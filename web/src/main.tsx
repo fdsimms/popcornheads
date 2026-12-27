@@ -28,6 +28,7 @@ import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
 import { Race } from "./screens/Race.tsx";
 import { Question, Questions } from "./screens/Question.tsx";
+import { Season } from "./screens/Season.tsx";
 import { Services } from "./screens/Services.tsx";
 import { Devices } from "./screens/Devices.tsx";
 import { Shelf } from "./screens/Shelf.tsx";
@@ -65,7 +66,7 @@ function Inside({ address }: { address: string }) {
   const [, first, second, third] = pathname.split("/");
   const night =
     first === "together" ? <Together />
-    : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
+    : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} from={searchParams.has("back") ? inside(searchParams.get("back")) : null} />
     : first === "credits" && second ? <Credits key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
     : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />
@@ -88,8 +89,9 @@ function Inside({ address }: { address: string }) {
     : first === "nights" ? <Nights />
     : first === "ask" && second ? <Ask key={address} id={second} prize={searchParams.has("prize")} back={back ?? "/"} />
     : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
-    : first === "questions" && second ? <Questions key={second} id={second} />
-    : first === "weekly" && second ? <Weekly key={second} id={second} />
+    : first === "questions" && second ? <Questions key={second} id={second} back={back} />
+    : first === "weekly" && second ? <Weekly key={second} id={second} back={back ?? "/"} />
+    : first === "season" && second ? <Season key={second} id={second} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
     : first === "scene" && second ? <Scene key={second} id={second} />
