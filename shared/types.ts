@@ -72,6 +72,8 @@ export interface Title {
   fromApp: boolean;
   /** It was looked up, so there may be something to read about it. */
   hasAbout: boolean;
+  /** The day it was added, in the group's own time zone. */
+  addedOn: string;
   /** An idea that can't be watched or played yet, and the day it can be (a day, a month or a year) when anyone has said. */
   notOut: { on: string | null } | null;
   watched: number;

@@ -10,7 +10,7 @@ import { placeOf } from "../../../shared/scenery.ts";
 
 /**
  * The scenery something was left with, from History, with everyone in front of it (the owner's choice, 27 December 2026, over a section of them at the top
- * of History). It can be tapped, thrown about in and moved around, all on this phone only. It's called a scene, because not every
+ * of History). Its card there shows it too, only to look at (past.tsx). It can be tapped, thrown about in and moved around, all on this phone only. It's called a scene, because not every
  * show's is a camp (the owner's choice, 27 December 2026).
  */
 export function Scene({ id }: { id: string }) {
