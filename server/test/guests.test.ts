@@ -53,7 +53,7 @@ describe("a guest's link", () => {
   it("gives them a box to start with, with nothing on it from a show", async () => {
     const a = await night();
     for (const name of ["Riley", "Sky", "Toni", "Uma"].slice(0, MOST_GUESTS)) {
-      const d = await a.joins(name), { box, outfit } = (await d.state()).people.find((p) => p.id === d.id)!;
+      const d = await a.joins(name), { box, outfit } = (await d.state()).guests.find((p) => p.id === d.id)!;
       expect(box).toBe(GUEST_BOX);
       expect(PART_NAMES.filter((part) => choicesOf(part).find((c) => c.id === outfit[part])!.from)).toEqual([]);
     }
