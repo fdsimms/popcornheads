@@ -77,7 +77,7 @@ export function History() {
 function Edit({ p, close }: { p: Past; close: () => void }) {
   const { s, act, busy } = useApp();
   const asked = s.questions.filter((q) => q.title === p.title.id);
-  const lost = [title(p.title), "everyone's ratings of it", ...(s.talked.some((x) => x.title === p.title.id) ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : [])];
+  const lost = [title(p.title), "everyone's ratings of it", ...(s.talked.some((x) => x.title === p.title.id) ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : []), ...([...s.wants.list, ...s.wants.later].some((x) => x.title === p.title.id) ? ["what people suggested to wear from it"] : [])];
   return (
     <div className="note stack">
       <Rate label={`Your rating for ${title(p.title)}`} value={p.ratings[s.me.id]} disabled={busy} onPick={async (stars) => (await act(`/titles/${p.title.id}/rate`, { stars })) && close()} />

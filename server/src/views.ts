@@ -6,6 +6,7 @@ import { prizesFor, seenOn, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
 import { questionsFor } from "./questions.ts";
 import { invited } from "./guests.ts";
+import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
@@ -19,7 +20,7 @@ import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
 // minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
-// `seenOn` (prizes.ts). A guest only sees the night they're here for (`guestState`).
+// `seenOn` (prizes.ts), and what a suggestion of something to wear does to `wantsFor` (wanted.ts). A guest only sees the night they're here for (`guestState`).
 
 const personView = (ctx: Ctx, p: PersonRow): Person => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email });
 
@@ -202,7 +203,7 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, card: null, checkedAt: null,
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null,
   };
 }
 
@@ -260,6 +261,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     ...questionsFor(ctx),
     sets: setsFor(ctx),
     prizes: prizesFor(ctx),
+    wants: wantsFor(ctx),
     pushKey,
     card,
     checkedAt: group.checked_at,
