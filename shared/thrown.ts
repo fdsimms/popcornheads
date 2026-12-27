@@ -1,7 +1,7 @@
-import { PARTS } from "./outfit.ts";
+import { type Outfit, PARTS } from "./outfit.ts";
 import type { Flavor } from "./pile.ts";
 
-// Popcorn that somebody threw, as everyone else who has Now or Start together open is told about it. Whoever threw it is the only one who
+// Popcorn that somebody threw, or something they're holding that was tapped, as everyone else who has Now or Start together open is told about it. Whoever threw it is the only one who
 // says whether it hit: every other phone plays the same throw again from box to box, because no two screens are the same size.
 
 /** How it was going when it hit someone, so it does the same to their box everywhere. */
@@ -21,6 +21,8 @@ export interface Thrown {
   /** Whose box it came out of. Null for one that was lying about. */
   from: string | null;
   popped: boolean;
+  /** A sword has cut it, so it's only half a piece. */
+  half: boolean;
   flavor: Flavor;
   /** Which piece it was on the phone it was thrown on, so one that bounces off someone and hits another is one piece everywhere. */
   piece: number;
@@ -30,14 +32,25 @@ export interface Thrown {
   blocked: boolean;
 }
 /** One thrown with a tap, out of the thrower's own box. */
-export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, flavor: by.flavor, piece, hit: null, blocked: false });
+export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, half: false, flavor: by.flavor, piece, hit: null, blocked: false });
+
+/** Something someone was holding that was tapped on Now, by them or by anybody else, so it does the same on every phone (tricks.ts). */
+export interface Used {
+  /** Whose it is, and which of their boxes was tapped. */
+  of: string;
+  row: string;
+  /** What it was. A phone that thinks they're holding something else hasn't heard yet. */
+  hand: Outfit["hand"];
+  /** False when all it did was start everything again after a remote. */
+  on: boolean;
+}
 
 /** What a phone is sent. */
 export interface Volley {
   by: string;
   thrown: Thrown[];
-  /** They've just swung their sword or opened their umbrella, and nothing was thrown. */
-  up?: boolean;
+  /** What somebody was holding has been tapped, and nothing was thrown. */
+  used?: Used;
   /** What the ones that hit this phone's own person are saved as (`State.hits`) until they've landed. Null when none did. */
   saved: string | null;
 }
@@ -55,13 +68,19 @@ export function readThrown(value: unknown): Thrown | null {
   const t = obj(value);
   if (!t || typeof t.popped !== "boolean" || !isFlavor(t.flavor) || !Number.isSafeInteger(t.piece)) return null;
   if ([t.to, t.from].some((x) => x !== null && typeof x !== "string")) return null;
-  // An app that was opened before anything could be blocked doesn't say.
-  const { to, from, popped, flavor, piece, blocked = false } = t as unknown as Thrown;
-  if (typeof blocked !== "boolean" || (blocked && !t.hit)) return null;
-  if (t.hit === null) return { to, from, popped, flavor, piece, hit: null, blocked };
+  // An app that was opened before anything could be cut or blocked doesn't say.
+  const { to, from, popped, half = false, flavor, piece, blocked = false } = t as unknown as Thrown;
+  if (typeof half !== "boolean" || typeof blocked !== "boolean" || (blocked && !t.hit)) return null;
+  if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked };
   const h = obj(t.hit);
   if (!h || to === null || typeof h.row !== "string" || h.row.length > 20) return null;
   const [x, y, vx, vy] = [within(h.x, HOW_FAR), within(h.y, HOW_FAR), within(h.vx, HOW_FAST), within(h.vy, HOW_FAST)];
   if (x === null || y === null || vx === null || vy === null) return null;
-  return { to, from, popped, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked };
+  return { to, from, popped, half, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked };
+}
+/** What a phone says was tapped, or null when it makes no sense. What they're holding is for the server to say. */
+export function readUsed(value: unknown): Omit<Used, "hand"> | null {
+  const u = obj(value);
+  if (!u || typeof u.of !== "string" || typeof u.row !== "string" || u.row.length > 20 || typeof u.on !== "boolean") return null;
+  return { of: u.of, row: u.row, on: u.on };
 }

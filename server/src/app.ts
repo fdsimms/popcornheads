@@ -26,7 +26,7 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { createTossing, putUp, throwPopcorn } from "./tossing.ts";
+import { createTossing, tapHand, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
@@ -443,11 +443,12 @@ export function createApp(deps: Deps) {
     tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown, saved: saved.get(id) ?? null } : null));
     return c.json({ ok: true });
   });
-  me.post("/popcorn/block", (c) => {
+  me.post("/popcorn/use", async (c) => {
+    const b = await body(c);
     const ctx = c.get("ctx"), by = ctx.me!.id;
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
-    const { there } = putUp(ctx);
-    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], up: true, saved: null } : null));
+    const { used, there } = tapHand(ctx, b);
+    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], used, saved: null } : null));
     return c.json({ ok: true });
   });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));

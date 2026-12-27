@@ -276,17 +276,33 @@ const throwAt = (t: Toss, from: string, to: string) => {
 };
 
 describe("a sword", () => {
-  it("is swung at what's thrown at them, which goes back at whoever threw it", () => {
-    const { t, run, rest, said, box } = start(["none", "none", "sword"]);
+  it("cuts what's thrown at them in half, and the halves fall past them on each side", () => {
+    for (const popped of [true, false]) {
+      const { t, run, rest, said, box } = start(["none", "none", "sword"]);
+      t.use("front/cam");
+      run(0.3);
+      const b = throwAt(t, "front/dee", "front/cam"), cam = box("front/cam");
+      b.popped = popped;
+      let ouch = false, wide = 0;
+      run(1.4, () => {
+        ouch ||= cam.look.doing === "ouch";
+        if (t.bits.length === 2) wide = Math.max(wide, Math.abs(t.bits[0].x - t.bits[1].x));
+      });
+      expect(t.bits.map((o) => [o.half, o.drawn, o.popped])).toEqual([[-1, b.id, popped], [1, b.id, popped]]);
+      expect(wide).toBeGreaterThan(40);
+      expect([ouch, said.hits]).toEqual([false, 0]);
+      expect(rest()).toBeLessThan(39);
+      // They lie on their flat side, or on their round one.
+      for (const o of t.bits) expect(Math.abs(Math.cos(o.turn))).toBeLessThan(0.05);
+    }
+  });
+  it("cuts half a piece into crumbs", () => {
+    const { t, run, said } = start(["none", "none", "sword"]);
     t.use("front/cam");
     run(0.3);
-    const b = throwAt(t, "front/dee", "front/cam");
-    let ouch = "";
-    run(1.4, () => { for (const id of ["front/cam", "front/dee"]) if (box(id).look.doing === "ouch" && t.since(b.batted) < 1) ouch ||= id; });
-    expect(b.batted?.id).toBe("front/cam");
-    expect(ouch).toBe("front/dee");
-    expect(said.hits).toBe(0);
-    expect(rest()).toBeLessThan(39);
+    throwAt(t, "front/dee", "front/cam").half = 1;
+    run(1.4);
+    expect([t.bits, said.hits]).toEqual([[], 0]);
   });
   it("goes down again after a while, and then popcorn hits them", () => {
     const { t, run, said, box } = start(["none", "none", "sword"]);
@@ -295,7 +311,7 @@ describe("a sword", () => {
     expect(box("front/cam").act).toBeNull();
     const b = throwAt(t, "front/dee", "front/cam");
     run(1);
-    expect([b.batted, said.hits]).toEqual([null, 1]);
+    expect([b.half, said.hits]).toEqual([0, 1]);
   });
   it("leaves alone what's lying about, held, or going past somebody else", () => {
     const { t, run } = start(["none", "none", "sword"]);

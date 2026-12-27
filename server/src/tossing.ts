@@ -2,15 +2,14 @@ import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { target } from "./actions.ts";
 import { type Ctx, thereOn } from "./context.ts";
-import { hitsOn } from "./rows.ts";
+import { getPeople, hitsOn } from "./rows.ts";
 import { tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
-import { MOST_THROWN, type Thrown, readThrown } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, type Used, readThrown, readUsed } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
-import { blocks } from "../../shared/tricks.ts";
 
 // Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
-// and nothing says so: only throwing shows that somebody is here.
+// and nothing says so: only throwing, or tapping what somebody is holding, shows that they're here.
 
 /**
  * Popcorn thrown on this person's screen. What hit someone is saved until it has landed on theirs too, right away if they're here or the next
@@ -43,11 +42,15 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
   return { thrown, saved, there };
 }
 
-/** Someone has put up their sword or their umbrella on Now. It keeps popcorn off them on every phone, so everyone there is told. */
-export function putUp(ctx: Ctx): { there: string[] } {
-  const me = ctx.me!;
-  if (!blocks(savedOutfit(me.outfit, me.box).hand)) throw new HttpError(400, "Only a sword or an umbrella keeps popcorn off you.");
-  return { there: thereOn(ctx, tonight(ctx)?.night.id).map((p) => p.id) };
+/** Something somebody is holding has been tapped on Now, their own or anyone else's, so every phone there is told. A guest has no Now. */
+export function tapHand(ctx: Ctx, sent: unknown): { used: Used; there: string[] } {
+  const said = readUsed(sent), people = getPeople(ctx.db, ctx.group.id);
+  if (!said) throw new HttpError(400, "Tap what somebody is holding.");
+  const p = people.find((x) => x.id === said.of);
+  if (!p) throw new HttpError(404, "That person isn't here anymore.");
+  const { hand } = savedOutfit(p.outfit, p.box);
+  if (hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
+  return { used: { ...said, hand }, there: people.map((x) => x.id) };
 }
 
 export interface Tossing {

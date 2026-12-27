@@ -1,4 +1,5 @@
 import { Art } from "./art.tsx";
+import type { Light } from "../../shared/toss.ts";
 import { FLYING } from "./outlast.ts";
 import { CREAM, GOLD, HAIR, THIN, bit, num, oval, solid, starD, tile } from "./draw.ts";
 
@@ -14,7 +15,7 @@ const SPARK = solid(starD(0, 0, 20, 0.42), CREAM, THIN) + bit(starD(0, 0, 10, 0.
 const BANG = solid(spikes(38), GOLD, THIN) + bit(spikes(24), CREAM);
 const EMBER = bit(oval(0, 0, 8.5), "#F08A4B", 0.35) + solid(starD(0, 0, 6.5, 0.55), GOLD, HAIR);
 /** One of them, with the middle of it at 0, 0. */
-export const LightArt = ({ kind, lit }: { kind: "flare" | "ember" | "spark" | "bang"; lit: boolean }) => (
+export const LightArt = ({ kind, lit }: { kind: Light["kind"]; lit: boolean }) => (
   <svg viewBox="-40 -40 80 80" style={{ width: 116, height: 116, margin: "0 0 -58px -58px" }}><Art svg={{ ember: EMBER, spark: SPARK, bang: BANG, flare: lit ? BURST : SHOT }[kind]} /></svg>
 );
 /** The toucan in the air. */

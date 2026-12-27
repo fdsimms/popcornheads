@@ -1,6 +1,6 @@
 import { type CSSProperties, memo, useMemo } from "react";
 import { Art } from "./art.tsx";
-import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
+import { FRONT, KERNEL, type Puff, bit, halfArt, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
 import { Frog } from "./frog.tsx";
 import { ROUND, crabArt } from "./outlast.ts";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
@@ -94,11 +94,11 @@ export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Crab; s
   return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={crabArt(crab)} /></svg>;
 });
 
-/** One piece of popcorn, or one kernel that hasn't popped. */
-export function Corn({ popped, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {
+/** One piece of popcorn, or one kernel that hasn't popped. With `half`, only the left (-1) or the right (1) of it, after a sword. */
+export function Corn({ popped, half = 0, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; half?: -1 | 0 | 1; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {
   return (
     <svg viewBox="-13 -13 26 26" className={pop ? "corn pop" : "corn"} style={{ width: size, ...style }} aria-hidden="true">
-      <Art svg={popped ? looseArt(flavor, v) : KERNEL} />
+      <Art svg={half ? halfArt(popped, flavor, v, half) : popped ? looseArt(flavor, v) : KERNEL} />
     </svg>
   );
 }

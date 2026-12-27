@@ -100,8 +100,8 @@ export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz,
   };
 }
 
-/** Two of them hold something that keeps popcorn off, so it can be seen what happens when it's thrown at them. */
-const HOLDS: Partial<Outfit>[] = [{ hand: "coconut" }, { hand: "sword" }, {}];
+/** They hold something that does something you can see. Two of them can keep popcorn off. */
+const HOLDS: Partial<Outfit>[] = [{ hand: "coconut" }, { hand: "sword" }, { hand: "flare-gun" }];
 
 /** A group on the evening of its last two episodes, with something waiting for you on every screen. */
 function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[]; guest: Phone } {
