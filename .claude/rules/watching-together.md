@@ -6,12 +6,15 @@ paths:
   - "shared/pics.ts"
   - "shared/talk.ts"
   - "shared/together.ts"
+  - "server/src/bucket.ts"
+  - "server/src/files.ts"
   - "server/src/hearing.ts"
   - "server/src/live.ts"
   - "server/src/photos.ts"
   - "server/src/places.ts"
   - "server/src/talk.ts"
   - "server/src/together.ts"
+  - "server/src/videos.ts"
   - "web/src/answers.tsx"
   - "web/src/attach.tsx"
   - "web/src/behind.tsx"
@@ -57,9 +60,13 @@ paths:
   the moment you send them, and say so when they couldn't be sent. Something new that's tapped while typing gets `onMouseDown={keepTyping}`
   (`web/src/keyboard.ts`), or it puts the keyboard away.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
-  on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos and GIFs, and go with them. A phone never moves what's
+  on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos, videos and GIFs, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
   own (`web/src/landing.ts`; the owner asked for more than a small pop, 27 December 2026). Yours comes over from where you picked it. A new one needs its moves in `MOVES` there, and a feel.
+- **Photos and videos are kept in storage of their own** (`bucket.ts`, anything that speaks S3; the owner's idea, 27 December 2026), or beside the database without it, and then there are no videos (`files.big`,
+  `State.videos`). A phone is never given an address in the bucket: `/api/photo/:id` and `/api/video/:id` ask `talkFor` first, because a picture gives away as much as words do. A video is too big for this machine's memory, so
+  nothing may read a whole one. It goes through `VideoCleaner` (`videos.ts`), which has to leave its size as it was, because the bucket is told that first. A video is sent before it's said, so a file that no line
+  names yet is left alone for a day. It plays only when somebody taps it, and one can be 30 seconds long.
 - **Holding what somebody said also opens Reply and Copy, and Edit and Delete on your own** (`useDoing`, `web/src/answers.tsx`; the owner's choice, 27 December 2026). Swiping it to the
   right replies too. What a reply is to is on one line inside its bubble (over quoting it above, joined by a line, as iMessage does), and a tap on that goes there. A reply is never kept
   at a minute before what it's to, or somebody would hear the answer first.

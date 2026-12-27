@@ -31,7 +31,7 @@ export interface Line {
   to: string | null;
   /** What they used, and only there when they did. It's what they were holding then, whatever they've put on since. */
   used?: Outfit["hand"];
-  /** A GIF or a photo, and then there are no words. */
+  /** A GIF, a photo or a video, and then there are no words. */
   pic?: Pic;
   /** What it's a reply to, by id. That can have been taken back since. */
   re?: string;

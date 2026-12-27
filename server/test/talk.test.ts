@@ -1,3 +1,6 @@
+import type { Files } from "../src/files.ts";
+import { fileNames } from "../src/talk.ts";
+import { TAKEN_AT, bigFiles, video } from "./madeUp.ts";
 import { describe, expect, it } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits } from "../../shared/talk.ts";
@@ -124,9 +127,12 @@ describe("reading it back", () => {
   });
 });
 
+/** The least that's laid out as a JPEG. */
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
+
 describe("a night", () => {
-  const night = async () => {
-    const a = await setup();
+  const night = async (files?: Files) => {
+    const a = await setup(undefined, files);
     const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now", watched: 4 });
     await a.agree();
     a.go("2026-12-04T01:20:00Z");
@@ -439,9 +445,7 @@ describe("a night", () => {
     await a.begin(31 * MIN);
     await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
     const id = "photo-photo-0001";
-    // The least that's laid out as a JPEG.
-    const data = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
-    await a.Ana.post("/api/talk/photo", { ...a.ep, id, data });
+    await a.Ana.post("/api/talk/photo", { ...a.ep, id, data: JPEG });
     const get = async (d: typeof a.Ana) => (await d.raw("GET", `/api/photo/${id}`)).status;
     expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "photo", w: 30, h: 20 } }]);
     expect([await get(a.Ana), await get(a.Ben), await get(a.Cam)]).toEqual([200, 200, 404]);
@@ -450,6 +454,44 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/unsay", { id });
     expect(await get(a.Ben)).toBe(404);
     expect(await a.Ana.no("/api/talk/photo", { ...a.ep, data: "bm90IG9uZQ==" })).toContain("Couldn't send that photo");
+  });
+
+  it("sends a video, which only someone who has got that far can open, and whose files go with it", async () => {
+    const { all, files } = bigFiles(), a = await night(files), id = "video-video-0001";
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    const send = (d: typeof a.Ana, as: string, bytes = video(), type = "video/mp4") => a.app.request(`/api/video/${as}?size=${bytes.length}`, { method: "PUT", headers: { "Content-Type": type, Cookie: d.cookie() }, body: new Uint8Array(bytes) });
+    const said = { ...a.ep, id, frame: JPEG, seconds: 12 };
+    expect(await a.Ana.no("/api/talk/video", said)).toBe("Couldn't send that video. Try again.");
+    expect((await send(a.Ana, id)).status).toBe(200);
+    expect(Buffer.from(all.get(`videos/${id}.mp4`)!).includes(TAKEN_AT)).toBe(false);
+    // Nobody can open it before it's said, whoever sent it included.
+    const get = async (d: typeof a.Ana, what = "video") => (await d.raw("GET", `/api/${what}/${id}`)).status;
+    expect([await get(a.Ana), await get(a.Ben)]).toEqual([404, 404]);
+    await a.Ana.post("/api/talk/video", said);
+    expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "video", w: 30, h: 20, seconds: 12 } }]);
+    expect((await a.open(a.Cam)).lines).toEqual([]);
+    expect([await get(a.Ana), await get(a.Ben), await get(a.Cam), await get(a.Cam, "photo")]).toEqual([200, 200, 404, 404]);
+    // Nobody can put another one in its place.
+    expect((await send(a.Ben, id)).status).toBe(400);
+    a.wait(10_000);
+    expect([await get(a.Cam), await get(a.Cam, "photo")]).toEqual([200, 200]);
+    expect(fileNames(a.db)).toEqual(new Set([`photos/${id}.jpg`, `videos/${id}.mp4`]));
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect([await get(a.Ben), all.size]).toEqual([404, 0]);
+    const long = await send(a.Ana, "video-video-0002", video(45));
+    expect([long.status, await long.json()]).toEqual([400, { error: "That video is 45 seconds long. Pick one of up to 30 seconds." }]);
+    // A form on another site can't send one.
+    expect((await send(a.Ana, "video-video-0003", video(), "text/plain")).status).toBe(403);
+    expect([(await a.Ana.state()).videos, all.size]).toEqual([true, 0]);
+  });
+
+  it("has no videos where there's nowhere to keep them", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    expect((await a.Ana.state()).videos).toBe(false);
+    expect((await a.Ana.raw("PUT", "/api/video/video-video-0001?size=10", {})).status).toBe(404);
+    expect(await a.Ana.no("/api/talk/video", { ...a.ep, id: "video-video-0001", frame: JPEG, seconds: 3 })).toContain("Couldn't send that video");
   });
 
   it("takes a GIF only from KLIPY", async () => {

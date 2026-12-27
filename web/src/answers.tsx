@@ -16,7 +16,7 @@ import type { Line } from "../../shared/talk.ts";
 // iMessage).
 
 /** What was said, in a few words. */
-export const inWords = (l: Line) => (l.pic ? (l.pic.kind === "gif" ? "GIF" : "Photo") : l.words);
+export const inWords = (l: Line) => (l.pic ? { gif: "GIF", photo: "Photo", video: "Video" }[l.pic.kind] : l.words);
 
 /** What a reply is to. `go` is for a tap on it. */
 export function Quote({ line, go }: { line: Line; go?: () => void }) {

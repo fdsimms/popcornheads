@@ -32,4 +32,22 @@ export async function api<T>(method: "GET" | "POST", path: string, body?: unknow
   if (!res.ok || data === null) throw new ApiError(res.status, data?.error ?? "Something went wrong here. Try again in a minute.");
   return data;
 }
+/** Sends a file by itself, telling `far` how much of it has gone, from 0 to 1. Only this older way of asking can say so. */
+export function sendFile(path: string, file: Blob, type: string, far: (part: number) => void, stop: AbortSignal): Promise<void> {
+  return new Promise((done, fail) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", addressOf(path));
+    x.setRequestHeader("Content-Type", type);
+    x.timeout = 10 * 60_000;
+    x.upload.onprogress = (e) => far(e.loaded / e.total);
+    x.onload = () => {
+      if (x.status === 200) return done();
+      const said = (() => { try { return (JSON.parse(x.responseText) as { error?: string }).error; } catch { return undefined; } })();
+      fail(new ApiError(x.status, said ?? "Something went wrong here. Try again in a minute."));
+    };
+    x.onerror = x.ontimeout = () => fail(new ApiError(0, "Couldn't connect. Check your internet connection, then try again."));
+    stop.addEventListener("abort", () => x.abort());
+    x.send(file);
+  });
+}
 export const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong here. Try again.");

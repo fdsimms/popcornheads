@@ -22,7 +22,7 @@ export interface About {
 /** One episode's or movie's talk, as far as you can hear it. The words in `lines` are the ones they have now. */
 export interface Talk extends Heard {
   /** Sends something about it. Answers whether it worked, after saying what went wrong. */
-  send: (path: "throw" | "use" | "guess" | "place" | "alone" | "gif" | "photo", body: Record<string, unknown>) => Promise<boolean>;
+  send: (path: "throw" | "use" | "guess" | "place" | "alone" | "gif" | "photo" | "video", body: Record<string, unknown>) => Promise<boolean>;
   /** Says something. It's in `unsent` right away, and stays there when it couldn't be sent. */
   speak: (words: string) => void;
   /** Gives something you'd said other words, from the moment you do. */

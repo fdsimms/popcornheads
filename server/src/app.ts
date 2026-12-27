@@ -1,3 +1,5 @@
+import { Readable } from "node:stream";
+import type { ReadableStream } from "node:stream/web";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { bodyLimit } from "hono/body-limit";
@@ -29,8 +31,10 @@ import * as questions from "./questions.ts";
 import * as weekly from "./weekly.ts";
 import * as talk from "./talk.ts";
 import type { Gifs } from "./klipy.ts";
-import { type Photos, memoryPhotos } from "./photos.ts";
-import { GIF_HOSTS, MOST_PHOTO } from "../../shared/pics.ts";
+import { type Files, memoryFiles, photoName, videoName } from "./files.ts";
+import { VideoCleaner } from "./videos.ts";
+import { GIF_HOSTS, MOST_PHOTO, MOST_VIDEO } from "../../shared/pics.ts";
+import { ID } from "../../shared/talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
@@ -64,8 +68,8 @@ export interface Deps {
   readLink?: busy.ReadLink;
   /** GIFs for the chat. Without it there are none. */
   gifs?: Gifs;
-  /** Where photos from the chat are kept. In memory when there's nowhere else, as in a demo. */
-  photos?: Photos;
+  /** Where photos and videos from the chat are kept. In memory when there's nowhere else, as in a demo, and then there are no videos. */
+  files?: Files;
   /** The cookie that says who's asking. A demo has its own. */
   cookie?: string;
 }
@@ -78,12 +82,13 @@ type Env = { Variables: { ctx: Ctx } };
 
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
-  ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id".split(" ").map((x) => `GET /api${x}`),
-  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /talk/edit /talk/caught-up /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+  ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id /video/:id".split(" ").map((x) => `GET /api${x}`),
+  "PUT /api/video/:id",
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/video /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /talk/edit /talk/caught-up /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
-  const { db, sources, webUrl, gifs, photos = memoryPhotos(), cookie: COOKIE = "popcornheads" } = deps;
+  const { db, sources, webUrl, gifs, files = memoryFiles(), cookie: COOKIE = "popcornheads" } = deps;
   const app = new Hono<Env>();
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
@@ -91,6 +96,7 @@ export function createApp(deps: Deps) {
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
   const senders = createLimiter(10, deps.now, 60_000);
+  const filmers = createLimiter(20, deps.now);
   const searchers = createLimiter(60, deps.now, 60_000);
   // A phone sends what's thrown a few times a second at the most.
   const throwers = createLimiter(400, deps.now, 60_000);
@@ -140,19 +146,20 @@ export function createApp(deps: Deps) {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header("X-Frame-Options", "DENY");
-    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${[...PICTURE_HOSTS, ...GIF_HOSTS].join(" ")} data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
+    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${[...PICTURE_HOSTS, ...GIF_HOSTS].join(" ")} data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
     if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
   });
   const upTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) });
-  // A photo is the one thing that's big: base64 is a third longer than what it holds.
-  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4);
-  app.use("/api/*", (c, next) => (c.req.path.endsWith("/talk/photo") ? photo : small)(c, next));
+  // Photos and videos are the only things that are big. Base64 is a third longer than what it holds.
+  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4), video = upTo(MOST_VIDEO);
+  const isVideo = (c: Context) => c.req.method === "PUT" && c.req.path.startsWith("/api/video/") && !!files.big;
+  app.use("/api/*", (c, next) => (isVideo(c) ? video : /\/talk\/(photo|video)$/.test(c.req.path) ? photo : small)(c, next));
   app.use("/api/*", async (c, next) => {
     // A change has to come from this app's own pages, not a form on another site using someone's cookie.
     if (c.req.method !== "GET") {
       const origin = c.req.header("origin");
       if (origin && origin !== new URL(webUrl).origin) return c.json({ error: "Open the app from its own address." }, 403);
-      if (!(c.req.header("content-type") ?? "").startsWith("application/json")) return c.json({ error: "Open the app from its own address." }, 403);
+      if (!(c.req.header("content-type") ?? "").startsWith(isVideo(c) ? "video/" : "application/json")) return c.json({ error: "Open the app from its own address." }, 403);
     }
     c.header("Cache-Control", "no-store");
     await next();
@@ -296,8 +303,8 @@ export function createApp(deps: Deps) {
   me.use("*", async (c, next) => {
     const p = known(c);
     if (!p) throw new HttpError(401, "Sign in first.");
-    // A photo's address has its id in it, and whether they can see that one is checked when it's asked for.
-    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !(c.req.method === "GET" && c.req.path.startsWith("/api/photo/"))) throw new HttpError(403, "That's only for people in the group.");
+    // A photo's address has its id in it, and so does a video's, and whether they can see that one is checked when it's asked for.
+    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !/^\/api\/(photo|video)\//.test(c.req.path)) throw new HttpError(403, "That's only for people in the group.");
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
@@ -305,7 +312,7 @@ export function createApp(deps: Deps) {
     const old = c.get("ctx");
     const p = known(c)!;
     const ctx = contextFor(db, old.group.id, p, deps.now());
-    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), !!gifs));
+    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), { gifs: !!gifs, videos: !!files.big }));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -583,12 +590,12 @@ export function createApp(deps: Deps) {
     return stream(c, (send) => hearing.join({ groupId: group.id, personId: p!.id, ...what }, send));
   });
   /** For what's done over and over while something is on. It only answers that it worked, because phones hear the rest from `/talk/live`. */
-  const speak = (path: string, fn: (ctx: Ctx, on: On, b: Record<string, unknown>) => void) =>
+  const speak = (path: string, fn: (ctx: Ctx, on: On, b: Record<string, unknown>) => void | Promise<void>) =>
     me.post(path, async (c) => {
       const b = await body(c);
       const ctx = c.get("ctx");
       guard(c, talkers, ctx.me!.id, "That's a lot at once. Wait a minute, then try again.");
-      fn(ctx, talk.find(ctx, b), b);
+      await fn(ctx, talk.find(ctx, b), b);
       hearing.tell(ctx.group.id);
       // Where their own TV is can be on their card. Nothing they say ever is.
       void deps.cards.tell(ctx.group.id).catch(oops);
@@ -603,7 +610,7 @@ export function createApp(deps: Deps) {
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
   change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
-  change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id, photos));
+  change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id, files));
   // Nobody else's phone changes with this one.
   me.post("/talk/caught-up", async (c) => {
     const b = await body(c), ctx = c.get("ctx");
@@ -613,19 +620,42 @@ export function createApp(deps: Deps) {
   speak("/talk/gif", (ctx, on, b) => talk.sayGif(ctx, on, b.gif, b.id, b.re));
   speak("/talk/photo", (ctx, on, b) => {
     if (!senders.take(ctx.me!.id)) throw new HttpError(429, "That's a lot of photos at once. Wait a minute, then try again.");
-    talk.sayPhoto(ctx, on, b.data, b.id, photos, b.re);
+    return talk.sayPhoto(ctx, on, b.data, b.id, files, b.re);
   });
   me.get("/gifs", async (c) => {
     if (!gifs) throw new HttpError(404, "There are no GIFs here.");
     guard(c, searchers, c.get("ctx").me!.id, "That's a lot of searching. Wait a minute, then try again.");
     return c.json({ gifs: await gifs.search((c.req.query("q") ?? "").trim().slice(0, 50)) });
   });
-  // Only to somebody whose TV has got as far as it, or who's finished it, as with anything said (talkFor).
-  me.get("/photo/:id", (c) => {
+  // The video itself comes first, by itself, because it's too big for anything else to be with it. Nobody knows about it until it's said.
+  me.put("/video/:id", async (c) => {
+    const id = c.req.param("id"), size = act.count(Number(c.req.query("size")), 1, MOST_VIDEO), sent = c.req.raw.body;
+    if (!files.big) throw new HttpError(404, "There are no videos here.");
+    if (!ID.test(id) || talk.isSaid(db, id) || size === null || !sent) throw new HttpError(400, "Couldn't send that video. Try again.");
+    if (!filmers.take(c.get("ctx").me!.id)) throw new HttpError(429, "That's a lot of videos in an hour. Try again later.");
+    await files.big.put(videoName(id), size, Readable.fromWeb(sent as ReadableStream), "video/mp4", new VideoCleaner(size)).catch((e) => {
+      if (e instanceof HttpError) throw e;
+      // Unless they changed their mind.
+      if (!c.req.raw.signal.aborted) oops(e);
+      throw new HttpError(502, "Couldn't send that video. Try again in a minute.");
+    });
+    return c.json({ ok: true });
+  });
+  speak("/talk/video", (ctx, on, b) => talk.sayVideo(ctx, on, b, files));
+  /** Only to somebody whose TV has got as far as it, or who's finished it, as with anything said (talkFor). */
+  const mayOpen = (ctx: Ctx, id: string) => talkFor(ctx, talk.pictureIn(ctx, id)).talk.lines.some((l) => l.id === id);
+  const notHere = () => new HttpError(404, "That isn't here anymore.");
+  me.get("/photo/:id", async (c) => {
     const ctx = c.get("ctx"), id = c.req.param("id");
-    const bytes = talkFor(ctx, talk.photoIn(ctx, id)).talk.lines.some((l) => l.id === id) ? photos.get(id) : null;
-    if (!bytes) throw new HttpError(404, "That isn't here anymore.");
+    const bytes = mayOpen(ctx, id) ? await files.get(photoName(id)) : null;
+    if (!bytes) throw notHere();
     return c.body(new Uint8Array(bytes), 200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" });
+  });
+  me.get("/video/:id", async (c) => {
+    const ctx = c.get("ctx"), id = c.req.param("id"), range = c.req.header("range");
+    const found = mayOpen(ctx, id) ? await files.big?.open(videoName(id), range && /^bytes=\d*-\d*$/.test(range) ? range : undefined) : null;
+    if (!found) throw notHere();
+    return new Response(Readable.toWeb(found.body) as unknown as BodyInit, { status: found.status, headers: { ...found.headers, "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=86400" } });
   });
 
   // Questions about it

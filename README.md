@@ -19,7 +19,7 @@ come up at every finale: what's next, and when.
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
-- **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. A link you paste can be tapped, and counts as only a few characters. Photos and GIFs can be sent too. Tapping someone else's
+- **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. A link you paste can be tapped, and counts as only a few characters. Photos and GIFs can be sent too, and videos of up to 30 seconds once there's [somewhere to keep them](#photos-and-videos). Tapping someone else's
   popcornhead throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
   is empty. SHOUTING, laughing, "nooooo" and "awww" act themselves out, and when three people are loud at once, everyone's popcorn goes up. A show with scenery has it
   behind the chat, with the lights down. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
@@ -146,6 +146,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The card on an iPhone's Lock Screen ("The iPhone app" below). Without all three, there isn't one. |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `KLIPY_API_KEY` | GIFs in the chat, from [KLIPY](https://partner.klipy.com). Searches go through the server, and phones load the GIFs from KLIPY. Without it, there's no GIF button. |
+| `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Where photos and videos from the chat are kept ("Photos and videos" below). Without the first four, photos are kept beside the database and there's no way to send a video. The region is `auto` unless set. |
 | `TMDB_API_KEY` | Movie posters and lengths, and shows and movies like the ones you've finished, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, there are none of them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
 | `BACKUP_DIR`, `BACKUP_KEEP` | Where the daily copies of the database go, and how many are kept. |
@@ -174,7 +175,24 @@ On an iPhone, notifications only work from the Home Screen: tap Share, then Add 
 It asks you to sign in once, even if you're signed in in Safari.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
-copies made before that, until they're replaced. Photos sent in the chat are files beside the database (`photos/`), and the copies don't include them.
+copies made before that, until they're replaced. The copies don't include photos and videos sent in the chat.
+
+### Photos and videos
+
+Photos from the chat are files beside the database (`photos/`) until the app has storage of its own for them, and videos need that storage. Anything that speaks
+S3 works. The shortest way is [Tigris](https://fly.io/docs/tigris/), which Fly sets up and bills for by itself, by how much is in it:
+
+```bash
+fly storage create -a popcornheads      # saves the settings as the app's secrets
+fly deploy --ha=false                   # or wait for the next merge: the app has them once it starts again
+```
+
+[Cloudflare R2](https://developers.cloudflare.com/r2/get-started/s3/) works too, and [10 GB is free](https://developers.cloudflare.com/r2/pricing/): make a
+bucket and an API token that can read and write only that one, then set the same settings yourself. Either way the bucket stays private. A phone never gets an address in it: every photo
+and video goes through the server, which checks that the person asking has got that far.
+
+Photos that were beside the database move over within the hour. A video goes straight through the server to the bucket, and what the camera wrote in it, such as where it was taken, is
+blanked out on the way. A photo or a video is deleted with the message, the show or the person it came from: right away with the message, and within a day or so otherwise.
 
 ## The iPhone app
 

@@ -227,8 +227,10 @@ export function guestView(db: Ctx["db"], code: string, who: PersonRow | undefine
   return { state, group, today: ctx.today, visit: visitView(ctx, night), people: thereOn(ctx, night.id).map(joined), back: back && joined(back) };
 }
 
+/** What can be sent in the chat here besides words and photos. */
+type Sends = Pick<State, "gifs" | "videos">;
 /** All that a guest sees. It's every field, so that something new has to be thought about here before it reaches one. */
-function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
+function guestState(ctx: Ctx, here: string[], sends: Sends): State {
   const n = ctx.visit!;
   return {
     ...liveFor(ctx, here),
@@ -240,12 +242,12 @@ function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, ...sends, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[], gifs: boolean): State {
-  if (ctx.visit) return guestState(ctx, here, gifs);
+export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[], sends: Sends): State {
+  if (ctx.visit) return guestState(ctx, here, sends);
   const { db, group } = ctx;
   const me = ctx.me!;
   // What the calendar has brought around since anyone last looked.
@@ -313,7 +315,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     wants: wantsFor(ctx),
     pushKey,
     card,
-    gifs,
+    ...sends,
     checkedAt: group.checked_at,
   };
 }
