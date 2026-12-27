@@ -1,0 +1,85 @@
+---
+paths:
+  - "shared/acting.ts"
+  - "shared/credits.ts"
+  - "shared/links.ts"
+  - "shared/pics.ts"
+  - "shared/talk.ts"
+  - "shared/together.ts"
+  - "server/src/hearing.ts"
+  - "server/src/live.ts"
+  - "server/src/photos.ts"
+  - "server/src/places.ts"
+  - "server/src/talk.ts"
+  - "server/src/together.ts"
+  - "web/src/attach.tsx"
+  - "web/src/behind.tsx"
+  - "web/src/credits.tsx"
+  - "web/src/fun.tsx"
+  - "web/src/keyboard.ts"
+  - "web/src/landing.ts"
+  - "web/src/linked.tsx"
+  - "web/src/live.ts"
+  - "web/src/pics.tsx"
+  - "web/src/reactions.tsx"
+  - "web/src/saying.tsx"
+  - "web/src/stage.tsx"
+  - "web/src/talk.ts"
+  - "web/src/screens/Talk.tsx"
+  - "web/src/screens/Together.tsx"
+  - "server/test/acting.test.ts"
+  - "server/test/credits.test.ts"
+  - "server/test/links.test.ts"
+  - "server/test/pics.test.ts"
+  - "server/test/play.test.ts"
+  - "server/test/talk.test.ts"
+  - "server/test/together.test.ts"
+---
+
+# Start together, the chat and the credits
+
+- **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
+  so nothing that's only for one person goes in it.
+  A guest is sent the same thing, but only on their own night (`app.ts`). Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
+  `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
+- **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
+  `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
+  they've seen it. A phone is never told that something is waiting, not even how much, because that's a clue too. So it has a connection of its own for each
+  person (`hearing.ts`), separate from Start together's. A reaction is a clue as well, so it's kept at the minute and heard the same way. Changing one or taking
+  it back adds a row to `reactions` instead of changing one, because someone who's behind still has the one from before. Anything new that shows, counts or sends a message about what was said gets a case in
+  `server/test/talk.test.ts`.
+- **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the owner's choice,
+  26 December 2026, over a plain list of messages). Apart from that it's used like any other chat, which the owner asked for: on a phone the screen never
+  scrolls, only what's said does. What you're typing is at the very bottom or on top of the keyboard, which stays up when you send and when you scroll back
+  (the owner's choice, 27 December 2026, over putting it away for more room to read), and the TV's part is at the top. Your own words are on the right, there
+  the moment you send them, and say so when they couldn't be sent. Something new that's tapped while typing gets `onMouseDown={keepTyping}`
+  (`web/src/keyboard.ts`), or it puts the keyboard away.
+- **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
+  on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos and GIFs, and go with them. A phone never moves what's
+  being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
+  own (`web/src/landing.ts`; the owner asked for more than a small pop, 27 December 2026). Yours comes over from where you picked it. A new one needs its moves in `MOVES` there, and a feel.
+- **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
+  as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
+  (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
+  It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now, and what somebody used is kept and heard
+  the same way (`used`, `shared/talk.ts`). A prize looks like what they had on before it to whoever hasn't looked at that question yet (`asSeen`, `views.ts`).
+  While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
+- **What's said during a show acts itself out** (`shared/acting.ts`, tested; `web/src/fun.tsx`; the owner's choice, 27 December 2026, all four of the ideas in a mock). Capitals are a shout that makes
+  everyone flinch, a laugh bounces, "nooooo" swells, and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
+  loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
+  sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
+  nothing keeps moving by itself, because eyes are on the TV.
+- **Popcorn that's stuck to words is small and behind their top edge**, away from the corner where reactions go (`--clear`, `place` in `stage.tsx`; the owner's choice, 27 December 2026, over big pieces on top
+  of them, which took away from the reactions).
+- **Tricks in the chat run in the same engine as on Now** (`ChatEngine`, `web/src/fun.tsx`, over `Engine`, `toss.tsx`), so a new thing to hold works there by itself. What's left lying about goes back to a box
+  that's short of it, or away (`tidyAway`, `shared/toss.ts`), because it would be in front of what's being read.
+- **The scenery from Now is behind the chat too** (`web/src/behind.tsx`; the owner's idea, 27 December 2026), only to look at, and dimmed so what's said is easy to read. Whoever is in the canoe sits in it: its near side is in
+  front of the bottom of their boxes, under their faces. A show without scenery has the plain window.
+- **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
+- **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
+  One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
+  time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
+  else wants it inside. An award nobody did anything to get isn't shown.
+- **Names in the credits are in each person's color, in crooked letters with a box's cream outline** (`Sticker`, `web/src/titles.tsx`; the owner's choice, 27 December 2026, over plain letters on a page that's
+  always dark, and over a front row along the bottom). On a pale page the colors by themselves can't be read, and the outline is why none has to be changed. What isn't about a person is never in a color somebody
+  could have. Whoever's name goes by the middle hops, and everybody does at "The end", which stops there for a moment. When is worked out as it starts (`useRoll`, `web/src/credits.tsx`), from how far down each name is.

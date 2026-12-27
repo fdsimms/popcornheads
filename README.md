@@ -128,7 +128,7 @@ Needs Node 22.18 or later.
 npm install
 npm run dev:api      # the server on :8787, emails printed instead of sent
 npm run dev:web      # the app at http://localhost:5173
-npm run verify       # types, tests, build, git status
+npm run verify       # types, tests, build, removed decisions, git status
 ```
 
 Without `SETUP_CODE`, anyone who can open the server can start a group. That's fine on your own computer, and refused in production.
