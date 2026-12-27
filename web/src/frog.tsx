@@ -40,7 +40,7 @@ export function Frog({ svg, at, off, lively }: { svg: string; at?: string; off: 
     <g transform={at} className={doing ? `frog ${doing.act}` : "frog"} style={{ "--side": doing?.side ?? 1 } as CSSProperties}>
       <Art svg={svg} />
       {doing?.act === "fly" && <Art svg={CATCH} at={`scale(${doing.side} 1)`} />}
-      {doing?.act === "ribbit" && ["rib", "bit"].map((word, i) => <text key={word} className="rib" x={i ? 27 : -27} y={i ? -34 : -27}>{word}</text>)}
+      {doing?.act === "ribbit" && ["rib", "bit"].map((word, i) => <g key={word} transform={i ? "translate(17 -23) rotate(14)" : "translate(-17 -21) rotate(-14)"}><text className={word} textAnchor={i ? "start" : "end"}>{word}</text></g>)}
     </g>
   );
 }
