@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { ApiError, api } from "./api.ts";
+import { useApp } from "./app.tsx";
 import { useStream } from "./live.ts";
 import { MOST_THROWN, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
@@ -48,12 +49,12 @@ function sendSeen(last = false) {
   if (ids.length) void api<State>("POST", "/hits/seen", { ids }, last).catch(() => {});
 }
 
-/** Hears what everyone else throws while the page is showing, and sends what's left as it's closed. `take` gets each lot. With `on` false it does neither. */
+/** Hears what everyone else throws while the page is showing, asks again when somebody has something else on, and sends what's left as it's closed. `take` gets each lot. With `on` false it does neither. */
 export function useVolleys(on: boolean, take: (v: Volley) => void) {
-  const latest = useRef(take);
+  const { refresh } = useApp(), latest = useRef(take);
   latest.current = take;
   // The first thing it's sent is only that it's connected.
-  useStream(on ? "/popcorn/live" : null, useCallback((data) => data && latest.current(data as Volley), []));
+  useStream(on ? "/popcorn/live" : null, useCallback((data) => data && ((data as Volley).dressed ? void refresh() : latest.current(data as Volley)), [refresh]));
   useEffect(() => {
     if (!on) return;
     const all = (last: boolean) => (sendThrown(last), sendSeen(last));
