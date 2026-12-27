@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
@@ -10,15 +10,12 @@ import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
-import { type Lay, MOST_WORDS, type Placed, type Row, type Stood, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, layIn, sceneIn, settled, signLines, stepped, stoodIn, thingFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
 
 export const FRAME = `0 ${-TALL} ${WIDE} ${TALL}`;
-/** What of it is shown, with `wide` of it across the page. */
-const frameOf = ({ wide }: Lay, x = (WIDE - wide) / 2) => `${x} ${-TALL} ${wide} ${TALL}`;
-const FLUSH: Lay = { wide: WIDE, up: 0 };
 /** How long after the last key or letter something is saved, in milliseconds. */
 const SOON = 500;
 /** What's there, with anything that's still being changed here, or null when there's nothing that goes with what's on. */
@@ -122,16 +119,16 @@ const SIGN = 1.3;
 export const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={CAMP[id].svg} /><g className="hangs"><Art svg={BOARD} /><Words>{words}</Words></g></g> : <Art svg={CAMP[id].svg} />);
 
 /** Where the boxes are on this screen, in the units of the picture. Null until they've been measured. */
-type Measured = Row & { k: number; lay: Lay };
+type Measured = Row & { k: number };
 /** Measures the front row inside `ref`, again whenever its size or how many `people` are in it changes. */
 export function useRow(ref: RefObject<HTMLElement | null>, people: number): Measured | null {
   const [row, setRow] = useState<Measured | null>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
     const look = () => {
-      const { x, y, k, lay } = sceneIn(el.getBoundingClientRect(), []), seats = [...el.querySelectorAll(".seats > span")].map((it) => it.getBoundingClientRect());
+      const { x, y, k } = sceneIn(el.getBoundingClientRect(), []), seats = [...el.querySelectorAll(".seats > span")].map((it) => it.getBoundingClientRect());
       if (!k || !seats.length) return;
-      const next: Measured = { k, lay, mids: seats.map((r) => Math.round((r.x + r.width / 2 - x) / k)), foot: Math.round((y - seats[0].bottom) / k), size: num(seats[0].width / 124 / k) };
+      const next: Measured = { k, mids: seats.map((r) => Math.round((r.x + r.width / 2 - x) / k)), foot: Math.round((y - seats[0].bottom) / k), size: num(seats[0].width / 124 / k) };
       setRow((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     look();
@@ -150,15 +147,15 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
-  const row = useRow(ref, s.people.length), lay = row?.lay ?? FLUSH, stood = things.map(stoodIn(lay));
-  const near = stood.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
+  const row = useRow(ref, s.people.length);
+  const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
   // It follows the finger, and only stops between two people once it's let go.
   const canoe = near && moored && { ...near, x: dragging === "canoe" ? near.x : moored.x };
-  const shown = stood.map((p) => (p === near && canoe ? canoe : p));
-  const latest = useRef<readonly Placed[]>(shown);
+  const shown = things.map((p) => (p === near && canoe ? canoe : p));
+  const latest = useRef(shown);
   latest.current = shown;
   useLayoutEffect(() => {
-    stage.camp = { el: ref.current!, things };
+    stage.camp = { el: ref.current!, things: shown };
   });
   useLayoutEffect(() => () => void (stage.camp = null), [stage]);
   // Something that has been put there since they last looked comes up in front of them (shared/unveil.ts), and does what it does when it's tapped, only here.
@@ -268,10 +265,10 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
     change(p.id, p === canoe && dx ? settled({ ...p, x: gap ?? p.x }) : stepped(p, dx, dy), "soon");
   };
 
-  const layer = (which: Stood[], what: "all" | "back" | "front") => (
-    <svg className="layer-of" viewBox={frameOf(lay)} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
+  const layer = (which: Placed[], what: "all" | "back" | "front") => (
+    <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
       {which.map((p) => {
-        const size = p === canoe ? moored!.k : p.size, { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
+        const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
         const place = { transform: `translate(${p.x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
         if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></g></g>;
         // Never smaller than a finger.
@@ -297,7 +294,7 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
         {canoe && layer([canoe], "back")}
         {children(aboard)}
         {canoe && layer([canoe], "front")}
-        {rains(place) && <svg className="downpour" viewBox={frameOf(lay)} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={RAIN} /></svg>}
+        {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
       {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
       {!editing && !full && races && <A href="/race" className="arrange racer" aria-label="Race to a supply drop"><Icon d={ICONS.drop} size={22} /></A>}
@@ -309,26 +306,14 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
-export function Backdrop({ of }: { of: PlaceId }) {
-  const ref = useRef<SVGSVGElement>(null), [lay, setLay] = useState(FLUSH), { far, floor, near, high, sky, ground } = BEHIND[of];
-  useLayoutEffect(() => {
-    const el = ref.current!, look = () => { const next = layIn(el.getBoundingClientRect()); setLay((old) => (old.wide === next.wide && old.up === next.up ? old : next)); };
-    look();
-    const watch = new ResizeObserver(look);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  const all = useMemo(() => floor(lay.up), [floor, lay.up]), back = `translate(0 ${-lay.up})`;
-  return (
-    <span className="backdrop" aria-hidden="true" style={{ "--ground": ground, "--sky": sky } as CSSProperties}>
-      <svg ref={ref} viewBox={frameOf(lay)} preserveAspectRatio="xMidYMax meet"><g transform={back}><Art svg={far} /></g><Art svg={all} /></svg>
-      {(["left", "right"] as const).map((side) => (
-        <svg key={side} viewBox={frameOf(lay, 0)} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${lay.wide} ${-lay.up}) scale(-1 1)` : back}><Art svg={near} /></g></svg>
-      ))}
-      {lay.up > 0 && high && <svg viewBox="-250 0 500 100" preserveAspectRatio="xMidYMin meet"><Art svg={high} /></svg>}
-    </span>
-  );
-}
+export const Backdrop = ({ of, sea }: { of: PlaceId; /** With the way out to the island in it (exile.tsx), which is only on Now. */ sea?: boolean }) => (
+  <span className="backdrop" aria-hidden="true" style={{ "--ground": BEHIND[of].ground } as CSSProperties}>
+    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={(sea && BEHIND[of].sea) || BEHIND[of].far} /></svg>
+    {(["left", "right"] as const).map((side) => (
+      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={BEHIND[of].near} /></g></svg>
+    ))}
+  </span>
+);
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
 export function Arranging({ of: { things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {

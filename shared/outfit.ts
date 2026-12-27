@@ -5,7 +5,7 @@ import type { Kind } from "./types.ts";
 // which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new one goes
 // anywhere in its list, and at the end of the one in shared/outfitCode.ts, which gives it its number in a code.
 //
-// A pattern, its color and what's worn over it are picked separately, so a box can have any pattern under its clothes (the owner's choice,
+// A pattern, its color, what's worn over it and what color that is are picked separately, so a box can have any pattern under its clothes (the owner's choice,
 // 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
 // What holds the popcorn is a choice too: a box, a tub or one of two bags (the owner's choice, 27 December 2026). "Your box" is what the app
@@ -113,6 +113,11 @@ export const PARTS = {
     { id: "none", name: "None" }, { id: "t-shirt", name: "T-shirt" }, { id: "hoodie", name: "Hoodie" }, { id: "sweater", name: "Sweater" }, { id: "pajamas", name: "Pajamas" }, { id: "bathrobe", name: "Bathrobe" },
     { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
     { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
+  ],
+  /** What color what it's wearing is. All of it comes in colors, and in its own until another is picked. */
+  dye: [
+    { id: "own", name: "Original" }, { id: "white", name: "White" }, { id: "yellow", name: "Yellow" }, { id: "orange", name: "Orange" }, { id: "red", name: "Red" }, { id: "pink", name: "Pink" },
+    { id: "purple", name: "Purple" }, { id: "blue", name: "Blue" }, { id: "teal", name: "Teal" }, { id: "green", name: "Green" }, { id: "plum", name: "Plum" }, { id: "black", name: "Black" },
   ],
   shape: SHAPES,
   flavor: [
@@ -238,11 +243,13 @@ export const justPicking = (outfit: Outfit, picking: readonly string[]): Outfit 
   ({ ...outfit, ...Object.fromEntries(COVERS.filter((part) => !picking.includes(part)).map((part) => [part, PARTS[part][0].id])) });
 /** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
 export const MOST_SAVED = 24;
+/** The parts that are only what color another one is. */
+const COLORS: readonly Part[] = ["ink", "dye", "tint"];
 /** What there is to see of an outfit, in words. */
-export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
+export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => !COLORS.includes(part) && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, dye: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.

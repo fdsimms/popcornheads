@@ -1,17 +1,19 @@
 import type { Mood } from "./boxes.ts";
 import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
+import { Fire } from "./fire.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
-import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched } from "./scenery.ts";
+import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
 import { isFlat, pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
 import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 import { ARCS, CATCHES, IN_BILL, IN_THROAT, type Pose, SWALLOWS, THROAT, TIP, TOSSES, eating, onBill, swallowing } from "./toucan.ts";
+import { Wind } from "./wind.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
 // box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
@@ -284,7 +286,7 @@ export interface Walker {
   bare: boolean;
   fresh: number;
 }
-interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
+export interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What it's doing with what it holds, and since when. */
   act: { trick: Trick; at: number } | null;
   /** It was tapped on this phone, so whoever is looking feels what comes of it. */
@@ -466,6 +468,10 @@ export interface Hooks {
   word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
   feathers?: (x: number, y: number) => void;
+  /** The ferro rod was struck here, this way (fire.ts). */
+  sparks?: (x: number, y: number, ux: number, uy: number) => void;
+  /** Something burned up here. */
+  ash?: (x: number, y: number) => void;
   /** Something for whoever is looking to feel: what hits their own box, a hat they knock off, and what comes of a tap of theirs. */
   feel?: (tap: Tap) => void;
   random?: () => number;
@@ -515,13 +521,19 @@ export class Toss {
   still = false;
   /** How many of the throws that come near a frog it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
   catches = 1 / 3;
-  private room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
+  /** Popcorn that's on fire, and the wind under a helicopter. */
+  flames: Fire;
+  wind = new Wind(this);
+  /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
+  farOff: string | null = null;
+  room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
   private hands = new Map<number, Hand>();
-  private clock = 0;
+  clock = 0;
   private next = 0;
   private hooks: Hooks;
   constructor(hooks: Hooks = {}) {
     this.hooks = hooks;
+    this.flames = new Fire(this, hooks);
   }
 
   /**
@@ -535,7 +547,7 @@ export class Toss {
   radius(b: { popped: boolean; half: number }) {
     return (b.popped ? 12 : 8) * (b.half ? 0.75 : 1) * this.size;
   }
-  private between(a: number, b: number) {
+  between(a: number, b: number) {
     return a + (this.hooks.random ?? Math.random)() * (b - a);
   }
 
@@ -883,7 +895,7 @@ export class Toss {
     this.stale = true;
     return b;
   }
-  private remove(b: Bit) {
+  remove(b: Bit) {
     this.bits = this.bits.filter((o) => o !== b);
     this.stale = true;
     this.stir();
@@ -905,7 +917,7 @@ export class Toss {
     this.crumbs(b, 5);
     this.remove(b);
   }
-  private pop(b: Bit) {
+  pop(b: Bit) {
     b.popped = true;
     b.vy = -Math.abs(b.vy) * 0.5 - 420;
     b.spin = this.between(-14, 14);
@@ -941,11 +953,12 @@ export class Toss {
    * else's. Either is null when it isn't on this screen. `of` is the same for a piece that has already hit someone, which goes on from there.
    * One that was `blocked` or `caught` over there is here too.
    */
-  replay({ of, by, from, to, popped, half = false, flavor, hit, blocked = false, caught = false }: { of: string; by: string | null; from: string | null; to: string; popped: boolean; half?: boolean; flavor: Flavor; hit: Omit<Hit, "row"> | null; blocked?: boolean; caught?: boolean }): Bit | undefined {
+  replay({ of, by, from, to, popped, half = false, flavor, hit, blocked = false, caught = false, lit }: { of: string; by: string | null; from: string | null; to: string; popped: boolean; half?: boolean; flavor: Flavor; hit: Omit<Hit, "row"> | null; blocked?: boolean; caught?: boolean; lit?: boolean }): Bit | undefined {
     const t = this.tubs.get(to);
     if (!t || this.still) return;
     const b = this.bits.find((o) => o.of === of && !o.held && (o.aims.length > 0 || o.on === null)) ?? this.appear(t, by === null ? undefined : this.tubs.get(by), from === null ? undefined : this.tubs.get(from));
     Object.assign(b, { popped, half: half ? b.half || 1 : 0, flavor, of, calm: 0, awake: 0, past: null, bounced: null, cutBy: null, thrown: false, fended: false });
+    if (lit) this.flames.light(b);
     if (hit) {
       b.aims.push({ to, hit, blocked, caught, left: 0 });
       if (b.aims.length === 1) this.aim(b);
@@ -1003,7 +1016,7 @@ export class Toss {
 
   // ===== What they're holding =====
 
-  private later(seconds: number, go: () => void) {
+  later(seconds: number, go: () => void) {
     this.due.push({ at: this.clock + seconds, go });
   }
   /** How long ago something began, in seconds. */
@@ -2369,6 +2382,30 @@ export class Toss {
     this.stale = true;
   }
 
+  // ===== The wind (wind.ts) =====
+
+  /** It takes somebody's hat, which goes this fast. */
+  blowOff(id: string, v: [vx: number, vy: number, spin: number]) {
+    const t = this.tubs.get(id);
+    if (!t?.hat.on) return;
+    const { at, turn } = this.hatAt(t);
+    if (t.hat.knock(at, turn, t.spot.k, v)) this.stale = true;
+  }
+  /** And a piece off the top of their popcorn, to this side. */
+  blowOut(id: string, way: number) {
+    const t = this.tubs.get(id), p = t?.pile.nearest(60 + way * this.between(4, 20), 0), b = p && this.pluck(t!, p.id);
+    if (b) Object.assign(b, { vx: way * this.between(150, 340), vy: -this.between(260, 460), spin: way * this.between(6, 14), jolted: true });
+  }
+  /** Everyone's eyes go to this place for a moment. */
+  watch(x: number, y: number) {
+    this.gaze = { x, y, till: this.clock + 0.3 };
+  }
+  /** Somebody's hat goes back on at once, wherever it has got to. */
+  dress(id: string) {
+    this.tubs.get(id)?.hat.putBack();
+    this.stale = true;
+  }
+
   // ===== The scenery =====
 
   /** How long ago something in the scenery was tapped, in seconds, or null when nothing is happening to it. */
@@ -2396,7 +2433,7 @@ export class Toss {
     return { id };
   }
   /** One of the crabs lets go of the crab tree, if it's still on it. `vx` is how fast what hit it was going to the side. */
-  private offTheTree(i: number, vx = 0) {
+  offTheTree(i: number, vx = 0) {
     const home = this.still || this.offTree.has(i) ? null : this.onTree(i);
     if (!home) return;
     const crab = this.freeCrab(i, home), out = Math.sign(home.x - home.tree.x) || 1;
@@ -2473,7 +2510,7 @@ export class Toss {
   /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
   private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
     const { scenery } = this.room, p = scenery?.things.find((t) => t.id === id);
-    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * p.size, way: p.flip ? -1 : 1 } : null;
+    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y), way: p.flip ? -1 : 1 } : null;
   }
   /** Popcorn knocks crabs off the crab tree on its way past. It isn't slowed down, or a throw would end differently on another phone. */
   private meetTree(b: Bit) {
@@ -2618,6 +2655,7 @@ export class Toss {
   }
   private gulp(b: Bit) {
     this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
+    this.flames.gulped(b, this.mouth?.x ?? b.x, this.mouth?.y ?? b.y);
     this.remove(b);
   }
   /** Where the vacuum takes the hat of this box in, or where the animal off it can get hold: the place it has, or the first that's free. There isn't one while the vacuum is off, or when they're all taken. */
@@ -2655,8 +2693,13 @@ export class Toss {
       Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
     }
   }
-  /** How small a piece has got on its way in. */
+  /** How small a piece has got on its way in, or on its way to somebody who's far off. */
   private shrunk(b: Bit) {
+    const far = b.thrown && this.farOff ? this.tubs.get(this.farOff) : undefined;
+    if (far) {
+      const [x, y] = this.at(far, 60, 70);
+      return clamp(Math.hypot(b.x - x, b.y - y) / (120 * this.size), 0.45, 1);
+    }
     return this.mouth ? clamp(Math.hypot(this.mouth.x - b.x, this.mouth.y - b.y) / (SUCKS * this.size), 0.45, 1) : 1;
   }
   // ===== The other tools (tools.ts) =====
@@ -3181,9 +3224,12 @@ export class Toss {
   private struck(t: Tub, b: Bit) {
     if (t.me) this.feel(hitTap(Math.hypot(b.came.vx, b.came.vy)), b);
     // One that bounces off their hat and then lands in their box is one hit.
-    if (!b.thrown || this.clock - b.hitAt < (b.bounced === t.id ? 9 : 0.5)) return;
-    b.hitAt = this.clock;
-    this.hooks.hit?.(t.id, b, b.came);
+    if (b.thrown && this.clock - b.hitAt >= (b.bounced === t.id ? 9 : 0.5)) {
+      b.hitAt = this.clock;
+      this.hooks.hit?.(t.id, b, b.came);
+    }
+    // After everyone is told, because they're told that it was on fire.
+    this.flames.hits(t, b);
   }
 
   /** Meets something that doesn't move. `nx` and `ny` point away from it, and `deep` is how far in it is. Answers how hard it hit. */
@@ -3441,6 +3487,8 @@ export class Toss {
     if (this.paused) return;
     this.tidyScenery();
     this.weather(dt);
+    this.wind.tick(dt);
+    this.flames.tick(dt);
     this.burn();
     this.homeward(dt);
     this.moveBirds(dt);
@@ -3469,7 +3517,7 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.caught && !this.stale;
-    if (this.stirring || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.flames.burning || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>

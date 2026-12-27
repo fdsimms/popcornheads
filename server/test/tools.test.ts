@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HEAPED, type Out, Scoopful } from "../../shared/tools.ts";
+import { HOME } from "../../shared/scenery.ts";
+import { HEAPED, type Out, SHAPES, Scoopful, TOOLS, toolsIn } from "../../shared/tools.ts";
 
 // What's in the scoop, as a hand carries it, stops short with it and flicks it. A phone draws 60 times a second, and some of them 120.
 
@@ -57,5 +58,14 @@ describe("popcorn in the scoop", () => {
     s.empty();
     expect(s.pieces).toEqual([]);
     expect(s.move(1 / 60, 0, [0, 0], FLAT)).toEqual([]);
+  });
+});
+
+describe("the tray", () => {
+  it("has the ferro rod only in the jungle, and the rest everywhere", () => {
+    const usual = ["vacuum", "scoop", "duster", "paddle"];
+    expect(toolsIn("jungle")).toEqual([...usual, "ferro"]);
+    for (const place of [null, HOME] as const) expect(toolsIn(place)).toEqual(usual);
+    expect(Object.keys(SHAPES).sort()).toEqual([...TOOLS].sort());
   });
 });

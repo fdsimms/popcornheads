@@ -137,30 +137,11 @@ export function readPlaced(value: unknown): Placed | null {
   return settled({ id, x, y, flip, words: id === "camp-sign" ? [...words.replace(/\s+/g, " ").trim()].slice(0, MOST_WORDS).join("") : "" });
 }
 
-/**
- * How the scenery is laid out in the room there is. It's drawn wide, so on a phone that's held upright and shows it over the whole screen, it would be a strip
- * along the bottom with nothing over it. There it's closer (`wide` is how much of it fits across), and the ground goes further back (`up`), with everything
- * on it further apart.
- */
-export interface Lay { wide: number; up: number }
-/** How much of it fits across an upright phone, and how much of the screen is ground. */
-const CLOSE = 560, GROUND = 0.54;
-export const layIn = ({ width, height }: { width: number; height: number }): Lay => {
-  const upright = clamp((height / Math.max(1, width) - 1) / 0.7, 0, 1), wide = Math.round(WIDE - (WIDE - CLOSE) * upright);
-  return { wide, up: Math.max(0, Math.round((((height * wide) / Math.max(1, width)) * GROUND + FURTHEST) * upright)) };
-};
-/** Something where it stands in that room, and how big it is there. */
-export interface Stood extends Placed { size: number }
-export const stoodIn = ({ wide, up }: Lay) => (p: Placed): Stood => {
-  // What's right behind everyone goes back by less than half of what's furthest away does.
-  const back = inFront(p) ? 0 : clamp((BEHIND - p.y) / (BEHIND - FURTHEST), 0, 1), further = inFront(p) ? 0 : up * (0.42 + 0.58 * back);
-  return { ...p, x: Math.round(WIDE / 2 + ((p.x - WIDE / 2) * wide) / WIDE), y: Math.round(p.y - further), size: sizeAt(p.y) * (up ? 1 - 0.1 * back : 1) };
-};
 /** Where the scenery is on a page: where its 0, 0 is, how many pixels one of its units is, and what's there. */
-export interface Scene { x: number; y: number; k: number; lay: Lay; things: readonly Stood[] }
+export interface Scene { x: number; y: number; k: number; things: readonly Placed[] }
 export const sceneIn = (r: { x: number; bottom: number; width: number; height: number }, things: readonly Placed[]): Scene => {
-  const lay = layIn(r), k = Math.min(r.width / lay.wide, r.height / TALL);
-  return { x: r.x + (r.width - WIDE * k) / 2, y: r.bottom, k, lay, things: things.map(stoodIn(lay)) };
+  const k = Math.min(r.width / WIDE, r.height / TALL);
+  return { x: r.x + (r.width - WIDE * k) / 2, y: r.bottom, k, things };
 };
 
 /** The front row, in the units of the picture: the middle of each box, how far up they stand, and how big one unit of a box's drawing is. */
