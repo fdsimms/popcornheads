@@ -76,8 +76,8 @@ const BEHIND = [-17, -13] as const, STICKS = [35, 110] as const;
 const STAYS_ON = 2.4, STUNS = 0.5;
 /** How long one that's on fire flies in circles before it gets away, in seconds, and how many. How fast it goes is in the units of its drawing a second. */
 const PANICS = 1.5, CIRCLES = 2, FRANTIC = 800;
-/** How far a flare burns around its middle, in pixels: one on its way up, and one that has gone off, at its biggest. */
-const SCORCH = [16, 40] as const;
+/** How far from its middle a flare or a firework sets something on fire, in pixels: on its way up, and once it has gone off. A firework is thin at its edge. */
+const scorches = (l: Light) => (!l.lit ? 16 * l.size : l.scale * (l.kind === "firework" ? REACH * 0.8 : 40));
 /** How far apart two on the same head are. */
 const ON_TOP = 30;
 
@@ -188,7 +188,7 @@ export interface Gull {
   shot: { x: number; y: number; turn: number; from: [x: number, y: number]; at: number; takes: number } | null;
   /** When the plunger got it, and which way that's stuck on its drawing. */
   stuck: { at: number; turn: number } | null;
-  /** When it flew into a flare, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
+  /** When it flew into a flare or a firework, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
   fire: { at: number; across: number; smoked: number } | null;
   /** How much of it there is to see, from 1 to 0. */
   left: number;
@@ -1658,20 +1658,20 @@ export class Toss {
     const over = (g: Gull) => g.left <= 0 && this.clock - g.born > TAKES.gull;
     if (this.gulls.some(over)) [this.gulls, this.stale] = [this.gulls.filter((g) => !over(g)), true];
   }
-  /** One that flies off through a flare catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
+  /** One that flies off through a flare or a firework catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
   private scorch(g: Gull, dt: number) {
     if (this.still) return;
     const { w } = this.room, size = FRANTIC * g.k, round = (Math.PI * 2 * CIRCLES) / PANICS;
     if (!g.fire) {
-      const l = this.lights.find((o) => o.kind === "flare" && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < (o.lit ? SCORCH[1] * o.scale : SCORCH[0]) + 16 * g.k);
+      const l = this.lights.find((o) => (o.kind === "flare" || o.kind === "firework") && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < scorches(o) + 16 * g.k);
       if (!l) return;
       // The circles go down from where it is and towards the middle, so all of them can be seen.
       g.face = g.x < w / 2 ? 1 : -1;
       g.fire = { at: this.clock, across: clamp((w / 2 - g.x - g.face * 0.7 * (size / round)) / PANICS, -140 * g.k, 140 * g.k), smoked: 0 };
       this.stale = true;
       this.hooks.feathers?.(g.x, g.y - 18 * g.k);
-      // Over the flare, which would cover it, and never off the top.
-      this.hooks.word?.(l.x, Math.max(34, l.y - 40), "SQUAWK!");
+      // Over what did it, which would cover it, and never off the top.
+      this.hooks.word?.(l.x, Math.max(34, l.y - scorches(l)), "SQUAWK!");
     }
     const { fire } = g, s = this.clock - fire.at, a = s * round;
     if (this.clock - fire.smoked > 0.04) [fire.smoked] = [this.clock, this.hooks.smoke?.(g.x - g.vx * 0.03 + this.between(-3, 3), g.y - 18 * g.k - g.vy * 0.03 + this.between(-3, 3), 1.2 * g.k)];
