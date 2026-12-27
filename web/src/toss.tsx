@@ -8,7 +8,7 @@ import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { poseOf } from "../../shared/hat.ts";
-import { hairOf } from "../../shared/outfit.ts";
+import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
@@ -21,7 +21,7 @@ import type { Person, State } from "../../shared/types.ts";
 //
 // Everyone can be there twice, in the front row and on the ticket. Popcorn goes from either to either, and a hit on one is a hit on them.
 //
-// A hit goes to everyone else who has the app open (thrown.ts), and is played again there. So does one that was kept off somebody by their sword or
+// A hit goes to everyone else who has the app open (thrown.ts), and is played again there. So does one that was kept off somebody by their blade or
 // their umbrella, and so does a tap on what anybody is holding, which does the same on every phone.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
@@ -31,14 +31,14 @@ const rowOf = (key: string) => key.slice(0, key.indexOf("/"));
 /** How long after each other pieces that were sent together are thrown, in milliseconds. */
 const EACH = 90;
 
-/** What tapping what's in your own hand does, for a screen reader. */
+/** What tapping what's in your own hand does, for a screen reader. `{it}` is what they're holding, where that can be more than one thing. */
 const DOES: Record<Trick, string> = {
   flare: "Fire your flare gun",
   remote: "Pause everything with your remote",
   clap: "Clap your clapperboard, which puts everything back",
   torch: "Make your torch flare up",
   wave: "Start a wave with your foam hand",
-  sword: "Swing your sword, which cuts popcorn in half",
+  sword: "Swing your {it}, which cuts popcorn in half",
   umbrella: "Open your umbrella, which keeps popcorn off",
   toucan: "Send your toucan for popcorn",
   balloon: "Blow up your balloon",
@@ -237,7 +237,7 @@ class Stage {
     const part = (name: string) => el.querySelector(`.arm .${name}`);
     const a = act ? armOf(act.trick, this.toss.since(act), less.matches) : { turn: 0, up: 0, part: 0 };
     let at = `translate(0 ${-a.up}) rotate(${a.turn} 97 116)`;
-    if (t?.hand === "sword") {
+    if (t && trickOf(t.hand) === "sword") {
       const s = this.toss.since(t.cut), cut = t.cut && s < SLASH ? slashOf(t.cut, s) : null;
       if (cut) at = `translate(${cut.x} ${cut.y}) rotate(${cut.turn} 101 113)`;
       part("swish")?.setAttribute("opacity", cut ? `${cut.swish}` : "0");
@@ -409,7 +409,7 @@ export function Tossing({ children }: { children: ReactNode }) {
   const news = useRef<{ by: string; piece: () => Bit | undefined }[]>([]);
   const tell = useRef(() => {});
   tell.current = () => {
-    // What their own sword or umbrella kept off them never hit them.
+    // What their own blade or umbrella kept off them never hit them.
     const by = news.current.splice(0).filter((n) => !n.piece()?.fended).map((n) => n.by);
     if (!by.length) return;
     for (const id of by) told.current.add(id);
@@ -511,7 +511,7 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
         ) : (
           <div {...grab} />
         ))}
-      {hand !== "none" && (mine && row !== "night" ? <button type="button" aria-label={DOES[trickOf(hand)]} {...use} /> : <div {...use} />)}
+      {hand !== "none" && (mine && row !== "night" ? <button type="button" aria-label={DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
       {stage.toss.paused === key && <PauseSign />}
     </div>
   );

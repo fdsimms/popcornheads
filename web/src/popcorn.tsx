@@ -94,7 +94,7 @@ export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Crab; s
   return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={crabArt(crab)} /></svg>;
 });
 
-/** One piece of popcorn, or one kernel that hasn't popped. With `half`, only the left (-1) or the right (1) of it, after a sword. */
+/** One piece of popcorn, or one kernel that hasn't popped. With `half`, only the left (-1) or the right (1) of it, after a blade. */
 export function Corn({ popped, half = 0, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; half?: -1 | 0 | 1; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {
   return (
     <svg viewBox="-13 -13 26 26" className={pop ? "corn pop" : "corn"} style={{ width: size, ...style }} aria-hidden="true">

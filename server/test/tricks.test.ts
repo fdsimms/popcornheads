@@ -275,10 +275,10 @@ const throwAt = (t: Toss, from: string, to: string) => {
   return b;
 };
 
-describe("a sword", () => {
+describe("a machete or a sword", () => {
   it("cuts what's thrown at them in half, and the halves fall past them on each side", () => {
-    for (const popped of [true, false]) {
-      const { t, run, rest, said, box } = start(["none", "none", "sword"]);
+    for (const [hand, popped] of [["machete", true], ["machete", false], ["sword", true]] as const) {
+      const { t, run, rest, said, box } = start(["none", "none", hand]);
       t.use("front/cam");
       run(0.3);
       const b = throwAt(t, "front/dee", "front/cam"), cam = box("front/cam");
@@ -297,7 +297,7 @@ describe("a sword", () => {
     }
   });
   it("cuts half a piece into crumbs", () => {
-    const { t, run, said } = start(["none", "none", "sword"]);
+    const { t, run, said } = start(["none", "none", "machete"]);
     t.use("front/cam");
     run(0.3);
     throwAt(t, "front/dee", "front/cam").half = 1;
@@ -305,7 +305,7 @@ describe("a sword", () => {
     expect([t.bits, said.hits]).toEqual([[], 0]);
   });
   it("goes down again after a while, and then popcorn hits them", () => {
-    const { t, run, said, box } = start(["none", "none", "sword"]);
+    const { t, run, said, box } = start(["none", "none", "machete"]);
     t.use("front/cam");
     run(TAKES.sword + 0.1);
     expect(box("front/cam").act).toBeNull();
@@ -314,7 +314,7 @@ describe("a sword", () => {
     expect([b.half, said.hits]).toEqual([0, 1]);
   });
   it("leaves alone what's lying about, held, or going past somebody else", () => {
-    const { t, run } = start(["none", "none", "sword"]);
+    const { t, run } = start(["none", "none", "machete"]);
     t.hop("front/ana");
     run(4);
     const lying = t.bits.map((b) => [b.x, b.y]);
@@ -323,7 +323,7 @@ describe("a sword", () => {
     expect(t.bits.map((b) => [b.x, b.y])).toEqual(lying);
   });
   it("only sparks with less motion", () => {
-    const { t, run, rest, box } = start(["sword"], undefined, true);
+    const { t, run, rest, box } = start(["machete"], undefined, true);
     t.use("front/ana");
     run(0.1);
     expect(t.lights).toMatchObject([{ kind: "spark" }]);

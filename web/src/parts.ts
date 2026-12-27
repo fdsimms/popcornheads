@@ -3,7 +3,7 @@ import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -561,8 +561,8 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
     draw: () =>
       turn(
         "rotate(10)",
-        `<g class="swish" opacity="0">${bit("M0 -56A56 56 0 0 1 54 -14Q40 -30 0 -22Z", CREAM, 0.9) + bit("M0 -44A44 44 0 0 1 40 -16Q26 -27 0 -27Z", "#C9D3DC", 0.8)}</g>` +
-        solid("M-5 -11V-43L0 -52L5 -43V-11Z", "#C9D3DC") +
+        swish() +
+          solid("M-5 -11V-43L0 -52L5 -43V-11Z", "#C9D3DC") +
           bit("M0 -51L5 -43V-11H0Z", "#A9B7C4") +
           solid(tile(-3.2, -9, 6.4, 20, 2), "#7A4A2C", THIN) +
           solid(tile(-13, -14, 26, 6, 2.4), GOLD),

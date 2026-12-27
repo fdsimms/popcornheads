@@ -10,7 +10,7 @@ import { type Bit, CLUTTER, type Came, type Room, Toss, WIDE, hitText } from "..
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "sword", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -733,7 +733,7 @@ describe("popcorn that's kept off somebody", () => {
   };
 
   it("never hits them on anyone's phone", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up, toss, rest } = three(hand);
       up(1);
       run(0.5);
@@ -747,7 +747,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("stops while it's still in a hand that swings it at them", () => {
-    for (const hand of ["sword", "coconut", "none"] as const) for (const [x, y, vx, vy] of [[25, 20, 1500, 1200], [60, 0, 0, 1800], [90, 0, -600, 1700]]) {
+    for (const hand of ["machete", "coconut", "none"] as const) for (const [x, y, vx, vy] of [[25, 20, 1500, 1200], [60, 0, 0, 1800], [90, 0, -600, 1700]]) {
       const told: string[] = [], a = start(seeded(4), ["in", "in", "in", "in"], phone(), [], () => told.push("hit"), () => told.push("blocked"));
       a.t.seat(IDS.map((id, i) => ({ ...seated(id, i, "in", "none", false, id === "cam" ? hand : "none"), me: id === "ana" })));
       a.t.follow("cam", true);
@@ -758,7 +758,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("is still seen to be when it gets to a phone after they've put it away", () => {
-    for (const hand of ["sword", "coconut", "none"] as const) {
+    for (const hand of ["machete", "coconut", "none"] as const) {
       const { phones, run } = three(hand);
       phones[2].t.replay({ of: "ana 9", by: "ana", from: "ana", to: "ben", popped: true, flavor: "butter", hit: { x: 20, y: 40, vx: 900, vy: 300 }, blocked: true });
       run(1.5);
@@ -766,7 +766,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("is up to their own phone when whoever threw it hadn't heard yet", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up, tap, rest } = three(hand);
       up(1);
       run(0.3);
@@ -829,7 +829,7 @@ describe("popcorn that's kept off somebody", () => {
     expect(rest()).toEqual([true, true, true]);
   });
   it("keeps off what was waiting for them as well", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up } = three(hand);
       up(1);
       run(0.4);
