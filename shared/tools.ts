@@ -1,5 +1,6 @@
 import { GRAVITY, type HatSize } from "./hat.ts";
-import type { PlaceId } from "./scenery.ts";
+import { SHOWS } from "./outfit.ts";
+import { PLACES, type PlaceId } from "./scenery.ts";
 
 // The tools in the tray on Now (web/src/tools.tsx): how big each is, and what popcorn does in the scoop. What they do to popcorn and to people is in
 // toss.ts, with everything else that moves.
@@ -10,6 +11,11 @@ export type ToolId = (typeof TOOLS)[number];
 const ONLY_IN: Partial<Record<ToolId, PlaceId>> = { ferro: "jungle" };
 /** What's in the tray with this around everyone, or nothing. */
 export const toolsIn = (place: PlaceId | null): readonly ToolId[] => TOOLS.filter((id) => !ONLY_IN[id] || ONLY_IN[id] === place);
+/** Which show a tool is from, going by the place it's for. The ones that are always there are from none. */
+const showOf = (id: ToolId) => PLACES.find((p) => p.id === ONLY_IN[id])?.show;
+/** What's in the tray, sorted as things to wear are (`offeredBySet`, outfit.ts): the everyday ones, with no `show`, then each show's. */
+export const toolsBySet = (ids: readonly ToolId[]) =>
+  [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, ids: ids.filter((id) => showOf(id) === show) })).filter((set) => set.ids.length);
 
 /**
  * Let go of, a tool flies and falls as a hat does (hat.ts), in the units of its drawing, which lies flat with the handle to the right. `mid` is the

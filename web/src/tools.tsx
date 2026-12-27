@@ -1,12 +1,14 @@
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { Art } from "./art.tsx";
 import { turn } from "./draw.ts";
 import { Outline } from "./outline.tsx";
+import { Tag, board } from "./titles.tsx";
 import { TOOLBOX, TOOL_ART, inScoop, scoopArt } from "./toolArt.ts";
 import { type Hatted, WIND, vacuumArt } from "./vacuum.tsx";
 import { Hat, middleOf } from "../../shared/hat.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { HEAPED, SHAPES, Scoopful, TOOLS, type ToolId } from "../../shared/tools.ts";
+import { shortName } from "../../shared/outfit.ts";
+import { HEAPED, SHAPES, Scoopful, TOOLS, type ToolId, toolsBySet } from "../../shared/tools.ts";
 import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 
 // The tray of tools on Now (toss.tsx), which slides up from behind the tabs: a hand vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod
@@ -18,6 +20,9 @@ import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 // for long is hard on a laptop. Let go of, it flies and falls as a hat does, hits whoever is in the way, lies there for a second and jumps back (all the
 // owner's choice, 27 December 2026). What it does to popcorn is in shared/toss.ts. The pages for getting in have only the vacuum, and no tray (throwing.tsx).
 // It would be over the form there, so it only comes to its corner once somebody has pulled off some popcorn, and stays from then on.
+//
+// What's from a show is in a frame of its own in the tray, under that show's name in its own letters (the owner's choice, 27 December 2026, over a badge on
+// each tool, and over the show's name in small words under the tool's). It's the same when you hold your popcornhead (holding.tsx).
 //
 // With the scenery over the whole screen there are no tabs for a pull to stick out from behind, and it was a dark block standing there by itself. So there it's
 // all in a toolbox, with the last tool sticking out of it, and everyone moves up when it's opened, so the tray isn't over them (styles.css).
@@ -511,6 +516,13 @@ export function Tray({ tools, inside, load, hats, clinging }: { tools: Tools; in
   };
   /** A key has no way to drag one. It can have the vacuum take everything. */
   const byKey = (id: ToolId) => (id === "vacuum" && tools.all(), tools.pick(id));
+  /** One on the tray. */
+  const slot = (id: ToolId) => (
+    <button key={id} type="button" aria-label={id === "vacuum" ? "Vacuum up the loose popcorn" : undefined} onPointerDown={grab(id, true)} onTouchEnd={(e) => e.cancelable && e.preventDefault()} onClick={(e) => e.detail === 0 && byKey(id)}>
+      <svg ref={(el) => void (tools.slots[id] = el)} viewBox={[...SPECS[id].view, SPECS[id].view[2]].join(" ")} aria-hidden="true" visibility={tools.isOut(id) ? "hidden" : undefined}><Art svg={turn(`rotate(${SPECS[id].lies})`, TOOL_ART[id])} /></svg>
+      <span>{NAMES[id]}</span>
+    </button>
+  );
   return (
     <>
       {!alone && (
@@ -520,12 +532,9 @@ export function Tray({ tools, inside, load, hats, clinging }: { tools: Tools; in
               <svg viewBox="0 0 20 12" aria-hidden="true"><path d="M4 9l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
             <div className="slots" {...(!open && ({ inert: "" } as object))}>
-              {ids.map((id) => (
-                <button key={id} type="button" aria-label={id === "vacuum" ? "Vacuum up the loose popcorn" : undefined} onPointerDown={grab(id, true)} onTouchEnd={(e) => e.cancelable && e.preventDefault()} onClick={(e) => e.detail === 0 && byKey(id)}>
-                  <svg ref={(el) => void (tools.slots[id] = el)} viewBox={[...SPECS[id].view, SPECS[id].view[2]].join(" ")} aria-hidden="true" visibility={tools.isOut(id) ? "hidden" : undefined}><Art svg={turn(`rotate(${SPECS[id].lies})`, TOOL_ART[id])} /></svg>
-                  <span>{NAMES[id]}</span>
-                </button>
-              ))}
+              {toolsBySet(ids).map(({ show, ids }) =>
+                show ? <div key={show} role="group" aria-label={shortName(show)} className="tray-from" style={{ ...board(show), "--many": ids.length } as CSSProperties}><Tag show={show} /><div>{ids.map(slot)}</div></div> : ids.map(slot),
+              )}
             </div>
           </div>
           <svg className="crate" viewBox="0 0 104 84" aria-hidden="true"><Outline><Art svg={TOOLBOX} /></Outline></svg>

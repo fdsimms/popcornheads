@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HOME } from "../../shared/scenery.ts";
-import { HEAPED, type Out, SHAPES, Scoopful, TOOLS, toolsIn } from "../../shared/tools.ts";
+import { HEAPED, type Out, SHAPES, Scoopful, TOOLS, toolsBySet, toolsIn } from "../../shared/tools.ts";
 
 // What's in the scoop, as a hand carries it, stops short with it and flicks it. A phone draws 60 times a second, and some of them 120.
 
@@ -67,5 +67,12 @@ describe("the tray", () => {
     expect(toolsIn("jungle")).toEqual([...usual, "ferro"]);
     for (const place of [null, HOME] as const) expect(toolsIn(place)).toEqual(usual);
     expect(Object.keys(SHAPES).sort()).toEqual([...TOOLS].sort());
+  });
+  it("says which show a tool is from, and has the everyday ones first", () => {
+    const usual = ["vacuum", "scoop", "duster", "paddle"];
+    expect(toolsBySet(toolsIn("jungle"))).toEqual([{ show: undefined, ids: usual }, { show: "outlast", ids: ["ferro"] }]);
+    for (const place of [null, HOME] as const) expect(toolsBySet(toolsIn(place))).toEqual([{ show: undefined, ids: usual }]);
+    // None is left out.
+    expect(toolsBySet(TOOLS).flatMap((set) => set.ids).sort()).toEqual([...TOOLS].sort());
   });
 });
