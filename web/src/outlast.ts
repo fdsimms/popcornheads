@@ -5,16 +5,17 @@ import { BOW, TIP_AT } from "../../shared/tricks.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
-const LEAF = "#6F9A44", FERN = "#4C763A", LIME = "#93B455", OLIVE = "#7E8250", KHAKI = "#BFA36A", BARK = "#7A5232", MUD = "#7A5438", FLARE = "#E36A35";
+export const LEAF = "#6F9A44", FERN = "#4C763A", LIME = "#93B455", KHAKI = "#BFA36A", BARK = "#7A5232";
+const OLIVE = "#7E8250", MUD = "#7A5438", FLARE = "#E36A35", SKY = "#9BD3F0", TRIM = "#3F6FC4";
 /** A long leaf from its stem, pointing up. */
-const leaf = (x: number, y: number, a: number, l: number, w: number, c = LEAF) =>
+export const leaf = (x: number, y: number, a: number, l: number, w: number, c = LEAF) =>
   turn(
     `translate(${x} ${y}) rotate(${a})`,
     solid(`M0 0C${w} ${num(-l * 0.22)} ${num(w * 0.9)} ${num(-l * 0.7)} 0 ${-l}C${num(-w * 0.9)} ${num(-l * 0.7)} ${-w} ${num(-l * 0.22)} 0 0Z`, c, THIN) +
       pen(`M0 ${num(-l * 0.1)}V${num(-l * 0.8)}`, 0.9, mix(c, "#ffffff", 0.38)),
   );
 /** One with splits in it, like a Swiss cheese plant's. */
-const split = (x: number, y: number, a: number, r: number, c = FERN) => {
+export const split = (x: number, y: number, a: number, r: number, c = FERN) => {
   const at = (deg: number, q: number) => {
     const t = (deg * Math.PI) / 180;
     return `${num(Math.sin(t) * q * r)} ${num(-Math.cos(t) * q * r - r * 0.25)}`;
@@ -38,7 +39,7 @@ const gnat = (x: number, y: number, a: number) =>
     `translate(${x} ${y}) rotate(${a})`,
     bit("M-1 -1Q-7 -7 -8 -3Q-7 0 -1 0Z M1 -1Q7 -7 8 -3Q7 0 1 0Z", "#D9DEE6") + bit(oval(0, 1, 1.3, 3.6)) + pen("M0 -3V-7M-1 1L-4 5M1 1L4 5M-1 -1L-4 2M1 -1L4 2", 0.8),
   );
-const flame = (x: number, y: number, k: number) =>
+export const flame = (x: number, y: number, k: number) =>
   turn(
     `translate(${x} ${y}) scale(${k})`,
     solid("M0 4C-11 4 -12 -8 -5 -14Q-4 -9 -1 -9Q-4 -20 5 -27Q4 -18 9 -13Q14 -4 8 1Q5 4 0 4Z", FLARE, THIN) +
@@ -106,7 +107,24 @@ export const PRINTS = {
     ),
   crabs: CLIMBING,
 };
+/** One side of the bikini top: `x` is where it is across, and `s` is which way is out. It's narrow enough to be whole on a paper bag. */
+const cup = (x: number, s: number) => {
+  const at = (d: number) => num(x + d * s);
+  return (
+    solid(`M${at(0)} 115L${at(-12)} 134.6Q${at(1)} 139.6 ${at(13)} 135.6Z`, SKY, THIN) +
+    // The ribs in the cloth.
+    pen(`M${at(-6)} 128.6V135.2M${at(-1.5)} 122V135.8M${at(3)} 124V135.6M${at(7.5)} 130V135`, 1.1, mix(SKY, CREAM, 0.55)) +
+    pen(`M${at(0)} 115L${at(-12)} 134.6`, 2.8, TRIM)
+  );
+};
 export const CLOTHES = {
+  // Low, with strings up to the edges, so that face paint shows.
+  "bikini-top": () =>
+    strap("M45 115L27 101L3 74M75 115L93 101L117 74", 1.8, TRIM, 0) +
+    strap("M14 133Q22 136.4 32 135.6M106 133Q98 136.4 88 135.6", 2, SKY, HAIR) +
+    pen("M57 134.8Q60 135.6 63 134.8", 2.2, TRIM) +
+    cup(45, -1) +
+    cup(75, 1),
   "safari-vest": () =>
     bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
     solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", KHAKI) +
@@ -170,7 +188,7 @@ export const FACES = {
 };
 // The tree frog, in pieces, so it can move.
 const FROG = { green: "#7DB34B", dark: "#5E8F3B", toes: "#EC8F3C" };
-const part = (name: string, svg: string) => `<g class="${name}">${svg}</g>`;
+export const part = (name: string, svg: string) => `<g class="${name}">${svg}</g>`;
 const hidden = (name: string, svg: string) => `<g class="${name}" opacity="0">${svg}</g>`;
 const both = (svg: string) => svg + turn("scale(-1 1)", svg);
 const toe = (x: number, y: number, r = 2.4) => solid(oval(x, y, r), FROG.toes, HAIR);

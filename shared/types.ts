@@ -4,6 +4,7 @@ import type { ItemId, Missing, Weekly, WeeklySetup } from "./weekly.ts";
 
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
+import type { Placed, ThingId } from "./scenery.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
@@ -310,6 +311,15 @@ export interface Wants {
   later: { title: string; episode: number }[];
 }
 
+/** What the group has around everyone's boxes on Now (shared/scenery.ts), as far as I can know about it. */
+export interface Around {
+  things: Placed[];
+  /** Everything I can put there. */
+  offered: ThingId[];
+  /** The episode I have to have seen for the rest of it, when the group already has. */
+  later: number | null;
+}
+
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
   drawings: { title: string; name: string; missing: Missing[] }[];
@@ -357,6 +367,8 @@ export interface State {
   later: { title: string; episode: number | null }[];
   /** Which shows there are things to wear from. */
   sets: ShowId[];
+  /** Null when there's nothing to put around what's on. */
+  scenery: Around | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;
