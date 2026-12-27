@@ -292,7 +292,8 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
 const lips = (w: number, h: number) =>
   solid(`M${60 - w} ${MY}Q${60 - w * 0.5} ${MY - h} 60 ${num(MY - h * 0.5)}Q${60 + w * 0.5} ${MY - h} ${60 + w} ${MY}Q60 ${num(MY + h * 1.5)} ${60 - w} ${MY}Z`, RED, HAIR) + pen(`M${60 - w + 2} ${MY}Q60 ${num(MY + h * 0.3)} ${60 + w - 2} ${MY}`, 1.3, "#7E1F22");
 const nose = () => bit(`M57.2 ${MY - 7}H62.8L60 ${MY - 3.6}Z`, ROSE);
-export const gum = (r: number) => solid(oval(60, MY - 1 + r, r), "#F2A0C4") + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
+/** Its line is pink, lighter than the plum that `solid` would pick (the owner's choice, 27 December 2026). */
+export const gum = (r: number) => bit(oval(60, MY - 1 + r, r), "#F2A0C4") + pen(oval(60, MY - 1 + r, r), 2, "#B04A78") + bit(oval(60 - r * 0.32, MY - 1 + r * 0.62, num(r * 0.22)), "#FBD6E5");
 /** The lips of a kiss, and the heart that comes from them, which is let go of when they blow one (moves.ts). Where it is before that is `KISS`. */
 export const pucker = () => pen(`M58.4 ${MY - 3.6}Q63.4 ${MY - 3.8} 62.6 ${MY - 0.8}Q62 ${MY + 0.4} 59.8 ${MY + 0.4}Q63.6 ${MY + 0.4} 63 ${MY + 3.2}Q62 ${MY + 5.4} 58.4 ${MY + 4.4}`, 2.3);
 export const blown = (x: number, y: number, r: number) => solid(heartD(x, y, r), RED, 1.4);
