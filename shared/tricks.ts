@@ -5,13 +5,15 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "raise";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave" };
+export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
+/** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
+export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, raise: 0.5 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, raise: 0 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0 };
 
 /** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. */
 export interface Arm { turn: number; up: number; part: number }
@@ -38,6 +40,13 @@ function moved(trick: Trick, s: number): Arm {
     return { turn: -5 * hold(s, 0, 0.18, 0.21, 0.29), up: 12 * hold(s, 0, 0.18, 0.8, 1.1) - (s > WHEN.clap ? 5 * Math.exp(-(s - WHEN.clap) * 16) : 0), part: stick };
   }
   if (trick === "torch") return { turn: 0, up: 11 * hold(s, 0, 0.22, 1.35, 1.7), part: 1 + (1.15 + Math.sin(s * 43) * 0.09 + Math.sin(s * 27) * 0.07) * hold(s, 0.12, WHEN.torch, 1.15, 1.6) };
+  if (trick === "sword") {
+    const on = hold(s, 0, 0.12, 2, 2.3);
+    return { turn: (-14 + Math.sin(s * 9) * 3) * on, up: (9 + Math.sin(s * 18) * 1.5) * on, part: 0 };
+  }
+  if (trick === "umbrella") return { turn: 0, up: 9 * hold(s, 0, 0.14, 4.2, 4.6), part: 0 };
+  if (trick === "toucan") return { turn: 0, up: 10 * Math.sin(Math.PI * 2 * clamp(s / 0.45, 0, 1) + Math.PI) * (s < 0.22 ? 0.6 : 1), part: 0 };
+  if (trick === "balloon") return { turn: 0, up: 7 * Math.sin(Math.PI * clamp(s / 0.4, 0, 1)), part: 0 };
   if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
   return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
 }
@@ -55,3 +64,28 @@ export function burning(s: number): { scale: number; left: number; down: number;
   const open = s < 0.12 ? 0.3 + (s / 0.12) * 1.05 : 1.35 - 0.35 * ramp(s, 0.12, 0.34), out = 1 - ramp(s, BURNS - 0.7, BURNS);
   return { scale: open * (0.35 + 0.65 * out) * (1 + Math.sin(s * 31) * 0.035), left: out, down: 30 * s, sway: Math.sin(s * 2.1) * 11 };
 }
+
+/**
+ * One swing of a sword. `aim` is which way the blade points when it meets what it's for, in degrees from straight up, and `side` is which side of
+ * that it comes from. The hand goes `x` and `y` from where it rests.
+ */
+export interface Cut { at: number; aim: number; side: 1 | -1; x: number; y: number }
+/** How long a swing takes, and when in it the blade is where it's aimed, in seconds. */
+export const SLASH = 0.36, MEETS = 0.066;
+/** How the drawing of a sword is turned by itself. */
+const TILT = 10;
+/** Where the sword is, so many seconds into a swing, and how much there is to see of the swish behind it. */
+export function slashOf(c: Cut, s: number): { turn: number; x: number; y: number; swish: number } {
+  const p = clamp(s / 0.12, 0, 1), end = c.aim - c.side * 66;
+  const at = p < 1 ? c.aim + c.side * (80 - 146 * p) : end + (TILT - end) * ramp(s, 0.17, SLASH);
+  const out = ramp(s, 0, MEETS) * (1 - ramp(s, 0.17, SLASH));
+  return { turn: at - TILT, x: c.x * out, y: c.y * out, swish: s < 0.015 ? 0 : 1 - ramp(s, 0.12, 0.23) };
+}
+/** How far open an umbrella is. It goes a bit too far as it opens, and shuts again at the end. */
+export function openOf(s: number): number {
+  if (s < WHEN.umbrella || s > TAKES.umbrella) return 0;
+  const t = s - WHEN.umbrella, up = t < 0.2 ? (t / 0.2) * 1.16 : 1 + 0.16 * (1 - ramp(t, 0.2, 0.34));
+  return up * (1 - ramp(s, 4.22, 4.5));
+}
+/** How big a balloon is after each tap, how long it stays that way, and how big it is when it goes. */
+export const PUFFS = [1, 1.45, 2], STAYS = 6, BANG = 2.5;

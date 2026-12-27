@@ -80,23 +80,35 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
-- **Popcorn is live between phones** (`shared/thrown.ts`; `web/src/thrown.ts`, `server/src/tossing.ts`). Only the phone it was thrown on decides whether it hit,
-  and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the same size, and
-  what they play never counts as a hit. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's own screen, so nothing is lost when they're away or
-  their box is out of view. Nothing says who has the app open: only throwing shows it.
+- **Popcorn is live between phones** (`shared/thrown.ts`; `web/src/thrown.ts`, `server/src/tossing.ts`). Only the phone it was thrown on decides whether it
+  hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
+  same size, and what they play never counts as a hit. A sword or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
+  instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
+  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, or tapping what somebody is
+  holding, shows it.
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
-  throw has to travel there too, a little each frame, as `throwFrom` in `toss.test.ts` does.
+  throw has to travel there too, a little each frame, as `throwFrom` in `toss.test.ts` does. Something new that popcorn can meet has to be asked about in
+  `swing` as well as in `fly`, or a hard throw goes through it.
 - **A hat wobbles when popcorn hits it, and a hard throw knocks it off for a few seconds** (`shared/hat.ts`), only on Now. A new hat that sits on top of the
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
-  flare gun fires, the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, and the foam hand starts
-  a wave. Everything else only gets held up. Only the person who tapped sees it, nobody gets a message, and none of it changes an answer or leaves popcorn in a
-  box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of
-  its own (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
+  flare gun fires, the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
+  wave, the sword cuts popcorn in half, the coconut's umbrella keeps it off, the toucan goes and eats some, and the balloon bursts at the third tap. Everything
+  else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of its own
+  (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
+- **A tap on what anybody is holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
+  the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever taps next starts it
+  again for everyone. What flies where is worked out on each phone, so the toucan can steal a different piece on each. Something new to hold gets all of this by
+  having a trick in `shared/tricks.ts`: `use` answers with what to tell the others, and a trick never needs an address of its own.
+- **A sword or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at
+  it on the phone it was thrown on, and that phone still decides. One that was already on its way is up to their own phone.
+- **The sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past
+  every box until they land, or cutting one piece would hit two people. After that they're loose popcorn like any other, and one that's thrown says so (`half`). Half
+  a piece cut again is only crumbs, or two swords would turn one piece into more and more. A box swallows a half that lands in it, and a kernel that's cut never pops.
 - **The tree frog ribbits and catches flies by itself** (`web/src/frog.tsx`), only on a `lively` box: Now, your own in Settings and the one being dressed. It
   stays still everywhere else, above all in the chat during a show.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs

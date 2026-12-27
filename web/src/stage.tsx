@@ -35,6 +35,10 @@ interface Flight {
   flavor: Flavor;
   /** False for a kernel, from someone who isn't ready yet. */
   popped: boolean;
+  /** A sword on Now has cut it, so it's only half a piece. */
+  half: boolean;
+  /** Their sword or their umbrella kept it off them, so they don't feel it. */
+  blocked: boolean;
   after: number;
   across: number;
   up: number;
@@ -120,8 +124,8 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   now.current = at;
 
   const hop = (ids: string[]) => setHops((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, (old[id] ?? 0) + 1])) }));
-  const toss = (by: string, to: string | null, pieces: number, { popped, flavor } = { popped: true, flavor: (person(by) ?? NOBODY).outfit.flavor }, first = 0) =>
-    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => ({ key: flights++, by, to, popped, flavor, after: first + i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 }))]);
+  const toss = (by: string, to: string | null, pieces: number, { popped, half = false, flavor, blocked = false }: { popped: boolean; half?: boolean; flavor: Flavor; blocked?: boolean } = { popped: true, flavor: (person(by) ?? NOBODY).outfit.flavor }, first = 0) =>
+    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => ({ key: flights++, by, to, popped, half, flavor, blocked, after: first + i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 }))]);
   const hit = (id: string) => {
     const more = (by: number) => setHurt((old) => ({ ...old, [id]: (old[id] ?? 0) + by }));
     more(1);
@@ -156,8 +160,10 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
 
   // While everyone is getting ready, what's thrown comes by itself.
   useVolleys(throws === "room", (v) => {
+    // What people are holding only does something on Now. In here popcorn just bounces off whoever had a sword or an umbrella up.
+    if (v.used) return;
     hop([v.by]);
-    const at = v.thrown.filter((t) => t.to === me.id).length;
+    const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
     if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));
     else if (at) say(hitText([name(v.by)], at));
     if (v.saved) saw([v.saved]);
@@ -371,9 +377,9 @@ function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void 
       return [x + (toX - x) * k, y + (toY - y) * k - (300 + f.up * 200) * k * (1 - k), f.turn * t];
     });
     air.onfinish = () => {
-      now.current.hit();
+      if (!f.blocked) now.current.hit();
       // Knocked back a little.
-      seatOf(show, f.to!)?.animate(
+      if (!f.blocked) seatOf(show, f.to!)?.animate(
         [{ transform: "none" }, { transform: `translateX(${way * 5}px) rotate(${way * 9}deg)` }, { transform: `translateX(${way * -2}px) rotate(${way * -4}deg)` }, { transform: "none" }].map((k) => ({ ...k, transformOrigin: "50% 100%" })),
         { duration: 320, easing: "ease-out" },
       );
@@ -382,5 +388,5 @@ function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void 
     };
     return () => air.cancel();
   }, [f]);
-  return <span ref={ref}><Corn popped={f.popped} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} /></span>;
+  return <span ref={ref}><Corn popped={f.popped} half={f.half ? 1 : 0} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} /></span>;
 }
