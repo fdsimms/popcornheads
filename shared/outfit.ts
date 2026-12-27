@@ -9,8 +9,8 @@ import type { Kind } from "./types.ts";
 // 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand, never made up by the app (the owner's
-// choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file of their own beside
-// web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
+// choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
+// the show's title in a file of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
 //
 // One thing in a set can be its `prize`. It's only for whoever got everything right on the question the group asked for it
 // (shared/questions.ts), which can be nobody. It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
@@ -27,10 +27,11 @@ import type { Kind } from "./types.ts";
 // take it off, and it stays in any outfit they've saved.
 
 interface Show { id: string; kind: Kind; name: string; waits?: string }
+/** The newest first. */
 export const SHOWS = [
-  { id: "outlast", kind: "show", name: "Outlast" },
   { id: "love-is-blind", kind: "show", name: "Love Is Blind", waits: "2026-12-27" },
   { id: "magnolia-motel", kind: "show", name: "Magnolia Motel", waits: "2026-12-27" },
+  { id: "outlast", kind: "show", name: "Outlast" },
 ] as const satisfies readonly Show[];
 export type ShowId = (typeof SHOWS)[number]["id"];
 const showWith = (id: ShowId): Show => SHOWS.find((s) => s.id === id)!;
@@ -165,6 +166,9 @@ export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
  * only there for whoever has them already (`theirs`): they're wearing it, or they've won it.
  */
 export const offered = (part: Part, theirs: readonly string[], sets: readonly ShowId[]) => choicesOf(part).filter((c) => theirs.includes(c.id) || (!c.away && !c.prize && (!c.from || sets.includes(c.from))));
+/** The same, sorted: everyday things, with no `show`, then each show's. One with nothing for this part is left out. */
+export const offeredBySet = (part: Part, theirs: readonly string[], sets: readonly ShowId[]) =>
+  [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, things: offered(part, theirs, sets).filter((c) => c.from === show) })).filter(({ things }) => things.length);
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
 export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";

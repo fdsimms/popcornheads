@@ -1,4 +1,4 @@
-import { CREAM, DARK, GOLD, HAIR, type Held, LINE, ROSE, THIN, bit, inkOf, mix, oval, pen, ring, solid, tile, turn } from "./draw.ts";
+import { CREAM, DARK, GOLD, HAIR, type Held, LINE, ROSE, type ShowTitle, THIN, bit, inkOf, mix, oval, pen, ring, solid, tile, turn } from "./draw.ts";
 
 // The prize for Magnolia Motel, the show in the demo, so there's one to win and put on there.
 
@@ -11,3 +11,7 @@ export const HANDS = {
       pen("M9 5L15 10", 2.2, inkOf(GOLD)) + turn("translate(17 15) rotate(-14)", tag) + solid(oval(9.4, 5.2, 2.2), GOLD, HAIR),
   },
 } satisfies Record<string, Held>;
+
+/** The demo has nowhere to change what you have on, so this is only seen by a group that has a show of their own called this. */
+const KEY = (lean: number) => turn(`translate(-3 6) rotate(${lean}) scale(.66)`, HANDS["gold-key"].draw());
+export const TITLE: ShowTitle = { lines: ["Magnolia", "Motel"], ground: "#1E5A66", ink: "#FFD98A", bob: 0.8, left: KEY(-12), right: KEY(12) };

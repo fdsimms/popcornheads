@@ -567,7 +567,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .mirror :focus-visible { outline-color: #fff7e0; }
 .mirror .pill[aria-pressed="true"] { background: #2b1020; color: #fff7e0; }
 .helpers { position: absolute; z-index: 3; top: calc(0.75rem + env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; display: flex; justify-content: space-between; gap: 0.5rem; }
-.pill { border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 1rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+.pill { flex: none; border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 0.9rem; white-space: nowrap; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .pill:disabled { opacity: 0.45; cursor: default; }
 /* What it stands on, with their name. */
 .plate { position: absolute; left: 50%; bottom: 0; width: min(13.25rem, 54%); height: var(--plate); padding: 0.45rem 0.75rem 0; transform: translateX(-50%); text-align: center; white-space: nowrap; border-radius: 12px 12px 0 0; background: #fff7e0; }
@@ -580,10 +580,15 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .moods .box { margin-top: 0.45rem; }
 .moods > button[aria-pressed="true"] { background: #fff7e0; color: #2b1020; }
 .spray { position: absolute; z-index: 2; left: 50%; bottom: 45%; width: 1.6rem; margin-left: -0.8rem; animation: spray var(--t) ease-in forwards; pointer-events: none; }
-/* With large text, or on a small phone, there's less stage: how it answers is left out, and it moves over from under the buttons. */
+/* With large text, or on a small phone, there's less stage: how it answers is left out, and it stands between Undo and the other two. */
 @container mirror (max-height: 17rem) { .moods .box { display: none; } .moods > button { padding: 0.45rem 0; } }
-@container mirror (max-height: 14rem) { .moods { display: none; } .pill:first-child { padding: 0; width: 2.75rem; justify-content: center; } .pill:first-child > span { position: absolute; clip-path: inset(50%); } .plate, .star, .spray, .mirror::before { left: 36%; } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
-@container mirror (max-width: 18rem) { .pill { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
+@container mirror (max-height: 14rem) { .moods { display: none; } .pill:first-child { margin-right: auto; } .plate, .star, .spray, .mirror::before { left: 36%; } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
+@container mirror (max-height: 14rem) and (min-width: 19.5rem) { .plate, .star, .spray, .mirror::before { left: 30%; } }
+/* The buttons go down to their icons when their words don't fit on one line: Undo first, then Surprise me, and all of them with large text on a small
+ * phone. With less stage it's sooner, so they don't cover the box. */
+@container mirror (max-width: 26.5rem) { .pill:first-child { padding: 0; width: 2.75rem; justify-content: center; } .pill:first-child > span { position: absolute; clip-path: inset(50%); } }
+@container mirror (max-width: 23.2rem) or ((max-height: 14rem) and (max-width: 30rem)) { .pill:last-child { padding: 0; width: 2.75rem; justify-content: center; } .pill:last-child > span { position: absolute; clip-path: inset(50%); } }
+@container mirror (max-width: 16.2rem) or ((max-height: 14rem) and (max-width: 19.5rem)) { .pill { padding: 0; width: 2.75rem; justify-content: center; } .pill > span { position: absolute; clip-path: inset(50%); } }
 /* On a tall one there's room for them over its head, clear of what it's holding. */
 @container mirror (min-height: 22rem) { .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
 .kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
@@ -597,6 +602,24 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .choices > section { display: grid; gap: 0.6rem; }
 .choices > section > p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; }
 .choices > section > p > b { font-weight: 800; }
+/* A show's title, drawn (titles.tsx): by itself over its things, on a wall of them to pick from, or over what it has for one part, which folds up. The
+ * everyday things have a plain one. */
+.band { position: relative; display: block; width: 100%; padding: 0.45rem 0.6rem; border: 3px solid var(--edge, var(--line)); border-radius: 20px; background: var(--board, var(--soft)); text-align: center; }
+button.band { cursor: pointer; }
+.title { width: 100%; height: 4.4rem; overflow: visible; }
+.titles { display: grid; justify-items: start; margin-bottom: -0.6rem; }
+.titles > .link { margin-top: -0.75rem; }
+.wall { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr)); gap: 0.75rem; }
+.wall > .band { padding: 0.35rem 0.3rem; overflow: hidden; }
+.wall .title { height: auto; }
+.fold { display: grid; gap: 0.6rem; }
+.fold + .fold { margin-top: 0.3rem; }
+.fold > .band { min-height: 3rem; padding: 0.1rem 2.6rem; border-radius: 16px; }
+.fold .title { height: 2.6rem; }
+.fold .h { font-size: 1.3rem; }
+.fold > .band > i { position: absolute; right: 0.6rem; top: 50%; translate: 0 -50%; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--edge, var(--line)); color: #fff7e0; transition: rotate 0.2s; }
+.fold > .band:not([style]) > i { color: inherit; }
+.fold > .band[aria-expanded="true"] > i { rotate: 180deg; }
 /* A show's things, sorted. */
 .sort { display: grid; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
@@ -746,11 +769,11 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
-  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover { filter: brightness(0.94); }
+  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover, button.band:hover { filter: brightness(0.94); }
   .link:not(:disabled):hover { text-decoration-thickness: 3px; }
   .six > button:hover { background: var(--paper-soft); }
 }
@@ -816,6 +839,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
   .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
+  .wall { grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 45%), 1fr)); gap: 1rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
   .grid.two > .cell { width: 7.5rem; }
   .dress .under { padding: 1rem 0; }

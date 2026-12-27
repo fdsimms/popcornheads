@@ -5,9 +5,10 @@ import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
+import { Fold, Titles } from "../titles.tsx";
 import { ICONS, Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offered, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -62,6 +63,10 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const [past, setPast] = useState<Dressed[]>([]);
   // Once there are saved ones, that's the likeliest reason to be here.
   const [tab, setTab] = useState(TABS[s.me.outfits.length ? 0 : 1]);
+  // The only show there is, or all of their titles.
+  const [show, setShow] = useState<ShowId | null>(s.sets.length === 1 ? s.sets[0] : null);
+  // Everyday things, the newest show's and whatever they came in wearing are open until they fold them. The other shows' wait for a tap.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [mood, setMood] = useState<Mood>("in");
   const [move, setMove] = useState({ n: 0, how: "" });
   const [air, setAir] = useState<{ key: number; style: CSSProperties }[]>([]);
@@ -124,7 +129,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? s.sets.includes(kind) : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
+  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
   const keep = fresh ? "Done" : "Save";
   return (
     <Page lay="dress">
@@ -133,8 +138,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <h1 className="off">Make your box</h1>
           <div className="helpers">
             <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
-            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} />{saved.kept ? "Saved" : "Save outfit"}</button>}
-            <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} />Surprise me</button>
+            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
+            <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} /><span>Surprise me</span></button>
           </div>
           <Plate name={me.name} />
           <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
@@ -150,9 +155,10 @@ export function Dress({ fresh }: { fresh: boolean }) {
           {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
+          {tab.id === "shows" && <Titles sets={s.sets} open={show} onOpen={setShow} />}
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : kind === "code" || isShow(kind) ? null : nameOf(kind, on.outfit[kind])}</span></p>
+              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : kind === "code" ? null : nameOf(kind, on.outfit[kind])}</span></p>}
               {kind === "code" ? (
                 <OutfitCode on={on.outfit} theirs={theirs} sets={s.sets} label={labelOf} keep={keep} onPick={(outfit) => wear({ ...on, outfit })} />
               ) : kind === "saved" ? (
@@ -181,9 +187,12 @@ export function Dress({ fresh }: { fresh: boolean }) {
                   ))}
                 </>
               ) : (
-                <Grid>
-                  {offered(kind, theirs(kind), s.sets).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
-                </Grid>
+                offeredBySet(kind, theirs(kind), s.sets).map(({ show, things }, i, all) => {
+                  const grid = <Grid key={show ?? ""}>{things.map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}</Grid>;
+                  if (all.length < 2) return grid;
+                  const at = `${kind} ${show}`, open = folds[at] ?? (i < 2 || things.some(({ id }) => id === me.outfit[kind]));
+                  return <Fold key={at} show={show} open={open} onFold={() => setFolds((old) => ({ ...old, [at]: !open }))}>{grid}</Fold>;
+                })
               )}
             </section>
           ))}

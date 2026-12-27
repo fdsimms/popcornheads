@@ -363,7 +363,7 @@ describe("the prize", () => {
     await a.say(a.Dee, RIGHT);
     await a.look(a.Ben);
     await a.wear(a.Ben, "just-married");
-    expect((await a.Ben.state()).sets).toEqual(["outlast", "love-is-blind"]);
+    expect((await a.Ben.state()).sets).toEqual(["love-is-blind", "outlast"]);
     const b = await over({ name: "Harbor Lights" });
     await b.say(b.Dee, RIGHT);
     const s = (await b.look(b.Ben), await b.Ben.state());
@@ -382,10 +382,10 @@ describe("a show that waits", () => {
     await a.Ana.post("/api/titles", { kind: "show", name: "Love Is Blind", season: 2, episodes: 10, to: "past" });
     const { shelf, sets } = await a.Ana.state();
     expect(sets).toEqual(["outlast"]);
-    expect((await a.Ana.post(`/api/titles/${shelf[0].id}/start`)).sets).toEqual(["outlast", "love-is-blind"]);
+    expect((await a.Ana.post(`/api/titles/${shelf[0].id}/start`)).sets).toEqual(["love-is-blind", "outlast"]);
     a.go("2027-02-01T17:00:00Z");
     await a.Ana.post("/api/finish", { quit: true });
-    expect((await a.Ben.state()).sets).toEqual(["outlast", "love-is-blind"]);
+    expect((await a.Ben.state()).sets).toEqual(["love-is-blind", "outlast"]);
   });
 });
 

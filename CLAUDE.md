@@ -92,10 +92,14 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
 - **Love Is Blind's set waits until it's on** (`waits`, `shared/outfit.ts`; the owner's choice, 27 December 2026): a gold goblet for everyone, and the Just-married goblets as
   its prize, over a jeweled goblet, a diamond ring and a trophy. A screen lists the shows in `s.sets`, never all of `SHOWS`, or a set that waits is seen early.
+- **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show
+  at each end. Keep the letters light, because dark ones close up inside the line around them. Look at it as a card and as a narrow band. With more than one show that's out, the Shows tab is a wall
+  of these to pick from, and the other tabs list everyday things and then each show's, in sections that fold up (`web/src/titles.tsx`). Both are the owner's
+  choice, 27 December 2026, over one long list, folding the shows up in the Shows tab, and a row of them to swipe.
 - **Without a show, there's only what somebody might really have on or be holding at home on a normal night** (the owner's choice, 27 December 2026, over a bit
   of everything), so a show's set is something special when it comes. Don't add to it. The rest of the first things are put away (`away`,
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
-  screen lists what `offered` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
+  screen lists what `offered` or `offeredBySet` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
 - **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
   wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and

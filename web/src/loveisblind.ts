@@ -1,4 +1,4 @@
-import { CREAM, DARK, GOLD, HAIR, type Held, RED, ROSE, THIN, bit, heartD, mix, num, oval, pen, solid, tile, turn } from "./draw.ts";
+import { CREAM, DARK, GOLD, HAIR, type Held, RED, ROSE, type ShowTitle, THIN, bit, heartD, mix, num, oval, pen, solid, tile, turn } from "./draw.ts";
 
 // The set for Love Is Blind: the gold goblets everybody drinks from. The rest of it is drawn when they watch it next.
 
@@ -25,3 +25,7 @@ export const HANDS = {
     draw: () => turn("translate(-3 1) scale(.93)", turn("translate(12 -3) rotate(11)", bride) + turn("translate(-7 1) rotate(-10)", groom) + solid(heartD(1, -53, 6), RED, THIN) + solid(heartD(-11, -47, 3.4), ROSE, HAIR)),
   },
 } satisfies Record<string, Held>;
+
+/** A goblet at each end, leaning in as if to clink, with a heart over it. */
+const TOAST = (s: number) => turn(`translate(${s * -2} 17) rotate(${s * -12})`, HANDS.goblet.draw()) + solid(heartD(s * 19, -13, 5.4), RED, THIN) + solid(heartD(s * 22, 5, 3.4), ROSE, HAIR);
+export const TITLE: ShowTitle = { lines: ["Love Is", "Blind"], ground: "#7A2350", ink: "#FFC2D4", bob: 0.8, left: TOAST(-1), right: TOAST(1) };

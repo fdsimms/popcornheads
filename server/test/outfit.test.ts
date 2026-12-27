@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, offered, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { contrast } from "../../shared/color.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
-import { CREAM, front, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
+import { CREAM, front, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
-import { EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, dress, hatAlone, inkOn } from "../../web/src/parts.ts";
+import { EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, TITLES, dress, hatAlone, inkOn } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
@@ -116,6 +117,14 @@ const all = (box: number, outfit: Outfit) =>
     return [...Object.values(rest), ...looks, MOUTHS[outfit.mouth](mood), on(0, heap, 0), on(12, heap.slice(4), -9.5), on(12, [], 0)].join("\n");
   });
 
+const okay = (svg: string, what: string) => {
+  expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
+  // The server's rules for the page don't allow a style written into the drawing, so it would only be left out there.
+  expect(svg, what).not.toMatch(/\sstyle=/);
+  // Every group that's opened is closed, or the rest of the box goes with it.
+  expect((svg.match(/<g[\s>]/g) ?? []).length, what).toBe((svg.match(/<\/g>/g) ?? []).length);
+};
+
 describe("drawing it", () => {
   const named = (svg: string) => svg.match(/<g class="[^"]*"/g) ?? [];
   const fine = (svg: string, what: string) => {
@@ -126,13 +135,6 @@ describe("drawing it", () => {
     expect(new Set(outline.match(/="#[^"]*"/g) ?? [`="${CREAM}"`]), what).toEqual(new Set([`="${CREAM}"`]));
     expect(outline, what).not.toMatch(/clip-path/);
     expect(named(outline), what).toEqual(named(svg));
-  };
-  const okay = (svg: string, what: string) => {
-    expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
-    // The server's rules for the page don't allow a style written into the drawing, so it would only be left out there.
-    expect(svg, what).not.toMatch(/\sstyle=/);
-    // Every group that's opened is closed, or the rest of the box goes with it.
-    expect((svg.match(/<g[\s>]/g) ?? []).length, what).toBe((svg.match(/<\/g>/g) ?? []).length);
   };
   it("works for every part, on every answer", () => {
     for (const part of parts)
@@ -293,6 +295,25 @@ describe("a show's things", () => {
       expect([...setFor(show), prizeOf(show)!].map((t) => `${t.part}: ${t.id}`).sort(), show).toEqual(ids.sort());
     }
   });
+  it("come after the everyday ones, a show at a time, and all of them are there", () => {
+    for (const part of parts) {
+      const all = SHOWS.map(({ id }) => id), sets = offeredBySet(part, ["wizard"], all);
+      expect(sets.flatMap(({ things }) => things.map((c) => c.id)).sort(), part).toEqual(offered(part, ["wizard"], all).map((c) => c.id).sort());
+      expect(sets.map(({ show }) => show), part).toEqual([undefined, ...all.filter((id) => setFor(id).some((t) => t.part === part))]);
+      for (const { show, things } of sets) for (const { id, from } of things) expect(from, `${part} ${id}`).toBe(show);
+      // Nothing says there's a show that waits.
+      for (const { show } of offeredBySet(part, [], setsOut([]))) expect([undefined, "outlast"]).toContain(show);
+    }
+  });
+  it("are under a title that's the show's name, in letters that can be read", () => {
+    for (const { id, name } of SHOWS) {
+      const { lines, ink, ground, left, right } = TITLES[id];
+      expect(lines.join(" ")).toBe(name);
+      expect(contrast(ink, inkOf(ink)), name).toBeGreaterThan(3.5);
+      expect(contrast(ink, ground), name).toBeGreaterThan(3);
+      for (const svg of [left, right]) okay(svg, name);
+    }
+  });
   it("have plenty for every show that doesn't wait", () => {
     for (const show of setsOut([])) expect(setFor(show).length, show).toBeGreaterThan(5);
   });
@@ -317,7 +338,7 @@ describe("which shows there are things from", () => {
   it("leaves out one that waits until it's on, that day or later", () => {
     expect(setsOut([])).toEqual(["outlast"]);
     expect(on("Love Is Blind", "2026-12-26")).toEqual(["outlast"]);
-    expect(on("Love Is Blind", "2026-12-27")).toEqual(["outlast", "love-is-blind"]);
+    expect(on("Love Is Blind", "2026-12-27")).toEqual(["love-is-blind", "outlast"]);
     expect(on("Love Is Blind", "2027-03-01", "game")).toEqual(["outlast"]);
     // Nobody is given any of it, or can find it, before then.
     const waiting = setFor("love-is-blind").map((t) => t.id);
