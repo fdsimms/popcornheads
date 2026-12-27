@@ -264,6 +264,19 @@ describe("the pretend people", () => {
     expect(talk.flatMap((h) => h.lines).at(-1)).toMatchObject({ at: AFTER, words: expect.stringMatching(new RegExp(NO_IDEA.map((x) => x.replace(/[?.]/g, "\\$&")).join("|"))) });
   });
 
+  it("finish it with you even when you did during the countdown", async () => {
+    const a = await demo();
+    await a.listen("/together/live");
+    await a.wait(1);
+    await a.post("/together/ready", { ready: true, episode: 7, position: 0 });
+    await a.post("/together/start");
+    const talk = await a.talk(7);
+    await a.post("/talk/seen", { title: a.title, episode: 7 });
+    await a.wait(45);
+    expect(talk.at(-1)!.finished).toHaveLength(5);
+    expect(talk.flatMap((h) => h.lines).filter((l) => l.at === AFTER).map((l) => l.words)).toEqual(TONIGHT[0].since.map((b) => b.say));
+  });
+
   it("join in when you start without them, and go on to the next one", async () => {
     const a = await demo();
     await a.listen("/together/live");

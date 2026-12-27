@@ -41,8 +41,8 @@ const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
 const SOON = 3000;
 const inTurn = (i: number) => SOON + i * 1800;
-/** How long after you the first home rolls the credits, and then the other one. */
-const ENDS = [3000, 7000];
+/** How long after you each of them, and the guest, has finished it too. */
+const ENDS = [3000, 4000, 7000, 8000];
 /** How long one of them takes to throw popcorn back. */
 const DUCKS = 1000;
 
@@ -219,8 +219,8 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     const on: On = { title, episode: last.episode }, what = { title: title.id, episode: last.episode };
     const night = tonight(ctx), crew = night ? crewOf(ctx, night.night) : them;
     const places = placesIn(db, on), done = whoIsDone(ctx, on, places), key = `${title.id}:${last.episode}`;
-    // The second is on the first one's TV, and the guest is on the third's.
-    for (const [i, p] of [them[0], them[2]].entries()) if (places.has(p.id) && !done.includes(p.id) && held(`end:${key}:${p.id}`, ENDS[i])) await post(p, "/talk/seen", what);
+    // One tap speaks for whoever shares a TV, so the second and the guest only do it themselves when it hadn't started for them.
+    for (const [i, p] of crew.entries()) if (!done.includes(p.id) && held(`end:${key}:${p.id}`, ENDS[i])) await post(p, "/talk/seen", what);
     if (!about.has(key)) about.set(key, { from: at, left: title.kind === "show" ? [...(TONIGHT[(last.episode ?? 0) - WATCHED - 1]?.since ?? [])] : [] });
     const { from, left } = about.get(key)!, next = left[0];
     if (next && at - from >= next.after * 1000) {
