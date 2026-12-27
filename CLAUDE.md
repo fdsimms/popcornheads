@@ -30,11 +30,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts` or `talk.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts` or `guests.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
-  so nothing that's only for one person goes in it. Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
+  so nothing that's only for one person goes in it.
+  A guest is sent the same thing, but only on their own night (`app.ts`). Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
   `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
   `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
@@ -55,12 +56,13 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
 - **The demo is the real app over a database in memory** (`server/src/demo.ts`), at `/demo` with a cookie of its own, so nothing in it can reach the
   real group: no email, no notifications, and no way to send a link. Something new that takes more than one person needs the pretend people to do
-  their part (`cast.ts`), or it can't be tried. They only ever use the API, so they're held to the same rules as anyone. Everything they say
+  their part (`cast.ts`), or it can't be tried. They only ever use the API, so they're held to the same rules as anyone. One is a guest, because nobody can be sent a link there. Everything they say
   and watch is made up (`script.ts`). A new screen's links go through `A` and `go`, and its requests through `api` or `addressOf`, which keep it inside.
 - **Migrations** (`server/src/db.ts`) are append-only once the app is online: add yours at the end and its hash at the end of `SHIPPED` in
   `server/test/migrations.test.ts`.
 - **Node runs the server's TypeScript directly**: `.ts` in imports, `import type` for types, no enums or parameter properties.
-- **Each person has a popcorn box.** Its color is theirs alone (`shared/boxes.ts`) and always means that person. What it wears (`shared/outfit.ts`) is up to
+- **Each person has a popcorn box.** Its color is theirs alone (`shared/boxes.ts`) and always means that person. A guest's is white
+  (`GUEST_BOX`, the owner's choice, 27 December 2026), so read a color with `boxColor`, and draw on it in `creamOn`, never from `BOXES` by itself. What it wears (`shared/outfit.ts`) is up to
   them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
   that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
 - **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
@@ -99,12 +101,20 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **A household is only the people who say they watch in the same room** (the owner's choice: where someone is doesn't matter, so nobody is asked).
   It has a number and no name, so a sentence about one names the people ("Cam and Dee don't have HBO Max").
 - **The group is often called the same as the app**, so only one of the two names is ever on a screen, and copy says "this app" where it can.
-- **Everyone adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
+- **Everyone in the group adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
+- **A guest comes for one night and is never in the group** (`server/src/guests.ts`, the owner's choice, 27 December 2026). They get in with that night's
+  link and a name (over signing in with an email, so anyone who has the link can come), and they have only that night: no shelf, votes, History or Settings
+  (over letting them look around). They're a row in `people` with `guest` set, so `getPeople` leaves them out, and `thereOn` and `guestsOf` are who's there on a night.
+  Count, message or show everyone with `getPeople`, and use `thereOn` only for what happens during a night. A new route refuses a guest unless it's in `FOR_GUESTS` (`app.ts`,
+  tested), and what a guest is sent is written out on its own in `guestState` (`views.ts`), never the group's with things taken out.
+- **A guest's link lasts through the day after the night, and removing a guest makes a new one**, so whoever else had it can't come either. Anyone in the
+  group can invite and remove. A guest gets no messages at all, so whatever moves or calls off a night says to let them know (`tellOfGuests`, `actions.ts`, and
+  `untold`, `web/src/guests.tsx`). They're on their own line under everyone's answers, never in the front row of boxes on Now. All of this is the owner's choice, 27 December 2026.
 - **An email and its code are the one way in** (`EmailCode`, `web/src/email.tsx`; `codes.ts`), for signing in, joining, starting a group and
   changing an address. It used to take a link made on a device that was already in, which was too confusing. An address is only saved once
   it has given its code. The email has no link, because an iPhone would open it in Safari, never in the Home Screen app, which
   starts signed out and is the only place notifications work there.
-- **Two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
+- **For the group, two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
   button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.
 - **A phone gets one column, and a wide window gets a layout of its own**, never the phone's column in the middle of an empty page. Which one is
   `Page`'s `lay` (`web/src/ui.tsx`), and what it does is the last block of `web/src/styles.css`. Pick one for a new screen.

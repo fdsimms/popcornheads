@@ -1,4 +1,4 @@
-import type { Mood } from "../../shared/boxes.ts";
+import { GUEST_BOX, type Mood } from "../../shared/boxes.ts";
 import { type Hair, type Outfit, shapeOf } from "../../shared/outfit.ts";
 import { type Flavor, crest } from "../../shared/pile.ts";
 
@@ -9,6 +9,8 @@ import { type Flavor, crest } from "../../shared/pile.ts";
 // A drawing is a string of SVG, for `Art` (art.tsx), and says nothing in a `style`, which this app's pages don't allow.
 
 export const DARK = "#2B1020", CREAM = "#FFF9E8", RED = "#E23D4E", GOLD = "#F9C22E", CYAN = "#3FB4DE", ROSE = "#F78CBB";
+/** What goes on somebody's own color, in cream, which wouldn't show on a guest's white one. */
+export const creamOn = (box: number) => (box === GUEST_BOX ? "#C9D3DC" : CREAM);
 export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

@@ -1,6 +1,8 @@
 import { type DB, newId } from "./db.ts";
-import { type GroupRow, type NightRow, type PersonRow, getGroup, getPeople, nightsIn } from "./rows.ts";
+import { HttpError } from "./errors.ts";
+import { type GroupRow, type NightRow, type PersonRow, getGroup, getPeople, guestsOf, nightsIn } from "./rows.ts";
 import { dayIn, instantOf } from "./time.ts";
+import { addDays } from "../../shared/rules.ts";
 
 /** Who is asking, which group they're in, and what day it is there. Every action takes one. */
 export interface Ctx {
@@ -10,11 +12,23 @@ export interface Ctx {
   me: PersonRow | null;
   now: Date;
   today: string;
+  /** For a guest, the one night they're here for. Null for everyone in the group, and when the app itself is acting. */
+  visit: NightRow | null;
 }
 
+/** Refuses a guest with no night anymore, so there's never one asking who isn't held to a night. */
 export function contextFor(db: DB, groupId: string, me: PersonRow | null, now: Date): Ctx {
   const group = getGroup(db, groupId);
-  return { db, group, me, now, today: dayIn(group.tz, now) };
+  const today = dayIn(group.tz, now);
+  if (!me?.guest) return { db, group, me, now, today, visit: null };
+  const visit = visitOf(db, me.id, today);
+  if (!visit) throw new HttpError(410, "You don't have a night coming up. Ask someone in the group for a new link.");
+  return { db, group, me: guestsOf(db, visit.id).find((p) => p.id === me.id)!, now, today, visit };
+}
+/** The next night they're a guest for. Through the day after it, they can still read back what everyone said. */
+function visitOf(db: DB, personId: string, today: string): NightRow | null {
+  const nights = db.prepare("SELECT n.* FROM nights n JOIN guests g ON g.night_id = n.id WHERE g.person_id = ? AND n.on_date >= ? ORDER BY n.on_date, n.at_time").all(personId, addDays(today, -1)) as unknown as NightRow[];
+  return nights.find((n) => n.on_date >= today) ?? nights.at(-1) ?? null;
 }
 
 export interface Notice {
@@ -30,6 +44,8 @@ export interface Notice {
 }
 
 export const everyone = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id);
+/** Everyone who can be there on a night: the group, and that night's guests. */
+export const thereOn = (ctx: Ctx, nightId: string | undefined) => [...everyone(ctx), ...(nightId === undefined ? [] : guestsOf(ctx.db, nightId))];
 /** Everyone but whoever is doing this: they can see it for themselves. */
 export const others = (ctx: Ctx) => everyone(ctx).filter((p) => p.id !== ctx.me?.id);
 

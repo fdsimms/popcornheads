@@ -1,6 +1,6 @@
 import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, everyone } from "./context.ts";
+import { type Ctx, everyone, thereOn } from "./context.ts";
 import { follow } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
@@ -12,15 +12,14 @@ import { count } from "./actions.ts";
 // about a change right away (live.ts).
 
 /** A night is over 12 hours after it began, if nobody has said how far they got. */
-const LASTS = 12 * 3_600_000;
+export const LASTS = 12 * 3_600_000;
 
 /**
  * What there is to start together: tonight's show or movie. Not a game, and not when everyone is in one home. Tonight's stays after somebody has
- * said how far they got, because that may be between two episodes.
+ * said how far they got, because that may be between two episodes. For a guest there's only the night they were invited to.
  */
 export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
   const { db, group } = ctx;
-  if (householdsOf(everyone(ctx)).length < 2) return null;
   const today = (n: NightRow) => n.on_date === ctx.today;
   const late = (n: NightRow) => {
     const since = ctx.now.getTime() - instantOf(n.on_date, n.at_time, group.tz).getTime();
@@ -28,7 +27,8 @@ export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
   };
   const set = nightsIn(db, group.id, "set");
   const night = set.find(today) ?? set.find(late) ?? nightsIn(db, group.id, "done").findLast(today);
-  const title = night && (getTitle(db, group.id, night.instead_id) ?? getTitle(db, group.id, night.title_id));
+  if (!night || (ctx.visit && ctx.visit.id !== night.id) || householdsOf(thereOn(ctx, night.id)).length < 2) return null;
+  const title = getTitle(db, group.id, night.instead_id) ?? getTitle(db, group.id, night.title_id);
   return !title || title.kind === "game" || title.status === "done" || title.status === "quit" ? null : { night, title };
 }
 
@@ -58,7 +58,7 @@ function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }
     if (p !== before) {
       ctx.db.prepare("INSERT OR REPLACE INTO plays (night_id, title_id, episode, position, starts_at, by_id, ready) VALUES (?, ?, ?, ?, ?, ?, ?)")
         .run(on.night.id, on.title.id, p.episode, p.position, p.startsAt, p.by, JSON.stringify(p.ready));
-      follow(ctx, on.title, before, p, cantMakeIt(ctx, on.night));
+      follow(ctx, on.title, before, p, thereOn(ctx, on.night.id), cantMakeIt(ctx, on.night));
     }
     return [before, p, on.night];
   });
@@ -66,7 +66,7 @@ function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }
 
 /** Ready at the spot they were shown. If that has moved since, they aren't, and their screen says where to go instead. */
 export const ready = (ctx: Ctx, b: Record<string, unknown>) =>
-  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, everyone(ctx), cantMakeIt(ctx, night), !!ctx.group.own_countdown, ctx.now.getTime())));
+  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, thereOn(ctx, night.id), cantMakeIt(ctx, night), !!ctx.group.own_countdown, ctx.now.getTime())));
 
 /** Without whoever isn't ready. When someone counts down out loud, this is also how they say everyone has pressed play. */
 export const startAnyway = (ctx: Ctx) =>
@@ -78,7 +78,7 @@ export const startAnyway = (ctx: Ctx) =>
 
 /**
  * Pauses everyone, or stops the countdown. Answers with what to tell the other homes, leaving out whoever can't make it: only that it's paused,
- * since a countdown is only seen by people looking at it.
+ * since a countdown is only seen by people looking at it. A guest has no notifications, so they only see it on their screen.
  */
 export function pause(ctx: Ctx): { to: PersonRow[]; title: string; body: string } | null {
   const now = ctx.now.getTime();

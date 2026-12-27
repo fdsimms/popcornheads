@@ -22,6 +22,10 @@ come up at every finale: what's next, and when.
   iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
   of ads isn't told what's coming. Before it starts you can seal a guess, which opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
+- **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
+  send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
+  is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is
+  moved, somebody has to tell them. Up to four a night.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
 - **How long a game takes**: its time to beat, as a number of your usual nights (Settings).
@@ -36,13 +40,13 @@ come up at every finale: what's next, and when.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, a clapperboard puts all the
-  popcorn and hats back, a torch pops popcorn, and a foam finger starts a wave.
-- **The demo**: Settings opens a copy of the app with three pretend people and a made-up show, for trying out what normally takes a night with
+  popcorn and hats back, a torch pops popcorn, and a foam hand starts a wave.
+- **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
 group and sends the invite link, and everyone else adds themselves: their email, their name and who's in the same room as them, and then the popcorn box
-that stands for them. Up to eight people.
+that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).

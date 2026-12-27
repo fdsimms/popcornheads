@@ -4,10 +4,11 @@ import { type Cast, type Phone, createCast } from "./cast.ts";
 import { contextFor } from "./context.ts";
 import { type DB, newId, newKey, openDb } from "./db.ts";
 import { NoMailer } from "./mail.ts";
-import { addDevice } from "./members.ts";
+import { joinNight } from "./guests.ts";
+import { addDevice, personWith } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
-import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
@@ -80,11 +81,11 @@ export function createDemos(deps: Deps): Demos {
 
 export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
   const db = openDb(":memory:");
-  const { groupId, you, them } = seed(db, who, tz, now());
+  const { groupId, you, them, guest } = seed(db, who, tz, now());
   // Who counts down is your group's choice, and there's no Settings in here to make it.
   db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
   const app = createApp({ db, sources, webUrl, now, mailer: new NoMailer(), push: new NoPush(), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
-  const cast = createCast({ db, app, groupId, you: you.id, them, now });
+  const cast = createCast({ db, app, groupId, you: you.id, them, guest, now });
   return {
     app,
     key: you.key,
@@ -98,7 +99,7 @@ export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz,
 }
 
 /** A group on the evening of its last two episodes, with something waiting for you on every screen. */
-function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[] } {
+function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[]; guest: Phone } {
   const groupId = newId();
   db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, services, plays_on, checked_at, created_at) VALUES (?, 'Pretend group', ?, ?, ?, ?, ?, ?, ?)").run(groupId, tz, newKey(), newKey(), JSON.stringify(HAVE), JSON.stringify(PLAYS_ON), now.toISOString(), now.toISOString());
   const names = NAMES.filter((n) => n.toLowerCase() !== who.name.toLowerCase());
@@ -136,11 +137,16 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   const lastWeek = addDays(today, -7);
   const night = (day: string, at: string, state: string, can: Who[]) => {
     const id = newId();
-    db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES (?, ?, ?, ?, ?, ?)").run(id, groupId, on, day, at, state);
+    db.prepare("INSERT INTO nights (id, group_id, title_id, on_date, at_time, state, guest_code) VALUES (?, ?, ?, ?, ?, ?, ?)").run(id, groupId, on, day, at, state, state === "set" ? newKey() : null);
     for (const x of can) db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, 1)").run(id, idOf(x));
+    return id;
   };
   night(lastWeek, "20:30", "done", [0, 1, 2, "you"]);
-  night(today, dayIn(tz, soon) === today ? timeIn(tz, soon) : "23:59", "set", [0, 1, 2]);
+  const tonight = night(today, dayIn(tz, soon) === today ? timeIn(tz, soon) : "23:59", "set", [0, 1, 2]);
+  // There's nobody to send a link to in here, so the third of them has brought somebody.
+  const { guest_code } = db.prepare("SELECT guest_code FROM nights WHERE id = ?").get(tonight) as { guest_code: string };
+  const { key } = joinNight(db, guest_code, undefined, { name: names[GUEST], with: them[2].id }, now);
+  const guest: Phone = { id: personWith(db, key!)!.id, key: key! };
 
   const said = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const reacted = db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, (SELECT id FROM said WHERE title_id = ? AND episode = ? AND words = ?), ?, ?, ?)");
@@ -156,5 +162,5 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   }
   // Something for you to be hit by when you open Now.
   throwAt(as(2), you.id, 4);
-  return { groupId, you, them };
+  return { groupId, you, them, guest };
 }
