@@ -256,10 +256,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
-  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is.
-- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab can also be
-  pulled off its tree and dropped anywhere: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it
-  weren't there, and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
+  a drawing of its side that was only made narrower looked like a cup when it was end on.
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
+  tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
+  and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
+  and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.
