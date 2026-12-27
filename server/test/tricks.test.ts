@@ -1232,6 +1232,48 @@ describe("a bow", () => {
       expect(said.words).toContain("Thwop!");
     }
   });
+  it("sets it on fire when it flies off through a flare, and it goes around in circles before it's gone", () => {
+    let burned = 0, all = 0;
+    for (const to of ["front/ben", "front/cam", "front/dee"])
+      for (const first of [0, 0.25, 0.5, 1.5, 2]) {
+        const { t, run, rest, said } = start([BOW, "none", "flare-gun", "flare-gun"]), had = heaps(t);
+        t.follow("front/ana", true, to);
+        const [g] = t.gulls, seen: [number, number, number][] = [];
+        const look = () => {
+          if (!g.fire) return;
+          expect(g.doing).toBe("goes");
+          seen.push([g.x, g.y, g.turn]);
+        };
+        run(first, look);
+        t.use(first % 1 ? "front/cam" : "front/dee");
+        run(5, look);
+        all++;
+        expect(rest()).toBeLessThan(6);
+        expect([t.gulls, heaps(t), t.bits, said.hits]).toEqual([[], had, [], 0]);
+        expect(said.words).toEqual(g.fire ? ["Squawk!", "Thwop!", "SQUAWK!"] : ["Squawk!", "Thwop!"]);
+        if (!g.fire) continue;
+        burned++;
+        // All of the circles can be seen, and it turns the whole way around in them.
+        const circles = seen.slice(0, 88);
+        expect(circles).toHaveLength(88);
+        for (const [x, y] of circles) expect(x > 0 && x < 390 && y > 10 && y < 400, `${x} ${y}`).toBe(true);
+        expect(Math.abs(circles[87][2] - circles[0][2])).toBeGreaterThan(Math.PI * 3);
+        expect(g.y).toBeLessThan(0);
+      }
+    // It takes some luck.
+    expect(burned).toBeGreaterThan(0);
+    expect(burned).toBeLessThan(all / 2);
+  });
+  it("leaves one that's only sitting there alone when a flare goes by", () => {
+    const { t, run } = start([BOW, "none", "none", "flare-gun"]);
+    t.follow("front/ana", true, "front/cam");
+    const [g] = t.gulls;
+    t.use("front/dee");
+    run(LANDS + 0.6, () => {
+      for (const l of t.lights) Object.assign(l, { from: [g.x, g.y - 18 * g.k], to: [g.x, g.y - 18 * g.k] });
+    });
+    expect([g.doing, g.fire]).toEqual(["sits", null]);
+  });
   it("has the seagull there and then not with less motion, and nothing moves", () => {
     const { t, run, rest, said, box } = start([BOW], undefined, true);
     t.use("front/ana");

@@ -157,6 +157,8 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   owner asked for it, 27 December 2026). It's never on the head of whoever has the bow, unless they're by themselves. The phone it was tapped on says whose head it is (`to`, `Used`), so it's
   the same one on every phone. It stands on whatever is highest there (`standOn`): an umbrella, a hat, the popcorn or the lid. It always faces away from the bow, so it's hit from
   behind, and flies off with the plunger stuck to it. It gets none of the popcorn, and nobody is hit by anything.
+  One that flies off through a flare catches fire (`scorch`; the owner asked for it, 27 December 2026). It goes around in circles first, or it would be off the page before anybody
+  saw. It's only luck, about one time in eight when both are tapped together, and each phone decides for itself, as with the toucan.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
   crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its

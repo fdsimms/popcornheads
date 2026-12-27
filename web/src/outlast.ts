@@ -395,24 +395,27 @@ const bow = () =>
 const GULL = "#9FB4C4", INKY = "#4A4658";
 /**
  * The seagull that comes when somebody uses their bow, facing right, with its feet at 0, 0. It's either on somebody's head or `flying`, and once it's been
- * `hit` it's shocked, with the plunger stuck behind it. What moves is by class name (gull.tsx).
+ * `hit` it's shocked, with the plunger stuck behind it. So is one that's `lit`, which is on fire. What moves is by class name (gull.tsx).
  */
-export function gull(flying: boolean, hit: boolean): string {
+export function gull(flying: boolean, hit: boolean, lit: boolean): string {
   const wing = (c: string) => `<g transform="translate(-1 -20)"><g class="flap">${solid("M8 1Q10 -22 -9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31Q-16 -27 -18 -23Q-13 -18 -11 0Q-2 7 8 1Z", c, THIN) + bit("M-9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31L-17.4 -27.6Q-10 -28 -4.4 -31.6Q-6.6 -34.2 -9 -36Z", INKY)}</g></g>`;
-  const leg = "#F08A3C";
+  const leg = "#F08A3C", shocked = hit || lit;
+  /** The flames stream out behind it. */
+  const burns = (i: number, x: number, y: number, a: number, k: number) => turn(`translate(${x} ${y}) rotate(${a})`, `<g class="lick${i}">${flame(0, 0, k)}</g>`);
   return (
     (flying ? turn("translate(6 0)", wing(mix(GULL, DARK, 0.2))) : "") +
     (flying ? pen("M-4 -6L-11 1M1 -5L-4 3", 2.4, leg) + pen("M-11 1L-15 .5M-11 1L-13 4M-4 3L-8 3M-4 3L-5 6.4", 1.8, leg) : pen("M-3 -7V-1M4 -7V-1", 2.4, leg) + pen("M-5 -.6H1.6M2 -.6H8.6", 2.2, leg)) +
     solid("M-13 -18L-31 -17.5L-27 -13.5L-30 -10.5L-12 -8Z", CREAM, THIN) +
+    (lit ? burns(0, -18, -12, -84, 1.7) + burns(1, -9, -20, -50, 1.6) + burns(0, 9, -39, -46, 0.95) : "") +
     (hit ? `<g transform="translate(-17 -13)"><g class="stuck">${PLUNGER}</g></g>` : "") +
     solid("M-19 -13Q-14 -24 2 -25Q18 -25.5 17 -14Q14 -4 1 -4Q-13 -4 -19 -13Z", CREAM) +
     (flying ? "" : solid("M-28 -14.5Q-14 -26 2 -22.6Q9.6 -19 4.4 -12.4Q-6 -7 -28 -14.5Z", GULL, THIN) + bit("M-28 -14.5Q-22.4 -19 -16.6 -21L-14.6 -11.6Q-21 -12.4 -28 -14.5Z", INKY) + pen("M-6 -12.6Q1 -13 3.4 -17", 1.3, mix(GULL, DARK, 0.4))) +
     `<g class="head">` +
-    (hit
+    (shocked
       ? solid("M18.6 -36Q28 -41 33 -38Q31 -34.6 22 -32.6Z", GOLD, HAIR) + solid("M18.6 -31Q27 -28 28.4 -23Q24 -21.6 17.4 -27Z", GOLD, HAIR)
       : solid("M18.4 -36.6Q29.6 -37.4 31.6 -30.6Q31.4 -27 28.4 -27.4Q26 -29.6 18.4 -28.6Z", GOLD, THIN) + pen("M20 -32.2Q26 -33.2 30.4 -30.2", 1.1, "#A8701A") + bit(oval(28.4, -29.4, 1.3), RED)) +
     solid("M3 -21Q3.6 -28 4.4 -33.4Q6 -42.4 14 -42.4Q22.6 -42 22.4 -33Q21.6 -26.6 17 -24Q16.6 -19 13 -17", CREAM) +
-    (hit ? solid(oval(15.2, -35.4, 4.6), "#FFFFFF", HAIR) + bit(oval(15.6, -35.4, 1.3)) + pen("M10 -43.6L11.4 -46.6M15 -44.6V-48M20 -43.6L21.6 -46.4", 1.6, "#775843") : bit(oval(16, -34.6, 2.1)) + bit(oval(16.7, -35.3, 0.7), CREAM) + pen("M12.2 -38.4L19 -36.8", 2)) +
+    (shocked ? solid(oval(15.2, -35.4, 4.6), "#FFFFFF", HAIR) + bit(oval(15.6, -35.4, 1.3)) + pen("M10 -43.6L11.4 -46.6M15 -44.6V-48M20 -43.6L21.6 -46.4", 1.6, "#775843") : bit(oval(16, -34.6, 2.1)) + bit(oval(16.7, -35.3, 0.7), CREAM) + pen("M12.2 -38.4L19 -36.8", 2)) +
     `</g>` +
     (flying ? wing(GULL) : "")
   );
