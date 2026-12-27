@@ -369,12 +369,13 @@ export function Tossing({ children }: { children: ReactNode }) {
       {createPortal(
         <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
           <div className="tint" ref={(el) => void (stage.tint = el)} />
+          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
+          {/* In front of popcorn, because that's what they land on. */}
           {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
             <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
               {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
             </div>
           ))}
-          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} popped={b.popped} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
           <div ref={(el) => void (stage.dust = el)} />
           {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}
         </div>,

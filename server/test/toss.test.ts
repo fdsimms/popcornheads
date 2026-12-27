@@ -436,6 +436,8 @@ describe("hats", () => {
     const a = wearing("tree-frog");
     at(a, KNOCK * 2);
     const l = lying(a, 0.7), { shelf } = phone(), y = shelf!.y - 8;
+    // What knocked it off is lying there too.
+    a.t.bits = [];
     Object.assign(l, { on: "shelf", x: shelf!.right - 20, y, vx: 0, vy: 0, turn: 0, spin: 0 });
     for (let i = 0; i < 60 && !l.hop; i++) a.run(1 / 60);
     a.run(0.1);
@@ -445,6 +447,102 @@ describe("hats", () => {
     expect(l.y - y).toBeGreaterThan(30);
     a.rest();
     expect(hatOf(a).loose).toBeNull();
+  });
+  describe("and the popcorn that's lying about", () => {
+    const FALLS = SIT.filter((id) => !TIED.includes(id));
+    const heaps = new Map<string, Bit[]>();
+    /** So many pieces of popcorn, dropped on the tabs around `x`. A few lie side by side, and a lot make a pile. */
+    const heaped = (x: number, pieces: number) => {
+      const key = `${x} ${pieces}`, a = wearing("none");
+      if (!heaps.has(key)) {
+        for (let i = 0; i < pieces; i++) (a.throwFrom(IDS[i % 4], [x + ((i * 17) % 50) - 25, 610]), a.run(0.3));
+        a.rest();
+        heaps.set(key, a.t.bits);
+      }
+      return heaps.get(key)!.map((b) => ({ ...b }));
+    };
+    /** Ben's hat is off, and nothing but that popcorn is lying about. */
+    const piled = (hat: Outfit["hat"], x: number, pieces: number) => {
+      const a = wearing(hat);
+      at(a, KNOCK * 2);
+      lying(a, 0);
+      a.t.bits = heaped(x, pieces);
+      const drop = (from: Partial<NonNullable<ReturnType<typeof hatOf>["loose"]>>) => Object.assign(hatOf(a).loose!, { on: null, vx: 0, vy: 0, turn: 0, spin: 0, lain: 0, gone: 0, hops: 0, hop: null, back: null }, from);
+      const top = (from: number, to: number) => Math.min(...a.t.bits.filter((b) => b.on === "floor" && b.x > from && b.x < to).map((b) => b.y - a.t.radius(b)));
+      return { ...a, drop, top };
+    };
+    /** How far down in the popcorn it is: how much higher than its lowest point anything comes that's right under it. */
+    const inside = (a: ReturnType<typeof piled>) => {
+      const { size, loose } = hatOf(a), l = loose!, low = l.y + ((Math.abs(Math.cos(l.turn)) * (size![1] + 6)) / 2 + Math.abs(Math.sin(l.turn)) * size![0]) * l.k;
+      return Math.max(0, ...a.t.bits.filter((b) => b.on === "floor" && Math.abs(b.x - l.x) < size![0] * l.k * 0.4).map((b) => low - (b.y - a.t.radius(b))));
+    };
+
+    it("land on top of it, and stay there until they go back", () => {
+      for (const hat of FALLS) {
+        const a = piled(hat, 200, 42);
+        // It's a pile, not one layer.
+        expect(700 - a.top(170, 230), hat).toBeGreaterThan(70);
+        for (const x of [60, 150, 175, 200, 225, 250, 330]) {
+          const l = a.drop({ x, y: 420, spin: 3 }), about = `${hat} at ${x}`;
+          // It may still slide down into a dip, but it never goes into the popcorn.
+          for (let i = 0; i < 150 && l.lain < 1; i++) (a.run(1 / 60), expect(inside(a), about).toBeLessThan(6));
+          expect(l, about).toMatchObject({ on: "floor", back: null, hop: null });
+          expect(inside(a), about).toBeLessThan(1);
+          expect(Math.abs(l.vx), about).toBeLessThan(60);
+          expect(700 - l.y, about).toBeGreaterThan(30);
+        }
+        a.run(6);
+        expect(hatOf(a).loose, hat).toBeNull();
+      }
+    }, 30_000);
+    it("bounce off the side of it, and come up out of it when they're in the middle", () => {
+      const a = piled("cap", 250, 6), l = a.drop({ x: 120, y: 680, vx: 700 });
+      let furthest = 0;
+      for (let i = 0; i < 40; i++) (a.run(1 / 60), (furthest = Math.max(furthest, l.x)));
+      expect(furthest).toBeGreaterThan(150);
+      expect(inside(a)).toBeLessThan(2);
+      expect(l.x).toBeLessThan(furthest - 5);
+      const b = piled("tree-frog", 200, 42), m = b.drop({ x: 200, y: 690 });
+      b.run(0.05);
+      // It's pushed up, and doesn't jump there.
+      expect(700 - m.y).toBeLessThan(60);
+      b.run(0.4);
+      expect(inside(b)).toBeLessThan(2);
+      expect(700 - m.y).toBeGreaterThan(80);
+    });
+    it("fall when it's taken from under them", () => {
+      const a = piled("tree-frog", 200, 42), l = a.drop({ x: 200, y: 560 });
+      a.run(0.7);
+      expect(700 - l.y).toBeGreaterThan(80);
+      a.t.bits = [];
+      let lowest = l.y;
+      for (let i = 0; i < 30; i++) (a.run(1 / 60), (lowest = Math.max(lowest, l.y)));
+      expect(700 - lowest).toBeLessThan(10);
+    });
+    it("are hopped over by an animal on its way, and hopped along", () => {
+      // From the far side of the pile, where home is over the other one.
+      const a = piled("tree-frog", 255, 42), l = a.drop({ x: 330, y: 680 });
+      for (let i = 0; i < 420 && hatOf(a).loose; i++) {
+        a.run(1 / 60);
+        if (hatOf(a).loose && !l.back && l.gone > 0.4) expect(inside(a), `${l.x}, ${l.y}`).toBeLessThan(9);
+      }
+      expect(l.hops).toBeGreaterThan(1);
+      expect(hatOf(a).loose).toBeNull();
+    });
+    it("go along when it's bounced by the page moving, and aren't picked up by what flies past", () => {
+      const a = piled("tree-frog", 200, 42), l = a.drop({ x: 200, y: 560 });
+      a.run(0.7);
+      const { y } = l;
+      a.t.jolt(20);
+      let highest = y;
+      for (let i = 0; i < 20; i++) (a.run(1 / 60), (highest = Math.min(highest, l.y)));
+      expect(y - highest).toBeGreaterThan(15);
+      const b = piled("tree-frog", 330, 6), m = b.drop({ x: 244, y: 680 });
+      b.run(0.4);
+      const low = m.y;
+      b.t.jolt(24);
+      for (let i = 0; i < 20; i++) (b.run(1 / 60), expect(low - m.y).toBeLessThan(26));
+    });
   });
   it("don't keep popcorn out, and one that bounces off a hat into the box is one hit", () => {
     const got = (hat: Outfit["hat"]) => {

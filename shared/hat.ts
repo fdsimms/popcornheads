@@ -16,6 +16,12 @@ const TIP = 0.4;
 const HOP = 150, HIGH = 80, NEAR = 90;
 /** The most of them, how long it sits between two, and how long before each it crouches, in seconds. */
 const HOPS = 3, SITS = 0.32, CROUCHES = 0.22;
+/** How much of a hat's width it stands on. Less than all of it, so it settles into a dip between two pieces of popcorn instead of lying across them. */
+const FOOT = 0.5;
+/** How fast popcorn pushes one up that's in among it, in pixels a second, and how hard one slides off the side of a piece. */
+const LIFTS = 700, SLIDES = 700;
+/** How far up the side of a piece, of its radius, one has to come to be stopped by it instead of going over it. */
+const STOPS = 0.7;
 
 /** How big a hat is, in the units of the drawing: from its middle to each side, and how tall. */
 export type HatSize = readonly [half: number, tall: number];
@@ -25,7 +31,11 @@ export const BELOW = 6;
 export const middleOf = ([, tall]: HatSize) => (tall - BELOW) / 2;
 
 /** What a loose hat can land on. */
-export interface Ground { w: number; floor: number; shelf: { y: number; left: number; right: number } | null }
+export interface Ground { w: number; floor: number; shelf: { y: number; left: number; right: number } | null; corn: Corn[] }
+/** A loose piece of popcorn that's lying on the floor or the shelf, or on others that are. One that's in the `air` was bounced up from there, and takes along only what was on it. */
+export interface Corn { x: number; y: number; r: number; on: "floor" | "shelf"; air: boolean }
+/** What's under a hat: how high, and what that goes with. On popcorn, `r` is the size of the piece, and `side` how far over its side the hat is: 0 when it's right on top, and -1 or 1 at its edge. */
+interface Under { y: number; on: "floor" | "shelf"; base: number; r: number; side: number }
 /** A hat that has come off. `x` and `y` are the middle of it. */
 export interface Loose {
   x: number;
@@ -36,15 +46,15 @@ export interface Loose {
   spin: number;
   /** How many pixels one of the drawing's units is. */
   k: number;
-  /** What it's lying on. */
+  /** What it's lying on, or what the popcorn it's on is lying on. */
   on: "floor" | "shelf" | null;
   /** How long it has been off, and how much of that it has been lying on something. */
   gone: number;
   lain: number;
   /** Its jump back: where from, how fast up, and how long it takes. `lean` is how far an animal leans into it. */
   back: Jump | null;
-  /** The same for an animal's hop along the ground, which ends at `to`, and how many of those it has done. */
-  hop: (Jump & { to: number }) | null;
+  /** The same for an animal's hop along the ground, which ends at `to` and `down`, and how many of those it has done. */
+  hop: (Jump & { to: number; down: number }) | null;
   hops: number;
 }
 interface Jump { x: number; y: number; vy: number; turn: number; far: number; lean: number; at: number; takes: number }
@@ -138,9 +148,7 @@ export class Hat {
     if (l.lain > LIES || l.gone > AWAY) {
       const to = this.seat(at, turn, l.k), far = to[0] - l.x;
       if (this.hops && l.on && l.hops < HOPS && l.gone < AWAY && Math.abs(far) > NEAR * l.k) {
-        const by = clamp(far, -HOP * l.k, HOP * l.k), half = Math.min(ground.w / 2, this.size![0] * l.k);
-        l.hop = { ...this.leap(l, by, HIGH * l.k, HIGH * l.k, 0), to: clamp(l.x + by, half, ground.w - half) };
-        l.hops++;
+        this.setOff(l, far, ground);
         return false;
       }
       const rise = Math.max(0, l.y - to[1]) + ABOVE;
@@ -148,6 +156,15 @@ export class Hat {
       l.on = null;
     }
     return false;
+  }
+  /** An animal's next hop: toward a place that `far` to the side, over any popcorn on the way, and down on whatever is there. */
+  private setOff(l: Loose, far: number, ground: Ground) {
+    const half = Math.min(ground.w / 2, this.size![0] * l.k), by = clamp(far, -HOP * l.k, HOP * l.k), to = clamp(l.x + by, half, ground.w - half);
+    const low = l.y + this.down(l.turn, l.k), there = this.under(to, low, l, ground), down = there.y - this.down(0, l.k), over = [1, 2, 3, 4, 5].map((i) => this.under(l.x + ((to - l.x) * i) / 6, low, l, ground).y);
+    const rise = Math.max(0, l.y - down, low - Math.min(...over)) + HIGH * l.k;
+    l.hop = { ...this.leap(l, by, rise, rise - (l.y - down), 0), to, down };
+    l.on = there.on;
+    l.hops++;
   }
   /** Sets off from where it is, to come down that far to the side and turned that far. */
   private leap(l: Loose, by: number, rise: number, fall: number, turn: number): Jump {
@@ -186,13 +203,30 @@ export class Hat {
   /** One hop along what it's on, and then it sits there for a moment. */
   private along(l: Loose, h: NonNullable<Loose["hop"]>, dt: number): false {
     h.at = Math.min(h.at + dt, h.takes);
-    this.fly(l, h, [h.to, h.y]);
+    this.fly(l, h, [h.to, h.down]);
     if (h.at === h.takes) Object.assign(l, { hop: null, vx: 0, vy: 0, spin: 0, lain: LIES - SITS });
     return false;
   }
 
-  private tumble(l: Loose, dt: number, { w, floor, shelf }: Ground) {
-    const slow = Math.exp(-0.7 * dt), was = l.y + this.down(l.turn, l.k);
+  /** What's under it at `x`: the highest of the floor, the shelf and the popcorn there. `was` is how low it came before it moved. */
+  private under(x: number, was: number, l: Loose, { floor, shelf, corn }: Ground): Under {
+    // The ticket's top edge catches it on its way down, as it does popcorn, and then it stays on it until it slides off the end.
+    const caught = shelf && shelf.y > this.size![0] * l.k * 2 && shelf.y < floor - 20 && x > shelf.left && x < shelf.right && (l.on === "shelf" || (l.vy >= 0 && was <= shelf.y + 3));
+    let under: Under = { y: floor, on: "floor", base: floor, r: 0, side: 0 };
+    if (caught) under = { ...under, y: shelf.y, on: "shelf", base: shelf.y };
+    // On its way up it goes past popcorn.
+    if (l.vy < 0) return under;
+    const foot = this.size![0] * l.k * FOOT;
+    for (const c of corn) {
+      const over = Math.max(0, Math.abs(x - c.x) - foot), y = c.y - Math.sqrt(Math.max(0, c.r ** 2 - over ** 2));
+      if (over >= c.r || y >= under.y || (c.on === "shelf" && !caught) || (c.air && was > c.y)) continue;
+      under = { y, on: c.on, base: c.on === "shelf" ? shelf!.y : floor, r: c.r, side: (Math.sign(x - c.x) * over) / c.r };
+    }
+    return under;
+  }
+
+  private tumble(l: Loose, dt: number, ground: Ground) {
+    const { w } = ground, slow = Math.exp(-0.7 * dt), was = l.y + this.down(l.turn, l.k), from = l.x;
     l.vx *= slow;
     l.vy = (l.vy + GRAVITY * dt) * slow;
     l.x += l.vx * dt;
@@ -204,16 +238,20 @@ export class Hat {
       l.vx *= -0.5;
     }
     if (l.y < half && l.vy < 0) [l.y, l.vy] = [half, -l.vy * 0.4];
-    // The ticket's top edge catches it on its way down, as it does popcorn, and then it stays on it until it slides off the end.
-    const caught = shelf && shelf.y > half * 2 && shelf.y < floor - 20 && l.x > shelf.left && l.x < shelf.right && (l.on === "shelf" || (l.vy >= 0 && was <= shelf.y + 3));
-    const y = caught ? Math.min(shelf.y, floor) : floor;
+    const low = l.y + down;
+    let under = this.under(l.x, was, l, ground);
+    if (low - under.y > under.r * STOPS && under.r) {
+      // It came at popcorn from the side, so it bounces back off it. One that was in among it already is pushed up instead.
+      const before = this.under(from, was, l, ground);
+      if (low - before.y <= under.r * STOPS) [l.x, l.vx, under] = [from, l.vx * -0.4, before];
+    }
     // It gets shorter as it comes the right way up, so one that's lying there goes down with that instead of falling.
-    if (l.y + down < y - (l.on && l.vy >= 0 ? 4 : 0)) return void (l.on = null);
-    l.on = caught ? "shelf" : "floor";
-    l.y = y - down;
+    if (low < under.y - (l.on && l.vy >= 0 ? 4 : 0)) return void (l.on = null);
+    l.on = under.on;
+    l.y = under.r ? Math.min(l.y - Math.min(low - under.y, LIFTS * dt), under.base - down) : under.y - down;
     l.vy = l.vy > 120 ? -l.vy * 0.35 : 0;
-    // It drags, and comes down the right way up.
-    l.vx *= Math.exp(-5 * dt);
+    // It drags, slides down into the dips between popcorn, and comes down the right way up.
+    l.vx = l.vx * Math.exp(-5 * dt) + under.side * SLIDES * dt;
     l.spin += (-near(l.turn) * 160 - l.spin * 9) * dt;
   }
 
@@ -225,7 +263,9 @@ export class Hat {
       o.x += dx;
       o.y += dy;
     }
-    if (this.loose.hop) this.loose.hop.to += dx;
+    if (!this.loose.hop) return;
+    this.loose.hop.to += dx;
+    this.loose.hop.down += dy;
   }
 }
 

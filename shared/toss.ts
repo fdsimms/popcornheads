@@ -1,6 +1,6 @@
 import type { Mood } from "./boxes.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
-import { GRAVITY, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
+import { GRAVITY, type Ground, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
@@ -412,7 +412,7 @@ export class Toss {
     return this.still || g >= 1 ? 1 : g < 0.6 ? 0.1 + (g / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25;
   }
 
-  private moveTub(t: Tub, dt: number) {
+  private moveTub(t: Tub, dt: number, ground: Ground) {
     if (this.still) t.rock = t.rockV = t.squash = t.squashV = 0;
     t.rockV += (-t.rock * 260 - t.rockV * 9) * dt;
     t.rock += t.rockV * dt;
@@ -444,8 +444,8 @@ export class Toss {
     const { moving, thud } = t.pile.settle(dt);
     t.moving = moving;
     t.squashV += Math.min(2, thud * 0.008);
-    this.moveHat(t, dt, thud);
-    this.moveCrabs(t, dt);
+    this.moveHat(t, dt, thud, ground);
+    this.moveCrabs(t, dt, ground);
     this.draw(t);
   }
 
@@ -456,13 +456,21 @@ export class Toss {
       ...(crabs.size ? crabsOn(covered, mood, pile.pieces) : []).flatMap((crab) => { const loose = crabs.get(crab.id)?.loose; return loose ? [{ key: `${id} ${crab.id}`, box: id, mood, crab, loose }] : []; }),
     ]);
   }
-  private moveHat(t: Tub, dt: number, thud: number) {
+  /** What a hat or a crab that's off can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
+  private get ground(): Ground {
+    const corn = this.bits.flatMap((b) => {
+      const on = b.jolted ? "floor" : b.on, lying = !b.held && !b.going && b.to === null && (b.jolted || Math.hypot(b.vx, b.vy) < 150);
+      return lying && (on === "floor" || on === "shelf") ? [{ x: b.x, y: b.y, r: this.radius(b), on, air: b.jolted } as const] : [];
+    });
+    return { ...this.room, corn };
+  }
+  private moveHat(t: Tub, dt: number, thud: number, ground: Ground) {
     const { at, turn } = this.hatAt(t);
     if (this.still) return t.hat.putBack();
     // It hangs back when the box leans, and is shaken when what it's on drops.
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
-    if (!t.hat.tick(dt, this.room, at, turn)) return;
+    if (!t.hat.tick(dt, ground, at, turn)) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
@@ -489,7 +497,7 @@ export class Toss {
       t.stale = true;
     }
   }
-  private moveCrabs(t: Tub, dt: number) {
+  private moveCrabs(t: Tub, dt: number, ground: Ground) {
     if (!t.crabs.size) return;
     if (this.still) {
       t.crabs.clear();
@@ -501,7 +509,7 @@ export class Toss {
       if (!crab || !l) continue;
       const { at, turn } = this.crabAt(t, c), [home] = this.at(t, c.x, c.y);
       if (l.on && !l.back) l.x += clamp(home - l.x, -SIDEWAYS * dt, SIDEWAYS * dt);
-      if (!crab.tick(dt, this.room, at, turn)) continue;
+      if (!crab.tick(dt, ground, at, turn)) continue;
       t.crabs.delete(c.id);
       t.squashV += 1.5;
       t.stale = true;
@@ -1242,7 +1250,8 @@ export class Toss {
       b.scale += ((b.held ? 1.18 : 1) - b.scale) * Math.min(1, dt * 14);
       if (b.calm > 0.5 && !b.going && !this.propped(b)) b.calm = 0;
     }
-    for (const t of this.tubs.values()) this.moveTub(t, dt);
+    const { ground } = this;
+    for (const t of this.tubs.values()) this.moveTub(t, dt, ground);
   }
 
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
