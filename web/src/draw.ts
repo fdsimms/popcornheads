@@ -52,6 +52,41 @@ export const starD = (x: number, y: number, r: number, k = 0.48) =>
 export const heartD = (x: number, y: number, r: number) =>
   `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
 
+// ===== An outline =====
+
+/** How much bigger or smaller a `transform` makes something. */
+export function scaleOf(at = ""): number {
+  const by = /scale\((-?[\d.]+)(?:[ ,]+(-?[\d.]+))?/.exec(at);
+  return by ? Math.sqrt(Math.abs(+by[1] * +(by[2] ?? by[1]))) || 1 : 1;
+}
+const said = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
+/**
+ * A drawing as only the outline around it, `wide` past its edges and all one color, to go behind it (outline.tsx). Its groups stay as they are, so
+ * whatever moves in the drawing moves in this too. What's cut to the front of a box never reaches the edge, and what can be seen through isn't outlined.
+ */
+export function outlineOf(svg: string, wide: number): string {
+  const scales = [1];
+  let cut = 0;
+  return svg.replace(/<(\/?)(g|path|svg)\b[^>]*>/g, (tag, end: string, name: string) => {
+    if (name === "svg") {
+      // Half a piece of popcorn is cut to this, so it's made bigger by as much.
+      if (end) return tag;
+      const [x, y, w, h] = said(tag, "viewBox")!.split(" ").map(Number), at = `${num(x - wide)}" y="${num(y - wide)}" width="${num(w + wide * 2)}" height="${num(h + wide * 2)}"`;
+      return `<svg x="${at} viewBox="${num(x - wide)} ${num(y - wide)} ${num(w + wide * 2)} ${num(h + wide * 2)}">`;
+    }
+    if (name === "g") {
+      if (cut || said(tag, "clip-path") === "url(#front)") return (cut += end ? -1 : 1), "";
+      if (end) scales.pop();
+      else scales.push(scales.at(-1)! * scaleOf(said(tag, "transform")));
+      // The frog's throat is cut to what's outside of it, and that does reach the edge.
+      return tag.replace(/ clip-path="[^"]*"/, "");
+    }
+    if (cut || /-opacity="/.test(tag)) return "";
+    const line = said(tag, "stroke") ? +(said(tag, "stroke-width") ?? 1) : 0, hole = said(tag, "fill-rule");
+    return `<path d="${said(tag, "d")}" fill="${said(tag, "fill") === "none" ? "none" : CREAM}"${hole ? ` fill-rule="${hole}"` : ""} stroke="${CREAM}" stroke-width="${num(line + (wide * 2) / scales.at(-1)!)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+}
+
 // ===== Popcorn =====
 
 /** What color each is, and the crease on it. A mix has a crease for each of its colors. */
@@ -111,7 +146,9 @@ export function looseArt(flavor: Flavor, v: number): string {
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
-/** Half a loose piece, after a sword: the left (-1) or the right (1) of it, cut straight, and lighter along the cut. It goes a little past the middle, or it's a sliver. */
+/** Behind a blade as it's swung, from the hand it's in. It's only there during a swing (`arm`, toss.tsx). */
+export const swish = () => `<g class="swish" opacity="0">${bit("M0 -56A56 56 0 0 1 54 -14Q40 -30 0 -22Z", CREAM, 0.9) + bit("M0 -44A44 44 0 0 1 40 -16Q26 -27 0 -27Z", "#C9D3DC", 0.8)}</g>`;
+/** Half a loose piece, after a blade: the left (-1) or the right (1) of it, cut straight, and lighter along the cut. It goes a little past the middle, or it's a sliver. */
 export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1): string {
   const { colors } = FLAVORS[flavor], c = popped ? colors[v % colors.length] : "#EDB84C", x = half * -2.5;
   // How far up and down the piece goes there.

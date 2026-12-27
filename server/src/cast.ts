@@ -127,7 +127,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   let atGuest = 0;
   /**
    * Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. On Now they use what
-   * they're holding first, so a flare goes off, or what you throw next stops at a sword or an umbrella.
+   * they're holding first, so a flare goes off, or what you throw next stops at a blade or an umbrella.
    */
   async function throwBack(ctx: Ctx) {
     const night = tonight(ctx);

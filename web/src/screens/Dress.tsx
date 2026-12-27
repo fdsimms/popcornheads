@@ -6,7 +6,7 @@ import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, choicesOf, nameOf, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offered, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
@@ -74,6 +74,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
     jump("pop");
   };
   const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  /** What's been on since this opened. Something that's put away stays here until they leave without it, in case taking it off was a slip. */
+  const worn = (part: Part) => [on, ...past].map((d) => d.outfit[part]);
   const undo = () => {
     if (spinning.current) return;
     setOn(past[past.length - 1]);
@@ -168,7 +170,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
                 ))
               ) : (
                 <Grid>
-                  {choicesOf(kind).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
+                  {offered(kind, worn(kind)).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
                 </Grid>
               )}
             </section>

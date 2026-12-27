@@ -36,17 +36,18 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
-- **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle
-  things for Outlast. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
+- **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+  drawn for a show, like the jungle things for Outlast. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them. When 10 or more pieces are lying about, a hand vacuum
   comes out: drag it over them to take them off the screen. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
-- **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, a clapperboard puts all the
-  popcorn and hats back, a torch pops popcorn, and a foam hand starts a wave. A toucan flies off to eat some popcorn, and a balloon gets bigger until it bursts.
-  A sword cuts popcorn in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees all of it as it happens.
+- **The outline around the boxes on Now**: it helps them stand out from the picture. Settings turns it off for one device.
+- **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, and a torch
+  pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
+  all of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 

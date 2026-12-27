@@ -21,7 +21,7 @@ export function send(more: Thrown[]) {
   thrown.push(...more);
   sending ||= window.setTimeout(() => sendThrown(), SOON);
 }
-/** What somebody is holding has just been tapped here. It goes at once, because a sword or an umbrella isn't up for long. */
+/** What somebody is holding has just been tapped here. It goes at once, because a blade or an umbrella isn't up for long. */
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */
 export function saw(ids: string[]) {

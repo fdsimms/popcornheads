@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, offered, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
+import { CREAM, front, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as outlast from "../../web/src/outlast.ts";
 import { EYES, GLASSES, HATS, MOUTHS, dress, hatAlone } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
@@ -103,7 +104,17 @@ const all = (box: number, outfit: Outfit) =>
   });
 
 describe("drawing it", () => {
+  const named = (svg: string) => svg.match(/<g class="[^"]*"/g) ?? [];
   const fine = (svg: string, what: string) => {
+    okay(svg, what);
+    // Its outline on Now is all one color, and has everything in it that moves by its name, or part of it would stay behind when the rest goes.
+    const outline = outlineOf(svg, 3);
+    okay(outline, what);
+    expect(new Set(outline.match(/="#[^"]*"/g) ?? [`="${CREAM}"`]), what).toEqual(new Set([`="${CREAM}"`]));
+    expect(outline, what).not.toMatch(/clip-path/);
+    expect(named(outline), what).toEqual(named(svg));
+  };
+  const okay = (svg: string, what: string) => {
     expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
     // The server's rules for the page don't allow a style written into the drawing, so it would only be left out there.
     expect(svg, what).not.toMatch(/\sstyle=/);
@@ -114,6 +125,20 @@ describe("drawing it", () => {
     for (const part of parts)
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("goes as far past everything in its outline, whatever size it's drawn at", () => {
+    const wide = (svg: string) => [...outlineOf(svg, 3).matchAll(/stroke-width="([^"]*)"/g)].map(([, w]) => Number(w));
+    expect(wide(solid("M0 0H9", "#ff0000", 2) + pen("M0 0H9", 1))).toEqual([8, 7]);
+    // At half the size it takes twice as much, and what comes after is as it was.
+    expect(wide(turn("translate(4 4) scale(.5)", turn("scale(-1 1)", pen("M0 0H9", 1))) + pen("M0 0H9", 1))).toEqual([13, 7]);
+    expect(["", "translate(3 4) rotate(9)", "scale(-2)", "translate(1 1) scale(.5 2)"].map((at) => scaleOf(at))).toEqual([1, 1, 2, 1]);
+    // What's on the front of a box is cut to it, so only the front has one.
+    expect(wide(front("#ff0000", turn("scale(2)", pen("M0 0H9", 1))))).toEqual([6, 9]);
+  });
+  it("leaves room for the outline of half a piece", () => {
+    for (const popped of [true, false]) for (const half of [-1, 1] as const) fine(halfArt(popped, "butter", 0, half), `half ${half}`);
+    expect(outlineOf(halfArt(true, "butter", 0, -1), 2)).toContain('<svg x="-15" y="-15" width="19.5" height="30" viewBox="-15 -15 19.5 30">');
+    fine(looseArt("rainbow", 3), "loose");
   });
   it("draws every crab there can be", () => {
     for (const mood of ["in", "wait", "out"] as const)
@@ -172,6 +197,39 @@ describe("a page that has been open since before a part was added", () => {
     const read = readAnswer(JSON.stringify(state).replaceAll('"eyes":"angry"', '"eyes":"made-later"')) as typeof state;
     expect(read.people.find((p) => p.name === "Cam")!.outfit).toEqual({ ...worn, eyes: "dots" });
     expect(readAnswer('{"outfit":null,"x":[1,"outfit"]}')).toEqual({ outfit: null, x: [1, "outfit"] });
+  });
+});
+
+describe("what's put away until a show suits it", () => {
+  const away = parts.flatMap((part) => choicesOf(part).filter((c) => c.away).map((c) => ({ part, ...c })));
+  const wizard: Outfit = { ...plainOutfit(1), hat: "wizard" };
+  it("can't be picked, unless it's what they have on", () => {
+    expect(away.length).toBeGreaterThan(0);
+    for (const { part, id } of away) {
+      expect(offered(part, ["none", "dots"]).map((c) => c.id), id).not.toContain(id);
+      // It's where it always was, with everything else.
+      expect(offered(part, [id]), id).toEqual(choicesOf(part).filter((c) => !c.away || c.id === id));
+    }
+  });
+  it("is never something a show has, or what a box starts with", () => {
+    for (const { part, id, from } of away) expect([from, id === PARTS[part][0].id], id).toEqual([undefined, false]);
+    for (const show of SHOWS) for (const { part, id } of setFor(show.id)) expect(offered(part, []).map((c) => c.id)).toContain(id);
+  });
+  it("isn't in a surprise, so nobody who joins gets any of it", () => {
+    let seed = 3;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 500; i++) {
+      const outfit = surpriseOutfit(random);
+      expect(away.filter(({ part, id }) => outfit[part] === id)).toEqual([]);
+    }
+  });
+  it("stays on whoever has it on, and in their saved outfits", async () => {
+    const a = await setup();
+    await a.Ben.post("/api/me", { outfit: wizard });
+    await a.Ben.post("/api/me/outfits", { outfit: wizard });
+    await a.Ben.post("/api/me", { name: "Benny" });
+    expect((await outfitOf(a, "Benny")).outfit).toEqual(wizard);
+    expect((await a.Ben.state()).me.outfits.map((o) => o.outfit)).toEqual([wizard]);
   });
 });
 

@@ -1,10 +1,11 @@
 import { Art } from "./art.tsx";
 import type { Light } from "../../shared/toss.ts";
 import { FLYING } from "./outlast.ts";
+import { Outline } from "./outline.tsx";
 import { CREAM, GOLD, HAIR, THIN, bit, num, oval, solid, starD, tile } from "./draw.ts";
 
 // What flies off the things people hold on Now (shared/tricks.ts): a flare on its way up and once it has gone off, an ember from a torch, a spark from a
-// sword, a balloon as it bursts, and a toucan. The sign over a remote that has paused everything is here too. This flare burns out. A small one that stays lit is how a flare gun says someone
+// blade, a balloon as it bursts, and a toucan. The sign over a remote that has paused everything is here too. This flare burns out. A small one that stays lit is how a flare gun says someone
 // can't make it (outlast.ts), so the two have to look different.
 
 const FLARE = "#E36A35";
@@ -21,7 +22,7 @@ export const LightArt = ({ kind, lit }: { kind: Light["kind"]; lit: boolean }) =
 /** The toucan in the air. */
 export const BirdArt = ({ size }: { size: number }) => {
   const w = 104 * size;
-  return <svg viewBox="-52 -52 104 104" style={{ width: w, height: w, margin: `0 0 ${-w / 2}px ${-w / 2}px` }}><Art svg={FLYING} /></svg>;
+  return <svg viewBox="-52 -52 104 104" style={{ width: w, height: w, margin: `0 0 ${-w / 2}px ${-w / 2}px` }}><Outline><Art svg={FLYING} /></Outline></svg>;
 };
 const BARS = solid(tile(-10, -11, 7.5, 22, 2), CREAM, THIN) + solid(tile(2.5, -11, 7.5, 22, 2), CREAM, THIN);
 export const PauseSign = () => <svg className="paused" viewBox="-14 -14 28 28" aria-hidden="true"><Art svg={BARS} /></svg>;

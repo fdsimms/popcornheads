@@ -136,7 +136,7 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   act: { trick: Trick; at: number } | null;
   /** When it last hopped, and how far up it is now, in the units of the drawing. */
   hopAt: number;
-  /** The last swing of its sword. */
+  /** The last swing of its blade. */
   cut: Cut | null;
   /** Its umbrella: which way it leans, in radians from straight up, and how much it gives where it was just hit. */
   shade: { turn: number; dent: number };
@@ -183,7 +183,7 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
 export interface Bit {
   id: number;
   popped: boolean;
-  /** Which half of a piece it is after a sword has cut it, -1 for the left one and 1 for the right, or 0 for a whole one. */
+  /** Which half of a piece it is after a blade has cut it, -1 for the left one and 1 for the right, or 0 for a whole one. */
   half: -1 | 0 | 1;
   /** Which drawing of a piece it is. Both halves of one are the same. */
   drawn: number;
@@ -229,7 +229,7 @@ export interface Bit {
   shookAt: number;
   /** In the beak of somebody's toucan. */
   beak: boolean;
-  /** The box whose sword cut it. That one leaves it alone until it has been picked up again. */
+  /** The box whose blade cut it. That one leaves it alone until it has been picked up again. */
   cutBy: string | null;
   /** Whoever is looking kept it off their own box, so it never hit them. */
   fended: boolean;
@@ -925,7 +925,7 @@ export class Toss {
       });
   }
 
-  // ----- Keeping popcorn off, with a sword or an umbrella
+  // ----- Keeping popcorn off, with a blade or an umbrella
 
   /** One that was blocked on another phone is about to be here, in `left` seconds, so whatever blocked it has to be up by then. */
   private keepUp(t: Tub, left: number) {
@@ -965,9 +965,9 @@ export class Toss {
   /** One that's on its way to somebody else goes past, because that's where it went on the phone it was thrown on. */
   private elsewhere = (t: Tub, b: Bit) => b.of !== null && b.to !== null && b.to !== t.id;
 
-  /** How near something is to a box, for a sword: under 1 is within reach. */
+  /** How near something is to a box, for a blade: under 1 is within reach. */
   private near = (u: number, v: number) => Math.hypot((u - 60) / 86, (v - 80) / 118);
-  /** Something loose that's on its way to this box, which a sword can still hit. */
+  /** Something loose that's on its way to this box, which a blade can still hit. */
   private coming(t: Tub, b: Bit, ahead: number): [u: number, v: number] | null {
     if (b.held || b.going || b.beak || b.on !== null || b.past === t.id || this.elsewhere(t, b) || b.cutBy === t.id) return null;
     const [u, v] = this.on(t, b.x, b.y), [p, q] = this.on(t, b.x + b.vx * ahead, b.y + b.vy * ahead);
