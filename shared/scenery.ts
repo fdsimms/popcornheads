@@ -214,6 +214,10 @@ export interface Touched {
   crab?: number;
   /** The canoe goes all the way around, because it was tapped while it was still rocking. */
   round?: true;
+  /** Whoever goes under the lean-to when it starts to rain (hut.ts). */
+  under?: string;
+  /** Whoever was in the lean-to has to come out: the nap they were having (`Nap.n`), or 0 when they were only out of the rain. */
+  out?: number;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
 export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
