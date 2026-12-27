@@ -287,9 +287,9 @@ export class Stage {
     for (const p of toss.props) {
       const el = this.props.get(p.id);
       if (!el) continue;
-      const wide = p.kind === "drop" ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
+      const wide = p.kind === "drop" || p.kind === "water" ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
       el.style.transform = `translate(${p.x}px, ${p.y - this.tall}px) rotate(${p.turn}rad) scale(${wide}, ${tall})`;
-      el.style.opacity = `${p.kind === "drop" ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
+      el.style.opacity = `${p.kind === "drop" || p.kind === "water" ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
     }
     for (const w of toss.walkers) {
       const el = this.walkers.get(w.id), k = toss.tubs.get(w.id)?.spot.k ?? 0;
@@ -322,7 +322,7 @@ export class Stage {
     const t = this.toss.tubs.get(id), act = t?.act;
     const puff = t?.puff, blown = !!puff && t.hand === "balloon" && (puff.n > 0 || puff.gone > 0 || Math.abs(puff.size - 1) + Math.abs(puff.v) > 0.01);
     const back = t ? popIn(this.toss.since({ at: t.stock.back })) : 1;
-    const doing = !!act || !!t?.away || blown || !!t?.stock.gone || !!t?.bites || !!t?.shell || back !== 1;
+    const doing = !!act || (t?.hand === "torch" && t.outside && this.toss.burning < 1) || !!t?.away || blown || !!t?.stock.gone || !!t?.bites || !!t?.shell || back !== 1;
     if (!doing && !this.busy.has(id)) return;
     // Each is there twice, because the box has an outline (outline.tsx).
     const part = (name: string, attr: "transform" | "opacity", value: string) => {
@@ -394,7 +394,7 @@ export class Stage {
     const lit = act?.trick === "remote" && a.part > 0;
     part("beam", "opacity", lit ? "1" : "0");
     part("led", "transform", lit ? "translate(1.5 -28.5) scale(1.5) translate(-1.5 28.5)" : "");
-    const size = act?.trick === "torch" ? a.part : 1;
+    const size = (act?.trick === "torch" ? a.part : 1) * (t?.outside ? this.toss.burning : 1);
     part("flicker", "transform", size === 1 ? "" : `translate(6 -27) scale(${(size - 1) * 0.8 + 1} ${size}) translate(-6 27)`);
     if (doing) this.busy.add(id);
     else this.busy.delete(id);
@@ -420,12 +420,12 @@ export class Stage {
     clearTimeout(this.playing);
     if (stopped) this.playing = window.setTimeout(() => (this.toss.play(), this.wake()), STOPPED);
   }
-  private smoke(x: number, y: number, size: number) {
+  private smoke(x: number, y: number, size: number, up = 10) {
     if (less.matches) return;
     const c = document.createElement("b"), w = 13 * size;
     c.style.cssText = `left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px`;
     this.dust?.append(c);
-    c.animate([{ transform: "scale(0.6)", opacity: 0.75 }, { transform: `translate(${Math.random() * 16 - 8}px, -10px) scale(1.7)`, opacity: 0 }], { duration: 1300, easing: "ease-out" })
+    c.animate([{ transform: "scale(0.6)", opacity: 0.75 }, { transform: `translate(${Math.random() * 16 - 8}px, ${-up}px) scale(1.7)`, opacity: 0 }], { duration: 1300, easing: "ease-out" })
       .onfinish = () => c.remove();
   }
   private word(x: number, y: number, text: string, lasts = 1) {
@@ -743,7 +743,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
   const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
+  useLayoutEffect(() => stage.sit(key, { me: mine, outside: row === "front", shape, flavor, hat, body, print, face, hand, mood }), [stage, key, row, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const { left } = p;
   useLayoutEffect(() => {
@@ -752,7 +752,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
     return () => void stage.lefts.delete(key);
   }, [stage, key, left]);
   const t = stage.toss.tubs.get(key);
-  const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
+  const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side), soaked: () => stage.toss.soaked(key) }), [stage, key]);
   useLayoutEffect(() => (stage.faces.set(key, real), () => void stage.faces.delete(key)), [stage, key, real]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.

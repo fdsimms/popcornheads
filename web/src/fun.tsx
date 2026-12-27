@@ -96,7 +96,7 @@ export function ChatAir({ engine }: { engine: ChatEngine }) {
 }
 
 /** A box nobody has touched. */
-const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0, short: false, crabs: null } as const;
+const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0, short: false, crabs: null, wets: false } as const;
 /** Somebody's box under what's said. `hop` is how many times it has hopped, `doing` is what their face is doing about something, and `lift` is how much higher they sit, in the canoe. */
 export function ChatBox({ engine, p, mood, hop, doing, lift }: { engine: ChatEngine; p: Person; mood: Mood; hop: number; doing: Doing; lift: number }) {
   useDrawn(engine);

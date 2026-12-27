@@ -4,6 +4,8 @@ import type { Dressed } from "./parts.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { ACHOO, ACTS, type Doing, Idle, type Side, type Sitting, blinks } from "../../shared/idle.ts";
 import { sameOutfit } from "../../shared/outfit.ts";
+import { takesRain } from "../../shared/wet.ts";
+import { wetMoves } from "./wet.ts";
 
 // Runs what faces do when nothing is going on: one timer for everyone on the page, and frames only while a face is moving. What they do is worked out
 // on each phone by itself and never sent, so it says nothing about who has the app open. It's only for boxes that ask for it (`idles`, popcorn.tsx):
@@ -14,8 +16,8 @@ const less = matchMedia("(prefers-reduced-motion: reduce)");
 const AGAIN = 2.5, FIRST = 4;
 const now = () => performance.now() / 1000;
 
-/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, what a sneeze does to it, and whose face it has, for a duster that tickles it. */
-export interface Real { calm: () => boolean; sneeze: (side: Side) => void; actor?: Actor }
+/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, what a sneeze does to it, how the rain on it is going, or null when there is none, and whose face it has, for a duster that tickles it. */
+export interface Real { calm: () => boolean; sneeze: (side: Side) => void; soaked: () => { s: number; done: number } | null; actor?: Actor }
 export const RealPopcorn = createContext<Real | null>(null);
 
 /** One box on the page, and what its face is doing. */
@@ -27,6 +29,11 @@ export class Actor {
   private doing: (Doing & { at: number; out: boolean; tickled?: boolean }) | null = null;
   private shutAt: number[] = [];
   private timer = 0;
+  /** When they were last drawn in the rain, how long it had been raining then, which way they turn first, and how much later than the others they notice it. */
+  private drawn = 0;
+  private wetAt = 0;
+  private wetSide: Side = Math.random() < 0.5 ? -1 : 1;
+  private lag = Math.random() * 0.35;
   constructor(readonly id: string, private show: (moves: Moves | null) => void) {}
 
   /** All of it is on the screen, and nothing is going on around it. */
@@ -71,7 +78,13 @@ export class Actor {
   }
   /** One frame. Whether there's another. */
   step(): boolean {
-    const t = now(), { doing } = this;
+    const t = now(), { doing } = this, wet = doing?.tickled ? null : this.real?.soaked();
+    if (wet) {
+      // Everybody at once is a lot to draw, so it's 30 times a second, and once when a remote has stopped it.
+      if (t - this.drawn < 0.03 || wet.s === this.wetAt) return true;
+      [this.drawn, this.wetAt, this.doing] = [t, wet.s, null];
+      return this.show(wetMoves(takesRain(this), wet.s, wet.done, this.wetSide, this.lag, this.outfit)), true;
+    }
     // Something has started going on, and what's going on comes first. What came out of a sneeze is the exception, because it's their own.
     if (!doing?.out && !doing?.tickled && !(this.real?.calm() ?? true)) return this.stop(), false;
     if (doing && !doing.out && doing.act === "sneeze" && t - doing.at >= ACHOO) {
@@ -149,6 +162,8 @@ export function useIdle(idles: boolean, outfit: Dressed["outfit"], mood: Mood) {
     if (a.outfit && (a.mood !== mood || !sameOutfit(a.outfit, outfit))) a.stop();
     Object.assign(a, { outfit, mood, real, el: ref.current });
     if (real) real.actor = a;
+    // A box is drawn again when it starts to rain on it, and one that has only just come is, too.
+    if (real?.soaked()) faces.move(a);
   });
   return { moves, ref };
 }

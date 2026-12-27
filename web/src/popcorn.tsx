@@ -1,7 +1,7 @@
 import { type CSSProperties, memo, useMemo, useState } from "react";
 import { Art } from "./art.tsx";
 import { BODIES, inside } from "./bodies.ts";
-import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, solid, turn } from "./draw.ts";
+import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, pen, solid, turn } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
 import { useIdle } from "./idle.ts";
 import type { Moves } from "./moves.ts";
@@ -10,9 +10,9 @@ import { Outline, useOutline } from "./outline.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
-import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
-import { type Flavor, type Piece, behindOf, fullHeap, seatOf } from "../../shared/pile.ts";
-import { type Look, WIDE } from "../../shared/toss.ts";
+import { type Outfit, hairOf, plainOutfit, sitsOf } from "../../shared/outfit.ts";
+import { type Flavor, type Piece, behindOf, crest, fullHeap, seatOf } from "../../shared/pile.ts";
+import { LID, type Look, WIDE } from "../../shared/toss.ts";
 
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
 // How they're drawn is draw.ts, the box itself is bodies.ts, and what it can wear is parts.ts.
@@ -61,7 +61,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const [start] = useState(() => Math.random() * WIGGLES);
   const turnOf = (c: Crab) => (start + (BEFORE[c.on] + Number(c.id.slice(c.on.length))) * WIGGLES * 0.618) % WIGGLES;
   const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={lively ? "climb" : undefined} style={lively ? { animationDelay: `${-turnOf(c)}s` } : undefined} /></g>);
-  const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
+  const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0, !!look?.wets);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
@@ -92,9 +92,20 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         <Art svg={does.off ?? ""} />
       </Outline>
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}
+      {look?.wets && <Patter look={look} mood={mood} outfit={outfit} />}
       {does.word && <g className="word" transform={does.word.at}><text textAnchor="middle">{does.word.text}</text></g>}
     </svg>
   );
+}
+/** Rain on somebody's head: little splashes on the popcorn, or on whatever is over it. */
+function Patter({ look, mood, outfit }: { look: Look; mood: Mood; outfit: Outfit }) {
+  const [x, y, turned] = seatOf(hairOf(outfit), mood), { size } = sitsOf(outfit.hat), hatted = !!size && !look.off, turn = Math.tan((turned * Math.PI) / 180);
+  const on = (u: number) => {
+    const top = mood === "out" ? LID : crest(look.heap, u);
+    return hatted && Math.abs(u - x) < size[0] * 0.8 ? Math.min(top, y + look.hat + (u - x) * turn - size[1] * (1 - ((u - x) / size[0]) ** 2)) : top;
+  };
+  const splash = (u: number) => { const v = num(on(u)); return `M${u - 6} ${num(v - 5)}l-3.6 -4M${u} ${num(v - 7)}v-5.4M${u + 6} ${num(v - 5)}l3.6 -4`; };
+  return <>{[[31, 72, 95], [52, 88], [41, 62, 82]].map((xs, i) => <g key={i} className="patter" style={{ animationDelay: `${-i * 0.13}s` }}><Art svg={pen(xs.map(splash).join(""), 2.2, "#DCEFF5")} /></g>)}</>;
 }
 /** What's left of a heap when that many have jumped out of the top of it. */
 function without(heap: Piece[], howMany: number): Piece[] {
