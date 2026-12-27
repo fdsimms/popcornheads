@@ -92,7 +92,7 @@ export function createApp(deps: Deps) {
   const tossing = createTossing();
   // A phone says where its canoe is a few times a second.
   const paddlers = createLimiter(700, deps.now, 60_000);
-  /** Whoever has Now open asks again when somebody is waiting at the river, or has left. */
+  /** Whoever has Now open asks again when somebody is waiting at the beach for a race, or has left. */
   const races = createRaces(deps.now, (groupId) => {
     if (!getGroup(db, groupId)) return;
     const there = racers(contextFor(db, groupId, null, deps.now()));
@@ -537,7 +537,7 @@ export function createApp(deps: Deps) {
     return state(c);
   });
 
-  // Racing down the river (race.ts)
+  // Racing out to sea (race.ts)
   me.get("/race/live", (c) => {
     const ctx = c.get("ctx");
     mustRace(ctx);
