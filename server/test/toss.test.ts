@@ -1402,7 +1402,8 @@ describe("a frog that catches popcorn", () => {
     expect(caught).toBeLessThan(45);
     // What it doesn't catch hits them as it always did.
     expect(a.hits.filter((id) => id === "cam")).toHaveLength(90 - caught);
-  });
+    // A few seconds of work, which a busy CI runner can stretch past the usual 5.
+  }, 30_000);
   it("leaves it to a blade or an umbrella that's up, and catches nothing while it's off or nobody threw anything", () => {
     for (const hand of ["machete", "coconut"] as const) {
       const a = pond(1, hand);
