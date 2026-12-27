@@ -224,6 +224,8 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       back="/"
       cue={!t.ownCountdown}
       held="Your TV is stopped for the ads. What the others say will wait."
+      stop="Ads are on"
+      resume="It's back on"
       mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
       word={(p, at, now) => {
         if (p.id === s.me.id) return held ? "Ad break" : "";
@@ -238,7 +240,6 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         </>
       }
     >
-      <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "It's back on" : "Ads are on"}</button>
       <button className="btn" disabled={busy} aria-label="Pause everyone. Pause your TV first, then tap this so the others know to." onClick={() => void act("/together/pause")}>Pause everyone</button>
       <Over t={t} talk={talk} />
     </Playing>
