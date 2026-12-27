@@ -26,7 +26,7 @@ const personOf = (key: string) => key.slice(key.indexOf("/") + 1);
 const landed = new Set<string>();
 /** What tapping what's in your own hand does, for a screen reader. */
 const DOES: Record<Trick, string> = {
-  flare: "Fire your flare gun", remote: "Pause everything with your remote", clap: "Clap your clapperboard, which puts everything back", torch: "Make your torch flare up", wave: "Start a wave with your foam finger", raise: "Hold up what's in your hand",
+  flare: "Fire your flare gun", remote: "Pause everything with your remote", clap: "Clap your clapperboard, which puts everything back", torch: "Make your torch flare up", wave: "Start a wave with your foam hand", raise: "Hold up what's in your hand",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;

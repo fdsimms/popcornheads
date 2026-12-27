@@ -234,7 +234,7 @@ describe("a torch", () => {
   });
 });
 
-describe("a foam finger", () => {
+describe("a foam hand", () => {
   it("has everyone hop, one after another from the box it's in", () => {
     const { t, run, ids } = start(["foam-finger", "soda"]);
     const when = new Map<string, number>();

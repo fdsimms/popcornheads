@@ -538,14 +538,15 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
           `<g class="stick" transform="rotate(-14 -14 -18)">${solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F")}</g>`,
       ),
   },
+  // Fat, blunt fingers of nearly the same length, spread out. One finger up by itself looked rude (the owner's choice, 27 December 2026), so it's a whole
+  // hand, called that everywhere but in its id.
   "foam-finger": {
     worn: true,
     draw: () =>
       turn(
         "rotate(8)",
-        solid("M-12 3Q-18.5 -4 -18 -13Q-17.5 -21.5 -11 -21.5Q-8.4 -21.5 -7 -20V-47.5A8.2 8.2 0 0 1 9.4 -47.5V-21L13 -25A5 5 0 0 1 21 -19L16 -7Q14.5 -1 12 3Z", RED) +
-          pen("M-2 -46.5Q-1.8 -49.9 1 -50.5", 2.4, "#F39A97") +
-          bit("M-6.4 -14.7L1.6 -20.7H5.4V1.8H-1.6V-11.9L-4.1 -10.2Z", CREAM),
+        solid("M-10 3L-11 -6.5L-20 -11.8A5.3 5.3 0 0 1 -14.4 -20.8L-10.6 -18.6L-14.6 -31.6A5.5 5.5 0 0 1 -4.2 -35.2L-1.4 -26.4L-0.6 -36.8A5.5 5.5 0 0 1 10.4 -36.2L9.4 -25.6L14.8 -32.4A5.4 5.4 0 0 1 23.4 -25.8L14.6 -13.4L12 3Z", RED) +
+          bit("M-5.7 -15.2L2 -21H6.1V0.6H-0.9V-12.6L-3.5 -10.9Z", CREAM),
       ),
   },
   balloon: {
