@@ -144,6 +144,15 @@ export function episodesText(t: Pick<Title, "kind" | "episodes" | "perNight">, w
   return from === to ? `Episode ${from}` : to === from + 1 ? `Episodes ${from} and ${to}` : `Episodes ${from} to ${to}`;
 }
 
+/**
+ * How far they are with a show, by the episode that's next (the owner's choice, 27 December 2026, over how many they've watched).
+ * There isn't one when somebody has set the season to be as long as what they've watched, which doesn't finish it.
+ */
+export function nextEpisodeText(t: Pick<Title, "episodes" | "watched">): string {
+  if (t.episodes && t.watched >= t.episodes) return t.episodes === 1 ? "1 episode watched" : `All ${t.episodes} episodes watched`;
+  return `Next up: episode ${t.watched + 1}${t.episodes ? ` of ${t.episodes}` : ""}`;
+}
+
 /** One night of it is left, so it's time to vote on what's next. */
 export const nearlyDone = (t: Pick<Title, "episodes" | "perNight">, watched: number) => !!t.episodes && watched < t.episodes && t.episodes - watched <= t.perNight;
 /** Halfway, so it's time to ask for ideas. */

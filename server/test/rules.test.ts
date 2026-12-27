@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, dustyWeeks, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
 } from "../../shared/rules.ts";
 import type { Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -64,6 +64,13 @@ describe("episodes", () => {
     expect(episodesText({ ...s, perNight: 3 }, 0)).toBe("Episodes 1 to 3");
     expect(episodesText(s, 8)).toBe("");
     expect(episodesText({ ...s, kind: "game" }, 0)).toBe("");
+  });
+  it("says how far they are by the next one, as long as there is one", () => {
+    expect(nextEpisodeText({ episodes: 8, watched: 0 })).toBe("Next up: episode 1 of 8");
+    expect(nextEpisodeText({ episodes: 8, watched: 5 })).toBe("Next up: episode 6 of 8");
+    expect(nextEpisodeText({ episodes: null, watched: 5 })).toBe("Next up: episode 6");
+    expect(nextEpisodeText({ episodes: 5, watched: 5 })).toBe("All 5 episodes watched");
+    expect(nextEpisodeText({ episodes: 1, watched: 1 })).toBe("1 episode watched");
   });
   it("knows halfway from nearly done", () => {
     expect([3, 4, 6, 8].map((n) => halfway(s, n))).toEqual([false, true, true, false]);

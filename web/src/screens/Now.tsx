@@ -18,7 +18,7 @@ import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Placed } from "../../../shared/scenery.ts";
 import type { Person, Release, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
+import { dayText, daysBetween, halfway, listText, nextEpisodeText, nightFor, timeText } from "../../../shared/rules.ts";
 
 /**
  * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
@@ -130,7 +130,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
         <div className="far stack">
           {!once && <div className="stack" style={{ gap: "0.5rem" }}>
             <span className="b">
-              {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
+              {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : nextEpisodeText(t)}
             </span>
             {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
           </div>}
