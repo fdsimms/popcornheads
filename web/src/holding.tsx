@@ -155,7 +155,8 @@ export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; st
       on("pointercancel", () => (all.abort(), tryOn(null)));
     },
     onClickCapture: (e: MouseEvent) => {
-      if (!skip.current) return;
+      // A key's press isn't the end of a hold, which gets no click at all when it's let go somewhere else.
+      if (!skip.current || !e.detail) return;
       skip.current = false;
       e.stopPropagation();
     },
