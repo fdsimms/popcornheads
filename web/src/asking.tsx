@@ -1,12 +1,11 @@
-import { useLayoutEffect, useRef } from "react";
 import { useApp } from "./app.tsx";
-import { Art } from "./art.tsx";
+import { Alone } from "./art.tsx";
 import { grayOf } from "./draw.ts";
 import { HANDS } from "./parts.ts";
 import { Box } from "./popcorn.tsx";
 import { ICONS, Icon } from "./ui.tsx";
 import { Mark, Prompt } from "./prompt.tsx";
-import { type Outfit, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
+import { type Outfit, type Part, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
 import { dueOn, lastLock, locksText } from "../../shared/questions.ts";
 import { daysBetween } from "../../shared/rules.ts";
 import type { Person, Question, State, Title } from "../../shared/types.ts";
@@ -29,18 +28,15 @@ export const askPath = (t: Title, more: Record<string, string> = {}) => `/ask/${
 export const questionPath = (q: Pick<Question, "id">, back?: string) => `/question/${q.id}${back ? `?${new URLSearchParams({ back })}` : ""}`;
 /** The prize for what it's about, once it has been drawn. */
 export const prizeFor = (t: Pick<Title, "kind" | "name">) => prizeOf(showFor(t));
+/** The prizes you've won for a part, which go with everything else there is to pick from. */
+export const wonBy = (s: State, part: Part) => s.prizes.flatMap((z) => { const prize = z.person === s.me.id && prizeOf(showFor(z)); return prize && prize.part === part ? [prize.id] : []; });
 /** "gold flare gun", for the middle of a sentence. */
 export const called = ({ name }: Thing) => name[0].toLowerCase() + name.slice(1);
 
 /** A prize by itself, as big as fits. All of them are something to hold (shared/outfit.ts). In gray when it hasn't been won. */
 export function PrizeAlone({ prize, gray }: { prize: Thing; gray?: boolean }) {
-  const svg = HANDS[prize.id as Outfit["hand"]].draw("butter", "in"), ref = useRef<SVGSVGElement>(null);
-  useLayoutEffect(() => {
-    // It doesn't count the line around it, which is half inside.
-    const { x, y, width, height } = ref.current!.getBBox();
-    ref.current!.setAttribute("viewBox", `${x - 2} ${y - 2} ${width + 4} ${height + 4}`);
-  }, [svg]);
-  return <svg ref={ref} className="alone" aria-hidden="true"><Art svg={gray ? grayOf(svg) : svg} /></svg>;
+  const svg = HANDS[prize.id as Outfit["hand"]].draw("butter", "in");
+  return <Alone svg={gray ? grayOf(svg) : svg} className="alone" />;
 }
 /** The prize, and what to know about it. */
 export function PrizeLine({ t, head, text }: { t: Title; head: string; text?: string }) {

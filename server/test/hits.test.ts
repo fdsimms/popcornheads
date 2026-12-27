@@ -130,7 +130,10 @@ describe("popcorn thrown while others have the app open", () => {
     const a = await setup();
     const [ana, ben] = [await open(a.Ana), await open(a.Ben)];
     await ana.sent(), await ben.sent();
-    const hold = (hand: Outfit["hand"]) => a.Ben.post("/api/me", { outfit: { ...plainOutfit(1), hand } });
+    const hold = async (hand: Outfit["hand"]) => {
+      await a.Ben.post("/api/me", { outfit: { ...plainOutfit(1), hand } });
+      expect(await ana.sent()).toMatchObject([{ dressed: true }]);
+    };
     const on = { of: a.ids.Ben, row: "front", on: true };
     for (const hand of ["flare-gun", "sword", "torch"] as const) {
       await hold(hand);
@@ -148,6 +151,19 @@ describe("popcorn thrown while others have the app open", () => {
     for (const x of [{}, { ...on, of: 4 }, { ...on, row: "x".repeat(21) }, { ...on, on: "yes" }]) expect(await a.Cam.no("/api/popcorn/use", x)).toBe("Tap what somebody is holding.");
     expect(await ana.sent()).toEqual([]);
     expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
+    await Promise.all([ana.close(), ben.close()]);
+  });
+  it("hears that somebody has something else in their hand, and nothing more", async () => {
+    const a = await setup(), [ana, ben] = [await open(a.Ana), await open(a.Ben)];
+    await ana.sent(), await ben.sent();
+    const { outfit } = (await a.Ben.state()).people.find((p) => p.id === a.ids.Ben)!, me = () => a.Ana.state().then((s) => s.people.find((p) => p.id === a.ids.Ben)!);
+    await a.Ben.post("/api/me", { outfit: { ...outfit, hand: "toucan" } });
+    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], dressed: true, saved: null }]);
+    expect((await me()).outfit).toEqual({ ...outfit, hand: "toucan" });
+    // Their own phone has it already, and nobody needs to look again for anything that isn't on a box, or that was refused.
+    await a.Ben.post("/api/me", { emails: false });
+    expect(await a.Ben.no("/api/me", { outfit: { ...outfit, hand: "anvil" } })).toContain("isn't in this version");
+    expect([await ana.sent(), await ben.sent()]).toEqual([[], []]);
     await Promise.all([ana.close(), ben.close()]);
   });
   it("stays in the group, and goes to nobody who isn't signed in", async () => {

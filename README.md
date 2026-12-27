@@ -58,6 +58,9 @@ come up at every finale: what's next, and when.
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. Everyone who has Now open sees all of it as it happens.
+- **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
+  in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
+  opens it too. Everyone who has Now open sees what you picked right away.
 - **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
   (Your groups) switches between them, signs in to another or starts a new one. Notifications on a device come from the group that's open on it. Messages from
   the others go to your email. The last person in a group can delete it.

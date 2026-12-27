@@ -166,6 +166,13 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
   drawing, and everywhere but on Now the drawing is shown as it is, so it has to look right before anything has been tapped.
+- **Holding your own box on Now opens everything you could hold instead** (`web/src/holding.tsx`; the owner's choice, 27 December 2026, over a button under the
+  boxes and a row along the bottom that stays open). Slide to one and let go, or let go and then tap one. Your boxes try on what the finger is over, and a pick
+  is saved right away. A plain tap still uses what's in your hand, and opens this when that's nothing. Each device is told about it once. A new trick needs a few words in `TAP`
+  there, short enough to fit beside its name. Saved outfits are a row at the top, tried on and picked the same way. It lists what Settings does, so ask `offeredBySet` with what they've won (`wonBy`).
+- **Something else in a hand never changes the rest of the box** (`seat`, `shared/toss.ts`), because trying things on would fill it up again and put its hat back. What it was
+  doing with the last thing is over, so a trick that does something later checks that it's still being held. What somebody puts on is told to the
+  group's other phones at once (`tellDressed`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.
 - **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at
   it on the phone it was thrown on, and that phone still decides. One that was already on its way is up to their own phone.
 - **A machete or a sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past
