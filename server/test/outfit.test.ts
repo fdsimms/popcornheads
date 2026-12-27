@@ -313,7 +313,7 @@ describe("a show's things", () => {
   it("are under a title that's the show's name, in letters that can be read", () => {
     for (const { id, name } of SHOWS) {
       const { lines, ink, ground, left, right } = TITLES[id];
-      expect(lines.join(" ")).toBe(name);
+      expect(lines.join(" ")).toBe(name.replace(":", ""));
       expect(contrast(ink, inkOf(ink)), name).toBeGreaterThan(3.5);
       expect(contrast(ink, ground), name).toBeGreaterThan(3);
       for (const svg of [left, right]) okay(svg, name);
@@ -351,6 +351,8 @@ describe("which shows there are things from", () => {
   });
   it("goes by the name, however it's written", () => {
     for (const name of ["Love Is Blind", "love is blind", "Love Is Blind: UK", "LOVE IS BLIND, Habibi"]) expect(showFor({ kind: "show", name }), name).toBe("love-is-blind");
+    // What the set is called says where they were, and it goes with the show wherever it is.
+    for (const name of ["Outlast", "Outlast: The Jungle"]) expect(showFor({ kind: "show", name }), name).toBe("outlast");
     for (const name of ["Love Is Blinding", "Is Love Is Blind", "Love", ""]) expect(showFor({ kind: "show", name }), name).toBeNull();
   });
 });
