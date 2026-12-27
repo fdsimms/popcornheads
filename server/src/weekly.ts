@@ -132,8 +132,8 @@ export function weeklyFor(ctx: Ctx, rows: QuestionRow[]): (q: QuestionRow) => We
   };
 }
 
-/** What's passed around on a show, as far as I can know: the scroll waits until I've seen the episode it's from. */
-export const itemOf = (ctx: Ctx, t: TitleRow): ItemId => (hasScroll(t) && hasSeen(ctx, t, SCROLL.episode) ? "scroll" : itemFor(showFor(t)));
+/** What's passed around on a show, as far as I can know: the scroll waits until I've seen the episode it's from, and isn't in what everyone gets the same of, which is asked for by nobody (`liveFor`). */
+export const itemOf = (ctx: Ctx, t: TitleRow): ItemId => (hasScroll(t) && ctx.me && hasSeen(ctx, t, SCROLL.episode) ? "scroll" : itemFor(showFor(t)));
 /** What somebody is holding, and which question they got it for. */
 export interface Held {
   item: ItemId;
