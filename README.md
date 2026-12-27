@@ -41,7 +41,7 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
-- **Your popcorn box**: pick its color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+- **Your popcorn box**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
@@ -58,6 +58,9 @@ come up at every finale: what's next, and when.
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. Everyone who has Now open sees all of it as it happens.
+- **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
+  in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
+  opens it too. Everyone who has Now open sees what you picked right away.
 - **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
   (Your groups) switches between them, signs in to another or starts a new one. Notifications on a device come from the group that's open on it. Messages from
   the others go to your email. The last person in a group can delete it.

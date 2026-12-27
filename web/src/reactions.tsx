@@ -57,7 +57,8 @@ export function Chips({ on }: { on: On }) {
 export const reactionsText = (on: On, name: (id: string) => string) => [...on].map(([id, what]) => `${name(id)}: ${NAMES[what]}`).join(". ");
 
 /** How long a finger has to stay, how far it can slip meanwhile, and how soon a second tap makes it two. In milliseconds and pixels. */
-const HOLD = 400, SLIP = 10, TWICE = 350;
+export const HOLD = 400, SLIP = 10;
+const TWICE = 350;
 const lineAt = (t: EventTarget) => ((t as Element).closest("button") ? undefined : (t as Element).closest<HTMLElement>("[data-line]")?.dataset.line);
 /** For a finger on whatever has a `data-line`. `held` is when it's still down as this opens. */
 export function useHold(open: (id: string, held: boolean) => void) {

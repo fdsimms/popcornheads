@@ -1,5 +1,6 @@
 import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
+import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
@@ -76,21 +77,32 @@ export function crabArt({ kind, pose, lead, k }: Pick<Crab, "kind" | "pose" | "l
 }
 /** Crabs are drawn one at a time, over whatever they're on, because they can be knocked off (shared/crabs.ts). */
 const CLIMBING = () => "";
+/** What grows up the sides of a box, closer together on a narrower one. */
+const growing = (body: Outfit["body"], svg: string) => {
+  const left = tuckedIn(body, 0);
+  return left ? turn(`translate(${num(left)} 0) scale(${num(1 - left / 60)} 1)`, svg) : svg;
+};
 
 export const PRINTS = {
-  jungle: () =>
-    split(27, 118, -14, 15, FERN) +
-    split(94, 120, 16, 15, FERN) +
-    leaf(29, 84, 24, 22, 6, LIME) +
-    leaf(92, 86, -24, 22, 6, LIME) +
-    leaf(46, 150, -14, 26, 7.5, LIME) +
-    leaf(74, 150, 14, 26, 7.5, LIME) +
-    split(60, 144, 0, 11, LEAF) +
-    split(34, 146, -24, 13, LEAF) +
-    split(86, 146, 24, 13, LEAF),
-  vines: () =>
-    strap("M27 60Q38 74 30 88Q24 102 35 114Q45 126 36 148M94 58Q83 74 91 90Q96 104 85 115Q74 126 85 148M33 118Q60 142 87 117", 2.6, FERN, THIN) +
-    [[32, 74, 100, 12], [29, 92, -60, 11], [31, 108, 96, 12], [41, 126, 60, 12], [36, 140, -70, 11], [88, 75, -100, 12], [92, 94, 60, 11], [88, 110, -100, 12], [79, 126, -60, 12], [85, 140, 70, 11], [60, 131, 0, 10], [54, 130, 150, 11], [67, 130, 200, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.6, i % 2 ? LEAF : LIME)).join(""),
+  jungle: (_: string, body: Outfit["body"]) =>
+    growing(
+      body,
+      split(27, 118, -14, 15, FERN) +
+        split(94, 120, 16, 15, FERN) +
+        leaf(29, 84, 24, 22, 6, LIME) +
+        leaf(92, 86, -24, 22, 6, LIME) +
+        leaf(46, 150, -14, 26, 7.5, LIME) +
+        leaf(74, 150, 14, 26, 7.5, LIME) +
+        split(60, 144, 0, 11, LEAF) +
+        split(34, 146, -24, 13, LEAF) +
+        split(86, 146, 24, 13, LEAF),
+    ),
+  vines: (_: string, body: Outfit["body"]) =>
+    growing(
+      body,
+      strap("M27 60Q38 74 30 88Q24 102 35 114Q45 126 36 148M94 58Q83 74 91 90Q96 104 85 115Q74 126 85 148M33 118Q60 142 87 117", 2.6, FERN, THIN) +
+        [[32, 74, 100, 12], [29, 92, -60, 11], [31, 108, 96, 12], [41, 126, 60, 12], [36, 140, -70, 11], [88, 75, -100, 12], [92, 94, 60, 11], [88, 110, -100, 12], [79, 126, -60, 12], [85, 140, 70, 11], [60, 131, 0, 10], [54, 130, 150, 11], [67, 130, 200, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.6, i % 2 ? LEAF : LIME)).join(""),
+    ),
   crabs: CLIMBING,
 };
 export const CLOTHES = {
@@ -265,9 +277,10 @@ export const HATS = {
         solid("M-50 9Q-44 -20 -8 -27Q30 -31 53 3Q48 1 45.5 7L38 -4L35 10L25 -5L20 11L9 -5L2 11L-7 -4L-15 12L-22 -2L-31 12L-35 1Q-43 2 -50 9Z", LEAF) +
           pen("M-46 4Q-20 -16 6 -16Q30 -16 48 1", 1.8, "#B9CF85") +
           pen("M-28 -8L-31 4M-14 -13L-15 2M2 -16L4 1M18 -14L22 0M31 -9L37 2M-20 -11L-14 -20M-4 -15L4 -23M14 -15L22 -22", 0.9, "#9DBB66") +
-          drop(-31, 19, 2.6) +
-          drop(20, 20, 3) +
-          drop(46, 15, 2.2),
+          // The water drips off it (styles.css).
+          part("drip", drop(-31, 19, 2.6)) +
+          part("drip second", drop(20, 20, 3)) +
+          part("drip third", drop(46, 15, 2.2)),
       ),
   },
   "tree-frog": {

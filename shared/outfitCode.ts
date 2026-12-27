@@ -6,7 +6,8 @@ import { type IdOf, type Outfit, PARTS, PART_NAMES, type Part, type ShowId, type
 //
 // Each part is a number: where its id is in NUMBERS. Codes stay in messages for years, so a list here is only ever added to at its end, and
 // what's in ROOM never changes (server/test/outfitCode.test.ts has what shipped). PARTS itself can be in any order. A new part goes at the end
-// of ROOM: a code from before it has nothing there, which reads as the first in its list. There's enough left over for one with 80 choices.
+// of ROOM: a code from before it has nothing there, which reads as the first in its list. There's only enough left over for one with 4
+// choices, so after that a code has to be longer.
 
 export const NUMBERS: { [P in Part]: readonly IdOf<P>[] } = {
   print: ["stripes", "plain", "thin", "dots", "checks", "zigzag", "stars", "hearts", "jungle", "vines", "crabs"],
@@ -20,11 +21,12 @@ export const NUMBERS: { [P in Part]: readonly IdOf<P>[] } = {
   face: ["none", "blush", "freckles", "beauty-mark", "whiskers", "bandage", "game-face", "stars", "mustache", "curled-mustache", "goatee", "beard", "mud", "camo", "bug-bites", "crabs"],
   hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs"],
   tint: ["red", "yellow", "teal", "blue", "pink", "white", "plum"],
+  body: ["box", "tub", "paper-bag", "microwave-bag"],
   hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key"],
 };
 /** How many of each part a code has room for. There's the most for what every show brings more of. */
 export const ROOM: readonly (readonly [part: Part, most: number])[] = [
-  ["print", 40], ["ink", 16], ["clothes", 60], ["shape", 24], ["flavor", 20], ["eyes", 40], ["glasses", 40], ["mouth", 40], ["face", 60], ["hat", 120], ["tint", 12], ["hand", 120],
+  ["print", 40], ["ink", 16], ["clothes", 60], ["shape", 24], ["flavor", 20], ["eyes", 40], ["glasses", 40], ["mouth", 40], ["face", 60], ["hat", 120], ["tint", 12], ["hand", 120], ["body", 20],
 ];
 
 /** Without I, L, O and U, which are easy to take for something else. */
