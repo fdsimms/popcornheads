@@ -1,4 +1,5 @@
 import { BASE } from "./route.tsx";
+import { readAnswer } from "../../shared/outfit.ts";
 
 // Talks to the server. An error's message is written for a person and is shown as it is.
 
@@ -27,8 +28,8 @@ export async function api<T>(method: "GET" | "POST", path: string, body?: unknow
   } catch {
     throw new ApiError(0, "Couldn't connect. Check your internet connection, then try again.");
   }
-  const data = await res.json().catch(() => null);
+  const data = (await res.text().then(readAnswer).catch(() => null)) as (T & { error?: string }) | null;
   if (!res.ok || data === null) throw new ApiError(res.status, data?.error ?? "Something went wrong here. Try again in a minute.");
-  return data as T;
+  return data;
 }
 export const messageOf = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong here. Try again.");

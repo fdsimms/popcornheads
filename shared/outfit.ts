@@ -123,13 +123,21 @@ export const setFor = (show: ShowId) => PART_NAMES.flatMap((part) => choicesOf(p
 const make = (pick: (part: Part) => string) => Object.fromEntries(PART_NAMES.map((part) => [part, pick(part)])) as Outfit;
 /** Nothing picked yet: the popcorn its color used to come with, so nobody's box changes until they change it. */
 export const plainOutfit = (box: number): Outfit => ({ ...make((part) => PARTS[part][0].id), shape: SHAPES[box % 8]?.id ?? "mound" });
-/** An outfit as it was saved. Anything that's missing is plain. */
-export function savedOutfit(json: string, box: number): Outfit {
+/** What can be drawn of an outfit. Anything that's missing, or isn't something there is, is plain. */
+function drawable(was: Record<string, unknown>, box: number): Outfit {
   const plain = plainOutfit(box);
-  if (!json) return plain;
-  const was = JSON.parse(json) as Record<string, unknown>;
   return make((part) => (knows(part, was[part]) ? (was[part] as string) : plain[part]));
 }
+/** An outfit as it was saved. */
+export const savedOutfit = (json: string, box: number): Outfit => drawable(json ? (JSON.parse(json) as Record<string, unknown>) : {}, box);
+/**
+ * Something the server sent, for the page to draw. A page stays open for days, and the server can be newer than it is, with parts it has
+ * no drawing for. One of those used to stop the whole page from being drawn, so every `outfit` in it is made `drawable`, wherever it is.
+ */
+export const readAnswer = (json: string): unknown =>
+  JSON.parse(json, function (this: { box?: unknown }, key, value: unknown) {
+    return key === "outfit" && value && typeof value === "object" ? drawable(value as Record<string, unknown>, typeof this.box === "number" ? this.box : 0) : value;
+  });
 /** An outfit somebody sent, or null when any of it isn't something there is. */
 export function outfitFrom(value: unknown): Outfit | null {
   if (!value || typeof value !== "object") return null;
