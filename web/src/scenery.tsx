@@ -177,6 +177,8 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
+  // Without the buttons, to only look at it. A tap where there's nothing brings them back. It isn't kept, so they're there the next time.
+  const [bare, setBare] = useState(false);
   const row = useRow(ref, s.people.length, full), up = row?.up ?? 0;
   const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
   // It follows the finger, and only stops between two people once it's let go.
@@ -320,7 +322,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
-      <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
+      <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped", bare && !editing && "bare"].filter(Boolean).join(" ")} ref={ref} onClick={(e) => e.target === e.currentTarget && setBare(false)} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
         {layer(shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), "all")}
         {canoe && layer([canoe], "back")}
         {children(aboard)}
@@ -332,6 +334,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
       {!editing && !full && races && <A href="/race" className="arrange racer" aria-label="Race to a supply drop"><Icon d={ICONS.drop} size={22} /></A>}
       {!editing && !full && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
       {!editing && <button type="button" className="arrange expand" onClick={() => fill(!full)} aria-label={full ? "Leave full screen" : "Full screen"}><Icon d={full ? ICONS.shrink : ICONS.expand} size={20} /></button>}
+      {!editing && <button type="button" className="arrange eye" onClick={() => setBare(!bare)} aria-label={bare ? "Show buttons" : "Hide buttons"}><Icon d={ICONS.hide} size={20} /></button>}
     </>
   );
 }

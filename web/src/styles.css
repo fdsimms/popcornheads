@@ -253,11 +253,17 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 
 /* Full screen (scenery.tsx). The camp stands at the bottom, and what's behind it goes on up. It's under what's loose (.air). */
 .arrange.expand { top: 3.95rem; }
+.arrange.eye { top: 7.3rem; }
+/* Only the scene. The button that hid them stays where it was, unseen, so a keyboard can still get them back. In full screen the tools go too. */
+.scenery.bare ~ .arrange:not(.eye) { display: none; }
+.scenery.bare ~ .arrange.eye:not(:focus-visible) { opacity: 0; }
+body:has(.scenery.full.bare) :is(.traybox, .tool) { visibility: hidden; }
 .page > .poster:has(> .scenery.full) { position: fixed; inset: 0; z-index: 2; width: auto; height: auto; max-height: none; aspect-ratio: auto; margin: 0; border-radius: 0; }
 .poster:has(> .scenery.full) > .edge { display: none; }
 .scenery.full ~ .arrange { top: calc(0.6rem + var(--notch)); right: calc(0.6rem + env(safe-area-inset-right)); }
 .scenery.full ~ .arrange:is(.rainmaker, .lights) { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
 @media (prefers-reduced-motion: no-preference) { .scenery.full ~ .rainmaker ~ .arrange.lights { left: calc(3.95rem + env(safe-area-inset-left)); } }
+.scenery.full ~ .arrange.eye { top: calc(3.95rem + var(--notch)); }
 body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
 .poster:has(> .scenery.full) { --ledge: calc(56px + var(--below)); }
