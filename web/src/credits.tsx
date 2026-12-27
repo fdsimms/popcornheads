@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Box, NOBODY } from "./popcorn.tsx";
+import { calm } from "./reveal.tsx";
 import { A, go } from "./route.tsx";
 import { talkPath, thing } from "./saying.tsx";
 import { type Talk, useTalk } from "./talk.ts";
-import { Back, Choice, Field, Page, Sure } from "./ui.tsx";
+import { Title as ShowTitle, Sticker } from "./titles.tsx";
+import { Back, Choice, Field, Name, Page, Sure, lookOf } from "./ui.tsx";
+import { boxColor } from "../../shared/boxes.ts";
+import { hexToLch } from "../../shared/color.ts";
 import type { Title, Wanted } from "../../shared/types.ts";
-import { cast, credits } from "../../shared/credits.ts";
-import { listText } from "../../shared/rules.ts";
+import { cast, credits, roomEach, seats } from "../../shared/credits.ts";
+import { showFor } from "../../shared/outfit.ts";
 import { clockText } from "../../shared/together.ts";
 import { MOST_WANTED_WORDS, PLACES, type WornAt, wantText } from "../../shared/wanted.ts";
 
@@ -43,35 +47,70 @@ export function Credits({ id, episode }: { id: string; episode?: string }) {
   return over ? <After talk={talk} /> : <Rolling talk={talk} done={() => setOver(true)} />;
 }
 
+/** How fast the words go by, in rem a second, so bigger ones take longer. Then how long "The end" is there, in milliseconds. */
+const PACE = 7.3, HOLD = 2400;
+const HOP = [{ transform: "none" }, { transform: "scale(1.08, 0.88)", offset: 0.15 }, { transform: "translateY(-26%) scale(0.96, 1.06) rotate(-4deg)", offset: 0.42 }, { transform: "scale(1.07, 0.9)", offset: 0.7 }, { transform: "none" }];
+/**
+ * Rolls the words up from under the screen until "The end" is in the middle of it. Whoever's name is going by the middle hops, and everybody does at
+ * the end (`data-who`, and `data-of` on each box). With less motion turned on it's a page to read, and Skip is how to go on.
+ */
+function useRoll(done: () => void) {
+  const all = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (calm()) return;
+    const page = all.current!, roll = page.querySelector<HTMLElement>(".roll")!, pace = (PACE * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 1000;
+    // How far it has gone when something is in the middle. It's worked out here because Safari may not say what's on the screen while it's moving.
+    const far = (el: HTMLElement) => page.clientHeight / 2 + el.offsetTop + el.offsetHeight / 2;
+    const end = far(roll.querySelector<HTMLElement>(".end")!);
+    const rolling = roll.animate([{ transform: "none" }, { transform: `translateY(${-end}px)` }], { duration: end / pace, endDelay: HOLD, fill: "forwards" });
+    rolling.onfinish = done;
+    const hops = [...roll.querySelectorAll<HTMLElement>("[data-who]")].flatMap((el) =>
+      el.dataset.who!.split(" ").flatMap((id, i) => page.querySelector(`[data-of="${id}"] > .box`)?.animate(HOP, { duration: 620, iterations: 2, easing: "ease-out", delay: far(el) / pace + i * 60 }) ?? []),
+    );
+    return () => [rolling, ...hops].forEach((x) => x.cancel());
+    // Once: what's asked for again while it rolls doesn't start it over.
+  }, []);
+  return all;
+}
+
 function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
-  const { s, me, name, person } = useApp();
+  const { me, name, person } = useApp();
   const { title: t, episode } = talk;
   const who = useMemo(() => cast(talk.lines, me.id).flatMap((id) => person(id) ?? []), [talk.lines, me.id, person]);
   const awards = useMemo(() => credits(talk.lines, clockText), [talk.lines]);
+  const all = useRoll(done), show = showFor(t), places = seats(who.length);
+  // What isn't about a person is in the lighter of these, because the line around it closes up dark letters. It's never the color of the page's title, which
+  // can be as yellow as somebody's box.
+  const { ink, soft } = lookOf(t), light = hexToLch(soft).l > hexToLch(ink).l ? soft : ink;
+  const named = (id: string, size: string) => {
+    const p = person(id);
+    return <span key={id} className="who" data-who={id}><Sticker color={p ? boxColor(p.box) : light} size={size}>{name(id)}</Sticker></span>;
+  };
   return (
     <Page of={t} bare>
-      <div className="credits">
+      <div className="credits" ref={all}>
         <div className="sides" aria-hidden="true">
           {who.map((p, i) => (
-            <span key={p.id} className={`side-${i % 2 ? "right" : "left"} at-${Math.min(i, 7)}`}><Box of={p} size="min(3.5rem, 17vw)" /></span>
+            <span key={p.id} data-of={p.id} className={places[i].right ? "side-right" : "side-left"} style={{ top: `${places[i].top}%`, animationDelay: `${places[i].after}s` }}><Box of={p} size={`min(4.4rem * var(--k), 18vw, ${roomEach(who.length) / 1.4}dvh)`} /></span>
           ))}
         </div>
-        {/* It's over when the words have gone by, not when a box has faded in. */}
-        <div className="roll" onAnimationEnd={(e) => e.target === e.currentTarget && done()}>
-          <h1>{t.name}</h1>
-          {episode && <h2>Episode {episode}</h2>}
+        <div className="roll">
+          <div className="opening">
+            {show ? <h1><ShowTitle show={show} card /></h1> : <Name as="h1" most={3.8} first>{t.name}</Name>}
+            {episode && <h2>Episode {episode}</h2>}
+          </div>
           {awards.map((a) => (
             <p key={a.head}>
-              <span>{a.head}</span>
-              {a.who.length > 0 && <b>{listText(a.who.map(name))}</b>}
-              <span className={a.who.length ? undefined : "b"}>{a.detail}</span>
+              <span className="b">{a.head}</span>
+              {a.who.flatMap((id, i) => [...(i && i === a.who.length - 1 ? [<span key="and" className="b and">and</span>] : []), named(id, "3.4rem * var(--k)")])}
+              {a.who.length ? <span>{a.detail}</span> : <Sticker color={light} size="3.2rem * var(--k)">{a.detail}</Sticker>}
             </p>
           ))}
           <p>
-            <span>Starring</span>
-            {who.map((p) => <b key={p.id}>{p.id === s.me.id ? "You" : p.name}</b>)}
+            <span className="b">Starring</span>
+            {who.map((p) => named(p.id, "2.8rem * var(--k)"))}
           </p>
-          <h2>The end</h2>
+          <h2 className="end" data-who={who.map((p) => p.id).join(" ")}><Sticker color={light} size="5rem * var(--k)" lines={["The", "end"]}>The end</Sticker></h2>
         </div>
         <button type="button" className="btn small skip" onClick={done}>Skip</button>
       </div>
