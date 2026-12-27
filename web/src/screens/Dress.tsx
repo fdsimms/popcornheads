@@ -133,8 +133,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <h1 className="off">Make your box</h1>
           <div className="helpers">
             <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
-            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} />{saved.kept ? "Saved" : "Save outfit"}</button>}
-            <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} />Surprise me</button>
+            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
+            <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} /><span>Surprise me</span></button>
           </div>
           <Plate name={me.name} />
           <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
