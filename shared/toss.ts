@@ -20,6 +20,8 @@ const TUG = 15;
 const FASTEST = 2600;
 /** A speed is measured over the last moment before letting go, in milliseconds. */
 const FLICK = 55;
+/** How fast a piece on the tabs hops for each pixel the page moves, and the fastest, which is too slow to pop a kernel. */
+const SHAKE = 22, HIGHEST_SHAKE = 520;
 
 /**
  * A piece wedged between a box and others can be nudged back and forth for good. After this long, in seconds, nothing pushes it
@@ -118,6 +120,8 @@ export interface Bit {
   past: string | null;
   /** How long it has been going without coming to rest. */
   awake: number;
+  /** The page moving shook it up, so it goes past the ticket and the boxes until it has come to rest. */
+  shaken: boolean;
   /** The one box it's on its way to, for something thrown while they were away. */
   to: string | null;
   /** Somebody here threw it, so it counts when it hits someone. */
@@ -200,7 +204,7 @@ export class Toss {
 
   /**
    * Where everything is now. What's resting on something goes with it: the ticket or a lid when the page scrolls or something above it changes
-   * size, and the tabs when a phone's browser puts its own bars away. Scrolling does nothing else to what's lying on the tabs, which don't scroll.
+   * size, and the tabs when a phone's browser puts its own bars away. The tabs don't scroll: what the page moving does to what's on them is `shake`.
    */
   place(room: Room) {
     const was = this.room;
@@ -230,6 +234,22 @@ export class Toss {
     for (const { hat } of this.tubs.values()) {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
       if (hat.loose?.on === "shelf" && was.shelf && room.shelf) hat.carry(room.shelf.left - was.shelf.left, room.shelf.y - was.shelf.y);
+    }
+  }
+
+  /**
+   * The page moved by `by` pixels, either way, so what's lying on the tabs hops: higher the faster it went. One that's already in the air isn't
+   * pushed again until it lands, so a long scroll keeps them bouncing instead of sending them higher and higher.
+   */
+  shake(by: number) {
+    const up = Math.min(HIGHEST_SHAKE, Math.abs(by) * SHAKE);
+    if (this.still || !up) return;
+    for (const b of this.bits) {
+      if (b.held || b.on !== "floor") continue;
+      b.vx += this.between(-0.3, 0.3) * up;
+      b.vy = -up * this.between(0.6, 1);
+      b.spin += this.between(-0.02, 0.02) * up;
+      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, shaken: true });
     }
   }
 
@@ -372,7 +392,7 @@ export class Toss {
   // ===== Loose pieces =====
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
-    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9, bounced: null };
+    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, shaken: false, to: null, thrown: false, hitAt: -9, bounced: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -440,6 +460,7 @@ export class Toss {
     h.bit = b;
     b.held = true;
     b.on = b.to = b.bounced = null;
+    b.shaken = false;
     this.stale = true;
     this.stir();
   }
@@ -588,8 +609,8 @@ export class Toss {
       [b.wasX, b.wasY] = [b.x, b.y];
       if (b.held || b.calm > 0.5) continue;
       const r = this.radius(b), slow = Math.exp(-dragOf(b) * dt);
-      // The page goes by behind what's lying on the tabs, so the ticket and the boxes don't pick it up on their way past.
-      const lying = b.on === "floor" && Math.hypot(b.vx, b.vy) < 150;
+      // The page goes by behind what's on the tabs, lying or shaken up, so the ticket and the boxes don't pick it up on their way past.
+      const lying = b.shaken || (b.on === "floor" && Math.hypot(b.vx, b.vy) < 150);
       b.vx *= slow;
       b.vy = (b.vy + GRAVITY * dt) * slow;
       b.x += b.vx * dt;
@@ -632,7 +653,7 @@ export class Toss {
       const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
       b.calm = resting ? b.calm + dt : 0;
       if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
-      if (b.calm > 0.5) b.thrown = false;
+      if (b.calm > 0.5) b.thrown = b.shaken = false;
       b.x = clamp(b.x, r, w - r);
       b.y = Math.min(b.y, floor - r);
     }

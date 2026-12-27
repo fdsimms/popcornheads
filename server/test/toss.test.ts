@@ -254,6 +254,27 @@ describe("throwing", () => {
       }
     }
   });
+  it("bounces what's lying on the tabs when the page moves, and it lands on them again", () => {
+    const a = start();
+    for (let i = 0; i < 6; i++) a.throwFrom("ana", [20 + i * 70, 650]);
+    a.rest();
+    const lying = a.t.bits.filter((b) => b.on === "floor");
+    const was = lying.map((b) => b.y);
+    expect(lying.length).toBeGreaterThan(2);
+    a.t.shake(-20);
+    a.run(0.1);
+    lying.forEach((b, i) => expect(b.y).toBeLessThan(was[i] - 10));
+    // A long scroll keeps them going without sending them higher and higher.
+    for (let s = 0; s < 240; s++) {
+      a.t.shake(60);
+      a.t.tick(1 / 60);
+      for (const b of lying) expect(b.y).toBeGreaterThan(700 - 130);
+    }
+    expect(a.rest()).toBeLessThan(20);
+    for (const b of a.t.bits) expect(b.y).toBeGreaterThan(600);
+    expect(a.hits).toEqual([]);
+  });
+
   it("puts a piece straight back for someone who has asked for less motion", () => {
     const a = start();
     a.t.still = true;
