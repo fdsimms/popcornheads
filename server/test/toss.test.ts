@@ -633,6 +633,23 @@ describe("hats", () => {
       expect(inside(a)).toBeLessThan(2);
       expect(700 - l.y).toBeGreaterThan(15);
     });
+    it("slide off what stands in the tray's corner, and hop back without sitting on it", () => {
+      for (const tray of [standing(390, "vacuum"), standing(390, null), toolbox(390)]) {
+        for (const hat of ["tree-frog", "cap"] as const) {
+          // Onto the pull, off to the right of it, and off to the left on a hop that would end on it.
+          for (const x of [tray[0][0] + 24, 370, 150]) {
+            const a = piled(hat, 200, 0), left = tray[0][0], about = `${hat} at ${x}, corner from ${left}`;
+            a.t.place({ ...phone(), tray });
+            const l = a.drop({ x, y: 560 }), half = hatOf(a).size![0] * l.k;
+            for (let i = 0; i < 420 && hatOf(a).loose; i++) {
+              a.run(1 / 60);
+              if (hatOf(a).loose && !l.back && !l.hop && l.lain > 0 && l.on === "floor") expect(l.x + half < left + 4 || l.x - half > tray.at(-1)![0] - 4, `${about}: ${l.x}`).toBe(true);
+            }
+            expect(hatOf(a).loose, about).toBeNull();
+          }
+        }
+      }
+    });
     it("go into the vacuum with it, stay in there for as long as it's running, and are spat out when it's let go of", () => {
       for (const hat of FALLS.filter((id) => !sitsOf(id).hops)) {
         const a = piled(hat, 200, 42), l = a.drop({ x: 200, y: 560 });
