@@ -358,7 +358,6 @@ export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
         bit(`M52.4 ${MY + 7.6}Q55 ${MY + 2.6} 60 ${MY + 3.4}Q65 ${MY + 2.6} 67.6 ${MY + 7.6}Q60 ${MY + 5.4} 52.4 ${MY + 7.6}Z`, "#D9756F"),
   kiss: say(() => pucker() + blown(...KISS)),
   gum: (m) => (m === "out" ? sad() + bit(oval(64.5, MY + 4.4, 2.3), "#F2A0C4") : gum(m === "in" ? 7.4 : 4)),
-  ...outlast.MOUTHS,
 };
 /** What any mouth does while popcorn is flying (`Doing`, shared/toss.ts). */
 export const DOING = {

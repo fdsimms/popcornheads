@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useApp } from "../app.tsx";
 import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
+import { lightOn } from "../icon.tsx";
 import { OnlyButton } from "../only.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
@@ -18,10 +19,9 @@ import type { Person } from "../../../shared/types.ts";
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
 // through and six made-up ones at a time). Only its color is yours alone.
 
-/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`, and a guest's is plum. */
-const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
+/** Behind it, and the light it stands in. */
 const lit = (box: number) => {
-  const [deep, glow] = STAGE[box] ?? ["#33213d", "#6d5a7c"];
+  const [deep, glow] = lightOn(box);
   return { "--deep": deep, "--glow": glow } as CSSProperties;
 };
 
