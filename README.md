@@ -42,7 +42,8 @@ come up at every finale: what's next, and when.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
-  it's on. Any hit knocks some of the crabs off a box that's covered in them.
+  it's on. Any hit knocks some of the crabs off a box that's covered in them. When 10 or more pieces are lying about, a hand vacuum
+  comes out: drag it over them to take them off the screen.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, a clapperboard puts all the
   popcorn and hats back, a torch pops popcorn, and a foam hand starts a wave. A toucan flies off to eat some popcorn, and a balloon gets bigger until it bursts.
   A sword cuts popcorn in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees all of it as it happens.

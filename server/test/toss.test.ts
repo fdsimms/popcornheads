@@ -5,7 +5,7 @@ import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
-import { type Bit, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Bit, CLUTTER, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
@@ -1041,3 +1041,77 @@ it("always comes to rest with nothing in the air and nothing outside the window,
   }
   // A few seconds of work, which a busy CI runner can stretch past the usual 5.
 }, 30_000);
+
+describe("the hand vacuum", () => {
+  /** Pulls pieces off the boxes that are in until this many are lying about. Some drop straight back into a box. */
+  function mess(many: number) {
+    const s = start(seeded(3), ["in", "in", "in", "in"]);
+    for (let i = 0; i < 300 && s.t.bits.length < many; i++) {
+      s.t.hop(IDS[i % 4]);
+      s.rest();
+    }
+    expect(s.t.bits).toHaveLength(many);
+    return s;
+  }
+  /** Goes to each piece in turn until there's nothing left to go to. */
+  const clean = (s: ReturnType<typeof mess>) => {
+    for (let i = 0; i < 200 && s.t.bits.length; i++) {
+      const b = s.t.bits[0];
+      s.t.vacuum(b.x, b.y - 20);
+      s.run(0.3);
+    }
+    s.t.vacuumOff();
+    s.rest();
+  };
+
+  it("comes out when there's a lot lying about, and not before", () => {
+    expect(mess(CLUTTER - 1).t.cluttered).toBe(false);
+    expect(mess(CLUTTER).t.cluttered).toBe(true);
+  });
+  it("takes what it's brought near and leaves the rest", () => {
+    const s = mess(20), first = s.t.bits[0], far = s.t.bits.filter((b) => Math.hypot(b.x - first.x, b.y - first.y) > 250);
+    expect(far.length).toBeGreaterThan(0);
+    s.t.vacuum(first.x, first.y - 10);
+    s.run(0.5);
+    expect(s.t.bits).not.toContain(first);
+    for (const b of far) expect(s.t.bits).toContain(b);
+  });
+  it("goes away once everything is picked up, and the boxes fill up again", () => {
+    const s = mess(20);
+    clean(s);
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(false);
+    expect(s.t.inside).toHaveLength(0);
+    expect(s.t.settled).toBe(true);
+    for (const t of s.t.tubs.values()) expect(t.pile.short).toBe(false);
+  });
+  it("stays in the hand after the last piece, until it's let go", () => {
+    const s = mess(CLUTTER);
+    for (let i = 0; i < 200 && s.t.bits.length; i++) {
+      s.t.vacuum(s.t.bits[0].x, s.t.bits[0].y - 20);
+      s.run(0.3);
+    }
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(true);
+    s.t.vacuumOff();
+    s.run(0.1);
+    expect(s.t.cluttered).toBe(false);
+  });
+  it("leaves what's lying still where it can settle again, when it's let go part way", () => {
+    const s = mess(20), b = s.t.bits[0];
+    s.t.vacuum(b.x + 60, b.y - 40);
+    s.run(0.05);
+    s.t.vacuumOff();
+    s.rest();
+    expect(s.t.settled).toBe(true);
+    expect(hanging(s.t, phone())).toEqual([]);
+    for (const o of s.t.bits) expect(o.scale).toBeCloseTo(1, 1);
+  });
+  it("can take everything at once", () => {
+    const s = mess(15);
+    s.t.vacuumAll();
+    s.run(0.1);
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(false);
+  });
+});
