@@ -90,7 +90,7 @@ function Inside({ address }: { address: string }) {
     : first === "weekly" && second ? <Weekly key={second} id={second} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
-    : first === "scene" && second ? <Scene id={second} />
+    : first === "scene" && second ? <Scene key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />
