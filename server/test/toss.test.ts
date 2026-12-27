@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
-import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts";
+import { HAIR, PARTS, type Outfit, SHAPES, halfOf, sitsOf } from "../../shared/outfit.ts";
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { ARMS, KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
 import { type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
+const BODIES = PARTS.body.map((b) => b.id);
 /** Somebody whose popcorn is like nobody else's here. */
-const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
+const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none", body: Outfit["body"] = "box") => ({ id, hat, hand, body, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
 const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
@@ -78,7 +79,7 @@ const hanging = (t: Toss, room: Room) =>
 
 describe("the heap in a box", () => {
   it("lets what landed on it fall when something under it is pulled out", () => {
-    const p = new Pile("big", "in");
+    const p = new Pile("big", "in", "box");
     const id = p.land(60)!;
     const before = p.pieces.find((x) => x.id === id)!.y;
     for (const o of p.pieces) if (o.id !== id) p.take(o.id);
@@ -87,10 +88,13 @@ describe("the heap in a box", () => {
     expect(p.pieces[0].y).toBeGreaterThan(before + 10);
     expect(floating(p.pieces)).toEqual([]);
   });
+  it("keeps its kernels inside it, however narrow it is", () => {
+    for (const body of BODIES) for (const p of fullHeap("mound", "wait", body)) expect(Math.abs(p.x - 60) + p.r, body).toBeLessThanOrEqual(halfOf(body));
+  });
   it("never leaves a piece in the air, whatever is pulled, dropped and grown back", () => {
     const random = seeded(7);
     for (const { id: box } of HAIR) {
-      const p = new Pile(box, "in");
+      const p = new Pile(box, "in", "box");
       for (let i = 0; i < 400; i++) {
         const what = random();
         if (what < 0.45) p.take(p.nearest(random() * 120, random() * 60)?.id ?? -1);
@@ -104,7 +108,7 @@ describe("the heap in a box", () => {
     }
   });
   it("has room for a few on top, and gives a piece to only one finger", () => {
-    const p = new Pile("mound", "in");
+    const p = new Pile("mound", "in", "box");
     for (let i = 0; i < MOST_ON_TOP; i++) expect(p.land(60)).not.toBeNull();
     expect(p.land(60)).toBeNull();
     const { id } = p.nearest(60, 0)!;
@@ -114,7 +118,7 @@ describe("the heap in a box", () => {
   it("lets a hat down when the popcorn under it goes, and lifts it back up", () => {
     const still = (p: Pile) => { for (let i = 0; i < 240 && p.settle(1 / 60).moving; i++); return p.hat; };
     for (const { id } of HAIR) {
-      const p = new Pile(id, "in");
+      const p = new Pile(id, "in", "box");
       expect(still(p), id).toBe(0);
       const all = p.pieces.map((x) => x.id);
       for (const x of all) p.take(x);
@@ -124,7 +128,7 @@ describe("the heap in a box", () => {
     }
     // With nothing left, it's down on the rim and not over it, and one kernel under it holds it up.
     for (const [shape, mood] of [...HAIR.map(({ id }) => [id, "in"] as const), ["mound", "wait"] as const]) {
-      const p = new Pile(shape, mood), y = seatOf(shape, mood)[1];
+      const p = new Pile(shape, mood, "box"), y = seatOf(shape, mood)[1];
       const all = p.pieces.map((x) => x.id);
       if (mood === "wait") {
         for (const x of all.slice(1)) p.take(x);
@@ -136,12 +140,12 @@ describe("the heap in a box", () => {
       expect(Math.abs(still(p)), `${shape} ${mood}`).toBeLessThan(0.1);
     }
     // Enough landing under it push it up.
-    const p = new Pile("mound", "in");
+    const p = new Pile("mound", "in", "box");
     for (let i = 0; i < MOST_ON_TOP; i++) p.land(60);
     expect(still(p)).toBeLessThan(-3);
   });
   it("keeps the flavor of what came from somebody else, until it's taken again", () => {
-    const p = new Pile("mound", "in");
+    const p = new Pile("mound", "in", "box");
     p.take(3);
     expect(p.land(60, "caramel")).toBe(3);
     expect(p.pieces.find((x) => x.id === 3)!.flavor).toBe("caramel");
@@ -152,12 +156,12 @@ describe("the heap in a box", () => {
     expect(p.pieces.find((x) => x.id === top)!.flavor).toBe("rainbow");
   });
   it("has nothing to pull when the lid is on", () => {
-    expect(new Pile("mound", "out").nearest(60, 0)).toBeNull();
+    expect(new Pile("mound", "out", "box").nearest(60, 0)).toBeNull();
   });
   it("has kernels all the way across when somebody hasn't said, and they stay lower than any popcorn", () => {
-    const top = (all: Piece[]) => Math.min(...all.map((p) => p.y - p.r)), kernels = new Pile("mound", "wait").pieces;
+    const top = (all: Piece[]) => Math.min(...all.map((p) => p.y - p.r)), kernels = new Pile("mound", "wait", "box").pieces;
     for (let x = 26; x <= 94; x++) expect(crest(kernels, x), `${x}`).toBeLessThan(57);
-    for (const { id } of HAIR) expect(top(kernels), id).toBeGreaterThan(top(fullHeap(id, "in")) + 10);
+    for (const { id } of HAIR) expect(top(kernels), id).toBeGreaterThan(top(fullHeap(id, "in", "box")) + 10);
   });
 });
 
@@ -212,6 +216,42 @@ describe("throwing", () => {
     expect(a.heap("ben")).toHaveLength(full);
     expect(a.t.bits).toHaveLength(1);
   });
+  it("meets the side of a box where it's drawn, whatever its body is", () => {
+    const room = phone();
+    [0, 400, 800, 900].forEach((x, i) => (room.boxes.get(IDS[i])!.x = x + 20));
+    room.w = 1000;
+    for (const mood of ["wait", "out"] as const) {
+      const met = BODIES.map((body) => {
+        let came: Came | undefined;
+        const a = start(seeded(3), ["in", mood, "in", "in"], room, [], (_who, _b, c) => (came ??= c));
+        a.t.seat(IDS.map((id, i) => seated(id, i, i === 1 ? mood : "in", "none", false, "none", body)));
+        a.throwFrom("ana", a.spot("ben", -60, 100), [900, 0]);
+        a.run(0.3);
+        expect(a.hits, `${body}, ${mood}`).toEqual(["ben"]);
+        // How far it still was from the middle, without the piece itself.
+        return 60 - came!.x - a.t.radius({ popped: true, half: 0 }) / a.t.tubs.get("ben")!.spot.k;
+      });
+      // It can be a little way into the side by the time that's noticed.
+      for (const [i, body] of BODIES.entries()) expect(Math.abs(met[i] - halfOf(body) + 4), `${body}, ${mood}`).toBeLessThan(4.5);
+    }
+  });
+  it("lands on popcorn that hangs over the side of a narrow bag, and falls past once that's gone", () => {
+    const at = halfOf("paper-bag") - 2;
+    for (const side of [-1, 1]) {
+      const a = start();
+      a.t.seat(IDS.map((id, i) => seated(id, i, "in", "none", false, "none", i === 1 ? "paper-bag" : "box")));
+      const ben = a.t.tubs.get("ben")!, { pile } = ben, full = pile.pieces.length, drop = () => (a.throwFrom("ana", a.spot("ben", 60 + side * at, -90)), a.run(0.6));
+      expect(pile.rest(60 + side * at, 8)).toBeLessThan(57);
+      drop();
+      expect(pile.pieces).toHaveLength(full + 1);
+      // Nothing grows back in the meantime.
+      for (const p of pile.pieces) pile.take(p.id);
+      ben.growAt = Infinity;
+      drop();
+      expect(pile.pieces).toEqual([]);
+      expect(a.t.bits).toHaveLength(1);
+    }
+  });
   it("feeds somebody a piece let go at their mouth, and never leaves popcorn in a box that hasn't said yes", () => {
     const a = start();
     a.throwFrom("ana", a.spot("ben", 60, 109));
@@ -219,7 +259,7 @@ describe("throwing", () => {
     a.throwFrom("ana", [a.spot("dee", 60, 0)[0], 420]);
     a.rest();
     expect(a.t.bits).toHaveLength(0);
-    expect(a.heap("dee")).toEqual(fullHeap("mound", "wait"));
+    expect(a.heap("dee")).toEqual(fullHeap("mound", "wait", "box"));
   });
   it("pops a kernel that's thrown hard at an edge", () => {
     const a = start();
@@ -713,12 +753,12 @@ describe("hats", () => {
 
 describe("crabs", () => {
   /** Four boxes, the second one covered in them. There's room to the right of it, so a hard throw doesn't hit cam on the way. */
-  const covered = (mood: Mood = "in", n = 0) => {
+  const covered = (mood: Mood = "in", n = 0, body: Outfit["body"] = "box") => {
     const wide = phone();
     wide.w += 400;
     for (const id of ["cam", "dee"]) wide.boxes.get(id)!.x += 400;
     const a = start(seeded(3), ["in", mood, "in", "in"], wide);
-    a.t.seat(IDS.map((id, i) => (id === "ben" ? seated(id, n, mood, "crabs", true) : seated(id, i, "in"))));
+    a.t.seat(IDS.map((id, i) => (id === "ben" ? seated(id, n, mood, "crabs", true, "none", body) : seated(id, i, "in"))));
     a.t.place(wide);
     return { ...a, all: crabsOn(a.t.tubs.get("ben")!.covered, mood, a.heap("ben")), off: () => a.t.fallen.filter((f) => f.crab && f.box === "ben") };
   };
@@ -787,8 +827,10 @@ describe("crabs", () => {
     expect(a.off()).toEqual([]);
   });
   it("never cover the kernels, which say that somebody hasn't answered", () => {
-    const { all, heap } = covered("wait");
-    for (const c of all) for (const p of heap("ben")) expect(Math.hypot(c.x - p.x, c.y - p.y), c.id).toBeGreaterThan(p.r + 10 * c.k);
+    for (const body of BODIES) {
+      const { all, heap } = covered("wait", 0, body);
+      for (const c of all) for (const p of heap("ben")) expect(Math.hypot(c.x - p.x, c.y - p.y), `${body} ${c.id}`).toBeGreaterThan(p.r + 10 * c.k);
+    }
   });
   it("come down with the popcorn they're on", () => {
     for (let n = 0; n < HAIR.length; n++) {
@@ -1109,8 +1151,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     const { t } = a;
     const hat = (n: number) => PARTS.hat[(n * 7 + run) % PARTS.hat.length].id;
     const hand = (n: number) => TRICKY[(n * 3 + run) % TRICKY.length];
-    const me = (id: string) => ({ me: id.endsWith(IDS[run % 4]) });
-    t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n)) })));
+    const me = (id: string) => ({ me: id.endsWith(IDS[run % 4]) }), body = (n: number) => BODIES[(n + run) % BODIES.length];
+    t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n), body(n)) })));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
@@ -1133,7 +1175,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       } else if (what < 0.7) {
         // Scrolled, and now and then the tabs move too.
         t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
-      } else if (what < 0.75) t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n)) })));
+      } else if (what < 0.75) t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n), body(n)) })));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       else if (what < 0.9) {
         const id = ids[Math.floor(random() * ids.length)];

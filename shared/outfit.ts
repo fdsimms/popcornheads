@@ -7,6 +7,9 @@ import type { HatSize } from "./hat.ts";
 // A pattern, its color and what's worn over it are picked separately, so a box can have any pattern under its clothes (the owner's choice,
 // 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
+// What holds the popcorn is a choice too: a box, a tub or one of two bags (the owner's choice, 27 December 2026). "Your box" is what the app
+// calls all of them.
+//
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
 // the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
 // of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
@@ -59,11 +62,16 @@ export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => D
  * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
  * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
  * tall it is. One that's `tied` too never comes off, and one that `hops` is an animal, and goes back on its own legs. Without `sits`, a
- * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it.
+ * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it. `half` is for a body: how
+ * far it goes to each side of its middle, for popcorn to hit.
  */
-interface Choice { id: string; name: string; from?: ShowId; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true }
+interface Choice { id: string; name: string; from?: ShowId; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true; half?: number }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
+  /** What holds the popcorn. The drawings are web/src/bodies.ts. */
+  body: [
+    { id: "box", name: "Box", half: 41 }, { id: "tub", name: "Tub", half: 44 }, { id: "paper-bag", name: "Paper bag", half: 32 }, { id: "microwave-bag", name: "Microwave bag", half: 46 },
+  ],
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "hearts", name: "Hearts", away: "dating" },
@@ -137,6 +145,12 @@ export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
 export const offered = (part: Part, worn: readonly string[]) => choicesOf(part).filter((c) => !c.away || worn.includes(c.id));
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
 export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
+/** How far a body goes to each side of its middle, which is 60 in the drawing. */
+export const halfOf = (body: Outfit["body"]): number => PARTS.body.find((b) => b.id === body)!.half;
+/** Everything is drawn to fit the box. This is how much less a narrower one goes to each side, at its top: by the time it's down where a hand is, a box is as narrow. */
+export const tuckOf = (body: Outfit["body"]): number => Math.max(0, halfOf("box") - halfOf(body));
+/** What's inside it or climbing on it is that much closer together, so none of it hangs in the air beside it. */
+export const tuckedIn = (body: Outfit["body"], x: number): number => 60 + (x - 60) * Math.min(1, halfOf(body) / halfOf("box"));
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
 const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
 /** Everything made for a show. */
@@ -177,7 +191,7 @@ export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a
 export const MOST_SAVED = 24;
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.

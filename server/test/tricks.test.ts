@@ -15,7 +15,7 @@ function start(hands: Outfit["hand"][], moods: Mood[] = ["in", "in", "in", "in"]
   t.still = still;
   const ids = ["front", "night"].flatMap((row) => ["ana", "ben", "cam", "dee"].map((p) => `${row}/${p}`));
   const room: Room = { w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, i < 4 ? { x: 20 + i * 90, y: 240, k: 81 / WIDE } : { x: 40 + (i - 4) * 79, y: 560, k: 64 / WIDE }])) };
-  const seat = (m = moods) => t.seat(ids.map((id, i): Seated => ({ id, hand: hands[i % 4] ?? "none", mood: m[i % 4], hat: i % 2 ? "cap" : "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+  const seat = (m = moods) => t.seat(ids.map((id, i): Seated => ({ id, hand: hands[i % 4] ?? "none", mood: m[i % 4], hat: i % 2 ? "cap" : "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
   seat();
   t.place(room);
   const run = (seconds: number, each?: () => void) => {
@@ -189,7 +189,7 @@ describe("a clapperboard", () => {
     t.use("front/ana");
     run(3);
     expect(t.bits).toEqual([]);
-    expect(t.tubs.get("front/ben")!.pile.pieces).toEqual(fullHeap("mound", "wait"));
+    expect(t.tubs.get("front/ben")!.pile.pieces).toEqual(fullHeap("mound", "wait", "box"));
   });
   it("leaves alone what somebody is holding", () => {
     const { t, run } = start(["clapperboard"]);
@@ -405,7 +405,7 @@ describe("a toucan", () => {
     expect(t.birds).toEqual([]);
     t.use("front/ana");
     run(0.5);
-    t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+    t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
     run(0.1);
     expect(t.birds).toEqual([]);
   });
@@ -416,7 +416,7 @@ describe("a toucan", () => {
       for (let i = 0; i < 300 && !t.bits.some((b) => b.beak); i++) t.tick(1 / 60);
       expect(t.bits.some((b) => b.beak), change).toBe(true);
       if (change === "answers") seat(["out", "in", "in", "in"]);
-      else t.seat(ids.filter((id) => !id.endsWith("ana")).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+      else t.seat(ids.filter((id) => !id.endsWith("ana")).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
       run(0.1);
       expect(t.birds, change).toEqual([]);
       expect(t.bits.filter((b) => b.beak), change).toEqual([]);

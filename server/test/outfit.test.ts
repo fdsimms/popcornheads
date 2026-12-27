@@ -3,7 +3,8 @@ import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
 import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, firstOutfit, hairOf, offered, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
-import { CREAM, front, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
+import { front } from "../../web/src/bodies.ts";
+import { CREAM, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as outlast from "../../web/src/outlast.ts";
 import { EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, dress, hatAlone, inkOn } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
@@ -104,7 +105,7 @@ describe("saved outfits", () => {
 /** Everything a box is drawn from, in each answer. */
 const all = (box: number, outfit: Outfit) =>
   (["in", "wait", "out"] as const).map((mood) => {
-    const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
+    const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood, outfit.body);
     const on = (...now: Parameters<typeof hat>) => { const { svg, at = "" } = hat(...now); return `${at}\n${svg}`; };
     // The eyes, the glasses and the mouth change with what's going on, so the box draws them by themselves. Looking ahead, and off to a side.
     const looks = [[0, 0], [0.6, -0.9]].map(([x, y]) => { const face = { mood, x, y, skin: rest.skin }; return EYES[outfit.eyes](face, false) + EYES[outfit.eyes](face, true) + GLASSES[outfit.glasses](face); });
@@ -130,10 +131,11 @@ describe("drawing it", () => {
     // Every group that's opened is closed, or the rest of the box goes with it.
     expect((svg.match(/<g[\s>]/g) ?? []).length, what).toBe((svg.match(/<\/g>/g) ?? []).length);
   };
-  it("works for every part, on every answer", () => {
-    for (const part of parts)
-      for (const { id } of choicesOf(part))
-        for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  it("works for every part, on every answer and every body", () => {
+    for (const { id: body } of PARTS.body)
+      for (const part of parts)
+        for (const { id } of choicesOf(part))
+          for (const svg of all(1, { ...plainOutfit(1), body, [part]: id })) fine(svg, `${body}, ${part}: ${id}`);
   });
   it("shows a pattern in every color, on every box", () => {
     for (const box of [GUEST_BOX, ...BOXES.keys()])
@@ -143,7 +145,7 @@ describe("drawing it", () => {
         expect(dress({ box, outfit: { ...plainOutfit(0), print: "dots", ink: id } }, "in").front).toContain(`fill="${color}"`);
       }
     // Only the ones that change with it are offered a color.
-    for (const { id } of PARTS.print) expect(PRINTS[id]("#123456").includes("#123456"), id).toBe(INKED.has(id));
+    for (const { id } of PARTS.print) expect(PRINTS[id]("#123456", "box").includes("#123456"), id).toBe(INKED.has(id));
   });
   it("shows the pattern under what's worn over it", () => {
     const { front } = dress({ box: 1, outfit: { ...plainOutfit(1), print: "dots", ink: "red", clothes: "safari-vest" } }, "in");
@@ -157,7 +159,7 @@ describe("drawing it", () => {
     expect(wide(turn("translate(4 4) scale(.5)", turn("scale(-1 1)", pen("M0 0H9", 1))) + pen("M0 0H9", 1))).toEqual([13, 7]);
     expect(["", "translate(3 4) rotate(9)", "scale(-2)", "translate(1 1) scale(.5 2)"].map((at) => scaleOf(at))).toEqual([1, 1, 2, 1]);
     // What's on the front of a box is cut to it, so only the front has one.
-    expect(wide(front("#ff0000", turn("scale(2)", pen("M0 0H9", 1))))).toEqual([6, 9]);
+    expect(wide(front("#ff0000", turn("scale(2)", pen("M0 0H9", 1)), "box"))).toEqual([6, 9]);
   });
   it("leaves room for the outline of half a piece", () => {
     for (const popped of [true, false]) for (const half of [-1, 1] as const) fine(halfArt(popped, "butter", 0, half), `half ${half}`);
@@ -166,7 +168,7 @@ describe("drawing it", () => {
   });
   it("draws every crab there can be", () => {
     for (const mood of ["in", "wait", "out"] as const)
-      for (const c of crabsOn({ print: "crabs", face: "crabs", hat: "crabs", shape: "mound" }, mood, fullHeap("mound", mood))) fine(outlast.crabArt(c), `${mood} ${c.id}`);
+      for (const c of crabsOn({ body: "box", print: "crabs", face: "crabs", hat: "crabs", shape: "mound" }, mood, fullHeap("mound", mood, "box"))) fine(outlast.crabArt(c), `${mood} ${c.id}`);
   });
   it("draws a hat by itself when it can be knocked off", () => {
     for (const { id, sits, tied } of choicesOf("hat")) {
@@ -293,7 +295,7 @@ describe("the shapes popcorn comes in", () => {
     // Where the line around the rim starts (`rim` and LINE, web/src/draw.ts), and how far to each side a heap has to reach.
     const RIM = 58.5, [LEFT, RIGHT] = [36, 84];
     for (const { id } of HAIR) {
-      const heap = fullHeap(id, "in");
+      const heap = fullHeap(id, "in", "box");
       for (let x = LEFT; x <= RIGHT; x += 0.5) expect(heap.some((p) => Math.hypot(p.x - x, p.y - RIM) < p.r), `${id}, ${x} across`).toBe(true);
     }
   });

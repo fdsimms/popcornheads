@@ -4,7 +4,7 @@ import { type Flavor, crest } from "../../shared/pile.ts";
 
 // How everything in the app is drawn: flat, bright pieces, each with a line around it in a darker shade of its own color (the owner's choice, 26
 // December 2026, over heavy black lines, which looked like an old Flash cartoon, and over cut paper). This is one piece, a strip, a line, and
-// popcorn. What a box can wear is in parts.ts, and popcorn.tsx puts it together.
+// popcorn. The box itself is in bodies.ts, what it can wear is in parts.ts, and popcorn.tsx puts it together.
 //
 // A drawing is a string of SVG, for `Art` (art.tsx), and says nothing in a `style`, which this app's pages don't allow.
 
@@ -75,7 +75,7 @@ export function outlineOf(svg: string, wide: number): string {
       return `<svg x="${at} viewBox="${num(x - wide)} ${num(y - wide)} ${num(w + wide * 2)} ${num(h + wide * 2)}">`;
     }
     if (name === "g") {
-      if (cut || said(tag, "clip-path") === "url(#front)") return (cut += end ? -1 : 1), "";
+      if (cut || said(tag, "clip-path")?.startsWith("url(#front-")) return (cut += end ? -1 : 1), "";
       if (end) scales.pop();
       else scales.push(scales.at(-1)! * scaleOf(said(tag, "transform")));
       // The frog's throat is cut to what's outside of it, and that does reach the edge.
@@ -162,18 +162,6 @@ export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1
   );
 }
 
-// ===== The box =====
-
-/** Its front, under the rim. */
-export const FRONT = "M20 66H100L90.6 137Q89.8 143 84 143H36Q30.2 143 29.4 137Z";
-/** The line around its front goes over what's on it, which is cut to it. */
-export const front = (c: string, print: string) => `${bit(FRONT, c)}<g clip-path="url(#front)">${print}</g><path d="${FRONT}" fill="none" stroke="${inkOf(c)}" stroke-width="${LINE}" stroke-linejoin="round"/>`;
-export const inside = solid("M22 64Q60 40 98 64Z", "#4A2233");
-export const rim = (c: string) => solid("M15 60H105L102 77L92.5 71L83 78L71.5 71L60 78L48.5 71L37 78L27.5 71L18 77Z", c);
-export const lid = (c: string) => solid("M15 60L28 46H92L105 60L102 72H18Z", c) + pen("M16 60H104", 2.6, inkOf(c)) + pen("M44 46L52 60M76 46L68 60", THIN, inkOf(c));
-/** The hand over whatever it's holding. */
-export const fist = (c: string) => solid(oval(100, 114, 6.4), c);
-
 // ===== Faces =====
 
 /** How a face is: their answer, and where it's looking, each way from -1 to 1. `skin` is the color of the box. */
@@ -194,6 +182,9 @@ export const sad = () => pen(`M55.5 ${MY + 1.6}Q60 ${MY - 2} 64.5 ${MY + 1.6}`);
 export const say = (now: () => string, still: (mood: Mood) => string = () => "") => (mood: Mood) => (mood === "in" ? now() : (mood === "wait" ? flat() : sad()) + still(mood));
 
 // ===== What someone wears and holds =====
+
+/** The hand over whatever it's holding. */
+export const fist = (c: string) => solid(oval(100, 114, 6.4), c);
 
 /** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. `tip` is how much further that is while it wobbles. `wide` is how far the popcorn goes to each side there when none has been taken. */
 export interface Worn { tint: string; at: [x: number, y: number, turn: number]; tip: number; mood: Mood; wide: Sides; on: Under }
@@ -217,7 +208,7 @@ export interface Under {
 }
 export type Sides = [left: number, right: number];
 type Round = { x: number; y: number; r: number };
-const BOX: Sides = [15, 105];
+export const BOX: Sides = [15, 105];
 /** The pieces that a line across a heap at `y` goes through, from one edge of each to the other. */
 const cross = (heap: readonly Round[], y: number) =>
   heap.filter((p) => Math.abs(p.y - y) < p.r).map((p): Sides => [p.x - Math.sqrt(p.r ** 2 - (p.y - y) ** 2), p.x + Math.sqrt(p.r ** 2 - (p.y - y) ** 2)]);
@@ -233,10 +224,10 @@ export function sidesOf(heap: readonly Round[], y: number, x: number): Sides {
   const away = ([l, r]: Sides) => Math.max(l - x, x - r, 0);
   return runs.sort((a, b) => away(a) - away(b))[0] ?? [x - 16, x + 16];
 }
-/** `heap` is what's there now, and `full` is all of it. */
-export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mood): Under {
+/** `heap` is what's there now, `full` is all of it, and `box` is how far the box goes to each side without popcorn. */
+export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mood, box: Sides): Under {
   // Kernels don't come out past the box, and with a lid on there's only that.
-  if (mood !== "in") return { top: (x) => (mood === "wait" ? crest(heap, x) : 47), around: () => BOX, reach: BOX };
+  if (mood !== "in") return { top: (x) => (mood === "wait" ? crest(heap, x) : 47), around: () => box, reach: box };
   return {
     top: (x) => crest(heap, x),
     around: (y, x) => {

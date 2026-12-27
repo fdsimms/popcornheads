@@ -1,6 +1,6 @@
 import type { Mood } from "./boxes.ts";
 import { BELOW, type HatSize } from "./hat.ts";
-import type { Hair, Outfit } from "./outfit.ts";
+import { type Hair, type Outfit, tuckOf, tuckedIn } from "./outfit.ts";
 import { type Piece, crest, seatOf } from "./pile.ts";
 
 // The crabs climbing on a box: the ones on the box itself, on the face, and on the popcorn, each picked by itself (`crabs` in
@@ -8,7 +8,7 @@ import { type Piece, crest, seatOf } from "./pile.ts";
 // says where each one is. How they look is in web/src/outlast.ts. Places are in the units of the drawing.
 
 /** Everything that has crabs on it when it's `crabs`, and the shape the popcorn is in. */
-export type Worn = Pick<Outfit, "print" | "face" | "hat"> & { shape: Hair };
+export type Worn = Pick<Outfit, "body" | "print" | "face" | "hat"> & { shape: Hair };
 export interface Crab {
   /** The same for as long as the box holds the same answer, wherever the crab has moved to. */
   id: string;
@@ -28,7 +28,7 @@ export interface Crab {
 type Place = [kind: Crab["kind"], pose: Crab["pose"], x: number, y: number, turn: number, k: number];
 
 /** Every crab on a box when none has been knocked off. The ones on the popcorn go by `heap`, which is what's there now. */
-export function crabsOn({ print, face, shape, hat }: Worn, mood: Mood, heap: readonly Piece[]): Crab[] {
+export function crabsOn({ body, print, face, shape, hat }: Worn, mood: Mood, heap: readonly Piece[]): Crab[] {
   const all: Crab[] = [];
   const add = (on: Crab["on"], places: Place[]) => places.forEach(([kind, pose, x, y, turn, k], i) => all.push({ id: `${on}${i}`, on, kind, pose, lead: i % 2 ? -1 : 1, x, y, turn, k }));
   // Up the sides, half off the edge, and over the rim. A lid comes down lower than the rim does, and they hold on under it.
@@ -40,6 +40,10 @@ export function crabsOn({ print, face, shape, hat }: Worn, mood: Mood, heap: rea
     ]);
   if (face === "crabs") add("face", [["rusty", "climb", 37, 112, 16, 0.56], ["sandy", "climb", 60, 84, -10, 0.5], ["spooky", "climb", 83, 109, -14, 0.56]]);
   if (hat === "crabs") add("hat", mood === "in" ? onPopcorn(seatOf(shape, mood)[0], heap) : AROUND[mood]);
+  // What isn't on the popcorn or the face is on the body.
+  for (const c of all) if (c.on === "print" || (c.on === "hat" && mood !== "in")) c.x = tuckedIn(body, c.x);
+  // A narrow bag has no rim, so they hold on lower down, clear of the kernels.
+  if (hat === "crabs" && mood === "wait" && tuckOf(body)) for (const c of all) if (c.on === "hat") c.y += 4;
   return all;
 }
 /** They stay off the kernels and the front of the lid, which say what someone's answer is. */

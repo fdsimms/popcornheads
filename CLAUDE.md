@@ -67,6 +67,11 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   (`GUEST_BOX`, the owner's choice, 27 December 2026), so read a color with `boxColor`, and draw on it in `creamOn`, never from `BOXES` by itself. What it wears (`shared/outfit.ts`) is up to
   them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
   that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
+- **What holds the popcorn is a choice too**: a box, a tub, a slim paper bag or a microwave bag (the owner's choice, 27 December 2026; what was turned down is at the
+  top of `web/src/bodies.ts`, where they're drawn). It's called Body on the page where you make yours, and "your box" everywhere else, whichever it is. How wide each is
+  to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
+  outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
+  has the box until they pick another.
 - **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
   Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
   `solid`, `strap` and `bit`, which pick the line, and add no black outlines, shadows, textures or gradients. A drawing never uses a `style` attribute,

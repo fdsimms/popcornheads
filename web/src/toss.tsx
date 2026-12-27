@@ -503,8 +503,8 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   const { s } = useApp();
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  const shape = hairOf(p.outfit), { flavor, hat, print, face, hand } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, print, face, hand, mood]);
+  const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
+  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
