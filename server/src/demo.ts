@@ -1,4 +1,4 @@
-import { addTitle, castVote, startRound, startWatching, throwAt } from "./actions.ts";
+import { addTitle, castVote, startRound, startWatching } from "./actions.ts";
 import { DEMO_COOKIE, createApp } from "./app.ts";
 import { type Cast, type Phone, createCast } from "./cast.ts";
 import { contextFor } from "./context.ts";
@@ -11,9 +11,11 @@ import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
 import { COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
+import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
 import { surpriseOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
+import { tapped } from "../../shared/thrown.ts";
 import { readTime } from "../../shared/together.ts";
 
 // The demo: trying out what normally takes a night with everyone there. It's the whole app again (app.ts) over a database of its own, kept in
@@ -161,6 +163,6 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
     for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
   }
   // Something for you to be hit by when you open Now.
-  throwAt(as(2), you.id, 4);
+  throwPopcorn(as(2), [0, 1, 2, 3].map((piece) => tapped({ id: idOf(2), flavor: "butter" }, you.id, true, piece)));
   return { groupId, you, them, guest };
 }

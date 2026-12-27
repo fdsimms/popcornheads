@@ -4,6 +4,7 @@ import { GUEST_BOX } from "../../shared/boxes.ts";
 import { plainOutfit } from "../../shared/outfit.ts";
 import { MOST_GUESTS } from "../../shared/rules.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
+import { type Volley, tapped } from "../../shared/thrown.ts";
 import type { GuestView, Heard, Live, State } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
 
@@ -306,6 +307,31 @@ describe("a guest on the night", () => {
     expect(await riley.no("/api/talk/say", { ...a.ep, episode: 6, words: "Hi" })).toBe("That isn't here anymore.");
   });
 
+  it("throws popcorn while everyone gets ready, and it hits them only while they're there", async () => {
+    const a = await night();
+    const riley = await a.joins("Riley");
+    const at = (to: string, by: string) => ({ thrown: [tapped({ id: by, flavor: "butter" }, to, false, 1)] });
+    const [there, now] = [await a.stream<Volley | null>(riley, "/api/popcorn/live"), await a.stream<Volley | null>(a.Cam, "/api/popcorn/live")];
+    expect([await there.next(), await now.next()]).toEqual([null, null]);
+    // Until their night, what the group throws is only the group's, and so is throwing.
+    await a.Ana.post("/api/popcorn/throw", at(a.ids.Ben, a.ids.Ana));
+    expect(await now.next()).toMatchObject({ by: a.ids.Ana, thrown: [{ to: a.ids.Ben }] });
+    expect(await riley.no("/api/popcorn/throw", at(a.ids.Ben, riley.id))).toBe("You can throw popcorn on the night.");
+    expect((await a.Ana.call("POST", "/api/popcorn/throw", at(riley.id, a.ids.Ana))).status).toBe(404);
+    a.evening();
+    await a.Ana.post("/api/popcorn/throw", at(riley.id, a.ids.Ana));
+    // It's the first they've been sent.
+    expect(await there.next()).toEqual({ by: a.ids.Ana, thrown: at(riley.id, a.ids.Ana).thrown, saved: null });
+    expect(await now.next()).toMatchObject({ thrown: [{ to: riley.id }] });
+    expect(a.db.prepare("SELECT COUNT(*) AS n FROM hits WHERE to_id = ?").get(riley.id)).toMatchObject({ n: 0 });
+    // Someone in the group is hit by it like by anyone's, away or not.
+    await riley.post("/api/popcorn/throw", at(a.ids.Cam, riley.id));
+    const [hit] = (await a.Cam.state()).hits;
+    expect(hit).toMatchObject({ from: riley.id, pieces: 1 });
+    expect(await now.next()).toMatchObject({ by: riley.id, thrown: [{ from: riley.id }], saved: hit.id });
+    await Promise.all([there.close(), now.close()]);
+  });
+
   it("is still in what was said, with their name, and they can read it back the day after", async () => {
     const a = await night();
     const riley = await a.joins("Riley");
@@ -348,6 +374,7 @@ describe("a guest who isn't coming", () => {
     const sam = await a.joins("Sam");
     a.evening();
     for (const d of [riley, sam]) await d.post("/api/talk/say", { ...a.ep, words: "Hi there" });
+    for (const d of [riley, sam]) await d.post("/api/popcorn/throw", { thrown: [tapped({ id: d.id, flavor: "butter" }, a.ids.Ben, true, 1)] });
     const id = (await a.Ana.state()).night!.id;
     const live = await a.stream<Live>(riley, "/api/together/live");
     await live.next();
@@ -356,6 +383,7 @@ describe("a guest who isn't coming", () => {
     expect(s.together!.guests.map((g) => g.name)).toEqual(["Sam"]);
     expect((await live.next()).together).toBeNull();
     expect((await a.hears(a.Ana))!.lines.map((l) => l.by)).toEqual([sam.id]);
+    expect((await a.Ben.state()).hits.map((h) => h.from)).toEqual([sam.id]);
     expect((await riley.call("GET", "/api/state")).status).toBe(410);
     expect((await a.look(riley, at)).status).toBe(404);
     expect(await a.link()).not.toBe(at);

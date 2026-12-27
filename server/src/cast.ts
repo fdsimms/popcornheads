@@ -7,8 +7,10 @@ import { type NightRow, type TitleRow, answersTo, getRound, guestsOf, hitsOn } f
 import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { linesIn } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
+import { type Volley, tapped } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -38,6 +40,8 @@ const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
 const SOON = 3000;
 const inTurn = (i: number) => SOON + i * 1800;
+/** How long one of them takes to throw popcorn back. */
+const DUCKS = 1000;
 
 export function createCast({ db, app, groupId, you, them, guest, now, random = Math.random }: { db: DB; app: Answers; groupId: string; you: string; them: Phone[]; guest: Phone; now: () => Date; random?: () => number }): Cast {
   const head = (p: Phone) => ({ Cookie: `${DEMO_COOKIE}=${p.key}`, "Content-Type": "application/json" });
@@ -68,8 +72,13 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   let here: string[] = [];
   /** Opens Start together, and leaves it open. */
   async function look(p: Phone) {
-    const reader = (await app.request("/api/together/live", { headers: head(p) })).body!.getReader();
-    open.set(p.id, () => void reader.cancel().catch(() => {}));
+    const ends = [await connect<Live>(p, "/together/live", (x) => (here = x.together?.here ?? []))];
+    if (p === guest) ends.push(await connect<Volley | null>(p, "/popcorn/live", (x) => (atGuest += x?.thrown.filter((t) => t.to === p.id).length ?? 0)));
+    open.set(p.id, () => ends.forEach((end) => end()));
+  }
+  /** One connection that stays open. Answers with what closes it. */
+  async function connect<T>(p: Phone, path: string, take: (x: T) => void): Promise<() => void> {
+    const reader = (await app.request(`/api${path}`, { headers: head(p) })).body!.getReader();
     void (async () => {
       const text = new TextDecoder();
       let rest = "";
@@ -78,9 +87,10 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         if (done) return;
         const parts = (rest + text.decode(value, { stream: true })).split("\n\n");
         rest = parts.pop()!;
-        for (const x of parts) if (x.startsWith("data: ")) here = (JSON.parse(x.slice(6)) as Live).together?.here ?? [];
+        for (const x of parts) if (x.startsWith("data: ")) take(JSON.parse(x.slice(6)) as T);
       }
     })().catch(() => {});
+    return () => void reader.cancel().catch(() => {});
   }
 
   // ===== What the group does between nights =====
@@ -112,13 +122,23 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       if (t && held(`rate:${t.id}:${p.id}`, inTurn(i))) await post(p, `/titles/${t.id}/rate`, { stars: [5, 4, 4][i] });
     }
   }
-  /** Popcorn thrown at them on Now comes back. */
-  async function throwBack() {
-    for (const p of them) {
+  let thrown = 0;
+  /** How much has hit the guest since they last threw back. It isn't saved for them, so they only know because they were there. */
+  let atGuest = 0;
+  /** Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. */
+  async function throwBack(ctx: Ctx) {
+    const night = tonight(ctx);
+    const there = thereOn(ctx, night?.night.id);
+    const play = night && here.includes(you) ? playOf(ctx, night) : null;
+    const kernels = play && play.startsAt === null && !play.position ? waitingFor(there, [], play.ready).map((x) => x.id) : [];
+    for (const p of night ? crewOf(ctx, night.night) : them) {
       const hits = hitsOn(db, p.id);
-      if (!hits.length || !held(`hits:${p.id}`, SOON)) continue;
-      await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
-      await post(p, `/people/${you}/hit`, { pieces: 3 });
+      if (!(p === guest ? atGuest : hits.length) || !held(`hits:${p.id}`, DUCKS)) continue;
+      const row = there.find((x) => x.id === p.id)!;
+      const { flavor } = savedOutfit(row.outfit, row.box);
+      if (p === guest) atGuest = 0;
+      else await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
+      await post(p, "/popcorn/throw", { thrown: [0, 1, 2].map(() => tapped({ id: p.id, flavor }, you, !kernels.includes(p.id), thrown++)) });
     }
   }
 
@@ -239,7 +259,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         await vote(ctx);
         await answerNights(ctx);
         await rate();
-        await throwBack();
+        await throwBack(ctx);
         await watch(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);
         last = at;

@@ -98,7 +98,7 @@ export function cantCome(ctx: Ctx) {
   });
 }
 /**
- * Takes a guest off a night, along with what they said during it. Anyone in the group can, because anyone with the link can get in, and it gets a new
+ * Takes a guest off a night, along with what they said during it and any popcorn of theirs still waiting for someone. Anyone in the group can, because anyone with the link can get in, and it gets a new
  * link so that they can't come straight back. What they said on other nights stays.
  */
 export function removeGuest(ctx: Ctx, nightId: string, personId: unknown) {
@@ -111,6 +111,7 @@ export function removeGuest(ctx: Ctx, nightId: string, personId: unknown) {
     const title = n.instead_id ?? n.title_id;
     db.prepare("DELETE FROM reactions WHERE person_id = ? AND said_id IN (SELECT id FROM said WHERE title_id = ? AND said_on >= ?)").run(g.id, title, n.on_date);
     db.prepare("DELETE FROM said WHERE person_id = ? AND title_id = ? AND said_on >= ?").run(g.id, title, n.on_date);
+    db.prepare("DELETE FROM hits WHERE from_id = ?").run(g.id);
     db.prepare("UPDATE nights SET guest_code = ? WHERE id = ?").run(newKey(), n.id);
   });
 }

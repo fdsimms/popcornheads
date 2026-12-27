@@ -20,7 +20,8 @@ come up at every finale: what's next, and when.
 - **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping your box throws popcorn in the air, and
   tapping someone else's throws it at them. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
   iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
-  of ads isn't told what's coming. Before it starts you can seal a guess, which opens once you've seen it. Whoever missed the night can
+  of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
+  opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
@@ -36,7 +37,8 @@ come up at every finale: what's next, and when.
 - **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. Some of it goes with one show, like the jungle
   things for Outlast. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then.
-- **Popcorn**: on Now, pull a piece off anyone's box and throw it. When it hits someone, it hits them too the next time they open the app.
+- **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
+  whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
