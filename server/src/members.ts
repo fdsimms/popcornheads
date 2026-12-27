@@ -23,6 +23,7 @@ export function addDevice(db: DB, personId: string, now: Date): string {
   db.prepare("INSERT INTO devices (key_hash, person_id, created_at) VALUES (?, ?, ?)").run(hash(key), personId, now.toISOString());
   return key;
 }
+/** Whoever has that key, in the group or a guest: ask `guest` before trusting them with anything of the group's. */
 export const personWith = (db: DB, key: string | undefined) =>
   (key ? db.prepare("SELECT p.* FROM people p JOIN devices d ON d.person_id = p.id WHERE d.key_hash = ?").get(hash(key)) : undefined) as unknown as PersonRow | undefined;
 
@@ -48,14 +49,14 @@ const boxFrom = (value: unknown, taken: number[]): number => {
   if (taken.includes(box)) throw new HttpError(409, BOX_TAKEN);
   return box;
 };
-const outfitJson = (value: unknown): string => {
+export const outfitJson = (value: unknown): string => {
   const outfit = outfitFrom(value);
   if (!outfit) throw new HttpError(400, "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.");
   return JSON.stringify(outfit);
 };
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
-function withFrom(value: unknown, others: PersonRow[]): PersonRow | null {
+export function withFrom(value: unknown, others: PersonRow[]): PersonRow | null {
   const p = value === null ? null : others.find((x) => x.id === value);
   if (p === undefined) throw new HttpError(400, "Say who's in the same room as you.");
   return p;

@@ -1,6 +1,6 @@
 import type { DB } from "./db.ts";
-import { type Ctx, everyone } from "./context.ts";
-import type { TitleRow } from "./rows.ts";
+import type { Ctx } from "./context.ts";
+import type { PersonRow, TitleRow } from "./rows.ts";
 import { type Place, holding, wasThere } from "../../shared/talk.ts";
 import { type Play, positionAt } from "../../shared/together.ts";
 
@@ -33,15 +33,14 @@ export const savePlace = (db: DB, { title, episode }: On, personId: string, p: P
     .prepare("INSERT OR REPLACE INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, ?, ?, ?)")
     .run(title.id, episode ?? 0, personId, p.position, p.startsAt, p.alone ? 1 : 0, p.seen ? 1 : 0);
 
-/** Everyone in the same homes as `ids`, since they're looking at the same TV, less anyone else there who can't make it. */
-export const homeOf = (ctx: Ctx, ids: string[], out: string[]) => {
-  const people = everyone(ctx);
+/** Everyone in the same homes as `ids`, since they're looking at the same TV, less anyone else there who can't make it. `people` is everyone that night. */
+export const homeOf = (people: PersonRow[], ids: string[], out: string[]) => {
   const homes = new Set(people.filter((p) => ids.includes(p.id)).map((p) => p.household));
   return people.filter((p) => homes.has(p.household) && (ids.includes(p.id) || !out.includes(p.id)));
 };
 
-/** Moves people's own times along with everyone's: called with every change to where everyone is (together.ts). `out` is who can't make it. */
-export function follow(ctx: Ctx, title: TitleRow, before: Play, p: Play, out: string[]) {
+/** Moves people's own times along with everyone's: called with every change to where everyone is (together.ts). `people` is everyone that night, and `out` is who can't make it. */
+export function follow(ctx: Ctx, title: TitleRow, before: Play, p: Play, people: PersonRow[], out: string[]) {
   const { db } = ctx;
   const now = ctx.now.getTime();
   const on = { title, episode: p.episode };
@@ -57,7 +56,7 @@ export function follow(ctx: Ctx, title: TitleRow, before: Play, p: Play, out: st
     return;
   }
   const sit = (ids: string[], startsAt: number | null) => {
-    for (const x of homeOf(ctx, ids, out)) savePlace(db, on, x.id, { position: p.position, startsAt, alone: false, seen: false });
+    for (const x of homeOf(people, ids, out)) savePlace(db, on, x.id, { position: p.position, startsAt, alone: false, seen: false });
   };
   // Tapping "I'm ready" says their TV is at the spot everyone's waiting at.
   sit(p.ready.filter((id) => !before.ready.includes(id)), null);

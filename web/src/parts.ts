@@ -1,9 +1,9 @@
-import { BOXES, type Mood } from "../../shared/boxes.ts";
+import { type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -491,13 +491,13 @@ export function hatAlone({ hat, tint }: Outfit, lean: number) {
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit }: Dressed, mood: Mood) {
-  const skin = (BOXES[box] ?? BOXES[0]).color;
+  const skin = boxColor(box);
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
   const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
   return {
     skin,
-    front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
+    front: front(skin, PRINTS[outfit.print]().replaceAll(CREAM, creamOn(box))) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under ? "" : face,

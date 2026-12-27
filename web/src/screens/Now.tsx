@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
+import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
@@ -219,6 +220,7 @@ function NextNight() {
           {mine === false ? "You can't make it" : "Can't make it"}
         </button>
       </div>
+      <Guests night={n.id} on={n.on} at={n.at} guests={n.guests} url={n.guestUrl} what={title(n.instead ?? s.now!)} begun={false} />
       {n.instead ? (
         <>
           <div className="lines">

@@ -17,7 +17,7 @@ export interface Person {
   name: string;
   /** Who they watch with: everyone in the same room has the same number. */
   household: number;
-  /** What color their popcorn box is, as an index into BOXES (shared/boxes.ts). Nobody else in the group has it. */
+  /** What color their popcorn box is, as an index into BOXES (shared/boxes.ts). Nobody else in the group has it. A guest's is GUEST_BOX. */
   box: number;
   /** What it's dressed in. Anyone can wear the same. */
   outfit: Outfit;
@@ -84,6 +84,17 @@ export interface Night {
   begun: boolean;
   /** Something from the shelf they're doing that night while what's on waits, because someone can't make it. */
   instead: Title | null;
+  /** Who's coming that isn't in the group. They're in, or they wouldn't be here. */
+  guests: Person[];
+  /** What to send someone so they can be a guest that night. Null until it's set. Guests don't get it. */
+  guestUrl: string | null;
+}
+/** What a guest is here for: one night, and nothing else of the group's. */
+export interface Visit {
+  title: Title;
+  night: Night;
+  /** When it begins, in milliseconds. The night's own time is the group's, and a guest can be somewhere else. */
+  startsAt: number;
 }
 
 export interface Tally {
@@ -151,7 +162,11 @@ export interface Past {
 
 /** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */
 export interface Together extends Play {
+  /** Which night it is, by id. */
+  night: string;
   title: Title;
+  /** Tonight's guests. */
+  guests: Person[];
   /** Who has this open right now. */
   here: string[];
   /** Who said they can't make it. */
@@ -202,8 +217,12 @@ export interface State {
   together: Together | null;
   /** `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. */
   me: { id: string; email: string; emails: boolean; pushOn: boolean };
+  /** Why a guest can see any of this. Null for everyone in the group. */
+  visit: Visit | null;
   group: Group;
   people: Person[];
+  /** Everyone who has been a guest, for the names on what they said. */
+  guests: Person[];
   /** Today in the group's time zone. */
   today: string;
   now: Title | null;
@@ -275,7 +294,21 @@ export interface About {
 /** What someone who opens the invite link sees before they've joined. */
 export interface JoinView {
   group: string;
-  people: { id: string; name: string; household: number; box: number; outfit: Outfit }[];
+  people: Joined[];
 }
+type Joined = Pick<Person, "id" | "name" | "household" | "box" | "outfit">;
+/** What a night's link shows, before someone has joined as a guest. `in` is for somebody who's in already, who goes straight to the app. */
+export type GuestView =
+  | { state: "in" | "over"; group: string }
+  | {
+      state: "open";
+      group: string;
+      today: string;
+      visit: Visit;
+      /** Everyone they could be in the same room as: the group, and the other guests. */
+      people: Joined[];
+      /** Who their phone knows them as, from another night. */
+      back: Pick<Person, "name" | "box" | "outfit"> | null;
+    };
 /** The answer to an email and its code: you're in, you need to add yourself, or that email is in several groups and it's for you to say which. */
 export type SignedIn = { ok: true } | { join: true } | { which: { id: string; name: string; box: number; outfit: Outfit; group: string }[] };

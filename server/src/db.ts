@@ -293,6 +293,24 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX reactions_on ON reactions(said_id, person_id, at);
   `,
+  `
+  -- Guests, who are here for one night without joining the group (guests.ts). Each has a row in people like anyone, so what they say has a name on it
+  -- and their phone knows them if they're invited again. Their box is -1, and their household is a number of their own below zero.
+  ALTER TABLE people ADD COLUMN guest INTEGER NOT NULL DEFAULT 0;
+  DROP INDEX people_box;
+  CREATE UNIQUE INDEX people_box ON people(group_id, box) WHERE guest = 0;
+  -- What a guest's link to a night ends in. Null until it's set.
+  ALTER TABLE nights ADD COLUMN guest_code TEXT;
+  UPDATE nights SET guest_code = lower(hex(randomblob(18))) WHERE state = 'set';
+  CREATE UNIQUE INDEX nights_guest ON nights(guest_code);
+  CREATE TABLE guests (
+    night_id TEXT NOT NULL REFERENCES nights(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    with_id TEXT REFERENCES people(id) ON DELETE SET NULL,  -- whose room they're in that night. Null when it's their own.
+    PRIMARY KEY (night_id, person_id)
+  );
+  CREATE INDEX guests_person ON guests(person_id);
+  `,
 ];
 
 export function openDb(path: string): DB {

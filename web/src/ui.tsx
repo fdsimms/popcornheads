@@ -61,6 +61,8 @@ type Tab = (typeof TABS)[number][0];
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
 export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out" }) {
   const app = useAppIfIn();
+  // Who has nowhere else to go.
+  const guest = !!app?.s.visit;
   const l = of && lookOf(of);
   // The phone's own bars, and what shows past the ends of the page, go with it.
   const back = l?.page ?? "";
@@ -78,13 +80,13 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
             <img className="logo" src={LOGO} alt="" />
             <span className="h">{app.s.group.name}</span>
           </A>
-          {TABS.map(([to, label, d]) => (
+          {!guest && TABS.map(([to, label, d]) => (
             <A key={to} href={to} aria-current={to === tab ? "page" : undefined}>
               <span><Icon d={d} size={22} /></span>
               <span>{label}</span>
             </A>
           ))}
-          {!DEMO && (
+          {!DEMO && !guest && (
             <A href="/settings" className="roomy" aria-current={tab === "/settings" ? "page" : undefined}>
               <span><Icon d={ICONS.gear} size={22} /></span>
               <span>Settings</span>
@@ -311,7 +313,7 @@ export function Sure({ ask, warn, yes, no, onYes }: { ask: string; warn: string;
 }
 
 /** Opens the phone's share sheet, or copies where there isn't one. Pretend people have no group chat to send anything to. */
-export function Send({ text, path, label = "Send this to the group chat", main }: { text: string; path: string; label?: string; main?: boolean }) {
+export function Send({ text, path, label = "Send this to the group chat", copied = "Copied. Paste it into your group chat.", main }: { text: string; path: string; label?: string; copied?: string; main?: boolean }) {
   const { say } = useApp();
   if (DEMO) return null;
   const url = path.startsWith("http") ? path : location.origin + path;
@@ -319,14 +321,14 @@ export function Send({ text, path, label = "Send this to the group chat", main }
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: `${text} ${url}`.trim() });
       await navigator.clipboard.writeText(`${text} ${url}`.trim());
-      say("Copied. Paste it into your group chat.");
+      say(copied);
     } catch (e) {
       // They closed the share sheet.
       if ((e as Error).name !== "AbortError") say(`Couldn't copy it. Here it is: ${url}`);
     }
   };
   return (
-    <button className={`btn${main ? " main" : ""}`} onClick={send}>
+    <button type="button" className={`btn${main ? " main" : ""}`} onClick={send}>
       {label}
     </button>
   );

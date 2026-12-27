@@ -225,6 +225,11 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   const picked = picking ? puffs.findIndex((p) => p.id === picking.id) : -1;
   const to = picking && all.get(picking.id);
 
+  // Catching up on another night, a guest has a seat once they've said something.
+  const tonight = s.together?.title.id === talk.title.id && s.together.episode === talk.episode;
+  const guests = tonight ? s.together!.guests : s.guests.filter((g) => lines.some((l) => l.by === g.id));
+  const seats = [...[...s.people, ...guests].filter((p) => p.id !== me.id), me];
+
   return (
     <section className={`show${puffs.length ? " talking" : ""}`} ref={root} aria-label="What people are saying">
       <div className="heard">
@@ -260,7 +265,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
         )}
       </div>
       <div className="people">
-        {[...s.people.filter((p) => p.id !== me.id), me].map((p) => {
+        {seats.map((p) => {
           const m = mood(p);
           const mine = p.id === me.id;
           const under = throws && mine && !thrown ? "Tap to throw" : word(p);

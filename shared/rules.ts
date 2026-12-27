@@ -68,6 +68,9 @@ export function countVotes(optionIds: string[], votes: { titleId: string; vote: 
   return { left, vetoed, dropped };
 }
 
+/** Enough for a couple of friends in a couple of homes, and few enough that a guest link that gets around can't fill the screen. */
+export const MOST_GUESTS = 4;
+
 /** The most things in one vote, so it stays about a minute. */
 export const MOST_OPTIONS = 8;
 

@@ -9,6 +9,7 @@ import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
 import type { Demos } from "./demo.ts";
+import * as guests from "./guests.ts";
 import { createHearing } from "./hearing.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
@@ -18,12 +19,12 @@ import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
 import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
-import { type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
+import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
-import { liveFor, stateFor, talkFor } from "./views.ts";
+import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
@@ -50,6 +51,12 @@ export const DEMO_COOKIE = "popcornheads-demo";
 const socketOf = (c: Context): string | undefined => (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming?.socket?.remoteAddress;
 type Env = { Variables: { ctx: Ctx } };
 
+/** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
+export const FOR_GUESTS = new Set([
+  ..."/state /together/live /talk/live".split(" ").map((x) => `GET /api${x}`),
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+]);
+
 export function createApp(deps: Deps) {
   const { db, sources, webUrl, cookie: COOKIE = "popcornheads" } = deps;
   const app = new Hono<Env>();
@@ -64,10 +71,10 @@ export function createApp(deps: Deps) {
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
   const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
   const hearing = createHearing((who) => {
-    const p = getPeople(db, who.groupId).find((x) => x.id === who.personId);
+    const p = db.prepare("SELECT * FROM people WHERE id = ?").get(who.personId) as unknown as PersonRow | undefined;
     if (!p) return null;
-    const ctx = contextFor(db, who.groupId, p, deps.now());
     try {
+      const ctx = contextFor(db, who.groupId, p, deps.now());
       return talkFor(ctx, talk.find(ctx, who));
     } catch (e) {
       if (e instanceof HttpError) return null;
@@ -106,6 +113,13 @@ export function createApp(deps: Deps) {
 
   const keepIn = (c: Context, key: string) =>
     setCookie(c, COOKIE, key, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
+  const known = (c: Context) => members.personWith(db, getCookie(c, COOKIE));
+  /** Whoever is asking, when they're in the group. */
+  const member = (c: Context): PersonRow => {
+    const p = known(c);
+    if (!p || p.guest) throw new HttpError(401, "Sign in first.");
+    return p;
+  };
   const body = async (c: Context): Promise<Record<string, unknown>> => {
     const b = await c.req.json().catch(() => null);
     return b && typeof b === "object" && !Array.isArray(b) ? b : {};
@@ -128,11 +142,8 @@ export function createApp(deps: Deps) {
     const email = emailOf(b.email);
     if (!deps.mailer.ready) throw new HttpError(503, "This app can't send email yet, so nobody can sign in. Whoever set it up needs to add an email key on the server.");
     guard(c, codes.caller);
-    if (b.change === true) {
-      const p = members.personWith(db, getCookie(c, COOKIE));
-      if (!p) throw new HttpError(401, "Sign in first.");
-      members.emailIsFree(db, p, email);
-    } else if ("setup" in b) canStart(c, b.setup);
+    if (b.change === true) members.emailIsFree(db, member(c), email);
+    else if ("setup" in b) canStart(c, b.setup);
     else members.mayGetCode(db, email, b.invite);
     const sent = "Several codes were sent to this address already. Use the newest one, or try again later.";
     guard(c, codes.pair, `${caller(c)} ${email}`, sent);
@@ -164,6 +175,17 @@ export function createApp(deps: Deps) {
     deps.deliver();
     return c.json({ ok: true });
   });
+  // One night, for someone who isn't in the group.
+  app.get("/api/guest/:code", (c) => c.json(guestView(db, c.req.param("code"), known(c), deps.now())));
+  app.post("/api/guest/:code", async (c) => {
+    guard(c, guesses);
+    const { groupId, key } = guests.joinNight(db, c.req.param("code"), known(c), await body(c), deps.now());
+    if (key) keepIn(c, key);
+    deps.deliver();
+    live.tell(groupId);
+    hearing.tell(groupId);
+    return c.json({ ok: true });
+  });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.
   app.post("/api/in", async (c) => {
     guard(c, guesses);
@@ -182,8 +204,7 @@ export function createApp(deps: Deps) {
   const { demos } = deps;
   if (demos) {
     app.post("/api/demo", (c) => {
-      const p = members.personWith(db, getCookie(c, COOKIE));
-      if (!p) throw new HttpError(401, "Sign in first.");
+      const p = member(c);
       guard(c, tries, p.id);
       setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id)), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
       return c.json({ ok: true });
@@ -201,14 +222,15 @@ export function createApp(deps: Deps) {
 
   const me = new Hono<Env>();
   me.use("*", async (c, next) => {
-    const p = members.personWith(db, getCookie(c, COOKIE));
+    const p = known(c);
     if (!p) throw new HttpError(401, "Sign in first.");
+    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`)) throw new HttpError(403, "That's only for people in the group.");
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
   const state = (c: Context<Env>) => {
     const old = c.get("ctx");
-    const p = members.personWith(db, getCookie(c, COOKIE))!;
+    const p = known(c)!;
     return c.json(stateFor(contextFor(db, old.group.id, p, deps.now()), webUrl, deps.push.publicKey, live.here(old.group.id)));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
@@ -342,14 +364,25 @@ export function createApp(deps: Deps) {
   change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));
   change("/nights/:id/rsvp", (ctx, b, id) => {
     act.rsvp(ctx, id, b.can);
-    if (b.can !== true) talk.leave(ctx, id);
+    if (b.can !== true) talk.leave(ctx, id, ctx.me!.id);
   });
   change("/nights/:id/cancel", (ctx, _b, id) => act.cancelNight(ctx, id));
 
+  change("/nights/:id/guests/remove", (ctx, b, id) => guests.removeGuest(ctx, id, b.person));
   change("/nights/:id/instead", (ctx, b, id) => act.doInstead(ctx, id, b.title));
   change("/nights/:id/done", (ctx, b, id) => lookPast(ctx, act.insteadDone(ctx, id, b.did) ?? undefined));
 
   // Pressing play at the same time
+  /** Who has a key now, or null once they're out of the group, or a guest whose night is over. */
+  const still = (key: string | undefined): Ctx | null => {
+    const p = members.personWith(db, key);
+    try {
+      return p ? contextFor(db, p.group_id, p, deps.now()) : null;
+    } catch (e) {
+      if (e instanceof HttpError) return null;
+      throw e;
+    }
+  };
   /** A connection that stays open. `join` starts sending and answers with what stops it. */
   const stream = (c: Context<Env>, join: (send: (data: string) => void) => () => void) => {
     const key = getCookie(c, COOKIE);
@@ -357,7 +390,7 @@ export function createApp(deps: Deps) {
       const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
       // Something every so often keeps the connection from being closed for being quiet, and ends it for someone who isn't in the group anymore.
-      while (!s.aborted && members.personWith(db, key)) {
+      while (!s.aborted && still(key)) {
         await s.sleep(20_000);
         await s.write(": still here\n\n");
       }
@@ -366,7 +399,13 @@ export function createApp(deps: Deps) {
   };
   me.get("/together/live", (c) => {
     const { group, me: p } = c.get("ctx");
-    return stream(c, (send) => live.join(group.id, p!.id, send));
+    if (!p!.guest) return stream(c, (send) => live.join(group.id, p!.id, send));
+    // What everyone is sent is about tonight, which a guest can only have when it's their night.
+    const theirs = () => {
+      const ctx = still(getCookie(c, COOKIE));
+      return JSON.stringify(ctx ? liveFor(ctx, live.here(group.id)) : { sentAt: deps.now().getTime(), together: null });
+    };
+    return stream(c, (send) => live.join(group.id, p!.id, () => send(theirs())));
   });
   change("/together/ready", (ctx, b) => together.ready(ctx, b));
   change("/together/start", (ctx) => together.startAnyway(ctx));
@@ -427,7 +466,7 @@ export function createApp(deps: Deps) {
   });
 
   // Settings
-  change("/me", (ctx, b) => members.editMe(db, ctx.me!, b));
+  change("/me", (ctx, b) => (ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b)));
   change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
@@ -443,6 +482,15 @@ export function createApp(deps: Deps) {
     if (!p) throw new HttpError(404, "That person isn't in the group anymore.");
     if (p.email) throw new HttpError(409, `${p.name} can sign in with their email.`);
     return c.json({ url: `${webUrl}/in/${members.addLink(db, p.id, deps.now(), 2, true)}` });
+  });
+  me.post("/cant-come", (c) => {
+    const ctx = c.get("ctx");
+    if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the night's ticket.");
+    guests.cantCome(ctx);
+    deps.deliver();
+    live.tell(ctx.group.id);
+    hearing.tell(ctx.group.id);
+    return c.json({ ok: true });
   });
   me.post("/sign-out", (c) => {
     db.prepare("DELETE FROM devices WHERE key_hash = ?").run(hash(getCookie(c, COOKIE) ?? ""));

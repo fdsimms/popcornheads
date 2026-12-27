@@ -35,6 +35,8 @@ export interface PersonRow {
   /** 1 unless they've turned off messages by email. */
   emails: number;
   joined_at: string;
+  /** 1 for a guest, who isn't in the group (guests.ts). */
+  guest: number;
 }
 export interface TitleRow {
   id: string;
@@ -75,6 +77,8 @@ export interface NightRow {
   state: "asked" | "set" | "done";
   instead_id: string | null;
   episodes: number | null;
+  /** What the link for its guests ends in. Null until it's set. */
+  guest_code: string | null;
 }
 export interface ReleaseRow {
   id: string;
@@ -101,7 +105,17 @@ export interface ReleaseRow {
 }
 
 export const getGroup = (db: DB, id: string) => db.prepare("SELECT * FROM groups WHERE id = ?").get(id) as unknown as GroupRow;
-export const getPeople = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? ORDER BY seat").all(groupId) as unknown as PersonRow[];
+/** Everyone in the group. Never its guests, so nothing that counts people or asks them something has to leave them out. */
+export const getPeople = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? AND guest = 0 ORDER BY seat").all(groupId) as unknown as PersonRow[];
+/** Everyone who has ever been a guest, for the names on what they said. */
+export const pastGuests = (db: DB, groupId: string) => db.prepare("SELECT * FROM people WHERE group_id = ? AND guest = 1 ORDER BY joined_at, rowid").all(groupId) as unknown as PersonRow[];
+/** A night's guests, in the order they joined. Their household is the one they're in the room with that night. */
+export const guestsOf = (db: DB, nightId: string): PersonRow[] =>
+  (
+    db
+      .prepare("SELECT p.*, w.household AS beside FROM guests g JOIN people p ON p.id = g.person_id LEFT JOIN people w ON w.id = g.with_id WHERE g.night_id = ? ORDER BY g.rowid")
+      .all(nightId) as unknown as (PersonRow & { beside: number | null })[]
+  ).map(({ beside, ...p }) => ({ ...p, household: beside ?? p.household }));
 /** A title as it's read: how many nights a game takes follows how long this group's nights are. */
 function counted(db: DB, t: Omit<TitleRow, "set_nights">): TitleRow {
   const nights = t.nights ?? (t.kind === "game" && t.hours ? gameNights(t.hours, getGroup(db, t.group_id).night_minutes) : null);
