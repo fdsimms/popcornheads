@@ -1,8 +1,9 @@
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
+import { Art } from "./art.tsx";
 import { CREAM, GOLD, RED, TINTS, bit, heartD, oval, solid, strap, tile, turn } from "./draw.ts";
 import { keepTyping, typing } from "./keyboard.ts";
-import { Art, Box, NOBODY } from "./popcorn.tsx";
+import { Box, NOBODY } from "./popcorn.tsx";
 import { BOXES } from "../../shared/boxes.ts";
 import { type Line, REACTIONS, type Reaction } from "../../shared/talk.ts";
 

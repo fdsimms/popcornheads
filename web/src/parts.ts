@@ -513,11 +513,11 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under || covered ? "" : face,
-    /** The hat, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
-    hat: (down: number, heap: readonly Piece[], tip: number) => {
-      if (outfit.hat === "none") return "";
+    /** The hat and where it goes, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
+    hat: (down: number, heap: readonly Piece[], tip: number): { svg: string; at?: string } => {
+      if (outfit.hat === "none") return { svg: "" };
       const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], tip, mood, wide, on: underOf(heap, full, mood) };
-      return hat.whole ? hat.draw(worn) : turn(`translate(${x} ${num(y + down)}) rotate(${lean})${tip ? ` rotate(${tip} 0 12)` : ""}`, hat.draw(worn));
+      return hat.whole ? { svg: hat.draw(worn) } : { svg: hat.draw(worn), at: `translate(${x} ${num(y + down)}) rotate(${lean})${tip ? ` rotate(${tip} 0 12)` : ""}` };
     },
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,

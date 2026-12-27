@@ -1,5 +1,7 @@
 import { type CSSProperties, memo, useMemo } from "react";
+import { Art } from "./art.tsx";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
+import { Frog } from "./frog.tsx";
 import { crabArt } from "./outlast.ts";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
@@ -19,8 +21,6 @@ export const Shared = () => (
     </defs>
   </svg>
 );
-/** Something from draw.ts or parts.ts. */
-export const Art = ({ svg, at, className, style }: { svg: string; at?: string; className?: string; style?: CSSProperties }) => (svg ? <g className={className} style={style} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
 const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
@@ -31,9 +31,10 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
  * Someone's popcorn box: full when they're in, a few unpopped kernels while they haven't said, shut when they can't. `size` is how wide
  * it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
  * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it, and an `alive` one
- * blinks (screens/Dress.tsx).
+ * blinks (screens/Dress.tsx). An animal on a `lively` one does things by itself (frog.tsx), which is for the bigger ones: a chat full of
+ * them would never sit still.
  */
-export function Box({ of, mood = "in", size, label, style, pop, look, view, alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean }) {
+export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
   const { box, outfit } = of;
   const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
   const { x, y, hat, tip, off, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
@@ -49,7 +50,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Art svg={parts.back} />
-      {parts.ears && <Art svg={parts.hat(hat, heap, tip)} />}
+      {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
       {(mood === "wait" || short) && <Art svg={inside} />}
       {drawn(heap.filter((p) => !hangs(p)))}
       <Art svg={parts.front} />
@@ -61,7 +62,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       {climbing("face")}
       <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
       {drawn(heap.filter(hangs))}
-      {!parts.ears && !off && <Art svg={parts.hat(hat, heap, tip)} />}
+      {outfit.hat === "tree-frog" ? <Frog {...parts.hat(hat, heap, tip)} off={off} lively={lively} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
       {climbing("hat")}
       <Art svg={parts.floating} className={alive ? "bob" : undefined} />
       <Art svg={parts.hand} />

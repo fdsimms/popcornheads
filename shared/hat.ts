@@ -1,6 +1,7 @@
 // What a hat does when popcorn hits it: it wobbles, and when it's hit hard enough it comes off, tumbles away, lies there a moment and
 // jumps back on. It knows of nothing but itself. shared/toss.ts says when it's hit, and what's there for it to land on. Which hats do
-// this is `sits` in shared/outfit.ts. Places are in pixels, as in toss.ts, and turns are in radians.
+// this is `sits` in shared/outfit.ts. One that's an animal (`hops`) goes back on its own legs: a hop or two along the ground until it's
+// under its place, and then one big one. Places are in pixels, as in toss.ts, and turns are in radians.
 
 export const GRAVITY = 1650;
 /** How fast something has to be going to knock a hat off, in pixels a second. Popcorn that only falls on one from the top of a phone isn't. */
@@ -11,6 +12,10 @@ const LIES = 1.1, AWAY = 5;
 const ABOVE = 80;
 /** The furthest it tips without coming off. */
 const TIP = 0.4;
+/** An animal's hops along the ground: how far and how high one goes, and how near is near enough, in the units of the drawing. */
+const HOP = 150, HIGH = 80, NEAR = 90;
+/** The most of them, how long it sits between two, and how long before each it crouches, in seconds. */
+const HOPS = 3, SITS = 0.32, CROUCHES = 0.22;
 
 /** How big a hat is, in the units of the drawing: from its middle to each side, and how tall. */
 export type HatSize = readonly [half: number, tall: number];
@@ -36,9 +41,17 @@ export interface Loose {
   /** How long it has been off, and how much of that it has been lying on something. */
   gone: number;
   lain: number;
-  /** Its jump back: where from, how fast up, and how long it takes. */
-  back: { x: number; y: number; vy: number; turn: number; far: number; at: number; takes: number } | null;
+  /** Its jump back: where from, how fast up, and how long it takes. `lean` is how far an animal leans into it. */
+  back: Jump | null;
+  /** The same for an animal's hop along the ground, which ends at `to`, and how many of those it has done. */
+  hop: (Jump & { to: number }) | null;
+  hops: number;
 }
+interface Jump { x: number; y: number; vy: number; turn: number; far: number; lean: number; at: number; takes: number }
+
+/** How an animal holds itself while it's off: thrown about, sitting there, about to jump, and on its way up and down. */
+export type Pose = "flail" | "sit" | "crouch" | "up" | "down";
+export const poseOf = (l: Loose): Pose => (l.back || l.hop ? (l.vy < 0 ? "up" : "down") : !l.on ? "flail" : l.lain > LIES - CROUCHES ? "crouch" : "sit");
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -50,10 +63,12 @@ export class Hat {
   loose: Loose | null = null;
   readonly size: HatSize | null;
   private tied: boolean;
-  /** `size` is null for one that's part of the box, which nothing hits. One that's `tied` wobbles, but never comes off. */
-  constructor(size: HatSize | null, tied = false) {
+  readonly hops: boolean;
+  /** `size` is null for one that's part of the box, which nothing hits. One that's `tied` wobbles, but never comes off. One that `hops` is an animal. */
+  constructor(size: HatSize | null, tied = false, hops = false) {
     this.size = size;
     this.tied = tied;
+    this.hops = hops;
   }
 
   /** There's a hat on the box for something to hit. */
@@ -86,7 +101,7 @@ export class Hat {
   knock(at: [x: number, y: number], turn: number, k: number, [vx, vy, spin]: [vx: number, vy: number, spin: number]): boolean {
     if (!this.size || this.loose || this.tied) return false;
     const up = middleOf(this.size) * k, a = turn + this.tip;
-    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null };
+    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0 };
     this.tip = this.speed = 0;
     return true;
   }
@@ -113,17 +128,31 @@ export class Hat {
     }
     l.gone += dt;
     if (l.back) return this.jump(l, dt, at, turn);
+    if (l.hop) return this.along(l, l.hop, dt);
     for (let i = 0; i < 4; i++) this.tumble(l, dt / 4, ground);
     if (l.on) l.lain += dt;
     if (l.lain > LIES || l.gone > AWAY) {
-      const to = this.seat(at, turn, l.k), rise = Math.max(0, l.y - to[1]) + ABOVE, fall = rise - (l.y - to[1]);
-      const takes = Math.sqrt((2 * rise) / GRAVITY) + Math.sqrt((2 * fall) / GRAVITY);
-      // Over once on the way, whichever way it's going.
-      const over = Math.PI * 2 * (to[0] < l.x ? -1 : 1), from = near(l.turn);
-      l.back = { x: l.x, y: l.y, vy: -Math.sqrt(2 * rise * GRAVITY), turn: from, far: turn + over - from, at: 0, takes };
+      const to = this.seat(at, turn, l.k), far = to[0] - l.x;
+      if (this.hops && l.on && l.hops < HOPS && l.gone < AWAY && Math.abs(far) > NEAR * l.k) {
+        const by = clamp(far, -HOP * l.k, HOP * l.k), half = Math.min(ground.w / 2, this.size![0] * l.k);
+        l.hop = { ...this.leap(l, by, HIGH * l.k, HIGH * l.k, 0), to: clamp(l.x + by, half, ground.w - half) };
+        l.hops++;
+        return false;
+      }
+      const rise = Math.max(0, l.y - to[1]) + ABOVE;
+      l.back = this.leap(l, far, rise, rise - (l.y - to[1]), turn);
       l.on = null;
     }
     return false;
+  }
+  /** Sets off from where it is, to come down that far to the side and turned that far. */
+  private leap(l: Loose, by: number, rise: number, fall: number, turn: number): Jump {
+    const vy = -Math.sqrt(2 * rise * GRAVITY), takes = (Math.sqrt(2 * rise) + Math.sqrt(2 * fall)) / Math.sqrt(GRAVITY), from = near(l.turn);
+    // A hat goes over once on the way, whichever way it's going. An animal goes head first.
+    const over = this.hops ? 0 : Math.PI * 2 * (by < 0 ? -1 : 1), lean = this.hops ? clamp(Math.atan2(by / takes, -vy), -0.6, 0.6) : 0;
+    // It's on its way up from the first moment, for `poseOf`.
+    l.vy = vy;
+    return { x: l.x, y: l.y, vy, turn: from, far: turn + over - from, lean, at: 0, takes };
   }
   /** Where the middle of it goes. */
   private seat(at: [x: number, y: number], turn: number, k: number): [x: number, y: number] {
@@ -139,11 +168,22 @@ export class Hat {
       this.loose = null;
       return true;
     }
+    this.fly(l, b, to);
+    return false;
+  }
+  private fly(l: Loose, b: Jump, to: [x: number, y: number]) {
     const s = b.at / b.takes, arc = (t: number) => b.vy * t + (GRAVITY * t * t) / 2;
     l.x = b.x + (to[0] - b.x) * s;
     l.y = b.y + arc(b.at) + (to[1] - b.y - arc(b.takes)) * s;
-    l.turn = b.turn + b.far * s;
+    // It leans the most just after it has set off, and is upright again when it's down.
+    l.turn = b.turn + b.far * s + b.lean * Math.sin(Math.PI * Math.sqrt(s));
     l.vy = b.vy + GRAVITY * b.at;
+  }
+  /** One hop along what it's on, and then it sits there for a moment. */
+  private along(l: Loose, h: NonNullable<Loose["hop"]>, dt: number): false {
+    h.at = Math.min(h.at + dt, h.takes);
+    this.fly(l, h, [h.to, h.y]);
+    if (h.at === h.takes) Object.assign(l, { hop: null, vx: 0, vy: 0, spin: 0, lain: LIES - SITS });
     return false;
   }
 
@@ -176,8 +216,12 @@ export class Hat {
   /** What it was lying on has moved. */
   carry(dx: number, dy: number) {
     if (!this.loose) return;
-    this.loose.x += dx;
-    this.loose.y += dy;
+    for (const o of [this.loose, this.loose.hop]) {
+      if (!o) continue;
+      o.x += dx;
+      o.y += dy;
+    }
+    if (this.loose.hop) this.loose.hop.to += dx;
   }
 }
 

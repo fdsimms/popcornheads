@@ -153,6 +153,25 @@ export const FACES = {
     [[37, 104, 3.4], [44, 110, 2.6], [81, 110, 3.2], [34, 112, 2.2]].map(([x, y, r]) => bit(oval(x, y, r), "#E4776E") + bit(oval(x, y, num(r * 0.4)), "#B23A3A")).join("") + gnat(84, 101, 32),
   crabs: CLIMBING,
 };
+// The tree frog, in pieces, so it can move.
+const FROG = { green: "#7DB34B", dark: "#5E8F3B", toes: "#EC8F3C" };
+const part = (name: string, svg: string) => `<g class="${name}">${svg}</g>`;
+const hidden = (name: string, svg: string) => `<g class="${name}" opacity="0">${svg}</g>`;
+const both = (svg: string) => svg + turn("scale(-1 1)", svg);
+const toe = (x: number, y: number, r = 2.4) => solid(oval(x, y, r), FROG.toes, HAIR);
+/** A back leg, straight out behind it, and an arm. The right ones. */
+const LEG = strap("M8 -2Q15 6 9.5 17", 5.4, FROG.dark, THIN) + toe(5.4, 19.4) + toe(9.6, 21) + toe(13.6, 19);
+const ARM = strap("M12 -5Q20 -5 23.5 -12", 4.4, FROG.green, THIN) + toe(20.4, -15) + toe(24.4, -16.4) + toe(27.8, -13.6);
+/** A fly, and the tongue that gets it: up and to the right of it, from its mouth. */
+export const CATCH =
+  turn("translate(0 -7) rotate(64)", hidden("tongue", strap("M0 0V-41", 4.4, "#F2718E", THIN) + solid(oval(0, -42.5, 4.4), "#F2718E", THIN))) +
+  hidden(
+    "bug",
+    part("wings", solid(`${oval(-5, -5.6, 5.6, 3.5)}${oval(5, -5.6, 5.6, 3.5)}`, "#EAF4F7", HAIR)) +
+      solid(oval(0, 0, 4.8, 4.2), "#A493B5", HAIR) +
+      bit(oval(-2.2, 0.6, 1.5) + oval(2.2, 0.6, 1.5), RED),
+  );
+
 export const HATS = {
   "bush-hat": {
     draw: () =>
@@ -225,18 +244,25 @@ export const HATS = {
       ),
   },
   "tree-frog": {
+    // What has a class moves (frog.tsx, and styles.css), and what's see-through is only there some of the time. It's `sat` on its legs, and
+    // `sprung` when it's in the air.
     draw: () =>
-      solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", "#5E8F3B", THIN) +
-      solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", "#7DB34B") +
-      bit("M-10 -3Q0 -9 10 -3Q6 3 0 3Q-6 3 -10 -3Z", CREAM) +
-      [-1, 1].map(
-          (s) =>
-            solid(oval(s * 10.5, -20, 7), "#7DB34B") +
-            bit(oval(s * 10.8, -20.5, 5), "#DF5B34") +
-            bit(oval(s * 10.8, -20.5, 1.3, 3.6)) +
-            [-5, 0, 5].map((k) => solid(oval(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6), "#EC8F3C", HAIR)).join(""),
-        ).join("") +
-      pen("M-9 -9Q0 -4.5 9 -9", 1.7),
+      hidden("sprung", both(part("kick", LEG) + part("reach", ARM))) +
+      part("sat", solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", FROG.dark, THIN)) +
+      part(
+        "torso",
+        solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
+          bit("M-10 -3Q0 -9 10 -3Q6 3 0 3Q-6 3 -10 -3Z", CREAM) +
+          hidden("throat", solid(oval(0, 3.5, 12.5, 10.5), "#DDEBA4", THIN) + pen("M-7 0Q-5.5 -3 -1.5 -3.6", 1.6, "#F6FAD9")) +
+          part(
+            "eyes",
+            [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
+              hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
+          ) +
+          part("smile", pen("M-9 -9Q0 -4.5 9 -9", 1.7)) +
+          hidden("gape", bit(oval(0, -7.4, 6.4, 4))),
+      ) +
+      part("sat", [-1, 1].flatMap((s) => [-5, 0, 5].map((k) => toe(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6))).join("")),
   },
   crabs: { draw: CLIMBING },
 } satisfies Record<string, Hat>;

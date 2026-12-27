@@ -6,7 +6,7 @@ import { type Flavor, crest } from "../../shared/pile.ts";
 // December 2026, over heavy black lines, which looked like an old Flash cartoon, and over cut paper). This is one piece, a strip, a line, and
 // popcorn. What a box can wear is in parts.ts, and popcorn.tsx puts it together.
 //
-// A drawing is a string of SVG, for `Art` (popcorn.tsx), and says nothing in a `style`, which this app's pages don't allow.
+// A drawing is a string of SVG, for `Art` (art.tsx), and says nothing in a `style`, which this app's pages don't allow.
 
 export const DARK = "#2B1020", CREAM = "#FFF9E8", RED = "#E23D4E", GOLD = "#F9C22E", CYAN = "#3FB4DE", ROSE = "#F78CBB";
 export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };

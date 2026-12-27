@@ -1,0 +1,46 @@
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { Art } from "./art.tsx";
+import { CATCH } from "./outlast.ts";
+
+// The tree frog, which does things by itself while it sits on a box: now and then it ribbits, and sometimes a fly comes by and it catches
+// it. What moves is by class name in its drawing (outlast.ts), and how is in styles.css. When it has been knocked off, the way it hops back
+// is shared/hat.ts, and toss.tsx says how it's holding itself.
+
+const less = matchMedia("(prefers-reduced-motion: reduce)");
+/** Everything it does, and how long each takes, in milliseconds: the same as in styles.css. `down` is having just landed. */
+const TAKES = { ribbit: 1500, fly: 3400, down: 380 };
+type Act = keyof typeof TAKES;
+const between = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** `at` is where it sits. It isn't there while it's `off`, and only a `lively` one does anything. */
+export function Frog({ svg, at, off, lively }: { svg: string; at?: string; off: boolean; lively: boolean }) {
+  // The fly comes from either side.
+  const [doing, setDoing] = useState<{ act: Act; side: 1 | -1 } | null>(null);
+  const wasOff = useRef(off);
+  useLayoutEffect(() => {
+    const back = wasOff.current && !off;
+    wasOff.current = off;
+    if (!lively || off || less.matches) return setDoing(null);
+    let timer = 0, last: Act | null = null, flies = 0;
+    const start = (act: Act) => {
+      last = act;
+      if (act === "fly") flies++;
+      setDoing({ act, side: Math.random() < 0.5 ? 1 : -1 });
+      timer = window.setTimeout(() => (setDoing(null), wait(flies ? between(3500, 8000) : between(900, 2200))), TAKES[act]);
+    };
+    // It ribbits first, and the first fly comes right after. From then on it's never two flies in a row, and nothing while nobody is looking.
+    const next = (): Act => (last === "ribbit" && (!flies || Math.random() < 0.6) ? "fly" : "ribbit");
+    const wait = (ms: number) => void (timer = window.setTimeout(() => (document.hidden ? wait(3000) : start(next())), ms));
+    if (back) start("down");
+    else wait(between(900, 2200));
+    return () => clearTimeout(timer);
+  }, [lively, off]);
+  if (off) return null;
+  return (
+    <g transform={at} className={doing ? `frog ${doing.act}` : "frog"} style={{ "--side": doing?.side ?? 1 } as CSSProperties}>
+      <Art svg={svg} />
+      {doing?.act === "fly" && <Art svg={CATCH} at={`scale(${doing.side} 1)`} />}
+      {doing?.act === "ribbit" && ["rib", "bit"].map((word, i) => <text key={word} className="rib" x={i ? 27 : -27} y={i ? -34 : -27}>{word}</text>)}
+    </g>
+  );
+}

@@ -3,7 +3,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts";
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
-import { KNOCK } from "../../shared/hat.ts";
+import { KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
 import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 /** Random numbers that come out the same every time, so a run that fails can be run again. */
@@ -373,10 +373,36 @@ describe("hats", () => {
       const l = lying(a, 1);
       expect(l.on, about).not.toBeNull();
       expect(Math.cos(l.turn), about).toBeGreaterThan(0.9);
-      a.run(1.5);
+      // An animal may have a few hops to go first.
+      a.run(sitsOf(hat).hops ? 4 : 1.5);
       expect(hatOf(a).loose, about).toBeNull();
       a.rest();
       expect(a.t.tubs.get("ben")!.look).toMatchObject({ off: false, tip: 0 });
+    }
+  });
+  it("hop back when they're an animal: along the ground until they're under their place, then all the way up, and never head over heels", () => {
+    // From right beside its place, and from as far away as it can be, on both sides.
+    for (const [away, most] of [[0, 0], [-60, 1], [130, 2], [300, 3]]) {
+      const a = wearing("tree-frog"), about = `${away} away`;
+      at(a, KNOCK * 2);
+      const l = lying(a, 0.7), { floor } = phone(), home = a.spot("ben", 60, 0)[0];
+      Object.assign(l, { on: "floor", x: home + away, y: floor - 1, vx: 0, vy: 0, turn: 0, spin: 0 });
+      const poses: Pose[] = [];
+      let highest = floor;
+      for (let i = 0; i < 300 && hatOf(a).loose; i++) {
+        a.run(1 / 60);
+        const now = hatOf(a).loose;
+        if (!now) break;
+        if (poses.at(-1) !== poseOf(now)) poses.push(poseOf(now));
+        if (!now.back) highest = Math.min(highest, now.y);
+        expect(Math.cos(now.turn), about).toBeGreaterThan(0.7);
+        expect(now.y, about).toBeLessThan(floor);
+      }
+      expect(hatOf(a).loose, about).toBeNull();
+      // It crouches before each, and the last one is onto the box.
+      expect(poses.filter((p) => p !== "sit"), about).toEqual(Array.from({ length: most + 1 }, () => ["crouch", "up", "down"]).flat());
+      if (most) expect(floor - highest, about).toBeGreaterThan(35);
+      expect(a.t.tubs.get("ben")!.hat.tip, about).toBe(0);
     }
   });
   it("never come off when they're tied on, and popcorn goes past the ones that are only part of a box", () => {
@@ -404,6 +430,20 @@ describe("hats", () => {
       a.run(1.5);
       expect(hatOf(a).loose).toBeNull();
     }
+  });
+  it("land on what they hopped along, also when that's scrolled in the middle of it", () => {
+    const a = wearing("tree-frog");
+    at(a, KNOCK * 2);
+    const l = lying(a, 0.7), { shelf } = phone(), y = shelf!.y - 8;
+    Object.assign(l, { on: "shelf", x: shelf!.right - 20, y, vx: 0, vy: 0, turn: 0, spin: 0 });
+    for (let i = 0; i < 60 && !l.hop; i++) a.run(1 / 60);
+    a.run(0.1);
+    a.t.place(phone(330 + 40));
+    for (let i = 0; i < 60 && l.hop; i++) a.run(1 / 60);
+    expect(l).toMatchObject({ on: "shelf", hops: 1, back: null });
+    expect(l.y - y).toBeGreaterThan(30);
+    a.rest();
+    expect(hatOf(a).loose).toBeNull();
   });
   it("don't keep popcorn out, and one that bounces off a hat into the box is one hit", () => {
     const got = (hat: Outfit["hat"]) => {
