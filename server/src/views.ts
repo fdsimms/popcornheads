@@ -116,7 +116,7 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
 /** The same for everyone in the group, whoever is asking. */
 export function liveFor(ctx: Ctx, here: string[]): Live {
   const on = tonight(ctx);
-  return { sentAt: ctx.now.getTime(), together: on && { ...playOf(ctx, on), title: titleView(ctx, on.title), here, out: cantMakeIt(ctx, on.night) } };
+  return { sentAt: ctx.now.getTime(), together: on && { ...playOf(ctx, on), title: titleView(ctx, on.title), here, out: cantMakeIt(ctx, on.night), ownCountdown: !!ctx.group.own_countdown } };
 }
 
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
@@ -171,6 +171,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
       services: servicesOf(group),
       playsOn: playsOnOf(group),
       nightMinutes: group.night_minutes,
+      ownCountdown: !!group.own_countdown,
     },
     people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email })),
     today: ctx.today,

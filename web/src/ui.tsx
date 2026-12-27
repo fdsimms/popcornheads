@@ -226,6 +226,20 @@ export function useByText() {
 }
 export const title = fullName;
 
+/** Facts as a small table, a label beside each. A row with nothing to say is left out, and one with no label runs the whole width. */
+export function Facts({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  return (
+    <dl className="facts">
+      {rows.filter(([, v]) => v).map(([label, v], i) => (
+        <div key={label || i}>
+          {label && <dt className="g">{label}</dt>}
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function Field({ label, optional, children, hint }: { label: string; optional?: boolean; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (

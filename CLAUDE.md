@@ -76,10 +76,16 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
+- **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
+  By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
+  throw has to travel there too, a little each frame, as `throwFrom` in `toss.test.ts` does.
 - **A hat wobbles when popcorn hits it, and a hard throw knocks it off for a few seconds** (`shared/hat.ts`), only on Now. A new hat that sits on top of the
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box.
+- **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
+  that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
+  a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

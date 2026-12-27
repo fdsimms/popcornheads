@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
 import { HATS, dress, hatAlone } from "../../web/src/parts.ts";
@@ -64,6 +65,10 @@ describe("drawing it", () => {
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
   });
+  it("draws every crab there can be", () => {
+    for (const mood of ["in", "wait", "out"] as const)
+      for (const c of crabsOn({ print: "crabs", face: "crabs", hat: "crabs", shape: "mound" }, mood, fullHeap("mound", mood))) fine(outlast.crabArt(c), `${mood} ${c.id}`);
+  });
   it("draws a hat by itself when it can be knocked off", () => {
     for (const { id, sits, tied } of choicesOf("hat")) {
       const alone = hatAlone({ ...plainOutfit(1), hat: id as Outfit["hat"] }, 0);
@@ -99,5 +104,16 @@ describe("a show's things", () => {
   });
   it("have something for every show that's listed", () => {
     for (const show of SHOWS) expect(setFor(show.id).length, show.name).toBeGreaterThan(5);
+  });
+});
+
+describe("the shapes popcorn comes in", () => {
+  it("come all the way down to the rim, with nothing showing through above it", () => {
+    // Where the line around the rim starts (`rim` and LINE, web/src/draw.ts), and how far to each side a heap has to reach.
+    const RIM = 58.5, [LEFT, RIGHT] = [36, 84];
+    for (const { id } of HAIR) {
+      const heap = fullHeap(id, "in");
+      for (let x = LEFT; x <= RIGHT; x += 0.5) expect(heap.some((p) => Math.hypot(p.x - x, p.y - RIM) < p.r), `${id}, ${x} across`).toBe(true);
+    }
   });
 });

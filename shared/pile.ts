@@ -31,6 +31,8 @@ export function fullHeap(shape: Hair, mood: Mood): Piece[] {
 /** How many of a shape's pieces are behind the front of the box. */
 export const behindOf = (shape: Hair) => shapeOf(shape).back.length;
 
+/** How high popcorn comes at `x`, or the rim where there's none. */
+export const crest = (heap: readonly Pick<Piece, "x" | "y" | "r">[], x: number) => Math.min(58, ...heap.filter((p) => Math.abs(p.x - x) < p.r).map((p) => p.y - Math.sqrt(p.r ** 2 - (p.x - x) ** 2)));
 /** Where a hat sits when nothing has been taken: on the popcorn, on the kernels or on the lid. x, y and how far it's turned. */
 export const seatOf = (shape: Hair, mood: Mood): [x: number, y: number, turn: number] => (mood === "in" ? shapeOf(shape).hat : [60, mood === "wait" ? 44 : 47, 0]);
 /** How far to each side of the middle of a hat something can hold it up: popcorn, or the kernels, which are further apart. */

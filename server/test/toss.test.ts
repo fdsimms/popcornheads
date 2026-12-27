@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts";
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
+import { crabsOn } from "../../shared/crabs.ts";
 import { KNOCK } from "../../shared/hat.ts";
 import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
@@ -17,7 +18,7 @@ function seeded(n: number) {
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
-const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none") => ({ id, hat, shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
+const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false) => ({ id, hat, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -52,11 +53,16 @@ function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["
     const b = room.boxes.get(id)!;
     return [b.x + x * b.k, b.y + y * b.k];
   };
-  /** Pulls one off somebody's heap and lets go of it at a place, moving at a speed. */
+  /** Pulls one off somebody's heap, takes it to where the throw starts, and lets go of it at a place, moving at a speed. */
   const throwFrom = (id: string, to: [number, number], v: [number, number] = [0, 0]) => {
     const from = spot(id, 60, 10);
     t.press(1, ...from, at, false, { box: id });
     t.move(1, from[0], from[1] - 40, (at += 100));
+    const start = [to[0] - v[0] * 0.064, to[1] - v[1] * 0.064], far = [start[0] - from[0], start[1] - from[1] + 40], steps = Math.ceil(Math.hypot(...far) / 7);
+    for (let i = 1; i < steps; i++) {
+      t.move(1, from[0] + (far[0] * i) / steps, from[1] - 40 + (far[1] * i) / steps, (at += 16));
+      t.tick(1 / 60);
+    }
     for (let i = 4; i >= 0; i--) {
       t.move(1, to[0] - v[0] * i * 0.016, to[1] - v[1] * i * 0.016, (at += 16));
       t.tick(1 / 60);
@@ -165,9 +171,41 @@ describe("throwing", () => {
     a.throwFrom("ana", [200, 640]);
     a.rest();
     expect(a.hits).toEqual([]);
-    a.throwFrom("ana", a.spot("cam", -60, 100), [900, -150]);
+    a.throwFrom("ana", a.spot("cam", 20, -60), [500, 900]);
     a.run(0.4);
     expect(a.hits).toEqual(["cam"]);
+  });
+  /** Pulls one off ben and swings it at a place on cam, letting go after so much of the way: 1 is there, and more is past them. */
+  const swing = (mood: Mood, [u, v]: [number, number], speed: number, letGo: number) => {
+    const a = start(seeded(3), ["in", "in", mood, "in"]), [x0, y0] = a.spot("ben", 60, 20), [x1, y1] = a.spot("cam", u, v);
+    a.t.press(1, x0, y0, 0, false, { box: "ben" });
+    const far = Math.hypot(x1 - x0, y1 - y0), long = far * letGo, [dx, dy] = [(x1 - x0) / far, (y1 - y0) / far];
+    let ms = 0, s = 0;
+    for (let now = 0; s < long; ) {
+      now = Math.min(speed, now + speed / 4);
+      s = Math.min(long, s + now / 60);
+      a.t.move(1, x0 + dx * s, y0 + dy * s, (ms += 1000 / 60));
+      a.t.tick(1 / 60);
+    }
+    a.t.release(1, x0 + dx * s, y0 + dy * s, ms);
+    a.run(0.5);
+    return a;
+  };
+  it("never goes through a box when it's thrown hard, even when it's let go in front of them or past them", () => {
+    for (const mood of ["in", "wait", "out"] as const) for (const to of [[60, mood === "in" ? 40 : 56], [60, 70], [60, 100]] as [number, number][]) for (const speed of [1200, 1800, 2600]) for (const letGo of [0.4, 0.8, 1, 1.3, 2])
+      expect(swing(mood, to, speed, letGo).hits[0], `${mood} at ${to}, ${speed}, let go at ${letGo}`).toBe("cam");
+  });
+  it("goes in front of everyone when it's only being taken somewhere", () => {
+    const a = start(), [x0, y0] = a.spot("ana", 60, 20), [x1, y1] = a.spot("dee", 60, 109);
+    a.t.press(1, x0, y0, 0, false, { box: "ana" });
+    for (let i = 1; i <= 36; i++) {
+      // It speeds up and slows down, and takes just over half a second.
+      const s = i / 36, q = s ** 3 * (10 - 15 * s + 6 * s * s);
+      a.t.move(1, x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, i * 16);
+      a.t.tick(1 / 60);
+    }
+    expect(a.hits).toEqual([]);
+    expect(a.t.bits.map((b) => b.held)).toEqual([true]);
   });
   it("grows back what was taken", () => {
     const a = start();
@@ -254,6 +292,27 @@ describe("throwing", () => {
       }
     }
   });
+  it("bounces what's lying on the tabs when the page moves, and it lands on them again", () => {
+    const a = start();
+    for (let i = 0; i < 6; i++) a.throwFrom("ana", [20 + i * 70, 650]);
+    a.rest();
+    const lying = a.t.bits.filter((b) => b.on === "floor");
+    const was = lying.map((b) => b.y);
+    expect(lying.length).toBeGreaterThan(2);
+    a.t.jolt(-20);
+    a.run(0.1);
+    lying.forEach((b, i) => expect(b.y).toBeLessThan(was[i] - 10));
+    // A long scroll keeps them going without sending them higher and higher.
+    for (let s = 0; s < 240; s++) {
+      a.t.jolt(60);
+      a.t.tick(1 / 60);
+      for (const b of lying) expect(b.y).toBeGreaterThan(700 - 130);
+    }
+    expect(a.rest()).toBeLessThan(20);
+    for (const b of a.t.bits) expect(b.y).toBeGreaterThan(600);
+    expect(a.hits).toEqual([]);
+  });
+
   it("puts a piece straight back for someone who has asked for less motion", () => {
     const a = start();
     a.t.still = true;
@@ -274,10 +333,10 @@ describe("hats", () => {
   const SIT = ids((id) => !!sitsOf(id).size), TIED = ids((id) => sitsOf(id).tied), REST = ids((id) => !sitsOf(id).size);
   /** Four boxes with popcorn in the same shape, the second one in a hat. */
   const wearing = (hat: Outfit["hat"], mood: Mood = "in") => start(seeded(2), ["in", mood, "in", "in"], phone(), ["none", hat, "none", "none"]);
-  /** Throws a piece straight at the middle of ben's hat from beside it, or from above. */
+  /** Throws a piece straight at the middle of ben's hat from one side, over the box next to it, or from above. */
   const at = (a: ReturnType<typeof start>, speed: number, above = false) => {
     const { shape, mood } = a.t.tubs.get("ben")!, [seat, brim] = seatOf(shape, mood), [x, y] = a.spot("ben", seat, brim - 12);
-    a.throwFrom("dee", above ? [x + 3, y - 90] : [x + 50, y], above ? [0, speed] : [-speed, -60]);
+    a.throwFrom("dee", above ? [x + 3, y - 90] : [x + 40, y - 30], above ? [0, speed] : [-speed * 0.8, speed * 0.6]);
   };
   const hatOf = (a: ReturnType<typeof start>) => a.t.tubs.get("ben")!.hat;
   /** Waits until ben's hat has been lying somewhere that long, and answers where it is. */
@@ -373,6 +432,97 @@ describe("hats", () => {
   });
 });
 
+describe("crabs", () => {
+  /** Four boxes, the second one covered in them. There's room to the right of it, so a hard throw doesn't hit cam on the way. */
+  const covered = (mood: Mood = "in", n = 0) => {
+    const wide = phone();
+    wide.w += 400;
+    for (const id of ["cam", "dee"]) wide.boxes.get(id)!.x += 400;
+    const a = start(seeded(3), ["in", mood, "in", "in"], wide);
+    a.t.seat(IDS.map((id, i) => (id === "ben" ? seated(id, n, mood, "crabs", true) : seated(id, i, "in"))));
+    a.t.place(wide);
+    return { ...a, all: crabsOn(a.t.tubs.get("ben")!.covered, mood, a.heap("ben")), off: () => a.t.fallen.filter((f) => f.crab && f.box === "ben") };
+  };
+  /** Throws a piece at the side of ben's box. */
+  const hit = (a: ReturnType<typeof covered>, speed: number) => {
+    const [x, y] = a.spot("ben", 101, 100);
+    a.throwFrom("dee", [x + 28, y], [-speed, -40]);
+    a.run(0.1);
+  };
+
+  it("fall off when popcorn hits the box, more of them the harder it's hit, and never all at once", () => {
+    for (const mood of ["in", "wait", "out"] as const) {
+      const [soft, hard] = [420, 2200].map((speed) => { const a = covered(mood); hit(a, speed); expect(a.hits, mood).toEqual(["ben"]); return a; });
+      expect(soft.off().length, mood).toBe(1);
+      expect(hard.off().length, mood).toBe(3);
+      // The ones that were nearest, and they aren't drawn on the box as well.
+      for (const { crab } of hard.off()) expect(crab!.x, mood).toBeGreaterThan(60);
+      const left = hard.t.tubs.get("ben")!.look.crabs!.map((c) => c.id);
+      expect(left.length, mood).toBe(hard.all.length - 3);
+      for (const { crab } of hard.off()) expect(left).not.toContain(crab!.id);
+    }
+  });
+  it("fall off however the box is hit", () => {
+    const thrown: [how: string, mood: Mood, at: [number, number], v: [number, number]][] = [
+      ["on its popcorn", "in", [96, 20], [-1100, 700]], ["on its kernels", "wait", [80, 20], [-300, 1200]], ["on its lid", "out", [60, 10], [0, 1200]],
+      ["on the rim", "wait", [125, 50], [-1300, 200]], ["by one still in a hand, on its way past", "in", [-60, 100], [-2200, 0]], ["by one let go in front of it", "in", [60, 100], [-700, 0]],
+    ];
+    for (const [how, mood, to, v] of thrown) {
+      const a = covered(mood);
+      a.throwFrom("dee", a.spot("ben", ...to), v);
+      a.run(0.3);
+      expect(a.hits[0], how).toBe("ben");
+      expect(a.off().length, how).toBeGreaterThan(0);
+      expect(a.off().length, how).toBeLessThanOrEqual(3);
+    }
+  });
+  it("land on their feet, and climb back on a few seconds later", () => {
+    const a = covered();
+    hit(a, 2200);
+    const fell = a.off().map((f) => f.key), stood = new Set<string>();
+    for (let i = 0; i < 360; i++) {
+      a.run(1 / 60);
+      for (const { key, loose } of a.off()) if (loose.on && loose.lain > 0.6) {
+        expect(Math.cos(loose.turn), key).toBeGreaterThan(0.9);
+        stood.add(key);
+      }
+    }
+    expect([...stood].sort()).toEqual(fell.sort());
+    expect(a.off()).toEqual([]);
+    a.rest();
+    expect(a.t.tubs.get("ben")!.look.crabs).toBeNull();
+  });
+  it("fall off for what somebody was hit with while they were away", () => {
+    const a = covered();
+    a.t.arrive("ben", 0, "cheddar");
+    a.run(1);
+    expect(a.off().length).toBeGreaterThan(0);
+  });
+  it("hold on to a box that isn't hit, and for someone who has asked for less motion", () => {
+    const a = covered();
+    a.throwFrom("dee", a.spot("dee", 60, -60));
+    a.run(1);
+    expect(a.off()).toEqual([]);
+    a.t.still = true;
+    hit(a, 2200);
+    expect(a.off()).toEqual([]);
+  });
+  it("never cover the kernels, which say that somebody hasn't answered", () => {
+    const { all, heap } = covered("wait");
+    for (const c of all) for (const p of heap("ben")) expect(Math.hypot(c.x - p.x, c.y - p.y), c.id).toBeGreaterThan(p.r + 10 * c.k);
+  });
+  it("come down with the popcorn they're on", () => {
+    for (let n = 0; n < HAIR.length; n++) {
+      const { covered: worn, pile } = covered("in", n).t.tubs.get("ben")!, full = crabsOn(worn, "in", pile.pieces), none = crabsOn(worn, "in", []);
+      expect(none.map((c) => c.id)).toEqual(full.map((c) => c.id));
+      for (const [i, c] of none.entries()) {
+        expect(c.y, c.id).toBeGreaterThanOrEqual(full[i].y);
+        if (c.on === "hat") expect(c.y, c.id).toBeGreaterThan(50);
+      }
+    }
+  });
+});
+
 it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
   for (let run = 0; run < 24; run++) {
     const random = seeded(100 + run);
@@ -382,7 +532,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     const a = start(random);
     const { t } = a;
     const hat = (n: number) => PARTS.hat[(n * 7 + run) % PARTS.hat.length].id;
-    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4], hat(n))));
+    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0)));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
@@ -405,11 +555,16 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       } else if (what < 0.7) {
         // Scrolled, and now and then the tabs move too.
         t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
-      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n))));
+      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0)));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
-        for (const { hat: { loose: l } } of t.fallen) expect(l!.x > 0 && l!.x < room.w && (l!.back || l!.y < room.floor), `run ${run}: a hat at ${l!.x}, ${l!.y}`).toBeTruthy();
+        // Nothing going fast is ever in the middle of a box it isn't meant to pass.
+        for (const b of t.bits) for (const [id, s] of room.boxes) {
+          const [u, v] = [(b.x - s.x) / s.k, (b.y - s.y) / s.k];
+          if (u > 30 && u < 90 && v > 75 && v < 130 && !b.held && b.past !== id && !b.to && Math.hypot(b.vx, b.vy) > 600) expect.fail(`run ${run}: in ${id} at ${u}, ${v}`);
+        }
+        for (const { key, loose: l } of t.fallen) if (l.x <= 0 || l.x >= room.w || (!l.back && l.y >= room.floor)) expect.fail(`run ${run}: ${key} at ${l.x}, ${l.y}`);
       }
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
@@ -419,7 +574,9 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     for (const b of t.bits) expect(b.x > 0 && b.x < room.w && b.y > 0 && b.y < room.floor, `${about}: ${b.x}, ${b.y}`).toBe(true);
     expect(hanging(t, room).map((b) => [b.x, b.y, b.on]), about).toEqual([]);
     for (const o of t.tubs.values()) expect(floating(o.pile.pieces), about).toEqual([]);
-    // Every hat is back where it was.
+    // Every hat and crab is back where it was.
+    expect(t.fallen, about).toEqual([]);
+    for (const o of t.tubs.values()) expect(o.look.crabs, about).toBeNull();
     for (const o of t.tubs.values()) expect([o.hat.loose, o.look.off, o.look.tip], `${about}: ${o.worn}`).toEqual([null, false, 0]);
   }
 });

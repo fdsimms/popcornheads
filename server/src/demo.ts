@@ -6,7 +6,7 @@ import { type DB, newId, newKey, openDb } from "./db.ts";
 import { NoMailer } from "./mail.ts";
 import { addDevice } from "./members.ts";
 import { NoPush } from "./push.ts";
-import { type PersonRow, getPeople } from "./rows.ts";
+import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
 import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
@@ -28,10 +28,12 @@ export interface Demo {
 }
 export interface Demos {
   /** Starts one for someone, instead of any they had, and answers its key. */
-  start(who: PersonRow, tz: string): string;
+  start(who: PersonRow, group: Real): string;
   /** The one a key opens, unless it's over. */
   find(key: string | undefined): Demo | null;
 }
+/** What the demo takes from your own group. */
+type Real = Pick<GroupRow, "tz" | "own_countdown">;
 interface Deps {
   sources: Sources;
   webUrl: string;
@@ -53,11 +55,11 @@ export function createDemos(deps: Deps): Demos {
     all.delete(key);
   };
   return {
-    start(who, tz) {
+    start(who, group) {
       for (const [key, d] of all) if (d.of === who.id) end(key);
       // Finding one puts it last, so the first is the one to go.
       for (const key of all.keys()) if (all.size >= MOST) end(key);
-      const demo = createDemo(deps, who, tz);
+      const demo = createDemo(deps, who, group);
       const { key } = demo;
       const timer = setInterval(() => {
         if (deps.now().getTime() - all.get(key)!.used > IDLE) return end(key);
@@ -76,9 +78,11 @@ export function createDemos(deps: Deps): Demos {
   };
 }
 
-export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, tz: string): Demo {
+export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
   const db = openDb(":memory:");
   const { groupId, you, them } = seed(db, who, tz, now());
+  // Who counts down is your group's choice, and there's no Settings in here to make it.
+  db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
   const app = createApp({ db, sources, webUrl, now, mailer: new NoMailer(), push: new NoPush(), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
   const cast = createCast({ db, app, groupId, you: you.id, them, now });
   return {

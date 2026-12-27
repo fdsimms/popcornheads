@@ -278,6 +278,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE nights ADD COLUMN episodes INTEGER;
   `,
   `
+  -- Whether someone in the group counts everyone down out loud, instead of the app.
+  ALTER TABLE groups ADD COLUMN own_countdown INTEGER NOT NULL DEFAULT 0;
+  `,
+  `
   -- What people put on what was said: shared/talk.ts. Changing one or taking it back adds a row, because someone whose TV is behind still has the one
   -- from before until they get there.
   CREATE TABLE reactions (

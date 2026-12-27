@@ -1,15 +1,15 @@
 import type { DB } from "./db.ts";
-import { type Ctx, askedNights, contextFor } from "./context.ts";
+import { type Ctx, askedNights, contextFor, everyone } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
-import { type TitleRow, answersTo, getRound, hitsOn } from "./rows.ts";
+import { type NightRow, type TitleRow, answersTo, getRound, hitsOn } from "./rows.ts";
 import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { linesIn } from "./talk.ts";
-import { playOf, tonight } from "./together.ts";
+import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
-import type { Play } from "../../shared/together.ts";
+import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
 // The pretend people in the demo (demo.ts). Each has a phone, and everything they do is sent from it to the same addresses as anyone's, so
@@ -33,6 +33,8 @@ export interface Cast {
 /** How long each of them takes to open Start together after the first, who's always there, and then to be ready. The second shares the first's TV. */
 const COMES = [0, 1500, 4000];
 const READY = [5000, null, 8000];
+/** How long one of them waits to count down, once everyone is ready and when it isn't the app that does. */
+const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
 const SOON = 3000;
 const inTurn = (i: number) => SOON + i * 1800;
@@ -141,7 +143,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
       played = chatted = 0;
       left = them.map((_, i) => script?.beats.filter((b) => b.by === i) ?? []);
     }
-    if (play.startsAt === null) await getReady(play, night.title, script);
+    if (play.startsAt === null) await getReady(play, night, script);
     else if (play.startsAt <= at) {
       played += at - Math.max(last, play.startsAt);
       await perform(ctx, what);
@@ -150,7 +152,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
   }
 
   /** They wait for you to be there, so you see them come. */
-  async function getReady({ episode, position, ready }: Play, title: TitleRow, script: (typeof TONIGHT)[number] | undefined) {
+  async function getReady({ episode, position, ready }: Play, { night, title }: { night: NightRow; title: TitleRow }, script: (typeof TONIGHT)[number] | undefined) {
     if (!here.includes(you)) return;
     const what = { title: title.id, episode };
     const once = (id: string, ms: number) => held(id, ms) && !did.has(`${on}:${id}`) && !!did.add(`${on}:${id}`);
@@ -163,6 +165,9 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
       const takes = READY[i];
       if (takes !== null && !ready.includes(p.id) && held(`ready:${episode}:${position}:${p.id}`, takes)) await post(p, "/together/ready", { ready: true, episode, position });
     }
+    // If you've set it so someone counts down, one of them does, and leaves you time to do it first.
+    const ctx = contextFor(db, groupId, null, now());
+    if (ctx.group.own_countdown && !waitingFor(everyone(ctx), cantMakeIt(ctx, night), ready).length && held(`count:${episode}:${position}`, COUNTS)) await post(them[0], "/together/start");
   }
 
   async function perform(ctx: Ctx, on: On) {
