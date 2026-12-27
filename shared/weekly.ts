@@ -9,7 +9,7 @@ export const MOST_PEOPLE = 40, MOST_OWN = 4;
 /** What's held, by the show it's from, or the stand-in for one that hasn't been drawn. */
 export type ItemId = ShowId | "mystery";
 /** What each drawn item is called, for the middle of a sentence. A show that isn't here yet has the mystery box. */
-export const ITEMS: Partial<Record<ShowId, string>> = { "love-is-blind": "love letter", "magnolia-motel": "Do Not Disturb sign", outlast: "compass" };
+export const ITEMS: Partial<Record<ShowId, string>> = { "love-is-blind": "love letter", "magnolia-motel": "Do Not Disturb sign", outlast: "ferro rod" };
 export const itemFor = (show: ShowId | null): ItemId => (show && ITEMS[show] ? show : "mystery");
 export const itemName = (item: ItemId) => (item === "mystery" ? "mystery box" : ITEMS[item]!);
 /** How far into a show with no item drawn the reminder for it comes around again, because by then there's something to go by. */

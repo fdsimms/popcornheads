@@ -112,6 +112,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
   Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).
+  Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no
+  sparks or anything else that looks caught halfway (the owner's choice, 27 December 2026).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
   whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because

@@ -1,3 +1,4 @@
+import { heldBy } from "./weekly.ts";
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { target } from "./actions.ts";
@@ -51,6 +52,12 @@ export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   if (!said) throw new HttpError(400, "Tap what somebody is holding.");
   const p = people.find((x) => x.id === said.of);
   if (!p) throw new HttpError(404, "That person isn't here anymore.");
+  // Who has the item that gets passed around depends on what each person has looked at, so only those who see it on them are told.
+  if (said.left) {
+    if (!heldBy(ctx).has(p.id)) throw new HttpError(409, `${p.name} doesn't have it anymore.`);
+    delete said.to;
+    return new Map(people.filter((x) => heldBy({ ...ctx, me: x }).has(p.id)).map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }]));
+  }
   if (seenOn(ctx, p).hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
   if (!people.some((x) => x.id === said.to)) delete said.to;
   return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));

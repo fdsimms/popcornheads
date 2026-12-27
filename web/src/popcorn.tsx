@@ -88,7 +88,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
         <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
         <Art svg={parts.hand} className="arm" />
-        <Art svg={parts.other} />
+        <Art svg={parts.other} className="other" />
         <Art svg={does.off ?? ""} />
       </Outline>
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}
