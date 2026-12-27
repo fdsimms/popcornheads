@@ -333,5 +333,7 @@ export type GuestView =
       /** Who their phone knows them as, from another night. */
       back: Pick<Person, "name" | "box" | "outfit"> | null;
     };
+/** Who you are in one of your groups, and what that group is called. */
+export type Membership = Pick<Person, "id" | "name" | "box" | "outfit"> & { group: string };
 /** The answer to an email and its code: you're in, you need to add yourself, or that email is in several groups and it's for you to say which. */
-export type SignedIn = { ok: true } | { join: true } | { which: { id: string; name: string; box: number; outfit: Outfit; group: string }[] };
+export type SignedIn = { ok: true } | { join: true } | { which: Membership[] };
