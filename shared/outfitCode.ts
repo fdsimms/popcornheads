@@ -16,7 +16,7 @@ const isGone = (id: string) => (GONE as readonly string[]).includes(id);
 export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[] } = {
   print: ["stripes", "plain", "thin", "dots", "checks", "zigzag", "stars", "hearts", "jungle", "vines", "crabs"],
   ink: ["white", "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "plum"],
-  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest"],
+  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest", "bikini-top"],
   shape: ["mound", "big", "pigtails", "swoop", "tower", "flat", "slide", "buns", "long", "bangs", "ponytail", "mohawk"],
   flavor: ["butter", "cheddar", "caramel", "cheddar-caramel", "chocolate", "cotton-candy", "blue-raspberry", "sour-apple", "rainbow"],
   eyes: ["dots", "big", "wide", "lashes", "sleepy", "smiling", "wink", "side-eye", "brows", "starry", "love", "one", "laughing", "teary", "crying", "worried", "scared", "angry", "suspicious", "doubtful", "eye-roll", "dizzy"],

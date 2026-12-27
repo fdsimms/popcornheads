@@ -9,6 +9,7 @@ import type { Device, Push, PushSender } from "../src/push.ts";
 import { sweepVotes } from "../src/questions.ts";
 import { type GameFacts, type ShowFacts, type Similar, type Sources, gameFacts, showFacts } from "../src/sources.ts";
 import { lookUp } from "../src/track.ts";
+import type { Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
 
 // The real app over an in-memory database, with a clock the test moves and lookups that answer from saved ones.
@@ -187,4 +188,22 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
     /** Subjects of the messages lined up for someone, oldest first. */
     told: (name: string) => (db.prepare("SELECT subject FROM notices WHERE person_id = ? ORDER BY rowid").all(ids[name]) as { subject: string }[]).map((n) => n.subject),
   };
+}
+
+/** Opens the connection a phone on Now has. `sent` is what has come since the last time. */
+export async function onNow(d: Awaited<ReturnType<typeof setup>>["Ana"]) {
+  const res = await d.raw("GET", "/api/popcorn/live");
+  if (res.headers.get("content-type") !== "text/event-stream") throw new Error(`${res.status}`);
+  const reader = res.body!.getReader();
+  let text = "";
+  void (async () => {
+    for (let r = await reader.read(); !r.done; r = await reader.read()) text += new TextDecoder().decode(r.value);
+  })();
+  const sent = async (): Promise<(Volley | null)[]> => {
+    await new Promise((done) => setTimeout(done, 5));
+    const all = text.split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)) as Volley | null);
+    text = "";
+    return all;
+  };
+  return { sent, close: () => reader.cancel() };
 }
