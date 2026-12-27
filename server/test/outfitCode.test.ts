@@ -12,7 +12,7 @@ const SHIPPED: Record<Part, [count: number, hash: string]> = {
   dye: [12, "2bca9d0adafe"],
   clothes: [12, "3e36cddce91b"],
   shape: [12, "ebc173724cc5"],
-  flavor: [9, "e914dbc2022a"],
+  flavor: [10, "c6fcfc5d42f9"],
   eyes: [22, "63084bdcc330"],
   glasses: [13, "49af206e74a2"],
   mouth: [22, "b0ca4e39a1a1"],
