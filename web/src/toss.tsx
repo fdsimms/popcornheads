@@ -396,7 +396,7 @@ class Stage {
 
 const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 
-/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
+/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. The front row and what comes off it can be `outlined` (outline.tsx). */
 export function Tossing({ outlined, children }: { outlined: boolean; children: ReactNode }) {
   const { s, say, name, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
@@ -477,7 +477,7 @@ export function Tossing({ outlined, children }: { outlined: boolean; children: R
               </Outlined>
             </div>
           ))}
-          {stage.toss.bits.map((b) => <Loose key={b.id} outlined={outlined} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}
+          <Outlined on={outlined}>{stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}</Outlined>
           {stage.toss.birds.map(({ id }) => (
             <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
               <Outlined on={outlined && rowOf(id) === "front"}><BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} /></Outlined>
@@ -530,10 +530,10 @@ export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "ni
 const Drawn = memo(Box);
 
 /** A piece that's been pulled off. A tap eats it, and that tap doesn't also press whatever it was lying on. */
-const Loose = memo(function Loose({ outlined, id, v, popped, half, flavor, held, size, stage }: { outlined: boolean; id: number; v: number; popped: boolean; half: Bit["half"]; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
+const Loose = memo(function Loose({ id, v, popped, half, flavor, held, size, stage }: { id: number; v: number; popped: boolean; half: Bit["half"]; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
   return (
     <div className={held ? "bit held" : "bit"} ref={(el) => void (el ? stage.bits.set(id, el) : stage.bits.delete(id))} onPointerDown={(e) => stage.press(e, { bit: id })} onTouchEnd={(e) => e.preventDefault()}>
-      <Outlined on={outlined}><Corn popped={popped} half={half} v={v} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} /></Outlined>
+      <Corn popped={popped} half={half} v={v} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} />
     </div>
   );
 });
