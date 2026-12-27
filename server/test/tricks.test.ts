@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { AJAR, TAKES, type Trick, WHEN, armOf, burning, liftOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, PUFFS, STAYS, TAKES, type Trick, WHEN, armOf, burning, liftOf, trickOf } from "../../shared/tricks.ts";
 
 // What happens on Now when what someone's holding is tapped.
 
 /** Four boxes in front of the picture on a phone, and the same four further down, holding whatever they're given. */
 function start(hands: Outfit["hand"][], moods: Mood[] = ["in", "in", "in", "in"], still = false) {
   const said = { smoke: 0, words: [] as string[], hits: 0 };
-  const t = new Toss({ smoke: () => said.smoke++, word: (_x, _y, text) => said.words.push(text), hit: () => said.hits++ });
+  const t = new Toss({ random: seeded(1), smoke: () => said.smoke++, word: (_x, _y, text) => said.words.push(text), hit: () => said.hits++ });
   t.still = still;
   const ids = ["front", "night"].flatMap((row) => ["ana", "ben", "cam", "dee"].map((p) => `${row}/${p}`));
   const room: Room = { w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, i < 4 ? { x: 20 + i * 90, y: 240, k: 81 / WIDE } : { x: 40 + (i - 4) * 79, y: 560, k: 64 / WIDE }])) };
@@ -261,6 +262,208 @@ describe("a foam hand", () => {
     const { t, run } = start(["foam-finger"], undefined, true);
     t.use("front/ana");
     run(2, () => { for (const o of t.tubs.values()) expect(o.lift).toBe(0); });
+  });
+});
+
+/** Popcorn on its way to a box from somebody else's, thrown here. */
+const throwAt = (t: Toss, from: string, to: string) => {
+  t.hop(from);
+  const b = t.bits.at(-1)!, { spot: p } = t.tubs.get(from)!, { spot: q } = t.tubs.get(to)!;
+  Object.assign(b, { x: p.x + 60 * p.k, y: p.y - 20 * p.k, thrown: true, past: from });
+  const s = 0.4;
+  Object.assign(b, { vx: (q.x - p.x) / s, vy: (q.y + 90 * q.k - b.y) / s - 0.5 * 1500 * s });
+  return b;
+};
+
+describe("a sword", () => {
+  it("is swung at what's thrown at them, which goes back at whoever threw it", () => {
+    const { t, run, rest, said, box } = start(["none", "none", "sword"]);
+    t.use("front/cam");
+    run(0.3);
+    const b = throwAt(t, "front/dee", "front/cam");
+    let ouch = "";
+    run(1.4, () => { for (const id of ["front/cam", "front/dee"]) if (box(id).look.doing === "ouch" && t.since(b.batted) < 1) ouch ||= id; });
+    expect(b.batted?.id).toBe("front/cam");
+    expect(ouch).toBe("front/dee");
+    expect(said.hits).toBe(0);
+    expect(rest()).toBeLessThan(39);
+  });
+  it("goes down again after a while, and then popcorn hits them", () => {
+    const { t, run, said, box } = start(["none", "none", "sword"]);
+    t.use("front/cam");
+    run(TAKES.sword + 0.1);
+    expect(box("front/cam").act).toBeNull();
+    const b = throwAt(t, "front/dee", "front/cam");
+    run(1);
+    expect([b.batted, said.hits]).toEqual([null, 1]);
+  });
+  it("leaves alone what's lying about, held, or going past somebody else", () => {
+    const { t, run } = start(["none", "none", "sword"]);
+    t.hop("front/ana");
+    run(4);
+    const lying = t.bits.map((b) => [b.x, b.y]);
+    t.use("front/cam");
+    run(1.5);
+    expect(t.bits.map((b) => [b.x, b.y])).toEqual(lying);
+  });
+  it("only sparks with less motion", () => {
+    const { t, run, rest, box } = start(["sword"], undefined, true);
+    t.use("front/ana");
+    run(0.1);
+    expect(t.lights).toMatchObject([{ kind: "spark" }]);
+    expect(armOf("sword", 1, true)).toMatchObject({ turn: 0, up: 0 });
+    expect(box("front/ana").cut).toBeNull();
+    expect(rest()).toBeLessThan(5);
+  });
+});
+
+describe("an umbrella", () => {
+  it("opens, keeps popcorn off, and shuts", () => {
+    const { t, run, rest, said, box } = start(["none", "none", "coconut"]);
+    t.use("front/cam");
+    run(0.5);
+    expect(t.shadeOf(box("front/cam")).open).toBeCloseTo(1);
+    throwAt(t, "front/dee", "front/cam");
+    let ouch = false, dent = 0;
+    run(1, () => ((ouch ||= box("front/cam").look.doing === "ouch"), (dent = Math.max(dent, box("front/cam").shade.dent))));
+    expect([ouch, said.hits]).toEqual([false, 0]);
+    expect(dent).toBeGreaterThan(0.3);
+    run(TAKES.umbrella);
+    expect(t.shadeOf(box("front/cam")).open).toBe(0);
+    throwAt(t, "front/dee", "front/cam");
+    run(1);
+    expect(said.hits).toBe(1);
+    expect(rest()).toBeLessThan(39);
+  });
+  it("stays open longer when it's tapped again", () => {
+    const { t, run, box } = start(["coconut"]);
+    t.use("front/ana");
+    for (let i = 0; i < 4; i++) (run(3), t.use("front/ana"), run(0.05), expect(t.shadeOf(box("front/ana")).open).toBeCloseTo(1));
+    run(TAKES.umbrella);
+    expect(box("front/ana").act).toBeNull();
+  });
+  it("goes over the hat, however full the box is", () => {
+    const { t, run, box } = start(["none", "coconut"]);
+    t.use("front/ben");
+    run(0.5);
+    const b = box("front/ben"), { y } = t.shadeOf(b);
+    expect(y).toBeLessThan(Math.min(...b.pile.pieces.map((p) => p.y - p.r)));
+  });
+});
+
+describe("a toucan", () => {
+  it("takes what's lying about, eats it, and goes home", () => {
+    const { t, run, rest, said, box } = start(["toucan"]);
+    t.hop("front/dee");
+    const [b] = t.bits;
+    // In the open, so it lands on the tabs.
+    Object.assign(b, { x: 200, y: 740, vx: 0, vy: 0 });
+    run(2);
+    t.use("front/ana");
+    run(0.3);
+    expect([t.birds.length, box("front/ana").away]).toEqual([1, true]);
+    expect(said.words).toEqual(["Squawk!"]);
+    rest();
+    expect(t.bits.includes(b)).toBe(false);
+    expect([t.birds.length, box("front/ana").away]).toEqual([0, false]);
+  });
+  it("takes one out of somebody else's box when there's nothing else, never their last or their kernels", () => {
+    for (const mood of ["in", "wait", "out"] as const) {
+      const { t, ids, rest, box } = start(["toucan"], ["in", mood, mood, mood]);
+      const full = ids.map((id) => box(id).pile.pieces.length);
+      t.use("front/ana");
+      const taken = new Set<string>();
+      for (let i = 0; i < 300; i++) (t.tick(1 / 60), ids.forEach((id, n) => box(id).pile.pieces.length < full[n] && taken.add(id.split("/")[1])));
+      expect([...taken].filter((p) => p !== "ana").length, mood).toBe(mood === "in" ? 1 : 0);
+      expect(rest()).toBeLessThan(39);
+      expect(t.birds).toEqual([]);
+    }
+  });
+  it("goes home when whatever it wanted is gone, and with its box when that is", () => {
+    const { t, run, ids } = start(["toucan"], ["in", "out", "out", "out"]);
+    t.use("front/ana");
+    run(0.5);
+    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map([...t.tubs].map(([id, b]) => [id, { ...b.spot, y: b.spot.y - 200 }])) });
+    run(8);
+    expect(t.birds).toEqual([]);
+    t.use("front/ana");
+    run(0.5);
+    t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+    run(0.1);
+    expect(t.birds).toEqual([]);
+  });
+  it("only squawks with less motion", () => {
+    const { t, run, said } = start(["toucan"], undefined, true);
+    t.use("front/ana");
+    run(0.5);
+    expect([t.birds, said.words]).toEqual([[], ["Squawk!"]]);
+  });
+});
+
+describe("a balloon", () => {
+  it("gets bigger with every tap, bursts at the third, and is back a little later", () => {
+    const { t, run, rest, said, box } = start(["balloon"]);
+    const sizes = [1];
+    for (let i = 0; i < 2; i++) {
+      t.use("front/ana");
+      run(0.7);
+      sizes.push(box("front/ana").puff.size);
+    }
+    expect(sizes.map((s) => Math.round(s * 10) / 10)).toEqual(PUFFS.map((s) => Math.round(s * 10) / 10));
+    expect(said.words).toEqual([]);
+    t.use("front/ana");
+    run(0.5);
+    expect(said.words).toEqual(["BANG!"]);
+    expect(t.bits.length).toBeGreaterThan(6);
+    expect(t.fallen.length).toBeGreaterThan(0);
+    expect(rest()).toBeLessThan(39);
+    expect(box("front/ana").puff.size).toBeCloseTo(1, 1);
+    expect(t.fallen).toEqual([]);
+  });
+  it("lets its air out when it's left alone", () => {
+    const { t, run, said, box } = start(["balloon"]);
+    t.use("front/ana");
+    run(STAYS + 3);
+    expect([Math.round(box("front/ana").puff.size * 10), said.words]).toEqual([10, []]);
+  });
+  it("throws no popcorn out of a box that hasn't said yes", () => {
+    const { t, run, rest, box } = start(["balloon"], ["in", "wait", "out", "wait"]);
+    for (let i = 0; i < 3; i++) (t.use("front/ana"), run(0.5));
+    expect(t.bits.every((b) => b.popped)).toBe(true);
+    rest();
+    for (const id of ["front/ben", "night/dee"]) expect(box(id).pile.short).toBe(false);
+  });
+  it("bursts without moving anyone with less motion", () => {
+    const { t, run, said } = start(["balloon"], undefined, true);
+    for (let i = 0; i < 3; i++) (t.use("front/ana"), run(0.4));
+    expect(said.words).toEqual(["BANG!"]);
+    expect([t.bits, t.fallen]).toEqual([[], []]);
+  });
+});
+
+describe("all four", () => {
+  it("stop with everything else when a remote is pressed, and go on after", () => {
+    const { t, run, rest, where, box } = start(["sword", "coconut", "toucan", "remote"]);
+    for (const id of ["front/ana", "front/ben", "front/cam"]) t.use(id);
+    run(0.3);
+    t.use("front/dee");
+    run(0.3);
+    expect(t.paused).toBe("front/dee");
+    const was = where(), all = () => JSON.stringify([t.birds, t.since(box("front/ana").act), t.shadeOf(box("front/ben"))]), now = all();
+    run(3);
+    expect([where(), all()]).toEqual([was, now]);
+    t.play();
+    expect(rest()).toBeLessThan(39);
+    expect(t.birds).toEqual([]);
+  });
+  it("never leave popcorn in a box that hasn't said, or lying in the air", () => {
+    for (const hand of ["sword", "coconut", "toucan", "balloon"] as const) {
+      const { t, run, rest, mess, box } = start([hand, hand, "none", "none"], ["in", "wait", "out", "in"]);
+      mess();
+      for (let i = 0; i < 3; i++) (t.use("front/ana"), t.use("night/ben"), run(0.6));
+      expect(rest(), hand).toBeLessThan(39);
+      for (const id of ["front/ben", "night/ben"]) expect(box(id).pile.short, hand).toBe(false);
+    }
   });
 });
 

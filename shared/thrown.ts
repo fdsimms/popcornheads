@@ -26,14 +26,18 @@ export interface Thrown {
   piece: number;
   /** Null when it was thrown with a tap, which never misses. */
   hit: Hit | null;
+  /** Their sword or their umbrella kept it off them, so it got as far as that and didn't hit them. */
+  blocked: boolean;
 }
 /** One thrown with a tap, out of the thrower's own box. */
-export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, flavor: by.flavor, piece, hit: null });
+export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, flavor: by.flavor, piece, hit: null, blocked: false });
 
 /** What a phone is sent. */
 export interface Volley {
   by: string;
   thrown: Thrown[];
+  /** They've just swung their sword or opened their umbrella, and nothing was thrown. */
+  up?: boolean;
   /** What the ones that hit this phone's own person are saved as (`State.hits`) until they've landed. Null when none did. */
   saved: string | null;
 }
@@ -51,11 +55,13 @@ export function readThrown(value: unknown): Thrown | null {
   const t = obj(value);
   if (!t || typeof t.popped !== "boolean" || !isFlavor(t.flavor) || !Number.isSafeInteger(t.piece)) return null;
   if ([t.to, t.from].some((x) => x !== null && typeof x !== "string")) return null;
-  const { to, from, popped, flavor, piece } = t as unknown as Thrown;
-  if (t.hit === null) return { to, from, popped, flavor, piece, hit: null };
+  // An app that was opened before anything could be blocked doesn't say.
+  const { to, from, popped, flavor, piece, blocked = false } = t as unknown as Thrown;
+  if (typeof blocked !== "boolean" || (blocked && !t.hit)) return null;
+  if (t.hit === null) return { to, from, popped, flavor, piece, hit: null, blocked };
   const h = obj(t.hit);
   if (!h || to === null || typeof h.row !== "string" || h.row.length > 20) return null;
   const [x, y, vx, vy] = [within(h.x, HOW_FAR), within(h.y, HOW_FAR), within(h.vx, HOW_FAST), within(h.vy, HOW_FAST)];
   if (x === null || y === null || vx === null || vy === null) return null;
-  return { to, from, popped, flavor, piece, hit: { row: h.row, x, y, vx, vy } };
+  return { to, from, popped, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked };
 }

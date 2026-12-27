@@ -50,6 +50,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
       <Art svg={parts.back} />
       {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
       {(mood === "wait" || short) && <Art svg={inside} />}
@@ -65,6 +66,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       {drawn(heap.filter(hangs))}
       {outfit.hat === "tree-frog" ? <Frog {...parts.hat(hat, heap, tip)} off={off} lively={lively} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
       {climbing("hat")}
+      {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
       {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
       <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
       <Art svg={parts.hand} className="arm" />

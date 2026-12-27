@@ -4,8 +4,10 @@ import { target } from "./actions.ts";
 import { type Ctx, thereOn } from "./context.ts";
 import { hitsOn } from "./rows.ts";
 import { tonight } from "./together.ts";
+import { savedOutfit } from "../../shared/outfit.ts";
 import { MOST_THROWN, type Thrown, readThrown } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
+import { blocks } from "../../shared/tricks.ts";
 
 // Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
 // and nothing says so: only throwing shows that somebody is here.
@@ -13,7 +15,8 @@ import { MOST_WAITING } from "../../shared/toss.ts";
 /**
  * Popcorn thrown on this person's screen. What hit someone is saved until it has landed on theirs too, right away if they're here or the next
  * time they open the app. No message goes out about it, and past MOST_WAITING the rest isn't saved, so nobody can be buried. A guest has no Now
- * for it to wait on, so what hits them is only for right away, and they only throw on their own night. Answers with the pieces, what each
+ * for it to wait on, so what hits them is only for right away, and they only throw on their own night. What was blocked didn't hit anyone, so it
+ * isn't saved. Answers with the pieces, what each
  * person's are saved as, and who can see them: the group and tonight's guests.
  */
 export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved: Map<string, string>; there: string[] } {
@@ -24,7 +27,7 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
   const people = thereOn(ctx, night), there = people.map((p) => p.id);
   const at = new Map<string, number>();
   for (const t of thrown) {
-    if (t.to !== null) at.set(target(ctx, t.to, people), (at.get(t.to) ?? 0) + 1);
+    if (t.to !== null && target(ctx, t.to, people) && !t.blocked) at.set(t.to, (at.get(t.to) ?? 0) + 1);
     if (t.from !== null && !there.includes(t.from)) t.from = null;
   }
   const saved = new Map<string, string>();
@@ -38,6 +41,13 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
     }
   });
   return { thrown, saved, there };
+}
+
+/** Someone has put up their sword or their umbrella on Now. It keeps popcorn off them on every phone, so everyone there is told. */
+export function putUp(ctx: Ctx): { there: string[] } {
+  const me = ctx.me!;
+  if (!blocks(savedOutfit(me.outfit, me.box).hand)) throw new HttpError(400, "Only a sword or an umbrella keeps popcorn off you.");
+  return { there: thereOn(ctx, tonight(ctx)?.night.id).map((p) => p.id) };
 }
 
 export interface Tossing {

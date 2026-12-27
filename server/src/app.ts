@@ -25,7 +25,7 @@ import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
-import { createTossing, throwPopcorn } from "./tossing.ts";
+import { createTossing, putUp, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
@@ -440,6 +440,13 @@ export function createApp(deps: Deps) {
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
     const { thrown, saved, there } = throwPopcorn(ctx, b.thrown);
     tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown, saved: saved.get(id) ?? null } : null));
+    return c.json({ ok: true });
+  });
+  me.post("/popcorn/block", (c) => {
+    const ctx = c.get("ctx"), by = ctx.me!.id;
+    guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
+    const { there } = putUp(ctx);
+    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], up: true, saved: null } : null));
     return c.json({ ok: true });
   });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));

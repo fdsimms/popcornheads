@@ -21,6 +21,8 @@ export function send(more: Thrown[]) {
   thrown.push(...more);
   sending ||= window.setTimeout(() => sendThrown(), SOON);
 }
+/** Their own sword or umbrella has just gone up, so everyone's popcorn stops at it. It goes at once, because it isn't up for long. */
+export const sendUp = () => void api("POST", "/popcorn/block").catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */
 export function saw(ids: string[]) {
   for (const id of ids) landed.add(id);
