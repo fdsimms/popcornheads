@@ -7,6 +7,8 @@ import { DEMO, go, inside } from "./route.tsx";
 
 /** The iPhone app, when this is open in it. */
 export const app = (window as { ReactNativeWebView?: { postMessage(text: string): void } }).ReactNativeWebView;
+/** Whether it can open another app, such as an email one. One built before it could does nothing when asked. */
+export const appOpensApps = !!(window as { popcornheadsOpensApps?: boolean }).popcornheadsOpensApps;
 /** What the app is sent: a card to put up, or null when there shouldn't be one. */
 const send = (card: unknown) => app!.postMessage(JSON.stringify({ card }));
 
