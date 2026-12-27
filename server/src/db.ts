@@ -404,6 +404,15 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX cards_group ON cards(group_id);
   `,
+  `
+  -- What a group has around everyone's boxes on Now while a show is on (scenery.ts). There's no row until somebody changes it.
+  CREATE TABLE scenery (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    show TEXT NOT NULL,                  -- which show's things they are, as in shared/outfit.ts
+    things TEXT NOT NULL,                -- a JSON list
+    PRIMARY KEY (group_id, show)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

@@ -1,0 +1,225 @@
+import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useApp } from "./app.tsx";
+import { Art } from "./art.tsx";
+import { BOARD, CAMP, PAINT, WATER } from "./camp.ts";
+import { num } from "./draw.ts";
+import { Outline, useOutline } from "./outline.tsx";
+import { useStage } from "./toss.tsx";
+import { Field, ICONS, Icon } from "./ui.tsx";
+import { MOST_WORDS, type Placed, type Row, TALL, type ThingId, WIDE, boat, fresh, inFront, sceneIn, sceneryFor, settled, signLines, sizeAt, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+
+// What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
+// place as the popcorn (toss.tsx), so it does the same on every phone.
+
+/** How long after the last key or letter something is saved, in milliseconds. */
+const SOON = 500;
+/** What's there, with anything that's still being changed here, or null when there's nothing that goes with what's on. */
+export function useScenery() {
+  const { s, act } = useApp();
+  const [editing, setEditing] = useState(false), [picked, pick] = useState<ThingId | null>(null);
+  // What was changed here and isn't saved yet. Null is for something that was taken away.
+  const [changed, setChanged] = useState<ReadonlyMap<ThingId, Placed | null>>(new Map());
+  const latest = useRef(changed), waiting = useRef(new Map<ThingId, number>());
+  const note = (next: Map<ThingId, Placed | null>) => setChanged((latest.current = next));
+  const send = (id: ThingId) => {
+    clearTimeout(waiting.current.get(id));
+    waiting.current.delete(id);
+    const to = latest.current.get(id);
+    if (to === undefined) return;
+    void act("/scenery", to ? { put: to } : { take: id }).then(() => {
+      // It may have been changed again since.
+      if (latest.current.get(id) !== to) return;
+      const rest = new Map(latest.current);
+      rest.delete(id);
+      note(rest);
+    });
+  };
+  const change = (id: ThingId, to: Placed | null, when: "now" | "soon" | "later") => {
+    note(new Map(latest.current).set(id, to));
+    clearTimeout(waiting.current.get(id));
+    if (when === "now") send(id);
+    if (when === "soon") waiting.current.set(id, window.setTimeout(() => send(id), SOON));
+  };
+  const flush = useRef(() => {});
+  flush.current = () => [...waiting.current.keys()].forEach(send);
+  useEffect(() => () => flush.current(), []);
+  const show = s.now && sceneryFor(s.now);
+  if (!s.scenery || !show) return null;
+  const things = [...s.scenery.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
+  return { show, things, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+}
+export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
+
+/** What a sign says, over its board. The outline is only around the board. */
+function Words({ children }: { children: string }) {
+  const lines = signLines(children.trim()), size = Math.min(lines.length > 1 ? 23 : 30, 210 / Math.max(5, ...lines.map((l) => l.length + 1)));
+  if (useOutline()) return null;
+  return lines.map((line, i) => <text key={i} x="1" y={num(-75 + size * (0.34 + (i - (lines.length - 1) / 2) * 0.92))} transform="rotate(-2 0 -75)" textAnchor="middle" className="painted" fontSize={num(size)} fill={PAINT}>{line}</text>);
+}
+/** How much bigger the sign is than it's drawn, so it can be read on a phone. */
+const SIGN = 1.3;
+const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={CAMP[id].svg} /><g className="hangs"><Art svg={BOARD} /><Words>{words}</Words></g></g> : <Art svg={CAMP[id].svg} />);
+
+/** Where the boxes are on this screen, in the units of the picture. Null until they've been measured. */
+type Measured = Row & { k: number };
+/**
+ * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
+ * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
+ */
+export function InScenery({ of: { things, editing, picked, pick, change, edit }, children }: { of: Scenery; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+  const { s } = useApp(), stage = useStage();
+  const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
+  const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
+  const people = s.people.length;
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const look = () => {
+      const { x, y, k } = sceneIn(el.getBoundingClientRect(), []), seats = [...el.querySelectorAll(".seats > span")].map((it) => it.getBoundingClientRect());
+      if (!k || !seats.length) return;
+      const next: Measured = { k, mids: seats.map((r) => Math.round((r.x + r.width / 2 - x) / k)), foot: Math.round((y - seats[0].bottom) / k), size: num(seats[0].width / 124 / k) };
+      setRow((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    look();
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [people]);
+
+  const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
+  // It follows the finger, and only stops between two people once it's let go.
+  const canoe = near && moored && { ...near, x: dragging === "canoe" ? near.x : moored.x };
+  const shown = things.map((p) => (p === near && canoe ? canoe : p));
+  const latest = useRef(shown);
+  latest.current = shown;
+  useLayoutEffect(() => {
+    stage.camp = { el: ref.current!, things: shown };
+  });
+  useLayoutEffect(() => () => void (stage.camp = null), [stage]);
+
+  // A thing that goes from behind the boxes to in front of them is drawn somewhere else, and a keyboard would be left with nothing.
+  const at = useRef<ThingId | null>(null);
+  useLayoutEffect(() => {
+    if (at.current) ref.current!.querySelector<SVGElement>(`[data-hold="${at.current}"]`)?.focus();
+    at.current = null;
+  });
+  const was = useRef(editing);
+  useEffect(() => {
+    if (was.current && !editing) {
+      pencil.current?.focus({ preventScroll: true });
+      // It stayed in view over the panel, however far down that was.
+      ref.current!.scrollIntoView({ block: "nearest" });
+    }
+    was.current = editing;
+  }, [editing]);
+
+  const press = (e: Press, p: Placed) => {
+    if (e.button || !row) return;
+    e.preventDefault();
+    pick(p.id);
+    const { pointerId, clientX, clientY } = e, start = latest.current.find((o) => o.id === p.id) ?? p;
+    let moved = false;
+    const go = (m: PointerEvent) => {
+      if (m.pointerId !== pointerId || (!moved && Math.hypot(m.clientX - clientX, m.clientY - clientY) < 4)) return;
+      moved = true;
+      setDragging(p.id);
+      change(p.id, settled({ ...start, x: start.x + (m.clientX - clientX) / row.k, y: start.y + (m.clientY - clientY) / row.k }), "later");
+    };
+    const stop = (m: PointerEvent) => {
+      if (m.pointerId !== pointerId) return;
+      removeEventListener("pointermove", go);
+      removeEventListener("pointerup", stop);
+      removeEventListener("pointercancel", stop);
+      setDragging(null);
+      const now = latest.current.find((o) => o.id === p.id);
+      if (moved && now) change(p.id, now.id === "canoe" && inFront(now) ? { ...now, x: boat(now, row).x } : now, "now");
+    };
+    addEventListener("pointermove", go);
+    addEventListener("pointerup", stop);
+    addEventListener("pointercancel", stop);
+  };
+  const key = (e: KeyboardEvent, p: Placed) => {
+    const [dx, dy] = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key] ?? [0, 0];
+    if (!dx && !dy) return;
+    e.preventDefault();
+    pick(p.id);
+    at.current = p.id;
+    // In front, it goes from one pair of people to the next.
+    const { mids } = row!, gap = p === canoe && dx ? mids.slice(1).map((m, i) => (m + mids[i]) / 2).filter((g) => (g - p.x) * dx > 1).sort((a, b) => (a - b) * dx)[0] : undefined;
+    change(p.id, p === canoe && dx ? settled({ ...p, x: gap ?? p.x }) : stepped(p, dx, dy), "soon");
+  };
+
+  const layer = (which: Placed[], what: "all" | "back" | "front") => (
+    <svg className="layer-of" viewBox={`0 ${-TALL} ${WIDE} ${TALL}`} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
+      {which.map((p) => {
+        const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
+        const place = { transform: `translate(${p.x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
+        if (what === "back") return <g key={p.id} {...place}><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></g>;
+        // Never smaller than a finger.
+        const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
+        return (
+          <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => stage.touch(p.id) })}>
+            {p.id === "canoe" && what === "all" && <><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></>}
+            {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
+            <rect x={-wide} y={-high} width={wide * 2} height={high} fill="transparent" />
+            <Outline><Drawing id={p.id} words={p.words} /></Outline>
+          </g>
+        );
+      })}
+    </svg>
+  );
+  const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
+  return (
+    <>
+      <div className={["scenery", editing && "editing", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px` } as CSSProperties}>
+        {layer(shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), "all")}
+        {canoe && layer([canoe], "back")}
+        {children(aboard)}
+        {canoe && layer([canoe], "front")}
+      </div>
+      {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
+    </>
+  );
+}
+
+/** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
+export function Arranging({ of: { show, things, picked, pick, change, edit } }: { of: Scenery }) {
+  const head = useRef<HTMLHeadingElement>(null);
+  useEffect(() => head.current?.focus({ preventScroll: true }), []);
+  const there = (id: ThingId) => things.find((p) => p.id === id);
+  const chosen = picked && there(picked);
+  return (
+    <section className="rest arranging">
+      <div className="tight">
+        <h2 ref={head} tabIndex={-1}>Scenery</h2>
+        <p>Drag things to move them. Further up is further away.</p>
+      </div>
+      <ul className="kit">
+        {thingsFor(show).map(({ id, name }) => (
+          <li key={id}>
+            <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, fresh(id), "now"), pick(id))}>
+              <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} /></svg>
+              <span>{name}</span>
+              {!there(id) && <i><Icon d={ICONS.plus} size={14} /></i>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {chosen && (
+        <div className="note stack">
+          <h3>{thingFor(chosen.id).name}</h3>
+          {chosen.id === "camp-sign" && <Says key={chosen.id} p={chosen} change={change} />}
+          <div className="row">
+            {chosen.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(chosen.id, { ...chosen, flip: !chosen.flip }, "now")}>Turn it around</button>}
+            <button type="button" className="btn" onClick={() => (change(chosen.id, null, "now"), pick(null))}>Take it away</button>
+          </div>
+        </div>
+      )}
+      <p>Everyone in the group sees what you change.</p>
+      <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+    </section>
+  );
+}
+function Says({ p, change }: { p: Placed; change: Scenery["change"] }) {
+  const [words, setWords] = useState(p.words);
+  return <Field label="What it says">{(id) => <input id={id} value={words} maxLength={MOST_WORDS} autoComplete="off" onChange={(e) => (setWords(e.target.value), change(p.id, { ...p, words: e.target.value }, "soon"))} />}</Field>;
+}

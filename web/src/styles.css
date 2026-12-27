@@ -189,6 +189,34 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* Everyone's boxes, in front of the picture and behind its edge. Up to eight fit across. */
 .seats { position: absolute; left: 1rem; right: 1rem; bottom: 0.3rem; display: flex; justify-content: center; gap: min(0.75rem, 3%); }
 .seats > span { flex: 0 1 5.5rem; min-width: 0; align-self: flex-end; }
+/* What's around them, for a show that has scenery (scenery.tsx). Only things and boxes are in the way of a tap. */
+.scenery { position: absolute; inset: 0; isolation: isolate; }
+.scenery .seats { pointer-events: none; }
+.scenery .seats > span > * { pointer-events: auto; }
+.scenery .aboard > .tosser { translate: 0 calc(-1 * var(--lift)); }
+.scenery .tosser { transition: translate 0.25s ease-out; }
+.layer-of { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* In front of whoever is in the canoe, however they're passing each other. */
+.seats ~ .layer-of { z-index: 3; }
+.thing { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.painted { font-family: "Bagel Fat One", "Arial Black", sans-serif; }
+.thing > .dashes, .thing:focus-visible > rect:last-of-type { fill: #fff9e8; fill-opacity: 0.16; stroke: #fff9e8; stroke-width: 4.5; stroke-dasharray: 13 10; }
+.flickers { animation: burn 0.5s ease-in-out infinite alternate; }
+@keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
+.arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
+/* While it's being changed, the boxes are out of the way, and the picture stays in view over what there is to add. */
+.scenery.editing { touch-action: none; }
+.scenery.editing .seats > span > * { pointer-events: none; }
+.thing.loose { cursor: grab; touch-action: none; }
+.poster:has(> .editing) { position: sticky; top: 0; z-index: 3; }
+.arranging h2 { outline: none; }
+.kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.5rem; }
+.kit > li { display: grid; }
+.kit button { position: relative; min-width: 0; border: 0; border-radius: 16px; background: var(--soft); padding: 0.5rem 0.2rem; display: grid; justify-items: center; align-content: space-between; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.kit button > svg { width: 86%; height: 3.4rem; }
+.kit .gone > svg { opacity: 0.45; }
+.kit button > i { position: absolute; top: 0.3rem; right: 0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--main); color: var(--on-main); display: grid; place-items: center; }
+.kit button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pick); }
 @media (min-width: 40rem) { .page > .poster { margin-top: 1.5rem; border-radius: 28px 28px 0 0; } .home + .poster { margin-top: 0; } }
 .thumb { flex: none; width: 5.75rem; height: 5.75rem; border-radius: 20px; object-fit: cover; font-size: 2.75rem; }
 .thumb.s { width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.2rem; }
@@ -1015,7 +1043,7 @@ button.band { cursor: pointer; }
 @media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .set > .up { --drift: 6vw; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
 
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {

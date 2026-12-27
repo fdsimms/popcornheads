@@ -1,0 +1,131 @@
+import type { Crab } from "./crabs.ts";
+import { type ShowId, showFor } from "./outfit.ts";
+import type { Title } from "./types.ts";
+
+// What the group has put around everyone's boxes on Now while a show is on: for Outlast, a camp. It stands in front of the show's picture and
+// behind the boxes (the owner's choice, 27 December 2026, over a drawn jungle in place of the picture, and over a camp further down the page).
+//
+// There's one for the group, and anyone in it can change it. Which things there are goes with the show, like what there is to wear from it
+// (shared/outfit.ts). An id is what's saved, so it never changes. The drawings are web/src/camp.ts. Places are in the units of the picture: it's
+// WIDE across, and 0 is its bottom, with up as less than 0, as in a drawing.
+
+export const WIDE = 768;
+/** How much of what's over the ground always fits in the picture. On a wide window it's this that says how big things are, and they're all in the middle. */
+export const TALL = 420;
+interface Thing {
+  id: string;
+  name: string;
+  from: ShowId;
+  /** How far it goes to each side of its middle, and how tall it is. */
+  half: number;
+  tall: number;
+  /** Where it goes when it's put there. */
+  at: [x: number, y: number];
+  /** It's there before anyone has changed anything. */
+  first?: true;
+}
+export const THINGS = [
+  { id: "crab-tree", name: "Crab tree", from: "outlast", half: 170, tall: 320, at: [142, -132], first: true },
+  { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [624, -146], first: true },
+  { id: "canoe", name: "Canoe", from: "outlast", half: 176, tall: 70, at: [312, -30], first: true },
+  { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [456, -176], first: true },
+  { id: "palm", name: "Palm tree", from: "outlast", half: 104, tall: 270, at: [664, -150] },
+  { id: "ferns", name: "Ferns", from: "outlast", half: 156, tall: 130, at: [306, -182] },
+  { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -158] },
+] as const satisfies readonly Thing[];
+export type ThingId = (typeof THINGS)[number]["id"];
+export interface Placed {
+  id: ThingId;
+  x: number;
+  y: number;
+  /** It's the other way around. */
+  flip: boolean;
+  /** What a sign says. Empty for everything else. */
+  words: string;
+}
+/** The most there's room for on the sign. */
+export const MOST_WORDS = 14;
+/** The lines a sign is written in: two when that makes the letters bigger, split at the space closest to the middle. */
+export function signLines(words: string): string[] {
+  const spaces = [...words].flatMap((c, i) => (c === " " ? [i] : [])), middle = (words.length - 1) / 2;
+  if (words.length < 8 || !spaces.length) return [words];
+  const at = spaces.reduce((a, b) => (Math.abs(b - middle) < Math.abs(a - middle) ? b : a));
+  return [words.slice(0, at), words.slice(at + 1)];
+}
+
+export const isThing = (id: unknown): id is ThingId => THINGS.some((t) => t.id === id);
+export const thingFor = (id: ThingId): Thing => THINGS.find((t) => t.id === id)!;
+/** Which show's things go with what's on, or null when there are none for it. */
+export const sceneryFor = (t: Pick<Title, "kind" | "name">): ShowId | null => { const show = showFor(t); return THINGS.some((x) => x.from === show) ? show : null; };
+/** Everything there is for a show, whether it's out or not. */
+export const thingsFor = (show: ShowId) => THINGS.filter((t) => t.from === show);
+
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+/** The ground behind everyone, from the furthest back to right behind them, and the bit in front of them. */
+const FURTHEST = -182, BEHIND = -96, FRONT = -58, NEAREST = -26;
+/**
+ * Where something can really go. Only the canoe can come in front of the boxes, because whoever it's in front of is up in it. How full a box is
+ * and its face are somebody's answer, so nothing else may cover them.
+ */
+export function settled(p: Placed): Placed {
+  const front = p.id === "canoe" && p.y > (FRONT + BEHIND) / 2;
+  return { ...p, x: Math.round(clamp(p.x, 30, WIDE - 30)), y: Math.round(front ? clamp(p.y, FRONT, NEAREST) : clamp(p.y, FURTHEST, BEHIND)) };
+}
+export const inFront = (p: Placed) => p.y >= FRONT;
+/** One step with an arrow key. One step up or down takes the canoe past the boxes. */
+export function stepped(p: Placed, dx: number, dy: number): Placed {
+  const y = p.id === "canoe" && dy > 0 && p.y === BEHIND ? FRONT : inFront(p) && dy < 0 && p.y === FRONT ? BEHIND : p.y + dy;
+  return settled({ ...p, x: p.x + dx, y });
+}
+/** Further up is further away, so it's a little smaller. */
+export const sizeAt = (y: number) => 1 - 0.16 * clamp((NEAREST - y) / (NEAREST - FURTHEST), 0, 1);
+
+/** Something as it is when it's first put there. */
+export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
+/** What's there until somebody changes it. */
+export const startWith = (show: ShowId): Placed[] => thingsFor(show).filter((t) => "first" in t).map((t) => fresh(t.id));
+/** One thing somebody put somewhere, or null when it makes no sense. */
+export function readPlaced(value: unknown): Placed | null {
+  if (!value || typeof value !== "object") return null;
+  const { id, x, y, flip, words } = value as Record<string, unknown>;
+  if (!isThing(id) || typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || typeof flip !== "boolean" || typeof words !== "string") return null;
+  return settled({ id, x, y, flip, words: id === "camp-sign" ? [...words.replace(/\s+/g, " ").trim()].slice(0, MOST_WORDS).join("") : "" });
+}
+
+/** Where the scenery is on a page: where its 0, 0 is, how many pixels one of its units is, and what's there. */
+export interface Scene { x: number; y: number; k: number; things: readonly Placed[] }
+export const sceneIn = (r: { x: number; bottom: number; width: number; height: number }, things: readonly Placed[]): Scene => {
+  const k = Math.min(r.width / WIDE, r.height / TALL);
+  return { x: r.x + (r.width - WIDE * k) / 2, y: r.bottom, k, things };
+};
+
+/** The front row, in the units of the picture: the middle of each box, how far up they stand, and how big one unit of a box's drawing is. */
+export interface Row { mids: readonly number[]; foot: number; size: number }
+/** How far the canoe goes to each side, how high its near side is where people sit, and how far up from a box's foot its mouth is, with some room. */
+const HULL = 172, SIDE = 54, CHIN = 24;
+/**
+ * How the canoe goes in front of the boxes on this screen. It stops between two people, so both are in it, and it's no longer than leaves whoever
+ * is beside them in full view. Whoever is in it (`riders`) sits up high enough (`lift`) that it's under their mouth, because a face is an answer.
+ */
+export function boat({ x, y }: Placed, { mids, foot, size }: Row): { x: number; k: number; riders: number[]; lift: number } {
+  const lift = (k: number) => Math.max(0, SIDE * k - y - foot - CHIN * size);
+  if (mids.length < 2) return { x: mids[0] ?? x, k: sizeAt(y), riders: mids.map((_, i) => i), lift: lift(sizeAt(y)) };
+  const gaps = mids.slice(1).map((m, i) => (m + mids[i]) / 2);
+  const at = gaps.reduce((best, g, i) => (Math.abs(g - x) < Math.abs(gaps[best] - x) ? i : best), 0), apart = mids[at + 1] - mids[at];
+  const k = Math.min(sizeAt(y), (apart * 1.5 - 45 * size * 0.8) / HULL);
+  return { x: gaps[at], k, riders: [at, at + 1], lift: lift(k) };
+}
+
+type Spot = [kind: Crab["kind"], pose: Crab["pose"], x: number, y: number, turn: number, k: number, lead: Crab["lead"]];
+/** The crabs on the crab tree, from its foot. They're drawn one at a time, because popcorn knocks them off (shared/toss.ts). */
+export const TREE_CRABS: readonly Spot[] = [
+  ["rusty", "climb", -6, -52, 4, 1.05, 1], ["spooky", "climb", 17, -92, -8, 0.95, -1], ["sandy", "climb", -15, -118, 8, 0.8, 1], ["rusty", "climb", 8, -146, -4, 1, -1],
+  ["spooky", "climb", -44, -186, -52, 0.9, 1], ["rusty", "climb", -88, -214, -58, 0.8, -1], ["sandy", "climb", 58, -198, 56, 0.85, 1], ["spooky", "climb", 100, -226, 60, 0.95, -1],
+  ["rusty", "hang", 72, -166, 10, 0.9, 1], ["spooky", "climb", -42, -22, 34, 0.8, 1], ["sandy", "climb", 46, -26, -36, 0.85, 1], ["spooky", "climb", -2, -196, 0, 0.85, 1], ["rusty", "proud", 4, -246, 0, 1.35, 1],
+];
+/** Where the lean-to's roof is over its foot, and how far it goes to each side. */
+export const ROOF = { up: 146, half: 118 } as const;
+/** How long what a tap does takes, in seconds. */
+export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 3.4, campfire: 1.4, palm: 3, ferns: 2.4, "camp-sign": 2.3 };
+/** From when until when the lean-to is lying on the ground. */
+export const FLAT: readonly [number, number] = [0.45, 2.1];

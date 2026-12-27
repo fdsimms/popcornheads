@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { useStream } from "./live.ts";
+import type { ThingId } from "../../shared/scenery.ts";
 import { MOST_THROWN, type Shook, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
 
@@ -26,6 +27,8 @@ export function send(more: Thrown[]) {
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
 /** Their own box has just shaken off what had landed on it. */
 export const sendShook = (shook: Shook) => void api("POST", "/popcorn/shake", { ...shook }).catch(() => {});
+/** Something in the scenery has just been tapped here (scenery.tsx). */
+export const sendTouched = (id: ThingId) => void api("POST", "/popcorn/touch", { id }).catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */
 export function saw(ids: string[]) {
   for (const id of ids) landed.add(id);
@@ -51,7 +54,7 @@ function sendSeen(last = false) {
   if (ids.length) void api<State>("POST", "/hits/seen", { ids }, last).catch(() => {});
 }
 
-/** Hears what everyone else throws while the page is showing, asks again when somebody has something else on, and sends what's left as it's closed. `take` gets each lot. With `on` false it does neither. */
+/** Hears what everyone else throws while the page is showing, asks again when somebody has something else on or has moved the scenery, and sends what's left as it's closed. `take` gets each lot. With `on` false it does neither. */
 export function useVolleys(on: boolean, take: (v: Volley) => void) {
   const { refresh } = useApp(), latest = useRef(take);
   latest.current = take;

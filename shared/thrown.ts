@@ -1,5 +1,6 @@
 import { type Outfit, PARTS } from "./outfit.ts";
 import type { Flavor } from "./pile.ts";
+import type { ThingId } from "./scenery.ts";
 
 // Popcorn that somebody threw, or something they're holding that was tapped, as everyone else who has Now or Start together open is told about it. Whoever threw it is the only one who
 // says whether it hit: every other phone plays the same throw again from box to box, because no two screens are the same size.
@@ -60,7 +61,9 @@ export interface Volley {
   used?: Used;
   /** Nothing was thrown: `by` tapped their own box twice, and it shook off what had landed on it. It says which of their boxes. */
   shook?: Shook;
-  /** Nothing was thrown: `by` has something else on, so ask for everyone again. */
+  /** Nothing was thrown: something around the boxes was tapped (scenery.ts). */
+  touched?: ThingId;
+  /** Nothing was thrown: `by` has something else on, or has moved something around the boxes, so ask for everything again. */
   dressed?: true;
   /** What the ones that hit this phone's own person are saved as (`State.hits`) until they've landed. Null when none did. */
   saved: string | null;

@@ -49,6 +49,7 @@ export const ICONS = {
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   play: "M8 5l11 7-11 7z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  pencil: "M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19zM14 6l4 4",
 };
 
 /** The app's own icon, the one on a phone's Home Screen. */

@@ -3,6 +3,7 @@
 
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
+import type { Placed } from "./scenery.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 
@@ -317,6 +318,8 @@ export interface State {
   later: { title: string; episode: number | null }[];
   /** Which shows there are things to wear from. */
   sets: ShowId[];
+  /** What the group has around everyone's boxes on Now (shared/scenery.ts), or null when there's nothing to put around what's on. */
+  scenery: Placed[] | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   pushKey: string | null;

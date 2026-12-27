@@ -63,8 +63,8 @@ export function shakeOff(ctx: Ctx, sent: unknown): { shook: Shook; there: string
   return { shook, there: getPeople(ctx.db, ctx.group.id).map((p) => p.id) };
 }
 
-/** Somebody has something else on, or in their hand, and it's tried out right away. So the group's phones that have boxes to throw at ask again now, not whenever they next would. */
-export function tellDressed(ctx: Ctx, tossing: Tossing) {
+/** Somebody has something else on, or in their hand, and it's tried out right away. Or they've moved something around the boxes (scenery.ts). So the group's phones that have boxes to throw at ask again now, not whenever they next would. */
+export function tellChanged(ctx: Ctx, tossing: Tossing) {
   const by = ctx.me!.id, there = getPeople(ctx.db, ctx.group.id).map((p) => p.id);
   tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], dressed: true, saved: null } : null));
 }

@@ -32,6 +32,8 @@ come up at every finale: what's next, and when.
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
 - **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
   flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
+- **Scenery**: while Outlast is on, there's a camp around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add more or
+  take them away, and everyone sees it change. Tap something and see what it does.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is

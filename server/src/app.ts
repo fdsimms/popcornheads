@@ -29,7 +29,8 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { createTossing, shakeOff, tapHand, tellDressed, throwPopcorn } from "./tossing.ts";
+import { changeScenery, tapScenery } from "./scenery.ts";
+import { createTossing, shakeOff, tapHand, tellChanged, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
@@ -496,6 +497,18 @@ export function createApp(deps: Deps) {
     tossing.tell(ctx.group.id, by, (id): Volley | null => (seen.there.includes(id) ? { by, thrown: [], shook: seen.shook, saved: null } : null));
     return c.json({ ok: true });
   });
+  me.post("/popcorn/touch", async (c) => {
+    const b = await body(c);
+    const ctx = c.get("ctx"), by = ctx.me!.id;
+    guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
+    const touched = tapScenery(ctx, b.id), there = getPeople(db, ctx.group.id).map((p) => p.id);
+    if (touched) tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], touched, saved: null } : null));
+    return c.json({ ok: true });
+  });
+  change("/scenery", (ctx, b) => {
+    changeScenery(ctx, b);
+    tellChanged(ctx, tossing);
+  });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
 
   // Talking during it
@@ -568,7 +581,7 @@ export function createApp(deps: Deps) {
   // Settings
   change("/me", (ctx, b) => {
     ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b);
-    if ("outfit" in b || "box" in b) tellDressed(ctx, tossing);
+    if ("outfit" in b || "box" in b) tellChanged(ctx, tossing);
   });
   change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
   change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));

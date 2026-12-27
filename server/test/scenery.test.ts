@@ -1,0 +1,269 @@
+import { describe, expect, it } from "vitest";
+import { onNow, setup } from "./helpers.ts";
+import { seeded } from "./seeded.ts";
+import { LASTS, MOST_WORDS, type Placed, ROOF, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, readPlaced, sceneIn, sceneryFor, settled, signLines, sizeAt, startWith, stepped } from "../../shared/scenery.ts";
+import { CRAWLS, type Pose, crabAt, posesOf, spinAt } from "../../shared/stir.ts";
+import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
+import { CAMP } from "../../web/src/camp.ts";
+
+const IDS = THINGS.map((t) => t.id);
+const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now" };
+
+describe("what's around everyone on Now", () => {
+  const on = async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", SHOW);
+    return a;
+  };
+  const put = (more: Partial<Record<keyof Placed, unknown>> = {}) => ({ put: { id: "palm", x: 500, y: -150, flip: false, words: "", ...more } });
+
+  it("is a camp while Outlast is on, and nothing for a show that has none", async () => {
+    const a = await setup();
+    expect((await a.Ana.state()).scenery).toBeNull();
+    await a.Ana.post("/api/titles", { ...SHOW, name: "Low Tide" });
+    expect((await a.Ana.state()).scenery).toBeNull();
+    const b = await on();
+    expect((await b.Ana.state()).scenery).toEqual(startWith("outlast"));
+    expect(startWith("outlast").map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "campfire"]);
+    expect([sceneryFor({ kind: "show", name: "Outlast" }), sceneryFor({ kind: "show", name: "Love Is Blind" }), sceneryFor({ kind: "game", name: "Outlast" })]).toEqual(["outlast", null, null]);
+  });
+  it("can be changed by anyone, for everyone, one thing at a time", async () => {
+    const a = await on(), [ana, cam] = [await onNow(a.Ana), await onNow(a.Cam)];
+    await ana.sent(), await cam.sent();
+    await a.Ben.post("/api/scenery", put());
+    // Everyone who has Now open looks again, and nobody gets a message.
+    for (const x of [ana, cam]) expect(await x.sent()).toEqual([{ by: a.ids.Ben, thrown: [], dressed: true, saved: null }]);
+    expect(a.told("Ana")).toEqual([]);
+    await a.Cam.post("/api/scenery", { take: "campfire" });
+    const s = await a.Ana.post("/api/scenery", put({ x: 200, flip: true }));
+    expect(s.scenery!.map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
+    expect(s.scenery!.at(-1)).toEqual({ id: "palm", x: 200, y: -150, flip: true, words: "" });
+    expect((await a.Dee.state()).scenery).toEqual(s.scenery);
+    // Taking everything away is up to them too, and so is taking away what's already gone.
+    for (const id of [...IDS, "palm"]) await a.Dee.post("/api/scenery", { take: id });
+    expect((await a.Ana.state()).scenery).toEqual([]);
+    await Promise.all([ana.close(), cam.close()]);
+  });
+  it("is still there for the next season, and can't be changed in between", async () => {
+    const a = await on();
+    await a.Ben.post("/api/scenery", put());
+    const { now, scenery } = await a.Ana.state();
+    a.db.prepare("UPDATE titles SET status = 'done' WHERE id = ?").run(now!.id);
+    expect((await a.Ana.state()).scenery).toBeNull();
+    expect(await a.Ben.no("/api/scenery", put())).toBe("That goes with a show that isn't on now.");
+    await a.Ana.post("/api/titles", { ...SHOW, season: 2 });
+    expect((await a.Ana.state()).scenery).toEqual(scenery);
+  });
+  it("only takes what makes sense, and puts it where it can really go", async () => {
+    const a = await on();
+    for (const x of [{}, { take: "anvil" }, { put: null }, put({ id: "anvil" }), put({ x: "5" }), put({ y: null }), put({ flip: 1 }), put({ words: 4 })]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
+    const last = async (x: object) => (await a.Ana.post("/api/scenery", x)).scenery!.at(-1)!;
+    expect(await last(put({ x: 9000, y: 9000, words: "Hello" }))).toEqual({ id: "palm", x: 738, y: -96, flip: false, words: "" });
+    expect((await last(put({ id: "camp-sign", words: "  Camp   Snacks and more " }))).words).toBe("Camp Snacks an");
+    expect((await last(put({ id: "camp-sign", words: "🦀".repeat(20) }))).words).toBe("🦀".repeat(MOST_WORDS));
+    expect((await a.device().call("POST", "/api/scenery", put())).status).toBe(401);
+  });
+  it("does the same on every phone when it's tapped, unless it's gone", async () => {
+    const a = await on(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
+    await ana.sent(), await ben.sent();
+    expect(await a.Ben.post("/api/popcorn/touch", { id: "canoe" })).toEqual({ ok: true });
+    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], touched: "canoe", saved: null }]);
+    expect(await ben.sent()).toEqual([]);
+    expect(await a.Ben.post("/api/popcorn/touch", { id: "palm" })).toEqual({ ok: true });
+    expect(await a.Ben.no("/api/popcorn/touch", { id: "anvil" })).toBe("Tap something that's there.");
+    expect(await ana.sent()).toEqual([]);
+    await Promise.all([ana.close(), ben.close()]);
+  });
+});
+
+describe("where things go", () => {
+  const at = (id: ThingId, x: number, y: number): Placed => ({ ...fresh(id), x, y });
+  it("keeps everything but the canoe behind the boxes", () => {
+    for (const id of IDS) for (let y = -500; y <= 200; y += 7) for (const x of [-400, 100, 2000]) {
+      const p = settled(at(id, x, y));
+      expect(settled(p)).toEqual(p);
+      expect(p.x).toBeGreaterThanOrEqual(30);
+      expect(p.x).toBeLessThanOrEqual(738);
+      if (id !== "canoe") expect(inFront(p)).toBe(false);
+    }
+    expect([inFront(settled(at("canoe", 300, -60))), inFront(settled(at("canoe", 300, -90)))]).toEqual([true, false]);
+    for (const id of IDS) expect(settled(fresh(id))).toEqual(fresh(id));
+  });
+  it("takes the canoe past the boxes and back with the arrow keys", () => {
+    let p = settled(at("canoe", 300, -300));
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 12; i++) seen.add(inFront((p = stepped(p, 0, 16))));
+    expect([p.y, inFront(p), seen.size]).toEqual([-26, true, 2]);
+    for (let i = 0; i < 12; i++) p = stepped(p, 0, -16);
+    expect(p.y).toBe(-182);
+    expect(stepped(at("palm", 300, -96), 0, 16).y).toBe(-96);
+  });
+  it("stops the canoe between two people, clear of everyone beside them, with their mouths over its side", () => {
+    // Boxes as they are on a phone, on a narrow one, on a wide window, and with a group of three or nine.
+    for (const [n, size, foot] of [[4, 1.07, 9], [5, 1.02, 9], [5, 0.98, 12], [3, 1.35, 6], [9, 0.55, 8], [2, 1.35, 6]] as const) {
+      const row: Row = { mids: Array.from({ length: n }, (_, i) => (WIDE / n + 640 / n) * (i + 0.5)), foot, size };
+      for (let x = 30; x <= 738; x += 59) for (const y of [-58, -40, -26]) {
+        const { x: mid, k, riders: [l, r], lift } = boat(at("canoe", x, y), row);
+        expect([r - l, mid]).toEqual([1, (row.mids[l] + row.mids[r]) / 2]);
+        expect(k).toBeGreaterThan(0);
+        expect(lift).toBeGreaterThanOrEqual(0);
+        // Its side is under the mouth of whoever is in it.
+        expect(y * -1 + 54 * k).toBeLessThanOrEqual(foot + lift + 24 * size + 0.001);
+        for (const [i, m] of row.mids.entries()) if (i !== l && i !== r) expect(Math.abs(m - mid) - 172 * k).toBeGreaterThan(0);
+      }
+    }
+    expect(boat(at("canoe", 300, -30), { mids: [384], foot: 9, size: 1 }).riders).toEqual([0]);
+  });
+  it("fits in any picture, on its bottom edge", () => {
+    expect(sceneIn({ x: 10, bottom: 300, width: 384, height: 236 }, [])).toEqual({ x: 10, y: 300, k: 0.5, things: [] });
+    const wide = sceneIn({ x: 0, bottom: 210, width: 1000, height: 210 }, []);
+    expect([wide.k, wide.x]).toEqual([0.5, 308]);
+  });
+  it("writes a sign in one line or two", () => {
+    expect(["Camp", "Camp Snacks", "Oh no a crab", "Nomansland", ""].map(signLines)).toEqual([["Camp"], ["Camp", "Snacks"], ["Oh no", "a crab"], ["Nomansland"], [""]]);
+    expect(readPlaced(fresh("camp-sign"))).toEqual(fresh("camp-sign"));
+  });
+});
+
+describe("how it moves", () => {
+  const far = (a: Pose, b: Pose) => Math.max(Math.abs(a.x - b.x) / 12, Math.abs(a.y - b.y) / 16, Math.abs(a.turn - b.turn) / 24, Math.abs(a.lean - b.lean) / 12);
+  it("starts and ends as it was, and never jumps", () => {
+    for (const id of IDS) {
+      const rest = posesOf(id, null);
+      expect(posesOf(id, LASTS[id])).toEqual(rest);
+      for (const [i, [part]] of rest.entries()) {
+        // The new coconut grows where the old one was, once that's out of sight.
+        const pose = (s: number) => posesOf(id, s)[i][1];
+        for (let s = 0; s < LASTS[id]; s += 1 / 60) if (pose(s).shows > 0.05 && pose(s + 1 / 60).wide > 0.05) expect([id, part, s, far(pose(s), pose(s + 1 / 60)) < 1]).toEqual([id, part, s, true]);
+      }
+    }
+    for (const [i] of TREE_CRABS.entries()) {
+      expect([crabAt(i, -1), crabAt(i, 0), crabAt(i, CRAWLS)].every((p) => p.x === 0 && p.y === 0 && p.turn === 0)).toBe(true);
+      for (let s = 0; s < CRAWLS; s += 1 / 60) expect([i, s, far(crabAt(i, s), crabAt(i, s + 1 / 60)) < 1]).toEqual([i, s, true]);
+    }
+    expect([spinAt(0, 1), spinAt(LASTS.canoe, 1), spinAt(null, 1)]).toEqual(Array(3).fill({ x: 0, y: 0, turn: 0 }));
+    expect([spinAt(1.7, 1).x > 90, spinAt(1.7, -1).x < -90, spinAt(LASTS.canoe - 0.001, 1).turn > 719]).toEqual([true, true, true]);
+  });
+  it("has a drawing for everything, with the parts that move in it", () => {
+    expect(Object.keys(CAMP).sort()).toEqual([...IDS].sort());
+    for (const id of IDS) {
+      const { svg, back = "" } = CAMP[id];
+      // A page doesn't allow a style in a drawing.
+      expect(svg + back).not.toMatch(/style=|NaN|undefined/);
+      // The board of a sign is put on it with what it says (scenery.tsx).
+      for (const [part] of posesOf(id, null)) if (part !== "hangs") expect([id, part, svg.includes(`class="${part}"`)]).toEqual([id, part, true]);
+    }
+    expect(CAMP["crab-tree"].svg.split('class="crawl"')).toHaveLength(TREE_CRABS.length + 1);
+    expect(CAMP.canoe.svg).toContain('class="spins"');
+    expect(CAMP.canoe.back).toContain('class="spins"');
+  });
+});
+
+describe("popcorn in the scenery", () => {
+  const PEOPLE = ["ana", "ben", "cam", "dee"];
+  const scene = (things: Placed[]): Scene => sceneIn({ x: 0, bottom: 330, width: 390, height: 236 }, things);
+  const now = (things: Placed[]): Room => ({
+    w: 390, floor: 700, shelf: { y: 420, left: 26, right: 364 },
+    boxes: new Map(PEOPLE.map((id, i) => [id, { x: 45 + i * 79, y: 590, k: 64 / WIDE }])),
+    scenery: scene(things),
+  });
+  const start = (things: Placed[] = startWith("outlast"), seed = 1) => {
+    const t = new Toss({ random: seeded(seed), hit: () => {} });
+    t.catches = 0;
+    t.seat(PEOPLE.map((id): Seated => ({ id, shape: "big", flavor: "butter", hat: "none", body: "box", print: "plain", face: "none", hand: "none", mood: "out" })));
+    t.place(now(things));
+    return t;
+  };
+  const run = (t: Toss, seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
+  /** A place on something in the scenery, on the page. */
+  const spot = (id: ThingId, x: number, up: number): [number, number] => {
+    const s = scene([]), p = fresh(id), k = s.k * sizeAt(p.y);
+    return [s.x + p.x * s.k + x * k, s.y + p.y * s.k - up * k];
+  };
+  const drop = (t: Toss, [x, y]: [number, number], v: [number, number] = [0, 0], popped = true) => {
+    const b: Bit = t["add"](popped, "butter", x, y);
+    Object.assign(b, { vx: v[0], vy: v[1] });
+    return b;
+  };
+
+  it("knocks crabs off the tree, and flies on as if they weren't there", () => {
+    const path = (things: Placed[]) => {
+      const t = start(things), [x, y] = spot("crab-tree", -60, 146), b = drop(t, [x - 60, y], [700, -60]), seen: number[][] = [];
+      let off = 0;
+      run(t, 0.35, () => (seen.push([b.x, b.y]), (off = Math.max(off, TREE_CRABS.filter((_, i) => t.offFor(i) > 0).length))));
+      run(t, CRAWLS + 20);
+      expect([t.stirring, t.settled]).toEqual([false, true]);
+      return { seen, off };
+    };
+    const met = path([fresh("crab-tree")]), without = path([]);
+    expect(met.off).toBeGreaterThan(0);
+    expect(met.off).toBeLessThan(TREE_CRABS.length);
+    expect(without.off).toBe(0);
+    expect(met.seen).toEqual(without.seen);
+  });
+  it("leaves the crabs alone when it only rolls past", () => {
+    const t = start([fresh("crab-tree")]), [x, y] = spot("crab-tree", 8, 146);
+    drop(t, [x, y], [20, 0]);
+    run(t, 0.1);
+    expect(t.stirring).toBe(false);
+  });
+  it("bounces off the lean-to, and none is ever left lying on it", () => {
+    const top = spot("lean-to", 0, ROOF.up)[1];
+    for (let i = 0; i < 40; i++) {
+      const t = start([fresh("lean-to")], i), b = drop(t, spot("lean-to", (i / 39 - 0.5) * 200, 230));
+      let highest = 0, bounced = false;
+      run(t, 20, () => { if (b.vy < -100) bounced = true; if (bounced) highest = Math.max(highest, top - b.y); });
+      expect([i, bounced]).toEqual([i, true]);
+      expect(t.settled).toBe(true);
+      expect(t.bits.filter((x) => Math.abs(x.y + t.radius(x) - top) < 4)).toEqual([]);
+    }
+    // While its roof is on the ground, what falls goes past.
+    const t = start([fresh("lean-to")]);
+    t.touch("lean-to");
+    run(t, 0.6);
+    const b = drop(t, spot("lean-to", 0, 190));
+    let up = false;
+    run(t, 0.4, () => { if (b.y < top + 30 && b.vy < 0) up = true; });
+    expect(up).toBe(false);
+  });
+  it("pops when it's a kernel that lands in the campfire, and the campfire pops some of its own", () => {
+    const t = start([fresh("campfire")]), b = drop(t, spot("campfire", 0, 90), [0, 0], false);
+    expect(b.popped).toBe(false);
+    run(t, 1.2);
+    expect(b.popped).toBe(true);
+    const u = start([fresh("campfire")]);
+    const before = u.bits.length;
+    expect(u.touch("campfire")).toBe(true);
+    // Another tap in the middle of it does nothing, so there's no need to tell anyone.
+    expect(u.touch("campfire")).toBe(false);
+    run(u, 0.6);
+    expect(u.bits.length).toBe(before + 4);
+    run(u, 30);
+    expect(u.settled).toBe(true);
+  });
+  it("stands still while a remote has everything paused, and a tap starts it all again", () => {
+    const t = start();
+    t.touch("canoe");
+    run(t, 1);
+    const at = t.stirredFor("canoe");
+    t.paused = "ana";
+    run(t, 1);
+    expect(t.stirredFor("canoe")).toBe(at);
+    expect(t.touch("canoe")).toBe(true);
+    expect(t.paused).toBeNull();
+    run(t, LASTS.canoe);
+    expect(t.stirredFor("canoe")).toBeNull();
+  });
+  it("doesn't move at all for someone who asked for less motion", () => {
+    const t = start();
+    t.still = true;
+    for (const id of IDS) t.touch(id);
+    run(t, 0.5);
+    for (const id of IDS) expect(t.stirredFor(id)).toBeNull();
+    expect(TREE_CRABS.map((_, i) => t.offFor(i)).some(Boolean)).toBe(false);
+    expect(t.bits).toHaveLength(0);
+    expect(t.stirring).toBe(true);
+    run(t, 10);
+    expect(t.settled).toBe(true);
+  });
+});

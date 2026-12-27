@@ -4,6 +4,8 @@ import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
+import { LASTS, ROOF, type Scene, TREE_CRABS, type ThingId, sizeAt } from "./scenery.ts";
+import { CRAWLS, isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
@@ -93,6 +95,8 @@ export interface Room {
   /** The top edge of the ticket the boxes are on, which catches what falls on it. */
   shelf: { y: number; left: number; right: number } | null;
   boxes: Map<string, Spot>;
+  /** What's around the front row, in front of the picture. */
+  scenery?: Scene | null;
 }
 
 /** What a face is doing besides its answer. "bare" is somebody whose box is empty. */
@@ -447,6 +451,9 @@ export class Toss {
   private last: { id: string; at: number; extra: boolean } | null = null;
   /** Something everyone looks at for a moment. */
   private gaze: { x: number; y: number; till: number } | null = null;
+  /** When each thing in the scenery was last tapped, and when each crab last came off the crab tree, while that's still going on. */
+  private stirred = new Map<ThingId, number>();
+  private offTree = new Map<number, number>();
   /** Something is drawn differently from the last time this was cleared. */
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
@@ -2282,6 +2289,66 @@ export class Toss {
     this.stale = true;
   }
 
+  // ===== The scenery =====
+
+  /** How long ago something in the scenery was tapped, in seconds, or null when nothing is happening to it. */
+  stirredFor = (id: ThingId) => { const at = this.stirred.get(id); return at === undefined || this.still ? null : this.clock - at; };
+  /** How long a crab has been off the crab tree. */
+  offFor = (crab: number) => { const at = this.offTree.get(crab); return at === undefined || this.still ? 0 : this.clock - at; };
+  get stirring() { return this.stirred.size + this.offTree.size > 0; }
+  /** Something in the scenery was tapped, here or on somebody else's phone. Whether it did anything: in the middle of it, another tap only starts everything again after a remote. */
+  touch(id: ThingId): boolean {
+    const played = this.play();
+    if (this.stirred.has(id)) return played;
+    this.stirred.set(id, this.clock);
+    if (id === "crab-tree") TREE_CRABS.forEach((_, i) => this.offTheTree(i, 0.1 + (i % 4) * 0.09));
+    if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp(i));
+    return true;
+  }
+  private offTheTree(crab: number, wait = 0) {
+    if (!this.offTree.has(crab)) this.offTree.set(crab, this.clock + wait);
+  }
+  /** The campfire pops one. It goes up behind whoever is in the way, and on its way down it can land on anyone, as a handful does. */
+  private popUp(i: number) {
+    const fire = this.standing("campfire");
+    if (!fire) return;
+    Object.assign(this.add(true, "butter", fire.x + (i - 1.5) * 9 * fire.k, fire.y - 34 * fire.k), { vx: (i - 1.5) * 110 + this.between(-40, 40), vy: -this.between(640, 860), spin: this.between(-14, 14), scale: 0.5, jolted: true, rises: true });
+  }
+  /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
+  private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
+    const { scenery } = this.room, p = scenery?.things.find((t) => t.id === id);
+    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y), way: p.flip ? -1 : 1 } : null;
+  }
+  /** Popcorn knocks crabs off the crab tree on its way past. It isn't slowed down, or a throw would end differently on another phone. */
+  private meetTree(b: Bit) {
+    if (Math.hypot(b.vx, b.vy) < 200) return;
+    const tree = this.standing("crab-tree");
+    if (!tree || Math.abs(b.x - tree.x) > 190 * tree.k) return;
+    TREE_CRABS.forEach(([, , x, y, , size], i) => {
+      if (Math.hypot(b.x - tree.x - x * tree.way * tree.k, b.y - tree.y - y * tree.k) < this.radius(b) * 0.6 + 14 * size * tree.k) this.offTheTree(i);
+    });
+  }
+  /** It bounces off the lean-to's roof and over the side, so there's never any left lying on it. While that's lying on the ground, it goes past. */
+  private meetRoof(b: Bit) {
+    const hut = this.standing("lean-to"), r = this.radius(b);
+    if (!hut || b.vy < 0 || isFlat(this.stirredFor("lean-to"))) return;
+    const top = hut.y - ROOF.up * hut.k, over = b.x - hut.x;
+    if (Math.abs(over) > ROOF.half * hut.k || b.wasY + r > top + 3 || b.y + r <= top) return;
+    this.bump(b, 0, -1, b.y + r - top);
+    [b.vx, b.vy] = [b.vx + (Math.sign(over) || 1) * this.between(50, 120), Math.min(b.vy, -this.between(170, 250))];
+  }
+  /** A kernel that comes down in the campfire pops. */
+  private meetFire(b: Bit) {
+    const fire = ripe(b) && b.vy > 0 ? this.standing("campfire") : null;
+    if (!fire) return;
+    const hot = fire.y - 16 * fire.k;
+    if (Math.abs(b.x - fire.x) < 36 * fire.k + this.radius(b) && b.wasY <= hot && b.y > hot) this.pop(b);
+  }
+  private tidyScenery() {
+    for (const [id, at] of this.stirred) if (this.clock - at >= LASTS[id]) this.stirred.delete(id);
+    for (const [crab, at] of this.offTree) if (this.clock - at >= CRAWLS) this.offTree.delete(crab);
+  }
+
   // ===== The hand vacuum =====
 
   /** It's running, with its mouth here. It starts everything again after a remote, or nothing would move. */
@@ -2596,6 +2663,7 @@ export class Toss {
       b.on = null;
       for (const t of this.tubs.values()) if (this.deflect(t, b)) break;
       if ([...this.tubs.values()].some((t) => this.snap(t, b))) continue;
+      if (!lying) this.meetTree(b);
       // Something on its way in starts outside the window, and comes past everyone else's box.
       const to = b.to !== null && this.tubs.get(b.to);
       if (to && b.aims.length) {
@@ -2623,6 +2691,7 @@ export class Toss {
         this.bump(b, 0, -1, b.y + r - shelf.y);
         b.on = "shelf";
       }
+      if (!lying) (this.meetRoof(b), this.meetFire(b));
       if (!lying && b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
     }
     this.jostle();
@@ -2806,6 +2875,7 @@ export class Toss {
     this.due = this.due.filter((d) => d.at > this.clock);
     for (const d of now) d.go();
     if (this.paused) return;
+    this.tidyScenery();
     this.burn();
     this.homeward(dt);
     this.moveBirds(dt);
@@ -2833,7 +2903,7 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.stale;
-    if (this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>
