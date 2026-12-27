@@ -6,7 +6,7 @@ import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
-import { ICONS, Icon, Name, Page } from "../ui.tsx";
+import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -284,7 +284,8 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
 }
 /** What there is to see of an outfit, in words. */
 const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
-const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
+/** A word too long for the corner at full size is set smaller, so it breaks less. */
+const Plate = ({ name }: { name: string }) => <div className={name.split(/[\s-]+/).some((word) => word.length > 9) ? "plate long" : "plate"}><span className="h">{name}</span></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */
 function Made({ me, others }: { me: Person; others: Person[] }) {
