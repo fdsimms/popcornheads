@@ -1,5 +1,8 @@
 import { CREAM, DARK, GOLD, HAIR, LINE, ROSE, THIN, bit, mix, oval, pen, ring, solid, starD, tile, turn } from "./draw.ts";
+import { CROSS, SEALED } from "./exileArt.ts";
 import type { ItemId } from "../../shared/weekly.ts";
+
+export { USED } from "./exileArt.ts";
 
 // The item that gets passed around, one drawn by hand for each show (shared/weekly.ts), held in the other hand, at 0, 0 as what's in the first one is.
 
@@ -22,6 +25,7 @@ export const PASSED: Record<ItemId, string> = {
       // The steel, which scrapes down the rod when it's tapped (passing.ts).
       `<g class="striker">${turn("translate(8 -30) rotate(28)", solid(tile(-4, -9, 8.5, 18, 2), "#C9CDD8", THIN))}</g>`,
   ),
+  scroll: SEALED,
   mystery: turn(
     "rotate(-8)",
     solid(tile(-15, -32, 30, 30, 3), "#8E6BD1") + solid(tile(-17, -37, 34, 8, 2), "#8E6BD1") + pen("M-5 -21Q-5 -26 0 -26Q5.5 -26 5.5 -21.4Q5.5 -18 0 -16V-13", 3, CREAM) + bit(oval(0, -7.6, 2), CREAM) + solid(starD(12, -40, 5), GOLD, HAIR),
@@ -33,5 +37,6 @@ export const OFF: Record<ItemId, string> = {
   "love-is-blind": turn("translate(0 2) scale(.8)", solid(heart, ROSE, LINE)),
   "magnolia-motel": pen("M-6 -6H6L-6 6H6", 5, "#C9364F") + pen("M-6 -6H6L-6 6H6", 2.4, CREAM),
   outlast: solid(starD(0, 0, 8), GOLD, HAIR),
+  scroll: CROSS,
   mystery: pen("M-5 -4Q-5 -10 0 -10Q6 -10 6 -5Q6 -2 0 0V3", 6, "#8E6BD1") + pen("M-5 -4Q-5 -10 0 -10Q6 -10 6 -5Q6 -2 0 0V3", 2.8, CREAM) + solid(oval(0, 9, 2.6), CREAM, HAIR),
 };

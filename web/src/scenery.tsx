@@ -306,9 +306,9 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
-export const Backdrop = ({ of }: { of: PlaceId }) => (
+export const Backdrop = ({ of, sea }: { of: PlaceId; /** With the way out to the island in it (exile.tsx), which is only on Now. */ sea?: boolean }) => (
   <span className="backdrop" aria-hidden="true" style={{ "--ground": BEHIND[of].ground } as CSSProperties}>
-    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={BEHIND[of].far} /></svg>
+    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={(sea && BEHIND[of].sea) || BEHIND[of].far} /></svg>
     {(["left", "right"] as const).map((side) => (
       <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={BEHIND[of].near} /></g></svg>
     ))}
