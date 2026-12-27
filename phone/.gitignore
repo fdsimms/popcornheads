@@ -1,5 +1,5 @@
 .expo/
-ios/
-android/
+/ios/
+/android/
 expo-env.d.ts
 check/out/
