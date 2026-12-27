@@ -482,7 +482,7 @@ export function Tossing({ children }: { children: ReactNode }) {
         </div>,
         document.body,
       )}
-      {stage.toss.cluttered && createPortal(<Vacuum tool={stage.vacuum} inside={stage.toss.inside} />, document.body)}
+      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} />, document.body)}
     </Around.Provider>
   );
 }

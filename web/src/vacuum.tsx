@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Art } from "./art.tsx";
 import { CREAM, CYAN, GOLD, HAIR, RED, THIN, bit, looseArt, oval, pen, solid, strap, tile, turn } from "./draw.ts";
 import type { Flavor } from "../../shared/pile.ts";
@@ -10,6 +11,8 @@ import type { Room, Toss } from "../../shared/toss.ts";
 const AHEAD = [-48, 56] as const, WAITS = [-96, -14] as const;
 /** Where the mouth is in the button, from its top left corner (styles.css). */
 const GRIP = [14, 80] as const;
+
+const less = matchMedia("(prefers-reduced-motion: reduce)");
 
 interface Holder { toss: Toss; wake: () => void; room: () => Room }
 
@@ -56,6 +59,8 @@ export class HandVacuum {
   }
   draw(room: Room, tall: number) {
     if (!this.el) return;
+    // On its way out, it goes from wherever it was let go of.
+    if (!this.stage.toss.cluttered) return this.el.classList.remove("running");
     const h = this.hand, [x, y] = h ? [Math.max(12, h.x + h.dx), Math.min(room.floor - 14, h.y + h.dy)] : this.home(room);
     // From the bottom of the window, as the loose popcorn is.
     this.el.style.transform = `translate(${x}px, ${y - tall}px)`;
@@ -74,10 +79,22 @@ const MOTOR = solid("M50 -17H70Q84 -15 84 0Q84 15 70 17H50Z", RED) + bit(oval(64
 /** Where each piece it has taken sits in the cup. */
 const INSIDE = [[31, 8], [41, 9], [48, 6], [34, 0], [44, 0], [39, -6], [47, -6]] as const;
 
-export function Vacuum({ tool, inside }: { tool: HandVacuum; inside: { flavor: Flavor; popped: boolean }[] }) {
-  const caught = inside.map((p, i) => turn(`translate(${INSIDE[i].join(" ")}) scale(.55)`, p.popped ? looseArt(p.flavor, i) : bit(oval(0, 0, 8), GOLD))).join("");
+/** `out` is whether there's a use for it. When that ends it stays long enough to be seen leaving, with what it had caught (styles.css). */
+export function Vacuum({ tool, out, inside }: { tool: HandVacuum; out: boolean; inside: { flavor: Flavor; popped: boolean }[] }) {
+  const [here, setHere] = useState(out);
+  if (out && !here) setHere(true);
+  const had = useRef(inside);
+  if (out) had.current = inside;
+  if (!out && (!here || less.matches)) return null;
+  const caught = had.current.map((p, i) => turn(`translate(${INSIDE[i].join(" ")}) scale(.55)`, p.popped ? looseArt(p.flavor, i) : bit(oval(0, 0, 8), GOLD))).join("");
   return (
-    <div className="vacuum" ref={(el) => void (tool.el = el)}>
+    <div
+      // Left to React, so it mustn't change the classes `draw` puts here.
+      data-leaving={out ? undefined : ""}
+      className="vacuum"
+      ref={(el) => void (tool.el = el)}
+      onAnimationEnd={(e) => e.animationName === "vacuum-out" && setHere(false)}
+    >
       <button
         type="button"
         aria-label="Vacuum up the loose popcorn"

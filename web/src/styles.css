@@ -237,6 +237,12 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .vacuum.resting { transition: transform 0.25s ease-out; }
 /* A message comes up where it waits, so it waits above that. */
 body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
+/* It pops in, and when it's done it puffs up and spins away. Both turn about the middle of the drawing, which its mouth is left of and under. */
+.vacuum > button > svg { transform-origin: 36px -34px; animation: vacuum-in 0.45s ease-out backwards; }
+.vacuum[data-leaving] > button { pointer-events: none; }
+.vacuum[data-leaving] > button > svg { animation: vacuum-out 0.4s ease-in forwards; }
+@keyframes vacuum-in { 0% { scale: 0; rotate: 50deg; } 60% { scale: 1.18; rotate: -10deg; } 80% { scale: 0.94; rotate: 4deg; } }
+@keyframes vacuum-out { 35% { scale: 1.2; rotate: -14deg; } 100% { scale: 0; rotate: 70deg; } }
 .vacuum .wind { opacity: 0; }
 .vacuum.running > button { cursor: grabbing; }
 .vacuum.running .wind { opacity: 1; animation: wind 0.18s linear infinite; }
@@ -687,7 +693,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vacuum.resting { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vacuum > button > svg { animation: none !important; } .vacuum.resting { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
