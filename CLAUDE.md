@@ -169,8 +169,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender won.
-- **Anyone in the group can suggest something to wear from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
-  want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set, never an everyday thing, so with no show on there's no way to
+- **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
+  One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
+  time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
+  else wants it inside. An award nobody did anything to get isn't shown.
+- **Anyone in the group can suggest something to wear, or for the scenery, from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
+  want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set or scenery, never an everyday thing, so with no show on there's no way to
   suggest anything (the owner's choice, 27 December 2026). What was suggested stays on the list after the show is over. In code it's "wanted", because "suggestions" are shows and games
   like ones they've finished. They go to whoever started the group (`started_by`), who is the owner, since starting one takes the setup code. Groups from before that was saved have
   whoever has been in them the longest.

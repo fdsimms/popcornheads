@@ -4,6 +4,7 @@ import { useCountBuzz } from "../buzz.ts";
 import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
+import { RollCredits, creditsPath } from "../credits.tsx";
 import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
@@ -135,7 +136,6 @@ const Seen = ({ talk, act, ask }: { talk: Kept; act: ReturnType<typeof useApp>["
 
 /** Watching it after missing the night, with everyone's words as they come. */
 function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; startsAt: number | null; back: string }) {
-  const { act } = useApp();
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = startsAt === null ? 0 : Math.ceil((startsAt - now) / 1000);
@@ -155,8 +155,9 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
   }
   const held = startsAt === null;
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={<Seen talk={talk} act={act} ask="It's over, show me everything" />}>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={null}>
       <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
+      <RollCredits t={t} episode={episode} />
     </Playing>
   );
 }
@@ -175,7 +176,7 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
   return (
     <Page of={t}>
       <header className="top">
-        <div className="bar"><A href={back} className="link">Back</A></div>
+        <div className="bar"><A href={back} className="link">Back</A><A href={creditsPath(t, episode)} className="link">Roll credits</A></div>
         <h1>What everyone said</h1>
         <About t={t} episode={episode} />
         <Chart lines={sorted} jump={jump} />

@@ -455,6 +455,10 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (group_id, place)
   );
   `,
+  `
+  -- Which episode a suggestion is from, when it was made after one (wanted.ts).
+  ALTER TABLE wanted ADD COLUMN episode INTEGER;
+  `,
 ];
 
 export function openDb(path: string): DB {
