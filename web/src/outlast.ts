@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -395,24 +395,27 @@ const bow = () =>
 const GULL = "#9FB4C4", INKY = "#4A4658";
 /**
  * The seagull that comes when somebody uses their bow, facing right, with its feet at 0, 0. It's either on somebody's head or `flying`, and once it's been
- * `hit` it's shocked, with the plunger stuck behind it. What moves is by class name (gull.tsx).
+ * `hit` it's shocked, with the plunger stuck behind it. So is one that's `lit`, which is on fire. What moves is by class name (gull.tsx).
  */
-export function gull(flying: boolean, hit: boolean): string {
+export function gull(flying: boolean, hit: boolean, lit: boolean): string {
   const wing = (c: string) => `<g transform="translate(-1 -20)"><g class="flap">${solid("M8 1Q10 -22 -9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31Q-16 -27 -18 -23Q-13 -18 -11 0Q-2 7 8 1Z", c, THIN) + bit("M-9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31L-17.4 -27.6Q-10 -28 -4.4 -31.6Q-6.6 -34.2 -9 -36Z", INKY)}</g></g>`;
-  const leg = "#F08A3C";
+  const leg = "#F08A3C", shocked = hit || lit;
+  /** The flames stream out behind it. */
+  const burns = (i: number, x: number, y: number, a: number, k: number) => turn(`translate(${x} ${y}) rotate(${a})`, `<g class="lick${i}">${flame(0, 0, k)}</g>`);
   return (
     (flying ? turn("translate(6 0)", wing(mix(GULL, DARK, 0.2))) : "") +
     (flying ? pen("M-4 -6L-11 1M1 -5L-4 3", 2.4, leg) + pen("M-11 1L-15 .5M-11 1L-13 4M-4 3L-8 3M-4 3L-5 6.4", 1.8, leg) : pen("M-3 -7V-1M4 -7V-1", 2.4, leg) + pen("M-5 -.6H1.6M2 -.6H8.6", 2.2, leg)) +
     solid("M-13 -18L-31 -17.5L-27 -13.5L-30 -10.5L-12 -8Z", CREAM, THIN) +
+    (lit ? burns(0, -18, -12, -84, 1.7) + burns(1, -9, -20, -50, 1.6) + burns(0, 9, -39, -46, 0.95) : "") +
     (hit ? `<g transform="translate(-17 -13)"><g class="stuck">${PLUNGER}</g></g>` : "") +
     solid("M-19 -13Q-14 -24 2 -25Q18 -25.5 17 -14Q14 -4 1 -4Q-13 -4 -19 -13Z", CREAM) +
     (flying ? "" : solid("M-28 -14.5Q-14 -26 2 -22.6Q9.6 -19 4.4 -12.4Q-6 -7 -28 -14.5Z", GULL, THIN) + bit("M-28 -14.5Q-22.4 -19 -16.6 -21L-14.6 -11.6Q-21 -12.4 -28 -14.5Z", INKY) + pen("M-6 -12.6Q1 -13 3.4 -17", 1.3, mix(GULL, DARK, 0.4))) +
     `<g class="head">` +
-    (hit
+    (shocked
       ? solid("M18.6 -36Q28 -41 33 -38Q31 -34.6 22 -32.6Z", GOLD, HAIR) + solid("M18.6 -31Q27 -28 28.4 -23Q24 -21.6 17.4 -27Z", GOLD, HAIR)
       : solid("M18.4 -36.6Q29.6 -37.4 31.6 -30.6Q31.4 -27 28.4 -27.4Q26 -29.6 18.4 -28.6Z", GOLD, THIN) + pen("M20 -32.2Q26 -33.2 30.4 -30.2", 1.1, "#A8701A") + bit(oval(28.4, -29.4, 1.3), RED)) +
     solid("M3 -21Q3.6 -28 4.4 -33.4Q6 -42.4 14 -42.4Q22.6 -42 22.4 -33Q21.6 -26.6 17 -24Q16.6 -19 13 -17", CREAM) +
-    (hit ? solid(oval(15.2, -35.4, 4.6), "#FFFFFF", HAIR) + bit(oval(15.6, -35.4, 1.3)) + pen("M10 -43.6L11.4 -46.6M15 -44.6V-48M20 -43.6L21.6 -46.4", 1.6, "#775843") : bit(oval(16, -34.6, 2.1)) + bit(oval(16.7, -35.3, 0.7), CREAM) + pen("M12.2 -38.4L19 -36.8", 2)) +
+    (shocked ? solid(oval(15.2, -35.4, 4.6), "#FFFFFF", HAIR) + bit(oval(15.6, -35.4, 1.3)) + pen("M10 -43.6L11.4 -46.6M15 -44.6V-48M20 -43.6L21.6 -46.4", 1.6, "#775843") : bit(oval(16, -34.6, 2.1)) + bit(oval(16.7, -35.3, 0.7), CREAM) + pen("M12.2 -38.4L19 -36.8", 2)) +
     `</g>` +
     (flying ? wing(GULL) : "")
   );
@@ -433,7 +436,7 @@ const gun = ({ metal, grip, trigger, body, end, shine }: Record<"metal" | "grip"
 /** What comes out of it when they can't make it. */
 const fired = (m: string) =>
   (m === "out"
-    ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
+    ? `<g class="spent">${pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
       pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
       bit(oval(13, -88, 23), "#F08A4B", 0.26) +
       turn(
@@ -450,7 +453,7 @@ const fired = (m: string) =>
         ) +
           bit(starD(0, 0, 10, 0.6), GOLD) +
           bit(oval(0, 0, 3.4), CREAM),
-      )
+      )}</g>`
     : "");
 export const HANDS = {
   "flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#54424F", grip: "#8B7484", trigger: "#54424F", body: FLARE, end: mix(FLARE, DARK, 0.28), shine: "#F7C29F" }) },
@@ -518,4 +521,30 @@ export const TITLE: ShowTitle = {
   bob: 1,
   left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-16 -14) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
   right: LEAVES(1) + leaf(21, 8, 62, 24, 7, LIME) + turn("translate(0 14) rotate(8) scale(1.12)", HATS["tree-frog"].draw()),
+};
+
+const NIGHT = "#16323D", FAR = "#1C4741", MUDDY = "#5B4130", PLANK = "#8A5733";
+/** A flare on its way up, with its light around it. */
+const flare = (c: string) => bit(starD(0, 0, 19, 0.6), c, 0.42) + solid(starD(0, 0, 12, 0.56), c, THIN) + bit(oval(0, 0, 4), CREAM) + pen("M0 17V27M-3 21V32M3.4 22V30", 2.4, c, 0.75);
+/** Camp, at night. Everybody has a fire and a flare gun. Whoever is out fires theirs, which is how someone quits on the show, and their fire goes out (the owner's choice, 27 December 2026, over flares that went up by themselves). */
+export const SCENE: Scene = {
+  ground: NIGHT,
+  ink: CREAM,
+  board: PLANK,
+  letters: CREAM,
+  back:
+    [[190, 84], [262, 118], [410, 76], [340, 66], [180, 150], [428, 128], [90, 250], [520, 262], [40, 320], [566, 330]].map(([x, y], i) => bit(starD(x, y, 3.4 + (i % 3), 0.4), "#FFF3CF", 0.8)).join("") +
+    solid(oval(404, 306, 25), "#FFF3CF") + bit(oval(396, 299, 5) + oval(411, 314, 3.4), "#E9D3A0") +
+    solid("M-20 520V395Q40 340 110 372Q170 318 246 366Q318 316 388 362Q456 326 512 372Q572 346 620 396V520Z", FAR) +
+    [[172, 400, -26], [438, 404, 24], [64, 410, -14], [540, 408, 16], [238, 384, 10], [366, 388, -8]].map(([x, y, a]) => strap(`M${x} 520L${x + a / 2} ${y - 6}`, 8, BARK, THIN) + [-104, -62, -20, 22, 64, 106].map((d) => leaf(x + a / 2, y, d + a / 3, 52, 15, d % 4 ? FERN : LEAF)).join("")).join("") +
+    solid("M-20 1100V502Q80 488 170 500Q300 486 430 500Q520 488 620 502V1100Z", MUDDY) + pen("M70 546q18 -5 34 0M232 566q16 -5 30 0M380 544q18 -5 34 0M500 572q14 -4 26 0M300 590q12 -4 22 0M190 640q18 -5 34 0M392 664q16 -5 30 0M262 710q14 -4 26 0M340 760q18 -5 34 0", 2.6, mix(MUDDY, DARK, 0.4)) +
+    [-1, 1].map((s) => split(300 + s * 142, 512, s * 30, 40, FERN) + split(300 + s * 158, 536, s * 12, 34, LEAF) + leaf(300 + s * 124, 520, s * -8, 44, 12, LIME) + split(300 + s * 262, 520, s * 20, 52, LEAF) + leaf(300 + s * 232, 528, s * -16, 60, 14, FERN)).join(""),
+  behind: `<g class="lit">${bit(oval(42, 132, 66, 30), "#FFB347", 0.3)}</g>` + solid("M-8 150Q8 136 60 136Q112 136 128 150Q60 160 -8 150Z", mix(MUDDY, "#ffffff", 0.12), THIN),
+  before:
+    `<g class="lit"><g class="flicker">${flame(7, 139, 1.25)}</g></g>` +
+    `<g class="shut"><g class="smoke">${pen("M8 130q-6 -8 0 -15t0 -15t0 -14", 3.6, "#C9CDD0", 0.75)}</g></g>` +
+    strap("M-9 145L22 138M-8 138L23 146", 5, BARK, HAIR),
+  holds: "flare-gun",
+  up: { out: flare(FLARE), won: flare(GOLD), bang: solid(starD(0, 0, 15, 0.42), "#FFD75E", THIN) + bit(starD(0, 0, 8, 0.5), CREAM), light: "#FF9B4A" },
+  falls: [solid(starD(0, 0, 11, 0.5), GOLD, THIN), turn("translate(0 12)", leaf(0, 0, 0, 24, 8, LIME))],
 };

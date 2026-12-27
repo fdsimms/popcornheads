@@ -105,6 +105,15 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
   in it, as the gold flare gun does. Correcting what happened moves the prize, and takes it off whoever loses it. A prize that's on gives away that its person
   was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+- **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
+  whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
+  and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
+  each can light up the whole screen, which more than three times a second isn't safe for everyone. Anyone can skip it or watch it again, and with less motion turned on it isn't there at all.
+- **Each show's set has a scene for that** (`SCENE`, beside its things; `web/src/scenes.ts`), so a new set gets one too. Whoever is out leaves the way people do on that show: in Outlast everybody
+  holds a flare gun (`holds`), whoever is out fires theirs, and their fire goes out. Take it from the show's rules, never from what has happened in it. Anything without a set is on a stage in the colors of its picture.
+- **On Love Is Blind it goes as it does on the show** (`doors`, `web/src/pods.ts`; the owner's choice, 27 December 2026, over doors that shut on whoever is out): a goofy flashback of everyone who guessed, with what they
+  guessed, then what happened, and then the big doors open on the winners. Nobody can tell who's behind them before that, or whether anyone is, so nothing before it depends on who was right (`shared/reveal.ts`, tested). The
+  viewer's own answers are the only ones marked. A flashback is something anybody might get up to in a pod, never what somebody did on the show, and it has to work on every body, with the person's own box in it.
 - **Love Is Blind's set waits until it's on** (`waits`, `shared/outfit.ts`; the owner's choice, 27 December 2026): a gold goblet for everyone, and the Just-married goblets as
   its prize, over a jeweled goblet, a diamond ring and a trophy. A screen lists the shows in `s.sets`, never all of `SHOWS`, or a set that waits is seen early.
 - **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show
@@ -170,6 +179,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   owner asked for it, 27 December 2026). It's never on the head of whoever has the bow, unless they're by themselves. The phone it was tapped on says whose head it is (`to`, `Used`), so it's
   the same one on every phone. It stands on whatever is highest there (`standOn`): an umbrella, a hat, the popcorn or the lid. It always faces away from the bow, so it's hit from
   behind, and flies off with the plunger stuck to it. It gets none of the popcorn, and nobody is hit by anything.
+  One that flies off through a flare catches fire (`scorch`; the owner asked for it, 27 December 2026). It goes around in circles first, or it would be off the page before anybody
+  saw. It's only luck, about one time in eight when both are tapped together, and each phone decides for itself, as with the toucan.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
   crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its

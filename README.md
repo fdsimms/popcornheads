@@ -28,6 +28,8 @@ come up at every finale: what's next, and when.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
+- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever had it wrong until only the
+  winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
 - **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
   flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
@@ -58,8 +60,8 @@ come up at every finale: what's next, and when.
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
-  clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. Everyone who
-  has Now open sees all of it as it happens.
+  clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
+  flies off through a flare, it catches fire. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
   in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.
@@ -161,22 +163,26 @@ npx eas-cli@latest login     # an Expo account, which keeps the signing certific
 npx eas-cli@latest init      # adds the project's id to app.json: commit that
 ```
 
-Each time:
+Each time, still in `phone/`:
 
 ```bash
 npm run build:ios            # writes ~/Builds/<date>_<time>_popcornheads.ipa, and prints the next command
 npx eas-cli@latest submit --platform ios --path <the .ipa>
 ```
 
+`npm run build:ios` works at the top of the repository too. Only a change in `phone/` needs a new build, because the app shows the site as it is online.
+
 The first build asks you to sign in to your Apple account, then makes a certificate, and a profile for the app and one for its card. The first upload makes the app in
-App Store Connect. If the name Popcornheads is taken there, it adds a few letters to it, which you can change. The name under the icon stays Popcornheads.
+App Store Connect. So do both of those by hand, and a script can do them from then on. If the name Popcornheads is taken there, it adds a few letters to it, which
+you can change. The name under the icon stays Popcornheads.
 
 People who are on your team in App Store Connect can have a build as soon as Apple has finished with it, which includes your own phones. Anybody else has to wait until Apple has
 reviewed the first one. A build stops opening 90 days after it's uploaded, so upload a new one before then. Install it over the one from the Mac, which it replaces.
 
 **To bring the card up to date**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
 key with Apple Push Notifications service turned on, for Sandbox and Production both if it offers that. An app that's put on a phone from a Mac uses Sandbox, and one from TestFlight uses
-Production. Download the .p8 file, which Apple only gives you once, then:
+Production. It isn't the key from App Store Connect that uploads builds, though the file is called the same. Download the .p8 file, which Apple only gives you
+once, then:
 
 ```bash
 fly secrets set APPLE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)" APPLE_KEY_ID=XXXXXXXXXX APPLE_TEAM_ID=XXXXXXXXXX

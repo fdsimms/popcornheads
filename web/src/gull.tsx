@@ -10,8 +10,8 @@ import { AIMS, type Arm, BOW, PULLS, TAKES, WHEN, peckOf, popIn } from "../../sh
 
 const AT = { width: 80, height: 80, margin: "0 0 -40px -40px" };
 /** Its feet are at 0, 0. */
-const GullArt = memo(function GullArt({ flying, hit }: { flying: boolean; hit: boolean }) {
-  return <svg viewBox="-40 -40 80 80" style={AT}><Outline><Art svg={gull(flying, hit)} /></Outline></svg>;
+const GullArt = memo(function GullArt({ flying, hit, lit }: { flying: boolean; hit: boolean; lit: boolean }) {
+  return <svg viewBox="-40 -40 80 80" style={AT}><Outline><Art svg={gull(flying, hit, lit)} /></Outline></svg>;
 });
 const Plunger = memo(function Plunger() {
   return <svg viewBox="-40 -40 80 80" style={AT}><Outline><Art svg={PLUNGER} /></Outline></svg>;
@@ -23,9 +23,9 @@ export const Gulls = ({ gulls, els }: { gulls: Gull[]; els: GullEls }) => {
   const put = (key: string) => (el: HTMLElement | null) => void (el ? els.set(key, el) : els.delete(key));
   return (
     <>
-      {gulls.map(({ id, doing, stuck, shot }) => (
+      {gulls.map(({ id, doing, stuck, shot, fire }) => (
         <div key={id}>
-          <div className="fallen" ref={put(`gull ${id}`)}><GullArt flying={doing !== "sits"} hit={!!stuck} /></div>
+          <div className="fallen" ref={put(`gull ${id}`)}><GullArt flying={doing !== "sits"} hit={!!stuck} lit={!!fire} /></div>
           {shot && <div className="fallen" ref={put(`shot ${id}`)}><Plunger /></div>}
         </div>
       ))}
@@ -46,6 +46,7 @@ export function drawGulls(toss: Toss, els: GullEls, tall: number) {
     const flap = Math.sin(g.wing), since = toss.since(g.stuck);
     set("flap", `scale(1 ${flap > 0 ? 0.35 + flap * 0.75 : 0.35 + flap * 1.15}) skewX(${flap * -12})`);
     set("head", g.doing === "sits" && !toss.still ? `rotate(${peckOf(toss.since({ at: g.since })) * 58} 8 -20)` : "");
+    if (g.fire) for (const i of [0, 1]) set(`lick${i}`, `scale(${1 + 0.1 * Math.sin(g.wing * 1.3 + i * 2)} ${1 + 0.2 * Math.sin(g.wing * 1.9 + i * 3)})`);
     // It wobbles for a while once it's on there.
     if (g.stuck) set("stuck", `rotate(${g.stuck.turn + (toss.still ? 0 : 20 * Math.exp(-since * 3.4) * Math.sin(since * 34))})`);
   }

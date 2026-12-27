@@ -214,6 +214,34 @@ export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood:
  */
 export interface ShowTitle { lines: string[]; ground: string; ink: string; bob: number; left: string; right: string }
 
+/**
+ * Where it's shown who was right (reveal.tsx), made for a show. `behind` and `before` are around each box, where the box is 120 by 150, and what's in them goes by what it's called:
+ * `lit` is there until its person is out, `shut` is there from then on, and `won` is only there for whoever wins.
+ */
+export interface Scene {
+  /** What's behind everything, and the words on that. */
+  ground: string;
+  ink: string;
+  /** The sign, and the words on that. */
+  board: string;
+  letters: string;
+  /** Around everybody, 600 square, with the floor from 500 on down to 1100, for when there's more than one row. A phone shows all of its height and the middle 270 of its width, and a wide window the lower 370. */
+  back: string;
+  behind: string;
+  before: string;
+  /** What everybody holds here, whatever they have on. */
+  holds?: Outfit["hand"];
+  /** What that fires: for whoever is out, for whoever wins the prize, the bang as it goes off, and the light on everything. */
+  up?: { out: string; won: string; bang: string; light: string };
+  /** For a set where nobody is seen until its doors part: the left one, which is drawn over `back` and has another like it on the right, and what goes with the flashbacks before that. */
+  doors?: { side: string; room: string; past: Past[] };
+  /** What comes down on the winners with the popcorn, about 26 across. */
+  falls: string[];
+}
+
+/** A flashback of somebody, whoever it is: what they did ("Ana hugged the wall"), their face while they do it, and what's around them. */
+export interface Past { id: string; did: string; mood: Mood; wears: Partial<Outfit>; behind: string; before: string }
+
 /** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {
   /** How high it comes at `x`. */
