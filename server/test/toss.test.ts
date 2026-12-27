@@ -5,7 +5,7 @@ import { HAIR, PARTS, type Outfit, SHAPES, halfOf, sitsOf } from "../../shared/o
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { ARMS, KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
-import { type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Seated, type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 const BODIES = PARTS.body.map((b) => b.id);
@@ -145,6 +145,20 @@ describe("the heap in a box", () => {
     const p = new Pile("mound", "in", "box");
     for (let i = 0; i < MOST_ON_TOP; i++) p.land(60);
     expect(still(p)).toBeLessThan(-3);
+  });
+  it("is a new one when anything about the box changes, and the same one with something else in their hand", () => {
+    const was: Seated = { id: "ana", hat: "none", hand: "none", body: "box", print: "plain", face: "none", shape: "mound", flavor: "butter", mood: "in" };
+    const pileFor = (now: Partial<Seated>) => {
+      const t = new Toss();
+      t.seat([was]);
+      const { pile } = t.tubs.get("ana")!;
+      t.seat([{ ...was, ...now }]);
+      const tub = t.tubs.get("ana")!;
+      expect(tub).toMatchObject({ body: now.body ?? "box", hand: now.hand ?? "none", mood: now.mood ?? "in", covered: { body: now.body ?? "box" } });
+      return tub.pile === pile;
+    };
+    for (const now of [{ hat: "cap" }, { print: "crabs" }, { face: "crabs" }, { shape: "bun" }, { flavor: "caramel" }, { mood: "wait" }, ...BODIES.filter((body) => body !== "box").map((body) => ({ body }))] as Partial<Seated>[]) expect(pileFor(now), JSON.stringify(now)).toBe(false);
+    for (const now of [{}, { hand: "soda" }] as Partial<Seated>[]) expect(pileFor(now), JSON.stringify(now)).toBe(true);
   });
   it("keeps the flavor of what came from somebody else, until it's taken again", () => {
     const p = new Pile("mound", "in", "box");
