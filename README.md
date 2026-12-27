@@ -160,22 +160,26 @@ npx eas-cli@latest login     # an Expo account, which keeps the signing certific
 npx eas-cli@latest init      # adds the project's id to app.json: commit that
 ```
 
-Each time:
+Each time, still in `phone/`:
 
 ```bash
 npm run build:ios            # writes ~/Builds/<date>_<time>_popcornheads.ipa, and prints the next command
 npx eas-cli@latest submit --platform ios --path <the .ipa>
 ```
 
+`npm run build:ios` works at the top of the repository too. Only a change in `phone/` needs a new build, because the app shows the site as it is online.
+
 The first build asks you to sign in to your Apple account, then makes a certificate, and a profile for the app and one for its card. The first upload makes the app in
-App Store Connect. If the name Popcornheads is taken there, it adds a few letters to it, which you can change. The name under the icon stays Popcornheads.
+App Store Connect. So do both of those by hand, and a script can do them from then on. If the name Popcornheads is taken there, it adds a few letters to it, which
+you can change. The name under the icon stays Popcornheads.
 
 People who are on your team in App Store Connect can have a build as soon as Apple has finished with it, which includes your own phones. Anybody else has to wait until Apple has
 reviewed the first one. A build stops opening 90 days after it's uploaded, so upload a new one before then. Install it over the one from the Mac, which it replaces.
 
 **To bring the card up to date**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
 key with Apple Push Notifications service turned on, for Sandbox and Production both if it offers that. An app that's put on a phone from a Mac uses Sandbox, and one from TestFlight uses
-Production. Download the .p8 file, which Apple only gives you once, then:
+Production. It isn't the key from App Store Connect that uploads builds, though the file is called the same. Download the .p8 file, which Apple only gives you
+once, then:
 
 ```bash
 fly secrets set APPLE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)" APPLE_KEY_ID=XXXXXXXXXX APPLE_TEAM_ID=XXXXXXXXXX
