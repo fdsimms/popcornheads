@@ -216,8 +216,7 @@ export interface ShowTitle { lines: string[]; ground: string; ink: string; bob: 
 
 /**
  * Where it's shown who was right (reveal.tsx), made for a show. `behind` and `before` are around each box, where the box is 120 by 150, and what's in them goes by what it's called:
- * `lit` is there until its person is out, `shut` is there from then on, and `won` is only there for whoever wins. `left` and `right` are doors, which slide shut
- * inside the shape of a pod.
+ * `lit` is there until its person is out, `shut` is there from then on, and `won` is only there for whoever wins.
  */
 export interface Scene {
   /** What's behind everything, and the words on that. */
@@ -230,11 +229,18 @@ export interface Scene {
   back: string;
   behind: string;
   before: string;
-  /** What somebody who's out sends up, and what whoever wins does. */
-  up?: { out: string; won: string; light: string };
+  /** What everybody holds here, whatever they have on. */
+  holds?: Outfit["hand"];
+  /** What that fires: for whoever is out, for whoever wins the prize, the bang as it goes off, and the light on everything. */
+  up?: { out: string; won: string; bang: string; light: string };
+  /** For a set where nobody is seen until its doors part: the left one, which is drawn over `back` and has another like it on the right, and what goes with the flashbacks before that. */
+  doors?: { side: string; room: string; past: Past[] };
   /** What comes down on the winners with the popcorn, about 26 across. */
   falls: string[];
 }
+
+/** A flashback of somebody, whoever it is: what they did ("Ana hugged the wall"), their face while they do it, and what's around them. */
+export interface Past { id: string; did: string; mood: Mood; wears: Partial<Outfit>; behind: string; before: string }
 
 /** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {

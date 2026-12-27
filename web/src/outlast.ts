@@ -387,7 +387,7 @@ const gun = ({ metal, grip, trigger, body, end, shine }: Record<"metal" | "grip"
 /** What comes out of it when they can't make it. */
 const fired = (m: string) =>
   (m === "out"
-    ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
+    ? `<g class="spent">${pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
       pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
       bit(oval(13, -88, 23), "#F08A4B", 0.26) +
       turn(
@@ -404,7 +404,7 @@ const fired = (m: string) =>
         ) +
           bit(starD(0, 0, 10, 0.6), GOLD) +
           bit(oval(0, 0, 3.4), CREAM),
-      )
+      )}</g>`
     : "");
 export const HANDS = {
   "flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#54424F", grip: "#8B7484", trigger: "#54424F", body: FLARE, end: mix(FLARE, DARK, 0.28), shine: "#F7C29F" }) },
@@ -476,7 +476,7 @@ export const TITLE: ShowTitle = {
 const NIGHT = "#16323D", FAR = "#1C4741", MUDDY = "#5B4130", PLANK = "#8A5733";
 /** A flare on its way up, with its light around it. */
 const flare = (c: string) => bit(starD(0, 0, 19, 0.6), c, 0.42) + solid(starD(0, 0, 12, 0.56), c, THIN) + bit(oval(0, 0, 4), CREAM) + pen("M0 17V27M-3 21V32M3.4 22V30", 2.4, c, 0.75);
-/** Camp, at night. Everybody has a fire. Whoever is out fires a flare, which is how someone quits on the show, and their fire goes out. */
+/** Camp, at night. Everybody has a fire and a flare gun. Whoever is out fires theirs, which is how someone quits on the show, and their fire goes out (the owner's choice, 27 December 2026, over flares that went up by themselves). */
 export const SCENE: Scene = {
   ground: NIGHT,
   ink: CREAM,
@@ -494,6 +494,7 @@ export const SCENE: Scene = {
     `<g class="lit"><g class="flicker">${flame(7, 139, 1.25)}</g></g>` +
     `<g class="shut"><g class="smoke">${pen("M8 130q-6 -8 0 -15t0 -15t0 -14", 3.6, "#C9CDD0", 0.75)}</g></g>` +
     strap("M-9 145L22 138M-8 138L23 146", 5, BARK, HAIR),
-  up: { out: flare(FLARE), won: flare(GOLD), light: "#FF9B4A" },
+  holds: "flare-gun",
+  up: { out: flare(FLARE), won: flare(GOLD), bang: solid(starD(0, 0, 15, 0.42), "#FFD75E", THIN) + bit(starD(0, 0, 8, 0.5), CREAM), light: "#FF9B4A" },
   falls: [solid(starD(0, 0, 11, 0.5), GOLD, THIN), turn("translate(0 12)", leaf(0, 0, 0, 24, 8, LIME))],
 };

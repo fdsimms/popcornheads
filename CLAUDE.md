@@ -100,8 +100,11 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
   each can light up the whole screen, which more than three times a second isn't safe for everyone. Anyone can skip it or watch it again, and with less motion turned on it isn't there at all.
-- **Each show's set has a scene for that** (`SCENE`, beside its things; `web/src/scenes.ts`), so a new set gets one too. Whoever is out leaves the way people do on that show: in Outlast they fire a flare
-  and their fire goes out, and in Love Is Blind the doors of their pod slide shut. Take it from the show's rules, never from what has happened in it. Anything without a set is on a stage in the colors of its picture.
+- **Each show's set has a scene for that** (`SCENE`, beside its things; `web/src/scenes.ts`), so a new set gets one too. Whoever is out leaves the way people do on that show: in Outlast everybody
+  holds a flare gun (`holds`), whoever is out fires theirs, and their fire goes out. Take it from the show's rules, never from what has happened in it. Anything without a set is on a stage in the colors of its picture.
+- **On Love Is Blind it goes as it does on the show** (`doors`, `web/src/pods.ts`; the owner's choice, 27 December 2026, over doors that shut on whoever is out): a goofy flashback of everyone who guessed, with what they
+  guessed, then what happened, and then the big doors open on the winners. Nobody can tell who's behind them before that, or whether anyone is, so nothing before it depends on who was right (`shared/reveal.ts`, tested). The
+  viewer's own answers are the only ones marked. A flashback is something anybody might get up to in a pod, never what somebody did on the show, and it has to work on every body, with the person's own box in it.
 - **Love Is Blind's set waits until it's on** (`waits`, `shared/outfit.ts`; the owner's choice, 27 December 2026): a gold goblet for everyone, and the Just-married goblets as
   its prize, over a jeweled goblet, a diamond ring and a trophy. A screen lists the shows in `s.sets`, never all of `SHOWS`, or a set that waits is seen early.
 - **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show

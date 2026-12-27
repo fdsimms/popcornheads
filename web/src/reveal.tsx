@@ -1,21 +1,23 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
+import { Cloud } from "./cloud.tsx";
 import { PrizeAlone, called, prizeFor } from "./asking.tsx";
-import type { Scene } from "./draw.ts";
-import { POD } from "./loveisblind.ts";
+import type { Past, Scene } from "./draw.ts";
+import { DOORWAY } from "./pods.ts";
 import { Box, Corn } from "./popcorn.tsx";
 import { SCENES, curtain, stageFor } from "./scenes.ts";
 import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, lookOf, useBack } from "./ui.tsx";
 import { showFor } from "../../shared/outfit.ts";
-import { rightOf } from "../../shared/questions.ts";
-import { NONE, revealOf, wonText } from "../../shared/reveal.ts";
+import { isRight, pickedText, rightOf } from "../../shared/questions.ts";
+import { NONE, pastOf, revealOf, wonText } from "../../shared/reveal.ts";
 import type { Person, Question, Title } from "../../shared/types.ts";
 
 // Seeing who was right (the owner asked for something exciting, inspired by the show, 27 December 2026). It's played after somebody asks to be told
 // what happened, and never before, over the whole screen: everyone's box is on that show's set (scenes.ts), and each answer takes off whoever had it
-// wrong. What happens when is shared/reveal.ts.
+// wrong. On a set with `doors`, there's a flashback of everyone instead, and nobody knows who's behind the doors until they open. What happens when is
+// shared/reveal.ts.
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** There's something to show: somebody guessed, and moving things are fine by whoever is looking. */
@@ -35,10 +37,13 @@ const Tick = ({ yes }: { yes: boolean }) => <Icon d={yes ? ICONS.check : ICONS.n
 
 export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => void }) {
   const { s, me, name } = useApp();
+  const show = showFor(t), look = lookOf(t);
+  const scene = useMemo(() => (show ? SCENES[show] : stageFor(look)), [show, t.id]), { doors, up: shots } = scene;
+  useBack(scene.ground);
   // Worked out once, so nobody else's change moves people about while it's playing. When what happened changes, all of it starts again (screens/Question.tsx).
   const [{ people, guesses, happened, moments }] = useState(() => {
     const guesses = q.guesses ?? {}, happened = q.answer!, people = s.people.filter((p) => guesses[p.id]);
-    return { people, guesses, happened, moments: revealOf({ choices: q.choices.length, one: q.one, happened, guesses: people.map((p) => [p.id, guesses[p.id]]), prize: q.prize }) };
+    return { people, guesses, happened, moments: revealOf({ choices: q.choices.length, one: q.one, happened, guesses: people.map((p) => [p.id, guesses[p.id]]), prize: q.prize, doors: !!doors }) };
   });
   const [i, setI] = useState(0);
   const now = moments[i], end = now.is === "end";
@@ -48,9 +53,6 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
     return () => clearTimeout(timer);
   }, [i, now, end]);
 
-  const show = showFor(t), look = lookOf(t);
-  const scene = useMemo(() => (show ? SCENES[show] : stageFor(look)), [show, t.id]);
-  useBack(scene.ground);
   const prize = q.prize ? prizeFor(t) : null, won = people.filter((p) => !now.out.includes(p.id)), others = won.filter((p) => p.id !== me.id), iWon = others.length < won.length;
   const words = (n: number) => (n === NONE ? "None of these" : q.choices[n]);
   /** Whether they said this one would happen. */
@@ -61,16 +63,38 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
     : !won.length ? (q.one ? "Nobody guessed right" : `Nobody got all ${N} right`)
     : mine && (q.one ? `You guessed ${mine.length ? q.choices[mine[0]] : "none of these"}` : `You got ${rightOf(mine, happened, N)} of ${N} right`);
   const told = now.is === "told";
+  // Behind doors there's only who a flashback is of, and then whoever won.
+  const past = now.is === "past" ? people.find((p) => p.id === now.who)! : null, open = now.is === "doors" || (!!doors && end), stage = !doors ? people : past ? [past] : open ? won : [];
+  const memory = past && doors!.past[pastOf(q.id, people.indexOf(past), doors!.past.length)];
+  const parting = moments.findIndex((m) => m.is === "doors"), next = i < parting ? parting : moments.length - 1;
+  // They're as small as they'd be at the far end of the carpet, and then walk up to where they'd be standing anyway.
+  const stand = useRef<HTMLDivElement>(null), way = useRef<SVGPathElement>(null);
+  useLayoutEffect(() => {
+    if (now.is !== "doors") return;
+    const at = stand.current!.getBoundingClientRect(), door = way.current!.getBoundingClientRect(), size = Math.min(1, (door.width * 0.84) / at.width, (door.height * 0.9) / at.height);
+    stand.current!.style.setProperty("--far", `${Math.round(door.bottom - at.bottom + 24 * size)}px`);
+    stand.current!.style.setProperty("--small", size.toFixed(3));
+  }, [now.is]);
 
   return (
-    <div className={`reveal${now.close && !told ? " close" : ""}${end ? " end" : ""}`} role="dialog" aria-modal="true" aria-label={q.words} style={{ "--page": scene.ground, "--ink": scene.ink, "--main": scene.board, "--on-main": scene.letters, "--light": scene.up?.light, ...rows(people.length) } as CSSProperties}>
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><clipPath id="pod"><path d={POD} /></clipPath></defs></svg>
+    <div className={`reveal${doors ? " blind" : ""}${now.close && !told ? " close" : ""}${open ? " open" : ""}${past ? " memory" : ""}${end ? " end" : ""}`} role="dialog" aria-modal="true" aria-label={q.words} style={{ "--page": scene.ground, "--ink": past ? scene.letters : scene.ink, "--main": scene.board, "--on-main": scene.letters, "--light": shots?.light, ...rows(stage.length || 1) } as CSSProperties}>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><clipPath id="doorway"><path d={DOORWAY} /></clipPath></defs></svg>
       {!show && t.art && <img className="shot" src={t.art} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
       <svg className="around" viewBox="0 0 600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Art svg={scene.back} /></svg>
-      {scene.up && now.out.length > 0 && <div key={now.out.length} className="glow" />}
+      {shots && now.out.length > 0 && <div key={now.out.length} className="glow" />}
       <div className="dim" />
       {end && won.length > 0 && <svg className="rays" viewBox="-100 -100 200 200" aria-hidden="true"><path d={RAYS} /></svg>}
       {!show && [-1, 1].map((side) => <svg key={side} className={`curtain${side < 0 ? "" : " right"}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><Art svg={curtain(look)} /></svg>)}
+      {doors && (
+        <>
+          <svg className="around sides" viewBox="0 0 600 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <path ref={way} d={DOORWAY} fill="none" />
+            <g clipPath="url(#doorway)">{["left", "right"].map((side, k) => <g key={side} className={side}><Art svg={doors.side} at={k ? "translate(600 0) scale(-1 1)" : undefined} /></g>)}<path className="leak" d="M300 256V500" /></g>
+          </svg>
+          <svg className="around room" viewBox="0 0 600 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={doors.room} /></svg>
+          <Cloud on={!!past} />
+        </>
+      )}
       <h2 className="asked">{q.words}</h2>
 
       <div className="told">
@@ -78,10 +102,12 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
           <div key="start" className="arrives">
             {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.6}>{t.name}</Name></div>}
           </div>
-        ) : now.is === "prize" ? (
+        ) : past ? (
+          <Caption key={past.id} who={name(past.id)} did={memory!.did} picked={pickedText(guesses[past.id], q.choices)} />
+        ) : now.is === "doors" ? null : now.is === "prize" ? (
           <div key="prize" className="placard gives">
-            <span className="b">{prize ? `Who wins the ${called(prize)}?` : "Who wins its prize?"}</span>
-            {prize ? <PrizeAlone prize={prize} /> : <Icon d={ICONS.star} size={72} />}
+            <span className="b">{!q.prize ? "Who was right?" : prize ? `Who wins the ${called(prize)}?` : "Who wins its prize?"}</span>
+            {q.prize && (prize ? <PrizeAlone prize={prize} /> : <Icon d={ICONS.star} size={72} />)}
           </div>
         ) : end ? (
           <div key="end" className={`placard final${won.length ? "" : " nobody"}`}>
@@ -93,23 +119,28 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
           <div key={q.one ? "wheel" : now.answer} className={`placard${told ? (now.yes ? " yes" : " no") : now.is === "spin" ? " wheel" : ""}`}>
             <Name as="span" most={2.3}>{words(now.answer!)}</Name>
             <span className="b">{!told ? (q.one ? "\u00a0" : "Did it happen?") : q.one ? "That's what happened" : now.yes ? "It happened" : "It didn't happen"}</span>
+            {/* With nobody to look at, how you're doing. */}
+            {doors && told && mine && <span>{(q.one ? isRight(mine, happened) : said(me, now.answer!) === now.yes) ? "You got it right" : "You got it wrong"}</span>}
             {told && <i className="stamp"><Icon d={now.yes ? ICONS.check : ICONS.no} size={34} /></i>}
           </div>
         )}
       </div>
 
-      <div className="stand">
-        {people.map((p, k) => {
+      <div ref={stand} className={`stand${!doors ? "" : end ? " near" : open ? " far" : ""}`}>
+        {stage.map((p, k) => {
+          if (memory) return <Memory key={p.id} of={p} was={memory} />;
           const out = now.out.includes(p.id), wins = end && !out, up = now.answer !== null && !out && !end;
           const on = up && said(p, now.answer!);
-          const of = wins && prize ? { box: p.box, outfit: { ...p.outfit, [prize.part]: prize.id } } : p;
+          const holds = (wins || open) && prize ? { [prize.part]: prize.id } : scene.holds && { hand: scene.holds }, of = holds ? { box: p.box, outfit: { ...p.outfit, ...holds } } : p;
+          // The usual flare gun only goes off for whoever is out.
+          const fires = shots && (out ? shots.out : wins && prize && shots.won);
           return (
             <div key={p.id} className={`spot${out ? " out" : ""}${wins ? " wins" : ""}${on && (now.is === "spin" || (q.one && now.is === "ask")) ? " picked" : ""}`} style={{ "--k": k, zIndex: people.length - k } as CSSProperties}>
-              {scene.up && (out || wins) && <Up art={wins ? scene.up.won : scene.up.out} k={k} to={people.length > 1 ? (2 * k) / (people.length - 1) - 1 : 0} won={wins} />}
-              <div className="set">
+              <div className={fires ? "set fires" : "set"}>
                 <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={scene.behind} /></svg>
-                <span className="theirs"><Box key={out ? "out" : wins ? "wins" : "on"} of={of} mood={out ? "out" : wins ? "in" : "wait"} size="100%" pop={out || wins} lively={wins} /></span>
+                <span className="theirs"><Box key={out ? "out" : open ? "open" : wins ? "wins" : "on"} of={of} mood={out ? "out" : wins || open ? "in" : "wait"} size="100%" pop={!open && (out || wins)} lively={wins} /></span>
                 {scene.before && <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={scene.before} /></svg>}
+                {fires && <><svg className="bang" viewBox="-20 -20 40 40" aria-hidden="true"><Art svg={shots!.bang} /></svg><Up art={fires} k={k} to={people.length > 1 ? (2 * k) / (people.length - 1) - 1 : 0} won={wins} /></>}
                 {wins && BURST.map(([x, y, r], j) => <span key={j} className="burst" style={{ "--x": `${x}px`, "--y": `${y}px`, "--r": `${r}deg`, animationDuration: `${1.3 + (j % 3) * 0.2}s` } as CSSProperties}><Corn popped v={j} flavor={p.outfit.flavor} size="100%" outlined /></span>)}
                 {/* What they said about the one that's up. With only one to pick, that's told by who's left. */}
                 {up && !q.one && <i key={now.answer} className={`says${on ? " yes" : ""}`}><Tick yes={on} /></i>}
@@ -133,11 +164,35 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
 
       <span className="off" role="status">{end ? `${big} ${small || ""}` : ""}</span>
       {/* The same button all the way through, so it's still where the keyboard was. */}
-      <div className="leave"><button type="button" autoFocus className={end ? "btn main tall" : "link"} onClick={() => (end ? onDone() : setI(moments.length - 1))}>{end ? "See everyone's guesses" : "Skip to who won"}</button></div>
+      <div className="leave"><button type="button" autoFocus className={end ? "btn main tall" : "link"} onClick={() => (end ? onDone() : setI(next))}>{end ? "See everyone's guesses" : "Skip to who won"}</button></div>
     </div>
   );
 }
-/** What somebody sends up, from where they are to above the sign. `to` is how far to the side they are, from -1 to 1, and so is what they send. */
+/** Under a flashback: what they're up to, and what they guessed. */
+function Caption({ who, did, picked }: { who: string; did: string; picked: string[] }) {
+  const some = picked.length > 4 ? picked.slice(0, 3) : picked;
+  return (
+    <div className="placard caption">
+      <Name as="span" most={1.9}>{`${who} ${did}`}</Name>
+      <span className="b">Guessed</span>
+      {some.map((x) => <span key={x}>{x}</span>)}
+      {some.length < picked.length && <span>and {picked.length - some.length} more</span>}
+    </div>
+  );
+}
+/** Somebody in one. It's still their own box, with another face. */
+function Memory({ of, was }: { of: Person; was: Past }) {
+  return (
+    <div className="spot">
+      <div className={`set was-${was.id}`}>
+        <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={was.behind} /></svg>
+        <span className="theirs"><Box of={{ box: of.box, outfit: { ...of.outfit, ...was.wears } }} mood={was.mood} size="100%" /></span>
+        <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={was.before} /></svg>
+      </div>
+    </div>
+  );
+}
+/** What somebody fires, from what they're holding to above the sign. `to` is how far to the side they are, from -1 to 1, and so is what they send. */
 function Up({ art, k, to, won }: { art: string; k: number; to: number; won: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   useLayoutEffect(() => {
