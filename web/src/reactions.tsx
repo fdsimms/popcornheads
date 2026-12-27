@@ -5,6 +5,7 @@ import { CREAM, GOLD, RED, TINTS, bit, creamOn, heartD, oval, solid, strap, tile
 import { keepTyping, typing } from "./keyboard.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
+import { picName } from "../../shared/pics.ts";
 import { type Line, REACTIONS, type Reaction } from "../../shared/talk.ts";
 
 // Reacting to what someone said, as in iMessage: hold it or tap it twice, then pick one of six. With a mouse there's a button beside it. What
@@ -150,7 +151,7 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
   const mine = on.get(me.id);
   return (
     <div
-      ref={root} className="reacting" role="dialog" aria-label={`React to "${line.words}"`} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
+      ref={root} className="reacting" role="dialog" aria-label={line.pic ? `React to the ${picName(line.pic)}` : `React to "${line.words}"`} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
       onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && close()}
     >
       <div className={yours ? "card yours" : "card"}>

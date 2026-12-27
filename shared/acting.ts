@@ -91,7 +91,7 @@ export function stuckOn(lines: readonly Line[], all: readonly Uproar[]): Map<str
   };
   const recent = (o: Line, at: number) => at - Math.max(0, o.at) <= RECENT;
   for (const l of inOrder(lines)) {
-    if (l.words) said.push(l);
+    if (l.words || l.pic) said.push(l);
     const last = l.pieces && l.to !== null && !keptOff(l, lines) ? said.findLast((o) => o.by === l.to) : undefined;
     if (last && recent(last, l.at)) for (let i = 0; i < l.pieces; i++) stick(last, { key: pieceKey(l.id, i), from: l.id, by: l.by });
     const up = all.find((u) => u.id === l.id);

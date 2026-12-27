@@ -219,7 +219,7 @@ export function guestView(db: Ctx["db"], code: string, who: PersonRow | undefine
 }
 
 /** All that a guest sees. It's every field, so that something new has to be thought about here before it reaches one. */
-function guestState(ctx: Ctx, here: string[]): State {
+function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
   const n = ctx.visit!;
   return {
     ...liveFor(ctx, here),
@@ -231,12 +231,12 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[]): State {
-  if (ctx.visit) return guestState(ctx, here);
+export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[], gifs: boolean): State {
+  if (ctx.visit) return guestState(ctx, here, gifs);
   const { db, group } = ctx;
   const me = ctx.me!;
   // What the calendar has brought around since anyone last looked.
@@ -301,6 +301,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     wants: wantsFor(ctx),
     pushKey,
     card,
+    gifs,
     checkedAt: group.checked_at,
   };
 }

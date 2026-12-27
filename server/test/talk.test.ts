@@ -415,6 +415,33 @@ describe("a night", () => {
     expect(await a.said(a.Cam)).toEqual(["This got silly"]);
   });
 
+  it("sends a photo, which only someone who has got that far can open", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    const id = "photo-photo-0001";
+    // The least that's laid out as a JPEG.
+    const data = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
+    await a.Ana.post("/api/talk/photo", { ...a.ep, id, data });
+    const get = async (d: typeof a.Ana) => (await d.raw("GET", `/api/photo/${id}`)).status;
+    expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "photo", w: 30, h: 20 } }]);
+    expect([await get(a.Ana), await get(a.Ben), await get(a.Cam)]).toEqual([200, 200, 404]);
+    a.wait(10_000);
+    expect(await get(a.Cam)).toBe(200);
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect(await get(a.Ben)).toBe(404);
+    expect(await a.Ana.no("/api/talk/photo", { ...a.ep, data: "bm90IG9uZQ==" })).toContain("Couldn't send that photo");
+  });
+
+  it("takes a GIF only from KLIPY", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    const gif = { url: "https://static.klipy.com/a.gif", preview: "https://static.klipy.com/b.gif", w: 200, h: 100, title: "popcorn" };
+    await a.Ana.post("/api/talk/gif", { ...a.ep, gif });
+    expect((await a.open(a.Ben)).lines).toMatchObject([{ words: "", pic: { kind: "gif", url: gif.url } }]);
+    expect(await a.Ana.no("/api/talk/gif", { ...a.ep, gif: { ...gif, url: "https://example.com/a.gif" } })).toBe("Pick a GIF.");
+  });
+
   it("throws popcorn at someone, which everyone sees when their own TV gets there", async () => {
     const a = await night();
     await a.begin(31 * MIN);

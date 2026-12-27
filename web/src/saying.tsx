@@ -1,3 +1,4 @@
+import { useAttach } from "./attach.tsx";
 import { type ReactNode, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
@@ -33,9 +34,12 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
     talk.speak(sending);
     write("");
   };
+  const attach = useAttach(talk);
   return (
     <div className="say" onMouseDown={keepTyping}>
+      {attach.panel}
       <form onSubmit={(e) => (e.preventDefault(), say())}>
+        {attach.buttons}
         <div className="grows" data-text={text}>
           <textarea
             rows={1} aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_SENT} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}

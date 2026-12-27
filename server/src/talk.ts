@@ -5,7 +5,9 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { type Photos, cleanJpeg } from "./photos.ts";
 import { MOST_SENT, tooLong } from "../../shared/links.ts";
+import { type Pic, isGifAddress } from "../../shared/pics.ts";
 import { worksHere } from "../../shared/acting.ts";
 import { type Outfit, savedOutfit } from "../../shared/outfit.ts";
 import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
@@ -45,7 +47,15 @@ export const doneWith = (ctx: Ctx, on: On, places = placesIn(ctx.db, on)): boole
 /** Everything that was said, whoever can hear it. Only views.ts sends any of it to anyone. What somebody used is saved where words are, by its id. */
 export const linesIn = (ctx: Ctx, { title, episode }: On): Line[] =>
   (ctx.db.prepare("SELECT id, person_id, to_id, at, kind, words, pieces FROM said WHERE title_id = ? AND episode = ? AND kind <> 'guess' ORDER BY at, rowid").all(title.id, episode ?? 0) as { id: string; person_id: string; to_id: string | null; at: number; kind: string; words: string; pieces: number }[]).map(
-    ({ person_id, to_id, kind, words, ...l }) => ({ ...l, words: kind === "used" ? "" : words, by: person_id, to: to_id, ...(kind === "used" && { used: words as Outfit["hand"] }) }),
+    ({ person_id, to_id, kind, words, ...l }) => ({
+      ...l,
+      words: kind === "words" || kind === "popcorn" ? words : "",
+      by: person_id,
+      to: to_id,
+      ...(kind === "used" && { used: words as Outfit["hand"] }),
+      // Saved where words are, as JSON.
+      ...((kind === "gif" || kind === "photo") && { pic: { kind, ...(JSON.parse(words) as object) } as Pic }),
+    }),
   );
 /** Every reaction to any of it, in the same way. */
 export const reactionsIn = (ctx: Ctx, { title, episode }: On): Reacted[] =>
@@ -71,7 +81,7 @@ function speaking(ctx: Ctx, on: On): number {
   if (!begun(p, now)) throw new HttpError(409, "It hasn't started yet.");
   return Math.floor(tvAt(p, now));
 }
-const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "used" | "guess", text: string, pieces: number, at: number, to: string | null = null, id = newId()) =>
+const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "used" | "guess" | "gif" | "photo", text: string, pieces: number, at: number, to: string | null = null, id = newId()) =>
   ctx.db
     .prepare(
       `INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -92,6 +102,36 @@ export function say(ctx: Ctx, on: On, text: unknown, id: unknown) {
   if (tooLong(said)) throw new HttpError(400, `That's too long. Keep it under ${MOST_WORDS} characters.`);
   add(ctx, on, "words", said, 0, at, null, own?.id);
 }
+/** A GIF, as it was picked from what the search found (klipy.ts). Only KLIPY's own addresses are taken. */
+export function sayGif(ctx: Ctx, on: On, gif: unknown, id: unknown) {
+  const own = newOr(ctx, id);
+  if (own === "sent") return;
+  const at = speaking(ctx, on);
+  const { url, preview, w, h, title } = (gif ?? {}) as Record<string, unknown>;
+  const width = count(w, 1, 4000), height = count(h, 1, 4000);
+  if (!isGifAddress(url) || !isGifAddress(preview) || width === null || height === null) throw new HttpError(400, "Pick a GIF.");
+  add(ctx, on, "gif", JSON.stringify({ url, preview, w: width, h: height, title: typeof title === "string" ? title.slice(0, 80) : "" }), 0, at, null, own?.id);
+}
+/** A photo, as the phone made it smaller: a JPEG in base64. */
+export function sayPhoto(ctx: Ctx, on: On, data: unknown, id: unknown, photos: Photos) {
+  const own = newOr(ctx, id);
+  if (own === "sent") return;
+  const at = speaking(ctx, on);
+  const jpeg = typeof data === "string" ? cleanJpeg(Buffer.from(data, "base64")) : null;
+  if (!jpeg) throw new HttpError(400, "Couldn't send that photo. Try another one.");
+  const as = own?.id ?? newId();
+  photos.put(as, jpeg.bytes);
+  add(ctx, on, "photo", JSON.stringify({ w: jpeg.w, h: jpeg.h }), 0, at, null, as);
+}
+/** Which episode a photo was sent during, for checking that whoever asks for it can see it. */
+export function photoIn(ctx: Ctx, id: string) {
+  const row = ctx.db.prepare("SELECT s.title_id, s.episode FROM said s JOIN titles t ON t.id = s.title_id WHERE s.id = ? AND s.kind = 'photo' AND t.group_id = ?").get(id, ctx.group.id) as { title_id: string; episode: number } | undefined;
+  if (!row) throw new HttpError(404, "That isn't here anymore.");
+  return find(ctx, { title: row.title_id, episode: row.episode || null });
+}
+/** Every photo there's still a line for. The others' files can go (photos.ts). */
+export const photoIds = (db: Ctx["db"]) => new Set((db.prepare("SELECT id FROM said WHERE kind = 'photo'").all() as { id: string }[]).map((x) => x.id));
+
 /** What to save something as, when a phone has said: `id`, one of our own when that can't be used, or "sent" when it's there already. */
 function newOr(ctx: Ctx, id: unknown): { id: string } | undefined | "sent" {
   if (typeof id !== "string" || !ID.test(id)) return undefined;
@@ -101,7 +141,7 @@ function newOr(ctx: Ctx, id: unknown): { id: string } | undefined | "sent" {
 /** Puts a reaction on something that was said, in place of the one I had there. Null takes it back. Only someone who's been sent it knows its id. */
 export function react(ctx: Ctx, on: On, id: unknown, what: unknown) {
   if (what !== null && !REACTIONS.includes(what as Reaction)) throw new HttpError(400, "Pick one of the six reactions.");
-  const line = linesIn(ctx, on).find((l) => l.id === id && l.words);
+  const line = linesIn(ctx, on).find((l) => l.id === id && (l.words || l.pic));
   if (!line) throw new HttpError(404, "That isn't here anymore.");
   // Never before what it's on, for someone who has moved their TV's time back since.
   const at = Math.max(line.at, speaking(ctx, on));
@@ -140,9 +180,10 @@ export function guess(ctx: Ctx, on: On, text: unknown) {
   add(ctx, on, "guess", words(text, "your guess", MOST_GUESS), 0, 0);
 }
 /** Takes back something of mine. */
-export function unsay(ctx: Ctx, id: unknown) {
+export function unsay(ctx: Ctx, id: unknown, photos: Photos) {
   const gone = typeof id === "string" && ctx.db.prepare("DELETE FROM said WHERE id = ? AND person_id = ?").run(id, ctx.me!.id).changes;
   if (!gone) throw new HttpError(404, "That's already gone.");
+  photos.remove(id as string);
 }
 
 /**
@@ -216,7 +257,7 @@ export function leave(ctx: Ctx, nightId: string, personId: string) {
 /** Every episode and movie there's something to read back from (`toRead`). One nobody has said is finished is only here for whoever has seen it. */
 export function talked(ctx: Ctx): Talked[] {
   const rows = ctx.db
-    .prepare("SELECT s.title_id, s.episode, MAX(s.said_on) AS said_on FROM said s JOIN titles t ON t.id = s.title_id WHERE t.group_id = ? AND s.kind IN ('words', 'popcorn') GROUP BY s.title_id, s.episode ORDER BY s.title_id, s.episode")
+    .prepare("SELECT s.title_id, s.episode, MAX(s.said_on) AS said_on FROM said s JOIN titles t ON t.id = s.title_id WHERE t.group_id = ? AND s.kind IN ('words', 'popcorn', 'gif', 'photo') GROUP BY s.title_id, s.episode ORDER BY s.title_id, s.episode")
     .all(ctx.group.id) as { title_id: string; episode: number; said_on: string }[];
   return rows.flatMap((r) => {
     const on = { title: getTitle(ctx.db, ctx.group.id, r.title_id)!, episode: r.episode || null };
