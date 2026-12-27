@@ -595,6 +595,8 @@ button.band { cursor: pointer; }
 .cell.whole, .cell.whose { aspect-ratio: auto; padding: 0.75rem 0 0.6rem; overflow: visible; }
 .cell.whole > .box, .cell.whose > .box { overflow: visible; height: auto; }
 .cell.whose { background: none; cursor: default; align-content: start; gap: 0.3rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+/* A code to send. It fits on one line on a small phone. With large text it takes two, and only breaks between its parts. */
+.outfit-code { font-size: min(1.5rem, 6.4vw); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
 .dabs { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 -0.3rem; }
 .dab { border: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .dab > i { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid rgb(43 16 32 / 0.4); }

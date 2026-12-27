@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
+import { OutfitCode } from "../codes.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
@@ -20,9 +21,9 @@ const lit = (box: number) => {
   return { "--deep": deep, "--glow": glow } as CSSProperties;
 };
 
-type Kind = Part | "color" | "saved" | ShowId;
+type Kind = Part | "color" | "saved" | "code" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
-  { id: "saved", label: "Saved", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["saved", "Saved outfits"]] },
+  { id: "outfits", label: "Outfits", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["code", "Outfit code"], ["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
   { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
@@ -31,6 +32,8 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
   { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },
   { id: "hand", label: "Hand", icon: "M7 9h10l-1.5 12h-7zM5.5 9h13M12 9l1.5-6H17", sets: [["hand", "In your hand"]] },
 ];
+/** What a part is called here. */
+const labelOf = (part: Part) => TABS.flatMap((t) => t.sets).find(([kind]) => kind === part)![1];
 const MOODS: [Mood, string][] = [["in", "In"], ["wait", "Not yet"], ["out", "Can't"]];
 const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO = "M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3";
 const HANGER = TABS[0].icon;
@@ -121,7 +124,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : kind !== "color" || !guest));
+  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
+  const keep = fresh ? "Done" : "Save";
   return (
     <Page lay="dress">
       <main>
@@ -129,7 +133,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <h1 className="off">Make your box</h1>
           <div className="helpers">
             <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
-            <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} />{saved.kept ? "Saved" : "Save outfit"}</button>
+            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} />{saved.kept ? "Saved" : "Save outfit"}</button>}
             <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} />Surprise me</button>
           </div>
           <Plate name={me.name} />
@@ -143,14 +147,16 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <Edge />
         </div>
         <div className="kinds" role="group" aria-label="What to change">
-          {TABS.filter((t) => !guest || t.id !== "saved").map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
+          {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
           {tab.id === "shows" && <Titles open={show} onOpen={setShow} />}
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : nameOf(kind, on.outfit[kind])}</span></p>}
-              {kind === "saved" ? (
+              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : kind === "code" ? null : nameOf(kind, on.outfit[kind])}</span></p>}
+              {kind === "code" ? (
+                <OutfitCode on={on.outfit} worn={worn} label={labelOf} keep={keep} onPick={(outfit) => wear({ ...on, outfit })} />
+              ) : kind === "saved" ? (
                 <Saved on={on} onPick={(outfit) => wear({ ...on, outfit })} />
               ) : kind === "color" ? (
                 <Grid>
@@ -189,7 +195,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
         </div>
         <div className="under">
           {!fresh && <button type="button" className="btn" onClick={() => go(home)}>Cancel</button>}
-          <button type="button" className="btn main" disabled={busy} onClick={save}>{fresh ? "Done" : "Save"}</button>
+          <button type="button" className="btn main" disabled={busy} onClick={save}>{keep}</button>
         </div>
       </main>
     </Page>
@@ -218,7 +224,7 @@ function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dre
 }
 /**
  * Whether the outfit that's on is one of the saved ones, and the toggle that adds it or takes it back out. Both the stage's button and the
- * Saved tab use it, so they can't disagree. Both are done right away, so leaving without saving the box keeps them. Taking one out leaves it
+ * Outfits tab use it, so they can't disagree. Both are done right away, so leaving without saving the box keeps them. Taking one out leaves it
  * on, and adding it again brings it back.
  */
 function useSavedToggle(outfit: Outfit) {
