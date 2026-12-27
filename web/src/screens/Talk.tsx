@@ -1,5 +1,6 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
+import { useCountBuzz } from "../buzz.ts";
 import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
@@ -138,6 +139,7 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = startsAt === null ? 0 : Math.ceil((startsAt - now) / 1000);
+  useCountBuzz(startsAt === null ? null : left);
   const { title: t, episode } = talk;
   if (left > 0) {
     return (

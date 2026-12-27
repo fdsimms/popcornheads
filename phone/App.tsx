@@ -1,10 +1,12 @@
+import * as Haptics from "expo-haptics";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { PhoneCard } from "./modules/card";
 
-// The site, full screen, and the card it hands over for the Lock Screen (web/src/phone.ts). Everything else is the site's.
+// The site, full screen, the card it hands over for the Lock Screen (web/src/phone.ts), and the taps it asks for (web/src/buzz.ts). Everything else
+// is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -33,8 +35,11 @@ export function App() {
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
+    const { card, buzz } = JSON.parse(data) as { card?: object | null; buzz?: `${Haptics.ImpactFeedbackStyle}` };
+    // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
+    if (buzz) return void Haptics.impactAsync(buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
+    if (card === undefined) return;
     try {
-      const { card } = JSON.parse(data) as { card: object | null };
       await (card ? PhoneCard.put(WEB, JSON.stringify(card)) : PhoneCard.takeDown());
     } catch (e) {
       Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.\n\n(${e instanceof Error ? e.message : String(e)})`);
@@ -51,8 +56,8 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          // Tells the site this app can open other apps (web/src/phone.ts).
-          injectedJavaScriptBeforeContentLoaded="window.popcornheadsOpensApps = true; true;"
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz.
+          injectedJavaScriptBeforeContentLoaded="window.popcornheadsOpensApps = window.popcornheadsBuzzes = true; true;"
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}

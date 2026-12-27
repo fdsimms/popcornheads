@@ -1,4 +1,5 @@
 import type { Mood } from "./boxes.ts";
+import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
@@ -256,6 +257,8 @@ export interface Walker {
 interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What it's doing with what it holds, and since when. */
   act: { trick: Trick; at: number } | null;
+  /** It was tapped on this phone, so whoever is looking feels what comes of it. */
+  ours: boolean;
   /** When it last shook itself. */
   shedAt: number;
   /** When it last hopped, and how far up it is now, in the units of the drawing. */
@@ -277,7 +280,7 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What its hermit crab has on, or null for its own shell. */
   shell: Shell | null;
   /** A jump, from the controller: how high it is, how fast it's going, and since when it's turning over. */
-  leap: { y: number; v: number; twice: boolean; flip: number };
+  leap: { y: number; v: number; twice: boolean; flip: number; ours: boolean };
   /** Its mouth is open until then. */
   aweTill: number;
   /** It got a fright, until then. */
@@ -425,6 +428,8 @@ export interface Hooks {
   word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
   feathers?: (x: number, y: number) => void;
+  /** Something for whoever is looking to feel: what hits their own box, a hat they knock off, and what comes of a tap of theirs. */
+  feel?: (tap: Tap) => void;
   random?: () => number;
 }
 
@@ -491,14 +496,14 @@ export class Toss {
       const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face;
       if (same && old.hand === hand) continue;
       // Whatever it was doing with what it held is over.
-      const held: Pick<Tub, "hand" | "act" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
-        hand, act: null, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
+      const held: Pick<Tub, "hand" | "act" | "ours" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
+        hand, act: null, ours: false, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
       };
       if (old && !same) this.spit(old);
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, id, shape, flavor, mood, body, ...held, shedAt: -9, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, body, ...held, shedAt: -9, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       };
       this.tubs.set(id, tub);
@@ -1011,17 +1016,27 @@ export class Toss {
     if (!t) return null;
     // Anything else that's used while it's all stopped starts it again first, or nothing would happen.
     const played = this.play() ? "off" : null, trick = trickOf(t.hand);
-    if (played && trick === "remote") return played;
+    if (played && trick === "remote") {
+      this.hooks.feel?.("rigid");
+      return played;
+    }
     // Tapped twice in a row, it does it once.
     if (t.act?.trick === trick && this.clock - t.act.at < WHEN[trick] + (trick === "jump" ? 0.08 : 0.2)) return played;
+    const was = t.act;
+    t.ours = true;
     this.start(t);
+    // Not for an umbrella that only stays open longer. With less motion, only the first of them has something to go with it.
+    if (t.act && t.act !== was && t.act.at === this.clock)
+      for (const [after, tap] of TRICK_FEELS[t.act.trick].slice(0, this.still ? 1 : undefined)) this.later(after, () => this.hooks.feel?.(tap));
     return "on";
   }
   /** It was tapped on somebody else's phone, and `use` answered with this there. `to` is what `landsOn` did. */
   follow(id: string, on: boolean, to?: string) {
     const t = this.tubs.get(id);
     this.play();
-    if (t && on) this.start(t, to);
+    if (!t || !on) return;
+    t.ours = false;
+    this.start(t, to);
   }
   private start(t: Tub, to?: string) {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
@@ -1763,6 +1778,7 @@ export class Toss {
     Object.assign(t.puff, { n: 0, size: 0, v: 0, gone: this.clock + 1.7 });
     this.light({ kind: "bang", from: [x, y], to: [0, 0], takes: 0.4 });
     this.hooks.word?.(x, y + 14, "BANG!");
+    if (t.ours) this.hooks.feel?.("heavy");
     this.hooks.scraps?.(x, y);
     for (const o of this.tubs.values()) {
       o.scareTill = this.clock + 1.1;
@@ -1771,7 +1787,7 @@ export class Toss {
         o.hopAt = this.clock;
         o.rockV += this.between(-4, 4);
         const { at, turn } = this.hatAt(o);
-        if (o.hat.knock(at, turn, o.spot.k, [this.between(-110, 110), -this.between(560, 760), this.between(-7, 7)])) this.stale = true;
+        if (o.hat.knock(at, turn, o.spot.k, [this.between(-110, 110), -this.between(560, 760), this.between(-7, 7)])) this.lost(o);
         for (let i = 0; i < 2 && o.mood === "in"; i++) this.hop(o.id);
       });
     }
@@ -1836,6 +1852,7 @@ export class Toss {
       });
     });
     if (!this.still) for (const b of BEATS) this.later(b, () => [...this.tubs.values()].forEach((o) => (o.squashV += 2.5)));
+    if (t.ours && !this.still) for (const b of BEATS) for (const [after, tap] of BEAT) this.later(b + after, () => this.hooks.feel?.(tap));
   }
   private moveHeart(p: Prop) {
     const s = this.clock - p.since, all = this.clock - p.born, [mx, my] = p.mid, go = (doing: Prop["doing"]) => ([p.doing, p.since, p.from] = [doing, this.clock, [p.x, p.y]]);
@@ -2098,7 +2115,8 @@ export class Toss {
       t.squashV += 9;
       t.rockV += way * 3.5;
       t.ouchTill = this.clock + 0.45;
-      if (t.hat.knock(at, turn, t.spot.k, [way * this.between(60, 150), -this.between(480, 620), way * this.between(5, 9)])) this.stale = true;
+      if (t.hat.knock(at, turn, t.spot.k, [way * this.between(60, 150), -this.between(480, 620), way * this.between(5, 9)])) this.lost(t);
+      else if (t.me) this.hooks.feel?.("medium");
       if (t.mood === "in") this.hop(t.id);
       this.hooks.crumbs?.(c.x, c.y, 3);
       this.hooks.word?.(c.x, c.y - 4, "Bonk!");
@@ -2129,7 +2147,7 @@ export class Toss {
     for (const o of this.tubs.values()) {
       if (again && (o.leap.y <= 0 || o.leap.twice)) continue;
       if (!again) o.squashV -= 7;
-      Object.assign(o.leap, { v: again ? LEAPS * 0.78 : LEAPS, twice: again, flip: again ? this.clock : -9 });
+      Object.assign(o.leap, { v: again ? LEAPS * 0.78 : LEAPS, twice: again, flip: again ? this.clock : -9, ours: o === t && t.ours });
       o.aweTill = this.clock + 0.42;
       if (o !== t && !this.busy(o) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
       if (again) this.dustUnder(o, o.leap.y);
@@ -2150,7 +2168,8 @@ export class Toss {
     l.y += l.v * dt;
     l.v -= FALLS * dt;
     if (l.y > 0) return l.y;
-    Object.assign(l, { y: 0, v: 0, twice: false, flip: -9 });
+    if (l.ours) this.hooks.feel?.("medium");
+    Object.assign(l, { y: 0, v: 0, twice: false, flip: -9, ours: false });
     this.dustUnder(t);
     return 0;
   }
@@ -2576,11 +2595,29 @@ export class Toss {
     this.struck(t, b);
     this.shake(t, b, vx, vy);
     b.to = null;
-    if (Math.hypot(vx, vy) > KNOCK && hard > KNOCK / 2 && t.hat.knock(at, turn, k, [vx * 0.4 + this.between(-90, 90), Math.min(0, vy * 0.2) - this.between(420, 560), (Math.sign(vx) || -side) * this.between(5, 11)])) this.crumbs(b, 3);
+    if (Math.hypot(vx, vy) > KNOCK && hard > KNOCK / 2 && t.hat.knock(at, turn, k, [vx * 0.4 + this.between(-90, 90), Math.min(0, vy * 0.2) - this.between(420, 560), (Math.sign(vx) || -side) * this.between(5, 11)])) {
+      this.crumbs(b, 3);
+      this.lost(t, b);
+    }
     return true;
+  }
+  /** A hat has come off, and `b` is the popcorn that did it, if it was popcorn. */
+  private lost(t: Tub, b?: Bit) {
+    this.stale = true;
+    if (t.me || b?.thrown) this.touch(THUMP, b);
+  }
+  /** The last piece that was felt. */
+  private felt: { piece: number | null; at: number; tap: Tap } = { piece: null, at: -9, tap: "soft" };
+  /** Popcorn is felt. One piece can hit a box a few times in a moment, on its way between two that are side by side, and that's still one tap. */
+  private touch(tap: Tap, b?: Bit) {
+    const { felt } = this;
+    if (b && felt.piece === b.id && this.clock - felt.at < 0.25 && !isStronger(tap, felt.tap)) return;
+    this.felt = { piece: b?.id ?? null, at: this.clock, tap };
+    this.hooks.feel?.(tap);
   }
 
   private struck(t: Tub, b: Bit) {
+    if (t.me) this.touch(hitTap(Math.hypot(b.came.vx, b.came.vy)), b);
     // One that bounces off their hat and then lands in their box is one hit.
     if (!b.thrown || this.clock - b.hitAt < (b.bounced === t.id ? 9 : 0.5)) return;
     b.hitAt = this.clock;
