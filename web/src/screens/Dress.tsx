@@ -139,7 +139,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   const save = async () => {
     if (!(await act("/me", { ...on }))) return;
     if (fresh) return setMade(true);
-    say("Saved.");
+    say("You're wearing it now.");
     go(home);
   };
 
@@ -149,7 +149,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   if (made) return <Made me={me} others={others} />;
   if (over) return over;
   const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
-  const keep = fresh ? "Done" : "Save";
+  const keep = fresh ? "Done" : "Wear now";
   return (
     <Page lay="dress">
       <main>
@@ -277,13 +277,17 @@ function Up({ part, id, on: { box, outfit, gray } }: { part: Part; id: string; o
 }
 /**
  * Whether the outfit that's on is one of the saved ones, and the toggle that adds it or takes it back out. Both the stage's button and the
- * Outfits tab use it, so they can't disagree. Both are done right away, so leaving without saving the box keeps them. Taking one out leaves it
- * on, and adding it again brings it back.
+ * Outfits tab use it, so they can't disagree. Both are done right away, so leaving without tapping the button at the bottom keeps them. Adding one
+ * puts it on too, or Now would go back to the old outfit. Taking one out leaves it on, and adding it again brings it back.
  */
 function useSavedToggle(outfit: Outfit) {
   const { s, act, busy } = useApp();
   const kept = s.me.outfits.find((o) => sameOutfit(o.outfit, outfit));
-  const toggle = () => act(kept ? `/me/outfits/${kept.id}/remove` : "/me/outfits", { outfit });
+  const toggle = async () => {
+    if (kept) await act(`/me/outfits/${kept.id}/remove`, { outfit });
+    // Worn first, so a full list of saved ones still leaves it on.
+    else if (await act("/me", { outfit })) await act("/me/outfits", { outfit });
+  };
   return { kept, busy, toggle };
 }
 /** The outfits you've saved, and the one button for the outfit that's on (`useSavedToggle`). */
