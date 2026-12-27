@@ -5,6 +5,7 @@ import { CaughtUp, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, BEHIND, PAINT, RAIN, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
+import { A } from "./route.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
@@ -50,10 +51,10 @@ export function useScenery() {
   if (!s.scenery || !place) return null;
   // What's on may have changed since, and taken what was being moved with it.
   const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))];
-  return { ...screen, place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { ...screen, place, things, offered, later, races: offered.includes("canoe"), editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill">;
+type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
 
 /**
  * The scenery over the whole window, and the whole screen where a browser allows that, which an iPhone's doesn't. It's the page that's
@@ -128,7 +129,7 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number): Meas
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { place, things, editing, picked, pick, change, edit, full, fill }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, things, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
@@ -271,6 +272,7 @@ export function InScenery({ of: { place, things, editing, picked, pick, change, 
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
       {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
+      {!editing && !full && races && <A href="/race" className="arrange racer" aria-label="Race to a supply drop"><Icon d={ICONS.drop} size={22} /></A>}
       {!editing && !full && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
       {!editing && <button type="button" className="arrange expand" onClick={() => fill(!full)} aria-label={full ? "Leave full screen" : "Full screen"}><Icon d={full ? ICONS.shrink : ICONS.expand} size={20} /></button>}
     </>
