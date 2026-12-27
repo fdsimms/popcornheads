@@ -597,8 +597,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
   const { s } = useApp(), p = useTried(who);
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  const shape = hairOf(p.outfit), { flavor, hat, print, face, hand } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, print, face, hand, mood]);
+  const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
+  useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });

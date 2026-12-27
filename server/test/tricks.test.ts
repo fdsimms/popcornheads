@@ -15,7 +15,7 @@ function start(hands: Outfit["hand"][], moods: Mood[] = ["in", "in", "in", "in"]
   t.still = still;
   const ids = ["front", "night"].flatMap((row) => ["ana", "ben", "cam", "dee"].map((p) => `${row}/${p}`));
   const room: Room = { w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, i < 4 ? { x: 20 + i * 90, y: 240, k: 81 / WIDE } : { x: 40 + (i - 4) * 79, y: 560, k: 64 / WIDE }])) };
-  const seat = (m = moods) => t.seat(ids.map((id, i): Seated => ({ id, hand: hands[i % 4] ?? "none", mood: m[i % 4], hat: i % 2 ? "cap" : "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+  const seat = (m = moods) => t.seat(ids.map((id, i): Seated => ({ id, hand: hands[i % 4] ?? "none", mood: m[i % 4], hat: i % 2 ? "cap" : "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
   seat();
   t.place(room);
   const run = (seconds: number, each?: () => void) => {
@@ -263,7 +263,7 @@ describe("a clapperboard", () => {
     t.use("front/ana");
     run(3);
     expect(t.bits).toEqual([]);
-    expect(t.tubs.get("front/ben")!.pile.pieces).toEqual(fullHeap("mound", "wait"));
+    expect(t.tubs.get("front/ben")!.pile.pieces).toEqual(fullHeap("mound", "wait", "box"));
   });
   it("leaves alone what somebody is holding", () => {
     const { t, run } = start(["clapperboard"]);
@@ -479,7 +479,7 @@ describe("a toucan", () => {
     expect(t.birds).toEqual([]);
     t.use("front/ana");
     run(0.5);
-    t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+    t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
     run(0.1);
     expect(t.birds).toEqual([]);
   });
@@ -490,7 +490,7 @@ describe("a toucan", () => {
       for (let i = 0; i < 300 && !t.bits.some((b) => b.beak); i++) t.tick(1 / 60);
       expect(t.bits.some((b) => b.beak), change).toBe(true);
       if (change === "answers") seat(["out", "in", "in", "in"]);
-      else t.seat(ids.filter((id) => !id.endsWith("ana")).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+      else t.seat(ids.filter((id) => !id.endsWith("ana")).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
       run(0.1);
       expect(t.birds, change).toEqual([]);
       expect(t.bits.filter((b) => b.beak), change).toEqual([]);
@@ -579,7 +579,7 @@ describe("something else in their hand", () => {
     box("front/ben").hat.knock([200, 300], 0, box("front/ben").spot.k, [120, -600, 5]);
     run(0.4);
     const { pile, hat, squash } = box("front/ben"), left = pile.pieces.length, was = where();
-    expect(left).toBeLessThan(fullHeap("mound", "in").length);
+    expect(left).toBeLessThan(fullHeap("mound", "in", "box").length);
     for (const { id } of [...PARTS.hand].reverse()) {
       hands[1] = id;
       seat();
@@ -615,23 +615,22 @@ describe("something else in their hand", () => {
     };
     expect([shells(false), shells(true)]).toEqual([SHELLS, 1]);
   });
-  it("can be picked in the middle of what the last thing was doing, and nothing of that is left behind", () => {
-    for (const { id } of PARTS.hand)
-      for (const s of [0.05, 0.3, 0.7, 1.5]) {
-        const hands: Outfit["hand"][] = [id], { t, box, run, rest, seat } = start(hands), said = `${id} after ${s}`, next = id === "soda" ? "machete" : "soda";
-        for (let i = 0; i < 4; i++) t.hop("front/ben");
-        run(0.5);
-        for (let i = 0; i < 3; i++) (t.use("front/ana"), run(s / 3));
-        hands[0] = next;
-        seat();
-        expect(box("front/ana"), said).toMatchObject({ hand: next, act: null, away: false, bites: 0, shell: null, stock: { gone: 0 } });
-        t.play();
-        expect(rest(), said).toBeLessThan(39);
-        expect([t.birds, t.walkers, t.props, t.lights, t.bits.filter((b) => b.beak)], said).toEqual([[], [], [], [], []]);
-        // What it does now is up to what it's holding now.
-        t.use("front/ana");
-        expect(box("front/ana").act?.trick, said).toBe(trickOf(next));
-      }
+  it.each(PARTS.hand.map(({ id }) => id))("can be picked in the middle of what a %s was doing, and nothing of that is left behind", (id) => {
+    for (const s of [0.05, 0.3, 0.7, 1.5]) {
+      const hands: Outfit["hand"][] = [id], { t, box, run, rest, seat } = start(hands), said = `${id} after ${s}`, next = id === "soda" ? "machete" : "soda";
+      for (let i = 0; i < 4; i++) t.hop("front/ben");
+      run(0.5);
+      for (let i = 0; i < 3; i++) (t.use("front/ana"), run(s / 3));
+      hands[0] = next;
+      seat();
+      expect(box("front/ana"), said).toMatchObject({ hand: next, act: null, away: false, bites: 0, shell: null, stock: { gone: 0 } });
+      t.play();
+      expect(rest(), said).toBeLessThan(39);
+      expect([t.birds, t.walkers, t.props, t.lights, t.bits.filter((b) => b.beak)], said).toEqual([[], [], [], [], []]);
+      // What it does now is up to what it's holding now.
+      t.use("front/ana");
+      expect(box("front/ana").act?.trick, said).toBe(trickOf(next));
+    }
   });
 });
 
@@ -1069,7 +1068,7 @@ describe("the Just-married goblets", () => {
     const { t, run, rest } = start([MARRIED]);
     t.use("front/ana");
     run(WHEN.clink + SPLITS + 0.2);
-    t.seat([...t.tubs.values()].slice(0, 2).map(({ id, hand, mood, shape, flavor }): Seated => ({ id, hand, mood, hat: "none", shape, flavor, print: "plain", face: "none" })));
+    t.seat([...t.tubs.values()].slice(0, 2).map(({ id, hand, mood, shape, flavor }): Seated => ({ id, hand, mood, hat: "none", shape, flavor, body: "box", print: "plain", face: "none" })));
     expect(rest()).toBeLessThan(8);
     expect(t.props).toEqual([]);
   });

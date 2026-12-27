@@ -1,39 +1,47 @@
 import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
-import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf } from "../../shared/outfit.ts";
+import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf, tuckOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
+import { BODIES, type Body, front } from "./bodies.ts";
 import * as loveisblind from "./loveisblind.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, grayOf, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { BOX, CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
 
 // ===== On the front of the box: patterns, then clothes =====
 
-/** A stripe down the box, which gets narrower toward the bottom. `a` and `b` are how far across it is, from 0 to 1. */
-const strip = (a: number, b: number, y0 = 50, y1 = 148) => {
+/** A stripe down a body, which gets narrower where that does. `a` and `b` are how far across it is, from 0 to 1. */
+const strip = (body: Body, a: number, b: number, y0 = 50, y1 = 150) => {
+  const [[tl, tr], [bl, br]] = BODIES[body].edges;
   const at = (t: number, y: number) => {
-    const k = (y - 65) / 78;
-    return num(22 + 9.2 * k + t * (76 - 18.4 * k));
+    const k = (y - 65) / 78, l = tl + (bl - tl) * k, r = tr + (br - tr) * k;
+    return num(l + t * (r - l));
   };
   return `M${at(a, y0)} ${y0}L${at(b, y0)} ${y0}L${at(b, y1)} ${y1}L${at(a, y1)} ${y1}Z`;
 };
-export const PRINTS: Record<IdOf<"print">, (ink: string) => string> = {
-  stripes: (ink) => bit(strip(0.11, 0.245), ink) + bit(strip(0.755, 0.89), ink),
+/** How much further from the middle what's scattered goes on each bag, and how much lower, from 0 at its top to 1 at the bottom row. That keeps it between the folds of one, and off the seam of the other. */
+const SPREAD: Partial<Record<Body, (d: number) => [out: number, down: number]>> = { "paper-bag": (d) => [0.72 + 0.28 * d * d, 0], "microwave-bag": (d) => [1.14 + 0.16 * d, 3 - 10 * d] };
+const scatter = (body: Body, x: number, y: number): [x: number, y: number] => {
+  const [out, down] = SPREAD[body]?.((y - 80) / 50) ?? [1, 0];
+  return [num(60 + (x - 60) * out), num(y + down)];
+};
+export const PRINTS: Record<IdOf<"print">, (ink: string, body: Body) => string> = {
+  stripes: (ink, b) => bit(strip(b, 0.11, 0.245), ink) + bit(strip(b, 0.755, 0.89), ink),
   plain: () => "",
-  thin: (ink) => [0.06, 0.155, 0.795, 0.89].map((a) => bit(strip(a, a + 0.05), ink)).join(""),
-  dots: (ink) =>
-    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => bit(oval(x, y, 3.8), ink)).join(""),
+  thin: (ink, b) => [0.06, 0.155, 0.795, 0.89].map((a) => bit(strip(b, a, a + 0.05), ink)).join(""),
+  dots: (ink, b) =>
+    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => bit(oval(...scatter(b, x, y), tuckOf(b) ? 3.2 : 3.8), ink)).join(""),
   checks: (ink) =>
-    [0, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => ((i + r) % 2 ? "" : bit(`M${26 + i * 8.6} ${125 + r * 8.6}h8.6v8.6h-8.6Z`, ink)))).join("") +
-    pen("M20 124.5H100", 1.4, ink),
-  zigzag: (ink) => bit("M18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121V150H18Z", ink),
-  stars: (ink) =>
-    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => bit(starD(x, y, r), ink)).join(""),
-  hearts: (ink) =>
-    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(x, y, r), ink)).join(""),
+    [0, 1, 2].flatMap((r) => Array.from({ length: 12 }, (_, i) => ((i + r) % 2 ? "" : bit(`M${num(8.8 + i * 8.6)} ${num(125 + r * 8.6)}h8.6v8.6h-8.6Z`, ink)))).join("") +
+    pen("M12 124.5H108", 1.4, ink),
+  zigzag: (ink) => bit("M9 121L18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121L108 130V150H9Z", ink),
+  stars: (ink, b) =>
+    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => bit(starD(...scatter(b, x, y), r), ink)).join(""),
+  hearts: (ink, b) =>
+    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(...scatter(b, x, y), r), ink)).join(""),
   ...outlast.PRINTS,
 };
 /** The patterns that come in colors. The rest have their own. */
@@ -52,7 +60,7 @@ export const CLOTHES: Record<IdOf<"clothes">, () => string> = {
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
   // Low on purpose, with straps that go up the very edges, so that face paint shows.
   overalls: () =>
-    strap("M39.5 123L23 103L16 92M80.5 123L97 103L104 92", 5.5, "#4F78B8", THIN) +
+    strap("M39.5 123L23 103L3 72M80.5 123L97 103L117 72", 5.5, "#4F78B8", THIN) +
     solid("M16 124Q28 122 41 123H79Q92 122 104 124L106 150H14Z", "#4F78B8") +
     pen("M41.5 126.5H78.5", 1.2, "#C5D3E6") +
     bit("M52 130H68V134Q68 139 60 139Q52 139 52 134Z", "#6A90CE") +
@@ -436,12 +444,14 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
   headphones: {
     tint: true,
     whole: true,
-    draw: ({ tint: t, at: [x, y], mood: m, on }) => {
+    draw: ({ tint: t, at: [x, y], mood: m, wide: [l], on }) => {
+      // How much closer the cups are when there's no popcorn between them, only a narrow box.
+      const near = m === "in" ? 0 : l - BOX[0];
       // The band goes over the popcorn wherever it's highest, so it leans with it.
       const high = m === "in" ? Math.min(y - 15, ...[-24, -12, 0, 12, 24].map((d) => on.top(x + d) - 6)) : 5, c = num((high - 19) / 0.75), lean = m === "in" ? num((x - 60) * 1.3) : 0;
       return (
-        strap(`M20 76C${12 + lean} ${c} ${108 + lean} ${c} 100 76`, 5.6, deep(t, 0.35)) +
-        [20, 100].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
+        strap(`M${20 + near} 76C${12 + near + lean} ${c} ${108 - near + lean} ${c} ${100 - near} 76`, 5.6, deep(t, 0.35)) +
+        [20 + near, 100 - near].map((x) => solid(tile(x - 8, 68, 16, 26, 7), t) + bit(tile(x - 4, 73, 8, 16, 4), pale(t))).join("")
       );
     },
   },
@@ -615,26 +625,27 @@ export interface Dressed { box: number; outfit: Outfit; /** What it's holding is
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
   const { size } = sitsOf(hat);
   if (!size) return "";
-  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in") }));
+  return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX) }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit, gray }: Dressed, mood: Mood) {
   const skin = boxColor(box);
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
-  const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
+  const { over, rim, lid } = BODIES[outfit.body], folds = over?.(skin) ?? "", tuck = tuckOf(outfit.body), sides: Sides = [BOX[0] + tuck, BOX[1] - tuck];
+  const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood, outfit.body), wide = mood === "in" ? sidesOf(full, y, x) : sides;
   const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;
   const covered = !under && outfit.clothes !== "none";
   return {
     skin,
     back: BACKS[outfit.clothes]?.() ?? "",
-    front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box)) + (covered ? face : "") + CLOTHES[outfit.clothes]().replaceAll(CREAM, creamOn(box))) + (mood === "out" ? lid(skin) : rim(skin)),
+    front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box), outfit.body) + folds + (covered ? face : "") + CLOTHES[outfit.clothes]().replaceAll(CREAM, creamOn(box)), outfit.body) + (mood === "out" ? lid(skin) : (rim?.(skin) ?? "")),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under || covered ? "" : face,
     /** The hat and where it goes, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
     hat: (down: number, heap: readonly Piece[], tip: number): { svg: string; at?: string } => {
       if (outfit.hat === "none") return { svg: "" };
-      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], tip, mood, wide, on: underOf(heap, full, mood) };
+      const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], tip, mood, wide, on: underOf(heap, full, mood, sides) };
       return hat.whole ? { svg: hat.draw(worn) } : { svg: hat.draw(worn), at: `translate(${x} ${num(y + down)}) rotate(${lean})${tip ? ` rotate(${tip} 0 12)` : ""}` };
     },
     /** What opens over it: what goes behind the popcorn, and what goes in front. */
