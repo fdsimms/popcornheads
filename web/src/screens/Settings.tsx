@@ -45,7 +45,7 @@ export function Settings() {
         <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, with: beside })}>
           <h2 className="big">You</h2>
           <div className="item yours">
-            <Box of={me} size="6rem" lively />
+            <Box of={me} size="6rem" lively idles />
             <A href="/box" className="btn">Change your box</A>
           </div>
           {s.wants.drawer && s.wants.list.length + s.wants.later.length > 0 && <A href="/box?wanted" className="link">See what people would like to wear</A>}

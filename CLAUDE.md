@@ -210,6 +210,16 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The tree frog catches about one in three of the throws that come near it, only on Now** (`snap`, `shared/toss.ts`), before they hit whoever is wearing it. It has one
   chance at each throw. The phone it was thrown on decides, and sends it as `caught`, which is also `blocked`, so it's never a hit and every other phone shows the frog eating it. A blade or an
   umbrella that's up gets it first. Tests about something else that's thrown at a frog set `catches` to 0.
+- **Faces do small things by themselves when nothing is going on** (the owner's choice, 27 December 2026, over scrunching up, a wider grin and whistling as well): they
+  blink, glance about, munch, yawn, catch each other's eye, and do whatever goes with the eyes or mouth they picked. Who does what and when is `shared/idle.ts`, how it
+  looks is `web/src/moves.ts`, and what runs it is `web/src/idle.ts`. It's one thing at a time for the whole page, every 5 to 10 seconds, and only on a box that `idles`: on
+  Now, your own in Settings and the one being dressed. It gives way to anything that's really happening, and with less motion turned on there's none of it. Each phone
+  works it out for itself and nothing is sent, so it never shows who has the app open. Shut eyes are how a box says it can't make it, and eyes up and to one side that it
+  hasn't said, so neither lasts, and a mouth that's munching never turns down. Everything ends the way a face always is, or it jumps (`server/test/idle.test.ts`). New
+  eyes, glasses or a new mouth go in the lists at the top of `shared/idle.ts`, or only what suits any face happens on them.
+- **A sneeze sends real popcorn out of the box on Now** (`sneeze`, `shared/toss.ts`; the owner asked for the popcorn and an "Achoo!", 27 December 2026). Nobody threw it, so it goes
+  past everyone, is never a hit and isn't sent to anyone, and it goes home by itself, or a page that's left open would fill up with popcorn. Everywhere else it's drawn (`OUT`,
+  `web/src/moves.ts`). A kiss lets go of the heart it already has, so there are never two of them.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.

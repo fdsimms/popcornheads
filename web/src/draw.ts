@@ -175,8 +175,25 @@ export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1
 
 // ===== Faces =====
 
+/** What a face is doing by itself (moves.ts). With none of it, it's how it always is. */
+export interface Stir {
+  /** How far shut the eyes are, from 0 to 1, and for eyes with eyelids, how far those have come down. */
+  lid?: number;
+  droop?: number;
+  /** How far down the eyebrows have moved. Less than 0 is up. */
+  brow?: number;
+  /** For eyes that are something else: how big it is, and how far it has turned, in degrees. */
+  size?: number;
+  spin?: number;
+  /** How far around rolling eyes have gone, how far open a winking one is, and how far down a drop of sweat has run. */
+  roll?: number;
+  open?: number;
+  drop?: number;
+  /** How far one of the shut eyes of somebody who can't is open. */
+  peek?: number;
+}
 /** How a face is: their answer, and where it's looking, each way from -1 to 1. `skin` is the color of the box. */
-export interface Face { mood: Mood; x: number; y: number; skin: string }
+export interface Face extends Stir { mood: Mood; x: number; y: number; skin: string }
 /** How far down the eyes and the mouth are. */
 export const EY = 97, MY = 109;
 /** Something for each eye. `s` is -1 for the left one and 1 for the right. */
