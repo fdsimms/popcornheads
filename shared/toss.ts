@@ -457,7 +457,10 @@ export class Toss {
 
   // ===== Who's here, and where =====
 
-  /** Who has a box, and what each has answered. A new answer is a new box of popcorn. */
+  /**
+   * Who has a box, and what each has answered. A new answer is a new box of popcorn. Something else in their hand isn't: the menu on Now tries
+   * things on as a finger goes over them (web/src/holding.tsx), so what's missing from a box, or lying about, stays as it is.
+   */
   seat(people: Seated[]) {
     let changed = false;
     for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) {
@@ -466,15 +469,21 @@ export class Toss {
     }
     for (const { me = false, id, shape, flavor, hat, body, print, face, hand, mood } of people) {
       const old = this.tubs.get(id);
-      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face && old.hand === hand) continue;
-      if (old) this.spit(old);
+      const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face;
+      if (same && old.hand === hand) continue;
+      // Whatever it was doing with what it held is over.
+      const held: Pick<Tub, "hand" | "act" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
+        hand, act: null, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
+      };
+      if (old && !same) this.spit(old);
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
-      this.tubs.set(id, {
-        me, id, shape, flavor, mood, body, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+      const tub: Tub = same ? { ...old, ...held } : {
+        me, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
-      });
-      for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
+      };
+      this.tubs.set(id, tub);
+      for (const [k, h] of this.hands) if (h.tub === old) same ? (h.tub = tub) : this.hands.delete(k);
       for (const b of this.birds) if (b.id === id) this.shoo(b);
       this.walkers = this.walkers.filter((w) => w.id !== id);
       changed = true;
@@ -944,6 +953,8 @@ export class Toss {
     if (open) return;
     if (trick === "gull") this.callGull(t, to);
     this.later(WHEN[trick], () => {
+      // They've put it down since.
+      if (this.tubs.get(t.id) !== t) return;
       if (trick === "flare") this.fire(t);
       if (trick === "fireworks") this.celebrate(t);
       if (trick === "remote") [this.paused, this.stale] = [t.id, true];
@@ -992,7 +1003,7 @@ export class Toss {
     const middle = clamp(t.spot.x + 60 * t.spot.k, Math.min(w / 2, reach + 4 + apart), Math.max(w / 2, w - reach - 4 - apart));
     for (let i = 0; i < SHELLS; i++)
       this.later(i * APART, () => {
-        if (!this.tubs.has(t.id)) return;
+        if (this.tubs.get(t.id)?.hand !== t.hand) return;
         const [x, y] = this.at(t, 95, 68), side = [-1, 1, 0][i % 3];
         this.light({ kind: "firework", from: [x, y], to: [middle + side * apart, Math.min(y - 40, Math.max(reach + (side ? 22 : 6), y - (side ? 210 : 250)))], takes: CLIMB, size });
         t.rockV -= 4;
@@ -1502,10 +1513,10 @@ export class Toss {
         if (g.doing === "sits" && !this.still && this.tubs.get(g.on)?.mood === "in") this.hooks.crumbs?.(g.x + g.face * 22 * g.k, g.y, 2);
       });
   }
-  /** Lets go of the string. With the bow put down meanwhile, nobody shoots, and the seagull leaves by itself. */
+  /** Lets go of the string. When the bow was put down before that, nobody does, and the seagull leaves by itself. */
   private loose(t: Tub) {
     const g = this.gulls.findLast((o) => o.by === t.id);
-    if (!g || g.shot || g.stuck || g.doing === "goes" || this.tubs.get(t.id)?.hand !== t.hand) return;
+    if (!g || g.shot || g.stuck || g.doing === "goes") return;
     const a = (g.aim * Math.PI) / 180, [x, y] = this.drawnAt(t, 101, 113 - AIMS), by = TIP_AT * t.spot.k, from: Gull["from"] = [x + Math.sin(a) * by, y - Math.cos(a) * by], [toX, toY] = this.behind(g);
     g.shot = { x: from[0], y: from[1], turn: g.aim, from, at: this.clock, takes: this.still ? 0 : clamp(0.1 + Math.hypot(toX - from[0], toY - from[1]) / 1100, 0.12, 0.5) };
     this.stale = true;

@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
+import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
@@ -8,7 +9,7 @@ import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { ICONS, Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -74,6 +75,15 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const spinning = useRef(0);
   useEffect(() => () => clearTimeout(spinning.current), []);
   const saved = useSavedToggle(on.outfit);
+  // How tall the row of tabs is, which changes with the size of the text. The headings under it pin right below (styles.css).
+  const kinds = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = kinds.current;
+    if (!row) return;
+    const watch = new ResizeObserver(() => row.parentElement!.style.setProperty("--kinds", `${row.offsetHeight}px`));
+    watch.observe(row, { box: "border-box" });
+    return () => watch.disconnect();
+  }, [made]);
 
   /** Moves it once, the way `how` says (styles.css). */
   const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
@@ -84,12 +94,12 @@ export function Dress({ fresh }: { fresh: boolean }) {
     setMood("in");
     jump("pop");
   };
-  const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  const pick = (part: Part, id: string) => {
+    if (on.outfit[part] !== id) wear({ ...on, outfit: { ...on.outfit, [part]: id } });
+  };
   /** What's been on since this opened. Something that's put away stays here until they leave without it, in case taking it off was a slip. */
   const worn = (part: Part) => [on, ...past].map((d) => d.outfit[part]);
-  /** The prizes that are yours, which go with everything else once you have them. */
-  const won = (part: Part) => s.prizes.flatMap((z) => { const prize = z.person === me.id && prizeOf(showFor(z)); return prize && prize.part === part ? [prize.id] : []; });
-  const theirs = (part: Part) => [...worn(part), ...won(part)];
+  const theirs = (part: Part) => [...worn(part), ...wonBy(s, part)];
   const undo = () => {
     if (spinning.current) return;
     setOn(past[past.length - 1]);
@@ -151,7 +161,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           </div>
           <Edge />
         </div>
-        <div className="kinds" role="group" aria-label="What to change">
+        <div ref={kinds} className="kinds" role="group" aria-label="What to change">
           {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
@@ -188,7 +198,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
                 </>
               ) : (
                 offeredBySet(kind, theirs(kind), s.sets).map(({ show, things }, i, all) => {
-                  const grid = <Grid key={show ?? ""}>{things.map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}</Grid>;
+                  const grid = <Grid key={show ?? ""}>{things.map((x) => <OnOff key={x.id} thing={{ part: kind, ...x }} on={on} onPick={pick} />)}</Grid>;
                   if (all.length < 2) return grid;
                   const at = `${kind} ${show}`, open = folds[at] ?? (i < 2 || things.some(({ id }) => id === me.outfit[kind]));
                   return <Fold key={at} show={show} open={open} onFold={() => setFolds((old) => ({ ...old, [at]: !open }))}>{grid}</Fold>;
@@ -214,7 +224,7 @@ const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{c
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
   <button type="button" className={whole ? "cell whole" : "cell"} aria-label={name} aria-pressed={on} onClick={onPick}>{children}</button>
 );
-/** Something of a show's, which comes off again when it's tapped again. */
+/** One thing to wear, which comes off again when it's tapped again: back to the first of its part, which is nothing for a hat or clothes. */
 function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const worn = on.outfit[part] === id;
   return <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
@@ -282,8 +292,6 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
     </>
   );
 }
-/** What there is to see of an outfit, in words. */
-const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */

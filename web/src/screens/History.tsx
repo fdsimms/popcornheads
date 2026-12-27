@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Card } from "../card.tsx";
-import { Box } from "../popcorn.tsx";
-import { Page, Rate, Sure, kindText, moodOf, title } from "../ui.tsx";
+import { PastCard } from "../past.tsx";
+import { Page, Rate, Sure, kindText, title } from "../ui.tsx";
 import type { Past } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 
@@ -39,24 +38,12 @@ export function History() {
             const said = s.talked.some((x) => x.title === p.title.id);
             const editing = open === p.title.id;
             return (
-              <Card
+              <PastCard
                 key={p.title.id}
-                t={p.title}
+                p={p}
+                rated={!!mine}
                 under={
                   <>
-                    {mine && (
-                      <div className="marks">
-                        {s.people.filter((x) => !p.missed.includes(x.id) || x.id in p.ratings).map((x) => {
-                          const n = p.ratings[x.id];
-                          return (
-                            <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not yet"}`}>
-                              <Box of={x} mood={n ? moodOf(n) : "wait"} size="2.75rem" />
-                              <span className="h">{n ?? ""}</span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
                     {editing && <Edit p={p} close={() => setOpen(null)} />}
                     <div className="does">
                       <button className="link" aria-expanded={editing} onClick={() => setOpen(editing ? null : p.title.id)} aria-label={`${editing ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
@@ -73,7 +60,7 @@ export function History() {
                 {p.missed.length > 0 && <span>Without {names(p.missed)}</span>}
                 {p.quit && <span>Stopped partway</span>}
                 {hidden && <span>Rate it to see {p.rated === 1 ? "1 rating" : `${p.rated} ratings`}</span>}
-              </Card>
+              </PastCard>
             );
           })}
         </div>

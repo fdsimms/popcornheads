@@ -231,6 +231,8 @@ export function outfitFrom(value: unknown): Outfit | null {
 export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a[part] === b[part]);
 /** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
 export const MOST_SAVED = 24;
+/** What there is to see of an outfit, in words. */
+export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
 const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
