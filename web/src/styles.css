@@ -779,7 +779,7 @@ button.band { cursor: pointer; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 /* ----- Seeing who was right (reveal.tsx), over the whole screen. What's drawn on it comes from the show (scenes.ts), and so do its colors. ----- */
-.reveal { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--page); color: var(--ink); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--notch) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 0.75rem); text-align: center; --between: 1.35rem; --all: 45dvh; --w: min((100vw - 2rem - (var(--across) - 1) * var(--gap)) / var(--across), (var(--all) / var(--rows) - 1.5rem - var(--between)) / 1.26, 11rem); }
+.reveal { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--page); color: var(--ink); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--notch) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 0.75rem); text-align: center; --between: 1.35rem; --all: 45dvh; --w: min(/* So a winner at the end of a row has room to get bigger. */ (100vw - 2rem - (var(--across) - 1) * var(--gap)) / (var(--across) + 0.36 - 0.12 * var(--rows)), (var(--all) / var(--rows) - 1.5rem - var(--between)) / 1.26, 11rem); }
 .reveal > * { position: relative; }
 .reveal > :is(.around, .shot, .glow, .dim, .curtain, .rain) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* With more than one row, the ground comes up to where the last row stands. It's drawn further down than its own edge. */
