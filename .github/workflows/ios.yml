@@ -40,6 +40,13 @@ jobs:
         with:
           name: card
           path: phone/check/out
+      # Smaller ones in the log as well, for a Claude session, whose network has GitHub but not where it keeps files. phone/check/pictures.sh gets them out.
+      - if: always()
+        run: |
+          cd check/out && for f in *.png; do
+            sips -Z 1300 -s format jpeg -s formatOptions 60 "$f" --out small.jpg > /dev/null
+            echo "PICTURE ${f%.png} $(base64 -i small.jpg | tr -d '\n')"
+          done
   # The whole app, as it's built on a Mac, but for the simulator and unsigned.
   build:
     runs-on: macos-26
