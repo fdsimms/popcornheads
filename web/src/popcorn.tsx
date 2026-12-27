@@ -1,11 +1,13 @@
 import { type CSSProperties, memo, useMemo, useState } from "react";
 import { Art } from "./art.tsx";
 import { BODIES, inside } from "./bodies.ts";
-import { KERNEL, bit, halfArt, heapArt, inkOf, looseArt, solid, turn } from "./draw.ts";
+import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, solid, turn } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
+import { useIdle } from "./idle.ts";
+import type { Moves } from "./moves.ts";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
-import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
 import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
@@ -34,19 +36,25 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 /**
  * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
  * how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
- * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it, and an `alive` one
- * blinks (screens/Dress.tsx). An animal on a `lively` one does things by itself (frog.tsx, and the crabs), which is for the bigger ones: a chat full of
- * them would never sit still.
+ * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it. An animal on a
+ * `lively` one does things by itself (frog.tsx, and the crabs), and so does the face of one that `idles` (idle.ts), which is for the bigger ones: a chat
+ * full of them would never sit still. An `alive` one does both, and moves its arm too (screens/Dress.tsx).
  */
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
-export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
+export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean }) {
   const { box, outfit, gray } = of;
   const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
-  const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood, outfit.body), behind = behindOf(hair);
+  const { moves, ref } = useIdle(idles, outfit, mood);
+  // What's happening to somebody goes before what they'd do by themselves.
+  const does: Moves = (doing ? null : moves) ?? {}, squeezes = doing === "ouch" || !!does.squeezed;
+  const { mx = 0, my = 0, mouthSize = 1, down = 0, lean = 0 } = does;
+  const hair = hairOf(outfit), behind = behindOf(hair), jumped = does.popped?.length ?? 0;
+  const heap = look?.heap ?? without(fullHeap(hair, mood, outfit.body), jumped);
   // As far as an eye can go is 1.
-  const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
+  const face = { ...does, mood, x: does.x ?? x / 3.2, y: does.y ?? y / 3.2, skin: parts.skin };
+  const mouth = doing && doing !== "love" ? DOING[doing]() : (does.mouth ?? MOUTHS[outfit.mouth](mood));
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
   // On a lively box each crab wiggles now and then, at its own moment (the owner's choice, 27 December 2026, over wiggling without stopping,
   // and over holding still on Now). How long between wiggles is in styles.css.
@@ -56,31 +64,42 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
-    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively"].filter(Boolean).join(" ")} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Outline>
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
         <Art svg={parts.back} />
-        {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
-        {(mood === "wait" || short) && <Art svg={inside(outfit.body)} />}
+        {parts.ears && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
+        {(mood === "wait" || short || jumped > 0) && <Art svg={inside(outfit.body)} />}
         <Heap pieces={heap.filter((p) => !hangs(p))} mood={mood} outfit={outfit} />
         <Art svg={parts.front} />
         {climbing("print")}
-        <Art svg={parts.beard} />
-        <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} inner />
-        <Art svg={doing && doing !== "love" ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} inner />
-        <Art svg={parts.face} />
-        {climbing("face")}
-        <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
+        <g transform={down ? `translate(0 ${num(down)})` : undefined}>
+          <Art svg={parts.beard} />
+          <Art svg={squeezes ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} inner />
+          <Art svg={mx || my || mouthSize !== 1 ? turn(`translate(${num(60 + mx)} ${num(MY + my)}) scale(${num(mouthSize)}) translate(-60 ${-MY})`, mouth) : mouth} inner />
+          <Art svg={parts.face} />
+          {climbing("face")}
+          <Art svg={GLASSES[outfit.glasses](squeezes ? { ...face, mood: "out" } : face)} />
+        </g>
         <Heap pieces={heap.filter(hangs)} mood={mood} outfit={outfit} />
-        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, tip)} doing={frog} licks={licks} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
+        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, does.tip ?? tip)} doing={frog} licks={licks} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
         {climbing("hat")}
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
         <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
         <Art svg={parts.hand} className="arm" />
+        <Art svg={does.off ?? ""} />
       </Outline>
+      {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}
+      {does.word && <g className="word" transform={does.word.at}><text textAnchor="middle">{does.word.text}</text></g>}
     </svg>
   );
+}
+/** What's left of a heap when that many have jumped out of the top of it. */
+function without(heap: Piece[], howMany: number): Piece[] {
+  if (!howMany) return heap;
+  const gone = new Set([...heap].sort((a, b) => a.y - b.y).slice(0, Math.min(howMany, heap.length >> 1)));
+  return heap.filter((p) => !gone.has(p));
 }
 /** The pieces in a box, or the kernels. Any of them can be somebody else's, and one that landed on top is a loose one. */
 function Heap({ pieces, mood, outfit }: { pieces: Piece[]; mood: Mood; outfit: Outfit }) {

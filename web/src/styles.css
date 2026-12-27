@@ -720,15 +720,13 @@ button.band { cursor: pointer; }
 @keyframes nudge { 0% { transform: translateY(-7px) rotate(-4deg); } 50% { transform: translateY(-2px) rotate(2deg); } }
 @keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-34px) rotate(5deg); } 80% { transform: rotate(-2deg); } }
 @keyframes sway { 0% { transform: rotate(-1.2deg); } 100% { transform: rotate(1.2deg); } }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
 @keyframes whirl { to { transform: scaleX(-1); } }
 @keyframes flicker { 0% { transform: rotate(-4deg); } 100% { transform: scale(1.05) rotate(4deg); } }
 @keyframes bob { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
 @keyframes land { 0% { transform: translateY(-26rem) rotate(-14deg); } 62% { transform: rotate(4deg); } 80% { transform: translateY(-10px) rotate(-2deg); } }
 @keyframes cheer { 0%, 100% { transform: none; } 45% { transform: translateY(-16px); } }
 @keyframes spray { 0% { transform: none; } 45% { transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--r) * 0.5)); } 100% { transform: translate(var(--x), 130px) rotate(var(--r)); } }
-.star .blink, .star .whirl { transform-box: fill-box; transform-origin: 50% 50%; }
-.star .blink { animation: blink 4.4s infinite; }
+.star .whirl { transform-box: fill-box; transform-origin: 50% 50%; }
 .star .whirl { animation: whirl 0.3s ease-in-out infinite alternate; }
 .star .flicker { transform-box: fill-box; transform-origin: 50% 90%; animation: flicker 0.35s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
@@ -747,6 +745,8 @@ button.band { cursor: pointer; }
 }
 @keyframes drip { 0% { opacity: 0; transform: translateY(-4px) scale(0.2); animation-timing-function: ease-out; } 30% { opacity: 1; transform: translateY(-1px) scale(0.9); } 55% { opacity: 1; transform: translateY(1px) scale(0.92, 1.15); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(30px) scale(0.9, 1.1); } }
 /* The tree frog (frog.tsx, and its drawing in outlast.ts). On a box it ribbits, and catches a fly. How long each takes is in frog.tsx too. */
+/* What a box says by itself, where popcorn is only a picture (moves.ts). On Now it's a `.shout`. */
+.box .word text { font: 400 30px "Bagel Fat One", "Arial Black", sans-serif; fill: #fff9e8; stroke: #43304f; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
 .frog text { font: 400 19px "Bagel Fat One", "Arial Black", sans-serif; fill: #cbe77f; stroke: #4a4e30; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; opacity: 0; }
 .frog.ribbit g:not(:last-child) > text { animation: croak 0.6s 0.12s backwards; }
 .frog.ribbit g:last-child > text { animation: croak 0.84s 0.56s backwards; }

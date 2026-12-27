@@ -18,6 +18,8 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
+/** How many pieces a sneeze sends out of a box, and how long until they go home, in seconds. */
+const SNEEZED = 4, HOME = 2.8;
 /** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
@@ -411,7 +413,8 @@ export interface Hooks {
   caught?: (person: string, b: Bit, came: Came) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
-  word?: (x: number, y: number, text: string) => void;
+  /** `lasts` is how much longer than usual it stays, for something nobody tapped. */
+  word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
   feathers?: (x: number, y: number) => void;
   random?: () => number;
@@ -1085,14 +1088,41 @@ export class Toss {
       if (!this.still) o.squashV += 5;
     }
     if (this.still) return void (this.bits = this.bits.filter((b) => b.held));
-    for (const b of this.bits) {
-      if (b.held || b.going || b.beak) continue;
-      const home = this.homeOf(b);
-      if (!home) continue;
-      const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
-      b.going = { id: home.id, at: this.clock + this.between(0, 0.22), x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
-      Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+    for (const b of this.bits) this.sendHome(b, this.between(0, 0.22));
+  }
+  /** One loose piece goes back where it came from, unless something has it. */
+  private sendHome(b: Bit, after: number) {
+    const home = b.held || b.going || b.beak ? undefined : this.homeOf(b);
+    if (!home) return;
+    const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
+    b.going = { id: home.id, at: this.clock + after, x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
+    Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+  }
+
+  /**
+   * Somebody has sneezed (idle.ts), and a few pieces jump out of their box. Nobody threw them, so none is ever a hit: they go past everyone else, lie about
+   * for a moment and then go home, or a page that's left open would slowly be covered in popcorn. One that somebody picks up or cuts isn't part of it anymore.
+   */
+  sneeze(person: string, side: -1 | 1) {
+    const t = this.tubs.get(person);
+    if (!t || t.mood !== "in") return;
+    this.hooks.word?.(...this.at(t, 60 + side * 30, this.headOf(t) + 4), "Achoo!", 1.6);
+    if (this.still) return;
+    t.squashV += 9;
+    t.rockV += side * 2;
+    t.hat.nudge(side * 2.6);
+    const out: Bit[] = [];
+    for (let i = 0; i < Math.min(SNEEZED, t.pile.pieces.length >> 1); i++) {
+      const p = t.pile.nearest(60 + (i - 1.5) * 14, 0), b = p && this.pluck(t, p.id);
+      if (!b) continue;
+      const far = i / (SNEEZED - 1);
+      Object.assign(b, { vx: side * (40 + 230 * far) + this.between(-40, 40), vy: -this.between(620, 760) + far * 160, spin: side * this.between(5, 14), jolted: true });
+      out.push(b);
     }
+    // Nobody is picking at it, so it doesn't hurt, and nothing grows back while they're still on their way.
+    t.ouchTill = 0;
+    t.growAt = this.clock + HOME + 2;
+    this.later(HOME, () => out.forEach((b, i) => this.bits.includes(b) && !b.thrown && !b.half && this.sendHome(b, i * 0.16)));
   }
   /** The box a loose piece goes back to: its own, or for one that was thrown from somewhere else, the nearest it can drop into. */
   private homeOf(b: Bit): Tub | undefined {
