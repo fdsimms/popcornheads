@@ -8,7 +8,7 @@ import { leave } from "./talk.ts";
 import { instantOf } from "./time.ts";
 import { LASTS } from "./together.ts";
 import { GUEST_BOX } from "../../shared/boxes.ts";
-import { surpriseOutfit } from "../../shared/outfit.ts";
+import { firstOutfit } from "../../shared/outfit.ts";
 import { MOST_GUESTS, addDays, dayText } from "../../shared/rules.ts";
 
 // Guests: people who join every once in a while and aren't in the group. One night's link lets them in for that night and nothing else, with a name
@@ -77,7 +77,7 @@ function addGuest(db: DB, groupId: string, name: string, now: Date): string {
   const id = newId();
   const { low } = db.prepare("SELECT MIN(household) AS low FROM people WHERE group_id = ?").get(groupId) as { low: number };
   db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, outfit, email, emails, joined_at, guest) VALUES (?, ?, ?, ?, 0, ?, ?, '', 0, ?, 1)")
-    .run(id, groupId, name, Math.min(low, 0) - 1, GUEST_BOX, JSON.stringify(surpriseOutfit()), now.toISOString());
+    .run(id, groupId, name, Math.min(low, 0) - 1, GUEST_BOX, JSON.stringify(firstOutfit()), now.toISOString());
   return id;
 }
 
