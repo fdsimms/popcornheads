@@ -23,12 +23,12 @@ export function Scene({ id }: { id: string }) {
     if (gone) go("/history", true);
   }, [gone]);
   if (!p?.scene || !place) return null;
-  const { later } = p.scene;
+  const { later, background } = p.scene;
   return (
     <Tossing local key={id}>
       <Page tab="/history" lay="scene" of={p.title}>
-        <Poster t={p.title} back={<Backdrop of={place} />}>
-          <InScenery of={{ ...visiting, place }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
+        <Poster t={p.title} back={<Backdrop of={background} />}>
+          <InScenery of={{ ...visiting, place, background }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
         </Poster>
         <main>
           <A href="/history" className="link">Back to History</A>

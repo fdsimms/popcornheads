@@ -1,9 +1,10 @@
-import { FROM, TO, across } from "./backdrop.ts";
+import { FROM, TO, across, frondD } from "./backdrop.ts";
+import { BEACH } from "./beach.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { FLOOR, ROOM, ROOM_BACK } from "./room.ts";
-import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
+import { type BackgroundId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 import { DOUSES } from "../../shared/wet.ts";
@@ -38,17 +39,14 @@ const leanTo = part(
 );
 
 /** The river it's on. It has no outline, because it isn't a thing. */
-export const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
+const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
 
 const campfire =
   solid(oval(0, 0, 47, 10), "#5B4130", THIN) + strap("M-30 2L24 -14M30 2L-24 -14M0 4L4 -14", 9, BARK, THIN) + `<g class="embers" opacity="0">${bit(oval(-9, -7, 5, 1.8) + oval(10, -8, 4.4, 1.7) + oval(1, -3.4, 3.6, 1.5), FLARE) + bit(oval(-8, -7.2, 2.2, 0.8) + oval(9.4, -8.2, 1.9, 0.8), GOLD)}</g>` +
   part("burns", part("flickers", flame(-15, -14, 1.35) + flame(17, -14, 1.2) + flame(0, -12, 2.1))) +
   [[-40, 2], [-24, 8], [-5, 11], [15, 10], [33, 6], [45, -1]].map(([x, y], i) => solid(oval(x, y, 10, 7.5), i % 2 ? "#A79C8F" : "#8C8279", HAIR)).join("");
 
-const frond = (a: number, l: number, c: string) => {
-  const at = (x: number, y: number) => `${num(x * l)} ${num(y * l)}`;
-  return turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN));
-};
+const frond = (a: number, l: number, c: string) => turn(`rotate(${a})`, solid(frondD(l), c, THIN));
 const nut = solid(oval(0, 0, 12.5, 13.5), "#6E4630", THIN) + bit(oval(-4, -3, 1.8) + oval(3, -4, 1.8) + oval(0, 2, 1.8), DARK);
 const palm =
   part(
@@ -98,8 +96,8 @@ const JUNGLE =
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
 const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
-/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. */
-export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string }> = { jungle: { far: JUNGLE, near: NEAR, ground: GROUND }, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR } };
+/** What's behind everything, what's at the edges of the picture, on the left, the color of the ground, which goes on below it in full screen, and the water the canoe is in there. */
+export const BEHIND: Record<BackgroundId, { far: string; near: string; ground: string; water: string }> = { jungle: { far: JUNGLE, near: NEAR, ground: GROUND, water: WATER }, beach: BEACH, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR, water: "" } };
 
 // A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
 // it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.

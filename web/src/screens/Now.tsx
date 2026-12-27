@@ -36,11 +36,11 @@ export function Now() {
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
-          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.place} />}>
+          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} />}>
             {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
-        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
+        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
         {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
         {!scenery?.full && <main>
           <RacePrompt />

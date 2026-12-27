@@ -2,7 +2,7 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, typ
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, BEHIND, PAINT, RAIN, WATER } from "./camp.ts";
+import { BOARD, CAMP, BEHIND, PAINT, RAIN } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { A } from "./route.tsx";
@@ -10,7 +10,7 @@ import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
-import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backgroundsOf, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -45,6 +45,13 @@ export function useScenery() {
     if (when === "now") send(id);
     if (when === "soon") waiting.current.set(id, window.setTimeout(() => send(id), SOON));
   };
+  // The background picked here last, until it's saved. When it can't be, it goes back to what it was.
+  const [picking, setPicking] = useState<BackgroundId | null>(null);
+  const setBackground = (to: BackgroundId) => {
+    setPicking(to);
+    // Another one may have been picked since.
+    void act("/scenery", { background: to }).then(() => setPicking((now) => (now === to ? null : now)));
+  };
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
@@ -59,12 +66,12 @@ export function useScenery() {
     for (const id of fresh) met.add(`${t} ${id}`);
     void act("/unveiled", { title: t, things: fresh });
   };
-  return { ...screen, place, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { ...screen, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 /** What has come up on this phone since the page was opened. */
 const met = new Set<string>();
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
+type Shown = Pick<Scenery, "place" | "background" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
 
 /**
  * The scenery over the whole window, and the whole screen where a browser allows that, which an iPhone's doesn't. It's the page that's
@@ -143,7 +150,7 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number): Meas
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, background, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
@@ -270,14 +277,14 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
       {which.map((p) => {
         const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
         const place = { transform: `translate(${p.x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
-        if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></g></g>;
+        if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><Art svg={BEHIND[background].water} /><Outline><Art svg={back!} /></Outline></g></g>;
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
         // In front, the canoe's goes down from its side, or it would cover what the people in it are holding.
         const top = what === "front" ? -42 : -high;
         return (
           <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
-            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></g>}
+            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><Art svg={BEHIND[background].water} /><Outline><Art svg={back!} /></Outline></g>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
             <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
             <g {...comes(p.id)}><Outline><Drawing id={p.id} words={p.words} /></Outline></g>
@@ -306,7 +313,7 @@ export function InScenery({ of: { place, things, fresh = NOTHING, saw, editing, 
 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
-export const Backdrop = ({ of }: { of: PlaceId }) => (
+export const Backdrop = ({ of }: { of: BackgroundId }) => (
   <span className="backdrop" aria-hidden="true" style={{ "--ground": BEHIND[of].ground } as CSSProperties}>
     <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={BEHIND[of].far} /></svg>
     {(["left", "right"] as const).map((side) => (
@@ -316,17 +323,34 @@ export const Backdrop = ({ of }: { of: PlaceId }) => (
 );
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
-export function Arranging({ of: { things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
+export function Arranging({ of: { place, background, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
   const { s } = useApp(), head = useRef<HTMLHeadingElement>(null), less = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
-  const chosen = picked && there(picked);
+  const chosen = picked && there(picked), backgrounds = backgroundsOf(place);
+  const how = <p>Drag things to move them. Further up is further away.</p>;
   return (
     <section className="rest arranging">
       <div className="tight">
         <h2 ref={head} tabIndex={-1}>Scenery</h2>
-        <p>Drag things to move them. Further up is further away.</p>
+        {backgrounds.length < 2 && how}
       </div>
+      {backgrounds.length > 1 && (
+        <div className="stack" role="group" aria-labelledby="backgrounds">
+          <h3 id="backgrounds">Background</h3>
+          <ul className="kit views">
+            {backgrounds.map(({ id, name }) => (
+              <li key={id}>
+                <button type="button" aria-pressed={background === id} onClick={() => background !== id && setBackground(id)}>
+                  <svg viewBox={FRAME} aria-hidden="true"><Art svg={BEHIND[id].far} /></svg>
+                  <span>{name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {backgrounds.length > 1 && <div className="tight"><h3>Things</h3>{how}</div>}
       <ul className="kit">
         {offered.map(thingFor).map(({ id, name }) => (
           <li key={id}>

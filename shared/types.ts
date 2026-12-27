@@ -6,7 +6,7 @@ import type { ItemId, Weekly, WeeklySetup } from "./weekly.ts";
 import type { Drawing } from "./checklist.ts";
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
-import type { Placed, ThingId } from "./scenery.ts";
+import type { BackgroundId, Placed, ThingId } from "./scenery.ts";
 import type { Unveil } from "./unveil.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
@@ -201,7 +201,7 @@ export interface Past {
   /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
   /** The scenery it was left with, to visit (shared/scenery.ts), but for what's from an episode you haven't seen. `later` is as in `Around`. */
-  scene: Pick<Around, "things" | "later"> | null;
+  scene: Pick<Around, "things" | "background" | "later"> | null;
 }
 
 /** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */
@@ -334,6 +334,8 @@ export interface Wants {
 /** What the group has around everyone's boxes on Now (shared/scenery.ts), as far as I can know about it. */
 export interface Around {
   things: Placed[];
+  /** What's behind all of it. */
+  background: BackgroundId;
   /** Everything I can put there. */
   offered: ThingId[];
   /** The episode I have to have seen for the rest of it, when the group already has. */

@@ -3,7 +3,7 @@ import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { hasSeen } from "./questions.ts";
 import { type TitleRow, getNow } from "./rows.ts";
-import { type PlaceId, type Placed, TREE_CRABS, type Touched, isThing, placeOf, rains, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
+import { type PlaceId, type Placed, TREE_CRABS, type Touched, backgroundIn, backgroundsOf, isBackground, isThing, placeOf, rains, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
 import type { Around } from "../../shared/types.ts";
 
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
@@ -18,6 +18,11 @@ function on(ctx: Ctx): { now: TitleRow | null; place: PlaceId } | null {
 function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Placed[] {
   const row = ctx.db.prepare("SELECT things FROM scenery WHERE group_id = ? AND place = ?").get(ctx.group.id, place) as { things: string } | undefined;
   return row ? (JSON.parse(row.things) as unknown[]).map(readPlaced).filter((p) => p !== null) : startWith(now);
+}
+/** What the group picked to be behind it there, or null when nobody has. */
+function pickedFor(ctx: Ctx, place: PlaceId): string | null {
+  const row = ctx.db.prepare("SELECT background FROM backgrounds WHERE group_id = ? AND place = ?").get(ctx.group.id, place) as { background: string } | undefined;
+  return row?.background ?? null;
 }
 /**
  * Which of the things for what's on I can know about. One that comes from an episode I haven't seen isn't there for me, and nothing else says that it
@@ -35,7 +40,7 @@ export function sceneryOn(ctx: Ctx): Around | null {
   const at = on(ctx);
   if (!at) return null;
   const { offered, later } = known(ctx, at.now);
-  return { things: kept(ctx, at).filter((p) => offered.includes(p.id)), offered, later };
+  return { things: kept(ctx, at).filter((p) => offered.includes(p.id)), background: backgroundIn(at.place, pickedFor(ctx, at.place)), offered, later };
 }
 
 /** Keeps the scenery with what's being finished, as it is now. */
@@ -43,17 +48,19 @@ export function keepScene(ctx: Ctx) {
   const at = on(ctx);
   if (!at?.now) return;
   const there = thingsFor(at.now).map((x) => x.id);
-  ctx.db.prepare("UPDATE titles SET scene = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), at.now.id);
+  ctx.db.prepare("UPDATE titles SET scene = ?, scene_background = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), pickedFor(ctx, at.place), at.now.id);
 }
 /** The scenery something finished was left with, as far as I can know about it, or null when it has none. This is the only place that answers with it. */
-export function sceneOf(ctx: Ctx, t: TitleRow): Pick<Around, "things" | "later"> | null {
-  if (!t.scene || !placeOf(t)) return null;
+export function sceneOf(ctx: Ctx, t: TitleRow): Pick<Around, "things" | "background" | "later"> | null {
+  const place = placeOf(t);
+  if (!t.scene || !place) return null;
   const { offered, later } = known(ctx, t);
-  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], later };
+  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], background: backgroundIn(place, t.scene_background), later };
 }
 
-/** Puts one thing somewhere (`put`), or takes one away (`take`). One at a time, so two people changing it at once don't undo each other. */
+/** Puts one thing somewhere (`put`), takes one away (`take`), or picks what's behind them all (`background`). One at a time, so two people changing it at once don't undo each other. */
 export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
+  if (b.background !== undefined) return changeBackground(ctx, b.background);
   tx(ctx.db, () => {
     const at = on(ctx), put = readPlaced(b.put), id = put?.id ?? b.take;
     if (!isThing(id)) throw new HttpError(400, "Pick something to move or take away.");
@@ -64,6 +71,14 @@ export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
     // What I can't see stays where it is, and so does what's from another season.
     const things = [...kept(ctx, at).filter((p) => p.id !== id), ...(put ? [put] : [])];
     ctx.db.prepare("INSERT INTO scenery (group_id, place, things) VALUES (?, ?, ?) ON CONFLICT (group_id, place) DO UPDATE SET things = excluded.things").run(ctx.group.id, at.place, JSON.stringify(things));
+  });
+}
+function changeBackground(ctx: Ctx, id: unknown) {
+  tx(ctx.db, () => {
+    if (!isBackground(id)) throw new HttpError(400, "Pick a background.");
+    const at = on(ctx);
+    if (!at || !backgroundsOf(at.place).some((x) => x.id === id)) throw new HttpError(409, "That doesn't go with what's on now.");
+    ctx.db.prepare("INSERT INTO backgrounds (group_id, place, background) VALUES (?, ?, ?) ON CONFLICT (group_id, place) DO UPDATE SET background = excluded.background").run(ctx.group.id, at.place, id);
   });
 }
 /** Something was done to a thing that's there, so it does the same on every phone. Null when it's gone: somebody has just taken it away. */

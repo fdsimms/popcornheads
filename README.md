@@ -42,6 +42,7 @@ come up at every finale: what's next, and when.
 - **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's popcornheads on Now, with a crab tree, a lean-to, a campfire, a palm tree, ferns, a sign and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. The campfire goes out, and everyone takes the rain their own way: they catch drops, glare or shiver, their popcorn goes limp, and when it stops they shake it off like wet dogs. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
+  Anyone can also pick what's behind it all, the jungle or a beach, and everything stays where it was put.
   What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
 - **Unveiling a new show**: when something new is on, what's behind everyone on Now is covered up until you unveil it. For The Jungle, everyone pushes through the leaves and looks around the camp as it comes up. Anything else is behind a
   curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.

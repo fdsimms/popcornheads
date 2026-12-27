@@ -1,4 +1,5 @@
 import { Art } from "./art.tsx";
+import { FOAM, LIGHT, MIDDLE, SAND as BEACH, SHINE, SKY, WATER, WET } from "./beach.ts";
 import { CAMP } from "./camp.ts";
 import { HULL, INSIDE, canoeAt } from "./canoe.ts";
 import { CREAM, DARK, HAIR, LINE, RED, THIN, bit, inkOf, looseArt, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
@@ -35,8 +36,7 @@ const SAND = -10, SHALLOW = 62, DEEP = 190;
 /** How high up the drop hangs under its parachute before the start, when there's room for that above it. */
 const HANGS = 175;
 
-export const SKY = "#A9DDE8";
-const WATER = "#2F8797", MIDDLE = "#3F9DA8", LIGHT = "#63B9B8", SHINE = "#8FD0CB", FOAM = "#EAF7F8", QUICK = "#5DB4BA", BEACH = "#EBCF96", WET = "#CFAE76", WOOD = "#C98B4B", STONE = "#8C8279", PALE = "#A79C8F", MOSS = "#7FA052";
+const QUICK = "#5DB4BA", WOOD = "#C98B4B", STONE = "#8C8279", PALE = "#A79C8F", MOSS = "#7FA052";
 
 // ===== What's in it =====
 

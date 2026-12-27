@@ -246,6 +246,10 @@ body:has(.scenery.full) .nav { display: none; }
 .kit button { position: relative; min-width: 0; border: 0; border-radius: 16px; background: var(--soft); padding: 0.5rem 0.2rem; display: grid; justify-items: center; align-content: space-between; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.1; cursor: pointer; }
 .kit button > svg { width: 86%; height: 3.4rem; }
 .kit .gone > svg { opacity: 0.45; }
+/* What can be behind them all, as it looks. */
+.kit.views { grid-template-columns: repeat(auto-fill, minmax(min(8.25rem, 100%), 1fr)); }
+.kit.views button { padding: 0.35rem 0.35rem 0.5rem; gap: 0.4rem; }
+.kit.views button > svg { width: 100%; height: auto; aspect-ratio: 768 / 420; border-radius: 11px; }
 .kit button > i { position: absolute; top: 0.3rem; right: 0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--main); color: var(--on-main); display: grid; place-items: center; }
 .kit button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pick); }
 @media (min-width: 40rem) { .page > .poster { margin-top: 1.5rem; border-radius: 28px 28px 0 0; } .home + .poster { margin-top: 0; } }

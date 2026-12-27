@@ -24,7 +24,7 @@ import type { Title } from "./types.ts";
 export const WIDE = 768;
 /** How much of what's over the ground always fits in the picture. On a wide window it's this that says how big things are, and they're all in the middle. */
 export const TALL = 420;
-/** Where a show is, by what it's called while it's there. What's behind everything there is drawn too (`BEHIND`, web/src/camp.ts). */
+/** Where a show is, by what it's called while it's there. What's behind everything there is drawn too (`BACKGROUNDS`). */
 interface Place {
   id: string;
   show: ShowId;
@@ -39,6 +39,26 @@ export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
 /** A place with a way in of its own. */
 export type WithWay = Extract<(typeof PLACES)[number], { way: true }>["id"];
 export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && p.way);
+/** What can be behind everyone in a place. The first one there is what's behind them until somebody picks another. */
+interface Background {
+  id: string;
+  place: PlaceId;
+  name: string;
+}
+/**
+ * Everyone in the group has the same one, and anyone can change it. Only what's behind the things changes, so all of them stay where they were put, whichever it is. It's only ever a part
+ * of the place a season is in, never of what happens there: one from an episode would have to wait for it, as a thing does, and none does. Each is drawn in `BEHIND` (web/src/camp.ts).
+ */
+export const BACKGROUNDS = [
+  { id: "jungle", place: "jungle", name: "Jungle" },
+  { id: "beach", place: "jungle", name: "Beach" },
+  { id: "living-room", place: HOME, name: "Living room" },
+] as const satisfies readonly Background[];
+export type BackgroundId = (typeof BACKGROUNDS)[number]["id"];
+export const isBackground = (id: unknown): id is BackgroundId => BACKGROUNDS.some((b) => b.id === id);
+export const backgroundsOf = (place: PlaceId): readonly (Background & { id: BackgroundId })[] => BACKGROUNDS.filter((b) => b.place === place);
+/** The one that was `picked` there, or the first when none was, or when it isn't there anymore. */
+export const backgroundIn = (place: PlaceId, picked: string | null): BackgroundId => { const all = backgroundsOf(place); return (all.find((b) => b.id === picked) ?? all[0]).id; };
 interface Thing {
   id: string;
   name: string;
