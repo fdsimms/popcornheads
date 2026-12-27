@@ -111,6 +111,7 @@ main > .box { align-self: center; }
 .home > .name { flex: 1; }
 .home + main { padding-top: 0.75rem; }
 .logo { flex: none; width: min(2.5rem, 12vw); height: auto; }
+.tmdb { display: block; width: 6.5rem; height: auto; margin-bottom: 0.5rem; }
 /* Your own face (face.tsx), as big as the logo at the other end, and as far from the edge. */
 .home > .corner { width: auto; min-width: 2.75rem; margin-right: 0; justify-content: flex-end; }
 .face { flex: none; display: block; width: min(2.5rem, 12vw); aspect-ratio: 1; border: 2px solid; border-radius: 50%; overflow: hidden; }
