@@ -1,5 +1,6 @@
 import type { Mood } from "./boxes.ts";
-import { GRAVITY, Hat, KNOCK } from "./hat.ts";
+import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
+import { GRAVITY, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
@@ -26,6 +27,10 @@ const THROW = 600;
 const SWING = 850;
 /** Faster than this it bounces off popcorn instead of landing on it, and knocks some loose. */
 const SMACK = 900;
+/** How fast popcorn has to be going to shake off a crab, and then another and another, in pixels a second. */
+const SHAKES = [160, 650, 1000];
+/** How fast a crab that's been knocked off walks back toward its box, sideways of course. */
+const SIDEWAYS = 75;
 
 /**
  * A piece wedged between a box and others can be nudged back and forth for good. After this long, in seconds, nothing pushes it
@@ -63,17 +68,24 @@ export interface Look {
   tip: number;
   /** The hat has been knocked off. */
   off: boolean;
+  /** The crabs that are still on it, or null when that's all of them. */
+  crabs: Crab[] | null;
   x: number;
   y: number;
   doing: Doing;
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. */
-export interface Seated { id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; mood: Mood }
-interface Tub extends Omit<Seated, "hat"> {
+export interface Seated { id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; print: Worn["print"]; face: Worn["face"]; mood: Mood }
+/** Something that has been knocked off a box: the hat, or one of the crabs. */
+export interface Fallen { key: string; box: string; mood: Mood; crab: Crab | null; loose: Loose }
+interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   pile: Pile;
   worn: Seated["hat"];
   hat: Hat;
+  /** What it's wearing that crabs can be on, and each crab that has come off. A crab comes off, lies there and jumps back just as a hat does. */
+  covered: Worn;
+  crabs: Map<string, Hat>;
   spot: Spot;
   /** Leaning and squashing, and how fast. */
   rock: number;
@@ -129,6 +141,8 @@ export interface Bit {
   /** Somebody here threw it, so it counts when it hits someone. */
   thrown: boolean;
   hitAt: number;
+  /** When it last shook crabs off a box. One that bounces against it a few times does that once. */
+  shookAt: number;
   /** Whose hat it has bounced off. It does that once, and then it can drop into the box, or a hat would keep all the popcorn out. */
   bounced: string | null;
 }
@@ -191,14 +205,14 @@ export class Toss {
   seat(people: Seated[]) {
     let changed = false;
     for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) changed = this.tubs.delete(id);
-    for (const { id, shape, flavor, hat, mood } of people) {
+    for (const { id, shape, flavor, hat, print, face, mood } of people) {
       const old = this.tubs.get(id);
-      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood) continue;
+      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face) continue;
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied } = sitsOf(hat);
       this.tubs.set(id, {
-        id, shape, flavor, mood, pile, worn: hat, hat: new Hat(size, tied), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
-        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, ...at, doing: null },
+        id, shape, flavor, mood, pile, worn: hat, hat: new Hat(size, tied), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
       changed = true;
@@ -237,7 +251,7 @@ export class Toss {
       if (b.y < r) [b.y, b.wasY, b.on, b.calm] = [r, r, null, 0];
       else if (b.y > room.floor - r + 0.1) b.calm = 0;
     }
-    for (const { hat } of this.tubs.values()) {
+    for (const hat of [...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()])) {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
       if (hat.loose?.on === "shelf" && was.shelf && room.shelf) hat.carry(room.shelf.left - was.shelf.left, room.shelf.y - was.shelf.y);
     }
@@ -331,7 +345,7 @@ export class Toss {
     t.squash += t.squashV * dt;
     // Everyone watches what's in a hand, or else the fastest thing in the air.
     let seen: { x: number; y: number } | null = null, fastest = 200;
-    for (const b of [...this.bits, ...this.fallen.map((o) => ({ ...o.hat.loose!, held: false }))]) {
+    for (const b of [...this.bits, ...this.fallen.map((o) => ({ ...o.loose, held: false }))]) {
       const v = b.held ? 1e6 : Math.hypot(b.vx, b.vy);
       if (v > fastest) [seen, fastest] = [b, v];
     }
@@ -346,12 +360,16 @@ export class Toss {
     t.moving = moving;
     t.squashV += Math.min(2, thud * 0.008);
     this.moveHat(t, dt, thud);
+    this.moveCrabs(t, dt);
     this.draw(t);
   }
 
-  /** Whose hats are off. */
-  get fallen(): Tub[] {
-    return [...this.tubs.values()].filter((t) => t.hat.loose);
+  /** Every hat and crab that's off its box. */
+  get fallen(): Fallen[] {
+    return [...this.tubs.values()].flatMap(({ id, mood, hat, crabs, covered, pile }) => [
+      ...(hat.loose ? [{ key: id, box: id, mood, crab: null, loose: hat.loose }] : []),
+      ...(crabs.size ? crabsOn(covered, mood, pile.pieces) : []).flatMap((crab) => { const loose = crabs.get(crab.id)?.loose; return loose ? [{ key: `${id} ${crab.id}`, box: id, mood, crab, loose }] : []; }),
+    ]);
   }
   private moveHat(t: Tub, dt: number, thud: number) {
     const { at, turn } = this.hatAt(t);
@@ -365,6 +383,45 @@ export class Toss {
     this.stir();
   }
 
+  /** Where a crab goes on a box, for the hat that it is once it's off. */
+  private crabAt(t: Tub, { x, y, turn, k }: Crab): { at: [number, number]; turn: number } {
+    const a = (turn * Math.PI) / 180, up = middleOf(sizeOf(k));
+    return { at: this.at(t, x - Math.sin(a) * up, y + Math.cos(a) * up), turn: a };
+  }
+  /** Popcorn hits a box, and the crabs nearest to it let go: more of them the faster it was going. */
+  private shake(t: Tub, b: Bit, vx: number, vy: number) {
+    if (this.still || this.clock - b.shookAt < 0.5) return;
+    b.shookAt = this.clock;
+    const [u, v] = this.on(t, b.x, b.y), many = SHAKES.filter((s) => Math.hypot(vx, vy) > s).length;
+    const holding = crabsOn(t.covered, t.mood, t.pile.pieces).filter((c) => !t.crabs.has(c.id)).sort((a, b) => Math.hypot(a.x - u, a.y - v) - Math.hypot(b.x - u, b.y - v));
+    for (const c of holding.slice(0, many)) {
+      const crab = new Hat(sizeOf(c.k)), { at, turn } = this.crabAt(t, c), out = Math.sign(c.x - 60) || 1;
+      crab.knock(at, turn, t.spot.k, [vx * 0.2 + out * this.between(40, 190), -this.between(260, 480), out * this.between(6, 13)]);
+      // They don't all come back at once.
+      crab.loose!.lain = -this.between(0, 1.4);
+      t.crabs.set(c.id, crab);
+      t.stale = true;
+    }
+  }
+  private moveCrabs(t: Tub, dt: number) {
+    if (!t.crabs.size) return;
+    if (this.still) {
+      t.crabs.clear();
+      t.stale = true;
+      return;
+    }
+    for (const c of crabsOn(t.covered, t.mood, t.pile.pieces)) {
+      const crab = t.crabs.get(c.id), l = crab?.loose;
+      if (!crab || !l) continue;
+      const { at, turn } = this.crabAt(t, c), [home] = this.at(t, c.x, c.y);
+      if (l.on && !l.back) l.x += clamp(home - l.x, -SIDEWAYS * dt, SIDEWAYS * dt);
+      if (!crab.tick(dt, this.room, at, turn)) continue;
+      t.crabs.delete(c.id);
+      t.squashV += 1.5;
+      t.stale = true;
+    }
+  }
+
   private draw(t: Tub) {
     const { clock } = this;
     const doing: Doing =
@@ -374,7 +431,8 @@ export class Toss {
     const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose;
     if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off) return;
     const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
-    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, tip, off, x, y, doing };
+    const crabs = t.crabs.size ? crabsOn(t.covered, t.mood, heap).filter((c) => !t.crabs.has(c.id)) : null;
+    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, tip, off, crabs, x, y, doing };
     t.stale = false;
     this.stale = true;
   }
@@ -382,7 +440,7 @@ export class Toss {
   // ===== Loose pieces =====
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
-    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9, bounced: null };
+    const b: Bit = { id: this.next++, popped, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, to: null, thrown: false, hitAt: -9, shookAt: -9, bounced: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -517,7 +575,7 @@ export class Toss {
     // Let go in front of a box, it falls past it. Thrown there, it hits the front of the box and comes back off it.
     if (fast < THROW) b.past = inFront?.id ?? null;
     else if (inFront && inFront.id === b.past && inFront.id !== h.home) {
-      this.smack(inFront, b, -Math.sign(vx), fast);
+      this.smack(inFront, b, -Math.sign(vx), fast, vx, vy);
       [b.vx, b.vy] = [vx * -0.35, Math.min(vy * -0.35, -180)];
     }
   }
@@ -528,7 +586,7 @@ export class Toss {
     return [vx * f, vy * f];
   }
   private launch(b: Bit, vx: number, vy: number) {
-    Object.assign(b, { vx, vy, spin: clamp(vx * 0.02, -22, 22), held: false, thrown: true, since: this.clock, awake: 0, calm: 0, hitAt: -9, wasX: b.x, wasY: b.y });
+    Object.assign(b, { vx, vy, spin: clamp(vx * 0.02, -22, 22), held: false, thrown: true, since: this.clock, awake: 0, calm: 0, hitAt: -9, shookAt: -9, wasX: b.x, wasY: b.y });
   }
 
   /**
@@ -597,6 +655,7 @@ export class Toss {
     t.rockV += clamp(-hit.nx * hard * 0.006, -5, 5);
     t.ouchTill = this.clock + 0.4;
     this.struck(t, b);
+    this.shake(t, b, vx, vy);
     b.to = null;
     if (Math.hypot(vx, vy) > KNOCK && hard > KNOCK / 2 && t.hat.knock(at, turn, k, [vx * 0.4 + this.between(-90, 90), Math.min(0, vy * 0.2) - this.between(420, 560), (Math.sign(vx) || -side) * this.between(5, 11)])) this.crumbs(b, 3);
     return true;
@@ -743,8 +802,8 @@ export class Toss {
       if (need - d > deep && b.vx * (b.x - x) + b.vy * (b.y - y) < 0) [nx, ny, deep] = [(b.x - x) / d, (b.y - y) / d, need - d];
     }
     if (!deep) return false;
-    const { vx } = b, hard = this.bump(b, nx, ny, deep);
-    this.smack(t, b, nx, hard);
+    const { vx, vy } = b, hard = this.bump(b, nx, ny, deep);
+    this.smack(t, b, nx, hard, vx, vy);
     if (hard > SMACK * 0.6 && t.mood === "in" && t.pile.pieces.length > 3) {
       // It knocks two more loose.
       for (let i = 0; i < 2; i++) {
@@ -755,13 +814,14 @@ export class Toss {
     }
     return true;
   }
-  /** A box is hit from the side `nx` points to, this hard. */
-  private smack(t: Tub, b: Bit, nx: number, hard: number) {
+  /** A box is hit from the side `nx` points to, this hard, by a piece that was going `vx` and `vy`. */
+  private smack(t: Tub, b: Bit, nx: number, hard: number, vx: number, vy: number) {
     if (hard <= 160) return;
     t.rockV += clamp(-nx * hard * 0.012, -9, 9);
     t.squashV += clamp(hard * 0.004, 0, 6);
     t.ouchTill = this.clock + 0.4;
     this.struck(t, b);
+    this.shake(t, b, vx, vy);
     b.to = null;
   }
 
@@ -781,6 +841,7 @@ export class Toss {
     const pile = t.mood === "in" ? this.at(t, 0, t.pile.rest(x, 8))[1] : rim;
     if (!out && b.vy > 0 && b.x > left + 4 && b.x < right - 4 && b.y + r * 0.4 > pile && b.wasY < rim) {
       this.struck(t, b);
+      this.shake(t, b, b.vx, b.vy);
       this.into(t, b, x);
       return true;
     }
@@ -788,10 +849,10 @@ export class Toss {
     // Against a side, the bottom or the lid, whichever is nearest.
     const sides: [deep: number, nx: number, ny: number][] = [[b.x + r - left, -1, 0], [right - b.x + r, 1, 0], [bottom - b.y + r, 0, 1]];
     if (out && top > r * 2) sides.push([b.y + r - top, 0, -1]);
-    const [deep, nx, ny] = sides.sort((p, q) => p[0] - q[0])[0];
+    const [deep, nx, ny] = sides.sort((p, q) => p[0] - q[0])[0], { vx, vy } = b;
     const hard = this.bump(b, nx, ny, deep);
     if (ny === -1) b.on = t.id;
-    this.smack(t, b, nx, hard);
+    this.smack(t, b, nx, hard, vx, vy);
     return true;
   }
 
@@ -837,7 +898,7 @@ export class Toss {
   get settled(): boolean {
     if (this.hands.size || this.bits.some((b) => b.held || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
-      (t) => !t.pile.short && !t.moving && t.hat.settled && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
+      (t) => !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
     );
   }
 }

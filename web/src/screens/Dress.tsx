@@ -35,7 +35,7 @@ const CLOSE: Record<Exclude<Part, "tint">, string> = {
 };
 /** What's left off, up close, so nothing covers what's being picked. */
 const BARE: Partial<Record<Part, Partial<Outfit>>> = {
-  print: { hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
+  print: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
   mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" },
 };
 

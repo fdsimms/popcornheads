@@ -1,7 +1,9 @@
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, memo, useMemo } from "react";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
+import { crabArt } from "./outlast.ts";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
+import { type Crab, crabsOn } from "../../shared/crabs.ts";
 import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, behindOf, fullHeap, seatOf } from "../../shared/pile.ts";
 import { type Look, WIDE } from "../../shared/toss.ts";
@@ -18,10 +20,10 @@ export const Shared = () => (
   </svg>
 );
 /** Something from draw.ts or parts.ts. */
-const Art = ({ svg, at, className }: { svg: string; at?: string; className?: string }) => (svg ? <g className={className} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
+const Art = ({ svg, at, className, style }: { svg: string; at?: string; className?: string; style?: CSSProperties }) => (svg ? <g className={className} style={style} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
-const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
+const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
 /** For what's left of somebody who isn't in the group anymore. */
 export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
@@ -40,6 +42,9 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
   // Every line first, so that popcorn covers them all but the one around the outside.
   const drawn = (ps: Piece[]) => (mood === "wait" ? ["corn"] as const : ["line", "corn"] as const).flatMap((part) => ps.map((p) => <Heaped key={`${part}${p.id}`} part={part} p={p} mood={mood} outfit={outfit} />));
+  const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
+  // On the page where somebody dresses their box, they're always on the move, each in its own time.
+  const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c, i) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={alive ? "climb" : undefined} style={alive ? { animationDelay: `${i * -0.17}s` } : undefined} /></g>);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
@@ -47,13 +52,16 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       {(mood === "wait" || short) && <Art svg={inside} />}
       {drawn(heap.filter((p) => !hangs(p)))}
       <Art svg={parts.front} />
+      {climbing("print")}
       <Art svg={parts.beard} />
       <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" ? "blink" : undefined} />
       <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} />
       <Art svg={parts.face} />
+      {climbing("face")}
       <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
       {drawn(heap.filter(hangs))}
       {!parts.ears && !off && <Art svg={parts.hat(hat, heap, tip)} />}
+      {climbing("hat")}
       <Art svg={parts.floating} className={alive ? "bob" : undefined} />
       <Art svg={parts.hand} />
     </svg>
@@ -73,6 +81,12 @@ export function HatAlone({ outfit, mood, size }: { outfit: Outfit; mood: Mood; s
   const width = (size * 128) / WIDE;
   return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={art} /></svg>;
 }
+
+/** The same for a crab. */
+export const CrabAlone = memo(function CrabAlone({ crab, size }: { crab: Crab; size: number }) {
+  const width = (size * 128) / WIDE;
+  return <svg viewBox="-64 -64 128 128" style={{ width, height: width, margin: `0 0 ${-width / 2}px ${-width / 2}px` }}><Art svg={crabArt(crab)} /></svg>;
+});
 
 /** One piece of popcorn, or one kernel that hasn't popped. */
 export function Corn({ popped, v = 0, flavor = "butter", size, style, pop }: { popped: boolean; v?: number; flavor?: Flavor; size?: string; style?: CSSProperties; pop?: boolean }) {

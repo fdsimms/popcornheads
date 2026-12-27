@@ -15,7 +15,7 @@ const TIP = 0.4;
 /** How big a hat is, in the units of the drawing: from its middle to each side, and how tall. */
 export type HatSize = readonly [half: number, tall: number];
 /** How far the drawing of a hat comes below the middle of its brim. */
-const BELOW = 6;
+export const BELOW = 6;
 /** How far up from the middle of its brim the middle of a hat is. */
 export const middleOf = ([, tall]: HatSize) => (tall - BELOW) / 2;
 
