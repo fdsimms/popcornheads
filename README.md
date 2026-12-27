@@ -74,7 +74,7 @@ come up at every finale: what's next, and when.
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
-- **Tools**: the tab at the bottom right of Now opens a tray of them. Drag one off it to use it. The one you used last waits in the corner, and when
+- **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
   The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.

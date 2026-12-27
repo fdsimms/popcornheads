@@ -4,7 +4,7 @@ import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, 
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { CLEARING, VIEW } from "./exileArt.ts";
 import { gust, leans } from "./wind.ts";
-import { FLOOR, ROOM, ROOM_BACK } from "./room.ts";
+import { FLOOR, ROOM, ROOM_BACK, WALL, roomFloor } from "./room.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
@@ -96,13 +96,29 @@ const jungle = (view = "") =>
   bit(CLEARING, LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) + view +
   [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
   across(620, (x) => turn(`translate(${x + 130} 0)`, ["M118 -2400V-420Q120 -380 128 -372", "M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400", "M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400"].map((d) => gust(pen(d, 4, VINE), 300, -2400, -0.5)).join("") + gust(pen("M664 -492V-380", 4, VINE), 664, -492, -24))) +
-  leans(bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH), 380, -170, 22) + leans(bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2), 380, -160, 18) +
-  solid(`M${FROM} 80V-178${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
-  across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
+  leans(bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH), 380, -170, 22) + leans(bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2), 380, -160, 18);
+/** The ground, whose far end is `up` further back than in a wide picture. */
+const ground = (up: number) =>
+  solid(`M${FROM} 80V${-178 - up}${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
+  Array.from({ length: Math.floor(up / 130) + 1 }, (_, i) => across(340, (x) => turn(`translate(${x - i * 97} ${i * 130 - up})`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))))).join("");
+/** What hangs down over an upright screen, from the middle of its top edge. */
+const CANOPY = [1, -1]
+  .map((s) =>
+    turn(`scale(${s} 1)`,
+      gust(split(268, -34, 214, 104, FERN), 268, -34, -14) + gust(split(196, -52, 190, 96, LEAF), 196, -52, 16) + gust(leaf(120, -30, 170, 92, 26, FERN), 120, -30, -20) +
+      gust(leaf(84, -34, 196, 74, 22, LIME), 84, -34, 22) + gust(split(262, 70, 250, 74, LIME), 262, 70, -16) + gust(leaf(40, -40, 186, 70, 22, LEAF), 40, -40, 20)))
+  .join("");
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
 const NEAR = gust(split(-6, -430, 118, 84, FERN), -6, -430, -20) + gust(split(70, -480, 168, 74, LEAF), 70, -480, -22) + gust(leaf(-14, -178, 34, 92, 24, LEAF), -14, -178, 24) + gust(leaf(-10, -168, 62, 84, 22, LIME), -10, -168, 28);
-/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. `sea` is the same as `far` with the way out to the island in it, which is only for Now (exileArt.ts). */
-export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string; sea?: string }> = { jungle: { far: jungle(), sea: jungle(VIEW), near: NEAR, ground: GROUND }, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR } };
+/**
+ * What's behind everything in each place, the ground or floor, and what's at the edges of the picture, on the left. `ground` is the color of the ground, which goes on below
+ * it in full screen. `high` hangs down over an upright one, and `sky` is the color at the top of it. `sea` is the same as `far` with the way out to the island in it, which
+ * is only for Now (exileArt.ts).
+ */
+export const BEHIND: Record<PlaceId, { far: string; floor: (up: number) => string; near: string; high: string; sky: string; ground: string; sea?: string }> = {
+  jungle: { far: jungle(), sea: jungle(VIEW), floor: ground, near: NEAR, high: CANOPY, sky: TREES, ground: GROUND },
+  "living-room": { far: ROOM_BACK, floor: roomFloor, near: "", high: "", sky: WALL, ground: FLOOR },
+};
 
 // A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
 // it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.
@@ -118,11 +134,12 @@ const drops = (n: number, long: number, wide: number, c: string, from: number) =
     const k = i % n, x = -300 + ((k + scatter(k + from)) / n) * 1400, y = (scatter(k * 3 + from + 7) + Math.floor(i / n) - (STACK - 1)) * SHEET;
     return `M${num(x)} ${num(y)}l${num(-long * 0.16)} ${long}`;
   }).join(""), wide, c);
-const splashes = (from: number) =>
-  pen(Array.from({ length: 16 }, (_, i) => { const x = ((i * 211 + from) % 860) - 40, y = -8 - ((i * 47 + from) % 150); return `M${x - 9} ${y - 7}l5 6M${x} ${y - 11}v8M${x + 9} ${y - 7}l-5 6`; }).join(""), 2.6, "#DCEFF5");
-export const RAIN =
-  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
-  `<g class="splash0">${splashes(17)}</g><g class="splash1">${splashes(433)}</g>`;
+/** They're all over the ground, however far back that goes. */
+const splashes = (from: number, up: number) =>
+  pen(Array.from({ length: 16 + Math.round(up / 14) }, (_, i) => { const x = ((i * 211 + from) % 860) - 40, y = -8 - ((i * 47 + from) % (150 + up)); return `M${x - 9} ${y - 7}l5 6M${x} ${y - 11}v8M${x + 9} ${y - 7}l-5 6`; }).join(""), 2.6, "#DCEFF5");
+export const rain = (up: number) =>
+  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V240H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
+  `<g class="splash0">${splashes(17, up)}</g><g class="splash1">${splashes(433, up)}</g>`;
 /** Puts the rain where it is `s` seconds in. */
 function pour(el: HTMLElement, s: number | null, { near, t }: Toss["wind"]) {
   const rain = el.querySelector<SVGElement>(".downpour");
