@@ -323,6 +323,28 @@ describe("throwing", () => {
       }
     }
   });
+  it("is easy to get hold of on a phone, and no bigger than what's in a box once the boxes are huge", () => {
+    /** Everyone side by side in a window this wide, each with a box of this many pixels. */
+    const wide = (w: number, box: number): Room => ({ w, floor: w * 0.6, shelf: null, boxes: new Map(IDS.map((id, i) => [id, { x: w / 2 + (i - 2) * box * 1.1, y: w * 0.6 - 36 - box * 1.2, k: box / WIDE }])) });
+    const across = (box: number) => 2 * start(seeded(1), MOODS, wide(1440, box)).t.radius({ popped: true, half: 0 });
+    expect([64, 88, 120].map((box) => across(box) / box)).toEqual([0.375, 0.375, 0.375]);
+    expect([across(150), across(230)]).toEqual([across(120), across(120)]);
+    // What landed on a box is as big as it was in the air.
+    const p = new Pile("mound", "in", "box"), id = p.land(60)!, landed = p.pieces.find((o) => o.id === id)!;
+    expect(across(400)).toBeCloseTo((2 * landed.r * 400) / WIDE, 5);
+    // There it still hits whoever it's thrown at, lands on them, and comes to rest.
+    for (const [w, box] of [[1440, 230], [2560, 400]]) for (const who of ["ben", "cam"]) {
+      const room = wide(w, box), a = start(seeded(4), MOODS, room);
+      a.throwFrom("ana", a.spot(who, 60, -70), [0, 900]);
+      a.run(1);
+      expect(new Set(a.hits), `${who} at ${w}`).toEqual(new Set([who]));
+      for (let i = 0; i < 12; i++) a.throwFrom("ana", a.spot("ben", 60 + i * 4, -60));
+      expect(a.t.tubs.get("ben")!.pile.extra.length, `ben at ${w}`).toBeGreaterThan(0);
+      expect(a.rest()).toBeLessThan(39);
+      expect(hanging(a.t, room)).toEqual([]);
+      expect(floating(a.heap("ben"))).toEqual([]);
+    }
+  });
   it("leaves what's lying on the tabs where it is while the page goes by, and moves it with the tabs", () => {
     for (let run = 0; run < 20; run++) {
       const a = start(seeded(run), MOODS, phone(760));

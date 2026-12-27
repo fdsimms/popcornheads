@@ -77,6 +77,8 @@ const OUT = 0.06, STUCK = 0.07, BACK = 0.17;
 
 /** The drawing of a box (popcorn.tsx): how wide it is, and where the eyes, the mouth and the top of a lid are. */
 export const WIDE = 124;
+/** The widest box, in pixels, that loose popcorn still grows with: one on Now in a wide window. */
+const GROWS_TO = 120;
 const EYES = [60, 97] as const, MOUTH = [60, 109] as const, LID = 45, RIM = 64;
 /** What it leans around and is squashed down to (`.tosser`, web/src/styles.css). */
 const FOOT = 141.8;
@@ -493,8 +495,14 @@ export class Toss {
     this.hooks = hooks;
   }
 
-  /** How big things are next to a box 64 pixels wide, so popcorn fits the boxes with large text too. */
+  /**
+   * How big loose popcorn is next to what it is with boxes 64 pixels wide, so it fits them with large text too. There it's nearly twice as big as what's
+   * in a box, so that a finger can get hold of it. In full screen the boxes are so big that it doesn't have to be, and it looked huge (the owner,
+   * 27 December 2026), so past GROWS_TO it stays as it is until what's in a box has caught up with it, and is the same size as that from then on.
+   */
   size = 1;
+  /** How big the boxes are next to ones 64 pixels wide, for what goes by their faces and hats. */
+  private wide = 1;
   radius(b: { popped: boolean; half: number }) {
     return (b.popped ? 12 : 8) * (b.half ? 0.75 : 1) * this.size;
   }
@@ -555,7 +563,7 @@ export class Toss {
     }
     // Every piece is the same size, whichever box it came from.
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
-    if (biggest) this.size = (biggest * WIDE) / 64;
+    if (biggest) [this.wide, this.size] = [(biggest * WIDE) / 64, Math.max(biggest, Math.min(biggest * WIDE, GROWS_TO) / 64)];
     for (const b of this.bits) {
       if (room.w !== was.w) b.calm = 0;
       if (b.held || !b.on) continue;
@@ -780,7 +788,7 @@ export class Toss {
     if ((t.hat.hops || t.pulled > HOLDS_ON) && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) {
       t.squashV -= 4;
       if (!t.hat.hops) t.ouchTill = this.clock + 0.28;
-    } else t.hat.nudge(clamp((rim.x - at[0]) / (20 * this.size), -1, 1) * TIPS * dt + this.between(-RATTLES, RATTLES));
+    } else t.hat.nudge(clamp((rim.x - at[0]) / (20 * this.wide), -1, 1) * TIPS * dt + this.between(-RATTLES, RATTLES));
   }
 
   /** Where a crab goes on a box, for the hat that it is once it's off. */
@@ -2460,11 +2468,11 @@ export class Toss {
   private rimFor(t: Tub): Rim | null {
     const m = this.mouth;
     if (!m || !t.hat.size) return null;
-    if (!t.hat.hops) return { ...m, reach: SUCKS * this.size };
+    if (!t.hat.hops) return { ...m, reach: SUCKS * this.wide };
     if (!t.hat.loose?.cling) t.grip = GRIPS.findIndex((_, i) => ![...this.tubs.values()].some((o) => o.grip === i && o.hat.loose?.cling));
     if (t.grip < 0) return null;
     const along = GRIPS[t.grip], a = (TIPPED * Math.PI) / 180;
-    return { x: m.x + Math.sin(a) * along, y: m.y + Math.cos(a) * along, reach: SUCKS * this.size };
+    return { x: m.x + Math.sin(a) * along, y: m.y + Math.cos(a) * along, reach: SUCKS * this.wide };
   }
   /** Every hat that's inside the vacuum. */
   get kept(): Kept[] {
@@ -2955,7 +2963,7 @@ export class Toss {
 
   private fromMouth(t: Tub, b: Bit) {
     const [x, y] = this.at(t, ...MOUTH);
-    return Math.hypot(b.x - x, b.y - y) / this.size;
+    return Math.hypot(b.x - x, b.y - y) / this.wide;
   }
   private feed(t: Tub, b: Bit) {
     if (t.mood !== "out") return this.swallow(t, b);
