@@ -24,7 +24,7 @@ const byHeight = (a: Piece, b: Piece) => b.y - a.y;
 /** What a box holds when nobody has touched it, back to front. The pieces that hang down over the front of the box come last. */
 export function fullHeap(shape: Hair, mood: Mood): Piece[] {
   if (mood === "out") return [];
-  if (mood === "wait") return KERNELS.map(([x, y], id) => ({ id, x, y, r: 9 }));
+  if (mood === "wait") return KERNELS.map(([x, y], id) => ({ id, x, y, r: 7 }));
   const { back, front = [] } = shapeOf(shape);
   return [...back, ...front].map(([x, y, r], id) => ({ id, x, y, r }));
 }
@@ -35,8 +35,8 @@ export const behindOf = (shape: Hair) => shapeOf(shape).back.length;
 export const crest = (heap: readonly Pick<Piece, "x" | "y" | "r">[], x: number) => Math.min(58, ...heap.filter((p) => Math.abs(p.x - x) < p.r).map((p) => p.y - Math.sqrt(p.r ** 2 - (p.x - x) ** 2)));
 /** Where a hat sits when nothing has been taken: on the popcorn, on the kernels or on the lid. x, y and how far it's turned. */
 export const seatOf = (shape: Hair, mood: Mood): [x: number, y: number, turn: number] => (mood === "in" ? shapeOf(shape).hat : [60, mood === "wait" ? 44 : 47, 0]);
-/** How far to each side of the middle of a hat something can hold it up: popcorn, or the kernels, which are further apart. */
-const BRIM = { in: 15, wait: 30, out: 0 };
+/** How far to each side of the middle of a hat popcorn or a kernel can be and still hold it up. */
+const BRIM = 15;
 /** How far down a hat can go before the box itself holds it, on its rim. */
 export const HAT_STOPS = 56;
 
@@ -48,15 +48,15 @@ export class Pile {
   private next = LANDED;
   private own: Piece[];
   /** Where a hat sits when nothing has been taken, and how high what's under it is. Null on a lid, which holds it up whatever happens. */
-  private hatAt: { x: number; y: number; brim: number; under: number } | null = null;
+  private hatAt: { x: number; y: number; under: number } | null = null;
   /** How far down from there the hat is now. */
   hat = 0;
   private hatSpeed = 0;
   constructor(shape: Hair, mood: Mood) {
     this.own = fullHeap(shape, mood);
     if (mood !== "out") {
-      const [x, y] = seatOf(shape, mood), brim = BRIM[mood];
-      this.hatAt = { x, y, brim, under: this.top(x, brim) };
+      const [x, y] = seatOf(shape, mood);
+      this.hatAt = { x, y, under: this.top(x) };
     }
   }
 
@@ -79,8 +79,8 @@ export class Pile {
     return y;
   }
   /** The top of what's under a hat at `x`. */
-  private top(x: number, brim: number): number {
-    return Math.min(RIM, ...this.pieces.filter((p) => Math.abs(p.x - x) < brim).map((p) => p.y - p.r));
+  private top(x: number): number {
+    return Math.min(RIM, ...this.pieces.filter((p) => Math.abs(p.x - x) < BRIM).map((p) => p.y - p.r));
   }
 
   /** The nearest piece with nothing on top of it. */
@@ -145,8 +145,8 @@ export class Pile {
       under.push(p);
     }
     if (this.hatAt) {
-      const { x, y, brim, under: full } = this.hatAt;
-      [this.hat, this.hatSpeed] = step(this.hat, this.hatSpeed, Math.min(HAT_STOPS - y, this.top(x, brim) - full));
+      const { x, y, under: full } = this.hatAt;
+      [this.hat, this.hatSpeed] = step(this.hat, this.hatSpeed, Math.min(HAT_STOPS - y, this.top(x) - full));
     }
     return { moving, thud };
   }

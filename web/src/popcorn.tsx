@@ -30,8 +30,8 @@ const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: nul
 export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
 /**
- * Someone's popcorn box: full when they're in, a few unpopped kernels while they haven't said, shut when they can't. `size` is how wide
- * it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
+ * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
+ * how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
  * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it, and an `alive` one
  * blinks (screens/Dress.tsx). An animal on a `lively` one does things by itself (frog.tsx), which is for the bigger ones: a chat full of
  * them would never sit still.
