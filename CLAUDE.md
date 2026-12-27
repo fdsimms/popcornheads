@@ -67,7 +67,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   the moment you send them, and say so when they couldn't be sent. Something new that's tapped while typing gets `onMouseDown={keepTyping}`
   (`web/src/keyboard.ts`), or it puts the keyboard away.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
-  on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, and go with them. A phone never moves what's
+  on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos and GIFs, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner.
 - **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
   as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
