@@ -18,7 +18,8 @@ function seeded(n: number) {
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
-const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false) => ({ id, hat, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
+const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
+const TRICKY: Outfit["hand"][] = ["flare-gun", "remote", "clapperboard", "torch", "foam-finger", "soda"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -662,7 +663,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     const a = start(random);
     const { t } = a;
     const hat = (n: number) => PARTS.hat[(n * 7 + run) % PARTS.hat.length].id;
-    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0)));
+    const hand = (n: number) => TRICKY[(n * 3 + run) % TRICKY.length];
+    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n))));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
@@ -685,24 +687,32 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       } else if (what < 0.7) {
         // Scrolled, and now and then the tabs move too.
         t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
-      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0)));
+      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n))));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
-      else if (what < 0.9) {
+      else if (what < 0.9) t.use(ids[Math.floor(random() * ids.length)]);
+      else {
         const one = () => ids[Math.floor(random() * ids.length)], from = one();
         for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null });
       }
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
-        // Nothing going fast is ever in the middle of a box it isn't meant to pass.
+        // While a remote has everything stopped, the page can still be scrolled past what's in the air, and the tabs can move.
+        if (t.paused) continue;
+        // Nothing going fast is ever in the middle of a box it isn't meant to pass. Somebody else's throw can be, just as it gets there, because the
+        // places it hits are made up here.
         for (const b of t.bits) for (const [id, s] of room.boxes) {
+          if (b.of && b.awake < 0.035) continue;
           const [u, v] = [(b.x - s.x) / s.k, (b.y - s.y) / s.k];
-          if (u > 30 && u < 90 && v > 75 && v < 130 && !b.held && b.past !== id && !b.to && Math.hypot(b.vx, b.vy) > 600) expect.fail(`run ${run}: in ${id} at ${u}, ${v}`);
+          if (u > 30 && u < 90 && v > 75 && v < 130 && !b.held && b.past !== id && !b.to && !b.going && !b.jolted && Math.hypot(b.vx, b.vy) > 600) expect.fail(`run ${run}: in ${id} at ${u}, ${v}`);
         }
         for (const { key, loose: l } of t.fallen) if (l.x <= 0 || l.x >= room.w || (!l.back && l.y >= room.floor)) expect.fail(`run ${run}: ${key} at ${l.x}, ${l.y}`);
       }
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
-    const took = a.rest();
+    t.play();
+    let took = a.rest();
+    // A remote pressed right at the end stops it all once more.
+    if (t.play()) took = a.rest();
     const about = `run ${run}`;
     expect(took, about).toBeLessThan(39);
     for (const b of t.bits) expect(b.x > 0 && b.x < room.w && b.y > 0 && b.y < room.floor, `${about}: ${b.x}, ${b.y}`).toBe(true);
