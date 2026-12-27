@@ -69,6 +69,8 @@ const HELD = 1.4, WRIGGLES = 0.23;
  * anymore: it drops, and lies where it lands. So everything always comes to rest, and the page stops drawing.
  */
 const TIRED = 8;
+/** How fast one rolls off what stands in the tray's corner, in pixels a second. One that hasn't got off it after so many seconds is held up there by others. */
+const ROLLS = 55, HELD_UP = 3;
 
 /** A frog's tongue: how far it reaches from its mouth, in the units of the drawing, and how far down to the side, in radians from straight up. */
 const REACHES = 72, LOWEST = 1.75;
@@ -110,6 +112,8 @@ export interface Room {
   floor: number;
   /** The top edge of the ticket the boxes are on, which catches what falls on it. */
   shelf: { y: number; left: number; right: number } | null;
+  /** What stands on the floor in the right corner, which pieces roll off: the tray's pull, and the end of a tool. It's the outline of both, from left to right, and how far up from the floor each of its corners is. */
+  tray?: readonly (readonly [x: number, up: number])[] | null;
   boxes: Map<string, Spot>;
   /** What's around the front row, in front of the picture. */
   scenery?: Scene | null;
@@ -535,6 +539,12 @@ export class Toss {
   radius(b: { popped: boolean; half: number }) {
     return (b.popped ? 12 : 8) * (b.half ? 0.75 : 1) * this.size;
   }
+  /** How far out the drawing of one goes, as so much of its radius. That's with the outline around it, which the pages for getting in don't have (web/src/throwing.tsx). */
+  reach = 1.375;
+  /** How low the middle of one gets: all of its drawing is above the floor, or it would hang over the tabs. */
+  private low(b: Bit) {
+    return this.room.floor - this.radius(b) * this.reach;
+  }
   private between(a: number, b: number) {
     return a + (this.hooks.random ?? Math.random)() * (b - a);
   }
@@ -594,7 +604,7 @@ export class Toss {
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
     if (biggest) [this.wide, this.size] = [(biggest * WIDE) / 64, Math.max(biggest, Math.min(biggest * WIDE, GROWS_TO) / 64)];
     for (const b of this.bits) {
-      if (room.w !== was.w) b.calm = 0;
+      if (room.w !== was.w || String(room.tray) !== String(was.tray)) b.calm = 0;
       if (b.held || !b.on) continue;
       const [from, to] = b.on === "floor" ? [{ x: 0, y: was.floor }, { x: 0, y: room.floor }] : b.on === "shelf" ? [was.shelf && { x: was.shelf.left, y: was.shelf.y }, room.shelf && { x: room.shelf.left, y: room.shelf.y }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
       if (!from || !to) {
@@ -609,7 +619,7 @@ export class Toss {
       const r = this.radius(b);
       // Off the top of the window, it falls back in. Down past the tabs, it lies on them.
       if (b.y < r) [b.y, b.wasY, b.on, b.calm] = [r, r, null, 0];
-      else if (b.y > room.floor - r + 0.1) b.calm = 0;
+      else if (b.y > this.low(b) + 0.1) b.calm = 0;
     }
     for (const hat of [...[...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()]), ...this.offTree.values()]) {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
@@ -640,8 +650,9 @@ export class Toss {
   /** Whether something that's lying still has anything under it. What it was on can be nudged away a little at a time. */
   private propped(b: Bit): boolean {
     if (b.on === null) return false;
+    if (b.on === "floor" && (b.y > this.low(b) - 1 || (this.onTray(b)?.deep ?? -9) > -1)) return true;
     const r = this.radius(b), t = this.tubs.get(b.on);
-    const y = b.on === "floor" ? this.room.floor : b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, LID)[1];
+    const y = b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, LID)[1];
     return (y !== undefined && b.y + r > y - 1) || this.bits.some((o) => o !== b && !o.held && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + this.radius(o) + 1);
   }
 
@@ -2833,8 +2844,8 @@ export class Toss {
         [b.vx, b.vy] = [b.vx + nx * into * 1.75, b.vy + ny * into * 1.75 - 60];
         const f = Math.min(1, FASTEST / (Math.hypot(b.vx, b.vy) || 1));
         [b.x, b.y] = [px + (dx / d) * need, py + (dy / d) * need];
-        // Kept off whoever is looking, so it never hit them (`fended`).
-        Object.assign(b, { fended: b.fended || b.to !== null, vx: b.vx * f, vy: b.vy * f, spin: clamp(b.vx * 0.02, -22, 22), to: null, of: null, aims: [], on: null, past: null, bounced: null, tried: [], cutBy: null, calm: 0, awake: 0, thrown: true, jolted: false, up: false, since: this.clock, hitAt: -9, wasX: b.x, wasY: b.y });
+        // Kept off whoever is looking, so it never hit them (`fended`). Whoever it's in front of right now is behind it, as when it leaves the scoop.
+        Object.assign(b, { fended: b.fended || b.to !== null, vx: b.vx * f, vy: b.vy * f, spin: clamp(b.vx * 0.02, -22, 22), to: null, of: null, aims: [], on: null, past: this.under(b.x, b.y, 0)[0] ?? null, bounced: null, tried: [], cutBy: null, calm: 0, awake: 0, thrown: true, jolted: false, up: false, since: this.clock, hitAt: -9, wasX: b.x, wasY: b.y });
         if (ripe(b) && into > 700) this.pop(b);
         else this.crumbs(b, into > 500 ? 3 : 1);
         this.batted.set(b.id, this.clock);
@@ -3210,13 +3221,15 @@ export class Toss {
   }
 
   private fly(dt: number) {
-    const { w, floor, shelf } = this.room;
+    const { w, floor, shelf } = this.room, rolling = new Set<Bit>();
     for (const b of this.bits) {
       [b.wasX, b.wasY] = [b.x, b.y];
       if (b.held || b.going || b.beak || b.calm > 0.5) continue;
       const r = this.radius(b), slow = Math.exp(-dragOf(b) * dt);
       // The page goes by behind what's on the tabs, lying or bounced up, so the ticket and the boxes don't pick it up on their way past.
       const lying = b.jolted || (b.on === "floor" && Math.hypot(b.vx, b.vy) < 150);
+      // Knocked away from there, it still starts in front of whoever that is.
+      if (b.on === "floor" && !lying) b.past ??= this.under(b.x, b.y, 0)[0] ?? null;
       b.vx *= slow;
       b.vy = (b.vy + GRAVITY * dt) * slow;
       b.x += b.vx * dt;
@@ -3239,14 +3252,15 @@ export class Toss {
         this.meet(to, b);
         // Come to rest on their lid, it has got there.
         if (b.on === to.id) b.to = null;
-        if (b.y < floor - r) continue;
+        if (b.y < this.low(b)) continue;
       }
       b.to = null;
       if (b.x < r) this.bump(b, 1, 0, r - b.x);
       if (b.x > w - r) this.bump(b, -1, 0, b.x - w + r);
       if (b.y < r && b.vy < 0) this.bump(b, 0, 1, r - b.y);
-      if (b.y > floor - r) {
-        this.bump(b, 0, -1, b.y - floor + r);
+      if (this.offTray(b)) rolling.add(b);
+      if (b.y > this.low(b)) {
+        this.bump(b, 0, -1, b.y - this.low(b));
         b.on = "floor";
       }
       // The ticket's top edge holds what falls on it, while there's room for it in the window. From below, pieces go straight past.
@@ -3273,13 +3287,43 @@ export class Toss {
         b.turn += (Math.round(b.turn / Math.PI - 0.5) * Math.PI + Math.PI / 2 - b.turn) * Math.min(1, dt * 16);
         b.spin *= 0.8;
       }
-      const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
+      const resting = !rolling.has(b) && b.on !== null && Math.hypot(b.vx, b.vy) < 34;
       b.calm = resting ? b.calm + dt : 0;
       if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
       if (b.calm > 0.5) b.thrown = b.jolted = b.up = false;
       b.x = clamp(b.x, r, w - r);
-      b.y = Math.min(b.y, floor - r);
+      b.y = Math.min(b.y, this.low(b));
     }
+  }
+
+  /** Where a piece touches what stands in the tray's corner: which way is off it, and how far in it is. Less than 0 is how far away. */
+  private onTray(b: Bit): { nx: number; ny: number; deep: number } | null {
+    const { tray, floor } = this.room, need = this.radius(b) * this.reach, up = floor - b.y;
+    if (!tray?.length || b.x + need < tray[0][0]) return null;
+    let near = { nx: 0, ny: -1, deep: -Infinity };
+    for (let i = 1; i < tray.length; i++) {
+      const [[x, y], [endX, endY]] = [tray[i - 1], tray[i]], [w, h] = [endX - x, endY - y];
+      // Behind it, the way out is up.
+      if (b.x >= x && b.x < endX && up <= y + (h * (b.x - x)) / w) return { nx: 0, ny: -1, deep: need };
+      const q = clamp(((b.x - x) * w + (up - y) * h) / (w * w + h * h), 0, 1), [dx, dy] = [b.x - x - w * q, up - y - h * q], d = Math.hypot(dx, dy) || 0.01;
+      if (need - d > near.deep) near = { nx: dx / d, ny: -dy / d, deep: need - d };
+    }
+    return near;
+  }
+  /**
+   * That's in front of popcorn, so a piece lying there would be cut in two by it, and hard to pick up. It rolls off to the left instead, pushes along what's in
+   * its way, and lies beside it. Answers whether it's still on its way.
+   */
+  private offTray(b: Bit): boolean {
+    const at = this.onTray(b);
+    if (!at || at.deep <= 0) return false;
+    // One that's let go of behind it, or that a tool comes back to, is pushed up a little at a time.
+    this.bump(b, at.nx, at.ny, Math.min(at.deep, 4));
+    if (at.ny > -0.3) return false;
+    b.vx = Math.min(b.vx, -ROLLS);
+    if (b.awake < HELD_UP) return true;
+    b.on = "floor";
+    return false;
   }
 
   /** Loose pieces push each other apart. */

@@ -219,7 +219,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
   vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
-  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`).
+  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it: the pull and the tool beside it
+  are solid (`corner`, `Room.tray`), so it rolls off them to the left, and it lies on top of the tabs without hanging over them (`low`, `shared/toss.ts`).
 - **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
   the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle
