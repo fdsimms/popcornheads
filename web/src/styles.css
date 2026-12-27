@@ -325,9 +325,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .grows > textarea { resize: none; border-radius: 1.625rem; outline-offset: 0; }
 .btn.send { position: absolute; right: 0.25rem; bottom: 0.25rem; width: 2.75rem; min-height: 2.75rem; padding: 0; }
 .btn.send[aria-disabled="true"] { opacity: 0.45; }
-.shouts { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 3px 1rem; }
-.shouts::-webkit-scrollbar { display: none; }
-.shouts > .btn { flex: none; }
 .acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
 .acts > .rest > * { flex-shrink: 0; }
 .acts .guests { padding: 0.5rem 0; }
@@ -367,7 +364,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
     .page.talk > main > .show { min-height: 7rem; }
     .page.talk > main > .say { position: sticky; bottom: 0; z-index: 5; }
     .page.talk .people { --seat: min(100%, 2.25rem); }
-    .page.talk .people :is(.b, .w), .page.talk .shouts { display: none; }
+    .page.talk .people :is(.b, .w) { display: none; }
     /* While you're typing, there's only the words, and a finger on anything else doesn't pull the page out from over the keyboard. */
     .trying:has(~ .page.talk :is(input, textarea):focus), .page.talk:has(.say :focus) :is(.aside, .acts) { display: none; }
     .page.talk > main:has(.say :focus) { padding-bottom: 0.5rem; touch-action: pinch-zoom; }
@@ -756,7 +753,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.talk .more { display: none; }
   .page.talk .people { max-width: 48rem; width: 100%; margin: 0 auto; }
   .on > .gear { display: none; }
-  .shouts { flex-wrap: wrap; margin: 0; padding: 0; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
