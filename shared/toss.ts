@@ -1079,8 +1079,9 @@ export class Toss {
       const by = this.at(t, 114, 25);
       return this.light({ kind: "flare", from: by, to: by, takes: 0 });
     }
-    // It never goes off past the sides or the top, so it can be seen, and it always goes up.
-    this.light({ kind: "flare", from: [x, y], to: [clamp(x + (w / 2 - x) * 0.3, 60, w - 60), Math.min(y - 40, Math.max(58, y - 300))], takes: CLIMB });
+    // It leans in toward the middle, never the same way or as high twice. It never goes off past the sides or the top, so it can be seen, and it always goes up.
+    const across = x + (w / 2 - x) * 0.3 + this.between(-70, 70), high = Math.max(58 + this.between(0, 45), y - this.between(250, 345));
+    this.light({ kind: "flare", from: [x, y], to: [clamp(across, 60, w - 60), Math.min(y - 40, high)], takes: CLIMB });
     t.rockV -= 5;
     t.squashV += 7;
     for (let i = 0; i < 4; i++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.3);
