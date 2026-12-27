@@ -12,7 +12,7 @@ import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, NOTHING, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, plainOutfit, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -150,6 +150,8 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   if (over) return over;
   const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
   const keep = fresh ? "Done" : "Wear now";
+  /** What Reset to default puts on. Their color stays, because it's how everyone knows who it is. */
+  const plain = plainOutfit(on.box);
   return (
     <Page lay="dress">
       <main>
@@ -176,6 +178,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
         </div>
         <div className="choices">
           {tab.id === "shows" && <Titles sets={s.sets} open={show} onOpen={setShow} />}
+          {tab.id === "outfits" && <button type="button" className="btn" disabled={sameOutfit(on.outfit, plain)} onClick={() => wear({ ...on, outfit: plain })}>Reset to default</button>}
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
               {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" || kind === "code" ? null : nameOf(kind, on.outfit[kind])}</span></p>}

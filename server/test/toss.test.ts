@@ -1285,7 +1285,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       else if (what < 0.7) t.brush(x, y, vx / 4, vy / 4, 1 / 60);
       else if (what < 0.8) t.bat(x, y, wasX, wasY, vx, vy);
       else if (what < 0.9) t.strike("paddle", x, y, 20, vx, vy, new Set());
-      else if (what < 0.95) t.bring(TOOLS[Math.floor(tooling() * 4)], tooling() < 0.7 ? ids[0] : null, ids[Math.floor(tooling() * ids.length)], { x: some(0, 120), y: some(0, 143), vx, vy });
+      else if (what < 0.95) t.bring(TOOLS[Math.floor(tooling() * TOOLS.length)], tooling() < 0.7 ? ids[0] : null, ids[Math.floor(tooling() * ids.length)], { x: some(0, 120), y: some(0, 143), vx, vy });
       else t.tickle(ids[Math.floor(tooling() * ids.length)]);
     };
     let at = 0;
@@ -1323,6 +1323,9 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
         if (run % 2 === 0 && tooling() < 0.3 && !t.paused) useTool();
+        // Now and then something burns, or a helicopter comes by.
+        if (run % 3 === 1 && t.bits.length && tooling() < 0.04) t.flames.light(t.bits[Math.floor(tooling() * t.bits.length)]);
+        if (run % 4 === 2) tooling() < 0.98 ? t.wind.blow(t.wind.near ? Math.max(0, t.wind.near - 0.01) : 0, 0, t.wind.x, ids[1]) : t.wind.blow(1, 0, some(0, 390), ids[1]);
         // While a remote has everything stopped, the page can still be scrolled past what's in the air, and the tabs can move.
         if (t.paused) continue;
         // Nothing going fast is ever in the middle of a box it isn't meant to pass. Somebody else's throw can be, just as it gets there, because the
@@ -1337,6 +1340,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
     while (t.tip(some(0, 390), some(0, 600)));
+    t.wind.drops();
     t.play();
     let took = a.rest();
     // A remote pressed right at the end stops it all once more.

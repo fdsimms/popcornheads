@@ -43,8 +43,8 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean }) {
-  const { box, outfit, gray, left } = of;
-  const parts = useMemo(() => dress({ box, outfit, gray, left }, mood), [box, outfit, mood, gray, left]);
+  const { box, outfit, gray, left, spent } = of;
+  const parts = useMemo(() => dress({ box, outfit, gray, left, spent }, mood), [box, outfit, mood, gray, left, spent]);
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const { moves, ref } = useIdle(idles, outfit, mood);
   // What's happening to somebody goes before what they'd do by themselves.

@@ -68,6 +68,7 @@ export const BEAT: Feel = [[0, "medium"], [0.12, "soft"]];
 /** What tapping the item that gets passed around feels like, with how each moves (web/src/passing.ts). */
 export const ITEM_FEELS: Record<ItemId, Feel> = {
   outlast: [[0.08, "rigid"], [0.3, "rigid"]],
+  scroll: [[0.08, "light"], [0.24, "soft"]],
   "love-is-blind": [[0.15, "light"], [0.3, "light"], [0.45, "soft"]],
   "magnolia-motel": [[0.22, "light"], [0.44, "light"], [0.66, "soft"], [0.88, "soft"]],
   mystery: run(0.08, 5, 0.09, "light"),
