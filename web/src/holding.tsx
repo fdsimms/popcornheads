@@ -7,8 +7,9 @@ import { buzz } from "./buzz.ts";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
 import { Box } from "./popcorn.tsx";
+import { Strip, board } from "./titles.tsx";
 import { HELD } from "../../shared/buzz.ts";
-import { type Outfit, nameOf, offeredBySet, sameOutfit, wornIn } from "../../shared/outfit.ts";
+import { type Outfit, nameOf, offeredBySet, sameOutfit, showName, wornIn } from "../../shared/outfit.ts";
 import { type Trick, trickOf } from "../../shared/tricks.ts";
 import type { Person } from "../../shared/types.ts";
 import { NOTHING } from "./ui.tsx";
@@ -17,6 +18,9 @@ import { NOTHING } from "./ui.tsx";
 // tapping one does the same, and so does a tap when there's nothing in your hand (the owner's choice, 27 December 2026, over a button under the
 // boxes and a row along the bottom that stays open). Your box tries on whatever the finger is over, so both of yours do. A pick is saved right
 // away, and there's nothing to press after it. A plain tap still uses what you're holding.
+//
+// The everyday things are first, and then each show's under its title, as where somebody dresses theirs (the owner's choice, 27 December 2026, over a badge on
+// each thing, and over the show's name only beside what the finger is on). The tray's tools are sorted the same way (tools.tsx).
 
 type Thing = Outfit["hand"];
 
@@ -206,8 +210,10 @@ const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 function Bubble({ box, floor, children, ...rest }: { box: HTMLElement; floor: () => number } & HTMLAttributes<HTMLDivElement>) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const el = root.current!;
+    const el = root.current!, list = el.querySelector(".wardrobe");
     const fit = () => {
+      // At its full height nothing scrolls, so it would be back at the top.
+      const down = list?.scrollTop ?? 0;
       el.style.maxHeight = "";
       const at = box.getBoundingClientRect(), wide = document.documentElement.clientWidth, { offsetWidth: w, offsetHeight: h } = el;
       // How near it comes to the edges, which on a phone leaves the notch clear.
@@ -216,6 +222,7 @@ function Bubble({ box, floor, children, ...rest }: { box: HTMLElement; floor: ()
       const above = top - parseFloat(scrollMarginTop), below = floor() - at.bottom - side * 2, under = h > above && below > above;
       el.toggleAttribute("data-under", under);
       el.style.maxHeight = `${under ? below : above}px`;
+      if (list) list.scrollTop = down;
       el.style.left = `${left + scrollX}px`;
       el.style.top = `${(under ? at.bottom + side : top) + scrollY}px`;
       el.style.setProperty("--tip", `${clamp(mid - left, 30, w - 30)}px`);
@@ -244,7 +251,7 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
   const { me, s } = useApp(), { has, tried, over, tryOn, pick } = useContext(Yours)!;
   const { outfits } = s.me;
   // Something that's been put away can still be gone back to until this closes.
-  const [things] = useState(() => offeredBySet("hand", [has.hand, ...wonBy(s, "hand")], s.sets).flatMap((set) => set.things));
+  const [sets] = useState(() => offeredBySet("hand", [has.hand, ...wonBy(s, "hand")], s.sets));
   const all = useRef<HTMLDivElement>(null), shut = useRef(close);
   shut.current = close;
   const before = useRef(document.activeElement as HTMLElement | null);
@@ -287,13 +294,18 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
               ))}
             </div>
           )}
-          <div className="things">
-            {things.map(({ id, name }) => (
-              <button key={id} {...chooses(`hand:${id as Thing}`)} aria-label={[name, tapText(id as Thing)].filter(Boolean).join(". ")} aria-pressed={outfit < 0 && id === on}>
-                {id === "none" ? NOTHING : <Alone svg={HANDS[id as Thing].draw(has.flavor, "in")} />}
-              </button>
-            ))}
-          </div>
+          {sets.map(({ show, things }) => (
+            <div key={show ?? ""} role="group" aria-label={show ? showName(show) : "Everyday"} className="holding-from">
+              {show && <div className="band" style={board(show)}><Strip show={show} /></div>}
+              <div className="things">
+                {things.map(({ id, name }) => (
+                  <button key={id} {...chooses(`hand:${id as Thing}`)} aria-label={[name, tapText(id as Thing)].filter(Boolean).join(". ")} aria-pressed={outfit < 0 && id === on}>
+                    {id === "none" ? NOTHING : <Alone svg={HANDS[id as Thing].draw(has.flavor, "in")} />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </Bubble>
     </>
