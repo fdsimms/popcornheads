@@ -173,7 +173,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .poster.more { height: clamp(11rem, 43dvh, 27rem); }
 .poster img { width: 100%; height: 100%; object-fit: cover; }
 .poster > .letter { position: absolute; inset: 0 0 1.5rem; display: flex; align-items: center; justify-content: center; font-size: clamp(6rem, 21dvh, 12rem); color: var(--title); text-shadow: 0 0.06em 0 var(--shade); }
-.edge { position: absolute; left: 0; bottom: -1px; }
+.edge { position: absolute; left: 0; bottom: -1px; pointer-events: none; }
 /* Under the name there's less room for it, and the next night should still show. */
 .home + .poster { height: clamp(11rem, 28dvh, 16rem); }
 /* Everyone's boxes, in front of the picture and behind its edge. Up to eight fit across. */
@@ -209,12 +209,20 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tosser > :first-child { transform-origin: 50% 96%; }
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: 52.5%; height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
+/* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
+.tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tosser > .paused { position: absolute; z-index: 2; width: 46%; left: 27%; bottom: 104%; overflow: visible; pointer-events: none; }
+/* Whatever moves by itself on a box, like the frog, stops when a remote stops everything. */
+.stopped * { animation-play-state: paused !important; }
 .air { position: fixed; left: 0; right: 0; bottom: 0; height: 100%; z-index: 3; overflow: hidden; pointer-events: none; }
 .fallen { position: absolute; left: 0; bottom: 0; width: 0; height: 0; will-change: transform; }
 .fallen svg { position: absolute; left: 0; bottom: 0; overflow: visible; }
 .bit { position: absolute; left: 0; bottom: 0; width: 2.75rem; height: 2.75rem; margin: 0 0 -1.375rem -1.375rem; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; cursor: grab; will-change: transform; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .bit.held { z-index: 1; cursor: grabbing; }
 .air i { position: absolute; border-radius: 50%; background: #fff3cf; border: 1px solid #775843; }
+.air b { position: absolute; border-radius: 50%; background: #f6e7da; }
+.air .tint { position: absolute; inset: 0; background: #ffb066; opacity: 0; }
+.air .shout { position: absolute; font: 400 1.75rem/1 "Bagel Fat One", "Arial Black", sans-serif; color: #fff9e8; -webkit-text-stroke: 7px #43304f; paint-order: stroke fill; }
 
 /* Start together. The time is in Archivo, whose digits are all one width, so it doesn't jump about as it counts. */
 .clock { display: block; font-weight: 850; font-size: min(5.5rem, 21vw); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--title); }

@@ -515,7 +515,7 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       turn(
         "rotate(12)",
         solid(tile(-7, -36, 17, 43, 5), "#54424F") +
-          bit(oval(1.5, -28.5, 2.8), RED) +
+          `<g class="led">${bit(oval(1.5, -28.5, 2.8), RED)}</g><g class="beam" opacity="0">${strap("M-4 -42Q1.5 -47 7 -42", 2.4, GOLD, 1.7)}${strap("M-8.5 -48Q1.5 -56.5 11.5 -48", 2.4, GOLD, 1.7)}</g>` +
           [-20, -13].map((y) => bit(oval(-2, y, 1.7), CREAM) + bit(oval(5, y, 1.7), CREAM)).join(""),
       ),
   },
@@ -535,18 +535,17 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
         "translate(0 -6) rotate(6)",
         solid(tile(-14, -16, 34, 24, 2), "#43304F") +
           pen("M-9 -7H14M-9 -1H6", 1.4, CREAM) +
-          turn(
-            "rotate(-14 -14 -18)",
-            solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F"),
-          ),
+          `<g class="stick" transform="rotate(-14 -14 -18)">${solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F")}</g>`,
       ),
   },
   "foam-finger": {
+    worn: true,
     draw: () =>
       turn(
         "rotate(8)",
-        solid("M-13 7Q-16 -12 -10 -16H-5V-40Q-4 -47 2 -47Q8 -47 8 -40V-17Q18 -18 17 -8Q18 4 13 9Q0 12 -13 7Z", RED) +
-          bit("M-1.5 -8L3 -11.5H5V1H1.5V-7L-.5 -5.5Z", CREAM),
+        solid("M-12 3Q-18.5 -4 -18 -13Q-17.5 -21.5 -11 -21.5Q-8.4 -21.5 -7 -20V-47.5A8.2 8.2 0 0 1 9.4 -47.5V-21L13 -25A5 5 0 0 1 21 -19L16 -7Q14.5 -1 12 3Z", RED) +
+          pen("M-2 -46.5Q-1.8 -49.9 1 -50.5", 2.4, "#F39A97") +
+          bit("M-6.4 -14.7L1.6 -20.7H5.4V1.8H-1.6V-11.9L-4.1 -10.2Z", CREAM),
       ),
   },
   balloon: {
@@ -605,6 +604,6 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,
     floating: held.floats ? holding : "",
-    hand: outfit.hand === "none" ? "" : (held.floats ? "" : holding) + fist(skin),
+    hand: outfit.hand === "none" ? "" : held.floats ? fist(skin) : held.worn ? fist(skin) + holding : holding + fist(skin),
   };
 }

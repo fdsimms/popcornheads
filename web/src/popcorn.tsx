@@ -64,8 +64,9 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       {drawn(heap.filter(hangs))}
       {outfit.hat === "tree-frog" ? <Frog {...parts.hat(hat, heap, tip)} off={off} lively={lively} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
       {climbing("hat")}
-      <Art svg={parts.floating} className={alive ? "bob" : undefined} />
-      <Art svg={parts.hand} />
+      {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
+      <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
+      <Art svg={parts.hand} className="arm" />
     </svg>
   );
 }
