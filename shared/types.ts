@@ -316,8 +316,8 @@ export interface Around {
   things: Placed[];
   /** Everything I can put there. */
   offered: ThingId[];
-  /** Where there's something that waits until I've seen as far as that episode, when the group already has. */
-  later: { title: string; episode: number } | null;
+  /** The episode I have to have seen for the rest of it, when the group already has. */
+  later: number | null;
 }
 
 export interface State {

@@ -1,6 +1,6 @@
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, HATS, KHAKI, LEAF, LIME, crabArt, flame, leaf, part, split } from "./outlast.ts";
-import { type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
+import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, rockAt, seenAs, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 
@@ -92,7 +92,7 @@ const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
 };
 /** Something that comes back every `apart`, all the way across. */
 const across = (apart: number, draw: (x: number, i: number) => string) => Array.from({ length: Math.ceil((TO - FROM) / apart) }, (_, i) => draw(FROM + i * apart, i)).join("");
-export const JUNGLE =
+const JUNGLE =
   bit(`M${FROM} 80V-1200H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
   bit("M196 -170C160 -300 214 -430 330 -452C410 -500 530 -470 560 -392C604 -320 596 -240 566 -170Z", LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) +
   [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200H${x + w + 6}Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
@@ -101,7 +101,9 @@ export const JUNGLE =
   solid(`M${FROM} 80V-178${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
-export const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
+const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
+/** What's behind everything in each place, and what's at the edges of the picture, on the left. */
+export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR } };
 
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");

@@ -1,13 +1,13 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
-import { CaughtUp, titleIn, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, CRABS, JUNGLE, NEAR, PAINT, WATER } from "./camp.ts";
+import { CaughtUp, waitingFor } from "./asking.tsx";
+import { BOARD, CAMP, CRABS, BEHIND, PAINT, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type ThingId, WIDE, boat, fresh, inFront, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -45,9 +45,10 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  if (!s.scenery) return null;
+  const place = s.now && placeOf(s.now);
+  if (!s.scenery || !place) return null;
   const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
-  return { things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
 
@@ -232,11 +233,11 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
-export const Backdrop = () => (
+export const Backdrop = ({ of }: { of: PlaceId }) => (
   <span className="backdrop" aria-hidden="true">
-    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={JUNGLE} /></svg>
+    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={BEHIND[of].far} /></svg>
     {(["left", "right"] as const).map((side) => (
-      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={NEAR} /></g></svg>
+      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={BEHIND[of].near} /></g></svg>
     ))}
   </span>
 );
@@ -246,7 +247,7 @@ export function Arranging({ of: { things, offered, later, picked, pick, change, 
   const { s } = useApp(), head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
-  const chosen = picked && there(picked), from = later && titleIn(s, later.title);
+  const chosen = picked && there(picked);
   return (
     <section className="rest arranging">
       <div className="tight">
@@ -274,7 +275,7 @@ export function Arranging({ of: { things, offered, later, picked, pick, change, 
           </div>
         </div>
       )}
-      {later && from && <CaughtUp t={from} to={later.episode} text={waitingFor(from, later.episode)} />}
+      {later !== null && <CaughtUp t={s.now!} to={later} text={waitingFor(s.now!, later)} />}
       <p>Everyone in the group sees what you change.</p>
       <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
     </section>

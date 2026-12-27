@@ -33,7 +33,7 @@ export function Now() {
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
-          <Poster t={s.now} back={scenery && <Backdrop />}>
+          <Poster t={s.now} back={scenery && <Backdrop of={scenery.place} />}>
             {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
         )}

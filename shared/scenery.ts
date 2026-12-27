@@ -1,28 +1,39 @@
 import type { Crab } from "./crabs.ts";
-import { type ShowId, plainName, showFor } from "./outfit.ts";
+import { type ShowId, startsAs } from "./outfit.ts";
 import type { Title } from "./types.ts";
 
 // What the group has put around everyone's boxes on Now while a show is on: for Outlast, a camp in a drawn jungle, behind the boxes. The show's picture
 // is always somewhere on Now, so while there's scenery where it usually is, it's in the card about how far everyone is (the owner's choice, 27
 // December 2026, after trying the camp in front of the picture, which covered most of it).
 //
-// There's one for the group, and anyone in it can change it. Which things there are goes with the show, like what there is to wear from it
-// (shared/outfit.ts). An id is what's saved, so it never changes. The drawings are web/src/camp.ts. Places are in the units of the picture: it's
-// WIDE across, and 0 is its bottom, with up as less than 0, as in a drawing.
+// It goes with the place a show is in (PLACES), so another season there has the same camp, and one somewhere else has none until that's drawn. What's
+// in it is one of three kinds (the owner's choice, 27 December 2026, over all of it going with the show). Most things are from one season, and only
+// there while that season is on, like the crab tree. Some fit the place in any season, like a palm tree. The rest suit the show wherever it is, like a
+// campfire.
 //
-// Something from an episode waits for it (`seen`; the owner's choice, 27 December 2026, over everyone seeing it right away). Until somebody has seen
+// There's one for the group, and anyone in it can change it. An id is what's saved, so it never changes. The drawings are web/src/camp.ts. Where
+// things are is in the units of the picture: it's WIDE across, and 0 is its bottom, with up as less than 0, as in a drawing.
+//
+// Something from an episode waits for it (`episode`; the owner's choice, 27 December 2026, over everyone seeing it right away). Until somebody has seen
 // that episode, it isn't on their phone at all, and they're only ever told that there's something for when they have. The owner mostly asks for new
 // things once the group has watched what they're from, so when they don't say which episode that is, it's the last one the group had watched by then.
 
 export const WIDE = 768;
 /** How much of what's over the ground always fits in the picture. On a wide window it's this that says how big things are, and they're all in the middle. */
 export const TALL = 420;
-/** An episode, by what the show was called while it was on. Another show with nearly the same name has a first season too. */
-interface Seen { name: string; season: number; episode: number }
+/** Where a show is, by what it's called while it's there. What's behind everything there is drawn too (`BEHIND`, web/src/camp.ts). */
+interface Place { id: string; show: ShowId; name: string }
+export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle" }] as const satisfies readonly Place[];
+export type PlaceId = (typeof PLACES)[number]["id"];
 interface Thing {
   id: string;
   name: string;
-  from: ShowId;
+  /** The place it goes with, or the show when it's right wherever that is. */
+  from: PlaceId | ShowId;
+  /** The only season it's there for, when it's something from that one. */
+  season?: number;
+  /** The episode of that season it's from, which it waits for. Without one, there's nothing in it to give away. */
+  episode?: number;
   /** How far it goes to each side of its middle, and how tall it is. */
   half: number;
   tall: number;
@@ -30,19 +41,14 @@ interface Thing {
   at: [x: number, y: number];
   /** It's there before anyone has changed anything. Not for something new, because a group that has changed theirs has to put it there anyway. */
   first?: true;
-  /** The episode it's from. Without one it's only what the place is like, and there's nothing in it to give away. */
-  seen?: Seen;
 }
-const inTheJungle = (episode: number): Seen => ({ name: "Outlast: The Jungle", season: 1, episode });
-/** Whether that's what they're watching, or have watched. */
-export const isFrom = (t: Pick<Title, "kind" | "name" | "season">, { name, season }: Seen) => t.kind === "show" && t.season === season && plainName(t.name) === plainName(name);
 export const THINGS = [
-  { id: "crab-tree", name: "Crab tree", from: "outlast", half: 170, tall: 320, at: [142, -132], first: true, seen: inTheJungle(5) },
+  { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 5, half: 170, tall: 320, at: [142, -132], first: true },
   { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [624, -146], first: true },
-  { id: "canoe", name: "Canoe", from: "outlast", half: 176, tall: 70, at: [312, -30], first: true, seen: inTheJungle(5) },
+  { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 5, half: 176, tall: 70, at: [312, -30], first: true },
   { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [456, -176], first: true },
-  { id: "palm", name: "Palm tree", from: "outlast", half: 104, tall: 270, at: [664, -150] },
-  { id: "ferns", name: "Ferns", from: "outlast", half: 156, tall: 130, at: [306, -182] },
+  { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [664, -150] },
+  { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [306, -182] },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -158] },
 ] as const satisfies readonly Thing[];
 export type ThingId = (typeof THINGS)[number]["id"];
@@ -67,10 +73,14 @@ export function signLines(words: string): string[] {
 
 export const isThing = (id: unknown): id is ThingId => THINGS.some((t) => t.id === id);
 export const thingFor = (id: ThingId): Thing & { id: ThingId } => THINGS.find((t) => t.id === id)!;
-/** Which show's things go with what's on, or null when there are none for it. */
-export const sceneryFor = (t: Pick<Title, "kind" | "name">): ShowId | null => { const show = showFor(t); return THINGS.some((x) => x.from === show) ? show : null; };
-/** Everything there is for a show, whether it's out or not. */
-export const thingsFor = (show: ShowId): (Thing & { id: ThingId })[] => THINGS.filter((t) => t.from === show);
+type On = Pick<Title, "kind" | "name" | "season">;
+/** Where what's on is, or null when there's no scenery for that. */
+export const placeOf = (t: Pick<On, "kind" | "name">): PlaceId | null => (t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
+/** Everything there is for what's on, whether it's out or not. */
+export function thingsFor(t: On): (Thing & { id: ThingId })[] {
+  const at = PLACES.find((p) => p.id === placeOf(t));
+  return at ? (THINGS as readonly (Thing & { id: ThingId })[]).filter((x) => (x.from === at.id || x.from === at.show) && (x.season === undefined || x.season === t.season)) : [];
+}
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** The ground behind everyone, from the furthest back to right behind them, and the bit in front of them. */
@@ -95,7 +105,7 @@ export const sizeAt = (y: number) => 1 - 0.16 * clamp((NEAREST - y) / (NEAREST -
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
 /** What's there until somebody changes it. */
-export const startWith = (show: ShowId): Placed[] => thingsFor(show).filter((t) => t.first).map((t) => fresh(t.id));
+export const startWith = (t: On): Placed[] => thingsFor(t).filter((t) => t.first).map((t) => fresh(t.id));
 /** One thing somebody put somewhere, or null when it makes no sense. */
 export function readPlaced(value: unknown): Placed | null {
   if (!value || typeof value !== "object") return null;

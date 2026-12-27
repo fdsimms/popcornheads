@@ -450,9 +450,9 @@ export const MIGRATIONS: string[] = [
   -- What a group has around everyone's boxes on Now while a show is on (scenery.ts). There's no row until somebody changes it.
   CREATE TABLE scenery (
     group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
-    show TEXT NOT NULL,                  -- which show's things they are, as in shared/outfit.ts
+    place TEXT NOT NULL,                 -- where the show is: PLACES in shared/scenery.ts
     things TEXT NOT NULL,                -- a JSON list
-    PRIMARY KEY (group_id, show)
+    PRIMARY KEY (group_id, place)
   );
   `,
 ];
