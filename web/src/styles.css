@@ -314,6 +314,12 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* Popcorn goes up over what's above the boxes, but on the screen while it's on it stays under the TV's part. */
 .sky { position: absolute; inset: -20rem 0 0; pointer-events: none; z-index: 3; overflow: hidden; }
 .page.talk .sky { top: 0; }
+/* While it's on, what's said and the boxes are in one window, and the boxes stand on a ledge along the bottom of it (the owner's choice,
+ * 27 December 2026, over a window with the boxes under it, and over one panel down to the bottom of the screen). What's said is kept off the
+ * window's sides with `left` and `right`, never padding, because `place` (stage.tsx) measures from the edges of `.stage`. */
+.page.talk .show { background: var(--well); border: 3px solid var(--soft); border-radius: 24px; }
+.page.talk .stage { left: 0.375rem; right: 0.375rem; }
+.page.talk .people { background: var(--soft); border-radius: 0 0 21px 21px; padding: 0.25rem 0.125rem 0.375rem; }
 .sky > span { position: absolute; left: 0; top: 0; width: 2.1rem; opacity: 0; }
 .say { display: flex; flex-direction: column; gap: 0.5rem; }
 .say > form { position: relative; }
@@ -339,7 +345,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.talk { min-height: 0; }
   .page.talk > main { --gap: 0.625rem; position: relative; min-height: 0; overflow-y: auto; padding: calc(0.5rem + var(--notch)) 1rem calc(0.625rem + env(safe-area-inset-bottom)); gap: var(--gap); }
   .page.talk > main > * { flex: none; }
-  .page.talk > main > .show { flex: 1 0 0; min-height: 11rem; }
+  .page.talk > main > .show { flex: 1 0 0; min-height: 11rem; margin: 0 -0.5rem; }
   .page.talk .heard { flex: 1; min-height: 0; height: auto; }
   .page.talk .stage { overscroll-behavior: contain; }
   .page.talk .people { --seat: min(100%, 3.25rem); display: flex; gap: 0.125rem; }
@@ -754,7 +760,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.talk > main > .say { grid-column: 1; grid-row: 4; }
   .page.talk > main > .acts { gap: 1rem; }
   .page.talk .more { display: none; }
-  .page.talk .people { max-width: 48rem; width: 100%; margin: 0 auto; }
+  .page.talk .people { padding-inline: max(0.125rem, calc((100% - 48rem) / 2)); }
   .on > .gear { display: none; }
   .shouts { flex-wrap: wrap; margin: 0; padding: 0; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
