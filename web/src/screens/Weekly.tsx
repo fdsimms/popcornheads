@@ -45,12 +45,12 @@ export function Weekly({ id }: { id: string }) {
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        {flip(home, setHome, `The ${item} question`, `Whoever guesses right holds the ${item} until someone else does`)}
+        {flip(home, setHome, `Pass a ${item} around`, `${show === "outlast" ? "It's a fire starter from the show. " : ""}Whoever gets this question right holds it until someone else does`)}
         {home && (
           <div className="stack">
             <Field label="The question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>
             {running && was.home && ask.trim() !== was.ask && <p>Changing the question clears the guesses that haven't locked.</p>}
-            {flip(leaves, setLeaves, "Take the answer off the list", "For questions about who leaves the show")}
+            {flip(leaves, setLeaves, "Remove people who leave", "Once someone is the answer, their name isn't a choice anymore")}
           </div>
         )}
         {proposals && flip(propose, setPropose, PROPOSE, "A yes or no question")}
