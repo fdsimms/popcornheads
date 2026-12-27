@@ -1,9 +1,9 @@
 import { type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
-import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
+import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -570,6 +570,10 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   },
   ...outlast.HANDS,
 };
+
+// ===== The title of each show =====
+
+export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE };
 
 // ===== All of it =====
 

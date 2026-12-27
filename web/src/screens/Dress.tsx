@@ -4,9 +4,10 @@ import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
+import { FIRST, Fold, Titles } from "../titles.tsx";
 import { Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offered, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offeredBySet, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
@@ -58,6 +59,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const [past, setPast] = useState<Dressed[]>([]);
   // Once there are saved ones, that's the likeliest reason to be here.
   const [tab, setTab] = useState(TABS[s.me.outfits.length ? 0 : 1]);
+  const [show, setShow] = useState(FIRST);
+  // Everyday things, the newest show's and whatever they came in wearing are open until they fold them. The other shows' wait for a tap.
+  const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [mood, setMood] = useState<Mood>("in");
   const [move, setMove] = useState({ n: 0, how: "" });
   const [air, setAir] = useState<{ key: number; style: CSSProperties }[]>([]);
@@ -117,7 +121,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => (kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
+  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
   return (
     <Page lay="dress">
       <main>
@@ -142,9 +146,10 @@ export function Dress({ fresh }: { fresh: boolean }) {
           {TABS.filter((t) => !guest || t.id !== "saved").map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
+          {tab.id === "shows" && <Titles open={show} onOpen={setShow} />}
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : isShow(kind) ? "Tap again to take it off" : nameOf(kind, on.outfit[kind])}</span></p>
+              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : nameOf(kind, on.outfit[kind])}</span></p>}
               {kind === "saved" ? (
                 <Saved on={on} onPick={(outfit) => wear({ ...on, outfit })} />
               ) : kind === "color" ? (
@@ -172,9 +177,12 @@ export function Dress({ fresh }: { fresh: boolean }) {
                   </div>
                 ))
               ) : (
-                <Grid>
-                  {offered(kind, worn(kind)).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
-                </Grid>
+                offeredBySet(kind, worn(kind)).map(({ show, things }, i, all) => {
+                  const grid = <Grid key={show ?? ""}>{things.map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}</Grid>;
+                  if (all.length < 2) return grid;
+                  const at = `${kind} ${show}`, open = folds[at] ?? (i < 2 || things.some(({ id }) => id === me.outfit[kind]));
+                  return <Fold key={at} show={show} open={open} onFold={() => setFolds((old) => ({ ...old, [at]: !open }))}>{grid}</Fold>;
+                })
               )}
             </section>
           ))}

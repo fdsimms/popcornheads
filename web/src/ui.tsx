@@ -115,7 +115,7 @@ export function Back({ title, to = "/", label = "Back" }: { title: string; to?: 
 }
 
 /** Roughly how wide a word is in the heading font, in ems. */
-const wideness = (word: string) => [...word].reduce((n, x) => n + (/[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
+export const wideness = (word: string) => [...word].reduce((n, x) => n + (/[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
 /** A show's or a game's name in the big letters, sized so its longest word fits on a line. `most` is the biggest it gets, in rem. */
 export function Name({ children: text, as: As = "h2", most = 1.85, first }: { children: string; as?: "h1" | "h2" | "h3" | "span"; most?: number; first?: boolean }) {
   // A long name at full size would push everything else off the screen.

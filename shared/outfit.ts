@@ -5,8 +5,8 @@ import type { HatSize } from "./hat.ts";
 // anywhere in its list.
 //
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
-// the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
-// of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
+// the app (the owner's choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
+// the show's title in a file of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
 //
 // Everything else is what somebody might really have on or be holding at home on a normal night. That's kept short, so a show's set is
 // something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
@@ -14,6 +14,7 @@ import type { HatSize } from "./hat.ts";
 // back as part of its set: give it `from` instead of `away`, and move its drawing to that show's file. Whoever has one on keeps it until they
 // take it off, and it stays in any outfit they've saved.
 
+/** The newest first. */
 export const SHOWS = [{ id: "outlast", name: "Outlast" }] as const;
 export type ShowId = (typeof SHOWS)[number]["id"];
 /** The kind of show that something put away would suit. */
@@ -123,6 +124,9 @@ export const PART_NAMES = Object.keys(PARTS) as Part[];
 export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
 /** What someone can pick for a part. Something that's put away is only there for whoever has it on (`worn`). */
 export const offered = (part: Part, worn: readonly string[]) => choicesOf(part).filter((c) => !c.away || worn.includes(c.id));
+/** The same, sorted: everyday things, with no `show`, then each show's. One with nothing for this part is left out. */
+export const offeredBySet = (part: Part, worn: readonly string[]) =>
+  [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, things: offered(part, worn).filter((c) => c.from === show) })).filter(({ things }) => things.length);
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
 export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
