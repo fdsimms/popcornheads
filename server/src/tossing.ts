@@ -2,9 +2,9 @@ import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { target } from "./actions.ts";
 import { type Ctx, thereOn } from "./context.ts";
+import { seenOn } from "./prizes.ts";
 import { getPeople, hitsOn } from "./rows.ts";
 import { tonight } from "./together.ts";
-import { savedOutfit } from "../../shared/outfit.ts";
 import { MOST_THROWN, type Thrown, type Used, readThrown, readUsed } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 
@@ -42,15 +42,17 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
   return { thrown, saved, there };
 }
 
-/** Something somebody is holding has been tapped on Now, their own or anyone else's, so every phone there is told. A guest has no Now. */
-export function tapHand(ctx: Ctx, sent: unknown): { used: Used; there: string[] } {
+/**
+ * Something somebody is holding has been tapped on Now, their own or anyone else's, so every phone there is told. A guest has no Now. Not everyone
+ * sees a prize that somebody is holding (`seenOn`), so each is told about what they see there. Answers with that for each person, by id.
+ */
+export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   const said = readUsed(sent), people = getPeople(ctx.db, ctx.group.id);
   if (!said) throw new HttpError(400, "Tap what somebody is holding.");
   const p = people.find((x) => x.id === said.of);
   if (!p) throw new HttpError(404, "That person isn't here anymore.");
-  const { hand } = savedOutfit(p.outfit, p.box);
-  if (hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
-  return { used: { ...said, hand }, there: people.map((x) => x.id) };
+  if (seenOn(ctx, p).hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
+  return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));
 }
 
 export interface Tossing {
