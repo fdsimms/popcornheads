@@ -22,8 +22,10 @@ const MOST_LOOSE = 44;
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
 const SUCKS = 85, GULP = 20;
-/** How much nearer than popcorn an animal that's sitting on its box has to be for the vacuum to get it. */
-const SNATCHES = 0.6;
+/** How much nearer than popcorn a hat or an animal that's on its box has to be for the vacuum to get it, and how long a hat holds on then, in seconds. */
+const SNATCHES = 0.6, HOLDS_ON = 0.35;
+/** How hard the vacuum tips a hat that's holding on, and how hard it shakes it. */
+const TIPS = 46, RATTLES = 2.2;
 /** How far the vacuum is tipped, in degrees, and where along its rim an animal gets hold of it, in pixels from the middle. The first one there gets the middle. */
 export const TIPPED = 38, GRIPS = [0, -9, 9] as const;
 /** How many of the pieces it has taken can be seen inside it. */
@@ -102,6 +104,8 @@ export interface Look {
 export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
 /** Something that has been knocked off a box: the hat, or one of the crabs. */
 export interface Fallen { key: string; box: string; mood: Mood; crab: Crab | null; loose: Loose }
+/** A hat that's inside the vacuum: whose it is. */
+export type Kept = Pick<Fallen, "box" | "mood">;
 /** A flare, a firework, or an ember on its way from a torch to a kernel, which is `bit`. It takes `takes` seconds to get from one place to the other. */
 export interface Light {
   id: number;
@@ -217,6 +221,8 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   stock: { gone: number; back: number };
   /** How many bites are out of its pizza. */
   bites: number;
+  /** How long the vacuum has been pulling at the hat on it. */
+  pulled: number;
   /** What its hermit crab has on, or null for its own shell. */
   shell: Shell | null;
   /** A jump, from the controller: how high it is, how fast it's going, and since when it's turning over. */
@@ -426,7 +432,7 @@ export class Toss {
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, body, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, body, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -596,6 +602,8 @@ export class Toss {
     else if (fastest < 1e6 && thing) seen = thing;
     else if (fastest < 1e6 && flare) seen = flare;
     else if (fastest < 1e6 && this.gaze && this.clock < this.gaze.till) seen = this.gaze;
+    // With nothing else to see, they keep an eye on the vacuum that has their hat.
+    if (!seen && t.hat.loose?.kept) seen = t.hat.loose;
     const away = seen ? Math.hypot(seen.x - x, seen.y - y) || 1 : 1;
     const to = seen ? [((seen.x - x) / away) * 3.2, ((seen.y - y) / away) * 3.2] : t.mood === "wait" ? [2, -3] : [0, 0];
     t.eyes = [0, 1].map((i) => t.eyes[i] + (to[i] - t.eyes[i]) * Math.min(1, dt * 16)) as [number, number];
@@ -621,10 +629,10 @@ export class Toss {
     this.draw(t);
   }
 
-  /** Every hat and crab that's off its box. */
+  /** Every hat and crab that's off its box, but not what's inside the vacuum. */
   get fallen(): Fallen[] {
     return [...this.tubs.values()].flatMap(({ id, mood, hat, crabs, covered, pile }) => [
-      ...(hat.loose ? [{ key: id, box: id, mood, crab: null, loose: hat.loose }] : []),
+      ...(hat.loose && !hat.loose.kept ? [{ key: id, box: id, mood, crab: null, loose: hat.loose }] : []),
       ...(crabs.size ? crabsOn(covered, mood, pile.pieces) : []).flatMap((crab) => { const loose = crabs.get(crab.id)?.loose; return loose ? [{ key: `${id} ${crab.id}`, box: id, mood, crab, loose }] : []; }),
     ]);
   }
@@ -643,17 +651,29 @@ export class Toss {
     // It hangs back when the box leans, and is shaken when what it's on drops.
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
-    const rim = this.rimFor(t), held = !!t.hat.loose?.cling;
-    if (rim && t.hat.on && Math.hypot(rim.x - at[0], rim.y - at[1]) < rim.reach * SNATCHES && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) t.squashV -= 4;
-    const back = t.hat.tick(dt, ground, at, turn, rim), holds = !!t.hat.loose?.cling;
-    if (holds !== held) this.stale = true;
+    const rim = this.rimFor(t), has = () => !!t.hat.loose?.cling || !!t.hat.loose?.kept, had = has();
+    this.snatch(t, rim, at, turn, dt);
+    // Out of its mouth, which is on the left, and up over what's lying about.
+    if (!rim && t.hat.loose?.kept) t.hat.spit([-this.between(90, 420), -this.between(520, 760), -this.between(5, 11)]);
+    const back = t.hat.tick(dt, ground, at, turn, rim), got = has();
+    if (got !== had) this.stale = true;
     // Beside it, or under it when there's no room for that on the left.
-    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Whee!");
+    if (rim && got && !had) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, t.hat.hops ? "Whee!" : "Slurp!");
     if (!back) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
     this.stir();
+  }
+
+  /** The vacuum takes what's on a box off it, once it's near enough. An animal lets go at once. A hat holds on for a moment, tipping toward the vacuum and shaking, and one that's tied on never does let go. */
+  private snatch(t: Tub, rim: Rim | null, at: [number, number], turn: number, dt: number) {
+    if (!rim || !t.hat.on || Math.hypot(rim.x - at[0], rim.y - at[1]) > rim.reach * SNATCHES) return void (t.pulled = 0);
+    t.pulled += dt;
+    if ((t.hat.hops || t.pulled > HOLDS_ON) && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) {
+      t.squashV -= 4;
+      if (!t.hat.hops) t.ouchTill = this.clock + 0.28;
+    } else t.hat.nudge(clamp((rim.x - at[0]) / (20 * this.size), -1, 1) * TIPS * dt + this.between(-RATTLES, RATTLES));
   }
 
   /** Where a crab goes on a box, for the hat that it is once it's off. */
@@ -2000,14 +2020,19 @@ export class Toss {
     this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
     this.remove(b);
   }
-  /** Where the animal off this box can get hold of the vacuum: the place it has, or the first that's free. There isn't one while the vacuum is off, or when they're all taken. */
+  /** Where the vacuum takes the hat of this box in, or where the animal off it can get hold: the place it has, or the first that's free. There isn't one while the vacuum is off, or when they're all taken. */
   private rimFor(t: Tub): Rim | null {
     const m = this.mouth;
-    if (!m || !t.hat.hops) return null;
+    if (!m || !t.hat.size) return null;
+    if (!t.hat.hops) return { ...m, reach: SUCKS * this.size };
     if (!t.hat.loose?.cling) t.grip = GRIPS.findIndex((_, i) => ![...this.tubs.values()].some((o) => o.grip === i && o.hat.loose?.cling));
     if (t.grip < 0) return null;
     const along = GRIPS[t.grip], a = (TIPPED * Math.PI) / 180;
     return { x: m.x + Math.sin(a) * along, y: m.y + Math.cos(a) * along, reach: SUCKS * this.size };
+  }
+  /** Every hat that's inside the vacuum. */
+  get kept(): Kept[] {
+    return [...this.tubs.values()].flatMap(({ id, mood, hat }) => (hat.loose?.kept ? [{ box: id, mood }] : []));
   }
   /** Every animal that's hanging from the vacuum: where along the rim, and how many pixels one of the drawing's units is. */
   get clinging(): { along: number; k: number }[] {
