@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "./seeded.ts";
-import { GAP, ITEM_FEELS, PLAY, TAPS, TICK, TRICK_FEELS, type Tap, countFeel, hitTap, isStronger } from "../../shared/buzz.ts";
+import { GAP, ITEM_FEELS, PLAY, REACTION_FEELS, TAPS, TICK, TRICK_FEELS, type Tap, countFeel, hitTap, isStronger } from "../../shared/buzz.ts";
 import { KNOCK } from "../../shared/hat.ts";
 import { type Outfit, PARTS } from "../../shared/outfit.ts";
 import { type Seated, Toss, WIDE } from "../../shared/toss.ts";
@@ -171,7 +171,7 @@ describe("a tap on what a box is holding", () => {
     expect(felt).toHaveLength(1);
   });
   it("has nothing to feel twice at once", () => {
-    for (const feel of [...Object.values(TRICK_FEELS), ...Object.values(ITEM_FEELS), PLAY])
+    for (const feel of [...Object.values(TRICK_FEELS), ...Object.values(ITEM_FEELS), ...Object.values(REACTION_FEELS), PLAY])
       feel.forEach(([at, tap], i) => {
         if (!i) return;
         const [before, was] = feel[i - 1], apart = (at - before) * 1000;
@@ -181,6 +181,14 @@ describe("a tap on what a box is holding", () => {
   });
   it("is over about when the arm is down", () => {
     for (const [trick, feel] of Object.entries(TRICK_FEELS)) expect(feel.at(-1)![0], trick).toBeLessThan(TAKES[trick as keyof typeof TAKES] + 0.2);
+  });
+});
+
+describe("your own reaction", () => {
+  it.each(Object.entries(REACTION_FEELS))("is felt hardest as it lands, and is over when it stops moving: %s", (_, feel) => {
+    expect(feel[0][0]).toBe(0);
+    for (const [, tap] of feel.slice(1)) expect(isStronger(feel[0][1], tap)).toBe(true);
+    expect(feel.at(-1)![0]).toBeLessThan(0.68);
   });
 });
 
