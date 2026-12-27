@@ -79,6 +79,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box.
+- **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
+  that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
+  a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.
