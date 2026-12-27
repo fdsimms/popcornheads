@@ -29,6 +29,9 @@ export function Weekly({ id }: { id: string }) {
   const needs = home || asked.some((o) => !o.yesno), worded = !home || !!ask.trim(), any = home || propose || asked.length > 0;
   const ready = worded && (!needs || (names.length >= 2 && names.length <= MOST_PEOPLE));
   const running = !!was && (was.home || was.propose || was.own.length > 0);
+  const show = showFor(t), item = itemName(itemFor(show));
+  // Only a dating show has proposals. One that's already asking keeps the switch, so it can be turned off.
+  const proposals = show === "love-is-blind" || !!was?.propose;
   const save = async (body: object) => { if (await act(`/titles/${id}/weekly`, body)) go("/"); };
   const flip = (on: boolean, set: (on: boolean) => void, head: string, text: string) => (
     <button type="button" role="switch" aria-checked={on} className="flip" onClick={() => set(!on)}>
@@ -41,26 +44,29 @@ export function Weekly({ id }: { id: string }) {
       <Back title="Weekly questions" label="Cancel" />
       <main>
         <span className="b">{title(t)}</span>
-        <Field label="Who's on it" hint="One on each line">{(x) => <textarea id={x} rows={6} value={people} onChange={(e) => setPeople(e.target.value)} />}</Field>
-        {names.length > MOST_PEOPLE && <p>That's {names.length} people. The most there can be is {MOST_PEOPLE}.</p>}
-        <span className="b">Ask before every episode</span>
-        {flip(home, setHome, `Pass the ${itemName(itemFor(showFor(t)))} around`, "Whoever gets its question right takes it")}
+        <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
+        {flip(home, setHome, `The ${item} question`, `Whoever guesses right holds the ${item} until someone else does`)}
         {home && (
           <div className="stack">
-            <Field label="Its question" hint="Pick from who's on it">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>
+            <Field label="The question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>
             {running && was.home && ask.trim() !== was.ask && <p>Changing the question clears the guesses that haven't locked.</p>}
-            {flip(leaves, setLeaves, "The answer is off the show", "They aren't offered again")}
+            {flip(leaves, setLeaves, "Take the answer off the list", "For questions about who leaves the show")}
           </div>
         )}
-        {flip(propose, setPropose, PROPOSE, "Just for fun")}
+        {proposals && flip(propose, setPropose, PROPOSE, "A yes or no question")}
         {own.map((o, i) => (
           <div key={i} className="stack">
             <Field label="Your question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder="e.g. Is there a fight?" value={o.words} onChange={(e) => setOwn(own.map((y, n) => (n === i ? { ...y, words: e.target.value } : y)))} />}</Field>
-            <Choice label="Answers" value={o.yesno ? "yesno" : "who"} options={[["yesno", "Yes or no"], ["who", "Who's on it"]]} onPick={(v) => setOwn(own.map((y, n) => (n === i ? { ...y, yesno: v === "yesno" } : y)))} />
+            <Choice label="How to answer" value={o.yesno ? "yesno" : "who"} options={[["yesno", "Yes or no"], ["who", "Pick a name"]]} onPick={(v) => setOwn(own.map((y, n) => (n === i ? { ...y, yesno: v === "yesno" } : y)))} />
             <button type="button" className="link" onClick={() => setOwn(own.filter((_, n) => n !== i))}>Remove this question</button>
           </div>
         ))}
-        {own.length < MOST_OWN && <button type="button" className="link" onClick={() => setOwn([...own, { words: "", yesno: true }])}>Add your own weekly question</button>}
+        {own.length < MOST_OWN && <button type="button" className="link" onClick={() => setOwn([...own, { words: "", yesno: true }])}>Add your own question</button>}
+        {needs && (
+          <Field label="Who's on the show?" hint="Put each name on its own line. These are the names people pick from.">{(x) => <textarea id={x} rows={6} value={people} onChange={(e) => setPeople(e.target.value)} />}</Field>
+        )}
+        {needs && names.length > MOST_PEOPLE && <p>That's {names.length} names. The most there can be is {MOST_PEOPLE}.</p>}
+        {needs && names.length < 2 && <p>Add at least 2 names to {running ? "save" : "start"}.</p>}
         <button className="btn main tall" disabled={busy || !any || !ready} onClick={() => void save({ people: names, home, ask: ask.trim() || undefined, leaves, propose, own: asked })}>{running ? "Save changes" : "Start weekly questions"}</button>
         {running && <button type="button" className="btn" disabled={busy} onClick={() => void save({ people: names, home: false, propose: false, own: [] })}>Stop weekly questions</button>}
       </main>

@@ -66,7 +66,7 @@ export function setUp(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     const leaves = typeof b.leaves === "boolean" ? b.leaves : (was?.leaves ?? true);
     const people = (Array.isArray(b.people) ? b.people : []).map((p) => words(p, "each name", MOST_CHOICE));
     const needsPeople = home || own.some((o) => !o.yesno);
-    if (needsPeople && (people.length < 2 || people.length > MOST_PEOPLE)) throw new HttpError(400, `Type from 2 to ${MOST_PEOPLE} people who are on it.`);
+    if (needsPeople && (people.length < 2 || people.length > MOST_PEOPLE)) throw new HttpError(400, `Type from 2 to ${MOST_PEOPLE} names of people on the show.`);
     const same = twice(people);
     if (same) throw new HttpError(400, `"${same}" is there twice. Take one out.`);
     const next: Stored = { people, home, ask, leaves, propose, own, since: was?.since ?? ctx.now.toISOString() };
