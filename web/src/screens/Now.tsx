@@ -16,7 +16,7 @@ import { Stop, seasonPath, settingsName } from "./Season.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
 import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx";
-import { Casting, type Casts } from "../firelight.tsx";
+import { ByFire, type Casts } from "../shading.tsx";
 import { type Rides, Chopper, Passing, Spot, VotedOff, ridden, useRide } from "../exile.tsx";
 import { Scroll } from "../scroll.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
@@ -90,7 +90,7 @@ export function FrontRow({ aboard, casts, full, rides }: { aboard?: ReadonlyMap<
         const mood = full ? "in" : moods(p), off = rides?.now?.who === p.id ? rides.now : null;
         const box = <TossBox row="front" p={off ? ridden(p, off) : p} mood={mood} size="100%" />;
         // Out on the water nobody is in the canoe, and it doesn't move whoever has hold of the ladder.
-        return <span key={p.id} className={aboard?.has(i) && !off?.far ? "aboard" : undefined} data-from={off?.held || off?.far ? undefined : aboard?.get(i)}><Casting.Provider value={(!off && casts?.[i]) || null}>{rides ? <Spot p={p} rides={rides}>{box}</Spot> : box}</Casting.Provider></span>;
+        return <span key={p.id} className={aboard?.has(i) && !off?.far ? "aboard" : undefined} data-from={off?.held || off?.far ? undefined : aboard?.get(i)}><ByFire casts={(!off && casts?.[i]) || null}>{rides ? <Spot p={p} rides={rides}>{box}</Spot> : box}</ByFire></span>;
       })}
     </div>
   );

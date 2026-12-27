@@ -3,7 +3,7 @@ import { Art } from "./art.tsx";
 import { behindIn } from "./camp.ts";
 import { Dawning } from "./dawn.tsx";
 import { num } from "./draw.ts";
-import { Dark, Shadow } from "./firelight.tsx";
+import { Dark, Shadow, castsOf } from "./firelight.tsx";
 import { CanoeBack, Glow, Lit } from "./scenery.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, TALL, WIDE, boat, inFront, sizeAt } from "../../shared/scenery.ts";
@@ -28,7 +28,11 @@ export interface Around {
   riders: number[];
   lift: number;
   canoe: { x: number; k: number } | null;
+  /** The middle of each box, in the units of the picture. */
+  mids: number[];
 }
+/** What the fire does to everyone in the row (firelight.tsx). */
+export const castsAround = ({ mids, k }: Around, things: readonly Placed[], light: Light) => castsOf(things, light, mids, 0, TOES / k, false);
 /** Where everyone is standing, so the ground is under them. Null without a place to be, and until it has been measured. */
 export function useAround(root: RefObject<HTMLElement | null>, things: readonly Placed[] | null, people: number): Around | null {
   const [at, setAt] = useState<Around | null>(null);
@@ -40,9 +44,9 @@ export function useAround(root: RefObject<HTMLElement | null>, things: readonly 
       if (!seats.length || !r.width) return;
       const side = el.clientLeft, w = el.clientWidth, strip = Math.round(r.bottom - side - seats[0].bottom - TOES), h = el.clientHeight - strip;
       const k = Math.min(w / WIDE, h / TALL, seats[0].width * BESIDE), left = r.left + side + w / 2 - (WIDE * k) / 2;
-      const canoe = things.find((p) => p.id === "canoe" && inFront(p));
-      const moored = canoe && boat(canoe, { mids: seats.map((s) => (s.x + s.width / 2 - left) / k), foot: TOES / k, size: seats[0].width / 124 / k });
-      const next: Around = { w, h, strip, k, riders: moored?.riders ?? [], lift: num((moored?.lift ?? 0) * k), canoe: moored ? { x: moored.x, k: moored.k } : null };
+      const canoe = things.find((p) => p.id === "canoe" && inFront(p)), mids = seats.map((s) => num((s.x + s.width / 2 - left) / k));
+      const moored = canoe && boat(canoe, { mids, foot: TOES / k, size: seats[0].width / 124 / k });
+      const next: Around = { w, h, strip, k, riders: moored?.riders ?? [], lift: num((moored?.lift ?? 0) * k), canoe: moored ? { x: moored.x, k: moored.k } : null, mids };
       setAt((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
     look();

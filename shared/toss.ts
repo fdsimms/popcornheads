@@ -2579,6 +2579,8 @@ export class Toss {
     const hard = pourAt(this.stirredFor("rain")), was = this.flame, s = this.rainedFor();
     if (hard > DOUSES) [this.flame, this.fireAt] = [Math.max(0, was - dt / GOES), this.clock + OUT_FOR];
     else if (was < 1 && this.clock > this.fireAt) this.flame = Math.min(1, was + dt / LIGHTS);
+    // Nobody has a shadow while it's out (shading.tsx).
+    if (was > 0 !== this.flame > 0) this.stale = true;
     const fire = this.standing("campfire"), torches = this.outside.filter((t) => t.hand === "torch");
     const from = [...(fire ? [{ x: fire.x, y: fire.y - 12 * fire.k, k: fire.k * 1.5 }] : []), ...torches.map((t) => { const [x, y] = this.at(t, 107, 76); return { x, y, k: t.spot.k }; })];
     if (was > 0 && !this.flame) {

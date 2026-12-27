@@ -44,6 +44,8 @@ export function liesBy(dx: number, dy: number): Lies {
   const deep = dy / FLAT, far = Math.hypot(dx, deep) || 1;
   return { along: (dx / far) * LONG, down: Math.max(LEAST, (deep / far) * LONG * FLAT) };
 }
+/** How far somebody is turned away from the fire, from -1, when it's to the right of them, to 1. It goes by how far to the side it is alone: they'd be dark all over with a fire behind them, and what they answered is on their front. */
+export const awayBy = (dx: number) => dx / (Math.abs(dx) + 110);
 /** One that stands up behind it: how far it has moved, and how much bigger it is. It's bigger the closer the fire is. */
 export interface Looms { x: number; y: number; k: number }
 export function loomsBy(dx: number, dy: number): Looms {

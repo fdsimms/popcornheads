@@ -1,7 +1,8 @@
 import { type CSSProperties, Fragment, type ReactNode, useRef } from "react";
 import { num } from "./draw.ts";
-import { Dark, Shadow } from "./firelight.tsx";
+import { Dark, Shadow, castsOf } from "./firelight.tsx";
 import { CanoeBack, FRAME, Lit, useRow } from "./scenery.tsx";
+import { ByFire } from "./shading.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, boat, inFront, sizeAt } from "../../shared/scenery.ts";
 
@@ -15,6 +16,7 @@ export function StillScene({ background, light, things, boxes }: { background: B
   const ref = useRef<HTMLDivElement>(null), row = useRow(ref, boxes.length);
   const canoe = things.find((p) => p.id === "canoe" && inFront(p)), moored = canoe && row ? boat(canoe, row) : null;
   const behind = things.filter((p) => p !== canoe).sort((a, b) => a.y - b.y);
+  const casts = row && castsOf(things, light, row.mids, 0, row.foot, false);
   const layer = (which: readonly Placed[], what: "all" | "back" | "front") => (
     <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       {which.map((p) => {
@@ -40,7 +42,7 @@ export function StillScene({ background, light, things, boxes }: { background: B
       {canoe && layer([canoe], "back")}
       {boxes.length > 0 && (
         <div className="seats">
-          {boxes.map(({ id, box, none }, i) => <span key={id} className={[none && "none", moored?.riders.includes(i) && "aboard"].filter(Boolean).join(" ") || undefined}><span>{box}</span></span>)}
+          {boxes.map(({ id, box, none }, i) => <span key={id} className={[none && "none", moored?.riders.includes(i) && "aboard"].filter(Boolean).join(" ") || undefined}><ByFire casts={casts?.[i] ?? null}><span>{box}</span></ByFire></span>)}
         </div>
       )}
       {canoe && layer([canoe], "front")}

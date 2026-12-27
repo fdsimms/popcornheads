@@ -213,10 +213,12 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* At night by the fire (firelight.tsx). It flickers in steps, a few times a second, so little has to be drawn again. */
 .shape path:not([fill="none"]) { fill: #050a24; }
 .shape path[stroke] { stroke: #050a24; }
+.darker path:not([fill="none"]) { fill: #16104a; }
+.darker path[stroke] { stroke: #16104a; }
 .nightfall, .shadows, .cast { pointer-events: none; }
 .late { animation: clears 1s ease-in-out backwards; }
 /* With the fire out it's all dark, so there are no shadows to see, and none are drawn. */
-.unlit :is(.shadows, .nightfall [data-thing], .cast) { display: none; }
+.unlit :is(.shadows, .nightfall [data-thing], .cast, .darker) { display: none; }
 .wavers { animation: wavers 1.7s step-end infinite; }
 .wobbles, .cast > svg { animation: wobbles 1.7s step-end infinite; }
 @keyframes wavers { 0% { transform: none; } 9% { transform: scale(1.018); } 21% { transform: scale(0.99); } 34% { transform: scale(1.03); } 45% { transform: scale(1.006); } 58% { transform: scale(1.024); } 71% { transform: scale(0.984); } 86% { transform: scale(1.012); } }
@@ -226,7 +228,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .poster[data-exiled] .moonless { transform: scale(0); }
 /* A popcornhead's shadow, from its feet. */
 .cast { position: absolute; inset: 0; opacity: calc(0.5 * var(--lit) * min(1, var(--fire, 1))); transform-origin: 50% 96%; transform: matrix(1, 0, calc(-1 * var(--along)), calc(-1 * var(--toward)), 0, 0); animation: clears 1.8s ease-in-out backwards; }
-.cast.dimming { animation: dims 1.8s ease-in-out both; }
+/* And the side of them that's turned away from the fire (shading.tsx). */
+.darker { opacity: calc((0.24 + 0.26 * var(--lit)) * min(1, var(--fire, 1))); animation: clears 1.8s ease-in-out backwards; }
+:is(.cast, .darker).dimming { animation: dims 1.8s ease-in-out both; }
+/* A fire they're holding is as bright as ever. */
+.darker .flicker { display: none; }
 @keyframes clears { from { opacity: 0; } }
 .cast > svg { transform-origin: 50% 96%; }
 .aboard .cast { translate: calc(var(--along) * var(--lift)) calc((1 + var(--toward)) * var(--lift)); }
@@ -624,7 +630,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
  * sits between its two sides. The sky is over everything, and so is what comes off the boxes (`.air`). */
 .behind { position: absolute; inset: 0; overflow: hidden; border-radius: 21px; background: linear-gradient(transparent calc(100% - var(--strip)), var(--soft) 0); pointer-events: none; }
 .behind > svg { position: absolute; left: 0; top: 0; }
-.behind :is(.flickers, .wavers, .wobbles), .past-card :is(.wavers, .wobbles) { animation: none; }
+.behind :is(.flickers, .wavers), .show .wobbles, .past-card :is(.wavers, .wobbles) { animation: none; }
 .dusk { fill: color-mix(in srgb, var(--well) 55%, #10264a); fill-opacity: 0.5; }
 .firelight { fill: #ffa63d; fill-opacity: 0.12; }
 .near-side { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }

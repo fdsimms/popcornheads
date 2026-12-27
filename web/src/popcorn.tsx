@@ -7,6 +7,7 @@ import { useIdle } from "./idle.ts";
 import type { Moves } from "./moves.ts";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, Silhouette, useOutline } from "./outline.tsx";
+import { Shade, Thrown } from "./shading.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
@@ -64,9 +65,15 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={lively ? "climb" : undefined} style={lively ? { animationDelay: `${-turnOf(c)}s` } : undefined} /></g>);
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0, !!look?.wets);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
-  return (
-    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      <Around>
+  const hands = (
+    <>
+      <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
+      <Art svg={parts.hand} className="arm" />
+      <Art svg={parts.other} className="other" />
+    </>
+  );
+  const all = (
+    <>
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
         <Art svg={parts.back} />
         {parts.ears && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
@@ -74,6 +81,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         <Heap pieces={heap.filter((p) => !hangs(p))} mood={mood} outfit={outfit} />
         <Art svg={parts.front} />
         {climbing("print")}
+        <Thrown front={BODIES[outfit.body].front}>{hands}</Thrown>
         <g transform={down ? `translate(0 ${num(down)})` : undefined}>
           <Art svg={parts.beard} />
           <Art svg={squeezes ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} inner />
@@ -87,11 +95,14 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         {climbing("hat")}
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}
-        <Art svg={parts.floating} className={alive ? "arm bob" : "arm"} />
-        <Art svg={parts.hand} className="arm" />
-        <Art svg={parts.other} className="other" />
+        {hands}
         <Art svg={does.off ?? ""} />
-      </Around>
+    </>
+  );
+  return (
+    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      <Around>{all}</Around>
+      {!shadow && <Shade>{all}</Shade>}
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}
       {look?.wets && <Patter look={look} mood={mood} outfit={outfit} />}
       {does.word && <g className="word" transform={does.word.at}><text textAnchor="middle">{does.word.text}</text></g>}

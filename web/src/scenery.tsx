@@ -5,7 +5,8 @@ import { CaughtUp, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, PAINT, SIGN, behindIn, rain, thingIn } from "./camp.ts";
 import { Dawning, LightButton, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
-import { type Casts, Dark, Shadow, castsOf } from "./firelight.tsx";
+import { Dark, Shadow, castsOf } from "./firelight.tsx";
+import type { Casts } from "./shading.tsx";
 import { Outline, useOutline } from "./outline.tsx";
 import { A } from "./route.tsx";
 import { tinted } from "./tint.ts";
@@ -327,7 +328,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
       <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped", bare && !editing && "bare"].filter(Boolean).join(" ")} ref={ref} onClick={(e) => e.target === e.currentTarget && setBare(false)} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
         {layer(behind, "all")}
         {canoe && layer([canoe], "back")}
-        {children(aboard, row && castsOf(shown, light, row.mids, up, row.foot))}
+        {children(aboard, row && castsOf(shown, light, row.mids, up, row.foot, !stage.toss.burning))}
         {canoe && layer([canoe], "front")}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>

@@ -14,6 +14,7 @@ import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
 import { FireDrawn, ashIn, sparksIn } from "./fire.ts";
 import { Cast, lightCamp } from "./firelight.tsx";
+import { ByFire } from "./shading.tsx";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
@@ -807,7 +808,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
       {swap}
       {stage.toss.paused === key && <PauseSign />}
     </div>
-    {menu}
+    {/* Not what's to pick from. */}
+    {menu && <ByFire casts={null}>{menu}</ByFire>}
     </>
   );
 }

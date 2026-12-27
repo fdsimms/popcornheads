@@ -1,10 +1,11 @@
-import { type CSSProperties, type ReactNode, type SVGProps, createContext, useContext, useEffect, useId, useState } from "react";
+import { type CSSProperties, type ReactNode, type SVGProps, useId } from "react";
 import { Art } from "./art.tsx";
 import { CAMP, MOONS, put } from "./camp.ts";
-import { Dawning, TAKES } from "./dawn.tsx";
+import { Dawning } from "./dawn.tsx";
 import { num, outlineOf, oval } from "./draw.ts";
+import { type Casts, useCasts } from "./shading.tsx";
 import type { Light } from "../../shared/daylight.ts";
-import { DIMS, FLAMES, type Lies, type Ring, fireIn, inLight, isClear, isPast, liesBy, clearAt, loomsBy, ringsAt } from "../../shared/firelight.ts";
+import { DIMS, FLAMES, type Lies, type Ring, awayBy, fireIn, inLight, isClear, isPast, liesBy, clearAt, loomsBy, ringsAt } from "../../shared/firelight.ts";
 import { WAYS_OUT } from "../../shared/exile.ts";
 import { type BackgroundId, type Placed, type ThingId, sizeAt, wayOf } from "../../shared/scenery.ts";
 
@@ -102,23 +103,13 @@ export const Shadow = ({ p, things, light, up = 0, comes }: Lit & { p: Placed })
 /** The rest of it, which goes over all of what's behind the front row. */
 export const Dark = ({ light, up = 0, ...of }: Lit & Over) => <Dawning light={light}>{(it) => { const fire = fireIn(of.things, it); return fire && <Nightfall {...of} fire={fire} up={up} />; }}</Dawning>;
 
-/** The shadow of somebody in the front row: how it lies, and how clear it is. Null when there's no fire to make one. */
-export interface Casts extends Lies { clear: number }
-export const Casting = createContext<Casts | null>(null);
-/** Puts `children`, which is them as only their shape, at their feet (`cast`, styles.css). It comes and goes with the light. Whoever is up in the canoe has one that starts further away. */
+/** Puts `children`, which is somebody as only their shape, at their feet (`cast`, styles.css). It comes and goes with the light. Whoever is up in the canoe has one that starts further away. */
 export function Cast({ children }: { children: ReactNode }) {
-  const casts = useContext(Casting), [last, keep] = useState(casts);
-  if (casts && casts !== last) keep(casts);
-  useEffect(() => {
-    if (casts || !last) return;
-    const timer = setTimeout(() => keep(null), TAKES * 1000);
-    return () => clearTimeout(timer);
-  }, [casts, last]);
-  const at = casts ?? last;
-  return at && <div className={casts ? "cast" : "cast dimming"} style={{ "--along": num(at.along), "--toward": num(at.down), "--lit": num(at.clear) } as CSSProperties}>{children}</div>;
+  const { at, going } = useCasts();
+  return at && <div className={going ? "cast dimming" : "cast"} style={{ "--along": num(at.along), "--toward": num(at.down), "--lit": num(at.clear) } as CSSProperties}>{children}</div>;
 }
-/** Everyone's, for a front row whose middles are at `mids`. */
-export function castsOf(things: readonly Placed[], light: Light, mids: readonly number[], up: number, foot: number): Casts[] | null {
+/** Everyone's, for a front row whose middles are at `mids`. `out` is while it isn't burning. */
+export function castsOf(things: readonly Placed[], light: Light, mids: readonly number[], up: number, foot: number, out: boolean): Casts[] | null {
   const fire = fireIn(things, light);
-  return fire && mids.map((mid) => { const x = mid - fire.x, y = up - foot - fire.y; return { ...liesBy(x, y), clear: clearAt(x, y, up) }; });
+  return fire && mids.map((mid) => { const x = mid - fire.x, y = up - foot - fire.y; return { ...liesBy(x, y), clear: clearAt(x, y, up), away: awayBy(x), out }; });
 }
