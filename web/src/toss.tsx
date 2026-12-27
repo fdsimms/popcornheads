@@ -1,6 +1,7 @@
 import { type MouseEvent, type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
+import { moveCamp } from "./camp.ts";
 import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { Holding, useHolding, useTried } from "./holding.tsx";
@@ -11,7 +12,7 @@ import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
-import { landed, saw, send, sendShook, sendUsed, useVolleys } from "./thrown.ts";
+import { landed, saw, send, sendShook, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
@@ -19,6 +20,7 @@ import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
+import { type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, TWICE, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
@@ -109,6 +111,10 @@ class Stage {
   gulls: GullEls = new Map();
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
+  /** The scenery around the front row (scenery.tsx): the element it's all in, and what's there. */
+  camp: { el: HTMLElement; things: readonly Placed[] } | null = null;
+  /** Something in it isn't as it rests. */
+  private stirred = false;
   /** Whose arm isn't where it rests. */
   private busy = new Set<string>();
   /** A remote has stopped everything, and what starts it again. */
@@ -191,6 +197,7 @@ class Stage {
       floor: nav && getComputedStyle(nav).position === "fixed" ? tall - nav.offsetHeight : tall,
       shelf: ticket ? { y: ticket.top, left: ticket.left + 6, right: ticket.right - 6 } : null,
       boxes,
+      scenery: this.camp && sceneIn(this.camp.el.getBoundingClientRect(), this.camp.things),
     };
   }
   /** Somebody's box, when all of one is in view: the one in `row` if there's a choice. */
@@ -277,6 +284,8 @@ class Stage {
       for (const l of el.querySelectorAll(".wearing")) l.setAttribute("transform", g === 1 ? "" : `translate(1 -14) scale(${g}) translate(-1 14)`);
     }
     drawGulls(toss, this.gulls, this.tall);
+    if (this.camp && room.scenery && (toss.stirring || this.stirred)) moveCamp(toss, this.camp.el, room.scenery.k);
+    this.stirred = toss.stirring;
     let glow = 0;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
@@ -538,6 +547,33 @@ class Stage {
     this.wake();
     return true;
   }
+  /** Something in the scenery was tapped, or a crab was pulled off its tree: here, unless it `came` from another phone. */
+  touch(what: Touched, came = false) {
+    this.toss.place(this.room());
+    this.toss.still = less.matches;
+    const tell = this.toss.touch(what);
+    if (tell && !came) sendTouched(tell);
+    this.wake();
+  }
+  /** The crab a finger is on, if it's on one. */
+  crabNear(x: number, y: number) {
+    this.toss.place(this.room());
+    return this.toss.crabNear(x, y);
+  }
+  pullCrab(crab: number, e: PointerEvent) {
+    this.toss.still = less.matches;
+    this.toss.pullCrab(crab, e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse");
+    this.wake();
+  }
+  moveCrab(e: PointerEvent) {
+    this.toss.place(this.room());
+    this.toss.moveCrab(e.clientX, e.clientY, e.timeStamp);
+  }
+  dropCrab(e: PointerEvent) {
+    const tell = this.toss.dropCrab(e.timeStamp, e.type === "pointercancel");
+    if (tell) sendTouched(tell);
+    this.wake();
+  }
   /** Somebody's box shook itself on their own phone. */
   shed(person: string, row: string) {
     const key = this.find(person, row) ?? this.all(person)[0];
@@ -582,6 +618,8 @@ class Stage {
 }
 
 const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
+/** What the scenery uses (scenery.tsx). */
+export const useStage = () => useContext(Around)!.stage;
 
 /** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
 export function Tossing({ children }: { children: ReactNode }) {
@@ -608,6 +646,7 @@ export function Tossing({ children }: { children: ReactNode }) {
   };
   useVolleys(true, (v) => {
     if (v.shook) return stage.shed(v.by, v.shook.row);
+    if (v.touched) return stage.touch(v.touched, true);
     if (v.used) {
       const { used } = v;
       // They've only just picked it up, so it's played once this phone knows.

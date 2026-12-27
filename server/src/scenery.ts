@@ -1,0 +1,61 @@
+import { type Ctx, everyone } from "./context.ts";
+import { tx } from "./db.ts";
+import { HttpError } from "./errors.ts";
+import { hasSeen } from "./questions.ts";
+import { type TitleRow, getNow } from "./rows.ts";
+import { type PlaceId, type Placed, TREE_CRABS, type Touched, isThing, placeOf, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
+import type { Around } from "../../shared/types.ts";
+
+// What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
+// for what was only from the last one.
+
+/** What's on now, when there's scenery for it. */
+function on(ctx: Ctx): { now: TitleRow; place: PlaceId } | null {
+  const now = getNow(ctx.db, ctx.group.id), place = now ? placeOf(now) : null;
+  return now && place ? { now, place } : null;
+}
+/** All that was left there, from any season, and what I can't see as well. */
+function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Placed[] {
+  const row = ctx.db.prepare("SELECT things FROM scenery WHERE group_id = ? AND place = ?").get(ctx.group.id, place) as { things: string } | undefined;
+  return row ? (JSON.parse(row.things) as unknown[]).map(readPlaced).filter((p) => p !== null) : startWith(now);
+}
+/**
+ * Which of the things for what's on I can know about. One that comes from an episode I haven't seen isn't there for me, and nothing else says that it
+ * is, but once the group has watched it, `later` is how I can say that I've caught up.
+ */
+function known(ctx: Ctx, now: TitleRow): Pick<Around, "offered" | "later"> {
+  const all = thingsFor(now), waits = all.filter((x) => x.episode !== undefined && !hasSeen(ctx, now, x.episode));
+  const missed = waits.map((x) => x.episode!).filter((n) => n <= now.watched);
+  return { offered: all.filter((x) => !waits.includes(x)).map((x) => x.id), later: missed.length ? Math.max(...missed) : null };
+}
+/** What's there now, or null when there's nothing to put around what's on. This is the only place that answers with it. */
+export function sceneryOn(ctx: Ctx): Around | null {
+  const at = on(ctx);
+  if (!at) return null;
+  const { offered, later } = known(ctx, at.now);
+  return { things: kept(ctx, at).filter((p) => offered.includes(p.id)), offered, later };
+}
+
+/** Puts one thing somewhere (`put`), or takes one away (`take`). One at a time, so two people changing it at once don't undo each other. */
+export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
+  tx(ctx.db, () => {
+    const at = on(ctx), put = readPlaced(b.put), id = put?.id ?? b.take;
+    if (!isThing(id)) throw new HttpError(400, "Pick something to move or take away.");
+    // Somebody may have finished it in the meantime.
+    if (!at || !thingsFor(at.now).some((x) => x.id === id)) throw new HttpError(409, "That doesn't go with what's on now.");
+    // The same as for something that doesn't exist, or it would say that it does.
+    if (!known(ctx, at.now).offered.includes(id)) throw new HttpError(400, "Pick something to move or take away.");
+    // What I can't see stays where it is, and so does what's from another season.
+    const things = [...kept(ctx, at).filter((p) => p.id !== id), ...(put ? [put] : [])];
+    ctx.db.prepare("INSERT INTO scenery (group_id, place, things) VALUES (?, ?, ?) ON CONFLICT (group_id, place) DO UPDATE SET things = excluded.things").run(ctx.group.id, at.place, JSON.stringify(things));
+  });
+}
+/** Something was done to a thing that's there, so it does the same on every phone. Null when it's gone: somebody has just taken it away. */
+export function touchScenery(ctx: Ctx, { id, crab, round }: Record<string, unknown>): Touched | null {
+  const known = crab === undefined || (id === "crab-tree" && Number.isInteger(crab) && !!TREE_CRABS[crab as number]);
+  if (!isThing(id) || !known) throw new HttpError(400, "Tap something that's there.");
+  if (!sceneryOn(ctx)?.things.some((p) => p.id === id)) return null;
+  return { id, ...(crab === undefined ? {} : { crab: crab as number }), ...(id === "canoe" && round === true ? { round } : {}) };
+}
+/** Who that can be told to: everyone who can know that it's there. */
+export const whoKnows = (ctx: Ctx, { id }: Touched): string[] => everyone(ctx).filter((me) => sceneryOn({ ...ctx, me })?.offered.includes(id)).map((p) => p.id);
