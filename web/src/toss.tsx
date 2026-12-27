@@ -2,6 +2,7 @@ import { type PointerEvent as Press, type ReactNode, createContext, memo, useCon
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
 import { outlineOf } from "./draw.ts";
+import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
@@ -55,6 +56,7 @@ const DOES: Record<Trick, string> = {
   fling: "Take a bite of your pizza",
   jump: "Make everything jump",
   clink: "Clink your {it}",
+  gull: "Shoot a rubber plunger at a seagull with your bow",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -80,6 +82,7 @@ class Stage {
     smoke: (...a) => this.smoke(...a),
     word: (...a) => this.word(...a),
     scraps: (...a) => this.scraps(...a),
+    feathers: (...a) => this.feathers(...a),
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -95,6 +98,7 @@ class Stage {
   birds = new Map<string, HTMLElement>();
   props = new Map<number, HTMLElement>();
   walkers = new Map<string, HTMLElement>();
+  gulls: GullEls = new Map();
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
   /** Whose arm isn't where it rests. */
@@ -261,6 +265,7 @@ class Stage {
       const g = popIn(toss.since({ at: w.fresh }));
       for (const l of el.querySelectorAll(".wearing")) l.setAttribute("transform", g === 1 ? "" : `translate(1 -14) scale(${g}) translate(-1 14)`);
     }
+    drawGulls(toss, this.gulls, this.tall);
     let glow = 0;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
@@ -293,6 +298,7 @@ class Stage {
       part("swish", "opacity", cut ? `${cut.swish}` : "0");
       part("swish", "transform", `scale(${t.cut?.side ?? 1} 1)`);
     }
+    if (t?.hand === "bow-and-arrow") at = bowAt(this.toss.aimOf(t), a, act?.trick === "gull" ? this.toss.since(act) : null, part);
     if (t?.hand === "toucan") part("bird", "opacity", t.away ? "0" : "1");
     if (puff && t.hand === "balloon") {
       part("skin", "transform", `translate(12 -62) rotate(${puff.v * 1.5}) scale(${puff.size + puff.v * 0.012} ${puff.size - puff.v * 0.012}) translate(-12 62)`);
@@ -385,15 +391,36 @@ class Stage {
       .onfinish = () => c.remove();
   }
   private word(x: number, y: number, text: string) {
-    // Far enough from the sides to be read.
-    const c = document.createElement("span"), half = 24 + text.length * 7;
+    const c = document.createElement("span");
     c.className = "shout";
     c.textContent = text;
-    c.style.cssText = `left:${Math.max(half, Math.min(innerWidth - half, x))}px;top:${y}px`;
+    c.style.cssText = `left:0;top:${y}px`;
     this.dust?.append(c);
+    // Far enough from the sides to be read, however large the text is.
+    const half = c.offsetWidth / 2 + 12;
+    c.style.left = `${Math.max(half, Math.min(innerWidth - half, x))}px`;
     const up = (y: number, opacity: number, offset?: number, scale = 1) => ({ transform: `translate(-50%, ${y}%) scale(${scale})`, opacity, offset });
     const moves = less.matches ? [up(-100, 1), up(-100, 1, 0.8), up(-100, 0)] : [up(-20, 0, 0, 0.3), up(-104, 1, 0.18, 1.14), up(-100, 1, 0.28), up(-100, 1, 0.78), up(-116, 0)];
     c.animate(moves, { duration: 900, easing: "ease-out" }).onfinish = () => c.remove();
+  }
+  /** What a seagull leaves behind. They rock from side to side on the way down. */
+  private feathers(x: number, y: number) {
+    if (less.matches) return;
+    for (let i = 0; i < 6; i++) {
+      const c = document.createElement("i"), size = 6 + Math.random() * 5, side = i % 2 ? 1 : -1, dx = side * (12 + Math.random() * 34), up = 14 + Math.random() * 30;
+      c.className = "feather";
+      c.style.cssText = `left:${x - size / 2}px;top:${y - size}px;width:${size}px;height:${size * 2}px`;
+      this.dust?.append(c);
+      const at = (across: number, down: number, turn: number) => `translate(${dx + side * across}px, ${down}px) rotate(${side * turn}deg)`;
+      const moves = [
+        { transform: "none" },
+        { transform: at(0, -up, 60), offset: 0.16, easing: "ease-in-out" },
+        { transform: at(16, 14 - up, 110), offset: 0.44, easing: "ease-in-out" },
+        { transform: at(-8, 42 - up, 40), offset: 0.72, opacity: 1, easing: "ease-in-out" },
+        { transform: at(10, 74 - up, 100), opacity: 0 },
+      ];
+      c.animate(moves, { duration: 1500 + Math.random() * 500, easing: "ease-out" }).onfinish = () => c.remove();
+    }
   }
   /** What's left of a balloon. */
   private scraps(x: number, y: number) {
@@ -433,17 +460,18 @@ class Stage {
   use(key: string) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
-    const of = personOf(key), did = this.held(of, key).map((k) => this.toss.use(k)).find((x) => x);
-    if (did) sendUsed({ of, row: rowOf(key), on: did === "on" });
+    const of = personOf(key), did = this.held(of, key).map((k) => this.toss.use(k)).find((x) => x), to = this.toss.landsOn(key);
+    if (did) sendUsed({ of, row: rowOf(key), on: did === "on", ...(to && { to: personOf(to) }) });
     this.wake();
   }
   /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
-  follow({ of, row, hand, on }: Used): boolean {
+  follow({ of, row, hand, on, to }: Used): boolean {
     const key = this.find(of, row) ?? this.all(of)[0];
     if (!key || this.sitting.get(key)?.hand !== hand) return false;
     this.toss.place(this.room());
     this.toss.still = less.matches;
-    for (const k of this.held(of, key)) this.toss.follow(k, on);
+    const head = to === undefined ? undefined : (this.find(to, rowOf(key)) ?? undefined);
+    for (const k of this.held(of, key)) this.toss.follow(k, on, head);
     this.wake();
     return true;
   }
@@ -575,6 +603,7 @@ export function Tossing({ children }: { children: ReactNode }) {
           {stage.toss.walkers.map((w) => (
             <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
           ))}
+          <Gulls gulls={stage.toss.gulls} els={stage.gulls} />
           <div ref={(el) => void (stage.dust = el)} />
           {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}
         </div>,

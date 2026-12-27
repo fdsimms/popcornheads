@@ -2,10 +2,10 @@ import type { Mood } from "./boxes.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
-import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
+import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import type { Hit } from "./thrown.ts";
-import { APART, BANG, BEATS, BIG_HEART, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LEAPS, MEETS, NEXT, PAIRS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
+import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
 // box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
@@ -64,6 +64,14 @@ const OUT = 0.06, STUCK = 0.07, BACK = 0.17;
 /** The drawing of a box (popcorn.tsx): how wide it is, and where the eyes, the mouth and the top of a lid are. */
 export const WIDE = 124;
 const EYES = [60, 97] as const, MOUTH = [60, 109] as const, LID = 45, RIM = 64;
+/** What it leans around and is squashed down to (`.tosser`, web/src/styles.css). */
+const FOOT = 141.8;
+/** Where on a seagull a plunger sticks, from its feet, in the units of its drawing: behind it. Nearer to level or to straight up than this, in degrees, it would go through the seagull. */
+const BEHIND = [-17, -13] as const, STICKS = [35, 110] as const;
+/** How long a seagull that nobody shoots stays, and how long one that was hit takes to get away, in seconds. */
+const STAYS_ON = 2.4, STUNS = 0.5;
+/** How far apart two on the same head are. */
+const ON_TOP = 30;
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -145,6 +153,35 @@ export interface Bird {
   prey: string | null;
   /** How many more it's going to eat. */
   want: number;
+}
+/** A seagull that a bow has brought, and the plunger it's shot with. Its feet are at `x` and `y`. */
+export interface Gull {
+  id: number;
+  /** The box with the bow, and the one whose head it's for. */
+  by: string;
+  on: string;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  /** How many pixels one of the drawing's units is. */
+  k: number;
+  /** Which way it's facing, 1 is right: always away from the bow, so it never sees it coming. */
+  face: 1 | -1;
+  turn: number;
+  wing: number;
+  doing: "comes" | "sits" | "goes";
+  born: number;
+  since: number;
+  from: [x: number, y: number];
+  /** Which way the bow is aimed to hit it, in degrees from straight up. */
+  aim: number;
+  /** The plunger on its way to it. Its rim is at `x` and `y`, and `turn` is as `aim`. */
+  shot: { x: number; y: number; turn: number; from: [x: number, y: number]; at: number; takes: number } | null;
+  /** When the plunger got it, and which way that's stuck on its drawing. */
+  stuck: { at: number; turn: number } | null;
+  /** How much of it there is to see, from 1 to 0. */
+  left: number;
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
@@ -370,6 +407,7 @@ export interface Hooks {
   smoke?: (x: number, y: number, size: number) => void;
   word?: (x: number, y: number, text: string) => void;
   scraps?: (x: number, y: number) => void;
+  feathers?: (x: number, y: number) => void;
   random?: () => number;
 }
 
@@ -380,6 +418,7 @@ export class Toss {
   birds: Bird[] = [];
   props: Prop[] = [];
   walkers: Walker[] = [];
+  gulls: Gull[] = [];
   /** The box whose remote has stopped everything. */
   paused: string | null = null;
   /** There's enough lying about for the hand vacuum to be out. */
@@ -522,6 +561,13 @@ export class Toss {
   private on(t: Tub, x: number, y: number): [number, number] {
     return [(x - t.spot.x) / t.spot.k, (y - t.spot.y) / t.spot.k];
   }
+
+  /** Where a place on its drawing is right now, with the box leaning, squashed or off the ground. */
+  private drawnAt(t: Tub, x: number, y: number): [number, number] {
+    const lean = clamp(t.rock, -0.5, 0.5), squash = clamp(t.squash, -0.25, 0.25), dx = (x - 60) * (1 + squash * 0.7), dy = (y - FOOT) * (1 - squash);
+    return this.at(t, 60 + dx * Math.cos(lean) - dy * Math.sin(lean), FOOT - t.lift + dx * Math.sin(lean) + dy * Math.cos(lean));
+  }
+  private inView = ({ spot: { y, k } }: Tub) => k > 0 && y + 70 * k > 0 && y + 70 * k < this.room.floor;
 
   /** Where the middle of a hat's brim goes, and how far it's turned there. */
   private hatAt(t: Tub): { at: [number, number]; turn: number } {
@@ -881,13 +927,13 @@ export class Toss {
     this.start(t);
     return "on";
   }
-  /** It was tapped on somebody else's phone, and `use` answered with this there. */
-  follow(id: string, on: boolean) {
+  /** It was tapped on somebody else's phone, and `use` answered with this there. `to` is what `landsOn` did. */
+  follow(id: string, on: boolean, to?: string) {
     const t = this.tubs.get(id);
     this.play();
-    if (t && on) this.start(t);
+    if (t && on) this.start(t, to);
   }
-  private start(t: Tub) {
+  private start(t: Tub, to?: string) {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
     if (t.bites > 2 && !t.stock.gone) return;
     if (t.stock.gone || this.walkers.some((w) => w.id === t.id)) return void (t.act = { trick: "raise", at: this.clock });
@@ -896,6 +942,7 @@ export class Toss {
     const open = old && trick === "umbrella" && openOf(this.clock - old.at) >= 1;
     t.act = { trick, at: this.clock - (open ? 0.5 : 0) };
     if (open) return;
+    if (trick === "gull") this.callGull(t, to);
     this.later(WHEN[trick], () => {
       if (trick === "flare") this.fire(t);
       if (trick === "fireworks") this.celebrate(t);
@@ -914,8 +961,12 @@ export class Toss {
       if (trick === "pizza") this.bite(t);
       if (trick === "jump") this.jump(t);
       if (trick === "clink") this.clink(t);
+      if (trick === "gull") this.loose(t);
     });
   }
+
+  /** It's in the middle of something that only holding up what they've got would spoil. */
+  private busy = (t: Tub) => !!t.act && (blocks(t.hand) || t.act.trick === "gull");
 
   private fire(t: Tub) {
     const [x, y] = this.at(t, 95, 68), { w } = this.room;
@@ -1083,7 +1134,7 @@ export class Toss {
     for (const o of this.tubs.values())
       this.later(later(Math.hypot(o.spot.x - t.spot.x, o.spot.y - t.spot.y)), () => {
         o.hopAt = this.clock;
-        if (o !== t && !(o.act && blocks(o.hand))) o.act = { trick: "raise", at: this.clock };
+        if (o !== t && !this.busy(o)) o.act = { trick: "raise", at: this.clock };
       });
     if (this.still) return;
     for (const b of this.bits)
@@ -1420,6 +1471,122 @@ export class Toss {
     }
   }
 
+  // ----- A bow, and the seagull it's for
+
+  /** Whose head the seagull that this box has just brought is coming to, so that it's the same one's on every phone. */
+  landsOn = (id: string): string | undefined => this.gulls.find((g) => g.by === id && g.born === this.clock)?.on;
+  /** Where something that lands on somebody stands, in the units of the drawing: on their umbrella, their hat, their popcorn or their lid. */
+  private standOn(t: Tub): [x: number, y: number] {
+    const shade = this.shadeOf(t), [x, y] = seatOf(t.shape, t.mood);
+    if (shade.open > 0.6) return [shade.x, shade.y];
+    if (t.hat.on) return [x, y + t.pile.hat - t.hat.size![1] * 0.86];
+    return [x, t.mood === "out" ? LID : Math.min(...[-5, 0, 5].map((d) => crest(t.pile.pieces, x + d))) + 1.5];
+  }
+  /** Somebody else's head, beside them if there is one, and one without a seagull if there is one. By themselves, it's their own. */
+  private headFor(t: Tub): Tub {
+    const others = [...this.tubs.values()].filter((o) => o !== t && this.inView(o)), beside = others.filter((o) => Math.abs(o.spot.y - t.spot.y) < 60 * t.spot.k);
+    const all = beside.length ? beside : others, free = all.filter((o) => !this.gulls.some((g) => g.on === o.id && g.doing !== "goes")), some = free.length ? free : all;
+    return some[Math.floor(this.between(0, some.length))] ?? t;
+  }
+  private callGull(t: Tub, to?: string) {
+    const on = (to === undefined ? undefined : this.tubs.get(to)) ?? this.headFor(t), [x, y] = this.drawnAt(on, ...this.standOn(on)), { k } = on.spot;
+    const face = x < this.at(t, 101, 0)[0] ? -1 : 1;
+    // It comes down from over the bow, starting where it can't be seen yet.
+    const far = Math.max(0, Math.min((face > 0 ? x + 60 * k : this.room.w - x + 60 * k) / 0.8, (y + 60 * k) / 0.6)), from: Gull["from"] = [x - face * 0.8 * far, y - 0.6 * far];
+    const g: Gull = { id: this.next++, by: t.id, on: on.id, x: from[0], y: from[1], vx: 0, vy: 0, k, face, turn: 0, wing: 0, doing: "comes", born: this.clock, since: this.clock, from, aim: 0, shot: null, stuck: null, left: 1 };
+    this.gulls = [...this.gulls, g];
+    this.stale = true;
+    // It's there for the popcorn, but it never gets away with any.
+    for (const bite of [0.25, 0.75])
+      this.later(LANDS + PECKS + BITES * bite, () => {
+        if (g.doing === "sits" && !this.still && this.tubs.get(g.on)?.mood === "in") this.hooks.crumbs?.(g.x + g.face * 22 * g.k, g.y, 2);
+      });
+  }
+  /** Lets go of the string. With the bow put down meanwhile, nobody shoots, and the seagull leaves by itself. */
+  private loose(t: Tub) {
+    const g = this.gulls.findLast((o) => o.by === t.id);
+    if (!g || g.shot || g.stuck || g.doing === "goes" || this.tubs.get(t.id)?.hand !== t.hand) return;
+    const a = (g.aim * Math.PI) / 180, [x, y] = this.drawnAt(t, 101, 113 - AIMS), by = TIP_AT * t.spot.k, from: Gull["from"] = [x + Math.sin(a) * by, y - Math.cos(a) * by], [toX, toY] = this.behind(g);
+    g.shot = { x: from[0], y: from[1], turn: g.aim, from, at: this.clock, takes: this.still ? 0 : clamp(0.1 + Math.hypot(toX - from[0], toY - from[1]) / 1100, 0.12, 0.5) };
+    this.stale = true;
+    t.rockV -= g.face * 2.5;
+  }
+  /** Where a plunger sticks to it. */
+  private behind({ x, y, k, face, turn }: Gull): [number, number] {
+    const [u, v] = [BEHIND[0] * face * k, BEHIND[1] * k];
+    return [x + Math.cos(turn) * u - Math.sin(turn) * v, y + Math.sin(turn) * u + Math.cos(turn) * v];
+  }
+  private moveGulls(dt: number) {
+    for (const g of this.gulls) {
+      const s = this.clock - g.since, on = this.tubs.get(g.on), by = this.tubs.get(g.by), go = (doing: Gull["doing"]) => ([g.doing, g.since, this.stale] = [doing, this.clock, true]);
+      if (g.doing === "goes") {
+        // One that was hit hangs there for a moment and can't believe it. Then it's off as fast as it can, and up.
+        const stunned = !!g.stuck && s < STUNS, gain = Math.min(1, dt * (stunned ? 6 : 4));
+        g.vx += (g.face * (stunned ? 50 * g.k : 420) - g.vx) * gain;
+        g.vy += ((stunned ? -30 * g.k : -430) - g.vy) * gain;
+        [g.x, g.y] = [g.x + g.vx * dt, g.y + g.vy * dt];
+        g.wing += dt * 36;
+        g.turn = g.face * (-0.25 + Math.sin(s * 17) * 0.3 * Math.exp(-s * 1.6));
+        if (g.y < -90 * g.k || g.x < -90 * g.k || g.x > this.room.w + 90 * g.k || s > 4) g.left = 0;
+      } else if (!on) go("goes");
+      else {
+        // Two on the same head stand on each other.
+        const under = this.gulls.filter((o) => o.on === g.on && o.id < g.id && o.doing !== "goes").length, [u, v] = this.standOn(on), [x, y] = this.drawnAt(on, u, v - under * ON_TOP);
+        g.k = on.spot.k;
+        if (this.still) {
+          // It's only there, and then it isn't.
+          [g.x, g.y, g.doing, g.turn] = [x, y, "sits", 0];
+          g.left = clamp(Math.min(0.02 + (this.clock - g.born) / 0.25, g.stuck ? (1.3 - this.clock + g.stuck.at) / 0.3 : (LANDS + STAYS_ON - s) / 0.3), 0, 1);
+        } else if (g.doing === "comes") {
+          const p = clamp(s / LANDS, 0, 1), e = 1 - (1 - p) ** 1.9;
+          [g.x, g.y] = [g.from[0] + (x - g.from[0]) * e, g.from[1] + (y - g.from[1]) * e - Math.sin(Math.PI * e) * 20 * g.k];
+          // Nose down on the way, and leaning back to land.
+          g.turn = g.face * (0.35 - 0.85 * p * p) * (1 - clamp((p - 0.9) / 0.1, 0, 1));
+          g.wing += dt * (p < 0.55 ? 13 : 27);
+          if (p >= 1) {
+            go("sits");
+            on.squashV += 6;
+            on.scareTill = this.clock + 0.55;
+            on.hat.nudge(g.face * 1.5);
+            this.hooks.word?.(g.x, g.y - 50 * g.k - 8, "Squawk!");
+          }
+        } else {
+          // It rides along, whatever the box does and whatever goes from under it.
+          const near = Math.min(1, dt * 32);
+          [g.x, g.y, g.turn] = [g.x + (x - g.x) * near, g.y + (y - g.y) * near, g.turn + (on.rock * 0.6 - g.turn) * near];
+          if (s > STAYS_ON && !g.shot) go("goes");
+        }
+      }
+      if (!g.shot && !g.stuck && by) {
+        const [x, y] = this.drawnAt(by, 101, 113 - AIMS), [toX, toY] = this.behind(g);
+        g.aim = (Math.atan2(toX - x, y - toY) * 180) / Math.PI;
+      }
+      if (g.shot) this.moveShot(g, g.shot, on);
+    }
+    // The arm it was called with still asks where it was (`aimOf`).
+    const over = (g: Gull) => g.left <= 0 && this.clock - g.born > TAKES.gull;
+    if (this.gulls.some(over)) [this.gulls, this.stale] = [this.gulls.filter((g) => !over(g)), true];
+  }
+  private moveShot(g: Gull, shot: NonNullable<Gull["shot"]>, on: Tub | undefined) {
+    const p = shot.takes ? clamp((this.clock - shot.at) / shot.takes, 0, 1) : 1, [toX, toY] = this.behind(g), [x, y] = shot.from, up = Math.hypot(toX - x, toY - y) * 0.09;
+    // Up a little and down again, always pointing where it's going.
+    [shot.x, shot.y, shot.turn] = [x + (toX - x) * p, y + (toY - y) * p - up * 4 * p * (1 - p), (Math.atan2(toX - x, y - toY + up * 4 * (1 - 2 * p)) * 180) / Math.PI];
+    if (p < 1) return;
+    g.stuck = { at: this.clock, turn: clamp(g.face * (shot.turn - (g.turn * 180) / Math.PI), ...STICKS) };
+    [g.shot, this.stale] = [null, true];
+    if (!this.still) this.hooks.feathers?.(g.x, g.y - 18 * g.k);
+    // Under where it flies up to, or over it when it stays where it is.
+    this.hooks.word?.(g.x, g.y - (this.still ? 50 * g.k + 8 : 0), "Thwop!");
+    if (this.still) return;
+    [g.doing, g.since, g.vx, g.vy] = ["goes", this.clock, g.face * 110 * g.k, -380 * g.k];
+    if (!on) return;
+    on.rockV += g.face * 3;
+    on.squashV += 4;
+    on.hat.nudge(g.face * 2.5);
+  }
+  /** Which way somebody's bow is aimed, for drawing: in degrees from straight up. */
+  aimOf = (t: Tub): number | null => this.gulls.findLast((g) => g.by === t.id)?.aim ?? null;
+
   // ----- A balloon
 
   private blow(t: Tub) {
@@ -1472,8 +1639,10 @@ export class Toss {
 
   // ----- What flies off prize money, a soda and a slice of pizza
 
-  /** What a box looks at while it's about: a crust on its way, a crab that's out, or the bill that's nearest to it. */
+  /** What a box looks at while it's about: a seagull, a crust on its way, a crab that's out, or the bill that's nearest to it. */
   private watched(t: Tub): { x: number; y: number } | null {
+    const gull = this.gulls.findLast((g) => g.left > 0 && g.on === t.id) ?? this.gulls.findLast((g) => g.left > 0);
+    if (gull) return { x: gull.x, y: gull.y - 20 * gull.k };
     const crust = this.props.find((p) => p.kind === "crust" && p.doing !== "goes");
     if (crust) return crust;
     const heart = this.props.find((p) => p.kind === "heart" && p.path[0] === t.id && p.doing === "down") ?? this.props.find((p) => p.kind === "heart" && (p.doing === "up" || p.doing === "lies"));
@@ -1743,8 +1912,7 @@ export class Toss {
   }
   /** Which boxes a crust bounces off, of the ones in view: the nearest to where it is each time, and none twice. */
   private pathOf(t: Tub): string[] {
-    const inView = ({ spot: { y, k } }: Tub) => k > 0 && y + 70 * k > 0 && y + 70 * k < this.room.floor;
-    const left = [...this.tubs.values()].filter((o) => o !== t && inView(o) && Math.abs(o.spot.y - t.spot.y) < 400 * t.spot.k), path: Tub[] = [t];
+    const left = [...this.tubs.values()].filter((o) => o !== t && this.inView(o) && Math.abs(o.spot.y - t.spot.y) < 400 * t.spot.k), path: Tub[] = [t];
     while (left.length && path.length < 6) {
       const { x, y } = path.at(-1)!.spot, far = (o: Tub) => Math.hypot(o.spot.x - x, (o.spot.y - y) * 1.6);
       path.push(...left.splice(left.indexOf([...left].sort((a, b) => far(a) - far(b))[0]), 1));
@@ -1818,7 +1986,7 @@ export class Toss {
       if (!again) o.squashV -= 7;
       Object.assign(o.leap, { v: again ? LEAPS * 0.78 : LEAPS, twice: again, flip: again ? this.clock : -9 });
       o.aweTill = this.clock + 0.42;
-      if (o !== t && !(o.act && blocks(o.hand)) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
+      if (o !== t && !this.busy(o) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
       if (again) this.dustUnder(o, o.leap.y);
     }
     for (const b of this.bits) {
@@ -2545,12 +2713,13 @@ export class Toss {
       this.moveTongue(t);
       this.moveTub(t, dt, ground);
     }
+    this.moveGulls(dt);
   }
 
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.stale;
-    if (this.mouth || this.birds.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>

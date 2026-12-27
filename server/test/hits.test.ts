@@ -138,6 +138,13 @@ describe("popcorn thrown while others have the app open", () => {
       expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], used: { ...on, hand }, saved: null }]);
       expect(await ben.sent()).toEqual([]);
     }
+    // A bow says whose head its seagull comes to, so it's the same one on every phone. It has to be somebody who's there.
+    await hold("bow-and-arrow");
+    for (const [to, said] of [[a.ids.Dee, { to: a.ids.Dee }], ["nobody", {}], [4, {}]] as const) {
+      await a.Ben.post("/api/popcorn/use", { ...on, to });
+      expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], used: { ...on, hand: "bow-and-arrow", ...said }, saved: null }]);
+    }
+    await hold("torch");
     // Cam taps what Ben is holding, and says it's something else.
     await a.Cam.post("/api/popcorn/use", { ...on, row: "night", on: false, hand: "remote" });
     for (const x of [ana, ben]) expect(await x.sent()).toEqual([{ by: a.ids.Cam, thrown: [], used: { of: a.ids.Ben, row: "night", on: false, hand: "torch" }, saved: null }]);

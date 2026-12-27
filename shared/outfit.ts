@@ -153,7 +153,7 @@ export const PARTS = {
   hand: [
     { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket", away: "movies" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
     { id: "clapperboard", name: "Clapperboard", away: "movies" }, { id: "foam-finger", name: "Foam hand", away: "sports" }, { id: "balloon", name: "Balloon", away: "cartoon" }, { id: "wand", name: "Wand", away: "fantasy" }, { id: "sword", name: "Sword", away: "fantasy" },
-    { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" },
+    { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" }, { id: "bow-and-arrow", name: "Bow and arrow", from: "outlast" },
     { id: "gold-flare-gun", name: "Gold flare gun", from: "outlast", prize: true },
     { id: "goblet", name: "Gold goblet", from: "love-is-blind" }, { id: "just-married", name: "Just-married goblets", from: "love-is-blind", prize: true },
     { id: "gold-key", name: "Gold room key", from: "magnolia-motel", prize: true },
