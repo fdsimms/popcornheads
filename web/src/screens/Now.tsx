@@ -6,7 +6,6 @@ import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
-import { isOutlined } from "../outline.tsx";
 import { togetherText } from "./Together.tsx";
 import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
@@ -21,7 +20,7 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
 export function Now() {
   const { s } = useApp();
   return (
-    <Tossing outlined={!!s.now && isOutlined()}>
+    <Tossing>
       <Page tab="/" lay="now" of={s.now ?? undefined}>
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
