@@ -51,15 +51,14 @@ xcrun simctl install "$PHONE" "$APP"
 launch() { xcrun simctl launch --terminate-running-process "$PHONE" "$ID" "$@"; }
 picture() { xcrun simctl io "$PHONE" screenshot "$OUT/$1.png"; }
 
-READ=$(xcrun simctl launch --console-pty --terminate-running-process "$PHONE" "$ID" --read)
-echo "$READ"
-case "$READ" in *"READ "*) ;; *) echo "Card.swift doesn't fit what the server sends."; exit 1 ;; esac
-
 for page in 0 1 2; do
   launch --page $page
   sleep 4
   picture "cards-$page"
 done
+READ=$(cat "$(xcrun simctl get_app_container "$PHONE" "$ID" data)/Documents/read.txt")
+echo "$READ"
+case "$READ" in "READ "*) ;; *) echo "Card.swift doesn't fit what the server sends."; exit 1 ;; esac
 
 # The real thing: the small one in the island once another app is open, then the big one when the phone is woken up for it.
 launch --live 2

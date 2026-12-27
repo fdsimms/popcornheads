@@ -48,10 +48,8 @@ struct Check: App {
   private let page = asked("--page"), live = asked("--live")
 
   init() {
-    if CommandLine.arguments.contains("--read") {
-      print(Fixtures.check())
-      exit(0)
-    }
+    // For run.sh, which can't tell an app that has quit from one that has crashed.
+    try? Fixtures.check().write(to: URL.documentsDirectory.appending(path: "read.txt"), atomically: true, encoding: .utf8)
   }
   var body: some Scene {
     WindowGroup {
