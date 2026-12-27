@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
+import { Card } from "../card.tsx";
 import { Box } from "../popcorn.tsx";
-import { Name, Page, Rate, Sure, Thumb, kindText, moodOf, title } from "../ui.tsx";
+import { Page, Rate, Sure, kindText, moodOf, title } from "../ui.tsx";
 import type { Past } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 
@@ -35,38 +36,43 @@ export function History() {
           {list.map((p) => {
             const mine = p.ratings[s.me.id];
             const hidden = !mine && p.rated > 0;
+            const said = s.talked.some((x) => x.title === p.title.id);
+            const editing = open === p.title.id;
             return (
-              <div key={p.title.id} className="stack">
-                <div className="item">
-                  <Thumb t={p.title} />
-                  <div className="lines">
-                    <Name>{p.title.name}</Name>
-                    <span style={{ marginTop: "0.25rem" }}>{kindText(p.title)}</span>
-                    {p.finishedOn && <span>{month(p.finishedOn)}</span>}
-                    {p.missed.length > 0 && <span>Without {names(p.missed)}</span>}
-                    {p.quit && <span>Stopped partway</span>}
-                    {hidden && <span>Rate it to see {p.rated === 1 ? "1 rating" : `${p.rated} ratings`}</span>}
-                  </div>
-                </div>
-                {mine && (
-                  <div className="marks">
-                    {s.people.filter((x) => !p.missed.includes(x.id) || x.id in p.ratings).map((x) => {
-                      const n = p.ratings[x.id];
-                      return (
-                        <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not yet"}`}>
-                          <Box of={x} mood={n ? moodOf(n) : "wait"} size="2.75rem" />
-                          <span className="h">{n ?? ""}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {s.talked.some((x) => x.title === p.title.id) && <A href={`/talk/${p.title.id}`} className="link" aria-label={`What everyone said during ${title(p.title)}`}>What everyone said</A>}
-                {open === p.title.id && <Edit p={p} close={() => setOpen(null)} />}
-                <button className="link" aria-expanded={open === p.title.id} onClick={() => setOpen(open === p.title.id ? null : p.title.id)} aria-label={`${open === p.title.id ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
-                  {open === p.title.id ? "Close" : mine ? "Change my rating" : "Rate it"}
-                </button>
-              </div>
+              <Card
+                key={p.title.id}
+                t={p.title}
+                under={
+                  <>
+                    {mine && (
+                      <div className="marks">
+                        {s.people.filter((x) => !p.missed.includes(x.id) || x.id in p.ratings).map((x) => {
+                          const n = p.ratings[x.id];
+                          return (
+                            <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not yet"}`}>
+                              <Box of={x} mood={n ? moodOf(n) : "wait"} size="2.75rem" />
+                              <span className="h">{n ?? ""}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {editing && <Edit p={p} close={() => setOpen(null)} />}
+                    <div className="does">
+                      <button className="link" aria-expanded={editing} onClick={() => setOpen(editing ? null : p.title.id)} aria-label={`${editing ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
+                        {editing ? "Close" : mine ? "Change my rating" : "Rate it"}
+                      </button>
+                      {said && <A href={`/talk/${p.title.id}`} className="link" aria-label={`What everyone said during ${title(p.title)}`}>What everyone said</A>}
+                    </div>
+                  </>
+                }
+              >
+                <span className="b">{kindText(p.title)}</span>
+                {p.finishedOn && <span>{month(p.finishedOn)}</span>}
+                {p.missed.length > 0 && <span>Without {names(p.missed)}</span>}
+                {p.quit && <span>Stopped partway</span>}
+                {hidden && <span>Rate it to see {p.rated === 1 ? "1 rating" : `${p.rated} ratings`}</span>}
+              </Card>
             );
           })}
         </div>

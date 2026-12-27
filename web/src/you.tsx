@@ -9,13 +9,13 @@ import { householdsOf, listText } from "../../shared/rules.ts";
  * Who you're in the room with: everyone else as they already are, together or alone, or nobody. The answer is any one of them,
  * null for nobody, or undefined until it's been said.
  */
-export function PickWith({ value, others, onPick, hint = "Pick anyone who watches on your TV. Everyone else is in the group either way." }: { value: string | null | undefined; others: (Dressed & { id: string; name: string; household: number })[]; onPick: (person: string | null) => void; hint?: string }) {
+export function PickWith({ value, others, onPick, hint }: { value: string | null | undefined; others: (Dressed & { id: string; name: string; household: number })[]; onPick: (person: string | null) => void; hint?: string }) {
   const id = useId();
   if (!others.length) return null;
   return (
-    <div className="field" role="group" aria-labelledby={id} aria-describedby={`${id}-hint`}>
-      <span id={id} className="b">Who's in the same room as you?</span>
-      <span id={`${id}-hint`} className="hint">{hint}</span>
+    <div className="field" role="group" aria-labelledby={id} aria-describedby={hint ? `${id}-hint` : undefined}>
+      <span id={id} className="b">Who watches on your TV?</span>
+      {hint && <span id={`${id}-hint`} className="hint">{hint}</span>}
       <div className="row fit">
         {householdsOf(others).map((home) => (
           <button key={home[0].id} type="button" className="btn with" aria-pressed={home.some((p) => p.id === value)} onClick={() => onPick(home[0].id)}>
