@@ -6,6 +6,7 @@ import { createApp } from "./app.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
 import { sweepCodes } from "./codes.ts";
 import { fillIn } from "./details.ts";
+import { checkOut } from "./released.ts";
 import { liveIgdb } from "./igdb.ts";
 import { liveTmdb } from "./tmdb.ts";
 import { openDb } from "./db.ts";
@@ -80,6 +81,7 @@ function sweep() {
   deliver();
   void lookUpAll()
     .then(() => fillIn(db, sources, now))
+    .then(() => checkOut(db, sources, now))
     .then(() => readPictures(db, sources, now))
     .catch(oops("Couldn't look up new seasons"));
 }

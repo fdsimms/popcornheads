@@ -354,10 +354,9 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
       if (kind === "movie" ? !/^\d{1,9}$/.test(ref) : !/^[a-z0-9-]+$/.test(ref)) return null;
       const item = await itemWith(kind === "movie" ? "P4947" : "P5794", ref);
       if (!item || !label(item)) return null;
-      if (kind === "game") {
-        const { full, early } = gameFacts(item);
-        if (!hasCome(full, today) && !hasCome(early, today)) return null;
-      }
+      // Movies are on Wikidata with their dates, the same as games.
+      const { full, early } = gameFacts(item);
+      if (!hasCome(full, today) && !hasCome(early, today)) return null;
       const d = (await detailsOf(kind, [item])).get(item.id);
       return { sourceId: item.id, name: label(item), art: d?.art ?? null, wide: null, whereOn: "", hours: d?.hours ?? null };
     },

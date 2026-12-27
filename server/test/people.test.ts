@@ -41,8 +41,8 @@ describe("joining", () => {
     expect(await join({ box: 1 })).toContain("has that color");
     expect(await join({ box: 8 })).toBe("Pick a color.");
     // Who they watch with is never guessed, and has to be someone who's here.
-    expect(await join({ with: undefined })).toBe("Say who's in the same room as you.");
-    expect(await join({ with: "somebody" })).toBe("Say who's in the same room as you.");
+    expect(await join({ with: undefined })).toBe("Say who watches on your TV.");
+    expect(await join({ with: "somebody" })).toBe("Say who watches on your TV.");
     expect((await a.Ana.state()).people).toHaveLength(4);
     for (let i = 4; i < 8; i++) await a.joinAs(a.code, { name: `P${i}`, with: a.ids.Ana, box: i });
     expect(await join({ box: 0 })).toBe("This group is full. 8 people is the most.");
@@ -67,7 +67,7 @@ describe("joining", () => {
     expect([homes(s), s.group.services]).toEqual([[0, 0, 0, 1], [["Hulu"], ["Netflix"], null]]);
     s = await a.Dee.post("/api/me", { with: a.ids.Ana });
     expect([homes(s), s.group.services]).toEqual([[0, 0, 0, 0], [["Hulu"], null, null]]);
-    expect(await a.Dee.no("/api/me", { with: a.ids.Dee })).toBe("Say who's in the same room as you.");
+    expect(await a.Dee.no("/api/me", { with: a.ids.Dee })).toBe("Say who watches on your TV.");
     expect(await a.Cam.no("/api/me", { box: 0 })).toContain("has that color");
     expect(await a.Cam.no("/api/me", { name: "ana" })).toContain("has that name");
   });

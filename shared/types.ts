@@ -64,6 +64,8 @@ export interface Title {
   fromApp: boolean;
   /** It was looked up, so there may be something to read about it. */
   hasAbout: boolean;
+  /** An idea that can't be watched or played yet, and the day it can be (a day, a month or a year) when anyone has said. */
+  notOut: { on: string | null } | null;
   watched: number;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;

@@ -5,6 +5,8 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
+- **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
+  out. Early access counts as out. If the date is missing or wrong, anyone can say It's out or It isn't out yet under Change it.
 - **What it's about**: a show's, game's or movie's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
@@ -47,7 +49,7 @@ come up at every finale: what's next, and when.
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
-group and sends the invite link, and everyone else adds themselves: their email, their name and who's in the same room as them, and then the popcorn box
+group and sends the invite link, and everyone else adds themselves: their email, their name and who watches on their TV, and then the popcorn box
 that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that

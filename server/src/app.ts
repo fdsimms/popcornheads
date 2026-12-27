@@ -24,6 +24,7 @@ import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
+import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createTossing, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
@@ -322,6 +323,11 @@ export function createApp(deps: Deps) {
     await colorSoon(t.art);
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
+    // So an idea that isn't out never shows as one that is. If this is slow, it finishes on its own.
+    else if (b.to !== "past" && t.sourceId) {
+      const checked = checkOut(db, sources, deps.now, id).catch((e) => console.error("Couldn't look up whether it's out:", e));
+      await Promise.race([checked, new Promise((done) => setTimeout(done, 2500).unref())]);
+    }
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
     if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
   });
@@ -331,6 +337,7 @@ export function createApp(deps: Deps) {
     if (ids.length) lookSoon(ctx, ids);
   });
   change("/titles/:id/copy", (ctx, b, id) => act.sayCopy(ctx, id, b));
+  change("/titles/:id/out", (ctx, b, id) => act.sayOut(ctx, id, b.out));
   change("/titles/:id/edit", (ctx, b, id) => act.editTitle(ctx, id, b));
   change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
   change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));

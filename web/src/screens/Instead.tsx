@@ -20,7 +20,7 @@ export function Instead() {
     );
   }
   const out = s.people.filter((p) => n.answers[p.id] === false);
-  const ideas = s.shelf.filter(oneNight);
+  const ideas = s.shelf.filter((t) => !t.notOut && oneNight(t));
   const on = ideas.find((t) => t.id === id);
   const save = async () => (await act(`/nights/${n.id}/instead`, { title: id })) && go("/");
   return (

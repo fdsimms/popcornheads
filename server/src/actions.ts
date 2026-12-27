@@ -1,13 +1,12 @@
 import { newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
-} from "../../shared/rules.ts";
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -93,8 +92,12 @@ function notBooked(ctx: Ctx, t: TitleRow) {
 /** What a vote can be about: everything on the shelf that isn't already set for a night. */
 const votable = (ctx: Ctx) => {
   const taken = booked(ctx.db, ctx.group.id);
-  return titlesIn(ctx.db, ctx.group.id, "shelf").filter((t) => !taken.has(t.id));
+  return titlesIn(ctx.db, ctx.group.id, "shelf").filter((t) => !taken.has(t.id) && isOut(t, ctx.today));
 };
+
+function mustBeOut(ctx: Ctx, t: TitleRow) {
+  if (!isOut(t, ctx.today)) throw new HttpError(409, `${t.name} isn't out yet. If it is, open Change it on the shelf and say so.`);
+}
 
 export function removeIdea(ctx: Ctx, id: string) {
   const t = getTitle(ctx.db, ctx.group.id, id);
@@ -126,6 +129,7 @@ export function startWatching(ctx: Ctx, id: string, watched = 0) {
     const t = getTitle(ctx.db, ctx.group.id, id);
     if (!t || (t.status !== "shelf" && t.status !== "picked")) throw new HttpError(404, "That isn't on the shelf anymore.");
     notBooked(ctx, t);
+    mustBeOut(ctx, t);
     // Anything picked for later goes back on the shelf, since this is what's on instead.
     ctx.db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(ctx.group.id);
     ctx.db.prepare("UPDATE titles SET status = 'now', watched = ? WHERE id = ?").run(t.episodes ? Math.min(watched, t.episodes - 1) : watched, id);
@@ -246,7 +250,8 @@ const openRound = (ctx: Ctx) => {
 /** What's in a vote, leaving out anything that's since been set for a night. */
 export const optionIds = (ctx: Ctx, roundId: string) => {
   const taken = booked(ctx.db, ctx.group.id);
-  return (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id).filter((id) => !taken.has(id));
+  const out = (id: string) => isOut(getTitle(ctx.db, ctx.group.id, id)!, ctx.today);
+  return (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id).filter((id) => !taken.has(id) && out(id));
 };
 export const votesIn = (ctx: Ctx, roundId: string) =>
   (ctx.db.prepare("SELECT title_id, person_id, vote FROM votes WHERE round_id = ?").all(roundId) as { title_id: string; person_id: string; vote: Vote }[]).map((v) => ({ titleId: v.title_id, personId: v.person_id, vote: v.vote }));
@@ -275,7 +280,7 @@ export function castVote(ctx: Ctx, titleId: unknown, vote: unknown) {
 }
 
 /** Ends the voting once everybody has voted on everything that's left in it. */
-function settleVote(ctx: Ctx) {
+export function settleVote(ctx: Ctx) {
   const r = getRound(ctx.db, ctx.group.id);
   if (r?.state !== "voting") return;
   if (!optionIds(ctx, r.id).length) ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
@@ -555,6 +560,7 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the night off instead.");
     const t = titleId === null ? null : getTitle(db, group.id, titleId);
     if (t === undefined || (t && t.status !== "shelf")) throw new HttpError(404, "That isn't on the shelf anymore.");
+    if (t) mustBeOut(ctx, t);
     if (t && !oneNight(t)) throw new HttpError(409, `${t.name} takes more than one night. Pick something that takes one.`);
     if ((t?.id ?? null) === n.instead_id) return;
     db.prepare("UPDATE nights SET instead_id = ?, title_id = ? WHERE id = ?").run(t?.id ?? null, main?.id ?? n.title_id, id);
@@ -612,6 +618,19 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
   const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.set_nights;
   const whereOn = "whereOn" in b ? String(b.whereOn ?? "").trim().slice(0, 40) : t.where_on;
   ctx.db.prepare("UPDATE titles SET episodes = ?, per_night = ?, nights = ?, where_on = ? WHERE id = ?").run(episodes, perNight, nights, whereOn, id);
+}
+
+/** Someone says whether an idea can be watched or played yet, when the lookup has it wrong or can't tell. */
+export function sayOut(ctx: Ctx, id: string, out: unknown) {
+  return tx(ctx.db, () => {
+    const t = getTitle(ctx.db, ctx.group.id, id);
+    if (!t || t.status !== "shelf") throw new HttpError(404, "That isn't on the shelf anymore.");
+    if (typeof out !== "boolean") throw new HttpError(400, "Say whether it's out.");
+    if (!out) notBooked(ctx, t);
+    // A date that has already passed would put it straight back.
+    ctx.db.prepare("UPDATE titles SET not_out = ?, out_on = ?, out_set = 1 WHERE id = ?").run(out ? 0 : 1, hasCome(t.out_on, ctx.today) ? null : t.out_on, id);
+    settleVote(ctx);
+  });
 }
 
 // ===== Popcorn =====

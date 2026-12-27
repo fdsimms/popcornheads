@@ -88,3 +88,13 @@ describe("suggestions", () => {
     expect(await liveSources("test", fake).like("show", "1")).toEqual([]);
   });
 });
+
+it("only suggests a movie that's out", async () => {
+  const movie = (date: string) => ({ id: "Q1", labels: { en: { value: "Lantern" } }, claims: { P577: [{ mainsnak: { datavalue: { value: { time: `+${date}T00:00:00Z`, precision: 11 } } } }] } });
+  const find = (date: string) => {
+    const fake = (async (url: string) => new Response(JSON.stringify(url.includes("list=search") ? { query: { search: [{ title: "Q1" }] } } : { entities: { Q1: movie(date) } }))) as typeof fetch;
+    return liveSources("test", fake).lookLike("movie", "5", "2026-12-25");
+  };
+  expect(await find("2020-01-01")).toMatchObject({ sourceId: "Q1", name: "Lantern" });
+  expect(await find("2027-06-01")).toBeNull();
+}, 15_000);

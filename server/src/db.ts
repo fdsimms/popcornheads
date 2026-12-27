@@ -321,6 +321,13 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX guests_person ON guests(person_id);
   `,
   `
+  -- Ideas that can't be watched or played yet (released.ts). out_on is the day it can be: a day, a month, a year, or null when nobody has said.
+  ALTER TABLE titles ADD COLUMN not_out INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE titles ADD COLUMN out_on TEXT;
+  ALTER TABLE titles ADD COLUMN out_set INTEGER NOT NULL DEFAULT 0;    -- someone in the group said whether it's out
+  ALTER TABLE titles ADD COLUMN out_looked_at TEXT;
+  `,
+  `
   -- Things like what they've finished (suggest.ts), found once a day. One they've put on the shelf or turned down stays, hidden, so it isn't suggested again.
   CREATE TABLE suggestions (
     id TEXT PRIMARY KEY,

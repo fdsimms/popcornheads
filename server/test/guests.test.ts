@@ -89,7 +89,7 @@ describe("a guest's link", () => {
     const d = a.device();
     const at = await a.link();
     expect(await d.no(at, { name: " ", with: null })).toBe("Type your name.");
-    expect(await d.no(at, { name: "Riley" })).toBe("Say who's in the same room as you.");
+    expect(await d.no(at, { name: "Riley" })).toBe("Say who watches on your TV.");
     expect(await d.no(at, { name: "ana", with: null })).toBe("Ana is already in the group. If that's you, sign in instead. If not, add a last initial so people can tell you apart.");
     await a.joins("Riley", null, d);
     expect(await a.device().no(at, { name: "riley", with: null })).toContain("Riley is already coming.");
@@ -141,7 +141,7 @@ describe("a guest's link", () => {
     expect((await a.look(a.device())).body).toMatchObject({ back: null });
     expect(await a.device().no(await a.link(), { again: true, with: null })).toContain("doesn't know you anymore");
     // Where they are is asked every time.
-    expect(await riley.no(await a.link(), { again: true })).toContain("Say who's in the same room");
+    expect(await riley.no(await a.link(), { again: true })).toContain("Say who watches on your TV");
     await riley.post(await a.link(), { again: true, with: null });
     expect((await riley.state()).me.id).toBe(riley.id);
     // It can be somebody else with the same phone.
