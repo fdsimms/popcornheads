@@ -5,6 +5,7 @@ import { getPeople } from "../src/rows.ts";
 import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
 import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
+import { type Volley, tapped } from "../../shared/thrown.ts";
 import type { Heard, State, Live } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
 
@@ -60,6 +61,9 @@ async function demo(start = "2026-12-01T17:00:00Z", own_countdown = 0) {
   };
   return { ...a, d, state, post, listen, wait, id, talk, words, begin, title: s.now!.id };
 }
+
+/** Pieces of your own popcorn, thrown at someone. */
+const at = (id: string, pieces = 1) => ({ thrown: Array.from({ length: pieces }, (_, i) => tapped({ id: "you", flavor: "butter" }, id, true, i)) });
 
 describe("when your group counts down out loud", () => {
   it("has one of them say they pressed play, if you don't", async () => {
@@ -248,12 +252,26 @@ describe("the pretend people", () => {
     expect(s.round).toMatchObject({ state: "picked", pickerId: a.id("Olive") });
   });
 
-  it("throw popcorn back from Now", async () => {
+  it("throw popcorn back at you on Now, while you're there to see it", async () => {
     const a = await demo();
     await a.post("/hits/seen", { ids: (await a.state()).hits.map((h) => h.id) });
-    await a.post(`/people/${a.id("Gus")}/hit`, { pieces: 5 });
-    await a.wait(4);
+    const got = await a.listen<Volley | null>("/popcorn/live");
+    await a.post("/popcorn/throw", at(a.id("Gus"), 5));
+    await a.wait(2);
     expect((await a.state()).hits).toMatchObject([{ from: a.id("Gus"), pieces: 3 }]);
+    expect(got.filter((v) => v)).toMatchObject([{ by: a.id("Gus"), thrown: [{ popped: true }, { popped: true }, { popped: true }], saved: (await a.state()).hits[0].id }]);
+  });
+  it("throw it back while everyone gets ready, kernels until they are", async () => {
+    const a = await demo();
+    const got = await a.listen<Volley | null>("/popcorn/live");
+    await a.listen("/together/live");
+    await a.wait(1);
+    await a.post("/popcorn/throw", at(a.id("Pearl"), 1));
+    await a.wait(2);
+    await a.wait(10);
+    await a.post("/popcorn/throw", at(a.id("Pearl"), 1));
+    await a.wait(2);
+    expect(got.filter((v) => v).map((v) => [v!.by === a.id("Pearl"), v!.thrown[0].popped])).toEqual([[true, false], [true, true]]);
   });
 });
 
@@ -303,11 +321,11 @@ describe("keeping it apart", () => {
     expect(s).toMatchObject({ now: { name: "Magnolia Motel" }, group: { name: "Pretend group", tz: "America/New_York" } });
     expect((await ana("POST", "/api/demo/progress", { watched: 8 })).body.now).toBeNull();
     expect((await ana("POST", "/api/demo/nights", { nights: [{ on: "2026-12-03", at: "20:30" }] })).status).toBe(409);
-    expect((await ana("POST", `/api/demo/people/${s.people[1].id}/hit`, { pieces: 3 })).status).toBe(200);
+    expect((await ana("POST", "/api/demo/popcorn/throw", at(s.people[1].id))).status).toBe(200);
     expect((await ana("GET", "/api/state")).body).toMatchObject({ now: null, history: [], people: [{ name: "Ana" }, { name: "Ben" }, { name: "Cam" }, { name: "Dee" }] });
     // Nor does anything in it work on the real group, or the other way round.
-    expect((await ana("POST", `/api/people/${s.people[1].id}/hit`, { pieces: 3 })).status).toBe(404);
-    expect((await ana("POST", `/api/demo/people/${a.ids.Ben}/hit`, { pieces: 3 })).status).toBe(404);
+    expect((await ana("POST", "/api/popcorn/throw", at(s.people[1].id))).status).toBe(404);
+    expect((await ana("POST", "/api/demo/popcorn/throw", at(a.ids.Ben))).status).toBe(404);
     expect(all()).toBe(before);
     expect([a.mailer.sent, a.push.sent]).toEqual([[], []]);
     expect((await ana("GET", `/calendar/${s.group.calendarUrl.split("/").pop()}`).catch(() => ({ status: 404 }))).status).toBe(404);

@@ -5,6 +5,7 @@ import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, ge
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
+import { MOST_THROWN, type Thrown, readThrown } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import {
   FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
@@ -596,17 +597,30 @@ export function target(ctx: Ctx, id: unknown): string {
   return p.id;
 }
 /**
- * Popcorn that hit someone on this person's screen, so it hits them too when they next open the app. No message goes out about
- * it, and past MOST_WAITING the rest is let go without a word, so nobody can be buried.
+ * Popcorn thrown on this person's screen. What hit someone is saved until it has landed on theirs too, right away if they're here (tossing.ts)
+ * or the next time they open the app. No message goes out about it, and past MOST_WAITING the rest isn't saved, so nobody can be buried.
+ * Answers with the pieces, and what each person's are saved as.
  */
-export function throwAt(ctx: Ctx, id: string, pieces: unknown) {
+export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved: Map<string, string> } {
+  const thrown = Array.isArray(sent) && sent.length > 0 && sent.length <= MOST_THROWN ? sent.map(readThrown) : [null];
+  if (!thrown.every((t) => t !== null)) throw new HttpError(400, `Throw between 1 and ${MOST_THROWN} pieces at once.`);
+  const people = everyone(ctx).map((p) => p.id);
+  const at = new Map<string, number>();
+  for (const t of thrown) {
+    if (t.to !== null) at.set(target(ctx, t.to), (at.get(t.to) ?? 0) + 1);
+    if (t.from !== null && !people.includes(t.from)) t.from = null;
+  }
+  const saved = new Map<string, string>();
   tx(ctx.db, () => {
-    target(ctx, id);
-    const n = count(pieces, 1, MOST_WAITING);
-    if (n === null) throw new HttpError(400, `Throw between 1 and ${MOST_WAITING} pieces at once.`);
-    const room = MOST_WAITING - hitsOn(ctx.db, id).reduce((sum, h) => sum + h.pieces, 0);
-    if (room > 0) ctx.db.prepare("INSERT INTO hits (id, to_id, from_id, pieces) VALUES (?, ?, ?, ?)").run(newId(), id, me(ctx).id, Math.min(n, room));
+    for (const [to, pieces] of at) {
+      const room = MOST_WAITING - hitsOn(ctx.db, to).reduce((sum, h) => sum + h.pieces, 0);
+      if (room <= 0) continue;
+      const id = newId();
+      ctx.db.prepare("INSERT INTO hits (id, to_id, from_id, pieces) VALUES (?, ?, ?, ?)").run(id, to, me(ctx).id, Math.min(pieces, room));
+      saved.set(to, id);
+    }
   });
+  return { thrown, saved };
 }
 /** They've seen these land. Only ones thrown at them. */
 export function sawHits(ctx: Ctx, ids: unknown) {

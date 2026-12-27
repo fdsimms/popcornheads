@@ -4,7 +4,7 @@ import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
-import { type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Bit, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 /** Random numbers that come out the same every time, so a run that fails can be run again. */
 function seeded(n: number) {
@@ -32,9 +32,9 @@ const twoRows = (y = 330): Room => {
   FRONT.forEach((id, i) => room.boxes.set(id, { x: 75 + i * 63, y: y - 220, k: 52 / WIDE }));
   return room;
 };
-function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["hat"][] = []) {
+function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["hat"][] = [], heard?: (who: string, b: Bit, came: Came) => void) {
   const hits: string[] = [];
-  const t = new Toss({ random, hit: (who) => hits.push(who) });
+  const t = new Toss({ random, hit: (who, b, came) => (hits.push(who), heard?.(who, b, came)) });
   t.seat(IDS.map((id, i) => seated(id, i, moods[i], hats[i])));
   t.place(room);
   let at = 0;
@@ -563,6 +563,96 @@ describe("crabs", () => {
   });
 });
 
+describe("a throw on another phone", () => {
+  /** Ana's phone, and one that's told what hits on hers. What each did to whom on the second is in `felt`. */
+  const two = (moods: Mood[], hats: Outfit["hat"][] = [], room = phone(180), seed = 1) => {
+    const b = start(seeded(seed + 100), moods, room, hats);
+    const a = start(seeded(seed), moods, phone(), hats, (to, bit, { popped, ...hit }) => b.t.replay({ of: `ana ${bit.id}`, by: "ana", from: bit.from, to, popped, flavor: bit.flavor, hit }));
+    const ouch = new Set<string>(), off = [new Set<string>(), new Set<string>()];
+    const run = (seconds: number) => {
+      for (let s = 0; s < seconds; s += 1 / 60) {
+        a.run(1 / 60);
+        b.run(1 / 60);
+        for (const id of IDS) {
+          if (b.t.tubs.get(id)!.look.doing === "ouch" && id !== "ana") ouch.add(id);
+          for (const [i, x] of [a, b].entries()) if (x.t.tubs.get(id)!.look.off) off[i].add(id);
+        }
+      }
+    };
+    return { a, b, run, ouch, off };
+  };
+  const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 90 / WIDE }])) };
+
+  it("hits the same person, takes a piece out of the same box, and doesn't count again", () => {
+    for (const mood of ["in", "wait", "out"] as const) for (const room of [phone(180), wide]) for (const [x, y, vx, vy] of [[20, -60, 500, 900], [60, -70, 0, 1500], [95, -60, -700, 1300], [60, 175, 0, -1500], [70, 20, 900, 2000]]) {
+      const { a, b, run, ouch } = two(["in", "in", mood, "in"], [], room);
+      const full = b.heap("ben").length;
+      a.throwFrom("ben", a.spot("cam", x, y), [vx, vy]);
+      run(0.4);
+      expect(a.hits, `${mood} at ${x}, ${y}`).toContain("cam");
+      expect(b.heap("ben"), `${mood} at ${x}, ${y}`).toHaveLength(full - 1);
+      run(1.2);
+      expect([...ouch], `${mood} at ${x}, ${y}, ${room.w} wide`).toContain("cam");
+      expect(b.hits).toEqual([]);
+      expect(b.rest()).toBeLessThan(39);
+      expect(hanging(b.t, room)).toEqual([]);
+    }
+  });
+  it("knocks a hat off when it did there, and only then", () => {
+    const hat = PARTS.hat.find((h) => { const { size, tied } = sitsOf(h.id); return size && !tied; })!.id;
+    for (const speed of [700, 1000, 2000, 2500]) for (const seed of [1, 2, 3]) {
+      const { a, run, off } = two(["in", "in", "in", "in"], [hat, hat, hat, hat], wide, seed);
+      a.throwFrom("ana", a.spot("cam", 45, 0), [speed, 0]);
+      run(1.5);
+      expect(off[1].has("cam"), `${speed}`).toBe(off[0].has("cam"));
+    }
+  });
+  it("goes on to the next one when it bounced off one person and hit another", () => {
+    const { b, run, ouch } = two(["in", "in", "out", "out"]);
+    const hit = (x: number, vx: number) => ({ x, y: 100, vx, vy: 0 });
+    for (const [to, x, vx] of [["cam", 20, 1500], ["dee", 20, 900], ["cam", 100, -500]] as const) b.t.replay({ of: "ana 7", by: "ana", from: "ana", to, popped: true, flavor: "butter", hit: hit(x, vx) });
+    expect(b.t.bits).toHaveLength(1);
+    run(0.4);
+    expect([...ouch]).toEqual(["cam"]);
+    run(0.6);
+    expect([...ouch]).toEqual(["cam", "dee"]);
+    expect(b.t.bits).toHaveLength(1);
+    expect(b.rest()).toBeLessThan(39);
+  });
+  it("comes from off the screen when the thrower's box isn't on it, and can be caught on its way", () => {
+    const { b, run, ouch } = two(["in", "in", "in", "in"]);
+    b.t.replay({ of: "eli 1", by: null, from: null, to: "ben", popped: true, flavor: "cheddar", hit: null });
+    expect(b.t.bits[0].x < 0 || b.t.bits[0].x > 390).toBe(true);
+    run(1.5);
+    expect(Math.abs(b.t.tubs.get("ben")!.rock) + b.heap("ben").filter((p) => p.flavor).length + b.t.bits.length).toBeGreaterThan(0);
+    b.t.replay({ of: "eli 2", by: "ana", from: "ana", to: "dee", popped: true, flavor: "butter", hit: { x: 20, y: 100, vx: 1500, vy: 0 } });
+    run(0.1);
+    const caught = b.t.bits.at(-1)!;
+    b.t.press(1, caught.x, caught.y, 1e6, false, { bit: caught.id });
+    run(1);
+    expect(caught.held).toBe(true);
+    expect([...ouch]).not.toContain("dee");
+  });
+  it("does nothing for someone who has asked for less motion", () => {
+    const { b, run, ouch } = two(["in", "in", "in", "in"]);
+    b.t.still = true;
+    b.t.replay({ of: "ana 1", by: "ana", from: "ana", to: "ben", popped: true, flavor: "butter", hit: { x: 20, y: 100, vx: 1500, vy: 0 } });
+    run(0.5);
+    expect(b.t.bits).toEqual([]);
+    expect([...ouch]).toEqual([]);
+  });
+  it("stays with a box that moves while it's on its way", () => {
+    const { b, run, ouch } = two(["in", "in", "in", "in"]);
+    b.t.replay({ of: "ana 1", by: "ana", from: "ana", to: "dee", popped: true, flavor: "butter", hit: { x: 20, y: 100, vx: 1500, vy: 0 } });
+    run(0.1);
+    const [{ y }] = b.t.bits;
+    b.t.place(phone(60));
+    expect(b.t.bits[0].y).toBeCloseTo(y - 120, 5);
+    run(0.6);
+    expect([...ouch][0]).toBe("dee");
+  });
+});
+
 it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
   for (let run = 0; run < 24; run++) {
     const random = seeded(100 + run);
@@ -597,6 +687,10 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
       } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0)));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
+      else if (what < 0.9) {
+        const one = () => ids[Math.floor(random() * ids.length)], from = one();
+        for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null });
+      }
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
         // Nothing going fast is ever in the middle of a box it isn't meant to pass.

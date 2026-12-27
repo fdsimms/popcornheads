@@ -4,13 +4,16 @@ import { keepTyping, stopTyping } from "./keyboard.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import type { Talk, Unsent } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { saw, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import { type Flavor, fullHeap } from "../../shared/pile.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES, threwText } from "../../shared/talk.ts";
+import { tapped } from "../../shared/thrown.ts";
 import { clockText } from "../../shared/together.ts";
+import { hitText } from "../../shared/toss.ts";
 
 // Everyone's boxes in a row, with what they say popping out of the top (the owner's choice, 26 December 2026, over a list of messages).
 // Apart from that it's used like any other chat: whatever was said last is nearest the boxes, the rest is there to scroll back to, and your own
@@ -29,6 +32,9 @@ interface Flight {
   key: number;
   by: string;
   to: string | null;
+  flavor: Flavor;
+  /** False for a kernel, from someone who isn't ready yet. */
+  popped: boolean;
   after: number;
   across: number;
   up: number;
@@ -44,11 +50,14 @@ const HANDFUL = 700;
 /** How long someone who's been hit makes a face. */
 const OUCH = 550;
 
+/** What there is to do with the boxes, for `children`. */
+export const HOW = "Say something, or tap a box to throw popcorn.";
+
 /** Someone who's just been hit. */
 const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: "ouch" } as const;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-let flights = 0;
+let flights = 0, taps = 0;
 
 /** The edge of a puff, as big as what's in it: small arcs all the way round, no two next to each other the same. */
 function puffPath(w: number, h: number): string {
@@ -89,9 +98,13 @@ const EDGE = 9, YOURS = 36;
 /** How far reactions go in over the corner of what they're on. */
 const IN = 17;
 
-/** `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. `children` is what's there while nobody has said anything. `list` is what scrolls. */
-export function Stage({ talk, at, mood, word, throws, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: boolean; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
-  const { s, me, name, person } = useApp();
+/**
+ * `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. On
+ * "talk" it's kept with what's said, at that minute. On "room" it's thrown at them wherever they have the app open, as on Now (thrown.ts), and isn't kept with what's said.
+ * `children` is what's there while nobody has said anything. `list` is what scrolls.
+ */
+export function Stage({ talk, at, mood, word, throws, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: "talk" | "room"; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
+  const { s, me, name, person, say } = useApp();
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [air, setAir] = useState<Flight[]>([]);
   /** How many times each box has hopped, so it can do it again. */
@@ -107,8 +120,8 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   now.current = at;
 
   const hop = (ids: string[]) => setHops((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, (old[id] ?? 0) + 1])) }));
-  const toss = (by: string, to: string | null, pieces: number) =>
-    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => ({ key: flights++, by, to, after: i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 }))]);
+  const toss = (by: string, to: string | null, pieces: number, { popped, flavor } = { popped: true, flavor: (person(by) ?? NOBODY).outfit.flavor }, first = 0) =>
+    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => ({ key: flights++, by, to, popped, flavor, after: first + i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 }))]);
   const hit = (id: string) => {
     const more = (by: number) => setHurt((old) => ({ ...old, [id]: (old[id] ?? 0) + by }));
     more(1);
@@ -140,6 +153,15 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     // Your own is in the air from the moment you tap. After the phone was locked for a while, only what's just been thrown flies.
     if (!still) for (const l of fresh) if (l.pieces && l.by !== me.id && now.current - l.at <= LATE) toss(l.by, l.to, l.pieces);
   }, [all, me.id]);
+
+  // While everyone is getting ready, what's thrown comes by itself.
+  useVolleys(throws === "room", (v) => {
+    hop([v.by]);
+    const at = v.thrown.filter((t) => t.to === me.id).length;
+    if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));
+    else if (at) say(hitText([name(v.by)], at));
+    if (v.saved) saw([v.saved]);
+  });
 
   // Whoever reacts hops too.
   const marked = useRef<Set<string> | null>(null);
@@ -192,11 +214,15 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     hand.current = { pieces: 0, to: null };
     if (pieces) void send.current("throw", { pieces, to });
   };
+  /** Someone who isn't ready yet has kernels. */
+  const popped = mood(me) !== "wait";
   useEffect(() => letGo, []);
   const tap = (to: string | null) => {
     setThrown(true);
     hop([me.id]);
-    if (!calm()) toss(me.id, to, 1);
+    const { flavor } = me.outfit;
+    if (!calm()) toss(me.id, to, 1, { popped: popped || throws === "talk", flavor });
+    if (throws === "room") return sendThrown([tapped({ id: me.id, flavor }, to, popped, taps++)]);
     if (hand.current.to !== to) letGo();
     clearTimeout(hand.current.timer);
     hand.current.to = to;
@@ -263,7 +289,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
         {[...s.people.filter((p) => p.id !== me.id), me].map((p) => {
           const m = mood(p);
           const mine = p.id === me.id;
-          const under = throws && mine && !thrown ? "Tap to throw" : word(p);
+          const under = word(p) || (throws && mine && !thrown ? "Tap to throw" : "");
           const seat = (
             <>
               <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="var(--seat, min(100%, 4rem))" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
@@ -286,7 +312,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
         </Picker>
       )}
       <div className="sky" aria-hidden="true">
-        {air.map((f) => <Piece key={f.key} f={f} flavor={(person(f.by) ?? NOBODY).outfit.flavor} hit={() => hit(f.to!)} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
+        {air.map((f) => <Piece key={f.key} f={f} hit={() => hit(f.to!)} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
       </div>
     </section>
   );
@@ -303,7 +329,7 @@ const UP = 1.5, ACROSS = 0.6, OFF = 0.8;
 /** Where somebody's face is, from the top of their box. */
 const FACE = 0.6;
 /** Up out of a box and down again, bouncing off the sides. One that's thrown at someone goes over to them and bounces off. */
-function Piece({ f, flavor, hit, done }: { f: Flight; flavor: Flavor; hit: () => void; done: () => void }) {
+function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
   const now = useRef({ hit, done });
   now.current = { hit, done };
@@ -353,5 +379,5 @@ function Piece({ f, flavor, hit, done }: { f: Flight; flavor: Flavor; hit: () =>
     };
     return () => air.cancel();
   }, [f]);
-  return <span ref={ref}><Corn popped v={f.key} flavor={flavor} size="100%" /></span>;
+  return <span ref={ref}><Corn popped={f.popped} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} /></span>;
 }

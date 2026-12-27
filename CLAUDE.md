@@ -52,6 +52,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   being read to make room for one, so they sit over a corner.
 - **During a show, a tap throws popcorn**: your own box throws it in the air, and someone else's throws it at them (the owner's choice, 26 December 2026).
   It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now.
+  While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
 - **The demo is the real app over a database in memory** (`server/src/demo.ts`), at `/demo` with a cookie of its own, so nothing in it can reach the
   real group: no email, no notifications, and no way to send a link. Something new that takes more than one person needs the pretend people to do
@@ -76,6 +77,10 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
+- **Popcorn is live between phones** (`shared/thrown.ts`; `web/src/thrown.ts`, `server/src/tossing.ts`). Only the phone it was thrown on decides whether it hit,
+  and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the same size, and
+  what they play never counts as a hit. A hit is always saved as well, and stays until it has landed on that person's own screen, so nothing is lost when they're away or
+  their box is out of view. Nothing says who has the app open: only throwing shows it.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
   throw has to travel there too, a little each frame, as `throwFrom` in `toss.test.ts` does.

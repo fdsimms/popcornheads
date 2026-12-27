@@ -23,7 +23,9 @@ import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
+import { createTossing } from "./tossing.ts";
 import { liveFor, stateFor, talkFor } from "./views.ts";
+import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
@@ -58,11 +60,14 @@ export function createApp(deps: Deps) {
   const starts = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
+  // A phone sends what's thrown a few times a second at the most.
+  const throwers = createLimiter(400, deps.now, 60_000);
   const tries = createLimiter(30, deps.now);
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
   const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
+  const tossing = createTossing();
   const hearing = createHearing((who) => {
     const p = getPeople(db, who.groupId).find((x) => x.id === who.personId);
     if (!p) return null;
@@ -378,7 +383,19 @@ export function createApp(deps: Deps) {
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
 
   // Popcorn
-  change("/people/:id/hit", (ctx, b, id) => act.throwAt(ctx, id, b.pieces));
+  me.get("/popcorn/live", (c) => {
+    const { group, me: p } = c.get("ctx");
+    return stream(c, (send) => tossing.join(group.id, p!.id, send));
+  });
+  me.post("/popcorn/throw", async (c) => {
+    const b = await body(c);
+    const ctx = c.get("ctx");
+    const by = ctx.me!.id;
+    guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
+    const { thrown, saved } = act.throwPopcorn(ctx, b.thrown);
+    tossing.tell(ctx.group.id, by, (id): Volley => ({ by, thrown, saved: saved.get(id) ?? null }));
+    return c.json({ ok: true });
+  });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
 
   // Talking during it

@@ -3,12 +3,14 @@ import { type Ctx, askedNights, contextFor, everyone } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
-import { type NightRow, type TitleRow, answersTo, getRound, hitsOn } from "./rows.ts";
+import { type NightRow, type TitleRow, answersTo, getPeople, getRound, hitsOn } from "./rows.ts";
 import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { linesIn } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
+import { tapped } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -38,6 +40,8 @@ const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
 const SOON = 3000;
 const inTurn = (i: number) => SOON + i * 1800;
+/** How long one of them takes to throw popcorn back. */
+const DUCKS = 1000;
 
 export function createCast({ db, app, groupId, you, them, now, random = Math.random }: { db: DB; app: Answers; groupId: string; you: string; them: Phone[]; now: () => Date; random?: () => number }): Cast {
   const head = (p: Phone) => ({ Cookie: `${DEMO_COOKIE}=${p.key}`, "Content-Type": "application/json" });
@@ -109,13 +113,19 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
       if (t && held(`rate:${t.id}:${p.id}`, inTurn(i))) await post(p, `/titles/${t.id}/rate`, { stars: [5, 4, 4][i] });
     }
   }
-  /** Popcorn thrown at them on Now comes back. */
-  async function throwBack() {
+  let thrown = 0;
+  /** Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. */
+  async function throwBack(ctx: Ctx) {
+    const night = tonight(ctx);
+    const play = night && here.includes(you) ? playOf(ctx, night) : null;
+    const kernels = play && play.startsAt === null && !play.position ? waitingFor(everyone(ctx), [], play.ready).map((x) => x.id) : [];
     for (const p of them) {
       const hits = hitsOn(db, p.id);
-      if (!hits.length || !held(`hits:${p.id}`, SOON)) continue;
+      if (!hits.length || !held(`hits:${p.id}`, DUCKS)) continue;
+      const row = getPeople(db, groupId).find((x) => x.id === p.id)!;
+      const { flavor } = savedOutfit(row.outfit, row.box);
       await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
-      await post(p, `/people/${you}/hit`, { pieces: 3 });
+      await post(p, "/popcorn/throw", { thrown: [0, 1, 2].map(() => tapped({ id: p.id, flavor }, you, !kernels.includes(p.id), thrown++)) });
     }
   }
 
@@ -235,7 +245,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
         await vote(ctx);
         await answerNights(ctx);
         await rate();
-        await throwBack();
+        await throwBack(ctx);
         await watch(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);
         last = at;

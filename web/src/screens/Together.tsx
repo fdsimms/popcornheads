@@ -4,7 +4,7 @@ import { OpenDemo } from "../demo.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
 import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
-import { Stage } from "../stage.tsx";
+import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
 import { Back, Name, Page, Sure, kindText } from "../ui.tsx";
 import type { Together as Going } from "../../../shared/types.ts";
@@ -74,6 +74,8 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
   const who = (id: string) => (id === s.me.id ? "you" : name(id));
   const spot = { episode: t.episode, position: t.position };
   const what = thing(t.title, t.episode);
+  // Partway through, a home that hasn't said it's there yet hasn't heard what's been said so far, so it can't answer.
+  const joins = !talk.done && !cant && (!t.position || !!talk.place);
   const last = t.episode && !t.position ? s.talked.find((x) => x.title === t.title.id && x.episode === t.episode! - 1 && x.done) : undefined;
   return (
     <>
@@ -93,9 +95,12 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
         at={talk.place?.position ?? 0}
         mood={(p) => (there.includes(p) ? "in" : t.out.includes(p.id) ? "out" : "wait")}
         word={(p) => (there.includes(p) ? "Ready" : t.out.includes(p.id) ? "Can't" : here.includes(p) ? "Here" : "Not here yet")}
-      />
-      {/* Partway through, a home that hasn't said it's there yet hasn't heard what's been said so far, so it can't answer. */}
-      {!talk.done && !cant && (!t.position || talk.place) && <Say talk={talk} />}
+        // Once it has started, what's thrown belongs to a minute of it, as what's said does.
+        throws={!joins ? undefined : t.position ? "talk" : "room"}
+      >
+        {joins && <p className="hush">{HOW}</p>}
+      </Stage>
+      {joins && <Say talk={talk} />}
       <div className="stack">
         <button className={`btn tall${mine ? "" : " main"}`} aria-pressed={mine} disabled={busy} onClick={() => void act("/together/ready", { ready: !mine, ...spot })}>
           {mine ? "You're ready" : "I'm ready"}
