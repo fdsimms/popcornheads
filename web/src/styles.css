@@ -683,6 +683,13 @@ button.band { cursor: pointer; }
 .star .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 0.42s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
 
+/* Water on the banana leaf (outlast.ts): each drop swells under the edge, hangs there a moment and falls. Only on a lively box, like the frog. */
+@media (prefers-reduced-motion: no-preference) {
+  .lively .drip { transform-box: fill-box; transform-origin: 50% 0; animation: drip 2.4s infinite; }
+  .lively .drip.second { animation-delay: -0.9s; }
+  .lively .drip.third { animation-delay: -1.7s; }
+}
+@keyframes drip { 0% { opacity: 0; transform: translateY(-4px) scale(0.2); animation-timing-function: ease-out; } 30% { opacity: 1; transform: translateY(-1px) scale(0.9); } 55% { opacity: 1; transform: translateY(1px) scale(0.92, 1.15); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(30px) scale(0.9, 1.1); } }
 /* The tree frog (frog.tsx, and its drawing in outlast.ts). On a box it ribbits, and catches a fly. How long each takes is in frog.tsx too. */
 .frog text { font: 400 19px "Bagel Fat One", "Arial Black", sans-serif; fill: #cbe77f; stroke: #4a4e30; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; opacity: 0; }
 .frog.ribbit g:not(:last-child) > text { animation: croak 0.6s 0.12s backwards; }
