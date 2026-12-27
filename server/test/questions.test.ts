@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
-import { MOST_OPEN, dueOn, isRight, lastLock, linesOf, locksText, picksFrom, rightOf, twice } from "../../shared/questions.ts";
+import { type Guessed, MOST_OPEN, allRight, closest, dueOn, isRight, lastLock, linesOf, locksText, picksFrom, rightOf, twice, votedFor, votersOn } from "../../shared/questions.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { Question, State } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
@@ -31,9 +31,34 @@ describe("what counts as right", () => {
   });
 });
 
+describe("who's closest", () => {
+  const of = (one: boolean, happened: number[], ...guesses: number[][]): Guessed => ({ choices: 5, one, happened, guesses: guesses.map((g, i) => [`p${i}`, g]) });
+  it("is everyone who got all of it right, or else whoever got the most right", () => {
+    expect(closest(of(false, [0, 2], [0, 2], [0], [2, 0]))).toEqual(["p0", "p2"]);
+    expect(closest(of(false, [0, 2], [0], [1, 3], []))).toEqual(["p0"]);
+    // Leaving out what didn't happen counts too, so these two are as close as each other.
+    expect(closest(of(false, [0, 2], [0, 1], [], [1, 3]))).toEqual(["p0", "p1"]);
+    expect([closest(of(false, [0])), closest(of(true, [0]))]).toEqual([[], []]);
+  });
+  it("is everyone who guessed when there was one to pick and nobody did, none of them included", () => {
+    expect(closest(of(true, [2], [2], [1], []))).toEqual(["p0"]);
+    expect(closest(of(true, [2], [0], [1], []))).toEqual(["p0", "p1", "p2"]);
+    expect(closest(of(true, [], [0], []))).toEqual(["p1"]);
+    expect(allRight(of(true, [2], [0], [1]))).toEqual([]);
+  });
+  it("is voted on by everyone with somebody else to choose between", () => {
+    expect(votersOn(["a", "b", "c", "d"], ["a", "b"])).toEqual(["c", "d"]);
+    expect(votersOn(["a", "b", "c", "d"], ["a", "b", "c"])).toEqual(["a", "b", "c", "d"]);
+    expect([votersOn(["a", "b"], ["a", "b"]), votersOn(["a", "b", "c"], ["a"])]).toEqual([[], []]);
+  });
+  it("goes to whoever has the most votes, and to all of them when that's a tie too", () => {
+    expect([votedFor(["a", "b", "c"], ["b", "b", "a"]), votedFor(["a", "b", "c"], ["b", "a"]), votedFor(["a", "b"], []), votedFor([], [])]).toEqual([["b"], ["a", "b"], ["a", "b"], []]);
+  });
+});
+
 describe("what's left to do about one", () => {
-  const q: Question = { id: "q", title: "t", by: null, words: "Who wins?", choices: ["A", "B"], one: true, locks: 7, prize: true, locked: null, mine: null, guessed: ["x"], guesses: null, behind: null, answered: false, answer: null };
-  const due = (more: Partial<Question>, watched = 7, over: number | null = null) => dueOn({ ...q, ...more }, watched, over);
+  const q: Question = { id: "q", title: "t", by: null, words: "Who wins?", choices: ["A", "B"], one: true, locks: 7, prize: true, locked: null, mine: null, guessed: ["x"], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null };
+  const due = (more: Partial<Question>, watched = 7, over: number | null = null) => dueOn({ ...q, ...more }, "me", watched, over);
   it("is to guess while it's open", () => {
     expect([due({}, 3), due({ mine: [] }, 3), due({ locked: "me" }, 3)]).toEqual(["guess", null, null]);
   });
@@ -45,7 +70,13 @@ describe("what's left to do about one", () => {
   });
   it("is to look at what happened, for a small one only when they guessed, and not for long", () => {
     const done = { locked: "all", answered: true } as const, small = { ...done, prize: false };
-    expect([due(done, 8, 90), due({ ...done, answer: [1] }), due(small), due({ ...small, mine: [0] }), due({ ...small, mine: [0] }, 8, 15)]).toEqual(["look", null, null, "look", null]);
+    expect([due(done, 8, 90), due({ ...done, answer: [1], won: ["x"] }), due(small), due({ ...small, mine: [0] }), due({ ...small, mine: [0] }, 8, 15)]).toEqual(["look", null, null, "look", null]);
+  });
+  it("is to vote on who gets the prize, unless they have or it's between them and one other, and then to see who did", () => {
+    const tie = { locked: "all", answered: true, answer: [1], tied: ["x", "y"] } as const;
+    const vote = (voters: string[], mine: string | null) => ({ ...tie, tied: ["x", "y"], answer: [1], vote: { voters, voted: [], mine, by: "2026-12-04" } });
+    expect([due(vote(["me", "z"], null), 8, 0), due(vote(["me", "z"], "x"), 8, 0), due(vote(["z"], null), 8, 0)]).toEqual(["vote", null, null]);
+    expect([due({ ...tie, tied: ["x", "y"], answer: [1] }, 8, 90), due({ ...tie, tied: ["x", "y"], answer: [1], won: ["x"] }, 8, 0)]).toEqual(["won", null]);
   });
 });
 
@@ -74,7 +105,7 @@ async function asked(b: Record<string, unknown> = {}, t: Record<string, unknown>
 describe("asking a question", () => {
   it("is there for everyone, with nothing in it but what they need", async () => {
     const a = await asked();
-    expect(await a.see(a.Dee)).toEqual({ id: a.id, title: a.title, by: a.ids.Ana, words: "Who gets married?", choices: COUPLES, one: false, locks: 7, prize: true, locked: null, mine: null, guessed: [], guesses: null, behind: null, answered: false, answer: null });
+    expect(await a.see(a.Dee)).toEqual({ id: a.id, title: a.title, by: a.ids.Ana, words: "Who gets married?", choices: COUPLES, one: false, locks: 7, prize: true, locked: null, mine: null, guessed: [], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null });
   });
   it("has to have a few different answers, and lock before something they haven't started", async () => {
     const a = await asked({ prize: false });
@@ -107,7 +138,7 @@ describe("asking a question", () => {
   it("tells everyone else only when there's a prize, and never what it asks", async () => {
     const a = await asked();
     await a.Ben.post(`/api/titles/${a.title}/ask`, a.ask({ prize: false }));
-    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["Guess right about Outlast and win its prize"], ["Guess right about Outlast and win its prize"]]);
+    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["The closest guess about Outlast wins its prize"], ["The closest guess about Outlast wins its prize"]]);
     expect(JSON.stringify(a.db.prepare("SELECT * FROM notices").all())).not.toContain("married");
   });
   it("can be taken back by whoever asked, until somebody says what happened", async () => {
@@ -262,12 +293,24 @@ describe("the prize", () => {
     // Another show's prize is another thing to win.
     expect(await a.Ben.no("/api/me", { outfit: { ...plainOutfit(1), hand: "just-married" } })).toBe(refused);
   });
-  it("can go to nobody", async () => {
+  it("goes to whoever was closest when nobody got all of it right", async () => {
     const a = await over();
-    await a.say(a.Dee, []);
-    await a.look(a.Ben);
-    expect((await a.Dee.state()).prizes).toEqual([]);
+    // Nobody gets married. Ben said that two would, and Cam only one.
+    expect(await a.say(a.Dee, [])).toMatchObject({ tied: null, vote: null, won: [a.ids.Cam] });
+    expect((await a.look(a.Ben)).won).toEqual([a.ids.Cam]);
+    expect((await a.look(a.Cam)).won).toEqual([a.ids.Cam]);
+    await a.wear(a.Cam, "gold-flare-gun");
+  });
+  it("goes to nobody only when nobody guessed", async () => {
+    const a = await asked();
+    await a.log(7);
+    expect(await a.say(a.Dee, RIGHT)).toMatchObject({ vote: null, won: [] });
     expect(a.db.prepare("SELECT COUNT(*) AS n FROM prizes").get()).toEqual({ n: 0 });
+  });
+  it("goes to everyone who got all of it right, with no vote", async () => {
+    const a = await over();
+    a.db.prepare("UPDATE guesses SET picks = ?").run(JSON.stringify(RIGHT));
+    expect(await a.say(a.Dee, RIGHT)).toMatchObject({ tied: null, vote: null, won: [a.ids.Ben, a.ids.Cam] });
   });
   it("goes to someone who said none of it would happen, when none of it does", async () => {
     const a = await asked();
@@ -374,6 +417,123 @@ describe("the prize", () => {
   });
 });
 
+describe("the vote on who gets the prize", () => {
+  /** Only one could be right and nobody was, so everyone who guessed is tied: Ana, Ben and Cam, unless told otherwise. Dee says what happened. */
+  const tied = async (who: ("Ana" | "Ben" | "Cam" | "Dee")[] = ["Ana", "Ben", "Cam"]) => {
+    const a = await asked({ one: true });
+    for (const [i, n] of who.entries()) await a.guess(a[n], [i % 2]);
+    await a.log(7);
+    a.db.exec("DELETE FROM notices");
+    const q = await a.say(a.Dee, [2]);
+    const vote = async (d: typeof a.Ana, name: string) => a.q(await d.post(`/api/questions/${a.id}/vote`, { person: a.ids[name] }));
+    const refused = (d: typeof a.Ana, person: unknown) => d.no(`/api/questions/${a.id}/vote`, { person });
+    const count = () => (a.db.prepare("SELECT person_id FROM prizes").all() as { person_id: string }[]).map((z) => z.person_id).sort();
+    return { ...a, q, vote, refused, count, tie: who.map((n) => a.ids[n]) };
+  };
+  it("is for everyone, once they've asked what happened, and never for yourself", async () => {
+    const a = await tied();
+    expect(a.q).toMatchObject({ tied: a.tie, vote: { voters: [a.ids.Ana, a.ids.Ben, a.ids.Cam, a.ids.Dee], voted: [], mine: null, by: "2026-12-04" }, won: null });
+    // It would say that nobody was right.
+    expect(await a.see(a.Ben)).toMatchObject({ answered: true, answer: null, tied: null, vote: null, won: null });
+    expect(await a.refused(a.Ben, a.ids.Ana)).toBe("Find out what happened first, then vote.");
+    await a.look(a.Ben);
+    expect(await a.refused(a.Ben, a.ids.Ben)).toBe("You can't vote for yourself. Pick someone else.");
+    for (const bad of [a.ids.Dee, "x", null]) expect(await a.refused(a.Ben, bad)).toBe("Pick one of the people who tied.");
+    expect((await a.vote(a.Ben, "Cam")).vote).toMatchObject({ voted: [a.ids.Ben], mine: a.ids.Cam });
+    expect(a.count()).toEqual([]);
+  });
+  it("tells nobody how anyone else voted, before or after", async () => {
+    const a = await tied();
+    for (const d of [a.Ana, a.Ben, a.Cam]) await a.look(d);
+    await a.vote(a.Ben, "Cam");
+    expect((await a.see(a.Dee)).vote).toEqual({ voters: [a.ids.Ana, a.ids.Ben, a.ids.Cam, a.ids.Dee], voted: [a.ids.Ben], mine: null, by: "2026-12-04" });
+    await a.vote(a.Dee, "Cam");
+    await a.vote(a.Ana, "Ben");
+    await a.vote(a.Cam, "Ana");
+    expect(Object.keys(await a.see(a.Cam)).sort()).toEqual(Object.keys(a.q).sort());
+    expect(await a.see(a.Cam)).toMatchObject({ vote: null, won: [a.ids.Cam] });
+  });
+  it("is over once everyone has voted, and then each of them finds out when they ask to", async () => {
+    const a = await tied();
+    await a.wear(a.Ana, "soda");
+    for (const d of [a.Ana, a.Ben, a.Cam]) await a.look(d);
+    // A vote can be changed until then.
+    for (const [d, name] of [[a.Ana, "Ben"], [a.Ben, "Ana"], [a.Cam, "Ana"], [a.Ana, "Cam"]] as const) await a.vote(d, name);
+    expect(await a.vote(a.Dee, "Ana")).toMatchObject({ vote: null, tied: a.tie, won: [a.ids.Ana] });
+    expect(a.count()).toEqual([a.ids.Ana]);
+    expect(await a.see(a.Ana)).toMatchObject({ answer: [2], vote: null, won: null });
+    expect((await a.Ana.state()).prizes).toEqual([]);
+    expect(await a.look(a.Ana)).toMatchObject({ won: [a.ids.Ana] });
+    await a.wear(a.Ana, "gold-flare-gun");
+    expect([await a.hand(a.Ben, "Ana"), await a.hand(a.Dee, "Ana")]).toEqual(["soda", "gold-flare-gun"]);
+    expect(await a.refused(a.Ben, a.ids.Cam)).toBe("The voting is over.");
+    expect(["Ana", "Ben", "Cam", "Dee"].map((n) => a.told(n).filter((x) => x.startsWith("See who")))).toEqual([["See who won the prize for Outlast"], ["See who won the prize for Outlast"], ["See who won the prize for Outlast"], []]);
+  });
+  it("is up to the others when it's between two", async () => {
+    const a = await tied(["Ana", "Ben"]);
+    expect(a.q.vote!.voters).toEqual([a.ids.Cam, a.ids.Dee]);
+    await a.look(a.Ana);
+    expect(await a.refused(a.Ana, a.ids.Ben)).toBe("You're in the tie, so the others decide.");
+    await a.vote(a.Dee, "Ana");
+    await a.look(a.Cam);
+    // Which is a tie too, so they both get it.
+    expect((await a.vote(a.Cam, "Ben")).won).toEqual([a.ids.Ana, a.ids.Ben]);
+  });
+  it("doesn't wait for someone who never looks, and says nothing about it to them", async () => {
+    const a = await tied();
+    await a.look(a.Ana);
+    await a.vote(a.Dee, "Ben");
+    await a.vote(a.Ana, "Cam");
+    await a.vote(a.Dee, "Cam");
+    a.go("2026-12-05T04:00:00Z");
+    a.sweep();
+    expect(a.count()).toEqual([]);
+    a.go("2026-12-05T06:00:00Z");
+    a.sweep();
+    expect(a.count()).toEqual([a.ids.Cam]);
+    expect([a.told("Dee").includes("See who won the prize for Outlast"), a.told("Ben").includes("See who won the prize for Outlast")]).toEqual([true, false]);
+    // They hear all of it at once when they do.
+    expect(await a.look(a.Ben)).toMatchObject({ answer: [2], tied: a.tie, vote: null, won: [a.ids.Cam] });
+  });
+  it("goes to all of them when nobody votes", async () => {
+    const a = await tied();
+    a.go("2026-12-06T17:00:00Z");
+    a.sweep();
+    expect(a.count()).toEqual([...a.tie].sort());
+  });
+  it("starts over when what happened is corrected, and is off when somebody was right after all", async () => {
+    const a = await tied();
+    await a.wear(a.Ana, "soda");
+    await a.vote(a.Dee, "Ben");
+    // Saying the same again changes nothing.
+    expect((await a.say(a.Ana, [2])).vote!.voted).toEqual([a.ids.Dee]);
+    expect(await a.say(a.Ana, [])).toMatchObject({ tied: a.tie, vote: { voted: [], mine: null } });
+    // Ana and Cam said the first.
+    expect(await a.say(a.Ana, [0])).toMatchObject({ tied: null, vote: null, won: [a.ids.Ana, a.ids.Cam] });
+    expect(await a.see(a.Dee)).toMatchObject({ answer: [0], vote: null, won: null });
+    // And back again, with whoever had it on losing it.
+    await a.wear(a.Ana, "gold-flare-gun");
+    expect(await a.say(a.Ben, [2])).toMatchObject({ vote: { voted: [] }, won: null });
+    expect([a.count(), await a.hand(a.Ana, "Ana"), (await a.see(a.Ana)).won]).toEqual([[], "soda", null]);
+  });
+  it("goes on without somebody who's removed", async () => {
+    const a = await tied();
+    for (const d of [a.Ana, a.Ben]) await a.look(d);
+    await a.vote(a.Dee, "Cam");
+    await a.vote(a.Ben, "Ana");
+    // That leaves Ana and Ben, so it's only up to Dee, whose vote went with Cam.
+    await a.Ana.post(`/api/people/${a.ids.Cam}/remove`);
+    expect((await a.see(a.Dee)).vote).toEqual({ voters: [a.ids.Dee], voted: [], mine: null, by: "2026-12-04" });
+    expect((await a.vote(a.Dee, "Ben")).won).toEqual([a.ids.Ben]);
+  });
+  it("is over when the only vote still to come was theirs", async () => {
+    const a = await tied(["Ana", "Ben"]);
+    await a.vote(a.Dee, "Ben");
+    await a.Ana.post(`/api/people/${a.ids.Cam}/remove`);
+    expect(a.count()).toEqual([a.ids.Ben]);
+  });
+});
+
 describe("a show that waits", () => {
   it("has nothing to wear until it's on, and keeps it afterwards", async () => {
     const a = await setup("2026-12-28T17:00:00Z");
@@ -443,6 +603,6 @@ it("is kept to the group it's in", async () => {
   await x.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(x, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
   const s = await x.state();
   expect([s.questions, s.later, s.prizes]).toEqual([[], [], []]);
-  for (const path of [`/api/questions/${a.id}/guess`, `/api/questions/${a.id}/answer`, `/api/questions/${a.id}/look`, `/api/questions/${a.id}/remove`, `/api/titles/${a.title}/caught-up`]) expect((await x.call("POST", path, { picks: [0], episode: 1 })).status, path).toBe(404);
+  for (const path of [`/api/questions/${a.id}/guess`, `/api/questions/${a.id}/answer`, `/api/questions/${a.id}/look`, `/api/questions/${a.id}/vote`, `/api/questions/${a.id}/remove`, `/api/titles/${a.title}/caught-up`]) expect((await x.call("POST", path, { picks: [0], episode: 1 })).status, path).toBe(404);
   expect((await x.call("POST", `/api/titles/${a.title}/ask`, a.ask())).status).toBe(409);
 });

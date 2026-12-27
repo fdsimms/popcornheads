@@ -3,14 +3,14 @@ import { HttpError } from "./errors.ts";
 import type { Ctx } from "./context.ts";
 import { type PersonRow, type TitleRow, getPeople, outfitsOf } from "./rows.ts";
 import { type Outfit, type Part, type ShowId, prizesOn, putBack, savedOutfit, setsOut, showFor } from "../../shared/outfit.ts";
-import { isRight, pickedText } from "../../shared/questions.ts";
+import { pickedText } from "../../shared/questions.ts";
 import type { Kind, Prize } from "../../shared/types.ts";
 
-// What people have won by getting everything right (questions.ts). It's kept as what it was about and not as something to wear, so winning works
+// What people have won by having the closest guess (questions.ts). It's kept as what it was about and not as something to wear, so winning works
 // before the prize is drawn, and they have it once it is.
 //
-// Someone with a prize on got everything right, which gives away what happened. So until you've looked at what happened yourself, you see them
-// with what they had on before (`seenOn`).
+// Someone with a prize on guessed better than everyone else, which gives away what happened. So until you've looked at who won yourself, you see
+// them with what they had on before (`seenOn`).
 
 interface PrizeRow {
   id: string;
@@ -21,7 +21,7 @@ interface PrizeRow {
   words: string;
   picked: string;
   won_on: string;
-  /** Whether I've looked at what happened. */
+  /** Whether I've looked at who won. */
   opened: number;
 }
 /** Everything the group has won that `me` can know about. One whose question has gone isn't giving anything away anymore. */
@@ -29,11 +29,13 @@ const prizesIn = (db: DB, groupId: string, me: string | null) =>
   (
     db
       .prepare(
-        `SELECT z.*, z.question_id IS NULL OR EXISTS (SELECT 1 FROM guesses g WHERE g.question_id = z.question_id AND g.person_id = ? AND g.opened = 1) AS opened
+        `SELECT z.*, z.question_id IS NULL OR EXISTS (SELECT 1 FROM guesses g WHERE g.question_id = z.question_id AND g.person_id = ? AND g.opened = 2) AS opened
          FROM prizes z JOIN people p ON p.id = z.person_id WHERE p.group_id = ? ORDER BY z.rowid`,
       )
       .all(me, groupId) as unknown as PrizeRow[]
   ).filter((z) => z.opened);
+/** Who has a question's prize. */
+export const wonIt = (ctx: Ctx, questionId: string) => (ctx.db.prepare("SELECT person_id FROM prizes WHERE question_id = ? ORDER BY rowid").all(questionId) as { person_id: string }[]).map((z) => z.person_id);
 export const prizesFor = (ctx: Ctx): Prize[] =>
   prizesIn(ctx.db, ctx.group.id, ctx.me!.id).map((z) => ({ id: z.id, person: z.person_id, kind: z.kind, name: z.name, words: z.words, picked: JSON.parse(z.picked) as string[], on: z.won_on }));
 
@@ -73,15 +75,15 @@ export function before(me: PersonRow, next: Outfit): string {
 }
 
 /**
- * Gives a question's prize to everyone who got all of it right, which can be nobody. When what happened has been corrected, whoever isn't right
- * anymore loses it, and has back on what they were wearing before.
+ * Gives a question's prize to whoever won it, which is nobody while that's being voted on. When what happened has been corrected, whoever hasn't won
+ * it anymore loses it, and has back on what they were wearing before.
  */
-export function giveOut(ctx: Ctx, q: { id: string; words: string; choices: string[]; happened: number[] }, t: TitleRow, guesses: { personId: string; picks: number[] }[]) {
-  const { db } = ctx;
-  const right = guesses.filter((g) => isRight(g.picks, q.happened));
-  db.prepare("DELETE FROM prizes WHERE question_id = ? AND person_id NOT IN (SELECT value FROM json_each(?))").run(q.id, JSON.stringify(right.map((g) => g.personId)));
+export function giveOut(ctx: Ctx, q: { id: string; words: string; choices: string }, t: TitleRow, won: string[]) {
+  const { db } = ctx, choices = JSON.parse(q.choices) as string[];
+  db.prepare("DELETE FROM prizes WHERE question_id = ? AND person_id NOT IN (SELECT value FROM json_each(?))").run(q.id, JSON.stringify(won));
+  const guess = db.prepare("SELECT picks FROM guesses WHERE question_id = ? AND person_id = ?");
   const add = db.prepare("INSERT OR IGNORE INTO prizes (id, person_id, question_id, kind, name, words, picked, won_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-  for (const g of right) add.run(newId(), g.personId, q.id, t.kind, t.name, q.words, JSON.stringify(pickedText(g.picks, q.choices)), ctx.today);
+  for (const id of won) add.run(newId(), id, q.id, t.kind, t.name, q.words, JSON.stringify(pickedText(JSON.parse((guess.get(q.id, id) as { picks: string }).picks) as number[], choices)), ctx.today);
   // Everything anyone still has, whoever knows about it.
   const left = db.prepare("SELECT z.* FROM prizes z JOIN people p ON p.id = z.person_id WHERE p.group_id = ?").all(ctx.group.id) as unknown as PrizeRow[];
   for (const p of getPeople(db, ctx.group.id)) {

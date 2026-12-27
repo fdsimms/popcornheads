@@ -510,10 +510,13 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .opt > span { min-width: 0; overflow-wrap: anywhere; }
 .opt > i { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 9px; border: 2.5px solid currentColor; display: grid; place-items: center; }
 .opts.one .opt > i { border-radius: 50%; }
-.opt svg { visibility: hidden; stroke-width: 3.2; }
+.opt > i svg { visibility: hidden; stroke-width: 3.2; }
 .opt[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
 .opt[aria-pressed="true"] > i { background: var(--on-pick); border-color: var(--on-pick); color: var(--pick); }
-.opt[aria-pressed="true"] svg { visibility: visible; }
+.opt[aria-pressed="true"] > i svg { visibility: visible; }
+/* Somebody to vote for, with their box. */
+.opt.ballot { padding-left: 0.75rem; }
+.opt.ballot > :nth-child(2) { flex: 1; }
 .tally { list-style: none; margin: 0; padding: 0.25rem 1.125rem; border-radius: 22px; background: var(--soft); }
 .tally > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-height: 4.4rem; padding: 0.625rem 0; }
 .tally > li + li { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }

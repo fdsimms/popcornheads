@@ -6,6 +6,7 @@ import { openDb } from "../src/db.ts";
 import { LogMailer } from "../src/mail.ts";
 import { remind, sendNotices } from "../src/notices.ts";
 import type { Device, Push, PushSender } from "../src/push.ts";
+import { sweepVotes } from "../src/questions.ts";
 import { type GameFacts, type ShowFacts, type Similar, type Sources, gameFacts, showFacts } from "../src/sources.ts";
 import { lookUp } from "../src/track.ts";
 import type { State } from "../../shared/types.ts";
@@ -180,6 +181,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
     go: (iso: string) => void (at = new Date(iso)),
     deliver: () => sendNotices(db, mailer, push, WEB, at),
     remind: () => remind(db, at),
+    sweep: () => sweepVotes(db, at),
     lookUp: () => lookUp(db, sources, group, now),
     now,
     /** Subjects of the messages lined up for someone, oldest first. */

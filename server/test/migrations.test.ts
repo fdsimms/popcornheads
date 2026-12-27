@@ -8,7 +8,7 @@ import { MIGRATIONS, openDb } from "../src/db.ts";
 
 // A migration that has run on the real database can't change: the database wouldn't get the difference. Add yours at the end
 // of MIGRATIONS, and its hash at the end here (the failing test prints it).
-const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d", "4f42e4b5ff4b8608", "ef88377b4968a498", "db2dbefe9f1f778e", "b0661fe90781527d", "15994d169edf224f", "f420342a14208b60"];
+const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d", "4f42e4b5ff4b8608", "ef88377b4968a498", "db2dbefe9f1f778e", "b0661fe90781527d", "15994d169edf224f", "f420342a14208b60", "901508c9ee56e403"];
 
 it("never changes a migration that has shipped", () => {
   expect(MIGRATIONS.map((m) => createHash("sha256").update(m).digest("hex").slice(0, 16))).toEqual(SHIPPED);

@@ -70,7 +70,7 @@ export function outfitIn(text: string): Outfit | "newer" | null {
 const without = (outfit: Outfit, parts: readonly Part[]): Outfit => ({ ...outfit, ...Object.fromEntries(parts.map((part) => [part, PARTS[part][0].id])) });
 /**
  * What of an outfit goes in the code somebody sends, which is all of it but a prize. Nobody else could put one on, and whoever got the code would
- * learn that its sender had guessed right, maybe before they've looked at what happened. `kept` is what that was, to tell the sender.
+ * learn that its sender had won, maybe before they've looked at what happened. `kept` is what that was, to tell the sender.
  */
 export function sendable(outfit: Outfit): { outfit: Outfit; kept: Thing[] } {
   const kept = prizesOn(outfit).map(({ part, id }) => ({ part, id, name: nameOf(part, id) }));
