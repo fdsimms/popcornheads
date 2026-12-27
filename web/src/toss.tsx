@@ -748,7 +748,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
       {mood !== "out" &&
         (mine && row !== "night" ? (
-          <button type="button" aria-label="Take a piece of popcorn from your box" onClick={(e) => e.detail === 0 && stage.hop(key)} {...grab} />
+          <button type="button" aria-label="Take a piece of popcorn from your popcornhead" onClick={(e) => e.detail === 0 && stage.hop(key)} {...grab} />
         ) : (
           <div {...grab} />
         ))}

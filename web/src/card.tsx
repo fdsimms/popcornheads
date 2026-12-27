@@ -51,7 +51,7 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
       first={kindText(t) && <span className="b">{kindText(t)}</span>}
       on={<>
         {waiting !== null && <Cobweb />}
-        {t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <Sitter who={adder} name={name(adder.id)} label={`Throw popcorn from ${adder.id === s.me.id ? "your" : `${adder.name}'s`} box`} />}
+        {t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <Sitter who={adder} name={name(adder.id)} label={`Throw popcorn from ${adder.id === s.me.id ? "your" : `${adder.name}'s`} popcornhead`} />}
       </>}
       under={(t.hasAbout || ask || open) && (
         <>

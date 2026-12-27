@@ -45,9 +45,9 @@ export function OutfitCode({ on, theirs, sets, label, keep, onPick }: { on: Outf
       {open === "send" && (
         <div className="note stack">
           <p className="outfit-code">{code}</p>
-          <p>Whoever you send this code to can wear the same thing. Their box stays its own color.</p>
+          <p>Whoever you send this code to can wear the same thing. Their popcornhead stays its own color.</p>
           {kept.map((k) => <p key={k.id}>It leaves out your {k.name.toLowerCase()}, because prizes have to be won.</p>)}
-          <Send text={`To dress your popcorn box like mine, use this code: ${code}`} label="Send this code" copied="Copied. Paste it into a message." />
+          <Send text={`To dress your popcornhead like mine, use this code: ${code}`} label="Send this code" copied="Copied. Paste it into a message." />
         </div>
       )}
       {open === "use" && (

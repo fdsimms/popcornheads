@@ -186,7 +186,7 @@ export function Guest() {
             {over ? <p>You can open this through {dayText(addDays(n.on, 1), s.today)}.</p> : !s.together && <p>{t.kind === "game" ? "This link only works for that night." : "On the night, open the same link again. You'll press play when everyone else does, and you can talk while it's on."}</p>}
           </Ticket>
           <div className="stack">
-            <A href="/box" className="link">Change your box</A>
+            <A href="/box" className="link">Change your popcornhead</A>
             {!n.begun && <Sure ask="I can't make it" warn={`Everyone in the group gets a message that you can't make ${title(t)}.`} yes="I can't make it" no="I'm still coming" onYes={() => void cantCome()} />}
           </div>
         </div>

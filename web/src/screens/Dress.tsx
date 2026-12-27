@@ -29,7 +29,7 @@ type Kind = Part | "color" | "saved" | "code" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
   { id: "outfits", label: "Outfits", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["code", "Outfit code"], ["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
-  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
+  { id: "box", label: "Body", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
   { id: "mouth", label: "Mouth", icon: "M4 9h16q0 10-8 10T4 9zM8 9v3h8V9", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
@@ -154,7 +154,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
     <Page lay="dress">
       <main>
         <div className="mirror" style={lit(on.box)}>
-          <h1 className="off">Make your box</h1>
+          <h1 className="off">Make your popcornhead</h1>
           <div className="helpers">
             <button type="button" className="pill undo" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
             {!guest && <button type="button" className="pill keep" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
@@ -162,7 +162,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
             <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} /><span>Surprise me</span></button>
           </div>
           <Plate name={me.name} />
-          <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
+          <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your popcornhead. Tap to make it jump." onClick={hop}>
             <span><Box of={shown} mood={mood} size="100%" alive /></span>
           </button>
           {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" outlined /></span>)}
@@ -320,9 +320,9 @@ function Made({ me, others }: { me: Person; others: Person[] }) {
         <div className="mirror" style={lit(me.box)}>
           <div className="msg">
             <h1>You're in, {me.name}</h1>
-            <p>{others.length ? "Now everyone can see your box." : "Next, send everyone else the invite link."}</p>
+            <p>{others.length ? "Now everyone can see your popcornhead." : "Next, send everyone else the invite link."}</p>
           </div>
-          <div className="you"><Box of={me} size="100%" label="Your box" /></div>
+          <div className="you"><Box of={me} size="100%" label="Your popcornhead" /></div>
           <div className="seats">{others.map((p, i) => <span key={p.id} style={{ animationDelay: `${1.05 + i * 0.09}s` }}><Box of={p} size="100%" label={p.name} /></span>)}</div>
           <Edge />
         </div>
