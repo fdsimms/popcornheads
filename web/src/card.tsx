@@ -51,12 +51,14 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
           {t.hasAbout && <TitleAbout t={t} />}
           {(ask || open) && <Fix t={t} always={open} />}
           {open && !night && start}
+          {open && !night && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>}
           {open && !night && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
         </>
       )}
     >
       <Facts
         rows={[
+          ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date yet"}</span>],
           ["Length", lengthText(t)],
           ["On", t.whereOn],
           ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)],

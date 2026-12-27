@@ -1,5 +1,5 @@
 import type { DB } from "./db.ts";
-import { episodesText, gameNights } from "../../shared/rules.ts";
+import { episodesText, gameNights, hasCome } from "../../shared/rules.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import type { Kind, ReleaseState, When } from "../../shared/types.ts";
 
@@ -61,6 +61,9 @@ export interface TitleRow {
   watched: number;
   finished_on: string | null;
   created_at: string;
+  not_out: number;
+  out_on: string | null;
+  out_set: number;
 }
 export interface RoundRow {
   id: string;
@@ -134,6 +137,8 @@ export const perNightOn = (t: TitleRow, n: NightRow) => n.episodes ?? t.per_nigh
 export const whatOn = (t: TitleRow, n: NightRow) => episodesText({ kind: t.kind, episodes: t.episodes, perNight: perNightOn(t, n) }, t.watched);
 /** What's set aside for a night that's coming, while what's on waits. It sits out of the vote until then. */
 export const booked = (db: DB, groupId: string) => new Map(nightsIn(db, groupId, "set").flatMap((n) => (n.instead_id ? [[n.instead_id, n] as const] : [])));
+/** Whether it can be watched or played by now. The day it comes out counts, without waiting for the next lookup. */
+export const isOut = (t: TitleRow, today: string) => !t.not_out || hasCome(t.out_on, today);
 export const getNow = (db: DB, groupId: string) => titlesIn(db, groupId, "now")[0];
 export const getRound = (db: DB, groupId: string) => db.prepare("SELECT * FROM rounds WHERE group_id = ? AND state <> 'over'").get(groupId) as unknown as RoundRow | undefined;
 export const nightsIn = (db: DB, groupId: string, state: NightRow["state"]) =>
