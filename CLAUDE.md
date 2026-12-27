@@ -30,7 +30,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts` or `guests.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts` or `guests.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
@@ -77,12 +77,24 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   from the drawing itself (`outlineOf`, `web/src/draw.ts`), so something new gets one without drawing it. It also means every named part of a box is on the page
   twice, so what moves one moves both (`querySelectorAll`, as `arm` in `toss.tsx` does), and a page with many boxes has twice as much to draw.
 - **A show gets a set of things to wear when the owner asks for one**, usually as a new show starts, and it's drawn by hand (the owner's choice, 26 December
-  2026, over the app making or unlocking them). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
+  2026, over the app making them). Everyone can wear all of it but its prize (below). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
   the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved.
+- **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
+  being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is (the owner's choice, 27 December 2026).
+  A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from
+  somebody who hasn't seen as far as whoever asked, everyone's guesses until they're locked and that person has seen that far, and what happened until they tap to
+  look. A message about one never says what it asks. Anything new that shows, counts or sends a message about one gets a case in `server/test/questions.test.ts`.
+- **One question for each title is for its prize, which is the only thing anybody wins** (`server/src/prizes.ts`; the owner's choice, 27 December 2026). It's something to
+  hold from that show's set, marked `prize` in `shared/outfit.ts`, and only whoever got all of it right can have it on. What's saved is what they guessed right
+  about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
+  in it, as the gold flare gun does. Correcting what happened moves the prize, and takes it off whoever loses it. A prize that's on gives away that its person
+  was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+- **Love Is Blind's set waits until it's on** (`waits`, `shared/outfit.ts`; the owner's choice, 27 December 2026): a gold goblet for everyone, and the Just-married goblets as
+  its prize, over a jeweled goblet, a diamond ring and a trophy. A screen lists the shows in `s.sets`, never all of `SHOWS`, or a set that waits is seen early.
 - **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show
-  at each end. Keep the letters light, because dark ones close up inside the line around them. Look at it as a card and as a narrow band. With more than one show, the Shows tab is a wall
+  at each end. Keep the letters light, because dark ones close up inside the line around them. Look at it as a card and as a narrow band. With more than one show that's out, the Shows tab is a wall
   of these to pick from, and the other tabs list everyday things and then each show's, in sections that fold up (`web/src/titles.tsx`). Both are the owner's
   choice, 27 December 2026, over one long list, folding the shows up in the Shows tab, and a row of them to swipe.
 - **Without a show, there's only what somebody might really have on or be holding at home on a normal night** (the owner's choice, 27 December 2026, over a bit
@@ -93,7 +105,8 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
   wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
   `server/test/outfitCode.test.ts` says so when something is missing. A code
-  never has the color in it, and what's put away stays off for whoever uses one (`wearable`).
+  never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
+  would learn that its sender guessed right.
 - **What someone starts with is everyday things only** (`firstOutfit`), so putting on a show's things is up to them. Surprise me has something from a show about
   one time in four (`surpriseOutfit`). Both are the owner's choice, 27 December 2026, over picking evenly from all of it, which put it on most of them.
 - **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
@@ -121,19 +134,29 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
   die, which the owner didn't want.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
-  flare gun fires, the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
+  flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
   rains on everyone, the hermit crab goes to get a piece of popcorn to wear, the soda fizzes over and shoots what's lying about into the air, the handful of popcorn is
-  thrown up, the pizza is eaten and its crust bounces off everyone beside them, and the controller makes everyone jump. Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of its own
+  thrown up, the pizza is eaten and its crust bounces off everyone beside them, the controller makes everyone jump, and the Just-married goblets clink (below). Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. All of it goes by the clock in `toss.ts`, never a timer of its own
   (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
 - **A tap on what anybody is holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
   the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever taps next starts it
   again for everyone. What flies where is worked out on each phone, so the toucan can steal a different piece on each. Something new to hold gets all of this by
   having a trick in `shared/tricks.ts`: `use` answers with what to tell the others, and a trick never needs an address of its own.
+- **The Just-married goblets clink, and the hearts that come out of it make one big heart over everybody** (`clink`, `shared/toss.ts`; the owner asked for a clink, hearts, and
+  something a little more special, 27 December 2026). It beats twice, and then one flies to each person, who has heart eyes for a moment. Only the eyes change: the mouth, the lid and the kernels
+  still say what somebody's answer is. Anyone holding a plain gold goblet raises it.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
-  crust, a shell) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
+  crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
   drawing, and everywhere but on Now the drawing is shown as it is, so it has to look right before anything has been tapped.
+- **Holding your own box on Now opens everything you could hold instead** (`web/src/holding.tsx`; the owner's choice, 27 December 2026, over a button under the
+  boxes and a row along the bottom that stays open). Slide to one and let go, or let go and then tap one. Your boxes try on what the finger is over, and a pick
+  is saved right away. A plain tap still uses what's in your hand, and opens this when that's nothing. Each device is told about it once. A new trick needs a few words in `TAP`
+  there, short enough to fit beside its name. It lists what Settings does, so ask `offeredBySet` with what they've won (`wonBy`).
+- **Something else in a hand never changes the rest of the box** (`seat`, `shared/toss.ts`), because trying things on would fill it up again and put its hat back. What it was
+  doing with the last thing is over, so a trick that does something later checks that it's still being held. What somebody puts on is told to the
+  group's other phones at once (`tellDressed`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.
 - **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at
   it on the phone it was thrown on, and that phone still decides. One that was already on its way is up to their own phone.
 - **A machete or a sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past

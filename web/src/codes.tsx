@@ -1,21 +1,21 @@
 import { type FormEvent, useState } from "react";
 import { Facts, Field, Send } from "./ui.tsx";
-import { NOT_HERE_YET, type Outfit, type Part, nameOf, plainOutfit, sameOutfit } from "../../shared/outfit.ts";
-import { codeOf, outfitIn, wearable } from "../../shared/outfitCode.ts";
+import { NOT_HERE_YET, type Outfit, type Part, type ShowId, nameOf, plainOutfit, sameOutfit } from "../../shared/outfit.ts";
+import { codeOf, outfitIn, sendable, wearable } from "../../shared/outfitCode.ts";
 
 // Outfit codes, on Make your box: one for what's on, to send to someone, and a place to put in one that somebody sent.
 
-/** `worn` is what they've had on for each part, and `label` what a part is called. `keep` is the button that keeps what's on. */
-export function OutfitCode({ on, worn, label, keep, onPick }: { on: Outfit; worn: (part: Part) => readonly string[]; label: (part: Part) => string; keep: string; onPick: (outfit: Outfit) => void }) {
+/** `theirs` is what they can wear of each part whatever else is offered, `sets` is the shows there are things from, and `label` what a part is called. `keep` is the button that keeps what's on. */
+export function OutfitCode({ on, theirs, sets, label, keep, onPick }: { on: Outfit; theirs: (part: Part) => readonly string[]; sets: readonly ShowId[]; label: (part: Part) => string; keep: string; onPick: (outfit: Outfit) => void }) {
   const [open, setOpen] = useState<"send" | "use" | null>(null);
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState("");
   /** What the last code put on, and what was in it that stayed off. */
   const [put, setPut] = useState<{ outfit: Outfit; left: [label: string, name: string][] } | null>(null);
-  const code = codeOf(on);
+  const { outfit: sending, kept } = sendable(on), code = codeOf(sending);
 
   const wear = (sent: Outfit) => {
-    const { outfit, left } = wearable(sent, worn);
+    const { outfit, left } = wearable(sent, theirs, sets);
     setPut({ outfit, left: left.map((part) => [label(part), nameOf(part, sent[part])]) });
     if (!sameOutfit(outfit, on)) onPick(outfit);
   };
@@ -46,6 +46,7 @@ export function OutfitCode({ on, worn, label, keep, onPick }: { on: Outfit; worn
         <div className="note stack">
           <p className="outfit-code">{code}</p>
           <p>Whoever you send this code to can wear the same thing. Their box stays its own color.</p>
+          {kept.map((k) => <p key={k.id}>It leaves out your {k.name.toLowerCase()}, because prizes have to be won.</p>)}
           <Send text={`To dress your popcorn box like mine, use this code: ${code}`} label="Send this code" copied="Copied. Paste it into a message." />
         </div>
       )}

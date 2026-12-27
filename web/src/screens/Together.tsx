@@ -7,7 +7,9 @@ import { A, DEMO, go } from "../route.tsx";
 import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
-import { Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
+import { ICONS, Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
+import { askPath, canAsk, questionPath } from "../asking.tsx";
+import { Mark, Prompt } from "../prompt.tsx";
 import type { Together as Going } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 import { apartText } from "../../../shared/talk.ts";
@@ -119,6 +121,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
         )}
       </div>
       {!t.position && !talk.done && !cant && <Guess t={t.title} episode={t.episode} talk={talk} />}
+      {!t.position && !s.visit && <BeforeIt t={t} />}
       <div className="lines">
         {last && <A href={talkPath(t.title, last.episode)} className="link">What everyone said in episode {last.episode}</A>}
         <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
@@ -130,6 +133,19 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
       </div>
       <Tonights t={t} />
     </>
+  );
+}
+
+/** What there is to guess on before this one starts, which is when it locks. For the group only. */
+function BeforeIt({ t }: { t: Going }) {
+  const { s } = useApp();
+  const n = t.title.kind === "show" ? (t.episode ?? 1) : t.title.watched + 1;
+  const open = s.questions.filter((q) => q.title === t.title.id && !q.locked && q.locks <= n);
+  return (
+    <section className="prompts">
+      {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed yet", ...(q.prize ? ["Guess right and win a prize"] : [])]} />)}
+      {canAsk(s, t.title) && <A href={askPath(t.title, { back: "/together" })} className="link">Ask everyone something about it</A>}
+    </section>
   );
 }
 

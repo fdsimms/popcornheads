@@ -3,8 +3,9 @@ import { type Ctx, askedNights, contextFor, thereOn } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
-import { type NightRow, type TitleRow, answersTo, getRound, guestsOf, hitsOn } from "./rows.ts";
-import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
+import { type NightRow, type TitleRow, answersTo, getPeople, getRound, guestsOf, hitsOn } from "./rows.ts";
+import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
+import { questionsFor } from "./questions.ts";
 import { linesIn } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
@@ -120,6 +121,19 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     for (const [i, p] of them.entries()) {
       const t = db.prepare("SELECT id FROM titles t WHERE group_id = ? AND status = 'done' AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.title_id = t.id AND r.person_id = ?)").get(groupId, p.id) as { id: string } | undefined;
       if (t && held(`rate:${t.id}:${p.id}`, inTurn(i))) await post(p, `/titles/${t.id}/rate`, { stars: [5, 4, 4][i] });
+    }
+  }
+  /** They guess on whatever you ask, and one of them says what happened in what they'd asked themselves. In yours, that's up to you. */
+  async function guess() {
+    const people = getPeople(db, groupId);
+    for (const [i, p] of them.entries()) {
+      for (const q of questionsFor(contextFor(db, groupId, people.find((x) => x.id === p.id)!, now())).questions) {
+        if (!q.locked && !q.mine && held(`ask:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/guess`, { picks: q.one ? [any([...q.choices.keys()])] : [...q.choices.keys()].filter(() => random() < 0.5) });
+        const known = q.by === p.id && ASKED.find((x) => x.words === q.words);
+        if (!known || q.locked !== "all" || q.answered) continue;
+        const { status, watched } = db.prepare("SELECT status, watched FROM titles WHERE id = ?").get(q.title) as Pick<TitleRow, "status" | "watched">;
+        if ((status === "done" || (!q.prize && watched >= q.locks)) && held(`happened:${q.id}`, SOON)) await post(p, `/questions/${q.id}/answer`, { picks: known.happened });
+      }
     }
   }
   let thrown = 0;
@@ -263,6 +277,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         await vote(ctx);
         await answerNights(ctx);
         await rate();
+        await guess();
         await throwBack(ctx);
         await watch(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);

@@ -1,7 +1,8 @@
 import { type HTMLAttributes, type MouseEvent, type PointerEvent as Press, type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
-import { Art } from "./art.tsx";
+import { Alone } from "./art.tsx";
+import { wonBy } from "./asking.tsx";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
 import { type Outfit, nameOf, offeredBySet } from "../../shared/outfit.ts";
@@ -18,8 +19,10 @@ type Thing = Outfit["hand"];
 /** What a tap on your box does with each, beside its name. In toss.tsx is the same for a screen reader, about the box itself. */
 const TAP: Record<Trick, string> = {
   flare: "Fires a flare",
+  fireworks: "Sets off fireworks",
+  clink: "Gives out hearts",
   remote: "Pauses everything",
-  clap: "Puts everything back",
+  clap: "Puts it all back",
   torch: "Pops popcorn",
   wave: "Starts a wave",
   sword: "Cuts popcorn in half",
@@ -215,9 +218,9 @@ const Tip = ({ close, ...at }: { box: HTMLElement; floor: () => number; close: (
 );
 
 function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; close: () => void }) {
-  const { me } = useApp(), { has, tried, tryOn, pick } = useContext(Yours)!;
+  const { me, s } = useApp(), { has, tried, tryOn, pick } = useContext(Yours)!;
   // Something that's been put away can still be gone back to until this closes.
-  const [things] = useState(() => offeredBySet("hand", [has]).flatMap((set) => set.things));
+  const [things] = useState(() => offeredBySet("hand", [has, ...wonBy(s, "hand")], s.sets).flatMap((set) => set.things));
   const all = useRef<HTMLDivElement>(null), shut = useRef(close);
   shut.current = close;
   const before = useRef(document.activeElement as HTMLElement | null);
@@ -248,7 +251,7 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
               key={id} type="button" data-thing={id} aria-label={[name, tapText(id as Thing)].filter(Boolean).join(". ")} aria-pressed={id === on}
               onPointerEnter={() => tryOn(id as Thing)} onFocus={() => tryOn(id as Thing)} onClick={() => (pick(id as Thing), close())}
             >
-              <Alone hand={id as Thing} flavor={me.outfit.flavor} />
+              {id === "none" ? NOTHING : <Alone svg={HANDS[id as Thing].draw(me.outfit.flavor, "in")} />}
             </button>
           ))}
         </div>
@@ -257,17 +260,5 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
   );
 }
 
-/** Something to hold, without a box, as big as fits. */
-function Alone({ hand, flavor }: { hand: Thing; flavor: Outfit["flavor"] }) {
-  const root = useRef<SVGSVGElement>(null), svg = HANDS[hand].draw(flavor, "in");
-  useLayoutEffect(() => {
-    if (!svg) return;
-    // What only shows while it's being used would leave room for itself.
-    for (const it of root.current!.querySelectorAll('[opacity="0"]')) it.remove();
-    // It doesn't count the line around it, which is half inside.
-    const { x, y, width, height } = root.current!.querySelector("g")!.getBBox();
-    root.current!.setAttribute("viewBox", `${x - 2} ${y - 2} ${width + 4} ${height + 4}`);
-  }, [svg]);
-  if (!svg) return <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;
-  return <svg ref={root} aria-hidden="true"><Art svg={svg} /></svg>;
-}
+/** An empty hand. */
+const NOTHING = <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;
