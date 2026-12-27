@@ -1,6 +1,6 @@
 import { CREAM, DARK, GOLD, HAIR, type Held, RED, ROSE, type ShowTitle, THIN, bit, heartD, mix, num, oval, pen, solid, tile, turn } from "./draw.ts";
 
-// The set for Love Is Blind: the gold goblets everybody drinks from. The rest of it is drawn when they watch it next.
+// The set for Love Is Blind: the gold goblets everybody drinks from. The rest of it is drawn when they watch it next. Where it's shown who won is pods.ts.
 
 const SHINE = mix(GOLD, CREAM, 0.62), WINE = "#8E2A4E";
 const foot = (w: number) => solid(`M${-w} 12Q${-w} 7 -2 5H2Q${w} 7 ${w} 12Z`, GOLD, THIN);
