@@ -10,7 +10,7 @@ import { type IdOf, type Outfit, PARTS, PART_NAMES, type Part, type ShowId, type
 // choices, so after that a code has to be longer.
 
 /** What was taken out of the app for good (the owner's choice, 27 December 2026, over putting it away). Its number stays taken, and an old code with it puts on nothing there. */
-export const GONE = ["binoculars"] as const;
+export const GONE = ["binoculars", "grub"] as const;
 const isGone = (id: string) => (GONE as readonly string[]).includes(id);
 
 export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[] } = {

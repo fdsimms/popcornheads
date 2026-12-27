@@ -659,6 +659,11 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 /* The names give way first. Only when a long one can't do the boxes stack. */
 .btn.with > span { display: flex; flex-wrap: wrap; gap: 0.125rem; min-width: 1.6rem; }
 .item.yours { align-items: center; flex-wrap: wrap; gap: 1.25rem; padding-top: 1rem; }
+/* Your box as it would be on a Home Screen (homeScreen.tsx), with a phone's own corners. */
+.item.icon { flex-wrap: wrap; align-items: center; }
+.item.icon > :first-child { flex: none; width: 4.5rem; aspect-ratio: 1; border-radius: 22.5%; background: var(--soft); }
+.item.icon > :last-child { flex: 1 1 9rem; }
+.steps { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding-left: 1.4em; overflow-wrap: anywhere; }
 
 /* Making your box (Dress.tsx). It stands on a stage at the top, and stays there while the choices go by under it. */
 .page.dress > main { padding: 0; gap: 0; }

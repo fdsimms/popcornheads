@@ -134,7 +134,6 @@ export const PARTS = {
     { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs", away: "spooky" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
     { id: "laughing", name: "Laughing" }, { id: "kiss", name: "Kiss" }, { id: "gasp", name: "Gasp" }, { id: "serious", name: "Serious" }, { id: "wobbly", name: "Wobbly" }, { id: "gritted", name: "Gritted teeth" }, { id: "frown", name: "Frown" },
     { id: "pout", name: "Pout" }, { id: "wailing", name: "Wailing" },
-    { id: "grub", name: "Grub", from: "outlast" },
   ],
   face: [
     { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers", away: "cartoon" }, { id: "bandage", name: "Bandage", away: "sports" },
