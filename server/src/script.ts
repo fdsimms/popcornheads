@@ -80,7 +80,8 @@ export const REACTED: Record<number, [string, Who, Reaction, string][]> = {
 /**
  * What's been asked about it, in the order they asked: after which episode, and which one guesses lock before. `guesses` are theirs, in order,
  * and then yours, and one with nothing in it is still to come. `happened` is what one of them says once it's over, or already has. The one for
- * the prize is the first, and nobody else has got it right, so you can.
+ * the prize is the first, and nobody else has got all of it right, so you can. Olive has two of the four right, and if that's as close as anyone gets
+ * and you're level, there's a vote.
  */
 export const ASKED: { by: Them; words: string; choices: string[]; one: boolean; after: number; locks: number; prize: boolean; guesses: (number[] | null)[]; happened: number[]; said: boolean }[] = [
   { by: 0, words: "Who turns out to be in on it?", choices: ["The clerk", "The sister", "The man from Ohio", "The dog"], one: false, after: 2, locks: 7, prize: true, guesses: [[0, 1], [2], null, null], happened: [0, 3], said: false },

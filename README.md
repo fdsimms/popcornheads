@@ -28,10 +28,11 @@ come up at every finale: what's next, and when.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
-- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever had it wrong until only the
+- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
-- **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
-  flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
+- **Prizes**: one question for each show is for its prize, something for your box to hold that only whoever wins it can have, like a gold
+  flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
+  gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
 - **Scenery**: while Outlast is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree.
   What's from an episode only shows up once you've seen it.

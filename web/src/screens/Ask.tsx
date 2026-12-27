@@ -47,7 +47,7 @@ export function Ask({ id, prize: forPrize, back }: { id: string; prize: boolean;
               <span className="tight"><span className="b">This is the one for the prize</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
               <i />
             </button>
-            {prize && <PrizeLine t={t} head={one ? "Whoever guesses right wins this" : "Whoever gets all of it right wins this"} text="If nobody does, nobody wins it" />}
+            {prize && <PrizeLine t={t} head={one ? "Whoever guesses right wins this" : "Whoever gets the most right wins this"} text={one ? "If nobody does, everyone votes on who gets it" : "If it's a tie, everyone votes on who gets it"} />}
           </div>
         )}
         <button className="btn main tall" disabled={busy || !words.trim() || choices.length < FEWEST_CHOICES || choices.length > MOST_CHOICES} onClick={() => void save()}>Ask everyone</button>

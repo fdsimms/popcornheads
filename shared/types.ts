@@ -244,7 +244,7 @@ export interface Question {
   one: boolean;
   /** Guesses lock before this episode, or this night of a game. */
   locks: number;
-  /** Getting all of it right wins the prize. */
+  /** Whoever is closest wins the prize (`closest`, shared/questions.ts). */
   prize: boolean;
   /** Whether guesses are locked: everyone's, or only mine because I'm ahead. */
   locked: "all" | "me" | null;
@@ -260,8 +260,14 @@ export interface Question {
   answered: boolean;
   /** What happened. Null until I've asked to be told. */
   answer: number[] | null;
+  /** Who tied for the prize, so that everyone votes on who gets it. Null when nobody did, and until I've asked to be told what happened. */
+  tied: string[] | null;
+  /** That vote, while it's going on. Who has voted, what I voted, and the last day to. How anybody else voted is never told. */
+  vote: { voters: string[]; voted: string[]; mine: string | null; by: string } | null;
+  /** Who won the prize, or with no prize, who was right. Null until I've asked to be told, and after a vote, until I've asked who it gave it to. */
+  won: string[] | null;
 }
-/** Something somebody won by getting everything right. */
+/** Something somebody won by having the closest guess. */
 export interface Prize {
   id: string;
   person: string;

@@ -18,6 +18,7 @@ import { sweepLinks } from "./members.ts";
 import { remind, sendNotices } from "./notices.ts";
 import { readPictures } from "./pictures.ts";
 import { NoPush, WebPushSender } from "./push.ts";
+import { sweepVotes } from "./questions.ts";
 import { liveSources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { lookUp } from "./track.ts";
@@ -82,6 +83,7 @@ async function lookUpAll() {
 
 function sweep() {
   remind(db, now());
+  sweepVotes(db, now());
   deliver();
   void cards.sweep().catch(oops("Couldn't change the cards"));
   void lookUpAll()

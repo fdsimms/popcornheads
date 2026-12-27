@@ -1,20 +1,23 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, words } from "./actions.ts";
-import { type Ctx, everyone, others, tell } from "./context.ts";
+import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { type On, placesIn, savePlace } from "./places.ts";
-import { giveOut } from "./prizes.ts";
+import { giveOut, wonIt } from "./prizes.ts";
 import { type TitleRow, booked, getTitle, nightsIn, perNightOn } from "./rows.ts";
 import { begun, doneWith } from "./talk.ts";
 import { instantOf } from "./time.ts";
-import { FEWEST_CHOICES, MOST_ASK, MOST_CHOICE, MOST_CHOICES, MOST_OPEN, lastLock, locksText, picksFrom, startedText, twice } from "../../shared/questions.ts";
-import { fullName } from "../../shared/rules.ts";
+import { FEWEST_CHOICES, type Guessed, MOST_ASK, MOST_CHOICE, MOST_CHOICES, MOST_OPEN, VOTE_DAYS, allRight, closest, isRight, lastLock, locksText, picksFrom, startedText, twice, votedFor, votersOn } from "../../shared/questions.ts";
+import { addDays, fullName } from "../../shared/rules.ts";
 import type { Question } from "../../shared/types.ts";
 
 // Questions about what's on (shared/questions.ts), for everyone in the group and never a guest. Three things about one can give something away, and
 // `questionsFor` is the only place that answers with any of them: what it asks, which waits until you've seen as far as whoever asked it had;
 // what everyone else guessed, which waits until guesses are locked and you've seen what they could have; and what happened, which waits until you
 // ask to be told, because the app can't be sure how far you are.
+//
+// When the closest guesses for the prize tie, everyone votes on who gets it. That gives away what happened, so nobody hears of it before they've asked
+// to be told, and how somebody voted is never told to anyone else.
 
 export interface QuestionRow {
   id: string;
@@ -32,15 +35,27 @@ export interface QuestionRow {
   /** Which of them happened, as a JSON list, or null until somebody says. */
   answer: string | null;
   answered_after: number | null;
+  /** Who tied for the prize, as a JSON list, or null when nobody did. */
+  tied: string | null;
+  /** The last day to vote on who gets it, or null when there's no vote going on. */
+  vote_by: string | null;
 }
 export interface GuessRow {
   person_id: string;
   picks: string | null;
+  /** 1 once they know what happened, and 2 once they know who won too. */
   opened: number;
+  /** Who they voted for. */
+  vote: string | null;
 }
 const rowsFor = (ctx: Ctx, titleId: string) => ctx.db.prepare("SELECT * FROM questions WHERE title_id = ? ORDER BY rowid").all(titleId) as unknown as QuestionRow[];
-const guessesTo = (ctx: Ctx, id: string) => ctx.db.prepare("SELECT person_id, picks, opened FROM guesses WHERE question_id = ? ORDER BY rowid").all(id) as unknown as GuessRow[];
+const guessesTo = (ctx: Ctx, id: string) => ctx.db.prepare("SELECT person_id, picks, opened, vote FROM guesses WHERE question_id = ? ORDER BY rowid").all(id) as unknown as GuessRow[];
 const listIn = <T>(json: string) => JSON.parse(json) as T[];
+/** What everyone who's in the group now guessed, beside what happened. */
+function guessed(ctx: Ctx, q: QuestionRow, happened: number[]): Guessed {
+  const all = guessesTo(ctx, q.id);
+  return { choices: listIn(q.choices).length, one: !!q.one, happened, guesses: everyone(ctx).flatMap((p) => { const g = all.find((x) => x.person_id === p.id); return g?.picks ? [[p.id, listIn<number>(g.picks)] as [string, number[]]] : []; }) };
+}
 
 /** Without Start together, nobody says when a night's episodes begin. So this long after it was set for, they have. */
 const GRACE = 3_600_000;
@@ -117,7 +132,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     if (prize) {
       tell(ctx, others(ctx), {
         about: `question:${id}`,
-        subject: `Guess right about ${t.name} and win its prize`,
+        subject: `The closest guess about ${t.name} wins its prize`,
         body: `${ctx.me!.name} asked everyone a question about ${fullName(t)}. Make your guess ${locksText(t.kind, locks)}.`,
         button: "Make your guess",
         path: "/",
@@ -147,14 +162,15 @@ export function guess(ctx: Ctx, id: string, value: unknown) {
 /** Says what happened, or changes it when that turned out to be wrong. Anyone can, and whoever says it has seen it. */
 export function answer(ctx: Ctx, id: string, value: unknown) {
   tx(ctx.db, () => {
-    const { q, t, choices, guesses } = find(ctx, id);
+    const { q, t, choices } = find(ctx, id);
     if (q.answer === null && begunTo(ctx, t) < q.locks) throw new HttpError(409, `Guesses are still open. They lock ${locksText(t.kind, q.locks)}.`);
     const happened = picksFrom(value, choices.length, !!q.one);
     if (!happened) throw new HttpError(400, "Pick what happened.");
     ctx.db.prepare("UPDATE questions SET answer = ?, answered_after = ? WHERE id = ?").run(JSON.stringify(happened), Math.max(reached(ctx, t), q.locks), id);
+    // Somebody else may have just said the same, and there can be votes by now.
+    if (q.prize && !(q.answer !== null && isRight(happened, listIn(q.answer)))) decide(ctx, q, t, guessed(ctx, q, happened));
     open(ctx, id);
     if (!q.prize) return;
-    giveOut(ctx, { id, words: q.words, choices, happened }, t, guesses.flatMap((g) => (g.picks === null ? [] : [{ personId: g.person_id, picks: listIn<number>(g.picks) }])));
     tell(ctx, others(ctx), {
       about: `answer:${id}`,
       subject: `See if you won the prize for ${t.name}`,
@@ -164,8 +180,64 @@ export function answer(ctx: Ctx, id: string, value: unknown) {
     });
   });
 }
-const open = (ctx: Ctx, id: string) => ctx.db.prepare("INSERT INTO guesses (question_id, person_id, opened) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET opened = 1").run(id, ctx.me!.id);
-/** I want to know what happened. After this, whoever won something is seen with it on. */
+/** I know what happened now, and who won, unless that's still being voted on. */
+const open = (ctx: Ctx, id: string) =>
+  ctx.db.prepare("INSERT INTO guesses (question_id, person_id, opened) SELECT id, ?, CASE WHEN vote_by IS NULL THEN 2 ELSE 1 END FROM questions WHERE id = ? ON CONFLICT DO UPDATE SET opened = MAX(opened, excluded.opened)").run(ctx.me!.id, id);
+
+/** Gives the prize to whoever was closest, or has everyone vote on it when some of them tied. */
+function decide(ctx: Ctx, q: QuestionRow, t: TitleRow, of: Guessed) {
+  const { db } = ctx, close = closest(of);
+  // More than one who got all of it right all win it. And with only the two of them in the group, there's nobody to decide between them.
+  const voting = !allRight(of).length && votersOn(everyone(ctx).map((p) => p.id), close).length > 0;
+  db.prepare("UPDATE questions SET tied = ?, vote_by = ? WHERE id = ?").run(voting ? JSON.stringify(close) : null, voting ? addDays(ctx.today, VOTE_DAYS) : null, q.id);
+  // When what happened has been corrected, whoever knew who had won doesn't anymore.
+  db.prepare("UPDATE guesses SET vote = NULL, opened = CASE WHEN ? THEN MIN(opened, 1) ELSE opened END WHERE question_id = ?").run(voting ? 1 : 0, q.id);
+  giveOut(ctx, q, t, voting ? [] : close);
+}
+/**
+ * Ends every vote that's over: everyone has voted, or the last day to has gone by. Whoever has asked what happened is told that it's over, and
+ * nobody else, because it would say that nobody got all of it right.
+ */
+export function settlePrizes(ctx: Ctx) {
+  const people = everyone(ctx).map((p) => p.id);
+  for (const q of ctx.db.prepare("SELECT q.* FROM questions q JOIN titles t ON t.id = q.title_id WHERE t.group_id = ? AND q.vote_by IS NOT NULL").all(ctx.group.id) as unknown as QuestionRow[]) {
+    // Somebody can have left since.
+    const tied = listIn<string>(q.tied!).filter((id) => people.includes(id)), voters = votersOn(people, tied), guesses = guessesTo(ctx, q.id);
+    const votes = guesses.filter((g) => voters.includes(g.person_id) && tied.includes(g.vote ?? ""));
+    if (votes.length < voters.length && ctx.today <= q.vote_by!) continue;
+    const t = getTitle(ctx.db, ctx.group.id, q.title_id)!;
+    ctx.db.prepare("UPDATE questions SET vote_by = NULL WHERE id = ?").run(q.id);
+    giveOut(ctx, q, t, votedFor(tied, votes.map((g) => g.vote!)));
+    tell(ctx, others(ctx).filter((p) => guesses.some((g) => g.person_id === p.id && g.opened)), {
+      about: `won:${q.id}`,
+      subject: `See who won the prize for ${t.name}`,
+      body: `The vote on who gets the prize for ${fullName(t)} is over.`,
+      button: "See who won",
+      path: "/",
+    });
+  }
+}
+/** The votes nobody is left to end, once the last day to vote has gone by. */
+export function sweepVotes(db: Ctx["db"], now: Date) {
+  for (const { id } of db.prepare("SELECT DISTINCT t.group_id AS id FROM questions q JOIN titles t ON t.id = q.title_id WHERE q.vote_by IS NOT NULL").all() as { id: string }[]) tx(db, () => settlePrizes(contextFor(db, id, null, now)));
+}
+/** My vote for who gets the prize, in place of the one I had. */
+export function voteFor(ctx: Ctx, id: string, person: unknown) {
+  tx(ctx.db, () => {
+    const { q, guesses } = find(ctx, id), me = ctx.me!.id;
+    if (!guesses.find((g) => g.person_id === me)?.opened) throw new HttpError(409, "Find out what happened first, then vote.");
+    if (q.vote_by === null) throw new HttpError(409, "The voting is over.");
+    const people = everyone(ctx).map((p) => p.id), tied = listIn<string>(q.tied!).filter((x) => people.includes(x));
+    if (!votersOn(people, tied).includes(me)) throw new HttpError(403, "You're in the tie, so the others decide.");
+    if (person === me) throw new HttpError(400, "You can't vote for yourself. Pick someone else.");
+    if (typeof person !== "string" || !tied.includes(person)) throw new HttpError(400, "Pick one of the people who tied.");
+    ctx.db.prepare("UPDATE guesses SET vote = ? WHERE question_id = ? AND person_id = ?").run(person, id, me);
+    settlePrizes(ctx);
+    // Whoever has the last vote finds out right away.
+    if ((ctx.db.prepare("SELECT vote_by FROM questions WHERE id = ?").get(id) as { vote_by: string | null }).vote_by === null) open(ctx, id);
+  });
+}
+/** I want to know what happened, or who the votes gave the prize to. After that, whoever won something is seen with it on. */
 export function look(ctx: Ctx, id: string) {
   const { q } = find(ctx, id);
   if (q.answer === null) throw new HttpError(409, "Nobody has said what happened yet.");
@@ -188,7 +260,7 @@ export function caughtUp(ctx: Ctx, titleId: string, to: unknown) {
 /** Every question I can see, oldest first, and where there's one that waits until I've caught up. */
 export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title: string; episode: number | null }[] } {
   const me = ctx.me!.id;
-  const people = new Set(everyone(ctx).map((p) => p.id));
+  const all = everyone(ctx).map((p) => p.id), people = new Set(all);
   const questions: Question[] = [], later: { title: string; episode: number | null }[] = [];
   for (const t of allTitles(ctx)) {
     const to = begunTo(ctx, t), mineTo = reached(ctx, t);
@@ -202,6 +274,7 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
       const locked = to >= q.locks, opened = q.answer !== null && !!mine?.opened;
       const behind = behindOn(ctx, t, q.answer === null ? q.locks - 1 : q.answered_after!);
       const made = guesses.filter((g) => g.picks !== null);
+      const tied = opened && q.tied !== null ? listIn<string>(q.tied).filter((x) => people.has(x)) : null, voters = tied && q.vote_by !== null ? votersOn(all, tied) : [];
       questions.push({
         id: q.id,
         title: t.id,
@@ -218,6 +291,9 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
         behind: opened ? null : behind,
         answered: q.answer !== null,
         answer: opened ? listIn<number>(q.answer!) : null,
+        tied,
+        vote: tied && q.vote_by !== null ? { voters, voted: guesses.filter((g) => g.vote !== null && voters.includes(g.person_id)).map((g) => g.person_id), mine: mine!.vote, by: q.vote_by } : null,
+        won: !opened || q.vote_by !== null || mine!.opened < 2 ? null : q.prize ? wonIt(ctx, q.id) : allRight(guessed(ctx, q, listIn(q.answer!))),
       });
     }
     if (held !== null) later.push({ title: t.id, episode: t.kind === "show" ? held : null });
