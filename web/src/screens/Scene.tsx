@@ -27,7 +27,7 @@ export function Scene({ id }: { id: string }) {
   return (
     <Tossing local place={place} key={id}>
       <Page tab="/history" lay="scene" of={p.title}>
-        <Poster t={p.title} back={<Backdrop of={place} />}>
+        <Poster t={p.title} back={<Backdrop of={place} whole={visiting.full} />}>
           <InScenery of={{ ...visiting, place }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
         </Poster>
         <main>

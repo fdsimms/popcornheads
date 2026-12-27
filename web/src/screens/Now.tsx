@@ -38,7 +38,7 @@ export function Now() {
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
-          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.place} sea />}>
+          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.place} whole={scenery.full} sea />}>
             {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <RidingRow aboard={aboard} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}

@@ -125,7 +125,7 @@ export class Stage {
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
   /** The scenery around the front row (scenery.tsx): the element it's all in, and what's there. */
-  camp: { el: HTMLElement; things: readonly Placed[] } | null = null;
+  camp: { el: HTMLElement; things: readonly Placed[]; whole: boolean } | null = null;
   /** Whoever is on their way to the island or back, which moves them before anything else in a frame (ride.ts). */
   ride: { draw: () => void } | null = null;
   /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
@@ -225,7 +225,7 @@ export class Stage {
       floor: nav && getComputedStyle(nav).position === "fixed" ? tall - nav.offsetHeight : tall,
       shelf: ticket ? { y: ticket.top, left: ticket.left + 6, right: ticket.right - 6 } : null,
       boxes,
-      scenery: this.camp && sceneIn(this.camp.el.getBoundingClientRect(), this.camp.things),
+      scenery: this.camp && sceneIn(this.camp.el.getBoundingClientRect(), this.camp.things, this.camp.whole),
     };
   }
   /** Somebody's box, when all of one is in view: the one in `row` if there's a choice. */

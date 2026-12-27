@@ -44,8 +44,8 @@ export class Blown {
     });
   }
 
-  /** Leaves off the trees, and dust along the ground, for `dt` seconds. `r` is where the scenery is in the window, and `foot` how far down people stand. */
-  litter({ wind }: Toss, dust: HTMLElement | null, dt: number, r: DOMRect, foot: number) {
+  /** Leaves off the trees, and dust along the ground, for `dt` seconds. `r` is where the scenery is in the window, `low` is how far down its trees go, and `foot` how far down people stand. */
+  litter({ wind }: Toss, dust: HTMLElement | null, dt: number, r: DOMRect, low: number, foot: number) {
     if (!dust || wind.near < 0.1) return;
     const small = Math.max(0.75, Math.min(1.5, r.width / 520));
     const blow = (what: string, x: number, y: number, w: number, h: number, moves: Keyframe[], takes: number) => {
@@ -59,7 +59,7 @@ export class Blown {
     this.leaves += wind.near * dt * 17;
     this.dust += wind.near * dt * 15;
     for (; this.leaves >= 1; this.leaves--) {
-      const size = between(10, 17) * small, x = r.x + between(0.02, 0.98) * r.width, y = r.bottom - between(0.35, 1) * Math.min(r.height, r.width * 0.62), way = Math.sign(x - wind.x) || 1;
+      const size = between(10, 17) * small, x = r.x + between(0.02, 0.98) * r.width, y = low - between(0.35, 1) * Math.min(r.height, r.width * 0.62), way = Math.sign(x - wind.x) || 1;
       const far = way * between(110, 340) * small, down = between(40, 260) * small, spin = way * between(300, 900), up = between(12, 60);
       blow("blown", x, y, size * 0.75, size, [
         { transform: "rotate(0deg) scale(.4)", opacity: 0 },

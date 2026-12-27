@@ -68,7 +68,8 @@ export const ROOM: Record<Extract<ThingId, "couch" | "tv" | "floor-lamp" | "hous
 };
 
 export const FLOOR = "#B98252";
-const WALL = "#6FA9A4", STRIPE = "#7AB3AC", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
+export const WALL = "#6FA9A4";
+const STRIPE = "#7AB3AC", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
 /** A picture on the wall, with its middle at 0, 0. */
 const framed = (x: number, y: number, w: number, h: number, c: string, svg: string) => turn(`translate(${x} ${y})`, solid(tile(-w / 2, -h / 2, w, h, 4), FRAME, THIN) + bit(tile(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 2), c) + svg);
 const POPCORN = solid("M-13 -8H13L10 20H-10Z", CREAM, HAIR) + bit(oval(-9, -11, 7) + oval(9, -11, 7) + oval(0, -15, 10), "#FFF3CF"), HEART = bit(heartD(0, 0, 13), CREAM), STAR = bit(starD(0, 0, 16), CREAM);
@@ -87,6 +88,15 @@ export const ROOM_BACK =
   strap("M214 -470H554", 8, BARK, THIN) + solid(oval(212, -470, 9) + oval(556, -470, 9), BARK, THIN) +
   framed(56, -398, 68, 78, RED, POPCORN) + framed(148, -406, 62, 62, ROSE, HEART) +
   [-200, -520, 968, 1290].map((x, i) => framed(x, -400, 110, 84, [CYAN, GOLD, ROSE, CYAN][i], i % 2 ? STAR : HEART)).join("") +
-  solid(`M${FROM} -204H${TO}V-184H${FROM}Z`, FRAME, THIN) + solid(`M${FROM} 80V-186H${TO}V80Z`, FLOOR) +
-  pen(`M${FROM} -158H${TO}M${FROM} -124H${TO}M${FROM} -82H${TO}M${FROM} -30H${TO}`, 2.4, mix(FLOOR, DARK, 0.28)) + across(230, (x) => pen(`M${x + 40} -186V-158M${x + 150} -158V-124M${x + 80} -124V-82M${x + 200} -82V-30M${x + 20} -30V80`, 2.4, mix(FLOOR, DARK, 0.28))) +
-  solid("M150 -126H618L704 6H64Z", "#C8506A", THIN) + bit("M166 -116H602L676 -2H92Z", "#F2B5A6") + bit("M182 -106H586L648 -12H120Z", "#C8506A");
+  solid(`M${FROM} -204H${TO}V-184H${FROM}Z`, FRAME, THIN);
+/** The floor, whose far end is `up` further back than in a wide picture, and the rug, which comes all the way from in front of the couch. */
+export const roomFloor = (up: number) => {
+  const lines = mix(FLOOR, DARK, 0.28), rows = [-186 - up, -158 - up];
+  // The boards are wider the closer they are.
+  for (let y = -158 - up, wide = 34; (y += wide) < 0; wide += 9) rows.push(y);
+  return (
+    solid(`M${FROM} 80V${-186 - up}H${TO}V80Z`, FLOOR) +
+    pen(rows.slice(1).map((y) => `M${FROM} ${y}H${TO}`).join(""), 2.4, lines) + across(230, (x) => pen(rows.map((y, i) => `M${x + [40, 150, 80, 200, 20][i % 5]} ${y}V${rows[i + 1] ?? 80}`).join(""), 2.4, lines)) +
+    solid(`M150 ${-126 - up}H618L704 6H64Z`, "#C8506A", THIN) + bit(`M166 ${-116 - up}H602L676 -2H92Z`, "#F2B5A6") + bit(`M182 ${-106 - up}H586L648 -12H120Z`, "#C8506A")
+  );
+};
