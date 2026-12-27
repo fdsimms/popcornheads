@@ -6,7 +6,7 @@ import { type Ctx, thereOn } from "./context.ts";
 import { seenOn } from "./prizes.ts";
 import { getPeople, hitsOn } from "./rows.ts";
 import { tonight } from "./together.ts";
-import { MOST_THROWN, type Shook, type Thrown, type Used, type Volley, readShook, readThrown, readUsed } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, type Used, type Volley, readThrown, readUsed } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 
 // Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
@@ -61,13 +61,6 @@ export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   if (seenOn(ctx, p).hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
   if (!people.some((x) => x.id === said.to)) delete said.to;
   return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));
-}
-
-/** Somebody tapped their own box twice on Now, and it shook off what had landed on it, so it does on every phone there. A guest has no Now. Answers with who can see it. */
-export function shakeOff(ctx: Ctx, sent: unknown): { shook: Shook; there: string[] } {
-  const shook = readShook(sent);
-  if (!shook) throw new HttpError(400, "Tap your own box twice.");
-  return { shook, there: getPeople(ctx.db, ctx.group.id).map((p) => p.id) };
 }
 
 /** Somebody has something else on, or in their hand, and it's tried out right away. Or they've moved something around the boxes (scenery.ts). So the group's phones that have boxes to throw at ask again now, not whenever they next would. */

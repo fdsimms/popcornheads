@@ -1,4 +1,4 @@
-import { type MouseEvent, type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
 import { buzz, play } from "./buzz.ts";
@@ -13,7 +13,7 @@ import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
-import { landed, saw, send, sendShook, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
+import { landed, saw, send, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
@@ -24,7 +24,7 @@ import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
-import { type Bit, type Came, type Room, type Seated, TWICE, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
@@ -87,7 +87,6 @@ class Stage {
     hit: (key, b, came) => this.tell(key, b, came, false),
     blocked: (key, b, came) => this.tell(key, b, came, true),
     caught: (key, b, came) => this.tell(key, b, came, true, true),
-    shed: (key) => (clearTimeout(this.opening), sendShook({ row: rowOf(key) })),
     crumbs: (x, y, n) => this.crumbs(x, y, n),
     smoke: (...a) => this.smoke(...a),
     word: (...a) => this.word(...a),
@@ -123,8 +122,6 @@ class Stage {
   /** A remote has stopped everything, and what starts it again. */
   private stopped = false;
   private playing = 0;
-  /** The menu is about to open, unless there's a second tap (`bare`). */
-  private opening = 0;
   me = "";
   /** Tells everyone else where something thrown here got to. */
   private tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
@@ -178,7 +175,6 @@ class Stage {
       this.frame = 0;
       this.timers.forEach(clearTimeout);
       clearTimeout(this.playing);
-      clearTimeout(this.opening);
     };
   }
 
@@ -471,7 +467,6 @@ class Stage {
   press(e: Press, what: { box: string } | { bit: number }) {
     if (e.button) return;
     e.preventDefault();
-    clearTimeout(this.opening);
     this.toss.place(this.room());
     this.toss.press(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse", what);
     this.wake();
@@ -482,8 +477,9 @@ class Stage {
     this.wake();
   };
   floor = () => this.room().floor;
-  hop(key: string, at: number) {
-    if (!this.tap(key, at)) this.toss.hop(key);
+  hop(key: string) {
+    this.toss.place(this.room());
+    this.toss.hop(key);
     this.wake();
   }
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
@@ -494,22 +490,6 @@ class Stage {
     this.toss.place(this.room());
     this.toss.sneeze(key, side);
     this.wake();
-  }
-  /** One tap on a box. Whether it's the second of two, and shook off what had landed on it. */
-  private tap(key: string, at: number) {
-    this.toss.place(this.room());
-    this.toss.still = less.matches;
-    return this.toss.tap(key, at);
-  }
-  /**
-   * A tap on their own box with nothing in its hand, which opens the menu (holding.tsx). With something on it to shake off, that waits for a
-   * second tap, because the menu would be in the way of one. A key doesn't wait.
-   */
-  bare(key: string, e: { timeStamp: number; detail: number }, open: () => void) {
-    clearTimeout(this.opening);
-    if (this.tap(key, e.timeStamp)) this.wake();
-    else if (e.detail && this.toss.extraOn(key)) this.opening = window.setTimeout(open, TWICE);
-    else open();
   }
   /** A tap on the item that gets passed around, in their other hand. */
   useLeft(key: string, item: ItemId) {
@@ -528,13 +508,11 @@ class Stage {
     playItem(box, item, this.dust, less.matches);
     return true;
   }
-  use(key: string, at: number) {
+  use(key: string) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
     const of = personOf(key), did = this.held(of, key).map((k) => this.toss.use(k)).find((x) => x), to = this.toss.landsOn(key);
     if (did) sendUsed({ of, row: rowOf(key), on: did === "on", ...(to && { to: personOf(to) }) });
-    // The second of two does what a tap does as well, so a controller still turns everyone over.
-    this.toss.tap(key, at);
     this.wake();
   }
   /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
@@ -577,15 +555,6 @@ class Stage {
   dropCrab(e: PointerEvent) {
     const tell = this.toss.dropCrab(e.timeStamp, e.type === "pointercancel");
     if (tell) sendTouched(tell);
-    this.wake();
-  }
-  /** Somebody's box shook itself on their own phone. */
-  shed(person: string, row: string) {
-    const key = this.find(person, row) ?? this.all(person)[0];
-    if (!key) return;
-    this.toss.place(this.room());
-    this.toss.still = less.matches;
-    this.toss.shed(key);
     this.wake();
   }
   /** What a tap on one of somebody's boxes is for. What hits any of them hits that person, so what keeps popcorn off goes up in front of all of them. */
@@ -650,7 +619,6 @@ export function Tossing({ children }: { children: ReactNode }) {
     say(hitText([...new Set(by)].map((id) => name(id)), by.length));
   };
   useVolleys(true, (v) => {
-    if (v.shook) return stage.shed(v.by, v.shook.row);
     if (v.touched) return stage.touch(v.touched, true);
     if (v.used) {
       const { used } = v;
@@ -750,7 +718,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
   const real = useMemo(() => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
-  const use = { className: "use", onClick: (e: MouseEvent) => (hand === "none" ? stage.bare(key, e, open) : stage.use(key, e.timeStamp)) };
+  const use = { className: "use", onClick: () => (hand === "none" ? open() : stage.use(key)) };
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };
   return (
     <>
@@ -763,7 +731,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
       {mood !== "out" &&
         (mine && row !== "night" ? (
-          <button type="button" aria-label="Take a piece of popcorn from your box" onClick={(e) => e.detail === 0 && stage.hop(key, e.timeStamp)} {...grab} />
+          <button type="button" aria-label="Take a piece of popcorn from your box" onClick={(e) => e.detail === 0 && stage.hop(key)} {...grab} />
         ) : (
           <div {...grab} />
         ))}
