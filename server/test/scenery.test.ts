@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
-import { LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingsFor } from "../../shared/scenery.ts";
+import { HOME, LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { State } from "../../shared/types.ts";
@@ -11,6 +11,8 @@ import { CANOE, canoeAt, riderAt } from "../../web/src/canoe.ts";
 const IDS = THINGS.map((t) => t.id);
 /** What's on in these: the season the crab tree and the canoe are from. */
 const JUNGLE = { kind: "show", name: "Outlast: The Jungle", season: 1 } as const;
+/** What there is for the jungle, and for when nothing is on. */
+const CAMPING = thingsFor(JUNGLE).map((t) => t.id), INDOORS = thingsFor(null).map((t) => t.id);
 const SHOW = { ...JUNGLE, episodes: 8, to: "now", watched: 5 };
 
 describe("what's around everyone on Now", () => {
@@ -23,11 +25,10 @@ describe("what's around everyone on Now", () => {
 
   it("is a camp while Outlast is on, and nothing for a show that has none", async () => {
     const a = await setup();
-    expect((await a.Ana.state()).scenery).toBeNull();
     await a.Ana.post("/api/titles", { ...SHOW, name: "Low Tide" });
     expect((await a.Ana.state()).scenery).toBeNull();
     const b = await on();
-    expect((await b.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: IDS, later: null });
+    expect((await b.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
     expect(startWith(JUNGLE).map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "campfire"]);
     expect([placeOf(JUNGLE), placeOf({ kind: "show", name: "OUTLAST the jungle" }), placeOf({ kind: "show", name: "Outlast" }), placeOf({ kind: "game", name: JUNGLE.name })]).toEqual(["jungle", "jungle", null, null]);
   });
@@ -44,7 +45,7 @@ describe("what's around everyone on Now", () => {
     expect(s.scenery!.things.at(-1)).toEqual({ id: "palm", x: 200, y: -150, flip: true, words: "" });
     expect((await a.Dee.state()).scenery).toEqual(s.scenery);
     // Taking everything away is up to them too, and so is taking away what's already gone.
-    for (const id of [...IDS, "palm"]) await a.Dee.post("/api/scenery", { take: id });
+    for (const id of [...CAMPING, "palm"]) await a.Dee.post("/api/scenery", { take: id });
     expect((await a.Ana.state()).scenery!.things).toEqual([]);
     await Promise.all([ana.close(), cam.close()]);
   });
@@ -55,7 +56,7 @@ describe("what's around everyone on Now", () => {
     const { now, scenery } = await a.Ana.state();
     const finish = (id: string) => a.db.prepare("UPDATE titles SET status = 'done' WHERE id = ?").run(id);
     finish(now!.id);
-    expect((await a.Ana.state()).scenery).toBeNull();
+    expect((await a.Ana.state()).scenery!.offered).toEqual(INDOORS);
     expect(await a.Ben.no("/api/scenery", put())).toBe("That doesn't go with what's on now.");
     const next = (await a.Ana.post("/api/titles", { ...SHOW, season: 2 })).now!.id;
     expect((await a.Ana.state()).scenery).toEqual({ things: [fresh("lean-to"), put().put], offered: ["lean-to", "campfire", "palm", "ferns", "camp-sign"], later: null });
@@ -65,6 +66,31 @@ describe("what's around everyone on Now", () => {
     finish(next);
     a.db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(now!.id);
     expect((await a.Ana.state()).scenery).toEqual({ ...scenery, things: scenery!.things.map((p) => (p.id === "palm" ? { ...p, x: 300 } : p)) });
+  });
+  it("is a living room while nothing is on, which is as they left it the next time", async () => {
+    const a = await setup(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
+    await ana.sent(), await ben.sent();
+    expect([placeOf(null), INDOORS, CAMPING.filter((id) => INDOORS.includes(id))]).toEqual([HOME, ["couch", "tv", "floor-lamp", "houseplant"], []]);
+    // All of it is there from the start, and there's never anything in it to give away.
+    expect((await a.Ana.state()).scenery).toEqual({ things: INDOORS.map(fresh), offered: INDOORS, later: null });
+    expect(await a.Ben.no("/api/scenery", put())).toBe("That doesn't go with what's on now.");
+    expect(await a.Ben.post("/api/popcorn/touch", { id: "couch" })).toEqual({ ok: true });
+    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], touched: { id: "couch" }, saved: null }]);
+    // It never rains in there.
+    expect(await a.Ben.post("/api/popcorn/touch", { id: "rain" })).toEqual({ ok: true });
+    expect(await ana.sent()).toEqual([]);
+    const tv = { ...fresh("tv"), x: 400, flip: true };
+    await a.Ben.post("/api/scenery", { put: tv });
+    await a.Cam.post("/api/scenery", { take: "houseplant" });
+    const left = (await a.Ana.state()).scenery;
+    expect(left).toEqual({ things: [fresh("couch"), fresh("floor-lamp"), tv], offered: INDOORS, later: null });
+    // The camp has none of it, and neither has what's kept with that for History.
+    await a.Ana.post("/api/titles", SHOW);
+    expect((await a.Ana.state()).scenery!.things).toEqual(startWith(JUNGLE));
+    expect(await a.Ben.no("/api/scenery", { take: "tv" })).toBe("That doesn't go with what's on now.");
+    const s = await a.Ana.post("/api/finish");
+    expect([s.now, s.scenery, s.history[0].scene!.things]).toEqual([null, left, startWith(JUNGLE)]);
+    await Promise.all([ana.close(), ben.close()]);
   });
   it("isn't there for a season somewhere else, until that place is drawn", async () => {
     const a = await setup();
@@ -107,7 +133,7 @@ describe("what's around everyone on Now", () => {
     for (const word of ["crab-tree", "canoe"]) expect(JSON.stringify(s)).not.toContain(word);
     for (const x of [put({ id: "canoe" }), { take: "crab-tree" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
     await a.Ana.post("/api/progress", { watched: 5 });
-    expect((await a.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: IDS, later: null });
+    expect((await a.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
   });
   it("keeps it from someone who missed that one, until they say they've caught up", async () => {
     const a = await missed();
@@ -115,7 +141,7 @@ describe("what's around everyone on Now", () => {
     for (const p of a.everyone) expect(await idsIn(p)).toEqual(["lean-to", "campfire"]);
     a.go("2026-12-04T03:20:00Z");
     await a.Ben.post("/api/progress", { watched: 5 });
-    for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: IDS, later: null });
+    for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
     const { now, scenery } = await a.Dee.state();
     expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([["lean-to", "campfire"], ["lean-to", "campfire", "palm", "ferns", "camp-sign"], 5]);
     // What Dee changes leaves what Dee can't see where it was.
@@ -134,13 +160,13 @@ describe("what's around everyone on Now", () => {
     expect([(await cam.sent()).length, (await dee.sent()).length]).toEqual([1, 1]);
     await Promise.all([cam.close(), dee.close()]);
     const s = await a.Dee.post(`/api/titles/${now!.id}/caught-up`, { episode: 5 });
-    expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: IDS, later: null });
+    expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: CAMPING, later: null });
     // Ana missed it too, and hasn't said anything.
     expect((await a.Ana.state()).scenery!.later).toBe(5);
   });
   it("pours on every phone when somebody makes it rain, with nothing there to tap", async () => {
     const a = await on(), ana = await onNow(a.Ana);
-    for (const id of IDS) await a.Ben.post("/api/scenery", { take: id });
+    for (const id of CAMPING) await a.Ben.post("/api/scenery", { take: id });
     await ana.sent();
     await a.Ben.post("/api/popcorn/touch", { id: "rain" });
     expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], touched: { id: "rain" }, saved: null }]);
@@ -500,6 +526,14 @@ describe("popcorn in the scenery", () => {
     expect(u.bits.length).toBe(before + 4);
     run(u, 30);
     expect(u.settled).toBe(true);
+  });
+  it("comes out of the couch when that's tapped, and all of it lands somewhere", () => {
+    const t = start([fresh("couch")]), before = t.bits.length;
+    expect([t.touch({ id: "couch" }), t.touch({ id: "couch" })]).toEqual([{ id: "couch" }, null]);
+    run(t, 0.4);
+    expect(t.bits.length).toBe(before + 4);
+    run(t, 30);
+    expect([t.settled, t.stirredFor("couch")]).toEqual([true, null]);
   });
   it("stands still while a remote has everything paused, and a tap starts it all again", () => {
     const t = start();

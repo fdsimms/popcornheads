@@ -45,10 +45,11 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  const place = s.now && placeOf(s.now);
+  const place = placeOf(s.now);
   const screen = useFull();
   if (!s.scenery || !place) return null;
-  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
+  // What's on may have changed since, and taken what was being moved with it.
+  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))];
   return { ...screen, place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
