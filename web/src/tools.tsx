@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Art } from "./art.tsx";
 import { turn } from "./draw.ts";
-import { TOOL_ART, inScoop, scoopArt } from "./toolArt.ts";
+import { Outline } from "./outline.tsx";
+import { TOOLBOX, TOOL_ART, inScoop, scoopArt } from "./toolArt.ts";
 import { type Hatted, WIND, vacuumArt } from "./vacuum.tsx";
 import { Hat, middleOf } from "../../shared/hat.ts";
 import type { Flavor } from "../../shared/pile.ts";
@@ -17,6 +18,9 @@ import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 // for long is hard on a laptop. Let go of, it flies and falls as a hat does, hits whoever is in the way, lies there for a second and jumps back (all the
 // owner's choice, 27 December 2026). What it does to popcorn is in shared/toss.ts. The pages for getting in have only the vacuum, and no tray (throwing.tsx).
 // It would be over the form there, so it only comes to its corner once somebody has pulled off some popcorn, and stays from then on.
+//
+// With the scenery over the whole screen there are no tabs for a pull to stick out from behind, and it was a dark block standing there by itself. So there it's
+// all in a toolbox, with the last tool sticking out of it, and everyone moves up when it's opened, so the tray isn't over them (styles.css).
 
 const NAMES: Record<ToolId, string> = { vacuum: "Vacuum", scoop: "Scoop", duster: "Duster", paddle: "Paddle", ferro: "Ferro rod" };
 /** In a hand, being tipped out, in the air or on the floor, in its corner, or on the tray. */
@@ -30,6 +34,8 @@ const FASTEST = 2100, THROWS = 900, FLINGS = 450;
 const TAKES = 260, MOVED = 5;
 /** How far up the vacuum comes out of its corner when there's a mess. */
 const RISES = 16;
+/** How much further in and up the corner is in the toolbox, which goes only half as far up as the rest does for a phone's own part of the bottom (`.crate`, styles.css). */
+const BOXED = [16, 40] as const;
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 
 interface Spec {
@@ -37,6 +43,8 @@ interface Spec {
   held: [x: number, y: number, turn: number];
   /** Where it is in its corner: from the right, from the floor, and how far it's turned. */
   tucked: [x: number, y: number, turn: number];
+  /** The same in the toolbox, for one that would stick out of the side of it like that. */
+  boxed?: [x: number, y: number, turn: number];
   /** How near the floor it gets. */
   low: number;
   /** What a finger can take hold of, around the drawing. */
@@ -47,7 +55,7 @@ interface Spec {
 }
 const SPECS: Record<ToolId, Spec> = {
   vacuum: { held: [-48, 56, -TIPPED], tucked: [30, 50, -90], low: 14, grip: [-8, -42, 100, 66], view: [-18.5, -80.5, 100], lies: -TIPPED },
-  scoop: { held: [-52, 14, -10], tucked: [40, -4, 40], low: 23, grip: [-46, -34, 126, 66], view: [-43.3, -61.5, 118], lies: -20 },
+  scoop: { held: [-52, 14, -10], tucked: [40, -4, 40], boxed: [47, 0, 76], low: 23, grip: [-46, -34, 126, 66], view: [-43.3, -61.5, 118], lies: -20 },
   duster: { held: [-44, 42, -45], tucked: [40, -1, 82], low: 14, grip: [-42, -34, 114, 68], view: [-39.7, -56.3, 96], lies: -45 },
   paddle: { held: [-16, -56, 74], tucked: [40, -5, 82], low: 24, grip: [-36, -36, 110, 72], view: [-37, -59, 96], lies: -45 },
   ferro: { held: [-28, 34, -48], tucked: [38, -3, 78], low: 36, grip: [-50, -32, 126, 64], view: [-44, -62, 108], lies: -45 },
@@ -62,7 +70,7 @@ function placeOf(id: ToolId, slot: Element): Place {
 interface Live { el: HTMLElement | null; x: number; y: number; turn: number; k: number; v: [number, number, number, number]; seen: boolean; behind: number }
 /** A finger or a mouse on one. It isn't `taken` until it moves or stays there, because a tap opens the tray, or picks from it. `trail` is where it has just been, and when. */
 interface Grip { id: number; tool: ToolId; taken: boolean; since: number; x: number; y: number; dx: number; dy: number; went: number; trail: [x: number, y: number, at: number][] }
-interface Holder { toss: Toss; wake: () => void; room: () => Room }
+interface Holder { toss: Toss; wake: () => void; room: () => Room; /** What's around everyone, and whether that's over the whole screen. */ camp?: { whole: boolean } | null }
 
 export class Tools {
   /** The tray is up. */
@@ -352,11 +360,11 @@ export class Tools {
     return this.here && !this.open && this.last === id ? "tucked" : "away";
   }
   private goal(id: ToolId, way: Way, { w, floor }: Room): Place {
-    const { held, tucked } = SPECS[id], l = this.live[id], [vx, vy] = this.pace, most = (x: number, a: number) => Math.max(-a, Math.min(a, x));
+    const { held } = SPECS[id], l = this.live[id], [vx, vy] = this.pace, most = (x: number, a: number) => Math.max(-a, Math.min(a, x));
     if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46), ferro: most(vx * 0.02, 16) }[id], 1];
     if (way === "tips") return [this.tips!.x, this.tips!.y, -112, 1];
-    const up = id === "vacuum" && this.stage.toss.cluttered ? RISES : 0;
-    return [w - tucked[0], floor + (way === "away" ? 130 : tucked[1] - up - this.lift), tucked[2], 1];
+    const boxed = !!this.stage.camp?.whole, tucked = (boxed && SPECS[id].boxed) || SPECS[id].tucked, up = (id === "vacuum" && this.stage.toss.cluttered ? RISES : 0) + (boxed ? BOXED[1] + this.lift / 2 : this.lift);
+    return [w - tucked[0] - (boxed ? BOXED[0] : 0), floor + (way === "away" ? 130 : tucked[1] - up), tucked[2], 1];
   }
   /** How far down the lowest of it is, from where its drawing's 0, 0 is. */
   private below(id: ToolId) {
@@ -499,6 +507,7 @@ export function Tray({ tools, inside, load, hats, clinging }: { tools: Tools; in
               ))}
             </div>
           </div>
+          <svg className="crate" viewBox="0 0 104 84" aria-hidden="true"><Outline><Art svg={TOOLBOX} /></Outline></svg>
         </div>
       )}
       {ids.map((id) => {

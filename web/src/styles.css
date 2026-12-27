@@ -243,7 +243,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .scenery.full ~ .arrange.rainmaker { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
 body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
-.poster:has(> .scenery.full) { --ledge: calc(36px + var(--below)); }
+.poster:has(> .scenery.full) { --ledge: calc(56px + var(--below)); }
 .scenery.full { bottom: var(--ledge); }
 /* A phone picks the color behind its clock from the color at the top. */
 .poster:has(> .scenery.full) > .backdrop { position: absolute; inset: 0; background: linear-gradient(transparent 50%, var(--ground) 0) var(--sky); }
@@ -383,6 +383,15 @@ body { --below: env(safe-area-inset-bottom, 0px); }
 .pull::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 5px; background: var(--paper); }
 .pull svg { width: 17px; height: 11px; transition: rotate 0.25s; }
 .tray[data-open] .pull svg { rotate: 180deg; }
+/* With the scenery over the whole screen, a toolbox instead of the pull, which is only where a finger opens it. The tray is as light as what's drawn around it, in the dark too. */
+.crate { display: none; position: absolute; right: 10px; bottom: calc(-30px + var(--below) / 2); width: 104px; height: 84px; overflow: visible; transition: translate 0.24s; }
+body:has(.scenery.full) .crate { display: block; }
+body:has(.scenery.full) .traybox { --paper: #fff7e0; --on-paper: #2b1020; --paper-soft: #f3dfae; }
+body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; height: calc(62px + var(--below) / 2); margin: 0; border: 0; background: none; }
+body:has(.scenery.full) .tray:not([data-open]) .pull > svg, body:has(.scenery.full) .tray:not([data-open]) .pull::after { display: none; }
+.tray[data-open] ~ .crate { translate: 0 110%; }
+.scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: translate 0.34s cubic-bezier(0.3, 1.25, 0.5, 1); }
+body:has(.tray[data-open]) :is(.scenery.full, .poster:has(> .scenery.full) > .backdrop > svg) { translate: 0 calc(-62px - 1.9rem); }
 .tool.on-mouse > .grip { pointer-events: none; }
 .tooled, .tooled .tosser *, .tooled .bit, .tooled .scenery * { cursor: grabbing !important; }
 .slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 8px 8px calc(10px + var(--below)); }
@@ -1313,7 +1322,7 @@ button.band { cursor: pointer; }
 @media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .set > .up { --drift: 6vw; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
 
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .crate, .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: none; } .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
