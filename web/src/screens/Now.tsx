@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
+import { MyFace } from "../face.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
-import { isOutlined } from "../outline.tsx";
 import { togetherText } from "./Together.tsx";
 import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
@@ -23,12 +23,12 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
 export function Now() {
   const { s } = useApp();
   return (
-    <Tossing outlined={!!s.now && isOutlined()}>
+    <Tossing>
       <Page tab="/" lay="now" of={s.now ?? undefined}>
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
           <Name as="h1" most={1.9}>{s.group.name}</Name>
-          {!DEMO && <A href="/settings" className="gear" aria-label="Settings"><Icon d={ICONS.gear} size={26} /></A>}
+          {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
           <Poster t={s.now}>

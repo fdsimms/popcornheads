@@ -137,15 +137,15 @@ export function Dress({ fresh }: { fresh: boolean }) {
         <div className="mirror" style={lit(on.box)}>
           <h1 className="off">Make your box</h1>
           <div className="helpers">
-            <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
-            {!guest && <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
+            <button type="button" className="pill undo" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
+            {!guest && <button type="button" className="pill keep" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
             <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} /><span>Surprise me</span></button>
           </div>
           <Plate name={me.name} />
           <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
             <span><Box of={on} mood={mood} size="100%" alive /></span>
           </button>
-          {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" /></span>)}
+          {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" outlined /></span>)}
           <div className="moods" role="group" aria-label="How it looks for each answer">
             {MOODS.map(([m, word]) => <button key={m} type="button" aria-pressed={m === mood} onClick={() => setMood(m)}><Box of={on} mood={m} size="1.45rem" />{word}</button>)}
           </div>

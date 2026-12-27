@@ -52,7 +52,6 @@ come up at every finale: what's next, and when.
   comes out: drag it over them to take them off the screen. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
-- **The outline around the boxes on Now**: it helps them stand out from the picture. Settings turns it off for one device.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
