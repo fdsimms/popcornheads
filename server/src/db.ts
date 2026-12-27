@@ -294,6 +294,15 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX reactions_on ON reactions(said_id, person_id, at);
   `,
   `
+  -- Outfits someone has saved for their popcorn box, as JSON like people.outfit.
+  CREATE TABLE outfits (
+    id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    outfit TEXT NOT NULL
+  );
+  CREATE INDEX outfits_of ON outfits(person_id);
+  `,
+  `
   -- Guests, who are here for one night without joining the group (guests.ts). Each has a row in people like anyone, so what they say has a name on it
   -- and their phone knows them if they're invited again. Their box is -1, and their household is a number of their own below zero.
   ALTER TABLE people ADD COLUMN guest INTEGER NOT NULL DEFAULT 0;

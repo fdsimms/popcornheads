@@ -467,6 +467,8 @@ export function createApp(deps: Deps) {
 
   // Settings
   change("/me", (ctx, b) => (ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b)));
+  change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
+  change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));
   change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));

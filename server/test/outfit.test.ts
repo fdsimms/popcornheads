@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { HAIR, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
@@ -43,6 +43,50 @@ describe("what a box wears", () => {
     a.db.prepare("UPDATE people SET outfit = '' WHERE id = ?").run(a.ids.Ben);
     expect((await outfitOf(a, "Ben")).outfit).toEqual(plainOutfit(1));
     expect(savedOutfit(JSON.stringify({ ...plainOutfit(1), hat: "long-gone", hand: "soda" }), 1)).toEqual({ ...plainOutfit(1), hand: "soda" });
+  });
+});
+
+describe("saved outfits", () => {
+  const frog: Outfit = { ...plainOutfit(0), hat: "tree-frog" }, wizard: Outfit = { ...plainOutfit(0), hat: "wizard" };
+  it("are kept newest first until they're removed, and don't change what's on", async () => {
+    const a = await setup();
+    const { outfit } = await outfitOf(a, "Ana");
+    expect((await a.Ana.state()).me.outfits).toEqual([]);
+    await a.Ana.post("/api/me/outfits", { outfit: frog });
+    let { me } = await a.Ana.post("/api/me/outfits", { outfit: wizard });
+    expect(me.outfits.map((o) => o.outfit)).toEqual([wizard, frog]);
+    // Tapping twice, or on two devices, doesn't keep it twice.
+    ({ me } = await a.Ana.post("/api/me/outfits", { outfit: frog }));
+    expect(me.outfits.map((o) => o.outfit)).toEqual([wizard, frog]);
+    expect((await outfitOf(a, "Ana")).outfit).toEqual(outfit);
+    ({ me } = await a.Ana.post(`/api/me/outfits/${me.outfits[0].id}/remove`));
+    expect(me.outfits.map((o) => o.outfit)).toEqual([frog]);
+  });
+  it("are only for whoever saved them", async () => {
+    const a = await setup();
+    const { me } = await a.Ana.post("/api/me/outfits", { outfit: frog });
+    const { id } = me.outfits[0];
+    const ben = await a.Ben.state();
+    expect(ben.me.outfits).toEqual([]);
+    expect(JSON.stringify(ben)).not.toContain(id);
+    await a.Ben.post(`/api/me/outfits/${id}/remove`);
+    expect((await a.Ana.state()).me.outfits).toEqual([{ id, outfit: frog }]);
+    // And they go when that person does.
+    await a.Ben.post(`/api/people/${a.ids.Ana}/remove`);
+    expect(a.db.prepare("SELECT * FROM outfits").all()).toEqual([]);
+  });
+  it("are only ever something that can be drawn, and only so many", async () => {
+    const a = await setup();
+    expect(await a.Ana.no("/api/me/outfits", { outfit: { ...frog, hat: "<svg>" } })).toContain("isn't in this version of the app");
+    expect(await a.Ana.no("/api/me/outfits")).toContain("isn't in this version of the app");
+    const lots = choicesOf("hat").flatMap(({ id }) => ["soda", "pizza"].map((hand) => ({ ...frog, hat: id, hand }) as Outfit));
+    for (const outfit of lots.slice(0, MOST_SAVED)) await a.Ana.post("/api/me/outfits", { outfit });
+    expect(await a.Ana.no("/api/me/outfits", { outfit: lots[MOST_SAVED] })).toContain("Remove one");
+    // One that's there already isn't one more.
+    expect((await a.Ana.post("/api/me/outfits", { outfit: lots[0] })).me.outfits).toHaveLength(MOST_SAVED);
+    // Something that's gone since is left off, like on the box itself.
+    a.db.prepare("UPDATE outfits SET outfit = ?").run(JSON.stringify({ ...frog, hat: "long-gone" }));
+    expect((await a.Ana.state()).me.outfits[0].outfit).toEqual({ ...frog, hat: "none" });
   });
 });
 

@@ -4,7 +4,7 @@ import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
 import { invited } from "./guests.ts";
-import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, outfitsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
@@ -191,7 +191,7 @@ function guestState(ctx: Ctx, here: string[]): State {
   const n = ctx.visit!;
   return {
     ...liveFor(ctx, here),
-    me: { id: ctx.me!.id, email: "", emails: false, pushOn: false },
+    me: { id: ctx.me!.id, email: "", emails: false, pushOn: false, outfits: [] },
     visit: visitView(ctx, n),
     group: { name: ctx.group.name, tz: ctx.group.tz, inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: ctx.group.night_minutes, ownCountdown: !!ctx.group.own_countdown },
     // Whether somebody has given an email is only for the group, which can help them back in.
@@ -219,7 +219,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
   const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n, webUrl));
   return {
     ...liveFor(ctx, here),
-    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0 },
+    me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0, outfits: outfitsOf(db, me) },
     visit: null,
     group: {
       name: group.name,

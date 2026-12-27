@@ -49,6 +49,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      <Art svg={parts.back} />
       {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
       {(mood === "wait" || short) && <Art svg={inside} />}
       {drawn(heap.filter((p) => !hangs(p)))}

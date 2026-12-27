@@ -503,8 +503,10 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 @container mirror (max-width: 18rem) { .pill { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. */
 @container mirror (min-height: 22rem) { .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
-.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-template-columns: repeat(7, minmax(max-content, 1fr)); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
+.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-template-columns: repeat(8, minmax(max-content, 1fr)); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+/* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
+@media (max-width: 21rem) { .kinds > button { min-width: 3rem; } }
 .kinds i { width: 2.75rem; height: 2rem; border-radius: 999px; display: grid; place-items: center; }
 .kinds > button[aria-pressed="true"] { font-weight: 800; }
 .kinds > button[aria-pressed="true"] > i { background: var(--pick); color: var(--on-pick); }
@@ -517,6 +519,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .sort + .sort { margin-top: 0.6rem; }
 .sort > p { font-weight: 700; color: var(--gray); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(21%, min(4.75rem, 45%)), 1fr)); gap: 0.55rem; }
+.grid.whole { grid-template-columns: repeat(auto-fill, minmax(max(28%, min(6.25rem, 45%)), 1fr)); }
 .cell { position: relative; border: 0; aspect-ratio: 1; border-radius: 20px; background: var(--soft); padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
 .cell > .box { overflow: hidden; width: 100%; height: 100%; }
 .cell[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 4px solid var(--pick); }
@@ -706,6 +709,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .kinds { top: 0; margin: 0; padding: 0.75rem 0; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
+  .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
   .dress .under { padding: 1rem 0; }
   .page.dress > .made { display: flex; width: 100%; max-width: 46rem; margin: 0 auto; }
   .page.dress > .made > .mirror { align-self: stretch; top: 0; }
