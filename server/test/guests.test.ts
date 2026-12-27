@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FOR_GUESTS } from "../src/app.ts";
 import { GUEST_BOX } from "../../shared/boxes.ts";
-import { plainOutfit } from "../../shared/outfit.ts";
+import { PART_NAMES, choicesOf, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_GUESTS } from "../../shared/rules.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import { type Volley, tapped } from "../../shared/thrown.ts";
@@ -50,6 +50,14 @@ async function night() {
 }
 
 describe("a guest's link", () => {
+  it("gives them a box to start with, with nothing on it from a show", async () => {
+    const a = await night();
+    for (const name of ["Riley", "Sky", "Toni", "Uma"].slice(0, MOST_GUESTS)) {
+      const d = await a.joins(name), { box, outfit } = (await d.state()).guests.find((p) => p.id === d.id)!;
+      expect(box).toBe(GUEST_BOX);
+      expect(PART_NAMES.filter((part) => choicesOf(part).find((c) => c.id === outfit[part])!.from)).toEqual([]);
+    }
+  });
   it("shows the night to whoever has it, and lets them in with only a name", async () => {
     const a = await night();
     const d = a.device();

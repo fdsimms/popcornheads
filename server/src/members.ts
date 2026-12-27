@@ -6,7 +6,7 @@ import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { MOST_SAVED, outfitFrom, sameOutfit, savedOutfit, surpriseOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
@@ -96,10 +96,10 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
     throw new HttpError(409, `${there.name} is already in the group. If that's you, ${back}. If not, add a last initial so people can tell you apart.`);
   }
   const household = people.length ? (withFrom(b.with, people)?.household ?? unused(people)) : 0;
-  // They dress it once they're in. Until then it's a surprise, so nobody starts from a plain one, and nobody is held up by it.
+  // They dress it once they're in. Until then it's made up for them, so nobody starts from a plain one, and nobody is held up by it.
   const taken = people.map((p) => p.box), free = freeBoxes(taken);
   const box = "box" in b ? boxFrom(b.box, taken) : free[Math.floor(Math.random() * free.length)];
-  const outfit = JSON.stringify(surpriseOutfit());
+  const outfit = JSON.stringify(firstOutfit());
   const id = newId();
   db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, outfit, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, outfit, email, now.toISOString(),
