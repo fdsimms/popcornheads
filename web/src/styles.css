@@ -513,6 +513,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .btn.send[aria-disabled="true"] { opacity: 0.45; }
 .acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
 .acts > .rest > * { flex-shrink: 0; }
+.acts .row > .note { flex: 1 0 100%; }
+.page.talk .acts .row > .note { padding: 0.75rem 1.125rem; }
 .acts .guests { padding: 0.5rem 0; }
 /* On a phone it's one screen that never scrolls, like any chat: the TV's part at the top, what's said in the middle, and what you're typing at the
  * bottom, or on top of the keyboard (`--tall` and `--down`, keyboard.ts). Only what's said moves. */
@@ -1259,3 +1261,40 @@ button.band { cursor: pointer; }
   .seats > span { flex-basis: 7.5rem; }
   .page.now > main > .rest { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* The credits after an episode (credits.tsx): the words go by in the middle, and everyone's boxes fade in down the sides. */
+.credits { position: fixed; inset: 0; overflow: hidden; z-index: 20; background: var(--page); color: var(--ink); text-align: center; }
+/* As narrow as a phone's on any screen, so the boxes stay beside the words. */
+.credits .sides { position: absolute; top: 0; bottom: 0; left: max(0px, 50% - 17.5rem); right: max(0px, 50% - 17.5rem); }
+.credits .roll { position: absolute; top: 100%; left: max(min(5rem, 22vw), 50% - 12.5rem); right: max(min(5rem, 22vw), 50% - 12.5rem); display: flex; flex-direction: column; gap: 2.25rem; animation: roll-credits 16s linear forwards; }
+.credits .roll p { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+/* Up from under the screen until the last of it has gone off the top. */
+@keyframes roll-credits { to { transform: translateY(calc(-100% - 100dvh)); } }
+.credits .sides > span { position: absolute; opacity: 0; animation: credit-in 1.4s ease forwards; }
+.credits .sides > .side-left { left: 0.75rem; }
+.credits .sides > .side-right { right: 0.75rem; }
+.credits .at-0 { top: 8%; animation-delay: 1s; }
+.credits .at-1 { top: 19%; animation-delay: 2.6s; }
+.credits .at-2 { top: 30%; animation-delay: 4.2s; }
+.credits .at-3 { top: 41%; animation-delay: 5.8s; }
+.credits .at-4 { top: 52%; animation-delay: 7.4s; }
+.credits .at-5 { top: 63%; animation-delay: 9s; }
+.credits .at-6 { top: 74%; animation-delay: 10.6s; }
+.credits .at-7 { top: 85%; animation-delay: 12.2s; }
+@keyframes credit-in { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
+.credits .skip { position: absolute; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+/* With less motion it's a page to read, with everyone already there, and Skip is how to go on. */
+@media (prefers-reduced-motion: reduce) {
+  .credits { overflow-y: auto; }
+  .credits .roll { top: 0; padding: 2rem 0 6rem; animation: none; }
+  .credits .sides > span { opacity: 1; animation: none; }
+  .credits .skip { position: fixed; }
+}
+/* A suggestion, coming out of the mouth of whoever made it. */
+.idea { display: flex; align-items: flex-end; gap: 1.1rem; }
+.idea > .box { flex: none; }
+.bubble { position: relative; flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 3rem; margin-bottom: 0.6rem; padding: 0.6rem 1rem; border: 3px solid var(--soft); border-radius: 1.4rem; background: var(--soft); font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.bubble:disabled { cursor: default; }
+.bubble[aria-pressed="true"] { border-color: var(--pick); }
+.bubble .tail { position: absolute; left: -13px; bottom: 1px; width: 16px; height: 20px; overflow: visible; fill: var(--soft); }
+.wanting { display: flex; flex-wrap: wrap; gap: 0.15rem; }

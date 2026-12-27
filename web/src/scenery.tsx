@@ -51,9 +51,14 @@ export function useScenery() {
   return { place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-/** One from History, to visit: it can be tapped, and never changed. */
-export const still = (place: PlaceId, things: Placed[]) => ({ place, things, fixed: true, editing: false, picked: null, pick: () => {}, change: () => {}, edit: () => {} });
-type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit"> & { fixed?: boolean };
+type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit">;
+/** One from History, to visit. Things in it can be moved just for fun: nothing is saved, and it's back as it was the next time (the owner's choice, 27 December 2026, over saving it for everyone). */
+export function useVisiting(saved: readonly Placed[]) {
+  const [editing, setEditing] = useState(false), [picked, pick] = useState<ThingId | null>(null);
+  const [moved, setMoved] = useState<ReadonlyMap<ThingId, Placed>>(new Map());
+  const change: Scenery["change"] = (id, to) => to && setMoved((old) => new Map(old).set(id, to));
+  return { things: saved.map((p) => moved.get(p.id) ?? p), editing, picked, pick, change, edit: (on: boolean) => (pick(null), setEditing(on)) };
+}
 
 /** What a sign says, over its board. The outline is only around the board. */
 function Words({ children }: { children: string }) {
@@ -71,7 +76,7 @@ type Measured = Row & { k: number };
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { place, things, editing, picked, pick, change, edit, fixed }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, things, editing, picked, pick, change, edit }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
@@ -224,7 +229,7 @@ export function InScenery({ of: { place, things, editing, picked, pick, change, 
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
       {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
-      {!editing && !fixed && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
+      {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
     </>
   );
 }

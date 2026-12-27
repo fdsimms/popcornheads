@@ -462,6 +462,10 @@ export const MIGRATIONS: string[] = [
   UPDATE titles SET scene = (SELECT things FROM scenery s WHERE s.group_id = titles.group_id AND s.place = 'jungle')
     WHERE kind = 'show' AND status IN ('done', 'quit') AND lower(name) LIKE 'outlast%jungle%';
   `,
+  `
+  -- Which episode a suggestion is from, when it was made after one (wanted.ts).
+  ALTER TABLE wanted ADD COLUMN episode INTEGER;
+  `,
 ];
 
 export function openDb(path: string): DB {

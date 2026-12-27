@@ -187,10 +187,22 @@ export function startAlone(ctx: Ctx, on: On, position: unknown) {
   if (from === null) throw new HttpError(400, "Type the time your TV shows, e.g. 12:41.");
   savePlace(ctx.db, on, ctx.me!.id, { position: Math.floor(from), startsAt: now + COUNTDOWN, alone: true, seen: false });
 }
-/** I've seen all of it, so nothing is kept back from me anymore. */
+/**
+ * I've seen all of it, so nothing is kept back from me anymore. On the night it's one TV, so it goes for everyone at home who was watching it
+ * there, as "I'm ready" does.
+ */
 export function sawIt(ctx: Ctx, on: On) {
-  const p = mine(ctx, on);
-  savePlace(ctx.db, on, ctx.me!.id, { position: Math.floor(p ? tvAt(p, ctx.now.getTime()) : 0), startsAt: null, alone: p?.alone ?? true, seen: true });
+  return tx(ctx.db, () => {
+    const p = mine(ctx, on);
+    const now = ctx.now.getTime();
+    const night = tonights(ctx, on);
+    const all = placesIn(ctx.db, on);
+    const home = p && !p.alone && night ? homeOf(night.there, [ctx.me!.id], night.out).filter((x) => all.get(x.id)?.alone === false) : [ctx.me!];
+    for (const x of home) {
+      const theirs = x.id === ctx.me!.id ? p : all.get(x.id);
+      savePlace(ctx.db, on, x.id, { position: Math.floor(theirs ? tvAt(theirs, now) : 0), startsAt: null, alone: theirs?.alone ?? true, seen: true });
+    }
+  });
 }
 /** Someone can't make a night after all. When it's tonight's, what's said during it isn't theirs to hear yet. */
 export function leave(ctx: Ctx, nightId: string, personId: string) {
