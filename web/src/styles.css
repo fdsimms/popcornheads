@@ -834,7 +834,7 @@ main.loose { gap: 2.5rem; }
 /* The room over it is for a hat. */
 .rows .box { margin-block: 1.1rem 0.7rem; }
 .rows button > .box { margin-block: 0.4rem 0; }
-.rows .lines { flex: 1 1 9rem; overflow-wrap: anywhere; }
+.rows .lines { flex: 1 1 8.5rem; overflow-wrap: anywhere; }
 .rows > div > .lines { padding-block: 0.7rem; }
 .rows :is(a, button) > svg:last-child { flex: none; opacity: 0.75; }
 .rows > div > .btn { flex: none; margin: 0.5rem 0 0.5rem auto; }
@@ -1393,6 +1393,8 @@ button.band { cursor: pointer; }
   /* Its name on one side, staying put, and the rest on the other. */
   .page.side { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--between); align-items: start; align-content: start; }
   .page.side > .top { position: sticky; top: 1.5rem; }
+  /* Never so big that "Notifications" breaks in two. */
+  .page.side > .top > h1 { font-size: min(3.5rem, 5.4vw); }
   /* Level with the name, which has the way back over it. */
   .page.side > .top + main { padding-top: 4rem; }
   .page.side > main > .btn { align-self: flex-start; min-width: 18rem; }
