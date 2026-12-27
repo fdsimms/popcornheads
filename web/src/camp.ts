@@ -33,12 +33,13 @@ const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead], i) => turn(`transl
 
 const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => gust(leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3]), num(-from + i * 16), y, a > 90 ? -36 : 36)).join("");
 /** Its back, something to sleep on, two posts and a roof of leaves tied to them. */
+const EAVES = thatch(-130, 180, 36, 112);
 const leanTo = part(
   "falls",
   solid("M-112 -128H112L92 -6Q0 4 -92 -6Z", "#33472C") + pen("M-74 -124L-62 -6M-37 -124L-31 -2M0 -124V0M37 -124L31 -2M74 -124L62 -6", 4, "#5E5A36") + pen("M-104 -88H104M-98 -50H98", 2.4, "#4E5A34") +
     solid("M-80 0Q-84 -18 -58 -18Q0 -26 58 -18Q84 -18 80 0Q0 10 -80 0Z", KHAKI, THIN) + pen("M-56 -8Q-20 -14 6 -9M14 -12Q38 -14 58 -8", 1.8, mix(KHAKI, DARK, 0.35)) +
     strap("M-104 4L-100 -138M-100 -122L-114 -142M104 4L100 -138M100 -122L114 -142", 9, BARK, THIN) +
-    thatch(-124, 0, 40, 104) + strap("M-126 -128H126", 9, BARK, THIN) + thatch(-130, 180, 36, 112) +
+    thatch(-124, 0, 40, 104) + strap("M-126 -128H126", 9, BARK, THIN) + EAVES +
     pen("M-104 -134L-96 -122M-96 -134L-104 -122M104 -134L96 -122M96 -134L104 -122", 3, KHAKI),
 );
 
@@ -70,10 +71,10 @@ export const BOARD = solid("M-76 -98L74 -104L78 -52L-72 -46L-79 -60L-71 -72Z", P
 export const PAINT = CREAM;
 const NAIL = "-43 -91";
 
-/** `back` goes behind the boxes when the thing is in front of them. `view` is what to show of it by itself. */
-export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }> = {
+/** `back` goes behind the boxes when the thing is in front of them. `front` is what's in front of whoever is in it (hut.tsx). `view` is what to show of it by itself. */
+export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string; view: string }> = {
   "crab-tree": { svg: crabTree + crabs, view: "-190 -345 380 360" },
-  "lean-to": { svg: leanTo, view: "-145 -185 290 205" },
+  "lean-to": { svg: leanTo, front: part("falls", EAVES), view: "-145 -185 290 205" },
   canoe: { svg: part("spins", CANOE.front), back: part("spins", CANOE.back), view: "-185 -85 370 105" },
   campfire: { svg: campfire, view: "-62 -78 124 104" },
   palm: { svg: palm, view: "-125 -285 235 300" },
@@ -83,9 +84,9 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }>
 };
 
 /** One of them as it is in some light. Nothing in the living room changes, where there's a lamp, and a fire doesn't either. */
-export function thingIn(id: ThingId, light: Light): { svg: string; back?: string } {
-  const { svg, back } = CAMP[id];
-  return id in ROOM || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light) };
+export function thingIn(id: ThingId, light: Light): { svg: string; back?: string; front?: string } {
+  const { svg, back, front } = CAMP[id];
+  return id in ROOM || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
 }
 
 // What's behind everything.

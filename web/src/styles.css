@@ -203,6 +203,9 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .scenery .tosser { transition: translate 0.25s ease-out; }
 .layer-of { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .backdrop > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Behind everyone: what's as far back as the lean-to, then whoever is in it (lodger.ts), then what's in front of them. Whoever is far out at sea is behind all of it (ride.ts). */
+.layer-of.far { z-index: -3; }
+.layer-of.near { z-index: -1; }
 /* In front of whoever is in the canoe, however they're passing each other. */
 .seats ~ .layer-of { z-index: 3; }
 .thing { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
@@ -234,11 +237,19 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 @keyframes gone { to { opacity: 0; transform: translateY(90px); } }
 @keyframes along { to { transform: translateY(68px); } }
 @media (prefers-reduced-motion: reduce) { :is(.dawns, .goes) :is(.rises, .sets) { animation: none; } }
+/* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
+.tosser > .wake { position: absolute; z-index: 1; inset: 0 -8%; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tosser.asleep .box { transform-origin: 18% 60%; animation: dozes 1.7s ease-in-out infinite alternate; }
+@keyframes dozes { to { transform: scale(1.045, 0.99); } }
+.snore { animation: snores 3.6s linear infinite; }
+.snore.z1 { animation-delay: -1.2s; }
+.snore.z2 { animation-delay: -2.4s; }
+@keyframes snores { 0% { transform: translate(-58px, -84px) scale(0.5); opacity: 0; } 12% { opacity: 1; } 35% { transform: translate(-79px, -112px) scale(0.85) rotate(-8deg); } 70% { transform: translate(-70px, -150px) scale(1.25) rotate(7deg); opacity: 1; } 100% { transform: translate(-88px, -186px) scale(1.6) rotate(-6deg); opacity: 0; } }
 /* Whoever is voted off the island, and what comes for them (exile.tsx). ride.ts moves all of it in every frame, and the sea and the island behind the camp. */
 .rides { position: relative; transform-origin: 50% 100%; }
 .ride { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; display: none; }
 /* After the front row and at the same height, so it's in front of whoever is on the island and behind the camp. */
-.passing { position: absolute; inset: 0; translate: 0 calc(-1 * var(--back, 0px)); width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: -1; }
+.passing { position: absolute; inset: 0; translate: 0 calc(-1 * var(--back, 0px)); width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: -4; }
 .overhead { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .tear { animation: tear 1.1s cubic-bezier(0.5, 0, 0.9, 0.6) infinite; }
 .tear.t1 { animation-delay: -0.5s; }
@@ -1415,7 +1426,7 @@ button.band { cursor: pointer; }
 @media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .set > .up { --drift: 6vw; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
 
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .crate, .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: none; } .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tosser.asleep .box, .snore { animation: none; } .snore.z0 { transform: translate(-60px, -94px) scale(0.7); } .snore.z1 { transform: translate(-80px, -118px) scale(1) rotate(-8deg); } .snore.z2 { transform: translate(-68px, -150px) scale(1.35) rotate(7deg); } .crate, .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: none; } .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
