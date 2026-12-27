@@ -585,7 +585,7 @@ describe("hats", () => {
         a.run(6);
         expect(hatOf(a).loose, hat).toBeNull();
       }
-    }, 30_000);
+    });
     it("bounce off the side of it, and come up out of it when they're in the middle", () => {
       const a = piled("cap", 250, 6), l = a.drop({ x: 120, y: 680, vx: 700 });
       let furthest = 0;
@@ -1470,8 +1470,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     for (const o of t.tubs.values()) expect(o.look.crabs, about).toBeNull();
     for (const o of t.tubs.values()) expect([o.hat.loose, o.look.off, o.look.tip], `${about}: ${o.worn}`).toEqual([null, false, 0]);
   }
-  // A few seconds of work, which a busy CI runner can stretch past the usual 5.
-}, 30_000);
+});
 
 describe("a frog that catches popcorn", () => {
   /** Everyone is in, and Cam has the frog, which catches this many of them. */
@@ -1519,8 +1518,7 @@ describe("a frog that catches popcorn", () => {
     expect(caught).toBeLessThan(45);
     // What it doesn't catch hits them as it always did.
     expect(a.hits.filter((id) => id === "cam")).toHaveLength(90 - caught);
-    // A few seconds of work, which a busy CI runner can stretch past the usual 5.
-  }, 30_000);
+  });
   it("leaves it to a blade or an umbrella that's up, and catches nothing while it's off or nobody threw anything", () => {
     for (const hand of ["machete", "coconut"] as const) {
       const a = pond(1, hand);

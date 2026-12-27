@@ -108,8 +108,7 @@ describe("what's in it", () => {
       await wait(60);
       expect((await state()).together).not.toBeNull();
     }
-    // A few seconds of work, which a busy CI runner can stretch past the usual 5.
-  }, 20_000);
+  });
   it("never has two people with one name", async () => {
     const a = await setup();
     a.db.prepare("UPDATE people SET name = 'gus', box = 5 WHERE id = ?").run(a.ids.Ana);
@@ -163,7 +162,6 @@ describe("the pretend people", () => {
     expect((await a.state()).together!.startsAt).not.toBeNull();
   });
 
-  // Minutes of the night at once: past the usual 5 seconds on a slow runner.
   it("say and do all of it, with an ad break, a pause and popcorn at you", async () => {
     const a = await demo();
     const talk = await a.talk(7);
@@ -194,7 +192,7 @@ describe("the pretend people", () => {
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
-  }, 20_000);
+  });
 
   it("answer what you say and throw, once their own TV gets there", async () => {
     const a = await demo();
@@ -485,8 +483,7 @@ describe("keeping it apart", () => {
     expect((await ana("GET", "/api/demo/state")).status).toBe(200);
     await later(31);
     expect((await ana("GET", "/api/demo/state")).body.error).toContain("The demo is over");
-    // It waits for more than 3 seconds, which leaves a busy CI runner too little of the usual 5.
-  }, 20_000);
+  });
 
   it("doesn't keep more than a few", async () => {
     const a = await both();

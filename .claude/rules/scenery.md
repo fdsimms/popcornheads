@@ -1,0 +1,103 @@
+---
+paths:
+  - "shared/daylight.ts"
+  - "shared/exile.ts"
+  - "shared/hut.ts"
+  - "shared/scenery.ts"
+  - "shared/stir.ts"
+  - "shared/unveil.ts"
+  - "shared/wet.ts"
+  - "shared/wind.ts"
+  - "server/src/exile.ts"
+  - "server/src/scenery.ts"
+  - "server/src/unveil.ts"
+  - "web/src/backdrop.ts"
+  - "web/src/beach.ts"
+  - "web/src/behind.tsx"
+  - "web/src/camp.ts"
+  - "web/src/canoe.ts"
+  - "web/src/dawn.tsx"
+  - "web/src/exile.tsx"
+  - "web/src/exileArt.ts"
+  - "web/src/hut.tsx"
+  - "web/src/lodger.ts"
+  - "web/src/ride.ts"
+  - "web/src/room.ts"
+  - "web/src/scenery.tsx"
+  - "web/src/still.tsx"
+  - "web/src/tint.ts"
+  - "web/src/unveiling.tsx"
+  - "web/src/ways.ts"
+  - "web/src/wet.ts"
+  - "web/src/wind.ts"
+  - "web/src/screens/History.tsx"
+  - "web/src/screens/Now.tsx"
+  - "web/src/screens/Scene.tsx"
+  - "server/test/daylight.test.ts"
+  - "server/test/exile.test.ts"
+  - "server/test/hut.test.ts"
+  - "server/test/rain.test.ts"
+  - "server/test/ride.test.ts"
+  - "server/test/scenery.test.ts"
+  - "server/test/unveil.test.ts"
+  - "server/test/wind.test.ts"
+---
+
+# The scenery, unveiling it, and the ride to the island
+
+- **Whoever is voted off fires a flare gun, and a helicopter comes for them, lets down a rope ladder and drops them on an island with a shark** (`shared/exile.ts` says where everything is when, tested; `web/src/exile.tsx`, `ride.ts`; the
+  owner's choice, 27 December 2026, over them only being on the island from then on). It comes back for them when the next night starts. Each phone plays it once, when Now is in view, and keeps what it has shown. It takes
+  its time, because the owner thought that it came too fast at first. The sea and the island are only there while somebody is on it (the owner's choice, over them always being there), though on the beach there's always the sea, so only the island comes up. Whoever flies past the trees on the right is
+  behind them. The shark swims forward, and in front of whoever is out there. With less motion turned on they're just there. A popcornhead is only moved by its `.rides`, so what's thrown at it still hits it, out on the island too.
+- **The helicopter's wind moves the whole camp** (`shared/wind.ts`; what's drawn is `web/src/wind.ts` and `gust` in `camp.ts`; the owner's idea, 27 December 2026): leaves, vines, the roof, the canoe, fires, loose popcorn, crabs and hats, which all come
+  back. It's hardest right under it. None of it is ever a hit, and it never changes how full somebody is. Something new in the scenery that would move in wind gets a `gust`, or `leans` when it stands up from its foot.
+- **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle). There's one for the group, anyone in it
+  can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts` or `room.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
+  what has happened in it. An id that has shipped is never renamed or removed.
+- **Scenery goes with the place a season is in, and most things with that season alone** (`PLACES`, and `from` and `season` in `THINGS`; the owner's choice, 27 December 2026, over all of it going with the show). So
+  something new from what's on gets that season's number, as the crab tree has. Only what suits the place in any season (a palm tree) goes without one, and only what suits the show anywhere (a campfire) is from the show
+  itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
+- **A place can have more than one background, and anyone picks the one the group has** (`BACKGROUNDS`, `shared/scenery.ts`; the owner asked for it, 27 December 2026, because Outlast: The Jungle is on a beach as well). Only what's behind the
+  things changes, so everything stays where it was put, and the way in, the rain and what can be put there go with the place, whichever background it has. What's finished keeps the one it had. The first one listed for a place is there until somebody picks another. A new one needs its entry there and a
+  drawing in `behindIn` (`web/src/camp.ts`; the beach is `web/src/beach.ts`) for each of the three lights below, with the ground coming as far up as the jungle's, or things stand in the air. In The Jungle it also needs the way out to the island (`WAYS_OUT`, `shared/exile.ts`; `sea` there), and leaves that move in the helicopter's wind. It's never from an episode: `sceneryOn` answers with it for everyone. A guest has the first one.
+- **It's day, sunset or night in all of it, by the clock where the group is, and a button on the scenery goes from each to the next for everyone** (`shared/daylight.ts`, tested; `lightOn`, `server/src/scenery.ts`; `web/src/dawn.tsx`; the
+  owner's idea, 27 December 2026, over a sunset and a night beach as backgrounds of their own). One that somebody picked lasts until the clock would change it, and tapping around to what the clock says gives it back. It's only colors: nothing moves or is
+  added, or it would jump while one light comes up over the other. While it does, both are on the page, so what moves one moves both, and a name (`id`) in a drawing is each light's own (`named`, `web/src/tint.ts`). What stands there is darkened
+  from its drawing for the day (`thingIn`), so a new thing gets all three by itself. Popcornheads, what comes off them and fires are as bright as ever, because how full a popcornhead is is somebody's answer. In the living room only the window changes. The race
+  has the light there was when somebody got there. What's finished keeps the one it had.
+- **What a new show has behind everyone is covered up on Now until each person unveils it** (`shared/unveil.ts` says what happens when, tested; `web/src/unveiling.tsx`; the owner asked for a big to-do, 27 December 2026).
+  In a place with a way in drawn for it, everyone goes in (`WAYS`, `web/src/ways.ts`; `way` in `PLACES`): in The Jungle they push through the leaves and look around as things come up. Everything else gets a curtain, which opens on the
+  scenery, or on the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same thing for every show). So a new place needs a way in of its own, taken from what it's like to
+  arrive there, and has the curtain until it's drawn. It plays over the whole screen once for each person, for each season in each place. They can skip it or play it again, and with less motion turned on there's no cover at all.
+- **There's little scenery when a season starts, so how long it takes goes by how much is there** (`planOf`), and whatever is put there later comes up on Now the first time each person sees it (`fresh`, `server/src/unveil.ts`), and
+  then does what it does when it's tapped. A new thing gets all of that by itself. What each person has seen is theirs alone, and is only ever compared with what `sceneryOn` answers, so nothing tells of something from an episode they haven't seen.
+- **While nothing is on, everyone is in a living room** (`HOME`, `shared/scenery.ts`; drawn in `web/src/room.ts`; the owner's idea, 27 December 2026), and what the group changes in it is there the next time. It's
+  only for when nothing is on: a show without scenery still has its picture. As with clothes, it only has what somebody might really have at home.
+- **Something in the scenery that's from an episode waits until you've seen it** (`episode`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)
+  is the only place that answers with what's there, and it leaves out what waits for you. So does a tap on it that's told to the other phones (`whoKnows`). Anything new that shows or tells one gets a case in `server/test/scenery.test.ts`.
+  The owner mostly asks for new things after the group has watched what they're from. When the owner doesn't say which episode that is, ask which one it was in, and never ship a guess. How far the group has got isn't the answer: going by that had the canoe and the crab tree wait too long. What the place is only like, as ferns are, has none.
+- **A card in History shows the whole scene it was left with** (`web/src/still.tsx`; the owner's choice, 27 December 2026), with everyone's boxes standing in it,
+  in place of the picture. It's only to look at: its own page is where it's tapped and moved.
+- **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
+  of the picture first, and covered most of it.
+- **On a phone that's held upright, the scenery in full screen is further back** (`backBy`, `shared/scenery.ts`; the owner's choice, 27 December 2026, over making it bigger and swiping to see the sides, and over leaving it as a strip
+  along the bottom). Everything behind the front row goes up in one piece, so what the group has placed never moves in relation to anything else. Spreading it out to fill the screen better was tried, and the owner said that it moved the
+  furniture around. The ground or floor of a place is drawn by how far back it goes (`floor`, `behindIn`), and something new that's drawn over the scenery asks `sceneIn` where it is, or it's too low there.
+- **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
+  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
+  a drawing of its side that was only made narrower looked like a cup when it was end on.
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
+  tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
+  and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
+  and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+- **Everyone in the scenery reacts to the rain** (`shared/wet.ts`, tested; faces in `web/src/wet.ts`; the owner's choice, 27 December 2026, all five of the ideas in a mock). A face takes it the way its eyes
+  say, or else its mouth (`takesRain`): it catches drops, enjoys it, glares or shivers. So new eyes or a new mouth that's cross or scared goes in the lists there, or it catches drops like any other. Popcorn goes limp, but
+  stays well over the rim, because how full a box is is somebody's answer. A coconut's umbrella opens by itself, and whoever is beside it leans in. Crabs dance, frogs ribbit, and when it's over they shake it off one after another. Water
+  is a `Prop`, so none of it is ever a hit. Everything new that's out in the rain has to be as it was once it's over (`server/test/rain.test.ts`).
+- **One popcornhead has a nap in the lean-to now and then, and one goes under it when it rains** (`shared/hut.ts`, tested; `web/src/lodger.ts`, `hut.tsx`; the owner's idea, 27 December 2026). There's room for one. Who naps goes by the clock,
+  the group and what's on (`napAt`), so it's the same person on every phone, nothing is sent for it, and it never shows who has the app open. A tap on them or on the lean-to wakes them for everyone (`out`, `Touched`), and so does anything that hits
+  them. Who gets out of the rain is up to the phone it was tapped on (`under`). Nobody goes when they'd be mostly behind the others (`seenIn`), and nobody else's place changes. Asleep, their eyes are shut, which otherwise means that they can't make
+  it, so what's over their head stays in view, there are Zs, and nobody may be drawn asleep without them. Behind the front row there are layers for this (`.layer-of`, `styles.css`), and only the lean-to's hanging leaves are in front of whoever is in it.
+  What moves somebody away from their place first asks `clear`, as the helicopter does.
+- **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
+  thing with a flame asks `burning`.

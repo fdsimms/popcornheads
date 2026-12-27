@@ -97,4 +97,4 @@ it("only suggests a movie that's out", async () => {
   };
   expect(await find("2020-01-01")).toMatchObject({ sourceId: "Q1", name: "Lantern" });
   expect(await find("2027-06-01")).toBeNull();
-}, 15_000);
+});
