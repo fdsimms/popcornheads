@@ -123,7 +123,9 @@ export function createGroup(db: DB, b: Record<string, unknown>, now: Date): stri
   return tx(db, () => {
     const id = newId();
     db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, name, b.tz as string, newKey(), newKey(), now.toISOString());
-    return addDevice(db, addPerson(db, id, email, b, now), now);
+    const founder = addPerson(db, id, email, b, now);
+    db.prepare("UPDATE groups SET started_by = ? WHERE id = ?").run(founder, id);
+    return addDevice(db, founder, now);
   });
 }
 

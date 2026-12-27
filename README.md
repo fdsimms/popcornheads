@@ -48,6 +48,9 @@ come up at every finale: what's next, and when.
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
+- **Suggesting things to wear**: while a show is on, each of those tabs ends with a way to suggest something from it. Everyone sees what's been suggested and
+  can say they want it too. Whoever started the group gets a message, can copy the whole list, and says when something has been drawn, which tells
+  everyone who wanted it. Each waits until you've seen as far as whoever suggested it.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while

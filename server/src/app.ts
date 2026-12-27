@@ -31,6 +31,7 @@ import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createTossing, shakeOff, tapHand, tellDressed, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
+import * as wanted from "./wanted.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
 
@@ -534,6 +535,12 @@ export function createApp(deps: Deps) {
   change("/questions/:id/vote", (ctx, b, id) => questions.voteFor(ctx, id, b.person));
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
+
+  // Things to wear that people would like drawn
+  change("/wanted", (ctx, b) => wanted.suggestWear(ctx, b));
+  change("/wanted/:id/too", (ctx, b, id) => wanted.wantToo(ctx, id, b.want));
+  change("/wanted/:id/ready", (ctx, _b, id) => wanted.wantedReady(ctx, id));
+  change("/wanted/:id/remove", (ctx, _b, id) => wanted.removeWanted(ctx, id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {

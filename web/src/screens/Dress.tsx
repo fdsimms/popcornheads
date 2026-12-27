@@ -8,6 +8,7 @@ import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
+import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
@@ -54,8 +55,8 @@ const BARE: Partial<Record<Part, Partial<Outfit>>> = {
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const random = (n: number) => Math.floor(Math.random() * n);
 
-/** `/box`, from Settings, and `/box?new`, right after somebody joins. */
-export function Dress({ fresh }: { fresh: boolean }) {
+/** `/box`, from Settings, and `/box?new`, right after somebody joins. `over` is a page to show in its place for now, which leaves everything here as it is (wanted.tsx). */
+export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   const { s, me, act, busy, say } = useApp();
   const others = s.people.filter((p) => p.id !== me.id);
   // White means a guest, so that's the one thing about their box that isn't up to them. They have no saved outfits either: their phone keeps the last one.
@@ -87,7 +88,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
     const watch = new ResizeObserver(() => row.parentElement!.style.setProperty("--kinds", `${row.offsetHeight}px`));
     watch.observe(row, { box: "border-box" });
     return () => watch.disconnect();
-  }, [made]);
+  }, [made, !over]);
 
   /** Moves it once, the way `how` says (styles.css). */
   const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
@@ -146,6 +147,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const canHide = tab.id !== "outfits" && tab.id !== "shows";
   const shown = only && canHide ? { ...on, outfit: justPicking(on.outfit, tab.sets.map(([kind]) => kind)) } : on;
   if (made) return <Made me={me} others={others} />;
+  if (over) return over;
   const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
   const keep = fresh ? "Done" : "Save";
   return (
@@ -214,6 +216,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
               )}
             </section>
           ))}
+          {!fresh && <Wants tab={tab.id} />}
         </div>
         <div className="under">
           {!fresh && <button type="button" className="btn" onClick={() => go(home)}>Cancel</button>}

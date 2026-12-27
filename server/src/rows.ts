@@ -18,6 +18,8 @@ export interface GroupRow {
   plays_on: string;
   night_minutes: number;
   own_countdown: number;
+  /** Whoever started it, who draws the things to wear (wanted.ts). Null once they've left. */
+  started_by: string | null;
 }
 export interface PersonRow {
   id: string;

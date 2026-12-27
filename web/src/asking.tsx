@@ -120,3 +120,14 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
     </>
   );
 }
+
+/** For someone who hasn't seen as far as this goes, as far as the app knows. */
+export function CaughtUp({ t, to, text }: { t: Title; to: number; text: string }) {
+  const { act, busy } = useApp();
+  return (
+    <div className="note stack">
+      <p>{text}</p>
+      <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/caught-up`, { episode: to })}>{t.kind === "show" ? `I've seen ${to > 1 ? "up to " : ""}episode ${to}` : "I've seen it"}</button>
+    </div>
+  );
+}
