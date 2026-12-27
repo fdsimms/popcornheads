@@ -6,8 +6,9 @@ import { colorsOf } from "./pictures.ts";
 import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
 import { questionsFor } from "./questions.ts";
-import { drawings, fill, heldBy, isKeeper, remind, weeklySetup } from "./weekly.ts";
-import type { ItemId } from "../../shared/weekly.ts";
+import { exileOn, isSpent } from "./exile.ts";
+import { type Held, drawings, fill, heldBy, isKeeper, itemOf, remind, weeklySetup } from "./weekly.ts";
+import { itemOn } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
@@ -29,7 +30,7 @@ import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 // `seenOn` (prizes.ts), and what a suggestion of something to wear does to `wantsFor` (wanted.ts). A guest only sees the night they're here for (`guestState`).
 
 /** Worked out once for each answer, since everyone's box is in it many times over. */
-const holding = new WeakMap<Ctx, Map<string, ItemId>>();
+const holding = new WeakMap<Ctx, Map<string, Held>>();
 function held(ctx: Ctx, id: string) {
   let all = holding.get(ctx);
   if (!all) holding.set(ctx, (all = heldBy(ctx)));
@@ -37,9 +38,11 @@ function held(ctx: Ctx, id: string) {
 }
 const personView = (ctx: Ctx, p: PersonRow): Person => {
   const left = held(ctx, p.id);
-  return { id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email, ...(left ? { left } : {}) };
+  return { id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email, ...(left ? { left: left.item, ...(isSpent(ctx, left, p.id) ? { spent: true as const } : {}) } : {}) };
 };
 
+/** What it passes around, when that's more than its name says. */
+const passedOn = (ctx: Ctx, t: TitleRow) => { const item = itemOf(ctx, t); return item === itemOn(t) ? {} : { item }; };
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
   kind: t.kind,
@@ -54,6 +57,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   wide: t.wide,
   colors: colorsOf(ctx.db, t.art),
   ...(t.weekly ? { weekly: weeklySetup(t)! } : {}),
+  ...passedOn(ctx, t),
   addedBy: t.added_by,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
@@ -64,8 +68,8 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
 });
 
-/** For what a guest is sent too, so it says nothing about whose idea it was or who has what. */
-const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {}, weekly: undefined });
+/** For what a guest is sent too, and for what everyone gets the same of, so it says nothing about whose idea it was, who has what, or what somebody may not have seen. */
+const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {}, weekly: undefined, item: undefined });
 
 function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
   const t = getTitle(ctx.db, ctx.group.id, n.title_id)!;
@@ -231,7 +235,7 @@ function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
@@ -296,6 +300,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     sets: setsFor(ctx),
     scenery: sceneryOn(ctx),
     unveil: unveilOn(ctx),
+    exile: exileOn(ctx),
     atRiver: canRace(ctx) ? atRiver : [],
     prizes: prizesFor(ctx),
     wants: wantsFor(ctx),

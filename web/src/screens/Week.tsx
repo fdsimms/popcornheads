@@ -3,10 +3,9 @@ import { useApp } from "../app.tsx";
 import { Picks, noneOf, titleIn } from "../asking.tsx";
 import { go } from "../route.tsx";
 import { Back, Page, title } from "../ui.tsx";
-import { showFor } from "../../../shared/outfit.ts";
 import { isRight, locksText } from "../../../shared/questions.ts";
 import { listText } from "../../../shared/rules.ts";
-import { itemFor, itemName } from "../../../shared/weekly.ts";
+import { itemName, itemOn } from "../../../shared/weekly.ts";
 
 /** `/week/:title/:episode`: that episode's weekly questions, answered together. */
 export function Week({ id, episode }: { id: string; episode: number }) {
@@ -24,8 +23,8 @@ export function Week({ id, episode }: { id: string; episode: number }) {
   }
   const picksFor = (q: (typeof open)[number]) => mine[q.id] ?? q.mine;
   const changed = open.filter((q) => { const picks = picksFor(q); return picks && !(q.mine && isRight(picks, q.mine)); });
-  const item = itemName(itemFor(showFor(t)));
-  const holders = s.people.filter((p) => p.left === itemFor(showFor(t)));
+  const item = itemName(itemOn(t));
+  const holders = s.people.filter((p) => p.left === itemOn(t));
   const save = async () => {
     for (const q of changed) if (!(await act(`/questions/${q.id}/guess`, { picks: picksFor(q) }))) return;
     say(changed.length === 1 ? "Your guess is saved." : "Your guesses are saved.");
