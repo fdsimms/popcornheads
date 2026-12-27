@@ -74,7 +74,7 @@ export function Settings() {
               <Box of={p} size="3.25rem" />
               <div className="lines">
                 <span className="b">{p.id === s.me.id ? `${p.name} (you)` : p.name}</span>
-                {watchers(p) && <span>In the same room as {watchers(p)}</span>}
+                {watchers(p) && <span>Watches on the same TV as {watchers(p)}</span>}
                 {!p.hasEmail && p.id !== s.me.id && <LinkFor p={p} />}
                 {p.id !== s.me.id && <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers, ratings and what they said during shows are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />}
               </div>

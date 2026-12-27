@@ -63,7 +63,7 @@ export function Invited({ code }: { code: string }) {
   const join = async (e: FormEvent) => {
     e.preventDefault();
     // Not guessed, for the same reason as when joining the group (Join.tsx): it decides whose TV theirs is.
-    if (beside === undefined) return setError("Say who's in the same room as you first.");
+    if (beside === undefined) return setError("Say who watches on your TV first.");
     setBusy(true);
     setError("");
     try {
