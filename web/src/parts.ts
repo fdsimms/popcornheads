@@ -35,18 +35,28 @@ export const PRINTS: Record<IdOf<"print">, () => string> = {
   "striped-shirt": () =>
     solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
+  // Low on purpose, with straps that go up the very edges, so that face paint shows.
   overalls: () =>
-    solid("M23 60L33 60L41 119H79L87 60H97L104 150H16Z", "#4F78B8") +
-    pen("M41.5 122.5H78.5", 1.2, "#C5D3E6") +
-    bit("M52 127H68V133Q68 138 60 138Q52 138 52 133Z", "#6A90CE") +
-    [39.5, 80.5].map((x) => bit(oval(x, 118, 3), GOLD)).join(""),
+    strap("M39.5 123L23 103L16 92M80.5 123L97 103L104 92", 5.5, "#4F78B8", THIN) +
+    solid("M16 124Q28 122 41 123H79Q92 122 104 124L106 150H14Z", "#4F78B8") +
+    pen("M41.5 126.5H78.5", 1.2, "#C5D3E6") +
+    bit("M52 130H68V134Q68 139 60 139Q52 139 52 134Z", "#6A90CE") +
+    [39.5, 80.5].map((x) => bit(oval(x, 123, 3), GOLD)).join(""),
   tuxedo: () =>
     bit("M46 117H74L60 146Z", CREAM) +
     solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#43304F") +
     bit("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED) +
     bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
-  cape: () => solid("M23 58Q34 112 60 118Q86 112 97 58H106V150H86Q88 130 60 126Q32 130 34 150H14V58Z", RED) + bit(oval(60, 121, 4.4), GOLD),
+  // Only what ties it on. The rest hangs behind the box (BACKS).
+  cape: () => strap("M14 112Q34 128 60 129Q86 128 106 112", 4.5, RED, THIN) + solid(oval(60, 129, 6), GOLD, THIN),
   ...outlast.PRINTS,
+};
+
+/** What a pattern has behind the box, where it covers nothing on the front. */
+const BACKS: Partial<Record<IdOf<"print">, () => string>> = {
+  cape: () =>
+    solid("M24 90Q10 116 0 140Q11 135 18 144Q28 136 38 145H82Q92 136 102 144Q109 135 120 140Q110 116 96 90Z", RED) +
+    pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, mix(RED, DARK, 0.3)),
 };
 
 // ===== Eyes. Everyone's look up while they haven't said, and shut when they can't. What makes them theirs stays. =====
@@ -240,6 +250,8 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
 export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
+/** Clothes, which are worn on top of what's painted on a face, so mud and the like go behind them (the owner's choice, 27 December 2026). */
+const OVER_FACE = new Set<IdOf<"print">>(["striped-shirt", "overalls", "tuxedo", "cape", "safari-vest"]);
 
 // ===== Hats =====
 
@@ -495,12 +507,14 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
   const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
+  const covered = !under && OVER_FACE.has(outfit.print);
   return {
     skin,
-    front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
+    back: BACKS[outfit.print]?.() ?? "",
+    front: front(skin, (covered ? face : "") + PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
-    face: under ? "" : face,
+    face: under || covered ? "" : face,
     /** The hat and where it goes, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
     hat: (down: number, heap: readonly Piece[], tip: number): { svg: string; at?: string } => {
       if (outfit.hat === "none") return { svg: "" };

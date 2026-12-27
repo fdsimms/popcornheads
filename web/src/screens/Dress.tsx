@@ -183,7 +183,8 @@ const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean
 );
 /** One choice up close, on the box it would go on. */
 function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dressed }) {
-  const view = part === "hand" && HANDS[id as Outfit["hand"]].floats ? "26 6 128 140" : CLOSE[part as keyof typeof CLOSE];
+  // A cape sticks out at the sides, so it's seen from further back.
+  const view = part === "hand" && HANDS[id as Outfit["hand"]].floats ? "26 6 128 140" : id === "cape" ? "-2 30 124 124" : CLOSE[part as keyof typeof CLOSE];
   return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id } }} size="100%" view={view} />;
 }
 const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
