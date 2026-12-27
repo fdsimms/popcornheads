@@ -1,3 +1,4 @@
+import { useAttach } from "./attach.tsx";
 import { type ReactNode, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
@@ -8,7 +9,8 @@ import type { Talk } from "./talk.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
 import type { Person, Title } from "../../shared/types.ts";
-import { MOST_GUESS, MOST_WORDS } from "../../shared/talk.ts";
+import { MOST_SENT, tooLong } from "../../shared/links.ts";
+import { MOST_GUESS } from "../../shared/talk.ts";
 import { clockText, positionAt, readTime, typing } from "../../shared/together.ts";
 import { listText } from "../../shared/rules.ts";
 
@@ -25,17 +27,22 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
     talk.draft.current = words;
     setText(words);
   };
+  const sending = text.replace(/\s+/g, " ").trim();
+  const long = tooLong(sending);
   const say = () => {
-    if (!text.trim()) return;
-    talk.speak(text.replace(/\s+/g, " ").trim());
+    if (!text.trim() || long) return;
+    talk.speak(sending);
     write("");
   };
+  const attach = useAttach(talk);
   return (
     <div className="say" onMouseDown={keepTyping}>
+      {attach.panel}
       <form onSubmit={(e) => (e.preventDefault(), say())}>
+        {attach.buttons}
         <div className="grows" data-text={text}>
           <textarea
-            rows={1} aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_WORDS} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}
+            rows={1} aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_SENT} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
               // While a word is still being picked from a list, as in Japanese, Enter picks it. Safari only says so with 229.
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
@@ -45,8 +52,9 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
           />
         </div>
         {/* Never `disabled`: a second tap on it would put the keyboard away. */}
-        <button className="btn main send" aria-label="Send" aria-disabled={!text.trim()}><Icon d={ICONS.send} size={22} /></button>
+        <button className="btn main send" aria-label="Send" aria-disabled={!text.trim() || long}><Icon d={ICONS.send} size={22} /></button>
       </form>
+      {long && <p className="wait" role="status">That's too long to send. Shorten it.</p>}
     </div>
   );
 }

@@ -28,6 +28,9 @@ import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources
 import * as questions from "./questions.ts";
 import * as weekly from "./weekly.ts";
 import * as talk from "./talk.ts";
+import type { Gifs } from "./klipy.ts";
+import { type Photos, memoryPhotos } from "./photos.ts";
+import { GIF_HOSTS, MOST_PHOTO } from "../../shared/pics.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
@@ -59,6 +62,10 @@ export interface Deps {
   demos?: Demos;
   /** Reads a calendar link (busy.ts). A demo has none. */
   readLink?: busy.ReadLink;
+  /** GIFs for the chat. Without it there are none. */
+  gifs?: Gifs;
+  /** Where photos from the chat are kept. In memory when there's nowhere else, as in a demo. */
+  photos?: Photos;
   /** The cookie that says who's asking. A demo has its own. */
   cookie?: string;
 }
@@ -71,18 +78,20 @@ type Env = { Variables: { ctx: Ctx } };
 
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
-  ..."/state /together/live /talk/live /popcorn/live".split(" ").map((x) => `GET /api${x}`),
-  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+  ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id".split(" ").map((x) => `GET /api${x}`),
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
-  const { db, sources, webUrl, cookie: COOKIE = "popcornheads" } = deps;
+  const { db, sources, webUrl, gifs, photos = memoryPhotos(), cookie: COOKIE = "popcornheads" } = deps;
   const app = new Hono<Env>();
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
+  const senders = createLimiter(10, deps.now, 60_000);
+  const searchers = createLimiter(60, deps.now, 60_000);
   // A phone sends what's thrown a few times a second at the most.
   const throwers = createLimiter(400, deps.now, 60_000);
   const tries = createLimiter(30, deps.now);
@@ -131,10 +140,13 @@ export function createApp(deps: Deps) {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header("X-Frame-Options", "DENY");
-    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${PICTURE_HOSTS.join(" ")} data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
+    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${[...PICTURE_HOSTS, ...GIF_HOSTS].join(" ")} data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
     if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
   });
-  app.use("/api/*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) }));
+  const upTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) });
+  // A photo is the one thing that's big: base64 is a third longer than what it holds.
+  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4);
+  app.use("/api/*", (c, next) => (c.req.path.endsWith("/talk/photo") ? photo : small)(c, next));
   app.use("/api/*", async (c, next) => {
     // A change has to come from this app's own pages, not a form on another site using someone's cookie.
     if (c.req.method !== "GET") {
@@ -284,7 +296,8 @@ export function createApp(deps: Deps) {
   me.use("*", async (c, next) => {
     const p = known(c);
     if (!p) throw new HttpError(401, "Sign in first.");
-    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`)) throw new HttpError(403, "That's only for people in the group.");
+    // A photo's address has its id in it, and whether they can see that one is checked when it's asked for.
+    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !(c.req.method === "GET" && c.req.path.startsWith("/api/photo/"))) throw new HttpError(403, "That's only for people in the group.");
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
@@ -292,7 +305,7 @@ export function createApp(deps: Deps) {
     const old = c.get("ctx");
     const p = known(c)!;
     const ctx = contextFor(db, old.group.id, p, deps.now());
-    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id)));
+    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), !!gifs));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -589,7 +602,24 @@ export function createApp(deps: Deps) {
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
   change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
-  change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id));
+  change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id, photos));
+  speak("/talk/gif", (ctx, on, b) => talk.sayGif(ctx, on, b.gif, b.id));
+  speak("/talk/photo", (ctx, on, b) => {
+    if (!senders.take(ctx.me!.id)) throw new HttpError(429, "That's a lot of photos at once. Wait a minute, then try again.");
+    talk.sayPhoto(ctx, on, b.data, b.id, photos);
+  });
+  me.get("/gifs", async (c) => {
+    if (!gifs) throw new HttpError(404, "There are no GIFs here.");
+    guard(c, searchers, c.get("ctx").me!.id, "That's a lot of searching. Wait a minute, then try again.");
+    return c.json({ gifs: await gifs.search((c.req.query("q") ?? "").trim().slice(0, 50)) });
+  });
+  // Only to somebody whose TV has got as far as it, or who's finished it, as with anything said (talkFor).
+  me.get("/photo/:id", (c) => {
+    const ctx = c.get("ctx"), id = c.req.param("id");
+    const bytes = talkFor(ctx, talk.photoIn(ctx, id)).talk.lines.some((l) => l.id === id) ? photos.get(id) : null;
+    if (!bytes) throw new HttpError(404, "That isn't here anymore.");
+    return c.body(new Uint8Array(bytes), 200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" });
+  });
 
   // Questions about it
   change("/titles/:id/ask", (ctx, b, id) => questions.ask(ctx, id, b));

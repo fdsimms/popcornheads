@@ -9,6 +9,8 @@ import { DEMO, go, inside } from "./route.tsx";
 export const app = (window as { ReactNativeWebView?: { postMessage(text: string): void } }).ReactNativeWebView;
 /** Whether it can open another app, such as an email one. One built before it could does nothing when asked. */
 export const appOpensApps = !!(window as { popcornheadsOpensApps?: boolean }).popcornheadsOpensApps;
+/** Whether a photo can be sent. An app built before it had leave to use the camera would close when somebody chose to take one. */
+export const appSendsPhotos = !app || !!(window as { popcornheadsPhotos?: boolean }).popcornheadsPhotos;
 /** Opened from the Home Screen or in the iPhone app, where there's no reload button and coming back to it doesn't load the page again. */
 export const installed = () => !!app || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 

@@ -1,4 +1,5 @@
 import type { Outfit } from "./outfit.ts";
+import type { Pic } from "./pics.ts";
 import { positionAt } from "./together.ts";
 
 // Talking during a show. What someone says is kept at the minute of the episode it was said, and reaches each person when their own TV gets
@@ -30,6 +31,8 @@ export interface Line {
   to: string | null;
   /** What they used, and only there when they did. It's what they were holding then, whatever they've put on since. */
   used?: Outfit["hand"];
+  /** A GIF or a photo, and then there are no words. */
+  pic?: Pic;
 }
 
 /** What can be put on something that was said, the same six as in iMessage. These are what's saved, so one is never renamed or removed. */
