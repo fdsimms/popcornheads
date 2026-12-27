@@ -30,10 +30,10 @@ export function PastCard({ p, rated, under, children }: { p: Past; rated: boolea
           {there.map((x) => {
             const n = p.ratings[x.id];
             return (
-              <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not yet"}`}>
+              <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not rated"}`}>
                 {!scene && box(x)}
                 <span className="b">{name(x.id)}</span>
-                <span className="kernels">{n ? [1, 2, 3, 4, 5].map((k) => <Corn key={k} popped={k <= n} v={k} flavor={x.outfit.flavor} />) : "Not yet"}</span>
+                <span className="kernels">{n ? [1, 2, 3, 4, 5].map((k) => <Corn key={k} popped={k <= n} v={k} flavor={x.outfit.flavor} />) : "Not rated"}</span>
               </div>
             );
           })}
