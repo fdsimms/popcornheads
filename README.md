@@ -19,8 +19,10 @@ come up at every finale: what's next, and when.
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
-- **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping your box throws popcorn in the air, and
-  tapping someone else's throws it at them. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
+- **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping someone else's
+  box throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
+  is empty. SHOUTING, laughing, "nooooo" and "awww" act themselves out, and when three people are loud at once, everyone's popcorn goes up. A show with scenery has it
+  behind the chat, with the lights down. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
   iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
   of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
   opens once you've seen it. Whoever missed the night can
@@ -68,7 +70,7 @@ come up at every finale: what's next, and when.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
   what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their box. It's only on Now, by your box in
   Settings and where you make it, and there's none of it if your phone is set to reduce motion.
-- **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
+- **What they're holding**: on Now, tap it, or the front of their box. During a show, tap your own. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
