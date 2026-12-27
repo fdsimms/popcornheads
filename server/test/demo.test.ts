@@ -108,7 +108,8 @@ describe("what's in it", () => {
       await wait(60);
       expect((await state()).together).not.toBeNull();
     }
-  });
+    // A few seconds of work, which a busy CI runner can stretch past the usual 5.
+  }, 20_000);
   it("never has two people with one name", async () => {
     const a = await setup();
     a.db.prepare("UPDATE people SET name = 'gus', box = 5 WHERE id = ?").run(a.ids.Ana);
@@ -484,7 +485,8 @@ describe("keeping it apart", () => {
     expect((await ana("GET", "/api/demo/state")).status).toBe(200);
     await later(31);
     expect((await ana("GET", "/api/demo/state")).body.error).toContain("The demo is over");
-  });
+    // It waits for more than 3 seconds, which leaves a busy CI runner too little of the usual 5.
+  }, 20_000);
 
   it("doesn't keep more than a few", async () => {
     const a = await both();
