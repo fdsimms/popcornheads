@@ -6,7 +6,7 @@ import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Icon, Name, Page } from "../ui.tsx";
 import { BOXES, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, nameOf, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, choicesOf, nameOf, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
@@ -16,8 +16,9 @@ import type { Person } from "../../../shared/types.ts";
 const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
 const lit = (box: number) => ({ "--deep": STAGE[box][0], "--glow": STAGE[box][1] }) as CSSProperties;
 
-type Kind = Part | "color" | ShowId;
+type Kind = Part | "color" | "saved" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
+  { id: "saved", label: "Saved", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
   { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["print", "Pattern and clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
@@ -48,7 +49,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const others = s.people.filter((p) => p.id !== me.id);
   const [on, setOn] = useState<Dressed>({ box: me.box, outfit: me.outfit });
   const [past, setPast] = useState<Dressed[]>([]);
-  const [tab, setTab] = useState(TABS[0]);
+  // Once there are saved ones, that's the likeliest reason to be here.
+  const [tab, setTab] = useState(TABS[s.me.outfits.length ? 0 : 1]);
   const [mood, setMood] = useState<Mood>("in");
   const [move, setMove] = useState({ n: 0, how: "" });
   const [air, setAir] = useState<{ key: number; style: CSSProperties }[]>([]);
@@ -131,8 +133,10 @@ export function Dress({ fresh }: { fresh: boolean }) {
         <div className="choices">
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : isShow(kind) ? "Tap again to take it off" : nameOf(kind, on.outfit[kind])}</span></p>
-              {kind === "color" ? (
+              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : isShow(kind) ? "Tap again to take it off" : nameOf(kind, on.outfit[kind])}</span></p>
+              {kind === "saved" ? (
+                <Saved on={on} onPick={(outfit) => wear({ ...on, outfit })} />
+              ) : kind === "color" ? (
                 <Grid>
                   {BOXES.map(({ name }, i) => {
                     const whose = others.find((p) => p.box === i);
@@ -187,6 +191,28 @@ function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dre
   const view = part === "hand" && HANDS[id as Outfit["hand"]].floats ? "26 6 128 140" : id === "cape" ? "-2 30 124 124" : CLOSE[part as keyof typeof CLOSE];
   return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id } }} size="100%" view={view} />;
 }
+/**
+ * The outfits you've saved, and the one button for the outfit that's on: it adds it, or takes it back out. Both are done right away, so
+ * leaving without saving the box keeps them. Taking one out leaves it on, and adding it again brings it back.
+ */
+function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: Outfit) => void }) {
+  const { s, act, busy } = useApp();
+  const { outfits } = s.me;
+  const kept = outfits.find((o) => sameOutfit(o.outfit, outfit));
+  return (
+    <>
+      {!outfits.length && <p>When you like an outfit, add it here. You can put it back on any time.</p>}
+      <button type="button" className="btn" disabled={busy} onClick={() => act(kept ? `/me/outfits/${kept.id}/remove` : "/me/outfits", { outfit })}>{kept ? "Remove from saved outfits" : "Add to saved outfits"}</button>
+      {outfits.length > 0 && (
+        <div className="grid whole">
+          {outfits.map((o, i) => <Cell key={o.id} name={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} on={o === kept} onPick={() => onPick(o.outfit)}><Box of={{ box, outfit: o.outfit }} size="100%" view="-42 -50 206 206" /></Cell>)}
+        </div>
+      )}
+    </>
+  );
+}
+/** What there is to see of an outfit, in words. */
+const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */
