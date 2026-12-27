@@ -325,9 +325,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .grows > textarea { resize: none; border-radius: 1.625rem; outline-offset: 0; }
 .btn.send { position: absolute; right: 0.25rem; bottom: 0.25rem; width: 2.75rem; min-height: 2.75rem; padding: 0; }
 .btn.send[aria-disabled="true"] { opacity: 0.45; }
-.shouts { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 3px 1rem; }
-.shouts::-webkit-scrollbar { display: none; }
-.shouts > .btn { flex: none; }
 .acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
 .acts > .rest > * { flex-shrink: 0; }
 .acts .guests { padding: 0.5rem 0; }
@@ -367,7 +364,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
     .page.talk > main > .show { min-height: 7rem; }
     .page.talk > main > .say { position: sticky; bottom: 0; z-index: 5; }
     .page.talk .people { --seat: min(100%, 2.25rem); }
-    .page.talk .people :is(.b, .w), .page.talk .shouts { display: none; }
+    .page.talk .people :is(.b, .w) { display: none; }
     /* While you're typing, there's only the words, and a finger on anything else doesn't pull the page out from over the keyboard. */
     .trying:has(~ .page.talk :is(input, textarea):focus), .page.talk:has(.say :focus) :is(.aside, .acts) { display: none; }
     .page.talk > main:has(.say :focus) { padding-bottom: 0.5rem; touch-action: pinch-zoom; }
@@ -422,7 +419,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* Something on the shelf: a card in its own colors, with the box of whoever added it sitting on top. */
 .shelf { display: flex; flex-direction: column; gap: 4.75rem; padding-top: 3.25rem; }
 .news { display: flex; flex-direction: column; gap: 1.5rem; }
-.shelf, .news { container: cards / inline-size; }
+.shelf, .news, .past { container: cards / inline-size; }
 .card { position: relative; border-radius: 24px; display: flex; flex-direction: column; }
 .card > .front { display: flex; overflow: hidden; border-radius: 24px 24px 0 0; }
 .card > .front:last-child { border-radius: 24px; min-height: 11.5rem; }
@@ -449,7 +446,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .item { display: flex; gap: 0.875rem; align-items: flex-start; }
 .item > .lines { flex: 1 1 9rem; }
 .items { display: flex; flex-direction: column; gap: 1.75rem; }
-.past { display: flex; flex-direction: column; gap: 2.75rem; }
+.past { display: flex; flex-direction: column; gap: 1.5rem; }
 
 .pick { text-align: left; border: 0; border-radius: 24px; padding: 0; overflow: hidden; display: flex; cursor: pointer; margin: 7px; }
 .pick[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ground), 0 0 0 7px var(--ring); }
@@ -478,10 +475,12 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .rate { display: flex; }
 .rate > button { flex: 1 1 0; min-width: 0; min-height: 3.75rem; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 16px; }
 .rate .corn { width: min(100%, 3.4rem); }
-.marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr)); gap: 0.75rem 0; }
-.marks > div { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+/* On a card in History: everyone together on a panel of their own, however many there are. */
+.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 0.25rem; margin-top: 0.75rem; padding: 0.875rem 0.5rem 0.625rem; border-radius: 18px; background: var(--soft); }
+.marks > div { flex: 1 1 3rem; max-width: 4rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
 .marks > div.none { opacity: 0.45; }
-.marks .h { font-size: 1.55rem; }
+.marks .h { font-size: 1.55rem; min-height: 1.6rem; }
+.does { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.25rem; margin-bottom: -0.625rem; }
 
 /* Who someone watches with: a household's boxes, then their names. */
 .btn.with { text-align: left; gap: 0.5rem; padding: 0.5rem 1rem; min-height: 3.25rem; }
@@ -716,7 +715,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .shelf, .news, .past { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); }
   .shelf { gap: 4.5rem 1.5rem; padding-top: 2.5rem; }
   .news { gap: 1.5rem; }
-  .past { gap: 3rem 2.5rem; }
   .card > .front { flex: 1; }
   .days { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
   .nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); gap: 1.25rem; }
@@ -755,7 +753,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.talk .more { display: none; }
   .page.talk .people { max-width: 48rem; width: 100%; margin: 0 auto; }
   .on > .gear { display: none; }
-  .shouts { flex-wrap: wrap; margin: 0; padding: 0; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }

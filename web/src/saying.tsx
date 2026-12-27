@@ -8,7 +8,7 @@ import type { Talk } from "./talk.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
 import type { Person, Title } from "../../shared/types.ts";
-import { MOST_GUESS, MOST_WORDS, SHOUTS } from "../../shared/talk.ts";
+import { MOST_GUESS, MOST_WORDS } from "../../shared/talk.ts";
 import { clockText, positionAt, readTime, typing } from "../../shared/together.ts";
 import { listText } from "../../shared/rules.ts";
 
@@ -19,7 +19,7 @@ export const thing = (t: Title, episode: number | null) => (episode ? `episode $
 export const talkPath = (t: Pick<Title, "id">, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
 
 /** What you type to say something. Sending it leaves the keyboard up, like any chat, and so does everything else that's used while typing. */
-export function Say({ talk, shouts, onFocus }: { talk: Talk; shouts?: boolean; onFocus?: () => void }) {
+export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
   const [text, setText] = useState(talk.draft.current);
   const write = (words: string) => {
     talk.draft.current = words;
@@ -32,11 +32,6 @@ export function Say({ talk, shouts, onFocus }: { talk: Talk; shouts?: boolean; o
   };
   return (
     <div className="say" onMouseDown={keepTyping}>
-      {shouts && (
-        <div className="shouts" role="group" aria-label="Say it with one tap">
-          {SHOUTS.map((x) => <button key={x} type="button" className="btn small" onClick={() => talk.speak(x)}>{x}</button>)}
-        </div>
-      )}
       <form onSubmit={(e) => (e.preventDefault(), say())}>
         <div className="grows" data-text={text}>
           <textarea
@@ -194,7 +189,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
             {!begun && <span className="finger">Hold what someone says to react to it.</span>}
           </p>
         </Stage>
-        <Say talk={talk} shouts onFocus={() => toEnd(list.current)} />
+        <Say talk={talk} onFocus={() => toEnd(list.current)} />
       </main>
     </Page>
   );
