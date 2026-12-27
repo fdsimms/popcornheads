@@ -1424,31 +1424,32 @@ button.band { cursor: pointer; }
   .page.now > main > .rest { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* The credits after an episode (credits.tsx): the words go by in the middle, and everyone's boxes fade in down the sides. */
-.credits { position: fixed; inset: 0; overflow: hidden; z-index: 20; background: var(--page); color: var(--ink); text-align: center; }
+/* The credits after an episode (credits.tsx): the words go by in the middle, and everyone's boxes fade in down the sides. What moves is `useRoll`.
+ * `--k` is how much bigger all of it is on a wide window. */
+.credits { --k: 1; position: fixed; inset: 0; overflow: hidden; z-index: 20; background: var(--page); color: var(--ink); text-align: center; }
 /* As narrow as a phone's on any screen, so the boxes stay beside the words. */
-.credits .sides { position: absolute; top: 0; bottom: 0; left: max(0px, 50% - 17.5rem); right: max(0px, 50% - 17.5rem); }
-.credits .roll { position: absolute; top: 100%; left: max(min(5rem, 22vw), 50% - 12.5rem); right: max(min(5rem, 22vw), 50% - 12.5rem); display: flex; flex-direction: column; gap: 2.25rem; animation: roll-credits 16s linear forwards; }
-.credits .roll p { display: flex; flex-direction: column; overflow-wrap: anywhere; }
-/* Up from under the screen until the last of it has gone off the top. */
-@keyframes roll-credits { to { transform: translateY(calc(-100% - 100dvh)); } }
+.credits .sides { position: absolute; top: 0; bottom: 0; left: max(0px, 50% - 17.5rem * var(--k)); right: max(0px, 50% - 17.5rem * var(--k)); }
+.credits .roll { position: absolute; top: 100%; left: max(min(5.25rem, 21vw), 50% - 12rem * var(--k)); right: max(min(5.25rem, 21vw), 50% - 12rem * var(--k)); display: flex; flex-direction: column; gap: 5rem; }
+.credits .roll h2 { color: var(--title); font-size: calc(1.6rem * var(--k)); }
+.credits .roll p { display: flex; flex-direction: column; align-items: center; font-size: calc(1.0625rem * var(--k)); overflow-wrap: anywhere; }
+.credits .opening { display: grid; gap: 0.5rem; }
+.credits .title { height: auto; }
+.credits .who { display: grid; justify-items: center; width: 100%; }
+.credits .and { font-size: 0.9em; }
+.credits .end { display: grid; justify-items: center; margin-top: max(4rem, 16dvh); }
+.nameplate { height: auto; overflow: visible; }
 .credits .sides > span { position: absolute; opacity: 0; animation: credit-in 1.4s ease forwards; }
+.credits .sides .box { transform-origin: 50% 94%; }
 .credits .sides > .side-left { left: 0.75rem; }
 .credits .sides > .side-right { right: 0.75rem; }
-.credits .at-0 { top: 8%; animation-delay: 1s; }
-.credits .at-1 { top: 19%; animation-delay: 2.6s; }
-.credits .at-2 { top: 30%; animation-delay: 4.2s; }
-.credits .at-3 { top: 41%; animation-delay: 5.8s; }
-.credits .at-4 { top: 52%; animation-delay: 7.4s; }
-.credits .at-5 { top: 63%; animation-delay: 9s; }
-.credits .at-6 { top: 74%; animation-delay: 10.6s; }
-.credits .at-7 { top: 85%; animation-delay: 12.2s; }
 @keyframes credit-in { from { opacity: 0; transform: translateY(1rem); } to { opacity: 1; transform: none; } }
 .credits .skip { position: absolute; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+@media (min-width: 56rem) and (min-height: 40rem) { .credits { --k: 1.3; } }
 /* With less motion it's a page to read, with everyone already there, and Skip is how to go on. */
 @media (prefers-reduced-motion: reduce) {
   .credits { overflow-y: auto; }
-  .credits .roll { top: 0; padding: 2rem 0 6rem; animation: none; }
+  .credits .roll { top: 0; padding: calc(2rem + var(--notch)) 0 6rem; }
+  .credits .sides { position: fixed; }
   .credits .sides > span { opacity: 1; animation: none; }
   .credits .skip { position: fixed; }
 }
