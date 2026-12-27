@@ -301,7 +301,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
           const under = word(p) || (throws && mine && !thrown ? "Tap to throw" : "");
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="var(--seat, min(100%, 4rem))" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m) } : undefined} />
+              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="var(--seat, min(100%, 4rem))" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m, p.outfit.body) } : undefined} />
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>

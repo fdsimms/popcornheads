@@ -1,6 +1,7 @@
 import { type CSSProperties, memo, useMemo } from "react";
 import { Art } from "./art.tsx";
-import { FRONT, KERNEL, bit, halfArt, heapArt, inkOf, inside, looseArt, solid, turn } from "./draw.ts";
+import { BODIES, inside } from "./bodies.ts";
+import { KERNEL, bit, halfArt, heapArt, inkOf, looseArt, solid, turn } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
@@ -12,13 +13,13 @@ import { type Flavor, type Piece, behindOf, fullHeap, seatOf } from "../../share
 import { type Look, WIDE } from "../../shared/toss.ts";
 
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
-// How they're drawn is draw.ts, and what a box can wear is parts.ts.
+// How they're drawn is draw.ts, the box itself is bodies.ts, and what it can wear is parts.ts.
 
-/** What every drawing shares: the front of a box, which a pattern on it is cut to. Once, before anything that's drawn. */
+/** What every drawing shares: the front of each kind of box, which a pattern on it is cut to. Once, before anything that's drawn. */
 export const Shared = () => (
   <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
     <defs>
-      <clipPath id="front"><path d={FRONT} /></clipPath>
+      {Object.entries(BODIES).map(([body, { front }]) => <clipPath key={body} id={`front-${body}`}><path d={front} /></clipPath>)}
       <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
       <clipPath id="tongue">{OUT_OF_MOUTH.map((d) => <path key={d} d={d} />)}</clipPath>
     </defs>
@@ -41,7 +42,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const { box, outfit, gray } = of;
   const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
-  const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood), behind = behindOf(hair);
+  const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood, outfit.body), behind = behindOf(hair);
   // As far as an eye can go is 1.
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
@@ -50,12 +51,12 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
-    <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively"].filter(Boolean).join(" ")} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Outline>
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
         <Art svg={parts.back} />
         {parts.ears && <Art {...parts.hat(hat, heap, tip)} />}
-        {(mood === "wait" || short) && <Art svg={inside} />}
+        {(mood === "wait" || short) && <Art svg={inside(outfit.body)} />}
         <Heap pieces={heap.filter((p) => !hangs(p))} mood={mood} outfit={outfit} />
         <Art svg={parts.front} />
         {climbing("print")}
