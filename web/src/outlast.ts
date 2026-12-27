@@ -277,9 +277,10 @@ export const HATS = {
         solid("M-50 9Q-44 -20 -8 -27Q30 -31 53 3Q48 1 45.5 7L38 -4L35 10L25 -5L20 11L9 -5L2 11L-7 -4L-15 12L-22 -2L-31 12L-35 1Q-43 2 -50 9Z", LEAF) +
           pen("M-46 4Q-20 -16 6 -16Q30 -16 48 1", 1.8, "#B9CF85") +
           pen("M-28 -8L-31 4M-14 -13L-15 2M2 -16L4 1M18 -14L22 0M31 -9L37 2M-20 -11L-14 -20M-4 -15L4 -23M14 -15L22 -22", 0.9, "#9DBB66") +
-          drop(-31, 19, 2.6) +
-          drop(20, 20, 3) +
-          drop(46, 15, 2.2),
+          // The water drips off it (styles.css).
+          part("drip", drop(-31, 19, 2.6)) +
+          part("drip second", drop(20, 20, 3)) +
+          part("drip third", drop(46, 15, 2.2)),
       ),
   },
   "tree-frog": {

@@ -51,7 +51,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
-    <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively"].filter(Boolean).join(" ")} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Outline>
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
         <Art svg={parts.back} />
