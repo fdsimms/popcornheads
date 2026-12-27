@@ -6,7 +6,7 @@ import type { Outfit } from "./outfit.ts";
 
 /** `raise` is only holding it up. */
 export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));

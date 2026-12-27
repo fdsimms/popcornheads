@@ -446,6 +446,38 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .prompt > .who { display: flex; }
 /* Beside the words even when they've gone under the picture. */
 .prompt > svg:last-child { position: absolute; right: 0.875rem; top: calc(50% - 10px); }
+/* What there is to pick from in a question, and what everyone picked (asking.tsx). */
+.opts { display: grid; gap: 0.5rem; }
+.opt { border: 0; border-radius: 18px; min-height: 3.375rem; padding: 0.5rem 0.875rem 0.5rem 1.125rem; background: var(--soft); font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; cursor: pointer; }
+.opt > span { min-width: 0; overflow-wrap: anywhere; }
+.opt > i { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 9px; border: 2.5px solid currentColor; display: grid; place-items: center; }
+.opts.one .opt > i { border-radius: 50%; }
+.opt svg { visibility: hidden; stroke-width: 3.2; }
+.opt[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
+.opt[aria-pressed="true"] > i { background: var(--on-pick); border-color: var(--on-pick); color: var(--pick); }
+.opt[aria-pressed="true"] svg { visibility: visible; }
+.tally { list-style: none; margin: 0; padding: 0.25rem 1.125rem; border-radius: 22px; background: var(--soft); }
+.tally > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-height: 4.4rem; padding: 0.625rem 0; }
+.tally > li + li { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.tally > li > .tight { flex: 1 1 9rem; gap: 0; }
+.tally .b { overflow-wrap: anywhere; }
+.tally .hit { display: flex; align-items: center; gap: 0.25rem; }
+.boxes { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+/* What guessing right wins. By itself it's the drawing of what's held, without the box. */
+.prize { display: flex; align-items: center; gap: 0.875rem; }
+.prize .alone { flex: none; width: 3.6rem; height: 4.2rem; }
+.prompt > .mark:has(.alone) { width: 3.75rem; height: 3.75rem; }
+.mark > .alone { width: 80%; height: 80%; }
+.prize + .people { margin-top: 0.75rem; }
+/* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
+main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+.winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
+/* On or off, with what it does beside it. */
+.flip { border: 0; background: none; padding: 0; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; cursor: pointer; }
+.flip > i { flex: none; width: 3.4rem; height: 2rem; border-radius: 999px; border: 2.5px solid var(--ink); position: relative; }
+.flip > i::after { content: ""; position: absolute; left: 0.2rem; top: 50%; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--ink); translate: 0 -50%; transition: translate 0.15s; }
+.flip[aria-checked="true"] > i { background: var(--pick); border-color: var(--pick); }
+.flip[aria-checked="true"] > i::after { background: var(--on-pick); translate: 1.35rem -50%; }
 .mark { width: 3rem; height: 3rem; border-radius: 12px; flex: none; background: var(--page); display: flex; align-items: center; justify-content: center; }
 .under { position: sticky; bottom: 0; background: var(--page); padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom)); margin-top: auto; }
 .under > .btn { width: 100%; }
@@ -569,6 +601,10 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .sort > p > span { display: grid; justify-items: end; margin-left: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(21%, min(4.75rem, 45%)), 1fr)); gap: 0.55rem; }
 .grid.whole { grid-template-columns: repeat(auto-fill, minmax(max(28%, min(6.25rem, 45%)), 1fr)); }
+/* A show's prize, and what to know about it. */
+.grid.two { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.grid.two > .cell { flex: none; width: 6.5rem; }
+.grid.two > .tight { flex: 1 1 9rem; }
 .cell { position: relative; border: 0; aspect-ratio: 1; border-radius: 20px; background: var(--soft); padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
 .cell > .box { overflow: hidden; width: 100%; height: 100%; }
 .cell[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 4px solid var(--pick); }
@@ -576,6 +612,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .cell.whole, .cell.whose { aspect-ratio: auto; padding: 0.75rem 0 0.6rem; overflow: visible; }
 .cell.whole > .box, .cell.whose > .box { overflow: visible; height: auto; }
 .cell.whose { background: none; cursor: default; align-content: start; gap: 0.3rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.cell.locked { cursor: default; }
+.padlock { position: absolute; right: 0.4rem; bottom: 0.4rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; }
 .dabs { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 -0.3rem; }
 .dab { border: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .dab > i { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid rgb(43 16 32 / 0.4); }
@@ -707,7 +745,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
-  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose):hover { filter: brightness(0.94); }
+  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover { filter: brightness(0.94); }
   .link:not(:disabled):hover { text-decoration-thickness: 3px; }
   .six > button:hover { background: var(--paper-soft); }
 }
@@ -773,6 +811,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+  .grid.two > .cell { width: 7.5rem; }
   .dress .under { padding: 1rem 0; }
   .page.dress > .made { display: flex; width: 100%; max-width: 46rem; margin: 0 auto; }
   .page.dress > .made > .mirror { align-self: stretch; top: 0; }

@@ -52,6 +52,13 @@ export const starD = (x: number, y: number, r: number, k = 0.48) =>
 export const heartD = (x: number, y: number, r: number) =>
   `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
 
+/** The same drawing in grays, for a prize that hasn't been won (screens/Dress.tsx). */
+export const grayOf = (svg: string) =>
+  svg.replace(/#[0-9a-f]{6}/gi, (c) => {
+    const [r, g, b] = rgb(c);
+    return mix("#5E4A55", "#D8CCCB", Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - 40) / 190)));
+  });
+
 // ===== An outline =====
 
 /** How much bigger or smaller a `transform` makes something. */

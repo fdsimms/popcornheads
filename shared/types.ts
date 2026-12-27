@@ -2,7 +2,7 @@
 // change answers with the new one, so the two never disagree.
 
 import type { Colors } from "./look.ts";
-import type { Outfit } from "./outfit.ts";
+import type { Outfit, ShowId } from "./outfit.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 
@@ -229,6 +229,49 @@ export interface Talked {
   done: boolean;
 }
 
+/** Something somebody asked everyone about what's on, with answers to pick from (shared/questions.ts). */
+export interface Question {
+  id: string;
+  /** The id of what it's about. */
+  title: string;
+  /** Null once they've left the group. */
+  by: string | null;
+  words: string;
+  choices: string[];
+  /** Only one can be picked. */
+  one: boolean;
+  /** Guesses lock before this episode, or this night of a game. */
+  locks: number;
+  /** Getting all of it right wins the prize. */
+  prize: boolean;
+  /** Whether guesses are locked: everyone's, or only mine because I'm ahead. */
+  locked: "all" | "me" | null;
+  /** What I guessed, as places in `choices`. Empty for none of them, and null when I haven't. */
+  mine: number[] | null;
+  /** Who has guessed. */
+  guessed: string[];
+  /** What everyone guessed. Null until they're locked and there's nothing in them I haven't seen. */
+  guesses: Record<string, number[]> | null;
+  /** The first episode others have watched and I haven't, when it matters to this. */
+  behind: number | null;
+  /** Somebody has said what happened. */
+  answered: boolean;
+  /** What happened. Null until I've asked to be told. */
+  answer: number[] | null;
+}
+/** Something somebody won by getting everything right. */
+export interface Prize {
+  id: string;
+  person: string;
+  /** What it was about, which says which prize it is (`showFor`, shared/outfit.ts). */
+  kind: Kind;
+  name: string;
+  /** What was asked, and what they guessed. */
+  words: string;
+  picked: string[];
+  on: string;
+}
+
 export interface State {
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
@@ -269,6 +312,13 @@ export interface State {
   hits: { id: string; from: string; pieces: number }[];
   history: Past[];
   talked: Talked[];
+  /** Everything I can be shown, oldest first. `later` is where there's one that waits until I've seen as far as that episode. */
+  questions: Question[];
+  later: { title: string; episode: number | null }[];
+  /** Which shows there are things to wear from. */
+  sets: ShowId[];
+  /** What everyone has won, as far as I can know about it. */
+  prizes: Prize[];
   pushKey: string | null;
   /** When new seasons were last looked up, as an instant. */
   checkedAt: string | null;

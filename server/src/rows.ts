@@ -31,6 +31,8 @@ export interface PersonRow {
   box: number;
   /** What it's dressed in, as JSON, or empty: read it with `savedOutfit` (shared/outfit.ts). */
   outfit: string;
+  /** What they had on where they're wearing a prize, as JSON (prizes.ts). */
+  had_on: string;
   /** What they sign in with. Empty only for someone who joined before that and hasn't added it. */
   email: string;
   /** 1 unless they've turned off messages by email. */

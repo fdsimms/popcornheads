@@ -37,8 +37,8 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
  * them would never sit still.
  */
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
-  const { box, outfit } = of;
-  const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
+  const { box, outfit, gray } = of;
+  const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
   const { x, y, hat, tip, off, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood), behind = behindOf(hair);
   // As far as an eye can go is 1.

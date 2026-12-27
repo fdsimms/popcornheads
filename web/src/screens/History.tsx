@@ -62,6 +62,7 @@ export function History() {
                       <button className="link" aria-expanded={editing} onClick={() => setOpen(editing ? null : p.title.id)} aria-label={`${editing ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
                         {editing ? "Close" : mine ? "Change my rating" : "Rate it"}
                       </button>
+                      {s.questions.some((x) => x.title === p.title.id) && <A href={`/questions/${p.title.id}`} className="link" aria-label={`Questions and guesses about ${title(p.title)}`}>Questions and guesses</A>}
                       {said && <A href={`/talk/${p.title.id}`} className="link" aria-label={`What everyone said during ${title(p.title)}`}>What everyone said</A>}
                     </div>
                   </>
@@ -88,10 +89,12 @@ export function History() {
 
 function Edit({ p, close }: { p: Past; close: () => void }) {
   const { s, act, busy } = useApp();
+  const asked = s.questions.filter((q) => q.title === p.title.id);
+  const lost = [title(p.title), "everyone's ratings of it", ...(s.talked.some((x) => x.title === p.title.id) ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : [])];
   return (
     <div className="note stack">
       <Rate label={`Your rating for ${title(p.title)}`} value={p.ratings[s.me.id]} disabled={busy} onPick={async (stars) => (await act(`/titles/${p.title.id}/rate`, { stars })) && close()} />
-      <Sure ask="Remove it from History" warn={`This deletes ${title(p.title)}, everyone's ratings of it${s.talked.some((x) => x.title === p.title.id) ? " and what everyone said during it" : ""}. It can't be undone.`} yes="Remove it" no="Keep it" onYes={() => void act(`/past/${p.title.id}/remove`)} />
+      <Sure ask="Remove it from History" warn={`This deletes ${listText(lost)}.${asked.some((q) => q.prize) ? " Prizes people have won stay theirs." : ""} It can't be undone.`} yes="Remove it" no="Keep it" onYes={() => void act(`/past/${p.title.id}/remove`)} />
     </div>
   );
 }

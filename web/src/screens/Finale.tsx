@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
+import { QuestionPrompts } from "../asking.tsx";
 import { A } from "../route.tsx";
 import { Box, Corn, Flying } from "../popcorn.tsx";
 import { Back, Name, Page, Poster, Rate, title } from "../ui.tsx";
@@ -54,6 +55,7 @@ export function Finale({ of }: { of?: string }) {
           <span className="b" style={{ textAlign: "center" }}>Your rating</span>
           <Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(stars) => void act(`/titles/${t.id}/rate`, { stars })} />
         </div>
+        <section className="prompts"><QuestionPrompts of={t} /></section>
         <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate it later"}</A>
       </main>
     </Page>

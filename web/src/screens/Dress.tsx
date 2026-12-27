@@ -4,9 +4,10 @@ import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
-import { Icon, Name, Page } from "../ui.tsx";
+import { ICONS, Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offered, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offered, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
+import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
@@ -76,6 +77,8 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
   /** What's been on since this opened. Something that's put away stays here until they leave without it, in case taking it off was a slip. */
   const worn = (part: Part) => [on, ...past].map((d) => d.outfit[part]);
+  /** The prizes that are yours, which go with everything else once you have them. */
+  const won = (part: Part) => s.prizes.flatMap((z) => { const prize = z.person === me.id && prizeOf(showFor(z)); return prize && prize.part === part ? [prize.id] : []; });
   const undo = () => {
     if (spinning.current) return;
     setOn(past[past.length - 1]);
@@ -100,7 +103,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
     setMood("in");
     let left = calm() ? 0 : 7;
     const next = () => {
-      setOn({ box: guest ? GUEST_BOX : free[random(free.length)], outfit: surpriseOutfit() });
+      setOn({ box: guest ? GUEST_BOX : free[random(free.length)], outfit: surpriseOutfit(s.sets) });
       if (left--) return void (spinning.current = window.setTimeout(next, 75));
       spinning.current = 0;
       hop();
@@ -115,7 +118,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => (kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
+  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? s.sets.includes(kind) : kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
   return (
     <Page lay="dress">
       <main>
@@ -157,20 +160,19 @@ export function Dress({ fresh }: { fresh: boolean }) {
                   {PARTS.tint.map((t) => <button key={t.id} type="button" className="dab" aria-label={t.name} aria-pressed={on.outfit.tint === t.id} onClick={() => pick("tint", t.id)}><i style={{ background: TINTS[t.id] }} /></button>)}
                 </div>
               ) : isShow(kind) ? (
-                sorted(kind).map(({ label, things }) => (
-                  <div key={label} className="sort" role="group" aria-label={label}>
-                    <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ part, name }) => <span key={part}>{name}</span>)}</span></p>
-                    <Grid>
-                      {things.map(({ part, id, name }) => {
-                        const worn = on.outfit[part] === id;
-                        return <Cell key={part + id} name={name} on={worn} onPick={() => pick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
-                      })}
-                    </Grid>
-                  </div>
-                ))
+                <>
+                  {/* A guest never hears about a question, so there's nothing for one to win. */}
+                  {!guest && <Won show={kind} on={on} onPick={pick} />}
+                  {sorted(kind).map(({ label, things }) => (
+                    <div key={label} className="sort" role="group" aria-label={label}>
+                      <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ part, name }) => <span key={part}>{name}</span>)}</span></p>
+                      <Grid>{things.map((x) => <OnOff key={x.part + x.id} thing={x} on={on} onPick={pick} />)}</Grid>
+                    </div>
+                  ))}
+                </>
               ) : (
                 <Grid>
-                  {offered(kind, worn(kind)).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
+                  {offered(kind, [...worn(kind), ...won(kind)], s.sets).map(({ id, name }) => <Cell key={id} name={name} on={on.outfit[kind] === id} onPick={() => pick(kind, id)}><Up part={kind} id={id} on={on} /></Cell>)}
                 </Grid>
               )}
             </section>
@@ -193,11 +195,39 @@ const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{c
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
   <button type="button" className={whole ? "cell whole" : "cell"} aria-label={name} aria-pressed={on} onClick={onPick}>{children}</button>
 );
+/** Something of a show's, which comes off again when it's tapped again. */
+function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dressed; onPick: (part: Part, id: string) => void }) {
+  const worn = on.outfit[part] === id;
+  return <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
+}
+/** A show's prize, at the top of its things: in gray, and only there to look at, until you've won it. */
+function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: Part, id: string) => void }) {
+  const { s, me } = useApp();
+  const prize = prizeOf(show);
+  if (!prize) return null;
+  const prizes = s.prizes.filter((z) => showFor(z) === show), mine = prizes.find((z) => z.person === me.id);
+  const others = s.people.filter((p) => p.id !== me.id && prizes.some((z) => z.person === p.id)).map((p) => p.name);
+  return (
+    <div className="sort" role="group" aria-label="Prize">
+      <p><b>Prize</b><span>{on.outfit[prize.part] === prize.id && prize.name}</span></p>
+      <div className="grid two">
+        {mine ? <OnOff thing={prize} on={on} onPick={onPick} /> : (
+          <div className="cell locked" role="img" aria-label={`${prize.name}, which you haven't won`}><Up part={prize.part} id={prize.id} on={{ ...on, gray: true }} /><span className="padlock"><Icon d={ICONS.lock} size={18} /></span></div>
+        )}
+        <div className="tight">
+          <span className="b">{mine ? "You guessed right" : `Guess right about ${showName(show)} to win this`}</span>
+          {mine && <span>{mine.words}</span>}
+          {others.length > 0 && <span>{listText(others)} won it{mine ? " too" : ""}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
 /** One choice up close, on the box it would go on. */
-function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dressed }) {
+function Up({ part, id, on: { box, outfit, gray } }: { part: Part; id: string; on: Dressed }) {
   // A cape sticks out at the sides, so it's seen from further back.
   const view = part === "hand" && HANDS[id as Outfit["hand"]].floats ? "26 6 128 140" : id === "cape" ? "-2 30 124 124" : CLOSE[part as keyof typeof CLOSE];
-  return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id } }} size="100%" view={view} />;
+  return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id }, gray }} size="100%" view={view} />;
 }
 /**
  * The outfits you've saved, and the one button for the outfit that's on: it adds it, or takes it back out. Both are done right away, so

@@ -1,0 +1,124 @@
+import { useLayoutEffect, useRef } from "react";
+import { useApp } from "./app.tsx";
+import { Art } from "./art.tsx";
+import { grayOf } from "./draw.ts";
+import { HANDS } from "./parts.ts";
+import { Box } from "./popcorn.tsx";
+import { ICONS, Icon } from "./ui.tsx";
+import { Mark, Prompt } from "./prompt.tsx";
+import { type Outfit, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
+import { dueOn, lastLock, locksText } from "../../shared/questions.ts";
+import { daysBetween } from "../../shared/rules.ts";
+import type { Person, Question, State, Title } from "../../shared/types.ts";
+
+// Questions about what's on, and what guessing right wins (shared/questions.ts): the pieces the screens for them share, and where the rest of the
+// app sends someone to them. The screens are screens/Question.tsx and screens/Ask.tsx.
+
+/** What a question is about, wherever it is now. */
+export const titleIn = (s: State, id: string): Title | undefined => [s.now, s.night?.instead, s.after?.instead, ...s.history.map((p) => p.title), ...s.shelf].find((t) => t?.id === id) ?? undefined;
+/** Whether there can be a question about it now: it's on, or a coming night is for it. */
+const isOn = (s: State, t: Title) => [s.now, s.night?.instead, s.after?.instead].some((x) => x?.id === t.id);
+/** The first thing guesses can lock before: what comes after the last thing they've started. */
+export function nextLock(s: State, t: Title): number {
+  const on = s.together?.title.id === t.id && (s.together.startsAt !== null || s.together.position > 0);
+  return Math.max(t.watched, on ? (s.together!.episode ?? 1) : 0) + 1;
+}
+/** Whether there's anything left of it to guess about. */
+export const canAsk = (s: State, t: Title) => !s.visit && isOn(s, t) && nextLock(s, t) <= (lastLock(t) ?? Infinity);
+export const askPath = (t: Title, more: Record<string, string> = {}) => `/ask/${t.id}?${new URLSearchParams(more)}`;
+export const questionPath = (q: Pick<Question, "id">, back?: string) => `/question/${q.id}${back ? `?${new URLSearchParams({ back })}` : ""}`;
+/** The prize for what it's about, once it has been drawn. */
+export const prizeFor = (t: Pick<Title, "kind" | "name">) => prizeOf(showFor(t));
+/** "gold flare gun", for the middle of a sentence. */
+export const called = ({ name }: Thing) => name[0].toLowerCase() + name.slice(1);
+
+/** A prize by itself, as big as fits. All of them are something to hold (shared/outfit.ts). In gray when it hasn't been won. */
+export function PrizeAlone({ prize, gray }: { prize: Thing; gray?: boolean }) {
+  const svg = HANDS[prize.id as Outfit["hand"]].draw("butter", "in"), ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    // It doesn't count the line around it, which is half inside.
+    const { x, y, width, height } = ref.current!.getBBox();
+    ref.current!.setAttribute("viewBox", `${x - 2} ${y - 2} ${width + 4} ${height + 4}`);
+  }, [svg]);
+  return <svg ref={ref} className="alone" aria-hidden="true"><Art svg={gray ? grayOf(svg) : svg} /></svg>;
+}
+/** The prize, and what to know about it. */
+export function PrizeLine({ t, head, text }: { t: Title; head: string; text?: string }) {
+  const prize = prizeFor(t);
+  return (
+    <div className="prize">
+      {prize ? <PrizeAlone prize={prize} /> : <Mark d={ICONS.star} />}
+      <span className="tight">
+        <span className="b">{head}</span>
+        {text && <span>{text}</span>}
+        {!prize && <span>Its prize isn't ready yet. Win it now, and you'll have it once it is.</span>}
+      </span>
+    </div>
+  );
+}
+
+/** What there is to pick from, with a way to say none of it. `picks` is null while nothing has been picked. */
+export function Picks({ label, choices, one, picks, onPick }: { label: string; choices: string[]; one: boolean; picks: number[] | null; onPick: (picks: number[]) => void }) {
+  const has = (n: number) => !!picks?.includes(n);
+  const flip = (n: number) => onPick(has(n) ? picks!.filter((x) => x !== n) : one ? [n] : [...(picks ?? []), n].sort((a, b) => a - b));
+  const row = (key: string, text: string, on: boolean, tap: () => void) => (
+    <button key={key} type="button" className="opt" aria-pressed={on} onClick={tap}><span>{text}</span><i><Icon d={ICONS.check} size={18} /></i></button>
+  );
+  return (
+    <div className={`opts${one ? " one" : ""}`} role="group" aria-label={label}>
+      {choices.map((c, n) => row(String(n), c, has(n), () => flip(n)))}
+      {row("none", "None of these", picks?.length === 0, () => onPick([]))}
+    </div>
+  );
+}
+/** A few boxes in a row, beside words that say how many. */
+export const Boxes = ({ of }: { of: Person[] }) => <span className="boxes">{of.map((p) => <Box key={p.id} of={p} size="1.9rem" label={p.name} />)}</span>;
+/** What each answer got, with the ones that happened marked once that's known. */
+export function Tally({ q, guesses, happened }: { q: Question; guesses: Record<string, number[]>; happened?: number[] }) {
+  const { s } = useApp();
+  const all = s.people.filter((p) => p.id in guesses);
+  const row = (key: string, text: string, who: Person[], right: boolean | undefined) => (
+    <li key={key}>
+      <span className="tight">
+        <span className="b">{text}</span>
+        {right !== undefined && <span className="hit">{right && <Icon d={ICONS.check} size={18} />}{right ? "Happened" : "Didn't happen"}</span>}
+        <span>{!who.length ? "Nobody picked it" : who.length === s.people.length ? "Everyone picked it" : `${who.length} of ${all.length} picked it`}</span>
+      </span>
+      <Boxes of={who} />
+    </li>
+  );
+  const none = all.filter((p) => !guesses[p.id].length);
+  return (
+    <ul className="tally">
+      {q.choices.map((c, n) => row(String(n), c, all.filter((p) => guesses[p.id].includes(n)), happened && happened.includes(n)))}
+      {(none.length > 0 || happened?.length === 0) && row("none", "None of these", none, happened && !happened.length)}
+    </ul>
+  );
+}
+
+/** What's waiting for you about questions. Now has the one for the prize of what's on at the top (`lead`), and the `rest` with everything else. The finale's page has only what's about that. */
+export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "rest" }) {
+  const { s } = useApp();
+  const over = (id: string) => { const past = s.history.find((p) => p.title.id === id); return past ? (past.finishedOn ? daysBetween(past.finishedOn, s.today) : Infinity) : null; };
+  const about = s.questions.filter((q) => (!of || q.title === of.id) && (!only || (q.prize && q.title === s.now?.id) === (only === "lead"))), due = (what: ReturnType<typeof dueOn>) => about.filter((q) => dueOn(q, titleIn(s, q.title)?.watched ?? 0, over(q.title)) === what);
+  const small = due("guess").filter((q) => !q.prize);
+  const back = of && `/finale/${of.id}`;
+  const left = (q: Question) => {
+    const t = titleIn(s, q.title), prize = q.prize && t && prizeFor(t);
+    return prize ? <span className="mark"><PrizeAlone prize={prize} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />;
+  };
+  const kind = (q: Question) => titleIn(s, q.title)?.kind ?? "show";
+  return (
+    <>
+      {due("look").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={!q.prize ? "See if you were right" : q.mine ? "See if you won" : "See who won"} text={q.words} />)}
+      {due("guess").filter((q) => q.prize).map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.words} text={["Guess right and win a prize", `Locks ${locksText(kind(q), q.locks)}`]} />)}
+      {[...new Set(small.map((q) => q.title))].map((title) => {
+        const [q, ...more] = small.filter((x) => x.title === title).sort((a, b) => a.locks - b.locks), locks = locksText(kind(q), q.locks);
+        if (!more.length) return <Prompt key={title} href={questionPath(q, back)} left={left(q)} head={q.words} text={`Locks ${locks}`} />;
+        return <Prompt key={title} href={`/questions/${title}`} left={left(q)} head={`${more.length + 1} questions to guess on`} text={`The first one locks ${locks}`} />;
+      })}
+      {due("answer").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Say what happened" text={q.words} />)}
+      {only !== "lead" && s.later.filter((x) => !of || x.title === of.id).map((x) => <Prompt key={x.title} href={`/questions/${x.title}`} left={<Mark d={ICONS.ask} />} head="There's a question for you" text={x.episode ? `It's for when you've seen episode ${x.episode}` : "It's for when you've seen it"} />)}
+    </>
+  );
+}
