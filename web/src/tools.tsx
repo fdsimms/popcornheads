@@ -8,7 +8,8 @@ import type { Flavor } from "../../shared/pile.ts";
 import { HEAPED, SHAPES, Scoopful, TOOLS, type ToolId } from "../../shared/tools.ts";
 import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 
-// The tray of tools on Now (toss.tsx), which slides up from behind the tabs: a hand vacuum, a scoop, a duster and a paddle. Closed, only its pull shows,
+// The tray of tools on Now (toss.tsx), which slides up from behind the tabs: a hand vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod
+// that sets popcorn on fire (shared/fire.ts). Closed, only its pull shows,
 // and beside it the end of the last tool that was used, ready to be taken (the owner's choice, 27 December 2026, over a vacuum that came out when there
 // was a mess and went away again). With a mess, that's the vacuum, which stays in its corner and only wags (picked over climbing out onto the floor).
 //
@@ -17,7 +18,7 @@ import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 // owner's choice, 27 December 2026). What it does to popcorn is in shared/toss.ts. The pages for getting in have only the vacuum, and no tray (throwing.tsx).
 // It would be over the form there, so it only comes to its corner once somebody has pulled off some popcorn, and stays from then on.
 
-const NAMES: Record<ToolId, string> = { vacuum: "Vacuum", scoop: "Scoop", duster: "Duster", paddle: "Paddle" };
+const NAMES: Record<ToolId, string> = { vacuum: "Vacuum", scoop: "Scoop", duster: "Duster", paddle: "Paddle", ferro: "Ferro rod" };
 /** In a hand, being tipped out, in the air or on the floor, in its corner, or on the tray. */
 type Way = "held" | "tips" | "loose" | "tucked" | "away";
 type Place = [x: number, y: number, turn: number, k: number];
@@ -49,6 +50,7 @@ const SPECS: Record<ToolId, Spec> = {
   scoop: { held: [-52, 14, -10], tucked: [40, -4, 40], low: 23, grip: [-46, -34, 126, 66], view: [-43.3, -61.5, 118], lies: -20 },
   duster: { held: [-44, 42, -45], tucked: [40, -1, 82], low: 14, grip: [-42, -34, 114, 68], view: [-39.7, -56.3, 96], lies: -45 },
   paddle: { held: [-16, -56, 74], tucked: [40, -5, 82], low: 24, grip: [-36, -36, 110, 72], view: [-37, -59, 96], lies: -45 },
+  ferro: { held: [-28, 34, -48], tucked: [38, -3, 78], low: 36, grip: [-50, -32, 126, 64], view: [-44, -62, 108], lies: -45 },
 };
 /** Where a tool that's drawn in its place on the tray would be on the page. */
 function placeOf(id: ToolId, slot: Element): Place {
@@ -94,11 +96,19 @@ export class Tools {
   private lift = 0;
   private stage: Holder;
   /** The ones there are. With only one there's no tray. */
-  readonly ids: readonly ToolId[];
-  constructor(stage: Holder, ids: readonly ToolId[] = TOOLS) {
+  ids: readonly ToolId[];
+  constructor(stage: Holder, ids: readonly ToolId[]) {
     this.stage = stage;
     this.ids = ids;
     this.here = ids.length > 1;
+  }
+  /** What's in the tray has changed, because what's around everyone has. What isn't in it anymore is gone from wherever it was. */
+  offers(ids: readonly ToolId[]) {
+    if (ids.length === this.ids.length && ids.every((id) => this.ids.includes(id))) return;
+    this.ids = ids;
+    if (this.hand && !ids.includes(this.hand.tool)) this.putBack();
+    for (const id of this.thrown.keys()) if (!ids.includes(id)) this.thrown.delete(id);
+    if (!ids.includes(this.last)) this.last = "vacuum";
   }
   get busy() {
     return !!this.hand || !!this.tips || this.thrown.size > 0;
@@ -324,6 +334,11 @@ export class Tools {
     }
     if (h.tool === "duster") toss.brush(x, y, ...this.pace, dt);
     if (h.tool === "paddle" && toss.bat(x, y, px, py, ...this.pace)) l.v[3] += 2.4;
+    if (h.tool === "ferro") {
+      // Its tip is where the sparks come from.
+      const a = l.turn * RAD, tip = [x - 40 * Math.cos(a), y - 40 * Math.sin(a)] as const;
+      if (toss.flames.stroke(...tip, ...this.pace)) for (const g of l.el!.querySelectorAll(".striker")) g.animate([{ transform: "translateX(26px)" }, { transform: "translateX(-22px)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
+    }
   }
 
   /** It's off the tray, so its place there is empty. */
@@ -338,7 +353,7 @@ export class Tools {
   }
   private goal(id: ToolId, way: Way, { w, floor }: Room): Place {
     const { held, tucked } = SPECS[id], l = this.live[id], [vx, vy] = this.pace, most = (x: number, a: number) => Math.max(-a, Math.min(a, x));
-    if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46) }[id], 1];
+    if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46), ferro: most(vx * 0.02, 16) }[id], 1];
     if (way === "tips") return [this.tips!.x, this.tips!.y, -112, 1];
     const up = id === "vacuum" && this.stage.toss.cluttered ? RISES : 0;
     return [w - tucked[0], floor + (way === "away" ? 130 : tucked[1] - up - this.lift), tucked[2], 1];

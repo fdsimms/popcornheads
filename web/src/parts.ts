@@ -1,5 +1,5 @@
 import type { ItemId } from "../../shared/weekly.ts";
-import { PASSED } from "./passed.ts";
+import { PASSED, USED } from "./passed.ts";
 import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf, tuckOf } from "../../shared/outfit.ts";
@@ -676,7 +676,7 @@ export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love
 // ===== All of it =====
 
 /** Someone's box, or anything else that says what color it is and what it's wearing. */
-export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean; /** What's been passed to them, for their other hand. */ left?: ItemId }
+export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean; /** What's been passed to them, for their other hand. */ left?: ItemId; /** They've used it, which only the scroll can be. */ spent?: true }
 
 /** A hat that has come off, by itself with the middle of it at 0, 0. `lean` is how far it's turned when it's on, which the cap's brim goes by. */
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
@@ -685,7 +685,7 @@ export function hatAlone({ hat, tint }: Outfit, lean: number) {
   return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in", BOX), alone: true }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
-export function dress({ box, outfit, gray, left }: Dressed, mood: Mood) {
+export function dress({ box, outfit, gray, left, spent }: Dressed, mood: Mood) {
   const skin = boxColor(box);
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const { over, rim, lid } = BODIES[outfit.body], folds = over?.(skin) ?? "", tuck = tuckOf(outfit.body), sides: Sides = [BOX[0] + tuck, BOX[1] - tuck];
@@ -710,7 +710,7 @@ export function dress({ box, outfit, gray, left }: Dressed, mood: Mood) {
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,
     floating: held.floats ? holding : "",
-    other: left ? turn("translate(23 113)", PASSED[left]) + turn("translate(-78 0)", fist(skin)) : "",
+    other: left ? turn("translate(23 113)", spent ? USED : PASSED[left]) + turn("translate(-78 0)", fist(skin)) : "",
     hand: outfit.hand === "none" ? "" : held.floats ? fist(skin) : held.worn ? fist(skin) + holding : holding + fist(skin),
   };
 }

@@ -8,7 +8,7 @@ import { Mark, Prompt } from "./prompt.tsx";
 import { type Outfit, type Part, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
 import { dueOn, lastLock, locksText, pickedText } from "../../shared/questions.ts";
 import { daysBetween } from "../../shared/rules.ts";
-import { itemFor, itemName } from "../../shared/weekly.ts";
+import { itemFor, itemName, itemOn } from "../../shared/weekly.ts";
 import type { Person, Question, State, Title } from "../../shared/types.ts";
 
 // Questions about what's on, and what the closest guess wins (shared/questions.ts): the pieces the screens for them share, and where the rest of the
@@ -114,7 +114,7 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
     return prize ? <span className="mark"><PrizeAlone prize={prize} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />;
   };
   const kind = (q: Question) => titleIn(s, q.title)?.kind ?? "show";
-  const item = (title: string) => { const t = titleIn(s, title); return itemName(itemFor(t ? showFor(t) : null)); };
+  const item = (title: string) => { const t = titleIn(s, title); return itemName(t ? itemOn(t) : itemFor(null)); };
   return (
     <>
       {due("look").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.weekly?.pass ? `See who has the ${item(q.title)}` : !q.prize ? "See if you were right" : q.mine ? "See if you won" : "See who won"} text={q.weekly ? [`Episode ${q.locks}`, q.words] : q.words} />)}

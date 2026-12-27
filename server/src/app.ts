@@ -11,6 +11,7 @@ import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
 import { type Cards, oops } from "./cards.ts";
 import type { Demos } from "./demo.ts";
+import { voteOff } from "./exile.ts";
 import * as guests from "./guests.ts";
 import { createHearing } from "./hearing.ts";
 import * as keys from "./keys.ts";
@@ -529,6 +530,10 @@ export function createApp(deps: Deps) {
   change("/scenery", (ctx, b) => {
     changeScenery(ctx, b);
     putThere(ctx, b);
+    tellChanged(ctx, tossing);
+  });
+  change("/exile", (ctx, b) => {
+    voteOff(ctx, b.who);
     tellChanged(ctx, tossing);
   });
   // Nobody else hears about it, so it goes past everyone's cards.
