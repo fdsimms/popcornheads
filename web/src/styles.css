@@ -210,6 +210,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .flickers { animation: burn 0.5s ease-in-out infinite alternate; }
 @keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
 .arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
+/* Over everyone, and never in the way of a tap. It's only there while it pours (`pour`, camp.ts). */
+.downpour { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+/* Across from the pencil. With less motion turned on there's no rain, so there's no button either. */
+.arrange.rainmaker { right: auto; left: 0.6rem; }
+@media (prefers-reduced-motion: reduce) { .arrange.rainmaker { display: none; } }
 /* While it's being changed, the boxes are out of the way, and the picture stays in view over what there is to add. */
 .scenery.editing { touch-action: none; }
 .scenery.editing .seats > span > * { pointer-events: none; }

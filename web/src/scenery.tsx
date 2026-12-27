@@ -2,12 +2,12 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, typ
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, BEHIND, PAINT, WATER } from "./camp.ts";
+import { BOARD, CAMP, BEHIND, PAINT, RAIN, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -52,8 +52,8 @@ export function useScenery() {
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
 /** One from History, to visit: it can be tapped, and never changed. */
-export const still = (things: Placed[]) => ({ things, fixed: true, editing: false, picked: null, pick: () => {}, change: () => {}, edit: () => {} });
-type Shown = Pick<Scenery, "things" | "editing" | "picked" | "pick" | "change" | "edit"> & { fixed?: boolean };
+export const still = (place: PlaceId, things: Placed[]) => ({ place, things, fixed: true, editing: false, picked: null, pick: () => {}, change: () => {}, edit: () => {} });
+type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit"> & { fixed?: boolean };
 
 /** What a sign says, over its board. The outline is only around the board. */
 function Words({ children }: { children: string }) {
@@ -71,7 +71,7 @@ type Measured = Row & { k: number };
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { things, editing, picked, pick, change, edit, fixed }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, things, editing, picked, pick, change, edit, fixed }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
@@ -221,7 +221,9 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit, f
         {canoe && layer([canoe], "back")}
         {children(aboard)}
         {canoe && layer([canoe], "front")}
+        {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
+      {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
       {!editing && !fixed && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
     </>
   );
