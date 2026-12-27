@@ -21,6 +21,7 @@
     },
     "plugins": [
       "./plugins/withCard",
+      "./plugins/withIcons",
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#FFC94A" }]
     ]
   }
