@@ -5,6 +5,7 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { MOST_SENT, tooLong } from "../../shared/links.ts";
 import { worksHere } from "../../shared/acting.ts";
 import { type Outfit, savedOutfit } from "../../shared/outfit.ts";
 import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
@@ -87,7 +88,9 @@ export function say(ctx: Ctx, on: On, text: unknown, id: unknown) {
   const own = newOr(ctx, id);
   if (own === "sent") return;
   const at = speaking(ctx, on);
-  add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at, null, own?.id);
+  const said = words(text, "something to say", MOST_SENT);
+  if (tooLong(said)) throw new HttpError(400, `That's too long. Keep it under ${MOST_WORDS} characters.`);
+  add(ctx, on, "words", said, 0, at, null, own?.id);
 }
 /** What to save something as, when a phone has said: `id`, one of our own when that can't be used, or "sent" when it's there already. */
 function newOr(ctx: Ctx, id: unknown): { id: string } | undefined | "sent" {

@@ -430,6 +430,7 @@ body { --below: env(safe-area-inset-bottom, 0px); }
 .puff .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .puff b { font-weight: 800; }
 .puff p { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.said-link { color: inherit; text-decoration: underline; text-underline-offset: 0.15em; }
 /* The way it's said (`actOf`, shared/acting.ts). What moves only does so when it's new. */
 .puff p i { font-style: normal; display: inline-block; }
 .puff p .word { white-space: nowrap; }

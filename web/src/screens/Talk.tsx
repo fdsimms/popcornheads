@@ -1,3 +1,4 @@
+import { Linked } from "../linked.tsx";
 import { type PointerEvent, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { useCountBuzz } from "../buzz.ts";
@@ -213,7 +214,7 @@ function Row({ l, on, mine }: { l: Line; on?: On; mine: boolean }) {
       <Box of={person(l.by) ?? NOBODY} size="1.6rem" />
       <span className="lines">
         <b>{name(l.by)}</b>
-        <span>{l.words || threwText(l, me.id, name)}</span>
+        <span>{l.words ? <Linked words={l.words} /> : threwText(l, me.id, name)}</span>
         {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>

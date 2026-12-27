@@ -19,7 +19,7 @@ come up at every finale: what's next, and when.
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
-- **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. Tapping someone else's
+- **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. A link you paste can be tapped, and counts as only a few characters. Tapping someone else's
   popcornhead throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
   is empty. SHOUTING, laughing, "nooooo" and "awww" act themselves out, and when three people are loud at once, everyone's popcorn goes up. A show with scenery has it
   behind the chat, with the lights down. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in

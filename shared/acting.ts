@@ -1,4 +1,5 @@
 import type { Outfit } from "./outfit.ts";
+import { hasLink } from "./links.ts";
 import { BEFORE, type Line } from "./talk.ts";
 import { TAKES, blocks, trickOf } from "./tricks.ts";
 
@@ -17,6 +18,8 @@ const AWW = /\baw{2,}\b/iu;
 export const DRAWN = /(\p{L})\1{2,}/iu;
 
 export function actOf(words: string): Act | null {
+  // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it.
+  if (hasLink(words)) return null;
   const letters = words.replace(/[^\p{L}]/gu, "");
   if (LAUGHS.test(words)) return "laugh";
   if (LOVES.test(words) || AWW.test(words)) return "love";
