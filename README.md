@@ -113,7 +113,7 @@ that stands for them. Up to eight people. A guest doesn't sign in, and isn't one
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).
 
-You can also connect your own calendar (Settings, What you've got on), with a private link from Google, iCloud or Outlook, or from the
+You can also connect your own calendar (Settings, Calendar), with a private link from Google, iCloud or Outlook, or from the
 iPhone app. Picking a night then shows you what you've already got on. Everyone else only sees that you're busy, on nights that are up for
 answers or set. A link is kept on the server (and in its backups), and can read that whole calendar until you disconnect it or reset the link
 where it came from. The iPhone app sends only times.
@@ -188,7 +188,7 @@ What it doesn't have yet:
 - What the popcornheads are wearing.
 - Guests, who have a link and no app.
 
-Its icon can match your popcornhead: in Settings, tap Use this icon. Only the color and the hat match, because Apple only allows icons that are built into the app. iOS says so each
+Its icon can match your popcornhead: in Settings, tap The app's icon, then Use this icon. Only the color and the hat match, because Apple only allows icons that are built into the app. iOS says so each
 time it changes. The one you add from Safari is your popcornhead with everything on it, but it stays as it was when you added it.
 
 **To put it on a phone** you need a Mac with Xcode, and an Apple developer account. Plug the phone in, and then:

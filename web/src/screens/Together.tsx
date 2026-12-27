@@ -234,7 +234,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         <>
           {onward}
           <Tonights t={t} />
-          {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
+          {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings/notifications">turn on notifications</A>.</p>}
         </>
       }
     >
