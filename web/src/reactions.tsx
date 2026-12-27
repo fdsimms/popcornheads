@@ -1,16 +1,18 @@
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
+import { type Do, Doing, type useSwipe } from "./answers.tsx";
 import { Art } from "./art.tsx";
 import { CREAM, GOLD, RED, TINTS, bit, creamOn, heartD, oval, solid, strap, tile, turn } from "./draw.ts";
 import { keepTyping, typing } from "./keyboard.ts";
 import { FLECKS } from "./landing.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
+import { onlyEmoji } from "../../shared/acting.ts";
 import { boxColor } from "../../shared/boxes.ts";
 import { picName } from "../../shared/pics.ts";
 import { type Line, REACTIONS, type Reaction } from "../../shared/talk.ts";
 
 // Reacting to what someone said, as in iMessage: hold it or tap it twice, then pick one of six. With a mouse there's a button beside it. What
-// people have put on something sits on its corner, each in the color of whoever put it there.
+// people have put on something sits on its corner, each in the color of whoever put it there. Under it is what else there is to do (answers.tsx).
 
 const NAMES: Record<Reaction, string> = { heart: "Heart", up: "Thumbs up", down: "Thumbs down", haha: "Ha ha", wow: "Exclamation points", what: "Question mark" };
 const COLORS: Record<Reaction, string> = { heart: RED, up: GOLD, down: GOLD, haha: TINTS.pink, wow: "#FF8A34", what: TINTS.blue };
@@ -63,38 +65,52 @@ export function Chips({ on, fresh }: { on: On; fresh?: (by: string, what: Reacti
 /** The same in words: "Cam: Heart. You: Ha ha". */
 export const reactionsText = (on: On, name: (id: string) => string) => [...on].map(([id, what]) => `${name(id)}: ${NAMES[what]}`).join(". ");
 
+/** What the button for it is called, and what it opens. */
+export const reactText = (l: Line) => `React or reply to ${l.pic ? `the ${picName(l.pic)}` : `"${l.words}"`}`;
+
 /** How long a finger has to stay, how far it can slip meanwhile, and how soon a second tap makes it two. In milliseconds and pixels. */
 export const HOLD = 400, SLIP = 10;
 const TWICE = 350;
-const lineAt = (t: EventTarget) => ((t as Element).closest("button, a") ? undefined : (t as Element).closest<HTMLElement>("[data-line]")?.dataset.line);
-/** For a finger on whatever has a `data-line`. `held` is when it's still down as this opens. */
-export function useHold(open: (id: string, held: boolean) => void) {
-  const down = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+const lineAt = (t: EventTarget) => ((t as Element).closest("button:not(.quote), a") ? undefined : ((t as Element).closest<HTMLElement>("[data-line]") ?? undefined));
+/** For a finger on whatever has a `data-line`. `held` is when it's still down as this opens. `swipe` is for one that goes to the right on it. */
+export function useHold(open: (id: string, held: boolean) => void, swipe: ReturnType<typeof useSwipe>) {
+  const down = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; li: HTMLElement; sideways?: true } | null>(null);
   const tapped = useRef<{ id?: string; at: number }>({ at: 0 });
   const finger = useRef(false);
-  const lift = () => {
+  const lift = (lifted = false) => {
     clearTimeout(down.current?.timer);
+    if (down.current?.sideways) swipe?.end(lifted);
     down.current = null;
   };
-  useEffect(() => lift, []);
+  useEffect(() => () => lift(), []);
   return {
     onPointerDown: (e: PointerEvent) => {
       lift();
       finger.current = e.pointerType !== "mouse";
-      const id = finger.current && e.isPrimary ? lineAt(e.target) : undefined;
-      if (!id) return;
+      const li = finger.current && e.isPrimary ? lineAt(e.target) : undefined;
+      if (!li) return;
       const timer = setTimeout(() => {
         lift();
         tapped.current = { at: 0 };
-        open(id, true);
+        open(li.dataset.line!, true);
       }, HOLD);
-      down.current = { x: e.clientX, y: e.clientY, timer };
+      down.current = { x: e.clientX, y: e.clientY, timer, li };
     },
-    onPointerMove: (e: PointerEvent) => void (down.current && Math.hypot(e.clientX - down.current.x, e.clientY - down.current.y) > SLIP && lift()),
-    onPointerUp: lift,
-    onPointerCancel: lift,
+    onPointerMove: (e: PointerEvent) => {
+      const from = down.current;
+      if (!from || !e.isPrimary) return;
+      const x = e.clientX - from.x, y = e.clientY - from.y;
+      if (from.sideways) return swipe!.move(from.li, x - SLIP);
+      if (Math.hypot(x, y) <= SLIP) return;
+      if (!swipe || x < Math.abs(y) * 1.5) return lift();
+      clearTimeout(from.timer);
+      from.sideways = true;
+      swipe.move(from.li, x - SLIP);
+    },
+    onPointerUp: () => lift(true),
+    onPointerCancel: () => lift(),
     onClick: (e: MouseEvent) => {
-      const id = finger.current ? lineAt(e.target) : undefined;
+      const id = finger.current ? lineAt(e.target)?.dataset.line : undefined;
       const twice = !!id && id === tapped.current.id && e.timeStamp - tapped.current.at < TWICE;
       tapped.current = twice ? { at: 0 } : { id, at: e.timeStamp };
       if (twice) open(id, false);
@@ -104,8 +120,10 @@ export function useHold(open: (id: string, held: boolean) => void) {
   };
 }
 
-/** The six to pick from, over everything else, with the words they're for where they already are. `children` is those words, and `pick` is told where on the screen it was. */
-export function Picker({ line, on, held, yours, pick, close, children }: { line: Line; on: On; held: boolean; yours: boolean; pick: (what: Reaction | null, from: DOMRect) => void; close: () => void; children: ReactNode }) {
+/** How much of the screen what was said takes at most, while one is picked. */
+const PART = 0.42;
+/** The six to pick from, over everything else, with the words they're for where they already are, and `does` under them. `children` is those words, and `pick` is told where on the screen it was. */
+export function Picker({ line, on, held, yours, does, pick, close, children }: { line: Line; on: On; held: boolean; yours: boolean; does: Do[]; pick: (what: Reaction | null, from: DOMRect) => void; close: () => void; children: ReactNode }) {
   const { me, name, person } = useApp();
   const root = useRef<HTMLDivElement>(null);
   const shut = useRef(close);
@@ -118,6 +136,8 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
     const fit = () => {
       const all = el.getBoundingClientRect(), at = from.getBoundingClientRect();
       words.style.width = `${at.width}px`;
+      // Only the start of something long, or there'd be no room for the rest.
+      words.classList.toggle("cut", at.height > el.clientHeight * PART);
       card.style.setProperty("--in", `${yours ? all.right - at.right : at.left - all.left}px`);
       card.style.setProperty("--at", `${at.top - all.top - words.offsetTop}px`);
       card.style.setProperty("--high", `${card.offsetHeight}px`);
@@ -157,7 +177,7 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
   const mine = on.get(me.id);
   return (
     <div
-      ref={root} className="reacting" role="dialog" aria-label={line.pic ? `React to the ${picName(line.pic)}` : `React to "${line.words}"`} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
+      ref={root} className="reacting" role="dialog" aria-label={reactText(line)} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
       onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && close()}
     >
       <div className={yours ? "card yours" : "card"}>
@@ -168,10 +188,11 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
             </button>
           ))}
         </div>
-        <div className={yours ? "puff yours" : "puff"}>
+        <div className={`puff${yours ? " yours" : ""}${onlyEmoji(line.words) ? " emoji" : ""}`}>
           <svg aria-hidden="true"><path /></svg>
           {children}
         </div>
+        <Doing all={does} />
         {on.size > 0 && (
           <ul className="who">
             {[...on].map(([id, what]) => (

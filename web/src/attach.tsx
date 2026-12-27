@@ -51,7 +51,7 @@ export function useAttach(talk: Talk): { buttons: ReactNode; panel: ReactNode } 
   };
   const send = async (path: "gif" | "photo", body: Record<string, unknown>) => {
     setBusy(true);
-    if (await talk.send(path, body)) setOpen(null);
+    if (await talk.send(path, { ...body, re: talk.about?.line.id })) (setOpen(null), talk.setAbout(null));
     setBusy(false);
   };
 

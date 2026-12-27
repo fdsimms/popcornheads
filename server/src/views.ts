@@ -19,7 +19,7 @@ import { dayIn, instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
-import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
+import { editsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
@@ -188,9 +188,11 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const now = ctx.now.getTime();
   const places = placesIn(ctx.db, on);
   const p = places.get(me) ?? null;
-  const done = doneWith(ctx, on, places);
+  const finished = whoIsDone(ctx, on, places);
+  const done = finished.includes(me);
   const all = linesIn(ctx, on);
   const reactions = reactionsIn(ctx, on);
+  const edits = editsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
   return {
     talk: {
@@ -202,11 +204,14 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
       lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
+      edits: heard(edits, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
+      // That somebody else is through with it says how long it is, to whoever isn't.
+      finished: done ? finished : [],
     },
-    next: nextIn([...all, ...reactions], me, p, done, now),
-    ids: [...all, ...reactions].map((x) => x.id),
+    next: nextIn([...all, ...reactions, ...edits], me, p, done, now),
+    ids: [...all, ...reactions, ...edits].map((x) => x.id),
   };
 }
 
@@ -235,7 +240,7 @@ function guestState(ctx: Ctx, here: string[], gifs: boolean): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, gifs, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
@@ -294,6 +299,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     hits: hitsOn(db, me.id).map((h) => ({ id: h.id, from: h.from_id, pieces: h.pieces })),
     history: past,
     talked: talked(ctx),
+    chat: lately(ctx),
     ...questionsFor(ctx),
     drawings: isKeeper(ctx, me.id) ? drawings(ctx) : [],
     keeper: isKeeper(ctx, me.id),

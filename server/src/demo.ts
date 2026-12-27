@@ -11,13 +11,14 @@ import { joinNight } from "./guests.ts";
 import { addDevice, personWith } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
-import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, SINCE, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
 import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
 import { type Outfit, setsOut, surpriseOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
+import { AFTER } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { readTime } from "../../shared/together.ts";
 
@@ -162,6 +163,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   const { key } = joinNight(db, guest_code, undefined, { name: names[GUEST], with: them[2].id }, now);
   const guest: Phone = { id: personWith(db, key!)!.id, key: key! };
 
+  const wrote = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, re_id, sent_at) VALUES (?, ?, ?, ?, 'words', ?, 0, ?, ?, (SELECT id FROM said WHERE title_id = ? AND episode = ? AND words = ?), ?)");
   const said = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const reacted = db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, (SELECT id FROM said WHERE title_id = ? AND episode = ? AND words = ?), ?, ?, ?)");
   for (const episode of [THERE, MISSED]) {
@@ -171,6 +173,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
       said.run(newId(), on, episode, idOf(by), words ? "words" : "popcorn", words ? what : "", words ? 0 : what, readTime(at), lastWeek, to === undefined ? null : idOf(to));
     }
     for (const [at, by, what, words] of REACTED[episode]) reacted.run(newId(), on, episode, words, idOf(by), readTime(at), what);
+    for (const [by, words, re] of SINCE[episode]) wrote.run(newId(), on, episode, idOf(by), words, AFTER, lastWeek, on, episode, re ?? null, instantOf(lastWeek, "23:30", tz).getTime());
     const seen: Who[] = episode === THERE ? ["you", 0, 1, 2] : [0, 1, 2];
     for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
   }

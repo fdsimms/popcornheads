@@ -1,5 +1,6 @@
 import { useAttach } from "./attach.tsx";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Replying } from "./answers.tsx";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
 import { useAwake, useNow } from "./live.ts";
@@ -10,7 +11,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { Field, ICONS, Icon, Name, Page } from "./ui.tsx";
 import type { Person, Title } from "../../shared/types.ts";
 import { MOST_SENT, tooLong } from "../../shared/links.ts";
-import { MOST_GUESS } from "../../shared/talk.ts";
+import { AFTER, MOST_GUESS, mostWords } from "../../shared/talk.ts";
 import { clockText, positionAt, readTime, typing } from "../../shared/together.ts";
 import { listText } from "../../shared/rules.ts";
 
@@ -20,6 +21,9 @@ import { listText } from "../../shared/rules.ts";
 export const thing = (t: Title, episode: number | null) => (episode ? `episode ${episode}` : t.name);
 export const talkPath = (t: Pick<Title, "id">, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
 
+/** Where everyone who has finished it talks about it. */
+export const afterPath = (t: Pick<Title, "id">, episode: number | null) => `/after/${t.id}${episode ? `/${episode}` : ""}`;
+
 /** What you type to say something. Sending it leaves the keyboard up, like any chat, and so does everything else that's used while typing. */
 export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
   const [text, setText] = useState(talk.draft.current);
@@ -27,23 +31,38 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
     talk.draft.current = words;
     setText(words);
   };
+  const { about } = talk, editing = about?.how === "edit" ? about.line : null;
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Picking something to change puts its words in here, and whatever was here before comes back after it.
+  useLayoutEffect(() => {
+    if (text === talk.draft.current) return;
+    setText(talk.draft.current);
+    requestAnimationFrame(() => field.current?.setSelectionRange(MOST_SENT, MOST_SENT));
+  }, [about?.how, about?.line.id]);
+  const stop = () => talk.setAbout(null);
   const sending = text.replace(/\s+/g, " ").trim();
-  const long = tooLong(sending);
+  const long = tooLong(sending, mostWords(editing ? editing.at === AFTER : talk.done));
   const say = () => {
     if (!text.trim() || long) return;
+    if (editing) {
+      if (sending !== editing.words) talk.edit(editing.id, sending);
+      return stop();
+    }
     talk.speak(sending);
     write("");
   };
   const attach = useAttach(talk);
   return (
     <div className="say" onMouseDown={keepTyping}>
-      {attach.panel}
+      {!editing && attach.panel}
+      {about && <Replying about={about} stop={stop} />}
       <form onSubmit={(e) => (e.preventDefault(), say())}>
-        {attach.buttons}
+        {!editing && attach.buttons}
         <div className="grows" data-text={text}>
           <textarea
-            rows={1} aria-label="Say something" placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_SENT} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}
+            ref={field} rows={1} aria-label={editing ? "Your message" : "Say something"} placeholder="Say something" autoComplete="off" enterKeyHint="send" maxLength={MOST_SENT} value={text} onFocus={onFocus} onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
+              if (e.key === "Escape" && about) return stop();
               // While a word is still being picked from a list, as in Japanese, Enter picks it. Safari only says so with 229.
               if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
               e.preventDefault();
@@ -52,7 +71,7 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
           />
         </div>
         {/* Never `disabled`: a second tap on it would put the keyboard away. */}
-        <button className="btn main send" aria-label="Send" aria-disabled={!text.trim() || long}><Icon d={ICONS.send} size={22} /></button>
+        <button className="btn main send" aria-label={editing ? "Save the change" : "Send"} aria-disabled={!text.trim() || long}><Icon d={editing ? ICONS.check : ICONS.send} size={22} /></button>
       </form>
       {long && <p className="wait" role="status">That's too long to send. Shorten it.</p>}
     </div>
@@ -211,7 +230,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
         <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws="talk" framed list={list}>
           <p className="hush">
             {begun ? "Press play on your TV now" : HOW}
-            {!begun && <span className="finger">Hold what someone says to react to it.</span>}
+            {!begun && <span className="finger">Hold what someone says to react or reply.</span>}
           </p>
         </Stage>
         <Say talk={talk} onFocus={() => toEnd(list.current)} />

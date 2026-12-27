@@ -79,7 +79,7 @@ type Env = { Variables: { ctx: Ctx } };
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
   ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id".split(" ").map((x) => `GET /api${x}`),
-  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /talk/edit /talk/caught-up /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
@@ -579,7 +579,7 @@ export function createApp(deps: Deps) {
   me.get("/talk/live", (c) => {
     const { group, me: p } = c.get("ctx");
     // One that isn't there is answered like one that's gone since, because a connection that's refused only says that it failed.
-    const what = { title: c.req.query("title") ?? "", episode: Number(c.req.query("episode")) || null };
+    const what = { title: c.req.query("title") ?? "", episode: Number(c.req.query("episode")) || null, after: c.req.query("after") === "1" };
     return stream(c, (send) => hearing.join({ groupId: group.id, personId: p!.id, ...what }, send));
   });
   /** For what's done over and over while something is on. It only answers that it worked, because phones hear the rest from `/talk/live`. */
@@ -594,7 +594,8 @@ export function createApp(deps: Deps) {
       void deps.cards.tell(ctx.group.id).catch(oops);
       return c.json({ ok: true });
     });
-  speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id));
+  speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id, b.re));
+  speak("/talk/edit", (ctx, on, b) => talk.edit(ctx, on, b.id, b.words));
   speak("/talk/react", (ctx, on, b) => talk.react(ctx, on, b.id, b.what));
   speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to, b.id));
   speak("/talk/use", (ctx, on, b) => talk.useHand(ctx, on, b.to));
@@ -603,10 +604,16 @@ export function createApp(deps: Deps) {
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
   change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
   change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id, photos));
-  speak("/talk/gif", (ctx, on, b) => talk.sayGif(ctx, on, b.gif, b.id));
+  // Nobody else's phone changes with this one.
+  me.post("/talk/caught-up", async (c) => {
+    const b = await body(c), ctx = c.get("ctx");
+    talk.caughtUp(ctx, talk.find(ctx, b));
+    return state(c);
+  });
+  speak("/talk/gif", (ctx, on, b) => talk.sayGif(ctx, on, b.gif, b.id, b.re));
   speak("/talk/photo", (ctx, on, b) => {
     if (!senders.take(ctx.me!.id)) throw new HttpError(429, "That's a lot of photos at once. Wait a minute, then try again.");
-    talk.sayPhoto(ctx, on, b.data, b.id, photos);
+    talk.sayPhoto(ctx, on, b.data, b.id, photos, b.re);
   });
   me.get("/gifs", async (c) => {
     if (!gifs) throw new HttpError(404, "There are no GIFs here.");

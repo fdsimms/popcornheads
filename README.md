@@ -23,12 +23,13 @@ come up at every finale: what's next, and when.
   popcornhead throws popcorn at them, and it sticks to the last thing they said. Tapping your own uses what you're holding, as on Now, or throws popcorn in the air when your hand
   is empty. SHOUTING, laughing, "nooooo" and "awww" act themselves out, and when three people are loud at once, everyone's popcorn goes up. A show with scenery has it
   behind the chat, with the lights down. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
-  iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
+  iMessage. That's also where you reply to it, copy it, and edit or delete your own, and swiping it to the right replies too. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
   of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
   opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
-- **Roll credits**: when an episode ends, tap Roll credits. It ends the chat for your home, and rolls the credits of who threw and said the most, with names in each person's
+- **Roll credits**: when an episode ends, tap Roll credits. It shows your home everything that was said, and rolls the credits of who threw and said the most, with names in each person's
   color and everyone's popcornheads down the sides, who hop when their name goes by. Then it asks what you'd like to see added from that episode, to wear or for the scenery.
+- **Talking about it after**: the chat goes on once it's over, that night or days later. Only people who've finished the episode see any of it, and Now says when there's something new.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.

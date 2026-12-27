@@ -1,25 +1,26 @@
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Quote, useDoing, useSwipe } from "./answers.tsx";
 import { useApp } from "./app.tsx";
 import { Behind, CanoeFront, useAround } from "./behind.tsx";
 import { buzz, play } from "./buzz.ts";
 import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, along, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
-import { keepTyping } from "./keyboard.ts";
+import { keepTyping, startTyping } from "./keyboard.ts";
 import { land } from "./landing.ts";
-import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
+import { Chips, Picker, reactText, reactionsText, useHold } from "./reactions.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { Picture } from "./pics.tsx";
-import { picName } from "../../shared/pics.ts";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
-import { AGAIN, actOf, keptOff, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
+import { AGAIN, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { backgroundIn, placeOf } from "../../shared/scenery.ts";
 import type { Person } from "../../shared/types.ts";
-import { BEFORE, type Line, MOST_PIECES, type Reaction, threwText } from "../../shared/talk.ts";
+import { dayText } from "../../shared/rules.ts";
+import { AFTER, BEFORE, type Line, MOST_PIECES, type Reaction, during, threwText } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { clockText } from "../../shared/together.ts";
 import { type Doing, hitText } from "../../shared/toss.ts";
@@ -141,10 +142,11 @@ const CLEAR = 12;
  * `at` is where your own TV is. With `throws`, tapping your box uses what you're holding, or throws popcorn up in the air when that does nothing
  * here (`worksHere`), and tapping someone else's throws it at them. On "talk" it's kept with what's said, at that minute. On "room" it goes
  * wherever they have the app open, as on Now (thrown.ts), and isn't kept with what's said.
+ * `after` is for once it's over, and what to call it: what's said after the end is under what was said during it. Anywhere else that's left out.
  * `children` is what's there while nobody has said anything. `list` is what scrolls. `framed` is while it's on, when all of this is in a window of
  * its own, with the place from Now behind it.
  */
-export function Stage({ talk, at, mood, word, throws, framed = false, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: "talk" | "room"; framed?: boolean; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
+export function Stage({ talk, at, mood, word, throws, framed = false, after, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: "talk" | "room"; framed?: boolean; after?: string; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
   const { s, me, name, person, say } = useApp();
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [air, setAir] = useState<Flight[]>([]);
@@ -221,7 +223,8 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     later(has ? 0 : 40, () => engine.follow({ of: by, row: "chat", hand, on: true, to }));
   };
 
-  const { lines, unsent } = talk;
+  const { unsent } = talk;
+  const lines = useMemo(() => (after ? talk.lines : during(talk.lines)), [talk.lines, after]);
   /** What you've thrown that hasn't come back from the server yet. */
   const [threw, setThrew] = useState<Line[]>([]);
   const loud = useMemo(() => uproars(lines), [lines]);
@@ -257,9 +260,9 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
   /** Everything that's been said, with your own words from the moment you say them. */
   const all = useMemo(() => {
     const m = new Map<string, Line & { state?: Unsent["state"] }>(lines.map((l) => [l.id, l]));
-    for (const u of unsent) if (!m.has(u.id)) m.set(u.id, { id: u.id, by: me.id, at: BEFORE, words: u.words, pieces: 0, to: null, state: u.state });
+    for (const u of unsent) if (!m.has(u.id)) m.set(u.id, { id: u.id, by: me.id, at: after ? AFTER : BEFORE, words: u.words, pieces: 0, to: null, state: u.state, ...(u.re && { re: u.re }), ...(after && { on: s.today }) });
     return m;
-  }, [lines, unsent, me.id]);
+  }, [lines, unsent, me.id, after, s.today]);
   /** Reading back, and how much has been said since. */
   const [back, setBack] = useState(false);
   const [missed, setMissed] = useState(0);
@@ -286,10 +289,12 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     // Your own is in the air from the moment you tap. After the phone was locked for a while, only what's just been thrown flies.
     for (const l of fresh) if (l.used && l.by !== me.id && !late(l)) use(l.by, l.used, l.to ?? undefined);
     if (still) return;
+    // After the end there are no minutes to tell what's old, so of many at once it's only the last.
+    const last = fresh.findLast((l) => l.at === AFTER);
     for (const l of fresh) {
       if (late(l)) continue;
       // Once it's there to be said.
-      if (l.words || l.pic) later(30, () => act(l));
+      if ((l.words || l.pic) && (l.at !== AFTER || l === last)) later(30, () => act(l));
       if (!l.pieces || l.by === me.id) continue;
       toss(l.by, l.to, l.pieces, { popped: true, flavor: (person(l.by) ?? NOBODY).outfit.flavor, blocked: keptOff(l, lines) }, 0, { id: l.id, from: 0 });
       fly(keysFrom(stuck, l.id));
@@ -324,10 +329,23 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
   const reached = useRef<DOMRect | null>(null);
   /** What's being reacted to. */
   const [picking, setPicking] = useState<{ id: string; held: boolean } | null>(null);
+  const doing = useDoing(talk, !!throws);
+  const swipe = useSwipe(throws && ((id) => {
+    const line = all.get(id);
+    if (line) (talk.setAbout({ how: "reply", line }), startTyping());
+  }));
   const hold = useHold((id, held) => {
     if (held) buzz(HELD);
     setPicking({ id, held });
-  });
+  }, swipe);
+  /** Shows what a reply is to. */
+  const goTo = (id: string) => {
+    const puff = puffOf(root.current, id), view = list.current?.getBoundingClientRect();
+    if (!puff || !view || picking) return;
+    const at = puff.getBoundingClientRect(), still = calm();
+    list.current!.scrollBy({ top: at.top + at.height / 2 - view.top - view.height / 2, behavior: still ? "auto" : "smooth" });
+    puff.animate(still ? [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] : [{ scale: 1 }, { scale: 1.08 }, { scale: 0.98 }, { scale: 1 }], { duration: 420, delay: still ? 0 : 280, easing: "ease-in-out" });
+  };
 
   // What's new comes up from behind the boxes and pushes the rest up with it.
   const tall = useRef<number | null>(null);
@@ -360,7 +378,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
       }
       // After the phone was locked for a while, the ones from before are just there.
       const at = from ? BEFORE : talk.reactions.findLast((r) => r.line === id && r.by === by)?.at ?? BEFORE;
-      if (!all.has(id) || (at !== BEFORE && now.current - at > LATE)) continue;
+      if (!all.has(id) || (at !== BEFORE && now.current - at > LATE) || (at === AFTER && fresh.length > 2)) continue;
       const puff = puffOf(root.current, id), mark = puff?.querySelector<HTMLElement>(`[data-mark="${CSS.escape(by)}"]`);
       const lands = puff && mark ? land(puff, mark, what, from) : 0;
       // Whoever said it feels it.
@@ -422,10 +440,22 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     else hand.current.timer = setTimeout(letGo, HANDFUL);
   };
 
+  // Somebody who's still watching can say something once there are already words after the end, so those are kept under it.
+  const isAfter = (p: Puff | undefined) => !!p && all.get(p.id)?.at === AFTER;
+  const said = after ? [...puffs.filter((p) => !isAfter(p)), ...puffs.filter(isAfter)] : puffs;
+  /** Where the end is, among those. */
+  const end = after ? said.length - puffs.filter(isAfter).length : -1;
+  /** The day it was said, when that's another one than the one before it. */
+  const day = (i: number) => {
+    if (i < end || !after) return null;
+    const on = all.get(said[i].id)?.on, before = i > end ? all.get(said[i - 1].id)?.on : s.today;
+    return on && on !== before ? dayText(on, s.today) : null;
+  };
   /** Said by whoever said the one before it, so it doesn't have their name again. */
-  const same = (i: number) => i > 0 && !puffs[i].late && !puffs[i - 1].late && all.get(puffs[i - 1].id)?.by === all.get(puffs[i].id)?.by;
-  const inside = (p: Puff, i: number, l: Line & { state?: Unsent["state"] }) => {
-    const yours = l.by === me.id;
+  const same = (i: number) => i > 0 && i !== end && !said[i].late && !said[i - 1].late && !day(i) && all.get(said[i - 1].id)?.by === all.get(said[i].id)?.by;
+  /** `still` is while it's picked, when a tap on what it's a reply to only closes that. */
+  const inside = (p: Puff, i: number, l: Line & { state?: Unsent["state"] }, still = false) => {
+    const yours = l.by === me.id, big = onlyEmoji(l.words), re = l.re && all.get(l.re);
     return (
       <div>
         <span className={(yours || same(i)) && !p.late ? "off" : "by"}>
@@ -433,14 +463,16 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
           <b className={yours ? "off" : undefined}>{name(l.by)}</b>
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
-        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? <Words words={l.words} act={actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
+        {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
+        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? <Words words={l.words} act={big ? null : actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
+        {l.edited && <span className="edited">Edited</span>}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>
     );
   };
-  /** Whether it can be reacted to: words or a picture that are with everyone else by now, of something that isn't over. */
-  const open = (l: Line & { state?: Unsent["state"] }) => !talk.done && !!(l.words || l.pic) && !l.state;
-  const picked = picking ? puffs.findIndex((p) => p.id === picking.id) : -1;
+  /** Whether it can be reacted to: words or a picture that are with everyone else by now. */
+  const open = (l: Line & { state?: Unsent["state"] }) => !!(l.words || l.pic) && !l.state;
+  const picked = picking ? said.findIndex((p) => p.id === picking.id) : -1;
   const to = picking && all.get(picking.id);
 
   // Catching up on another night, a guest has a seat once they've said something.
@@ -460,26 +492,29 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
           <ol role="log" {...hold}>
-            {puffs.map((p, i) => {
+            {said.flatMap((p, i) => {
               const l = all.get(p.id);
               // Taken back, and about to go.
               if (!l) return null;
               const yours = l.by === me.id;
-              const on = talk.on.get(l.id), how = actOf(l.words);
-              return (
-                <li key={p.id} className={`puff${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
+              const on = talk.on.get(l.id), big = onlyEmoji(l.words), how = big ? null : actOf(l.words), today = day(i);
+              return [
+                i === end && <End key="end" of={after!} />,
+                today && <li key={`${p.id} day`} className="said-on">{today}</li>,
+                <li key={p.id} className={`puff${big ? " emoji" : ""}${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
                   {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} yours={yours} />}
                   <svg aria-hidden="true"><path /></svg>
                   {inside(p, i, l)}
                   {how === "love" && <Hearts />}
                   {(open(l) || on) && (
-                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : l.pic ? `React to the ${picName(l.pic)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
+                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : reactText(l)} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
                       {on ? <Chips on={on} fresh={(by, what) => !!marked.current && !marked.current.has(markKey(l.id, by, what))} /> : <Icon d={ICONS.react} size={20} />}
                     </button>
                   )}
-                </li>
-              );
+                </li>,
+              ];
             })}
+            {!!said.length && end === said.length && <End of={after!} />}
           </ol>
         </div>
         {!talk.live && <p className="wait lost" role="status">Connecting. More may have been said.</p>}
@@ -515,8 +550,8 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
       </div>
       {around && <CanoeFront light={s.light} things={things!} at={around} />}
       {picking && to && picked >= 0 && open(to) && (
-        <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what, from) => { reached.current = what && from; talk.react(to.id, what); }} close={() => setPicking(null)}>
-          {inside(puffs[picked], picked, to)}
+        <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} does={doing(to)} pick={(what, from) => { reached.current = what && from; talk.react(to.id, what); }} close={() => setPicking(null)}>
+          {inside(said[picked], picked, to, true)}
         </Picker>
       )}
       <div className="sky" aria-hidden="true">
@@ -526,6 +561,8 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     </section>
   );
 }
+/** Between what was said during it and since. */
+const End = ({ of }: { of: string }) => <li className="the-end"><b>The end</b><span>Only people who've finished {of} can see what's below.</span></li>;
 /** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
 const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
 export const toEnd = (list: HTMLElement | null) => list?.scrollTo({ top: 0 });

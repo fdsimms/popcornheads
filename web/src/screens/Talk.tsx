@@ -1,5 +1,6 @@
 import { Picture } from "../pics.tsx";
 import { picName } from "../../../shared/pics.ts";
+import { inWords } from "../answers.tsx";
 import { Linked } from "../linked.tsx";
 import { type PointerEvent, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
@@ -8,13 +9,13 @@ import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
 import { RollCredits, creditsPath } from "../credits.tsx";
-import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
+import { Count, Playing, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText, Loading } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
-import { BEFORE, type Line, best, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
+import { AFTER, BEFORE, type Line, best, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
 import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
@@ -26,7 +27,7 @@ export function Talk({ id, episode, from }: { id: string; episode?: string; from
   const q = from ? `?${new URLSearchParams({ back: from })}` : "";
   if (episode === undefined && all.length !== 1) return <Episodes id={id} from={from} q={q} />;
   const n = episode === undefined ? all[0].episode : Number(episode) || null;
-  return <One key={n} id={id} episode={n} back={all.length > 1 ? `/talk/${id}${q}` : (from ?? homeOf(s.history.some((p) => p.title.id === id)))} />;
+  return <One key={n} id={id} episode={n} back={from ?? (all.length > 1 ? `/talk/${id}` : homeOf(s.history.some((p) => p.title.id === id)))} />;
 }
 const homeOf = (past: boolean) => (past ? "/history" : "/");
 
@@ -43,7 +44,7 @@ function Episodes({ id, from, q }: { id: string; from: string | null; q: string 
         <About t={t} />
         <div className="prompts">
           {all.map((x) => (
-            <A key={x.episode} href={`${talkPath(t, x.episode)}${q}`} className="prompt">
+            <A key={x.episode} href={`${talkPath(t, x.episode)}?${new URLSearchParams({ back: `/talk/${id}${q}` })}`} className="prompt">
               <span className="tight">
                 <span className="b">Episode {x.episode}</span>
                 <span>{dayText(x.on, s.today)}</span>
@@ -165,10 +166,9 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
 }
 
 function ReadBack({ talk, back }: { talk: Kept; back: string }) {
-  const { s, name, person } = useApp();
+  const { s } = useApp();
   const { title: t, episode } = talk, lines = toRead(talk.lines);
   const list = useRef<HTMLOListElement>(null);
-  const guesses = Object.entries(talk.guesses).filter(([id]) => person(id));
   const sorted = [...lines].sort((a, b) => a.at - b.at);
   const jump = (at: number) => {
     const i = sorted.findIndex((l) => l.at >= at);
@@ -184,38 +184,49 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
         <Chart lines={sorted} jump={jump} />
       </header>
       <main>
-        {guesses.length > 0 && (
-          <section className="stack">
-            <h3>What you all guessed</h3>
-            <ul className="guesses">
-              {guesses.map(([id, words]) => (
-                <li key={id}>
-                  <Box of={person(id)!} size="2.4rem" />
-                  <span className="lines"><b>{name(id)}</b><span>{words}</span></span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <A href={afterPath(t, episode)} className="btn main">Talk about it</A>
+        <Guesses talk={talk} />
         <section className="stack">
           <h3>All of it</h3>
-          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
+          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} to={sorted.find((x) => x.id === l.re)} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
         </section>
       </main>
     </Page>
   );
 }
 
-function Row({ l, on, mine }: { l: Line; on?: On; mine: boolean }) {
+export function Guesses({ talk }: { talk: Pick<Kept, "guesses"> }) {
+  const { name, person } = useApp();
+  const guesses = Object.entries(talk.guesses).filter(([id]) => person(id));
+  if (!guesses.length) return null;
+  return (
+    <section className="stack">
+      <h3>What you all guessed</h3>
+      <ul className="guesses">
+        {guesses.map(([id, words]) => (
+          <li key={id}>
+            <Box of={person(id)!} size="2.4rem" />
+            <span className="lines"><b>{name(id)}</b><span>{words}</span></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** `to` is what it's a reply to. */
+function Row({ l, to, on, mine }: { l: Line; to?: Line; on?: On; mine: boolean }) {
   const { act, busy, me, name, person } = useApp();
   const [asking, setAsking] = useState(false);
   return (
     <li>
-      <span className="when">{l.at === BEFORE ? "Before" : clockText(l.at)}</span>
+      <span className="when">{l.at === BEFORE ? "Before" : l.at === AFTER ? "After" : clockText(l.at)}</span>
       <Box of={person(l.by) ?? NOBODY} size="1.6rem" />
       <span className="lines">
         <b>{name(l.by)}</b>
+        {to && <span className="g">To {name(to.by)}: {inWords(to)}</span>}
         <span>{l.pic ? <Picture pic={l.pic} id={l.id} by={name(l.by)} /> : l.words ? <Linked words={l.words} /> : threwText(l, me.id, name)}</span>
+        {l.edited && <span className="g">Edited</span>}
         {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>

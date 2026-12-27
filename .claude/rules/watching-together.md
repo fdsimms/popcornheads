@@ -12,6 +12,7 @@ paths:
   - "server/src/places.ts"
   - "server/src/talk.ts"
   - "server/src/together.ts"
+  - "web/src/answers.tsx"
   - "web/src/attach.tsx"
   - "web/src/behind.tsx"
   - "web/src/credits.tsx"
@@ -25,6 +26,7 @@ paths:
   - "web/src/saying.tsx"
   - "web/src/stage.tsx"
   - "web/src/talk.ts"
+  - "web/src/screens/After.tsx"
   - "web/src/screens/Talk.tsx"
   - "web/src/screens/Together.tsx"
   - "server/test/acting.test.ts"
@@ -58,6 +60,11 @@ paths:
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos and GIFs, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
   own (`web/src/landing.ts`; the owner asked for more than a small pop, 27 December 2026). Yours comes over from where you picked it. A new one needs its moves in `MOVES` there, and a feel.
+- **Holding what somebody said also opens Reply and Copy, and Edit and Delete on your own** (`useDoing`, `web/src/answers.tsx`; the owner's choice, 27 December 2026). Swiping it to the
+  right replies too. What a reply is to is on one line inside its bubble (over quoting it above, joined by a line, as iMessage does), and a tap on that goes there. A reply is never kept
+  at a minute before what it's to, or somebody would hear the answer first.
+- **An edit is kept at the minute it was made** (`edits`, `withEdits` in `shared/talk.ts`; the owner's choice, 27 December 2026), so a home that's behind reads the words from before until its TV
+  gets there: the new ones could say what's coming. It says "Edited".
 - **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
   as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
   (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
@@ -76,8 +83,12 @@ paths:
 - **The scenery from Now is behind the chat too** (`web/src/behind.tsx`; the owner's idea, 27 December 2026), only to look at, and dimmed so what's said is easy to read. Whoever is in the canoe sits in it: its near side is in
   front of the bottom of their boxes, under their faces. A show without scenery has the plain window.
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
+- **The chat goes on after the end** (`web/src/screens/After.tsx`; the owner's choice, 27 December 2026, over a plain list on What everyone said). What's said by somebody who has finished it is
+  kept at `AFTER` (`shared/talk.ts`), past every minute there is, and `talkFor` sends it only to others who have finished it too, whenever that is. There's room for a lot more words there,
+  because nobody is watching. A page from before this was added isn't sent any of it (`after=1`), because it would put it at a minute that doesn't exist. What works things out from the minute something
+  was said at (`moments`, `credits`, `uproars`) leaves it out (`during`). Now has a way to it, with how many are new, until the group starts the next one (`lately`, `server/src/talk.ts`).
 - **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
-  One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
+  One tap speaks for a home, as I'm ready does (`sawIt`), and shows it everything. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
   time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
   else wants it inside. An award nobody did anything to get isn't shown.
 - **Names in the credits are in each person's color, in crooked letters with a box's cream outline** (`Sticker`, `web/src/titles.tsx`; the owner's choice, 27 December 2026, over plain letters on a page that's

@@ -9,7 +9,7 @@ import type { Outfit, ShowId } from "./outfit.ts";
 import type { Light } from "./daylight.ts";
 import type { BackgroundId, Placed, ThingId } from "./scenery.ts";
 import type { Unveil } from "./unveil.ts";
-import type { Line, Place, Reacted } from "./talk.ts";
+import type { Edited, Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
 
@@ -249,6 +249,7 @@ export interface Heard {
   /** What's new to this phone since it was last sent something, or all of it when it's the `first` time. */
   lines: Line[];
   reactions: Reacted[];
+  edits: Edited[];
   first: boolean;
   /** Which of those are gone, by id. */
   gone: string[];
@@ -256,6 +257,8 @@ export interface Heard {
   guesses: Record<string, string>;
   /** Who has made one. */
   sealed: string[];
+  /** Who has finished it, by id, once you have. */
+  finished: string[];
 }
 /** An episode or a movie the group has finished, with something said about it. */
 export interface Talked {
@@ -400,6 +403,8 @@ export interface State {
   hits: { id: string; from: string; pieces: number }[];
   history: Past[];
   talked: Talked[];
+  /** What I've finished that there's still something to say about, and how many messages about it are new. Null once the next one has started. */
+  chat: { title: string; episode: number | null; fresh: number } | null;
   /** Everything I can be shown, oldest first. `later` is where there's one that waits until I've seen as far as that episode. */
   questions: Question[];
   later: { title: string; episode: number | null }[];

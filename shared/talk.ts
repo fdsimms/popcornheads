@@ -21,7 +21,7 @@ export interface Place {
 export interface Line {
   id: string;
   by: string;
-  /** How far in it was, in milliseconds, or BEFORE. */
+  /** How far in it was, in milliseconds, or BEFORE or AFTER. */
   at: number;
   /** Empty for anything but words. */
   words: string;
@@ -33,6 +33,12 @@ export interface Line {
   used?: Outfit["hand"];
   /** A GIF or a photo, and then there are no words. */
   pic?: Pic;
+  /** What it's a reply to, by id. That can have been taken back since. */
+  re?: string;
+  /** The day it was said, only on what was said after the end: that goes on for days, and has no minute. */
+  on?: string;
+  /** Only there when they've changed the words since (`withEdits`). */
+  edited?: true;
 }
 
 /** What can be put on something that was said, the same six as in iMessage. These are what's saved, so one is never renamed or removed. */
@@ -49,12 +55,29 @@ export interface Reacted {
   what: Reaction | null;
 }
 
+/** Someone changing the words of something they'd said. It's heard like a reaction, so whoever is behind still has the words from before. */
+export interface Edited {
+  id: string;
+  /** What was changed, by id. */
+  line: string;
+  /** Whose it is, since nobody else can. */
+  by: string;
+  at: number;
+  words: string;
+}
+
 /** Said while everyone was getting ready. Nothing had happened yet, so there's nothing in it to give away. */
 export const BEFORE = -1;
+/** Said once they'd finished it, that night or days later. Far past anything a TV gets to, so only somebody else who has finished ever hears it. */
+export const AFTER = 1_000_000_000;
 
 /** What a phone makes up for something it's saying: 12 random bytes, the same as the server's own. */
 export const ID = /^[\w-]{16}$/;
 export const MOST_WORDS = 140;
+/** After the end nobody is watching anymore, so there's time to read more (the owner's choice, 27 December 2026, over 140 there too). */
+export const MOST_AFTER = 1000;
+/** How much can be said at a time, by whether they've finished it. */
+export const mostWords = (done: boolean) => (done ? MOST_AFTER : MOST_WORDS);
 export const MOST_GUESS = 80;
 export const MOST_PIECES = 12;
 
@@ -91,15 +114,15 @@ export function finished(p: Place | null, past: boolean, end: number | null, now
   return past && end !== null && wasThere(p, end, now);
 }
 
-/** What someone can be shown: their own words, everyone else's up to where their TV is, and what was said before it started. */
+/** What someone can be shown: their own words, everyone else's up to where their TV is, and what was said before it started. What was said after the end is only for whoever has finished. */
 export const heard = <T extends Pick<Line, "by" | "at">>(lines: T[], me: string, p: Place | null, done: boolean, now: number): T[] =>
-  lines.filter((l) => done || l.by === me || l.at === BEFORE || (p !== null && l.at <= tvAt(p, now)));
+  lines.filter((l) => done || l.by === me || l.at === BEFORE || (p !== null && l.at !== AFTER && l.at <= tvAt(p, now)));
 
 /** How long until the next thing they haven't heard, in milliseconds. Null when nothing's coming, or their TV is stopped. */
 export function nextIn(lines: Pick<Line, "by" | "at">[], me: string, p: Place | null, done: boolean, now: number): number | null {
   if (!p || done || p.startsAt === null || lostTrack(p, now)) return null;
   const at = tvAt(p, now);
-  const next = Math.min(...lines.filter((l) => l.by !== me && l.at > at).map((l) => l.at));
+  const next = Math.min(...lines.filter((l) => l.by !== me && l.at > at && l.at !== AFTER).map((l) => l.at));
   return next === Infinity ? null : next - at + Math.max(0, p.startsAt - now);
 }
 
@@ -112,6 +135,12 @@ export function reactionsOn(all: Reacted[]): Map<string, Map<string, Reaction>> 
     else if (here.delete(by) && !here.size) on.delete(line);
   }
   return on;
+}
+
+/** The words as they are now, as far as these go. */
+export function withEdits(lines: Line[], edits: Edited[]): Line[] {
+  const now = new Map([...edits].sort((a, b) => a.at - b.at).map((e) => [e.line, e.words]));
+  return now.size ? lines.map((l) => (now.has(l.id) ? { ...l, words: now.get(l.id)!, edited: true as const } : l)) : lines;
 }
 
 /** Stops it where it is, or starts it again from there. */
@@ -139,9 +168,11 @@ const BARS = 24;
 const MINUTE = 60_000;
 /** What there is to read back. What somebody was holding is only for the minute it was used at. */
 export const toRead = (lines: Line[]): Line[] => lines.filter((l) => !l.used);
+/** What went on during it. What anyone says about it once it's over isn't in the credits, or in the chart of how it went. */
+export const during = (lines: Line[]): Line[] => lines.filter((l) => l.at !== AFTER);
 /** How much was said and thrown, in equal parts from the start to a little after the last of it. Each part is a round length of time. */
 export function moments(all: Line[]): Moment[] {
-  const lines = toRead(all).filter((l) => l.at !== BEFORE);
+  const lines = during(toRead(all)).filter((l) => l.at !== BEFORE);
   if (!lines.length) return [];
   const last = Math.max(...lines.map((l) => l.at));
   const each = Math.max(0.5, Math.ceil((last + 1) / BARS / MINUTE / 0.5) * 0.5) * MINUTE;

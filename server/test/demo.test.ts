@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
-import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
+import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, SINCE, TONIGHT, WONDERS } from "../src/script.ts";
 import { uproars } from "../../shared/acting.ts";
-import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
+import { AFTER, MOST_AFTER, MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
 import { type Volley, tapped } from "../../shared/thrown.ts";
 import type { Heard, State, Live } from "../../shared/types.ts";
@@ -51,7 +51,7 @@ async function demo(start = "2026-12-01T17:00:00Z", own_countdown = 0) {
   };
   const s = await state();
   const id = (name: string) => s.people.find((p) => p.name === name)!.id;
-  const talk = (episode: number) => listen<Heard>(`/talk/live?title=${s.now!.id}&episode=${episode}`);
+  const talk = (episode: number) => listen<Heard>(`/talk/live?title=${s.now!.id}&episode=${episode}&after=1`);
   const words = (got: Heard[]) => got.flatMap((h) => h.lines).map((l) => l.words || (l.used ? `used ${l.used}` : `${l.pieces} pieces`));
   /** Gets everyone ready and presses play. */
   const begin = async () => {
@@ -120,10 +120,13 @@ describe("what's in it", () => {
     expect(s.group.tz).toBe("Europe/Paris");
   });
   it("only has them say what the app takes", () => {
-    const said = [...Object.values(SAID).flat().map((x) => x[2]), ...TONIGHT.flatMap((n) => [...n.before.map((b) => b.say), ...n.beats.flatMap((b) => ("say" in b ? b.say : "pause" in b ? b.pause : "throws" in b ? b.throws : []))]), ...CHATTER, ...BACK, ...NO_IDEA];
+    const said = [...Object.values(SAID).flat().map((x) => x[2]), ...TONIGHT.flatMap((n) => [...n.before.map((b) => b.say), ...n.beats.flatMap((b) => ("say" in b ? b.say : "edits" in b ? b.to : "pause" in b ? b.pause : "throws" in b ? b.throws : []))]), ...CHATTER, ...BACK, ...NO_IDEA];
     for (const x of said) typeof x === "string" ? expect(x.length).toBeLessThanOrEqual(MOST_WORDS) : expect(x).toBeLessThanOrEqual(MOST_PIECES);
     for (const x of [...Object.values(GUESSED).flat().map((g) => g[1]), ...TONIGHT.flatMap((n) => n.guesses)]) expect(x.length).toBeLessThanOrEqual(MOST_GUESS);
     for (const [at] of Object.values(SAID).flat()) expect(readTime(at)).not.toBeNull();
+    for (const x of [...Object.values(SINCE).flat().map((l) => l[1]), ...TONIGHT.flatMap((n) => n.since.map((b) => b.say))]) expect(x.length).toBeLessThanOrEqual(MOST_AFTER);
+    // Nobody replies to what hasn't been said yet.
+    for (const all of [...Object.values(SINCE).map((x) => x.map(([, say, re]) => ({ say, re }))), ...TONIGHT.map((n) => n.since)]) all.forEach((l, i) => l.re && expect(all.slice(0, i).some((x) => x.say === l.re), l.re).toBe(true));
     // Nobody reacts to what hasn't been said yet, or to their own words.
     for (const [episode, all] of Object.entries(REACTED)) {
       for (const [at, by, , words] of all) {
@@ -133,6 +136,8 @@ describe("what's in it", () => {
     }
     for (const { beats } of TONIGHT) {
       for (const b of beats) if ("reacts" in b) expect(beats.find((x) => "say" in x && x.say === b.to && x.after < b.after && x.by !== b.by), b.to).toBeTruthy();
+      for (const b of beats) if ("say" in b && b.re) expect(beats.find((x) => "say" in x && x.say === b.re && x.after < b.after), b.re).toBeTruthy();
+      for (const b of beats) if ("edits" in b) expect(beats.find((x) => "say" in x && x.say === b.edits && x.after < b.after && x.by === b.by), b.edits).toBeTruthy();
       expect(beats.map((b) => b.after)).toEqual(beats.map((b) => b.after).sort((x, y) => x - y));
     }
     // The most there can be is three of them and a guest.
@@ -184,6 +189,8 @@ describe("the pretend people", () => {
     await a.wait(COUNTDOWN / 1000 + 70);
     const all = a.words(talk);
     for (const b of TONIGHT[0].beats) if ("say" in b) expect(all).toContain(b.say);
+    const wrong = talk.flatMap((h) => h.lines).find((l) => l.words === "It was the nieghbor")!;
+    expect(talk.flatMap((h) => h.edits ?? [])).toContainEqual(expect.objectContaining({ line: wrong.id, words: "It was the neighbor" }));
     const lines = talk.flatMap((h) => h.lines), on = reactionsOn(talk.flatMap((h) => h.reactions));
     for (const b of TONIGHT[0].beats) if ("reacts" in b) expect([b.to, ...on.get(lines.find((l) => l.words === b.to)!.id)!.values()]).toContain(b.reacts);
     // They use what they're holding, and there's a time when everyone goes off at once.
@@ -221,6 +228,40 @@ describe("the pretend people", () => {
     await says("The end!");
     await a.wait(20);
     expect(a.words(talk).filter((x) => BACK.includes(x))).toEqual([]);
+  });
+
+  it("answer you in a reply", async () => {
+    const a = await demo();
+    const talk = await a.talk(7);
+    await a.begin();
+    await a.wait(20);
+    const theirs = talk.flatMap((h) => h.lines).findLast((l) => l.by === a.id("Pearl") && l.words)!;
+    await a.post("/talk/say", { title: a.title, episode: 7, words: "I saw that", re: theirs.id });
+    await a.wait(3);
+    const all = talk.flatMap((h) => h.lines), mine = all.find((l) => l.words === "I saw that")!;
+    expect(mine.re).toBe(theirs.id);
+    expect(all.find((l) => l.re === mine.id)).toMatchObject({ by: a.id("Pearl") });
+  });
+
+  it("finish once you have, and talk about it with you", async () => {
+    const a = await demo();
+    await a.begin();
+    await a.wait(20);
+    await a.post("/talk/seen", { title: a.title, episode: 7 });
+    const talk = await a.talk(7);
+    await a.wait(2);
+    expect(talk.at(-1)!.finished).toHaveLength(1);
+    await a.wait(45);
+    const since = talk.flatMap((h) => h.lines).filter((l) => l.at === AFTER);
+    expect(since.map((l) => l.words)).toEqual(TONIGHT[0].since.map((b) => b.say));
+    expect(since[1].re).toBe(since[0].id);
+    expect(talk.at(-1)!.finished).toHaveLength(5);
+    // None of what they'd have said during it comes after that.
+    expect(talk.flatMap((h) => h.lines).some((l) => l.words === "It was the nieghbor")).toBe(false);
+    expect((await a.state()).chat).toMatchObject({ episode: 7, fresh: 4 });
+    await a.post("/talk/say", { title: a.title, episode: 7, words: "Who let the dog in?" });
+    await a.wait(3);
+    expect(talk.flatMap((h) => h.lines).at(-1)).toMatchObject({ at: AFTER, words: expect.stringMatching(new RegExp(NO_IDEA.map((x) => x.replace(/[?.]/g, "\\$&")).join("|"))) });
   });
 
   it("join in when you start without them, and go on to the next one", async () => {

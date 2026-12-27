@@ -40,6 +40,7 @@ import { Vote } from "./screens/Vote.tsx";
 import { Drawings } from "./screens/Drawings.tsx";
 import { Week } from "./screens/Week.tsx";
 import { Weekly } from "./screens/Weekly.tsx";
+import { After } from "./screens/After.tsx";
 import { Credits } from "./credits.tsx";
 import { wantedPage } from "./wanted.tsx";
 
@@ -67,6 +68,7 @@ function Inside({ address }: { address: string }) {
   const night =
     first === "together" ? <Together />
     : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} from={searchParams.has("back") ? inside(searchParams.get("back")) : null} />
+    : first === "after" && second ? <After key={pathname} id={second} episode={third} back={(searchParams.has("back") && inside(searchParams.get("back"))) || "/"} />
     : first === "credits" && second ? <Credits key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
     : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />
