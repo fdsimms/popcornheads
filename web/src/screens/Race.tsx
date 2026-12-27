@@ -7,7 +7,7 @@ import { type Boat, type Faces, type Pictures, SKY, Scene, along, artFor, facesO
 import { A, go } from "../route.tsx";
 import { ICONS, Icon, useBack } from "../ui.tsx";
 import { boxColor } from "../../../shared/boxes.ts";
-import { COUNT, CRABS, type Heard, type Race as Going, isOver, nth } from "../../../shared/race.ts";
+import { COUNT, CRABS, type Heard, type Race as Going, TIES, isOver, nth } from "../../../shared/race.ts";
 import { listText } from "../../../shared/rules.ts";
 import { type InIt, Run } from "../../../shared/run.ts";
 
@@ -19,16 +19,17 @@ const CRAB_IS = [["The orange crab", "#F0713A"], ["The purple crab", "#A277D0"],
 const SORE = 0.7;
 /** When everyone who isn't on the beach is shown the way from there to their raft, in seconds before the start. */
 const LEAVES = -3.4, ARRIVES = -0.8;
+/** How long it says that the paddle is fixed, in seconds. */
+const FIXED = 0.7;
 
 export function Race() {
-  const { s } = useApp(), offered = s.scenery?.offered ?? [], can = offered.includes("canoe");
+  const { s } = useApp(), can = !!s.scenery?.offered.includes("canoe");
   // It goes with the show and the episode the canoe is from.
   useEffect(() => { if (!can) go("/", true); }, [can]);
-  return can ? <AtBeach tree={offered.includes("crab-tree")} /> : null;
+  return can ? <AtBeach /> : null;
 }
 
-/** `tree` is whether I can know about the crab tree. */
-function AtBeach({ tree }: { tree: boolean }) {
+function AtBeach() {
   const offset = useOffset(), [race, setRace] = useState<Going | null>(null);
   const run = useRef<Run | null>(null);
   const on = useStream("/race/live", useCallback((data: unknown) => {
@@ -40,7 +41,7 @@ function AtBeach({ tree }: { tree: boolean }) {
   useBack(SKY);
   return (
     <div className="racing">
-      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} tree={tree} /> : <><Leave /><p className="wait">Loading</p></>}
+      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} /> : <><Leave /><p className="wait">Loading</p></>}
     </div>
   );
 }
@@ -52,7 +53,7 @@ function tellGot(id: string, crab: number | null, still: () => boolean) {
   send();
 }
 
-function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean; tree: boolean }) {
+function Racing({ race, offset, run, on }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean }) {
   const { me, person } = useApp();
   // Who got there first is news about the same race, and so is a better idea of the server's clock.
   const crew = race.crew.join(), it = useMemo(() => new Run(race, me.id), [race.id, race.startsAt, crew, me.id]);
@@ -61,7 +62,7 @@ function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; 
   // The clock never jumps during a race.
   useEffect(() => { if (race.startsAt === null || isOver(race, Date.now() + offset)) latest.current.offset = offset; }, [race, offset]);
   const canvas = useRef<HTMLCanvasElement>(null), course = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null);
-  const [shows, setShows] = useState({ count: "", place: 0, apart: false }), [ended, setEnded] = useState<number | null>(null);
+  const [shows, setShows] = useState({ count: "", place: 0, apart: 0 }), [ended, setEnded] = useState<number | null>(null);
   const started = race.startsAt !== null, racing = started && !race.got && ended === null;
 
   useEffect(() => {
@@ -72,9 +73,9 @@ function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; 
 
   useEffect(() => {
     const el = canvas.current!, c = el.getContext("2d")!, faces = new Map<string, Faces | "coming">();
-    let art: Pictures | null = null, scene: Scene | null = null, frame = 0, over = false, was = "", opened = false;
+    let art: Pictures | null = null, scene: Scene | null = null, frame = 0, over = false, was = "", opened = false, broke = false, fixed = -9;
     const eye = { x: 0, y: 0, foot: 0, for: null as Run | null }, bumps = new Map<string, number>(), strokes = new Map<string, number>();
-    void artFor(innerWidth, innerHeight).then((made) => { if (!over) scene = new Scene((art = made), calm(), tree); });
+    void artFor(innerWidth, innerHeight).then((made) => { if (!over) scene = new Scene((art = made), calm()); });
     const faceOf = (id: string): Faces | null => {
       const got = faces.get(id), of = latest.current.person(id);
       if (!got && of) {
@@ -95,8 +96,11 @@ function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; 
       if (race.startsAt !== null && !race.got && isOver(race, clock)) setEnded((old) => old ?? 0);
 
       const all = now.order(), mine = all.findIndex((b) => b.by === me.id);
-      const count = race.startsAt === null || race.got ? "" : s < -3 ? "Get ready" : s < 0 ? `${Math.ceil(-s)}` : s < 0.9 ? "Go!" : "";
-      const place = race.startsAt !== null && s > 0 && !race.got && mine >= 0 ? mine + 1 : 0, apart = !!now.mine?.apart, key = `${count} ${place} ${apart}`;
+      const apart = now.mine?.apart ?? 0;
+      if (broke && !apart) fixed = s;
+      broke = apart > 0;
+      const count = race.startsAt === null || race.got ? "" : Math.abs(s - fixed) < FIXED ? "Fixed!" : s < -3 ? "Get ready" : s < 0 ? `${Math.ceil(-s)}` : s < 0.9 ? "Go!" : "";
+      const place = race.startsAt !== null && s > 0 && !race.got && mine >= 0 ? mine + 1 : 0, key = `${count} ${place} ${apart}`;
       if (key !== was) { was = key; setShows({ count, place, apart }); }
       for (const b of all) course.current?.querySelector<HTMLElement>(`[data-of="${keyOf(b)}"]`)?.style.setProperty("--at", `${along(b.y)}`);
 
@@ -123,7 +127,7 @@ function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; 
         if (s > 0 && b.side && strokes.get(k) !== b.paddled) scene!.splash(b.x + b.side * 10, b.y + 2, 4);
         strokes.set(k, b.paddled);
         return {
-          kind: b.kind, loose: b.loose, apart: b.apart > 0, key: k, name: b.by && b.by !== me.id ? (person(b.by)?.name ?? null) : null, color: b.by ? boxColor(person(b.by)?.box ?? 0) : CRAB_IS[b.crab!][1],
+          kind: b.kind, loose: b.loose, apart: b.apart, key: k, name: b.by && b.by !== me.id ? (person(b.by)?.name ?? null) : null, color: b.by ? boxColor(person(b.by)?.box ?? 0) : CRAB_IS[b.crab!][1],
           x: b.x, y: b.y, turn: b.turn, speed: b.speed, side: b.side, lag: s - b.paddled, doing: won ? "laugh" : sore ? "ouch" : "goes", faces: b.by ? faceOf(b.by) : art!.crabs[b.crab!],
         };
       });
@@ -159,9 +163,9 @@ function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; 
         {started && <Course race={race} dots={course} />}
         {racing && shows.place > 0 && <span className="h nth">{nth(shows.place)}</span>}
       </div>
-      <p className={`h three${shows.count === "Get ready" ? " ready" : ""}`} key={shows.count} aria-live="assertive">{shows.count}</p>
-      {racing && it.mine && <div className="oars">{([[-1, "Left"], [1, "Right"]] as const).map(([side, label]) => <Oar key={label} label={shows.apart ? "Fix it" : label} says={shows.apart ? "Fix your paddle" : `Paddle on the ${label.toLowerCase()}`} press={() => press(side)} />)}</div>}
-      {racing && shows.apart && <p className="note told">Your paddle came apart. Fix it, fast.</p>}
+      <p className={`h three${shows.count === "Get ready" || shows.count === "Fixed!" ? " ready" : ""}`} key={shows.count} aria-live="assertive">{shows.count}</p>
+      {racing && it.mine && <div className={`oars${shows.apart ? " ties" : ""}`}>{([[-1, "Left"], [1, "Right"]] as const).map(([side, label]) => <Oar key={label} label={shows.apart ? "Tap" : label} says={shows.apart ? "Tie your paddle back on" : `Paddle on the ${label.toLowerCase()}`} press={() => press(side)} />)}</div>}
+      {racing && shows.apart > 0 && <Broken left={shows.apart} />}
       {!on && <p className="note offline">Connecting…</p>}
       {racing ? !it.mine && <section className="note at-foot" ref={card}><p className="b">They're already racing.</p><p>You can be in the next one.</p></section> : <section className="note at-foot" ref={card}>{race.startsAt === null ? <Waiting race={race} /> : <Ended race={race} run={it} />}</section>}
     </>
@@ -182,6 +186,16 @@ function Course({ race, dots }: { race: Going; dots: RefObject<HTMLDivElement> }
     </div>
   );
 }
+
+/** The canoe's paddle is in pieces, and this is how to fix it: each tap is one more turn of rope. It's over where they'd be going, because they can't until it's fixed. */
+const Broken = ({ left }: { left: number }) => (
+  <div className="note broken" role="status">
+    <p className="h">Your paddle came apart</p>
+    <span className="turns" aria-hidden="true">{Array.from({ length: TIES }, (_, i) => <i key={i} className={i < TIES - left ? "done" : undefined} />)}</span>
+    <p className="b touch">Tap {TIES} times to tie it back on.</p>
+    <p className="b keys">Press an arrow key {TIES} times to tie it back on.</p>
+  </div>
+);
 
 /** Half of the page, to tap with a thumb. */
 function Oar({ label, says, press }: { label: string; says: string; press: () => void }) {
@@ -218,7 +232,6 @@ function Waiting({ race }: { race: Going }) {
           <>
             <span className="b">You have the canoe this time.</span>
             <span>It's faster, but starts farther away.</span>
-            <span>Its paddle can come apart.</span>
           </>
         ) : (
           <>
@@ -229,6 +242,12 @@ function Waiting({ race }: { race: Going }) {
         <span className="touch">Tap left and right to paddle steadily.</span>
         <span className="keys">Paddle steadily with the left and right arrow keys.</span>
         <span>Go straight at white waves, or around them.</span>
+        {race.canoe === me.id && (
+          <>
+            <span className="touch">When its paddle comes apart, tap {TIES} times to fix it.</span>
+            <span className="keys">When its paddle comes apart, press an arrow key {TIES} times to fix it.</span>
+          </>
+        )}
       </div>
       <button className="btn main tall" onClick={() => void send(say, "/race/start")}>Start the race</button>
     </>

@@ -60,7 +60,7 @@ interface Thing {
   first?: true;
 }
 export const THINGS = [
-  { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 5, half: 170, tall: 320, at: [142, -132], first: true },
+  { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 3, half: 170, tall: 320, at: [142, -132], first: true },
   { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [566, -150], first: true },
   // From the race in that episode, so the one here goes with it (shared/race.ts).
   { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 4, half: 176, tall: 70, at: [312, -30], first: true },

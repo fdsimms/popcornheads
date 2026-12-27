@@ -144,15 +144,28 @@ describe("one canoe and rafts", () => {
   it("has a paddle in the canoe that gets loose, comes apart, and is tied back together by tapping", () => {
     let c = CANOE_AT, n = 0;
     while (!c.apart) { const was = c.loose; c = paddle(c, n % 2 ? 1 : -1, n++ * 0.3); expect(c.loose).toBeGreaterThan(was); }
-    expect([n > 15, n < 40, c.apart]).toEqual([true, true, TIES]);
+    expect([n > 30, n < 60, c.apart]).toEqual([true, true, TIES]);
     // It goes nowhere until it's back together.
     const { speed, spin } = c;
     for (let i = 0; i < TIES; i++) { expect(c.apart).toBe(TIES - i); c = paddle(c, 1, 20 + i * 0.1); expect([c.speed, c.spin]).toEqual([speed, spin]); }
     expect([c.apart, c.loose < 0.5, paddle(c, 1, 22).speed > speed]).toEqual([0, true, true]);
-    // Tapping as fast as you can is good for that, and wears it out sooner the rest of the time.
-    let hurried = CANOE_AT, m = 0;
-    while (!hurried.apart) hurried = paddle(hurried, 1, m++ * 0.1);
-    expect(m).toBeLessThan(n);
+  });
+  it("has a paddle that comes apart a few times at most, however it's tapped", () => {
+    // Tapping fast is how it's fixed. When that also broke it, whoever kept it up had a broken paddle all the way.
+    for (const wait of [0.08, 0.12, 0.2, 0.3, 0.45]) for (const way of [steered, eachSide]) {
+      const often = SEEDS.map((x) => {
+        const sea = seaOf(x);
+        let c = CANOE_AT, next = 0, taps = 0, broke = 0;
+        for (let i = 0; !reached(c, sea); i++) {
+          const s = i / 60;
+          if (s >= next) { const was = c.apart; c = paddle(c, way(c, sea, s, taps++) || 1, s); if (c.apart && !was) broke++; next = s + wait; }
+          c = float(c, sea, s, 1 / 60);
+        }
+        return broke;
+      });
+      expect(Math.max(...often), `every ${wait}`).toBeLessThanOrEqual(3);
+      if (wait === 0.3) expect(middle(often)).toBeGreaterThanOrEqual(1);
+    }
   });
   it("has real paddles on the rafts", () => {
     let c = raftAt(0, 1);
