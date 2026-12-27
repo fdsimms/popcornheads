@@ -49,6 +49,7 @@ export const ICONS = {
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   play: "M8 5l11 7-11 7z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
+  pencil: "M4 20l1-5L16.5 3.5a2.1 2.1 0 0 1 3 0l1 1a2.1 2.1 0 0 1 0 3L9 19zM14 6l4 4",
 };
 
 /** The app's own icon, the one on a phone's Home Screen. */
@@ -142,13 +143,13 @@ function usePicture(src: string | null): [string | null, () => void] {
   return [src && broken !== src ? src : null, () => setBroken(src)];
 }
 /** The picture across the top of a page: the wide one, or the sharp version of a tall one. `beside` is for a page with it at the side when
- * there's room, where the tall one fits better. */
-export function Poster({ t, more, beside, children }: { t: Pictured; more?: boolean; beside?: boolean; children?: ReactNode }) {
+ * there's room, where the tall one fits better. `back` is something else to have there instead of it. */
+export function Poster({ t, more, beside, back, children }: { t: Pictured; more?: boolean; beside?: boolean; back?: ReactNode; children?: ReactNode }) {
   const tall = t.art?.replace("/medium_portrait/", "/original_untouched/").replace("/t_cover_big/", "/t_720p/").replace("/t/p/w342/", "/t/p/w780/") ?? null;
   const [src, broke] = usePicture(t.wide ?? tall);
   return (
     <div className={`poster${more ? " more" : ""}`}>
-      {src ? (
+      {back || (src ? (
         <picture>
           {beside && tall && <source media={ROOMY} srcSet={tall} />}
           <img src={src} alt="" style={t.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} />
@@ -158,7 +159,7 @@ export function Poster({ t, more, beside, children }: { t: Pictured; more?: bool
           <Flying few />
           <span className="letter h" aria-hidden="true">{initial(t.name)}</span>
         </>
-      )}
+      ))}
       {children}
       <Edge />
     </div>

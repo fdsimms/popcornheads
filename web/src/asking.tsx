@@ -136,6 +136,8 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
   );
 }
 
+/** What to say when it isn't said what it is. */
+export const waitingFor = (t: Title, episode: number) => `There's something from ${t.name} that could give away what you haven't seen. It's for when you've seen episode ${episode}.`;
 /** For someone who hasn't seen as far as this goes, as far as the app knows. */
 export function CaughtUp({ t, to, text }: { t: Title; to: number; text: string }) {
   const { act, busy } = useApp();

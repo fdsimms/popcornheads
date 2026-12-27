@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MOST_THROWN, type Thrown, type Volley, readThrown, tapped } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, readThrown, tapped } from "../../shared/thrown.ts";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
-import { setup } from "./helpers.ts";
+import { onNow as open, setup } from "./helpers.ts";
 
 const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, half: false, flavor: "butter", piece: 1, hit: null, blocked: false, caught: false, ...more });
 const pieces = (to: string, n: number) => ({ thrown: Array.from({ length: n }, (_, i) => piece(to, { piece: i })) });
@@ -63,24 +63,6 @@ describe("popcorn thrown at someone", () => {
 });
 
 describe("popcorn thrown while others have the app open", () => {
-  /** Opens the connection a phone on Now has. `sent` is what has come since the last time. */
-  const open = async (d: Phone) => {
-    const res = await d.raw("GET", "/api/popcorn/live");
-    expect(res.headers.get("content-type")).toBe("text/event-stream");
-    const reader = res.body!.getReader();
-    let text = "";
-    void (async () => {
-      for (let r = await reader.read(); !r.done; r = await reader.read()) text += new TextDecoder().decode(r.value);
-    })();
-    const sent = async (): Promise<(Volley | null)[]> => {
-      await new Promise((done) => setTimeout(done, 5));
-      const all = text.split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)) as Volley | null);
-      text = "";
-      return all;
-    };
-    return { sent, close: () => reader.cancel() };
-  };
-
   it("reaches them right away, and still waits for whoever it hit until they've seen it land", async () => {
     const a = await setup();
     const [ana, ben, cam] = [await open(a.Ana), await open(a.Ben), await open(a.Cam)];

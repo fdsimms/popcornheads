@@ -92,6 +92,8 @@ function behindOn(ctx: Ctx, t: TitleRow, to: number): number | null {
   return null;
 }
 
+/** Whether I've seen everything up to an episode, as far as the app knows. */
+export const hasSeen = (ctx: Ctx, t: TitleRow, n: number) => (t.status === "done" || reached(ctx, t) >= n) && behindOn(ctx, t, n) === null;
 /** Whether what it asks, or suggests (wanted.ts), could give something away to me. Someone can ask partway through an episode, and then it waits until the others have finished it. */
 export const waits = (ctx: Ctx, t: TitleRow, q: Pick<QuestionRow, "by_id" | "asked_after">) => q.by_id !== ctx.me!.id && behindOn(ctx, t, q.asked_after) !== null;
 
