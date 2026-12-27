@@ -75,6 +75,15 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const spinning = useRef(0);
   useEffect(() => () => clearTimeout(spinning.current), []);
   const saved = useSavedToggle(on.outfit);
+  // How tall the row of tabs is, which changes with the size of the text. The headings under it pin right below (styles.css).
+  const kinds = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = kinds.current;
+    if (!row) return;
+    const watch = new ResizeObserver(() => row.parentElement!.style.setProperty("--kinds", `${row.offsetHeight}px`));
+    watch.observe(row, { box: "border-box" });
+    return () => watch.disconnect();
+  }, [made]);
 
   /** Moves it once, the way `how` says (styles.css). */
   const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
@@ -152,7 +161,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           </div>
           <Edge />
         </div>
-        <div className="kinds" role="group" aria-label="What to change">
+        <div ref={kinds} className="kinds" role="group" aria-label="What to change">
           {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
