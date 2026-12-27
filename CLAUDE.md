@@ -51,7 +51,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   server sends in `phone/check/cards.json`, and a Mac reads it with the Swift after every change to it (`.github/workflows/ios.yml`). That's also the only place the Swift is
   compiled, so look at the pictures it takes before you say a change to the card works. A phone keeps the app it has when the server changes, so add a field as optional, and don't take one away.
 - **What buzzes in the iPhone app, and how, is `shared/buzz.ts`** (the owner's choice, 27 December 2026): popcorn that hits your own box on Now, a hat that you knock off or lose, the last three
-  seconds of a countdown and its start, a tap on what a box is holding, on the phone it was tapped on, and what opens when a finger holds a message or your box. What others say or throw during a show doesn't. The
+  seconds of a countdown and its start, a tap on what a box is holding, on the phone it was tapped on, what opens when a finger holds a message or your box, and your own reaction as it lands, each in its own way (`REACTION_FEELS`). What others say or throw during a show doesn't. The
   app only plays the one tap it's sent, so changing any of it needs no new build. A new trick or item to pass around needs a feel there. An app from before it could buzz takes every message
   for the card and would take that down, so whatever else the site ever sends has to wait until the app says it can (`popcornheadsBuzzes`, `phone/App.tsx`).
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
@@ -68,7 +68,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   (`web/src/keyboard.ts`), or it puts the keyboard away.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, and go with them. A phone never moves what's
-  being read to make room for one, so they sit over a corner.
+  being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
+  own (`web/src/landing.ts`; the owner asked for more than a small pop, 27 December 2026). Yours comes over from where you picked it. A new one needs its moves in `MOVES` there, and a feel.
 - **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
   as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
   (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
@@ -181,10 +182,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
   screen lists what `offered` or `offeredBySet` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
-- **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
-  wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
+- **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. It's 20 when there's no
+  room for it in 15, which is mostly when a color for clothes has been picked (`SIZES`). Something new to wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
   `server/test/outfitCode.test.ts` says so when something is missing. A code
-  never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
+  never has their popcornhead's own color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender won.
 - **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
   One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
@@ -231,7 +232,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
   vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
-  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`).
+  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it: the pull and the tool beside it
+  are solid (`corner`, `Room.tray`), so it rolls off them to the left, and it lies on top of the tabs without hanging over them (`low`, `shared/toss.ts`).
 - **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
   the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle

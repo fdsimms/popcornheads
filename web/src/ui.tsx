@@ -44,6 +44,7 @@ export const ICONS = {
   no: "M6 6l12 12M18 6L6 18",
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6",
   next: "M9 5l7 7-7 7",
   back: "M15 5l-7 7 7 7",
   down: "M5 9l7 7 7-7",
@@ -362,3 +363,6 @@ export function Send({ label = "Send this to the group chat", main, ...what }: S
     </button>
   );
 }
+
+/** A circle with a line through it, where a choice is to have nothing. */
+export const NOTHING = <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;
