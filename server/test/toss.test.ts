@@ -578,7 +578,13 @@ describe("hats", () => {
           expect(far()).toBeLessThan(1.65);
         };
         go(mouth.x, mouth.y, 7, held);
-        // It hangs straight down when the vacuum is still, and goes out behind it when it isn't.
+        // It swings a little under a vacuum that's still, without trembling or being stretched, and goes out behind it when it isn't.
+        const turns: number[] = [];
+        go(mouth.x, mouth.y, 3, () => (turns.push(l.turn), expect(Math.abs(l.stretch - 1)).toBeLessThan(0.03)));
+        expect(Math.min(...turns)).toBeLessThan(-0.1);
+        expect(Math.max(...turns)).toBeGreaterThan(0.1);
+        const ways = turns.slice(1).map((turn, i) => Math.sign(turn - turns[i]));
+        expect(ways.slice(1).filter((way, i) => way !== ways[i]).length).toBeLessThan(6);
         expect(l.y).toBeGreaterThan(mouth.y + 10);
         expect(Math.abs(l.x - mouth.x)).toBeLessThan(8);
         go(mouth.x - 150, mouth.y, 0.5, held);
