@@ -65,7 +65,7 @@ describe("what somebody has on", () => {
     const ben = await a.Ben.state();
     expect(ben.nights.map((n) => n.busy)).toEqual([[a.ids.Ana], []]);
     expect(ben.calendar).toEqual({ events: [], link: null, phone: false });
-    expect(JSON.stringify(ben)).not.toMatch(/Dinner|Gym|Away|private-abc/);
+    expect(JSON.stringify(ben)).not.toMatch(/\b(Dinner|Gym|Away|private-abc)\b/);
     expect((await a.Ana.state()).nights[0].busy).toEqual([]);
   });
 

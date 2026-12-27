@@ -4,10 +4,12 @@ import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, tell } from "./context.ts";
 import { type QuestionRow, begunTo, rowsFor } from "./questions.ts";
 import { type TitleRow, booked, getRound, getTitle } from "./rows.ts";
-import { type ShowId, prizeOf, showFor } from "../../shared/outfit.ts";
+import { checklistFor, missingIn } from "../../shared/checklist.ts";
+import { showFor } from "../../shared/outfit.ts";
 import { MOST_ASK, MOST_CHOICE, isRight, lastLock, twice } from "../../shared/questions.ts";
 import { fullName } from "../../shared/rules.ts";
-import { HOME, ITEMS, ITEM_BY, type ItemId, MOST_OWN, MOST_PEOPLE, type Missing, PROPOSE, type Weekly, type WeeklySetup, itemFor } from "../../shared/weekly.ts";
+import type { State } from "../../shared/types.ts";
+import { HOME, ITEM_BY, type ItemId, MOST_OWN, MOST_PEOPLE, PROPOSE, type Weekly, type WeeklySetup, itemFor } from "../../shared/weekly.ts";
 
 // Weekly questions (shared/weekly.ts). They're rows in `questions` like any other, asked by nobody, one of each for the next episode. Who holds the
 // item isn't saved anywhere: it's worked out from the answers, so putting one right moves it, and somebody who hasn't looked still sees who had it.
@@ -145,22 +147,12 @@ export function heldBy(ctx: Ctx): Map<string, ItemId> {
 const keeperOf = (ctx: Ctx) => ctx.db.prepare("SELECT id FROM people WHERE group_id = ? AND guest = 0 ORDER BY joined_at, rowid LIMIT 1").get(ctx.group.id) as { id: string } | undefined;
 export const isKeeper = (ctx: Ctx, personId: string) => keeperOf(ctx)?.id === personId;
 
-function missingFor(t: TitleRow): Missing[] {
-  if (t.kind !== "show" || t.no_drawings) return [];
-  const show: ShowId | null = showFor(t);
-  const s = setupOf(t);
-  return [
-    ...(show ? [] : ["set" as const]),
-    ...(show && prizeOf(show) ? [] : ["prize" as const]),
-    ...(s?.home && !(show && ITEMS[show]) ? ["item" as const] : []),
-  ];
-}
 /** The shows that are on or coming up, with something still to draw. */
-export function drawings(ctx: Ctx): { title: string; name: string; missing: Missing[] }[] {
+export function drawings(ctx: Ctx): State["drawings"] {
   const picked = getRound(ctx.db, ctx.group.id)?.picked_id;
   return on(ctx)
-    .filter((t) => isOn(ctx, t) || t.id === picked)
-    .map((t) => ({ title: t.id, name: fullName(t), missing: missingFor(t) }))
+    .filter((t) => !t.no_drawings && (isOn(ctx, t) || t.id === picked))
+    .map((t) => ({ title: t.id, name: fullName(t), missing: missingIn(checklistFor(t, !!setupOf(t)?.home)) }))
     .filter((x) => x.missing.length);
 }
 /** Tells them once when there's something to draw, and once more for an item that's still missing a few episodes in. */

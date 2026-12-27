@@ -527,7 +527,7 @@ describe("a night", () => {
     await a.Dee.post("/api/talk/say", { ...a.ep, words: "Ads" });
     const h = await cam.next();
     expect(h).toMatchObject({ lines: [{ words: "Ads" }], gone: [], reactions: [] });
-    expect(JSON.stringify(h)).not.toMatch(/heart|wow|"up"|down/);
+    expect(JSON.stringify(h)).not.toMatch(/"(heart|wow|up|down)"/);
     // Then each at its own minute, as it happened.
     const dee = { [a.ids.Dee]: "down" };
     a.wait(40_000);

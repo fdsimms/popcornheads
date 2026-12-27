@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { onNow, setup } from "./helpers.ts";
+import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
 import { HOME, LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
+import type { Heard } from "../../shared/race.ts";
 import type { State } from "../../shared/types.ts";
 import { CAMP } from "../../web/src/camp.ts";
 import { CANOE, canoeAt, riderAt } from "../../web/src/canoe.ts";
@@ -14,6 +15,8 @@ const JUNGLE = { kind: "show", name: "Outlast: The Jungle", season: 1 } as const
 /** What there is for the jungle, and for when nothing is on. */
 const CAMPING = thingsFor(JUNGLE).map((t) => t.id), INDOORS = thingsFor(null).map((t) => t.id);
 const SHOW = { ...JUNGLE, episodes: 8, to: "now", watched: 5 };
+/** What's there before episode 5. */
+const EARLY: ThingId[] = ["lean-to", "campfire", "palm", "ferns", "camp-sign"];
 
 describe("what's around everyone on Now", () => {
   const on = async () => {
@@ -29,7 +32,8 @@ describe("what's around everyone on Now", () => {
     expect((await a.Ana.state()).scenery).toBeNull();
     const b = await on();
     expect((await b.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
-    expect(startWith(JUNGLE).map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "campfire"]);
+    // There's as much as there can be from the start, or it'd be nearly empty when a season is unveiled.
+    expect(startWith(JUNGLE).map((p) => p.id)).toEqual(CAMPING);
     expect([placeOf(JUNGLE), placeOf({ kind: "show", name: "OUTLAST the jungle" }), placeOf({ kind: "show", name: "Outlast" }), placeOf({ kind: "game", name: JUNGLE.name })]).toEqual(["jungle", "jungle", null, null]);
   });
   it("can be changed by anyone, for everyone, one thing at a time", async () => {
@@ -41,7 +45,7 @@ describe("what's around everyone on Now", () => {
     expect(a.told("Ana")).toEqual([]);
     await a.Cam.post("/api/scenery", { take: "campfire" });
     const s = await a.Ana.post("/api/scenery", put({ x: 200, flip: true }));
-    expect(s.scenery!.things.map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
+    expect(s.scenery!.things.map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "ferns", "camp-sign", "palm"]);
     expect(s.scenery!.things.at(-1)).toEqual({ id: "palm", x: 200, y: -150, flip: true, words: "" });
     expect((await a.Dee.state()).scenery).toEqual(s.scenery);
     // Taking everything away is up to them too, and so is taking away what's already gone.
@@ -59,7 +63,7 @@ describe("what's around everyone on Now", () => {
     expect((await a.Ana.state()).scenery!.offered).toEqual(INDOORS);
     expect(await a.Ben.no("/api/scenery", put())).toBe("That doesn't go with what's on now.");
     const next = (await a.Ana.post("/api/titles", { ...SHOW, season: 2 })).now!.id;
-    expect((await a.Ana.state()).scenery).toEqual({ things: [fresh("lean-to"), put().put], offered: ["lean-to", "campfire", "palm", "ferns", "camp-sign"], later: null });
+    expect((await a.Ana.state()).scenery).toEqual({ things: [fresh("lean-to"), fresh("ferns"), fresh("camp-sign"), put().put], offered: EARLY, later: null });
     expect(await a.Ben.no("/api/scenery", put({ id: "crab-tree" }))).toBe("That doesn't go with what's on now.");
     // It's all where it was if they go back to that one.
     await a.Ben.post("/api/scenery", put({ x: 300 }));
@@ -129,7 +133,7 @@ describe("what's around everyone on Now", () => {
     await a.Ana.post("/api/titles", { ...SHOW, watched: 4 });
     const s = await a.Ana.state();
     // Nobody is told that there's more to come, either.
-    expect(s.scenery).toEqual({ things: [fresh("lean-to"), fresh("campfire")], offered: ["lean-to", "campfire", "palm", "ferns", "camp-sign"], later: null });
+    expect(s.scenery).toEqual({ things: EARLY.map(fresh), offered: EARLY, later: null });
     for (const word of ["crab-tree", "canoe"]) expect(JSON.stringify(s)).not.toContain(word);
     for (const x of [put({ id: "canoe" }), { take: "crab-tree" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
     await a.Ana.post("/api/progress", { watched: 5 });
@@ -138,17 +142,17 @@ describe("what's around everyone on Now", () => {
   it("keeps it from someone who missed that one, until they say they've caught up", async () => {
     const a = await missed();
     // While it's on, it's nobody's yet.
-    for (const p of a.everyone) expect(await idsIn(p)).toEqual(["lean-to", "campfire"]);
+    for (const p of a.everyone) expect(await idsIn(p)).toEqual(EARLY);
     a.go("2026-12-04T03:20:00Z");
     await a.Ben.post("/api/progress", { watched: 5 });
     for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
     const { now, scenery } = await a.Dee.state();
-    expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([["lean-to", "campfire"], ["lean-to", "campfire", "palm", "ferns", "camp-sign"], 5]);
+    expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([EARLY, EARLY, 5]);
     // What Dee changes leaves what Dee can't see where it was.
     await a.Dee.post("/api/scenery", put());
     await a.Dee.post("/api/scenery", { take: "campfire" });
-    expect(await idsIn(a.Dee)).toEqual(["lean-to", "palm"]);
-    expect(await idsIn(a.Cam)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
+    expect(await idsIn(a.Dee)).toEqual(["lean-to", "ferns", "camp-sign", "palm"]);
+    expect(await idsIn(a.Cam)).toEqual(["crab-tree", "lean-to", "canoe", "ferns", "camp-sign", "palm"]);
     // Dee's phone isn't told that somebody rocked a canoe, and can't rock one.
     const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
     await cam.sent(), await dee.sent();
@@ -164,6 +168,22 @@ describe("what's around everyone on Now", () => {
     // Ana missed it too, and hasn't said anything.
     expect((await a.Ana.state()).scenery!.later).toBe(5);
   });
+  it("keeps the race in the canoes from someone who hasn't seen that one, as it does the canoe", async () => {
+    const a = await missed();
+    a.go("2026-12-04T03:20:00Z");
+    await a.Ben.post("/api/progress", { watched: 5 });
+    const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
+    await cam.sent(), await dee.sent();
+    const ben = await listen<Heard>(a.Ben, "/api/race/live");
+    // Cam is told that Ben is waiting. Dee's phone isn't told that anything has changed, and can't go there.
+    expect([(await a.Cam.state()).atRiver, (await a.Dee.state()).atRiver]).toEqual([[a.ids.Ben], []]);
+    expect([(await cam.sent()).length, await dee.sent()]).toEqual([1, []]);
+    expect((await a.Dee.call("GET", "/api/race/live")).body.error).toBe("There's nothing to race to right now.");
+    for (const what of ["again", "start", "move", "got"]) expect(await a.Dee.no(`/api/race/${what}`)).toBe("There's nothing to race to right now.");
+    await a.Dee.post(`/api/titles/${(await a.Dee.state()).now!.id}/caught-up`, { episode: 5 });
+    expect((await a.Dee.state()).atRiver).toEqual([a.ids.Ben]);
+    await Promise.all([ben.close(), cam.close(), dee.close()]);
+  });
   it("pours on every phone when somebody makes it rain, with nothing there to tap", async () => {
     const a = await on(), ana = await onNow(a.Ana);
     for (const id of CAMPING) await a.Ben.post("/api/scenery", { take: id });
@@ -173,7 +193,9 @@ describe("what's around everyone on Now", () => {
     await ana.close();
   });
   it("does the same on every phone when it's tapped, unless it's gone", async () => {
-    const a = await on(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
+    const a = await on();
+    await a.Cam.post("/api/scenery", { take: "palm" });
+    const [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
     await ana.sent(), await ben.sent();
     expect(await a.Ben.post("/api/popcorn/touch", { id: "canoe" })).toEqual({ ok: true });
     expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], touched: { id: "canoe" }, saved: null }]);
@@ -587,7 +609,7 @@ describe("a scene in History", () => {
   it("is kept as it was when it was finished, whatever a later season there does", async () => {
     const a = await finished();
     const was = (await past(a.Ben)).scene!;
-    expect(was.things.map((p) => p.id)).toEqual([...startWith(JUNGLE).map((p) => p.id), "palm"]);
+    expect(was.things.map((p) => p.id)).toEqual([...CAMPING.filter((id) => id !== "palm"), "palm"]);
     await a.Ana.post("/api/titles", { ...SHOW, season: 2, watched: 0 });
     await a.Ana.post("/api/scenery", { take: "palm" });
     expect((await past(a.Ben)).scene).toEqual(was);
@@ -596,7 +618,7 @@ describe("a scene in History", () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { ...SHOW, watched: 3 });
     await a.Ana.post("/api/finish", { quit: true });
-    expect((await past(a.Ana)).scene!.things.map((p) => p.id)).toEqual(["lean-to", "campfire"]);
+    expect((await past(a.Ana)).scene!.things.map((p) => p.id)).toEqual(EARLY);
   });
   it("isn't there for what never had any", async () => {
     const a = await setup();

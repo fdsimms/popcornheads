@@ -197,20 +197,22 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   };
 }
 
-/** Opens the connection a phone on Now has. `sent` is what has come since the last time. */
-export async function onNow(d: Awaited<ReturnType<typeof setup>>["Ana"]) {
-  const res = await d.raw("GET", "/api/popcorn/live");
+/** Opens a connection that a phone keeps open. `sent` is what has come since the last time. */
+export async function listen<T>(d: Awaited<ReturnType<typeof setup>>["Ana"], path: string) {
+  const res = await d.raw("GET", path);
   if (res.headers.get("content-type") !== "text/event-stream") throw new Error(`${res.status}`);
   const reader = res.body!.getReader();
   let text = "";
   void (async () => {
     for (let r = await reader.read(); !r.done; r = await reader.read()) text += new TextDecoder().decode(r.value);
   })();
-  const sent = async (): Promise<(Volley | null)[]> => {
+  const sent = async (): Promise<T[]> => {
     await new Promise((done) => setTimeout(done, 5));
-    const all = text.split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)) as Volley | null);
+    const all = text.split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)) as T);
     text = "";
     return all;
   };
   return { sent, close: () => reader.cancel() };
 }
+/** The one a phone on Now has. */
+export const onNow = (d: Awaited<ReturnType<typeof setup>>["Ana"]) => listen<Volley | null>(d, "/api/popcorn/live");

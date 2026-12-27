@@ -8,7 +8,7 @@ import { type Placed, boat, inFront, sizeAt } from "../../shared/scenery.ts";
 
 /**
  * A scene on a card in History, only to look at: it's moved and tapped on its own page (screens/Scene.tsx). `children` are the boxes in the front
- * row, and there may be none. Whoever is in the canoe sits up in it, as on its own page. It goes inside a `Poster` with a `Backdrop` behind it.
+ * row, and there may be none. What's `up` is what comes up when it's unveiled (unveiling.tsx). Whoever is in the canoe sits up in it, as on its own page. It goes inside a `Poster` with a `Backdrop` behind it.
  */
 export function StillScene({ things, boxes }: { things: readonly Placed[]; boxes: { id: string; box: ReactNode; none: boolean }[] }) {
   const ref = useRef<HTMLDivElement>(null), row = useRow(ref, boxes.length);
@@ -18,9 +18,11 @@ export function StillScene({ things, boxes }: { things: readonly Placed[]; boxes
       {which.map((p) => {
         const size = p === canoe && moored ? moored.k : sizeAt(p.y), x = p === canoe && moored ? moored.x : p.x;
         return (
-          <g key={p.id} transform={`translate(${x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`}>
-            {p.id === "canoe" && !near && <><Art svg={WATER} /><Outline><Art svg={CAMP.canoe.back!} /></Outline></>}
-            {(p !== canoe || near) && <Outline><Drawing id={p.id} words={p.words} /></Outline>}
+          <g key={p.id} data-thing={p.id} transform={`translate(${x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`}>
+            <g className="up">
+              {p.id === "canoe" && !near && <><Art svg={WATER} /><Outline><Art svg={CAMP.canoe.back!} /></Outline></>}
+              {(p !== canoe || near) && <Outline><Drawing id={p.id} words={p.words} /></Outline>}
+            </g>
           </g>
         );
       })}

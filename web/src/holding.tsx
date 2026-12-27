@@ -127,7 +127,7 @@ const choiceAt = ({ clientX: x, clientY: y }: PointerEvent) => (document.element
  */
 export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; stop: boolean; box: () => HTMLElement | undefined; floor: () => number; drop: (pointer: number) => void }) {
   const { has, tryOn, pick, told, tell } = useContext(Yours)!;
-  const outfits = useApp().s.me.outfits.length > 0;
+  const { s } = useApp(), outfits = s.me.outfits.length > 0;
   const [open, setOpen] = useState(false);
   const [el, setEl] = useState<HTMLElement>();
   useLayoutEffect(() => setEl(mine ? box() : undefined), [mine]);
@@ -187,14 +187,14 @@ export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; st
       if (!finger.current) show();
     },
   };
-  // In the page rather than over it, so it has the page's colors.
+  // In the page rather than over it, so it has the page's colors. The tip waits until a new show is unveiled, because it would be over the button for that.
   const sheet = el?.closest(".sheet");
   return {
     hold: mine ? hold : {},
     open: show,
     // Nobody can hold a box with a keyboard or a screen reader. With nothing in their hand, the box itself opens the menu.
     swap: stop && has.hand !== "none" && <button type="button" className="swap" aria-label={outfits ? "Change your outfit or what's in your hand" : "Change what's in your hand"} aria-haspopup="dialog" onClick={show} />,
-    menu: el && sheet && createPortal(open ? <Menu box={el} floor={floor} close={() => setOpen(false)} /> : !told && stop && <Tip outfits={outfits} box={el} floor={floor} close={tell} />, sheet),
+    menu: el && sheet && createPortal(open ? <Menu box={el} floor={floor} close={() => setOpen(false)} /> : !told && stop && !s.unveil?.covered && <Tip outfits={outfits} box={el} floor={floor} close={tell} />, sheet),
   };
 }
 

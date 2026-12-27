@@ -363,19 +363,31 @@ export const UMBRELLA =
   bit("M0 -1Q-36 3 -45.5 37Q-34 28 -22.5 36Q-17 8 0 -1ZM0 -1Q36 3 45.5 37Q34 28 22.5 36Q17 8 0 -1Z", ROSE) +
   pen("M0 -1Q-36 3 -45.5 37M0 -1Q-17 8 -22.5 36M0 -1Q17 8 22.5 36M0 -1Q36 3 45.5 37", 1.6, mix(GOLD, DARK, 0.55)) +
   solid(oval(0, -3, 4.4), CREAM, THIN);
-/** The toucan on the wing, facing right, with the middle of it at 0, 0. Its wings are what `flap` moves. */
+/**
+ * The toucan on the wing, facing right, with the middle of it at 0, 0. What moves is in groups with names (toucan.tsx): the wings (`flap`), the head
+ * (`nod`, more than once, because the neck goes over part of it), both halves of its bill, what's inside that, its eye, and what it has just swallowed.
+ */
 export const FLYING = (() => {
-  const wing = (c: string) => `<g transform="translate(-3 -4)"><g class="flap">${solid("M8 1Q9 -26 -17 -37Q-17 -30 -21 -30Q-19 -24 -23 -22Q-19 -17 -21 -13Q-15 -11 -9 2Z", c, THIN)}</g></g>`;
+  const COAT = "#3E2A38", BILL = "#EE9A3A", TIP = "#33202B";
+  const wing = (c: string) => `<g transform="translate(-3 -4)">${part("flap", solid("M8 1Q9 -26 -17 -37Q-17 -30 -21 -30Q-19 -24 -23 -22Q-19 -17 -21 -13Q-15 -11 -9 2Z", c, THIN))}</g>`;
   return (
     turn("translate(5 -1)", wing("#33202B")) +
     solid("M-14 -4Q-32 -10 -41 -5L-35 -1L-41 4Q-28 8 -13 5Z", "#33202B", THIN) +
     pen("M-8 8L-15 12M-3 9L-9 14", 1.9, "#6FA3C0") +
-    solid("M-19 0Q-16 -12 1 -12Q8 -19 17 -17Q28 -14 25 -4Q21 9 2 11Q-14 12 -19 0Z", "#3E2A38") +
-    solid("M14 -14Q25 -13 23.5 -4Q18 5 10 4Q7 -6 14 -14Z", "#F2D66B", HAIR) +
-    solid("M20 -15Q40 -19 46 -4Q45 1 41.5 1Q37 -4 21 -3Z", "#EE9A3A") +
-    bit("M40.5 -11.5Q46 -7 46 -2.5Q45 1 41.5 1Q40 -2 38 -3Z", "#33202B") +
-    pen("M22 -8.5Q35 -9.5 43 -3", 1.1, "#A8541E") +
-    bit(oval(17, -9.5, 3.8), "#6FB7D6") + bit(oval(17.6, -9.5, 1.9)) +
+    hidden("lump", solid(oval(0, 0, 9.5), COAT)) +
+    part("trunk", solid("M-19 0Q-16 -12 1 -12Q12 -13 16 -5Q17 5 11 8Q7 11 2 11Q-14 12 -19 0Z", COAT)) +
+    part("nod",
+      hidden("gob", bit("M19 -8L30 -15.5Q28.5 -8 30 0Z", "#7A2036") + bit("M20 -8Q26 -9.5 28 -7Q25 -4.5 20 -6Z", "#E8788A")) +
+      part("lower", solid("M20 -8.5Q34 -9 42.5 -2.8Q42.5 0 40.5 -.5Q35 -4 21 -3Z", BILL, THIN) + bit("M37.5 -6Q41 -4.5 42.5 -2.8Q42.5 0 40.5 -.5L36.6 -2.3Z", TIP)) +
+      part("upper",
+        solid("M20 -15Q40 -19 46 -4Q45 1 41.5 1Q43 -2 38 -5.5Q32 -9 20.5 -7.5Z", BILL, THIN) +
+        bit("M40.5 -11.5Q46 -7 46 -2.5Q45 1 41.5 1Q43 -2 38.6 -5.2Z", TIP)) +
+      solid("M4 -8Q8 -19 17 -17Q28 -14 25 -4Q22 5 12 7Q3 5 4 -8Z", COAT)) +
+    // The neck, without a line around it, over where the head and the rest of it meet.
+    bit(oval(5, -1.5, 9.6, 8.2), COAT) +
+    part("nod",
+      solid("M14 -14Q25 -13 23.5 -4Q18 5 10 4Q7 -6 14 -14Z", "#F2D66B", HAIR) +
+      bit(oval(17, -9.5, 3.8), "#6FB7D6") + part("awake", bit(oval(17.6, -9.5, 1.9))) + hidden("glad", pen("M14.6 -8.6Q17 -11.8 19.6 -8.8", 1.7))) +
     wing("#54404F")
   );
 })();

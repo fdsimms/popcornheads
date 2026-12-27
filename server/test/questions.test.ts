@@ -259,7 +259,8 @@ describe("what happened", () => {
     await a.say(a.Dee, RIGHT);
     await a.say(a.Ana, [1]);
     expect(a.told("Ben").filter((x) => x.includes("prize"))).toEqual(["See if you won the prize for Outlast"]);
-    expect(JSON.stringify(a.db.prepare("SELECT * FROM notices").all())).not.toMatch(/Ari|married|Eli/);
+    // Whole words, because the ids in there are random letters, and "Ari" turns up in one now and then.
+    expect(JSON.stringify(a.db.prepare("SELECT * FROM notices").all())).not.toMatch(/\b(Ari|married|Eli)\b/);
     const b = await asked({ prize: false });
     await b.log(7);
     await b.say(b.Dee, RIGHT);

@@ -32,7 +32,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts` or `busy.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts` or `race.ts`**, not in the app.
 - **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy
   (`Night.busy`) and never what or when, only for nights that are put to the group or set, because trying times on the page where you suggest them would work
   out somebody's hours. Guests get none of it. A link is as good as a password: it's never logged or sent back, and only calendar hosts are fetched
@@ -147,7 +147,6 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   2026). Their answers list everyone, and `Weekly.gone` hides who has left (only answers to a question marked `leaves`), again only as far as that person has looked.
 - **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
-  Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).
   Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no
   sparks or anything else that looks caught halfway (the owner's choice, 27 December 2026).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
@@ -197,8 +196,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
   same size, and what they play never counts as a hit. A blade or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
   instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
-  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, or tapping what somebody is
-  holding, shows it.
+  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, tapping what somebody is
+  holding, or waiting at the river for a race, shows it.
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
@@ -282,12 +281,22 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
+- **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
+  for who won, the prize, the scenery, its way in and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
+  once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
+  there. So something new that every show gets drawn for it goes in `DRAWINGS` and `checklistFor`, or nobody is reminded to ask for it.
 - **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle). There's one for the group, anyone in it
   can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts` or `room.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
   what has happened in it. An id that has shipped is never renamed or removed.
 - **Scenery goes with the place a season is in, and most things with that season alone** (`PLACES`, and `from` and `season` in `THINGS`; the owner's choice, 27 December 2026, over all of it going with the show). So
   something new from what's on gets that season's number, as the crab tree has. Only what suits the place in any season (a palm tree) goes without one, and only what suits the show anywhere (a campfire) is from the show
   itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
+- **What a new show has behind everyone is covered up on Now until each person unveils it** (`shared/unveil.ts` says what happens when, tested; `web/src/unveiling.tsx`; the owner asked for a big to-do, 27 December 2026).
+  In a place with a way in drawn for it, everyone goes in (`WAYS`, `web/src/ways.ts`; `way` in `PLACES`): in The Jungle they push through the leaves and look around as things come up. Everything else gets a curtain, which opens on the
+  scenery, or on the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same thing for every show). So a new place needs a way in of its own, taken from what it's like to
+  arrive there, and has the curtain until it's drawn. It plays over the whole screen once for each person, for each season in each place. They can skip it or play it again, and with less motion turned on there's no cover at all.
+- **There's little scenery when a season starts, so how long it takes goes by how much is there** (`planOf`), and whatever is put there later comes up on Now the first time each person sees it (`fresh`, `server/src/unveil.ts`), and
+  then does what it does when it's tapped. A new thing gets all of that by itself. What each person has seen is theirs alone, and is only ever compared with what `sceneryOn` answers, so nothing tells of something from an episode they haven't seen.
 - **While nothing is on, everyone is in a living room** (`HOME`, `shared/scenery.ts`; drawn in `web/src/room.ts`; the owner's idea, 27 December 2026), and what the group changes in it is there the next time. It's
   only for when nothing is on: a show without scenery still has its picture. As with clothes, it only has what somebody might really have at home.
 - **Something in the scenery that's from an episode waits until you've seen it** (`episode`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)
@@ -312,6 +321,16 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   is a `Prop`, so none of it is ever a hit. Everything new that's out in the rain has to be as it was once it's over (`server/test/rain.test.ts`).
 - **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
   thing with a flame asks `burning`.
+- **With the canoe, there's a race down the river to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026), from a button on the scenery. It's there for whoever can have the canoe
+  (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen that. Getting there first wins nothing, because the prize is the only thing anybody wins, and
+  nobody gets a message: Now says who's waiting, while they wait. None of it is saved. Guests aren't in it. The demo's show has no scenery, so it isn't there either.
+- **In a race, only somebody's own phone moves their canoe** (`Run`), and says where it is a few times a second, as only the phone popcorn was thrown on decides whether it hit. The others smooth that out, so two phones
+  are never quite the same, and whoever the server hears from first was first. Every phone makes the same river from the race's number (`riverOf`), and the same crabs, who race whoever is there alone. Pretend
+  popcornheads in those canoes would look as if somebody was there.
+- **Everybody can finish every river, however they paddle**, not at all included, and an even rhythm is faster than tapping as fast as you can. `server/test/race.test.ts` paddles down 40 of them in
+  several ways, so run it after any change to how a canoe goes or what's in the water. Something new in the river needs room to get past it or a way around it, or somebody is stuck there.
+- **The river is a canvas** (`web/src/river.tsx`), the one thing here that isn't drawn by the page, because all of it moves in every frame. It's made of the same drawings as the rest (`drawn`, `web/src/raster.tsx`, turns one into a
+  picture), so a new body, hat or color is right in a canoe by itself. With less motion turned on, nothing flies out and the water holds still, and the race is the same.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

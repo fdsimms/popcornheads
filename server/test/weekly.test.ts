@@ -118,8 +118,9 @@ describe("weekly questions", () => {
 describe("being reminded to have things drawn", () => {
   it("is for whoever has been there longest, once before it starts and again for the item", async () => {
     const a = await weekly({ watched: 0 });
-    expect((await a.Ana.state()).drawings).toEqual([{ title: a.title, name: "Rose Island, season 2", missing: ["set", "prize", "item"] }]);
-    expect((await a.Dee.state()).drawings).toEqual([]);
+    expect((await a.Ana.state()).drawings).toEqual([{ title: a.title, name: "Rose Island, season 2", missing: ["set", "title", "scene", "prize", "place", "way", "item"] }]);
+    const dee = await a.Dee.state();
+    expect([dee.drawings, dee.keeper, (await a.Ana.state()).keeper]).toEqual([[], false, true]);
     await a.log(3);
     await a.Ana.state();
     expect(a.told("Ana").filter((x) => x.includes("Rose Island"))).toEqual(["Get the drawings for Rose Island before you start", "Rose Island still needs its item drawn"]);

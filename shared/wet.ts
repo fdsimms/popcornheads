@@ -31,4 +31,4 @@ export const sag = (y: number, limp: number) => (y >= RIM ? y : RIM - (RIM - y) 
 /** How much of a fire there is while it goes out or catches, for `left` of it from 0 to 1, with a sputter that goes by the clock. */
 export const flameOf = (left: number, clock: number) => (left <= 0 ? 0 : left >= 1 ? 1 : left * (1 + 0.28 * Math.sin(clock * 34) * (1 - left)));
 /** How hard it has to rain to put a fire out, how long that takes, how long it's out once the rain is over, and how long it takes to catch. */
-export const DOUSES = 0.35, GOES = 0.7, OUT_FOR = 2.2, CATCHES = 0.8;
+export const DOUSES = 0.35, GOES = 0.7, OUT_FOR = 2.2, LIGHTS = 0.8;

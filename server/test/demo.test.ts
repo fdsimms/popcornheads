@@ -85,6 +85,8 @@ describe("what's in it", () => {
     expect(s.people.map((p) => p.name)).toEqual(["Ana", "Olive", "Gus", "Pearl"]);
     expect(new Set(s.people.map((p) => p.box)).size).toBe(4);
     expect(s.now).toMatchObject({ name: "Magnolia Motel", watched: 6, episodes: 8 });
+    // The curtain can be tried here, and nobody is told to have anything drawn.
+    expect([s.unveil, s.drawings]).toEqual([{ covered: true, fresh: [] }, []]);
     expect(s.night).toMatchObject({ on: s.today, begun: false, what: "Episodes 7 and 8" });
     expect(s.together).toMatchObject({ episode: 7, position: 0 });
     expect(s.talked).toMatchObject([{ episode: 5, done: true }, { episode: 6, done: false }]);

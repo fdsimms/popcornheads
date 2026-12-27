@@ -7,7 +7,7 @@ import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { Holding, useHolding, useTried } from "./holding.tsx";
 import { type Real, RealPopcorn } from "./idle.ts";
-import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
+import { LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
@@ -15,6 +15,7 @@ import type { ItemId } from "../../shared/weekly.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
+import { ToucanArt, drawToucan } from "./toucan.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { ITEM_FEELS, type Tap, hitTap } from "../../shared/buzz.ts";
@@ -279,10 +280,7 @@ export class Stage {
     }
     for (const b of toss.birds) {
       const el = this.birds.get(b.id);
-      if (!el) continue;
-      el.style.transform = `translate(${b.x}px, ${b.y - this.tall}px) rotate(${b.turn}rad) scale(${b.face}, 1)`;
-      const flap = Math.sin(b.wing);
-      for (const w of el.querySelectorAll(".flap")) w.setAttribute("transform", `scale(1 ${flap > 0 ? 0.35 + flap * 0.75 : 0.35 + flap * 1.15}) skewX(${flap * -12})`);
+      if (el) drawToucan(toss, b, el, this.tall);
     }
     for (const p of toss.props) {
       const el = this.props.get(p.id);
@@ -721,7 +719,7 @@ export function Air({ stage }: { stage: Stage }) {
       ))}
       {stage.toss.birds.map(({ id }) => (
         <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
-          <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
+          <ToucanArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
         </div>
       ))}
       {stage.toss.props.map(({ id, kind, v }) => (

@@ -25,11 +25,20 @@ export const WIDE = 768;
 /** How much of what's over the ground always fits in the picture. On a wide window it's this that says how big things are, and they're all in the middle. */
 export const TALL = 420;
 /** Where a show is, by what it's called while it's there. What's behind everything there is drawn too (`BEHIND`, web/src/camp.ts). */
-interface Place { id: string; show: ShowId; name: string }
-export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle" }] as const satisfies readonly Place[];
+interface Place {
+  id: string;
+  show: ShowId;
+  name: string;
+  /** It has a way in of its own, for when it's unveiled (`WAYS`, web/src/ways.ts). Without one there's a curtain. */
+  way?: true;
+}
+export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }] as const satisfies readonly Place[];
 /** Where everyone is while nothing is on. */
 export const HOME = "living-room";
 export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
+/** A place with a way in of its own. */
+export type WithWay = Extract<(typeof PLACES)[number], { way: true }>["id"];
+export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && p.way);
 interface Thing {
   id: string;
   name: string;
@@ -44,17 +53,20 @@ interface Thing {
   tall: number;
   /** Where it goes when it's put there. */
   at: [x: number, y: number];
-  /** It's there before anyone has changed anything. Not for something new, because a group that has changed theirs has to put it there anyway. */
+  /**
+   * It's there before anyone has changed anything. Everything there was for The Jungle is, so there's something to unveil when a season starts (shared/unveil.ts).
+   * Something new goes there by itself only for a group that hasn't changed theirs, and comes up in front of each person. Anyone else puts it there.
+   */
   first?: true;
 }
 export const THINGS = [
   { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 5, half: 170, tall: 320, at: [142, -132], first: true },
-  { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [624, -146], first: true },
+  { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [566, -150], first: true },
   { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 5, half: 176, tall: 70, at: [312, -30], first: true },
-  { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [456, -176], first: true },
-  { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [664, -150] },
-  { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [306, -182] },
-  { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -158] },
+  { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [428, -172], first: true },
+  { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
+  { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },
+  { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -156], first: true },
   { id: "couch", name: "Couch", from: HOME, half: 208, tall: 236, at: [384, -150], first: true },
   { id: "tv", name: "TV", from: HOME, half: 98, tall: 226, at: [104, -168], first: true },
   { id: "floor-lamp", name: "Lamp", from: HOME, half: 62, tall: 302, at: [608, -172], first: true },
