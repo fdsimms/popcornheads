@@ -18,7 +18,7 @@ import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { type Placed, type ThingId, sceneIn } from "../../shared/scenery.ts";
+import { type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, TWICE, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
@@ -524,11 +524,31 @@ class Stage {
     this.wake();
     return true;
   }
-  /** Something in the scenery was tapped: here, unless it `came` from another phone. */
-  touch(id: ThingId, came = false) {
+  /** Something in the scenery was tapped, or a crab was pulled off its tree: here, unless it `came` from another phone. */
+  touch(what: Touched, came = false) {
     this.toss.place(this.room());
     this.toss.still = less.matches;
-    if (this.toss.touch(id) && !came) sendTouched(id);
+    const tell = this.toss.touch(what);
+    if (tell && !came) sendTouched(tell);
+    this.wake();
+  }
+  /** The crab a finger is on, if it's on one. */
+  crabNear(x: number, y: number) {
+    this.toss.place(this.room());
+    return this.toss.crabNear(x, y);
+  }
+  pullCrab(crab: number, e: PointerEvent) {
+    this.toss.still = less.matches;
+    this.toss.pullCrab(crab, e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse");
+    this.wake();
+  }
+  moveCrab(e: PointerEvent) {
+    this.toss.place(this.room());
+    this.toss.moveCrab(e.clientX, e.clientY, e.timeStamp);
+  }
+  dropCrab(e: PointerEvent) {
+    const tell = this.toss.dropCrab(e.timeStamp, e.type === "pointercancel");
+    if (tell) sendTouched(tell);
     this.wake();
   }
   /** Somebody's box shook itself on their own phone. */

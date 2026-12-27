@@ -1,4 +1,4 @@
-import { FLAT, LASTS, TREE_CRABS, type ThingId } from "./scenery.ts";
+import { FLAT, LASTS, ROUND, TREE_CRABS, type ThingId } from "./scenery.ts";
 
 // What moves in the scenery on Now (shared/scenery.ts) when it's tapped or popcorn hits it, `s` seconds in. All of it goes by the clock in
 // shared/toss.ts, as what's held does, so a remote stops it too. web/src/camp.ts puts it on the drawings. Turns are in degrees.
@@ -23,7 +23,7 @@ const shake = (takes: number, turns: number[]): Stop[] => [0, ...turns, 0].map((
 /** How far down behind the ferns their frog sits. It would show under them, so it only does once it's on its way up. */
 export const HIDES = 84;
 const DOWN = { lean: 28, tall: 0.2 } as const;
-/** What each part does. The names are the classes in the drawings. The canoe (`spinAt`) and the crabs (`crabAt`) are further down. */
+/** What each part does. The names are the classes in the drawings. The canoe (`rockAt`, `spinAt`) and the crabs (`crabAt`) are further down. */
 const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "crab-tree": { sway: shake(0.65, [-3, 3, -2.4, 2, -1]) },
   "lean-to": { falls: [[0, {}], [0.15, { turn: 3 }], [0.3, { turn: -4 }, "in"], [0.6, DOWN, "out"], [0.72, { ...DOWN, tall: 0.32 }, "in"], [0.84, DOWN], [1.8, DOWN, "out"], [2.2, { lean: -3, tall: 1.08 }], [2.4, { tall: 0.97 }], [LASTS["lean-to"], {}]] },
@@ -44,26 +44,43 @@ export const posesOf = (id: ThingId, s: number | null): [part: string, pose: Pos
 /** Whether the lean-to's roof is lying on the ground, where popcorn goes past it. */
 export const isFlat = (s: number | null) => s !== null && s > FLAT[0] && s < FLAT[1];
 
+/** Where a crab is let go, from its place on the tree, and how fast it's going, in the units of the drawing. */
+export interface Drop { x: number; y: number; vx: number; vy: number }
+const HEAVY = 1500, ON_BACK = 1.1, CLIMBS = 2.2, CLOSE = 74;
+const groundFor = (i: number) => -TREE_CRABS[i][3] - 6 + ((i * 13) % 10);
+/** How long it takes to come down from there, in seconds. Let go further down than the foot of the tree, it lands where it is. */
+export const fallsFor = (i: number, { y, vy }: Pick<Drop, "y" | "vy">) => (-vy + Math.sqrt(vy * vy + 2 * HEAVY * Math.max(0, groundFor(i) - y))) / HEAVY;
+/** Where it lands, to the side of its place. One that nobody pulled off lands a little to one side of the tree. */
+const landsAt = (i: number, d: Drop | null) => (d ? d.x + d.vx * fallsFor(i, d) : (i % 2 ? 1 : -1) * (14 + ((i * 37) % 60)));
+const walksFor = (off: number) => Math.max(0, Math.abs(off) - CLOSE) / 260;
+const NOWHERE: Drop = { x: 0, y: 0, vx: 0, vy: 0 };
 /** How long a crab is off the tree, in seconds. */
-export const CRAWLS = 4;
-/** When a crab has landed on its back, when it's on its feet, and when it's back at the tree. */
-const LANDS = 0.6, UP = 1.7, BACK = 3.9;
-/** A crab that's come off the crab tree, from where it was on it: it falls, lies on its back for a moment, and climbs up again. */
-export function crabAt(i: number, s: number): Pose {
-  if (s <= 0 || s >= CRAWLS) return REST;
-  const [, , , y] = TREE_CRABS[i], side = i % 2 ? 1 : -1, off = side * (14 + ((i * 37) % 60)), down = -y - 6 + ((i * 13) % 10), over = side * 180;
-  if (s < UP) return along([[0, {}, "in"], [LANDS, { x: off, y: down, turn: over }, "out"], [0.72, { x: off, y: down - 12, turn: over }, "in"], [0.84, { x: off, y: down, turn: over }], [1.35, { x: off, y: down, turn: over * 0.95 }], [UP, { x: off, y: down }]], s);
-  const u = Math.min(1, (s - UP) / (BACK - UP)), left = 1 - u;
+export const crabLasts = (i: number, d: Drop | null) => fallsFor(i, d ?? NOWHERE) + ON_BACK + walksFor(landsAt(i, d)) + CLIMBS;
+/** A crab that's come off the crab tree: it falls, lies on its back for a moment, walks back to the tree if it's far from it, and climbs up again. */
+export function crabAt(i: number, s: number, d: Drop | null = null): Pose {
+  if (s <= 0 || s >= crabLasts(i, d)) return REST;
+  const from = d ?? NOWHERE, down = Math.max(groundFor(i), from.y), off = landsAt(i, d), over = (i % 2 ? 1 : -1) * 180, falls = fallsFor(i, from);
+  if (s < falls) return { ...REST, x: from.x + ((off - from.x) * s) / falls, y: from.y + from.vy * s + (HEAVY * s * s) / 2, turn: (over * s) / falls };
+  let t = s - falls;
+  if (t < ON_BACK) return along([[0, { x: off, y: down, turn: over }, "out"], [0.12, { x: off, y: down - 12, turn: over }, "in"], [0.24, { x: off, y: down, turn: over }], [0.75, { x: off, y: down, turn: over * 0.95 }], [ON_BACK, { x: off, y: down }]], t);
+  t -= ON_BACK;
+  const walks = walksFor(off), near = Math.max(-CLOSE, Math.min(CLOSE, off)), waddle = Math.sin((t * Math.PI * 9) / CLIMBS) * 9;
+  if (t < walks) return { ...REST, x: off + ((near - off) * t) / walks, y: down, turn: waddle };
   // It's along to the tree by the time it's halfway up, and rocks from one side to the other as it goes.
-  return { ...REST, x: off * Math.max(0, 1 - u * 2), y: down * left, turn: Math.sin(u * Math.PI * 9) * 9 * Math.min(1, left * 4) };
+  const u = (t - walks) / CLIMBS, left = 1 - u;
+  return { ...REST, x: near * Math.max(0, 1 - u * 2), y: down * left, turn: waddle * Math.min(1, left * 4) };
 }
+/** A crab between somebody's fingers, `s` seconds in. It wriggles, and it's a little bigger, so it can be seen past them. */
+export const caughtAt = (x: number, y: number, s: number): Pose => ({ ...REST, x, y, turn: Math.sin(s * 19) * 13, wide: 1.4, tall: 1.4 });
 
-/** How far down the river the canoe gets before it comes back. */
+/** How far the canoe tips over while it rocks, in degrees. */
+export const rockAt = (s: number | null) => (s === null || s <= 0 || s >= LASTS.canoe ? 0 : 8 * Math.sin(s * Math.PI * 2.7) * (1 - s / LASTS.canoe) ** 1.3);
+/** How far down the river it gets before it comes back. */
 const DRIFT = 96;
-/** The canoe goes around twice and a little downstream, because nobody can steer it. `turn` here is how far around it is. `way` is which way there's more room. */
+/** It goes around twice and a little downstream, because nobody can steer it. `turn` here is how far around it is. `way` is which way there's more room. */
 export function spinAt(s: number | null, way: 1 | -1): { x: number; y: number; turn: number } {
-  if (s === null || s <= 0 || s >= LASTS.canoe) return { x: 0, y: 0, turn: 0 };
-  const u = s / LASTS.canoe;
+  if (s === null || s <= 0 || s >= ROUND) return { x: 0, y: 0, turn: 0 };
+  const u = s / ROUND;
   return { x: Math.sin(Math.PI * u) * DRIFT * way, y: Math.sin(u * Math.PI * 7) * 3 * Math.sin(Math.PI * u), turn: 720 * eased(u) };
 }
 /** How wide the canoe looks when it's turned like that. End on, it still has some width. */

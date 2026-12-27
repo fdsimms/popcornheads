@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { useStream } from "./live.ts";
-import type { ThingId } from "../../shared/scenery.ts";
+import type { Touched } from "../../shared/scenery.ts";
 import { MOST_THROWN, type Shook, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
 
@@ -27,8 +27,8 @@ export function send(more: Thrown[]) {
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
 /** Their own box has just shaken off what had landed on it. */
 export const sendShook = (shook: Shook) => void api("POST", "/popcorn/shake", { ...shook }).catch(() => {});
-/** Something in the scenery has just been tapped here (scenery.tsx). */
-export const sendTouched = (id: ThingId) => void api("POST", "/popcorn/touch", { id }).catch(() => {});
+/** Something was just done to the scenery here (scenery.tsx). */
+export const sendTouched = (t: Touched) => void api("POST", "/popcorn/touch", t).catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */
 export function saw(ids: string[]) {
   for (const id of ids) landed.add(id);

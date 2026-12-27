@@ -2,8 +2,9 @@ import type { Crab } from "./crabs.ts";
 import { type ShowId, showFor } from "./outfit.ts";
 import type { Title } from "./types.ts";
 
-// What the group has put around everyone's boxes on Now while a show is on: for Outlast, a camp. It stands in front of the show's picture and
-// behind the boxes (the owner's choice, 27 December 2026, over a drawn jungle in place of the picture, and over a camp further down the page).
+// What the group has put around everyone's boxes on Now while a show is on: for Outlast, a camp in a drawn jungle, behind the boxes. The show's picture
+// is always somewhere on Now, so while there's scenery where it usually is, it's in the card about how far everyone is (the owner's choice, 27
+// December 2026, after trying the camp in front of the picture, which covered most of it).
 //
 // There's one for the group, and anyone in it can change it. Which things there are goes with the show, like what there is to wear from it
 // (shared/outfit.ts). An id is what's saved, so it never changes. The drawings are web/src/camp.ts. Places are in the units of the picture: it's
@@ -125,7 +126,16 @@ export const TREE_CRABS: readonly Spot[] = [
 ];
 /** Where the lean-to's roof is over its foot, and how far it goes to each side. */
 export const ROOF = { up: 146, half: 118 } as const;
-/** How long what a tap does takes, in seconds. */
-export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 3.4, campfire: 1.4, palm: 3, ferns: 2.4, "camp-sign": 2.3 };
+/** What somebody did to something there, as it's told to the other phones. */
+export interface Touched {
+  id: ThingId;
+  /** The one crab they pulled off the tree, by its place in `TREE_CRABS`. Without it, they shook the whole tree. */
+  crab?: number;
+  /** The canoe goes all the way around, because it was tapped while it was still rocking. */
+  round?: true;
+}
+/** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
+export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 2.4, "camp-sign": 2.3 };
+export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

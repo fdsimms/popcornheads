@@ -4,8 +4,8 @@ import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
-import { LASTS, ROOF, type Scene, TREE_CRABS, type ThingId, sizeAt } from "./scenery.ts";
-import { CRAWLS, isFlat } from "./stir.ts";
+import { LASTS, ROOF, ROUND, type Scene, TALL, TREE_CRABS, type ThingId, type Touched, WIDE as ACROSS, sizeAt } from "./scenery.ts";
+import { type Drop, type Pose as Stirred, caughtAt, crabAt, crabLasts, fallsFor, isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
@@ -456,7 +456,11 @@ export class Toss {
   private gaze: { x: number; y: number; till: number } | null = null;
   /** When each thing in the scenery was last tapped, and when each crab last came off the crab tree, while that's still going on. */
   private stirred = new Map<ThingId, number>();
-  private offTree = new Map<number, number>();
+  private offTree = new Map<number, { at: number; from: Drop | null }>();
+  /** When the canoe started going around. */
+  private roundAt: number | null = null;
+  /** The crab somebody is pulling off the tree here, and where the finger is. */
+  private caught: { crab: number; at: number; x: number; y: number; touch: boolean; lift: number; trail: [x: number, y: number, at: number][] } | null = null;
   /** Something is drawn differently from the last time this was cleared. */
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
@@ -2323,20 +2327,72 @@ export class Toss {
 
   /** How long ago something in the scenery was tapped, in seconds, or null when nothing is happening to it. */
   stirredFor = (id: ThingId) => { const at = this.stirred.get(id); return at === undefined || this.still ? null : this.clock - at; };
-  /** How long a crab has been off the crab tree. */
-  offFor = (crab: number) => { const at = this.offTree.get(crab); return at === undefined || this.still ? 0 : this.clock - at; };
-  get stirring() { return this.stirred.size + this.offTree.size > 0; }
-  /** Something in the scenery was tapped, here or on somebody else's phone. Whether it did anything: in the middle of it, another tap only starts everything again after a remote. */
-  touch(id: ThingId): boolean {
+  /** How long the canoe has been going around. */
+  roundFor = () => (this.roundAt === null || this.still ? null : this.clock - this.roundAt);
+  /** Where a crab from the crab tree is, from its place on it. `held` is the one that's drawn in front of everything while somebody has it. */
+  crabPose(i: number, held = false): Stirred {
+    const c = this.caught, off = this.offTree.get(i);
+    if (c?.crab !== i) return crabAt(i, off && !this.still ? this.clock - off.at : 0, off?.from);
+    const at = this.onTree(i, c.x, c.y - c.lift);
+    return { ...caughtAt(at.x, at.y, this.still ? 0 : this.clock - c.at), shows: held ? 1 : 0 };
+  }
+  get stirring() { return this.caught !== null || this.roundAt !== null || this.stirred.size + this.offTree.size > 0; }
+  /**
+   * Something in the scenery was tapped, here or on somebody else's phone, where it may have been one crab that was pulled off. Answers with what to
+   * tell the others, or null when it did nothing: in the middle of it, another tap only starts everything again after a remote.
+   */
+  touch({ id, crab, round }: Touched): Touched | null {
     const played = this.play();
-    if (this.stirred.has(id)) return played;
+    if (crab !== undefined) return this.offTheTree(crab), { id, crab };
+    if (id === "canoe" && this.roundAt === null && (round || this.stirred.has(id))) return (this.roundAt = this.clock), { id, round: true };
+    if (this.stirred.has(id) || (id === "canoe" && this.roundAt !== null)) return played ? { id } : null;
     this.stirred.set(id, this.clock);
     if (id === "crab-tree") TREE_CRABS.forEach((_, i) => this.offTheTree(i, 0.1 + (i % 4) * 0.09));
     if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp(i));
-    return true;
+    return { id };
   }
   private offTheTree(crab: number, wait = 0) {
-    if (!this.offTree.has(crab)) this.offTree.set(crab, this.clock + wait);
+    if (!this.offTree.has(crab) && this.caught?.crab !== crab) this.offTree.set(crab, { at: this.clock + wait, from: null });
+  }
+  /** A place on the page, from a crab's own place on the tree. */
+  private onTree(i: number, x: number, y: number) {
+    const tree = this.standing("crab-tree"), [, , left, up] = TREE_CRABS[i];
+    return tree ? { x: ((x - tree.x) / tree.k) * tree.way - left, y: (y - tree.y) / tree.k - up } : { x: 0, y: 0 };
+  }
+  /** The crab closest to a finger, wherever it has got to, or null when there's none close enough to get hold of. */
+  crabNear(x: number, y: number): number | null {
+    const tree = this.standing("crab-tree");
+    if (!tree) return null;
+    const far = TREE_CRABS.map((_, i) => { const at = this.onTree(i, x, y), is = this.crabPose(i); return Math.hypot(at.x - is.x, at.y - is.y) * tree.k; });
+    const i = far.indexOf(Math.min(...far));
+    return far[i] < Math.max(20, 22 * tree.k) ? i : null;
+  }
+  /** Somebody pulls a crab off. */
+  pullCrab(crab: number, x: number, y: number, at: number, touch: boolean) {
+    this.play();
+    this.offTree.delete(crab);
+    this.caught = { crab, at: this.clock, x, y, touch, lift: 0, trail: [] };
+    this.moveCrab(x, y, at);
+  }
+  /** It never leaves the picture, or there would be nothing to see between the fingers. */
+  moveCrab(x: number, y: number, at: number) {
+    const c = this.caught, { scenery } = this.room;
+    if (!c || !scenery) return;
+    [c.x, c.y] = [clamp(x, scenery.x + 14 * scenery.k, scenery.x + (ACROSS - 14) * scenery.k), clamp(y, scenery.y - (TALL - 14) * scenery.k, scenery.y - 14 * scenery.k)];
+    c.trail = [...c.trail.filter(([, , t]) => at - t < 90), [x, y, at]];
+  }
+  /** It drops, or flies off if it was flung, and makes its own way back. On the other phones it drops straight off the tree. `gone` is when the phone took the finger away. */
+  dropCrab(at: number, gone = false): Touched | null {
+    const c = this.caught, tree = this.standing("crab-tree"), { scenery } = this.room;
+    this.caught = null;
+    if (!c || !tree || !scenery) return null;
+    const { crab } = c, from = this.onTree(crab, c.x, c.y - c.lift), [first, last] = [c.trail[0], c.trail.at(-1)!], t = (last[2] - first[2]) / 1000;
+    const speed = (d: number) => (gone || t < 0.02 || at - last[2] > 80 ? 0 : clamp(d / t / tree.k, -1400, 1400));
+    const vy = speed(last[1] - first[1]), falls = fallsFor(crab, { y: from.y, vy });
+    // It lands somewhere in the picture, too.
+    const here = tree.x + (TREE_CRABS[crab][2] + from.x) * tree.way * tree.k, lands = clamp(here + speed(last[0] - first[0]) * tree.k * falls, scenery.x + 24 * scenery.k, scenery.x + (ACROSS - 24) * scenery.k);
+    this.offTree.set(crab, { at: this.clock, from: { ...from, vx: falls ? ((lands - here) * tree.way) / tree.k / falls : 0, vy } });
+    return { id: "crab-tree", crab };
   }
   /** The campfire pops one. It goes up behind whoever is in the way, and on its way down it can land on anyone, as a handful does. */
   private popUp(i: number) {
@@ -2376,7 +2432,8 @@ export class Toss {
   }
   private tidyScenery() {
     for (const [id, at] of this.stirred) if (this.clock - at >= LASTS[id]) this.stirred.delete(id);
-    for (const [crab, at] of this.offTree) if (this.clock - at >= CRAWLS) this.offTree.delete(crab);
+    for (const [crab, { at, from }] of this.offTree) if (this.clock - at >= crabLasts(crab, from)) this.offTree.delete(crab);
+    if (this.roundAt !== null && this.clock - this.roundAt >= ROUND) this.roundAt = null;
   }
 
   // ===== The hand vacuum =====
@@ -2886,6 +2943,7 @@ export class Toss {
   /** Moves everything on by `dt` seconds. */
   tick(dt: number) {
     if (!this.paused) this.clock += dt;
+    if (this.caught) this.caught.lift += ((this.caught.touch ? 26 : 0) - this.caught.lift) * Math.min(1, dt * 14);
     for (const [pointer, h] of this.hands) {
       const b = h.bit;
       h.quiet += dt;

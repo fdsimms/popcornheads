@@ -12,7 +12,7 @@ import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
 import { QuestionPrompts, askPath, canAsk, titleIn } from "../asking.tsx";
-import { Arranging, InScenery, useScenery } from "../scenery.tsx";
+import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
@@ -32,20 +32,18 @@ export function Now() {
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
-          <Poster t={s.now}>
+          <Poster t={s.now} back={scenery && <Backdrop />}>
             {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
         )}
         <main>
+          {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
           {scenery?.editing ? <Arranging of={scenery} /> : (
-            <>
-              {s.now ? <Watching t={s.now} /> : <Nothing />}
-              <div className="rest">
-                {s.together?.title.id !== s.now?.id && <Tonight />}
-                {(s.now || s.night) && <NextNight />}
-                <Prompts />
-              </div>
-            </>
+            <div className="rest">
+              {s.together?.title.id !== s.now?.id && <Tonight />}
+              {(s.now || s.night) && <NextNight />}
+              <Prompts />
+            </div>
           )}
         </main>
       </Page>
@@ -92,7 +90,7 @@ function Nothing() {
   );
 }
 
-function Watching({ t }: { t: Title }) {
+function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
   const asking = !!s.night?.begun && !s.night.instead;
@@ -108,6 +106,7 @@ function Watching({ t }: { t: Title }) {
       <QuestionPrompts only="lead" />
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
       <section className="going stack">
+        {pictured && <Poster t={t} />}
         <div className="split">
           <h3>{kindText(t)}</h3>
           <div className="lines">

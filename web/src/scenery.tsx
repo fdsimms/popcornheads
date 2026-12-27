@@ -1,16 +1,17 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
-import { BOARD, CAMP, PAINT, WATER } from "./camp.ts";
+import { BOARD, CAMP, CRABS, JUNGLE, NEAR, PAINT, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, type ThingId, WIDE, boat, fresh, inFront, sceneIn, sceneryFor, settled, signLines, sizeAt, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type ThingId, WIDE, boat, fresh, inFront, sceneIn, sceneryFor, settled, signLines, sizeAt, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
 
+const FRAME = `0 ${-TALL} ${WIDE} ${TALL}`;
 /** How long after the last key or letter something is saved, in milliseconds. */
 const SOON = 500;
 /** What's there, with anything that's still being changed here, or null when there's nothing that goes with what's on. */
@@ -112,6 +113,45 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
     was.current = editing;
   }, [editing]);
 
+  // Pulling a crab off the tree, wherever it has got to. A tap on one is a tap on the tree, so nobody has to be careful where they tap.
+  const [caught, setCaught] = useState<number | null>(null), pressed = useRef(false);
+  useEffect(() => {
+    const el = ref.current!;
+    if (editing) return;
+    const near = (t: EventTarget | null, x: number, y: number) => ((t as Element).closest(".seats") || !["crab-tree", undefined].includes((t as Element).closest<SVGElement>("[data-thing]")?.dataset.thing) ? null : stage.crabNear(x, y));
+    let stop = () => {};
+    const down = (e: PointerEvent) => {
+      pressed.current = false;
+      const crab = e.button ? null : near(e.target, e.clientX, e.clientY);
+      if (crab === null) return;
+      stop();
+      pressed.current = true;
+      let pulled = false;
+      const go = (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId) return;
+        if (!pulled && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 5) return;
+        if (!pulled) (stage.pullCrab(crab, m), setCaught(crab));
+        pulled = true;
+        stage.moveCrab(m);
+      };
+      const up = (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId) return;
+        stop();
+        if (pulled) (stage.dropCrab(m), setCaught(null));
+        else if (m.type === "pointerup") stage.touch({ id: "crab-tree" });
+      };
+      addEventListener("pointermove", go);
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+      stop = () => (removeEventListener("pointermove", go), removeEventListener("pointerup", up), removeEventListener("pointercancel", up));
+    };
+    // Or a finger on a crab would scroll the page instead. A drawing can't be told that with `touch-action`.
+    const touch = (e: TouchEvent) => near(e.target, e.touches[0].clientX, e.touches[0].clientY) !== null && e.cancelable && e.preventDefault();
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("touchstart", touch, { passive: false });
+    return () => (stop(), el.removeEventListener("pointerdown", down), el.removeEventListener("touchstart", touch));
+  }, [editing, stage]);
+
   const press = (e: Press, p: Placed) => {
     if (e.button || !row) return;
     e.preventDefault();
@@ -149,7 +189,7 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
   };
 
   const layer = (which: Placed[], what: "all" | "back" | "front") => (
-    <svg className="layer-of" viewBox={`0 ${-TALL} ${WIDE} ${TALL}`} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
+    <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
       {which.map((p) => {
         const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
         const place = { transform: `translate(${p.x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
@@ -157,7 +197,7 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
         return (
-          <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => stage.touch(p.id) })}>
+          <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
             {p.id === "canoe" && what === "all" && <><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
             <rect x={-wide} y={-high} width={wide * 2} height={high} fill="transparent" />
@@ -167,7 +207,7 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
       })}
     </svg>
   );
-  const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
+  const tree = shown.find((p) => p.id === "crab-tree"), aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
       <div className={["scenery", editing && "editing", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px` } as CSSProperties}>
@@ -175,11 +215,29 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
         {canoe && layer([canoe], "back")}
         {children(aboard)}
         {canoe && layer([canoe], "front")}
+        {caught !== null && tree && (
+          <svg className="layer-of caught" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+            <g transform={`translate(${tree.x} ${tree.y}) scale(${num(tree.flip ? -sizeAt(tree.y) : sizeAt(tree.y))} ${num(sizeAt(tree.y))}) translate(${TREE_CRABS[caught][2]} ${TREE_CRABS[caught][3]})`}>
+              <g data-crab={caught} opacity="0"><Outline><Art svg={CRABS[caught]} /></Outline></g>
+            </g>
+          </svg>
+        )}
       </div>
       {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
     </>
   );
 }
+
+const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
+/** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
+export const Backdrop = () => (
+  <span className="backdrop" aria-hidden="true">
+    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={JUNGLE} /></svg>
+    {(["left", "right"] as const).map((side) => (
+      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={NEAR} /></g></svg>
+    ))}
+  </span>
+);
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
 export function Arranging({ of: { show, things, picked, pick, change, edit } }: { of: Scenery }) {

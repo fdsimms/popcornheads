@@ -223,13 +223,15 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
-- **While a show with scenery is on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp for Outlast), in front of the show's picture (the owner's
-  choice, 27 December 2026, over a drawn jungle in place of the picture, and over a camp further down the page). There's one for the group and the show, anyone in the group can change it,
-  and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's
-  setting, never from what has happened in it. An id that has shipped is never renamed or removed.
+- **While a show with scenery is on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast). There's one for the group and the
+  show, anyone in the group can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, and what a tap does (`shared/stir.ts`, `LASTS`),
+  and it's taken from the show's setting, never from what has happened in it. An id that has shipped is never renamed or removed.
+- **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
+  of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
   whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is.
-- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. Popcorn goes past the crab tree as if it
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab can also be
+  pulled off its tree and dropped anywhere: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it
   weren't there, and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
