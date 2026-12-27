@@ -276,7 +276,8 @@ describe("the pretend people", () => {
     expect(await find("Does the dog keep the tie on?")).toMatchObject({ locked: "all", answered: false });
     await a.post(`/questions/${(await find(prize.words)).id}/look`);
     const s = await a.state();
-    expect(s.prizes).toMatchObject([{ person: s.me.id, name: "Magnolia Motel", picked: ["The clerk", "The dog"] }]);
+    // One of the others guesses at random, so now and then they've won it too.
+    expect(s.prizes.filter((p) => p.person === s.me.id)).toMatchObject([{ name: "Magnolia Motel", picked: ["The clerk", "The dog"] }]);
     const { outfit } = s.people.find((p) => p.id === s.me.id)!;
     await a.post("/me", { outfit: { ...outfit, hand: "gold-key" } });
   });

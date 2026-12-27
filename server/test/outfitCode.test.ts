@@ -19,6 +19,7 @@ const SHIPPED: Record<Part, [count: number, hash: string]> = {
   hat: [22, "fa85bfa838f9"],
   tint: [7, "56a425936ee6"],
   hand: [23, "4cf567b51bef"],
+  body: [4, "9f9af8fdeac2"],
 };
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 
@@ -67,7 +68,7 @@ describe("an outfit's code", () => {
   it("still works once there's a new part, which it has nothing of", () => {
     const outfit: Outfit = { ...plain, hat: "bush-hat", clothes: "safari-vest", ink: "teal" }, before = codeOf(outfit);
     const rooms = ROOM as unknown as [string, number][], numbers = NUMBERS as unknown as Record<string, string[]>;
-    rooms.push(["shoes", 80]);
+    rooms.push(["shoes", 4]);
     numbers.shoes = ["none", "boots"];
     const [without, boots] = ["none", "boots"].map((shoes) => codeOf({ ...outfit, shoes } as Outfit));
     rooms.pop();

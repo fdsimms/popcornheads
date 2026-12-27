@@ -1,7 +1,7 @@
 import type { Mood } from "./boxes.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
-import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
+import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import type { Hit } from "./thrown.ts";
@@ -101,7 +101,7 @@ export interface Look {
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. `me` is the box of whoever is looking. */
-export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
+export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
 /** Something that has been knocked off a box: the hat, or one of the crabs. */
 export interface Fallen { key: string; box: string; mood: Mood; crab: Crab | null; loose: Loose }
 /** A hat that's inside the vacuum: whose it is. */
@@ -425,14 +425,14 @@ export class Toss {
       this.spit(this.tubs.get(id)!);
       changed = this.tubs.delete(id);
     }
-    for (const { me = false, id, shape, flavor, hat, print, face, hand, mood } of people) {
+    for (const { me = false, id, shape, flavor, hat, body, print, face, hand, mood } of people) {
       const old = this.tubs.get(id);
-      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face && old.hand === hand) continue;
+      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face && old.hand === hand) continue;
       if (old) this.spit(old);
-      const pile = new Pile(shape, mood);
+      const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, body, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pulled: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -766,7 +766,7 @@ export class Toss {
     const t = this.tubs.get(person);
     if (!t) return;
     const left = n % 2 === 0;
-    const [x, y] = this.at(t, left ? 20 : 100, 100);
+    const [x, y] = this.at(t, 60 + (halfOf(t.body) - 1) * (left ? -1 : 1), 100);
     const b = this.add(true, flavor, left ? -20 : this.room.w + 20, Math.min(this.between(40, 140), y - 120));
     this.lob(b, t, x, y, 0.62 + Math.abs(x - b.x) / 2400);
     return b;
@@ -796,7 +796,7 @@ export class Toss {
     if (hit) {
       b.aims.push({ to, hit, blocked, caught, left: 0 });
       if (b.aims.length === 1) this.aim(b);
-    } else this.lob(b, t, ...this.at(t, this.between(25, 95), 90), 0.62 + Math.abs(this.at(t, 60, 0)[0] - b.x) / 2400);
+    } else this.lob(b, t, ...this.at(t, 60 + this.between(-1, 1) * (halfOf(t.body) - 6), 90), 0.62 + Math.abs(this.at(t, 60, 0)[0] - b.x) / 2400);
     return b;
   }
   /** A piece in the thrower's box, about to fly to `t`. Without that box on the screen, it comes from off the side of it. */
@@ -2400,14 +2400,14 @@ export class Toss {
 
   /** What sticks up out of a box, for something thrown to hit: its popcorn or kernels, and both ends of the rim. None when `b` is nowhere near. */
   private lumps(t: Tub, b: Bit): [x: number, y: number, r: number][] {
-    const [u, v] = this.on(t, b.x, b.y), r = this.radius(b) / t.spot.k;
+    const [u, v] = this.on(t, b.x, b.y), r = this.radius(b) / t.spot.k, half = halfOf(t.body);
     if (t.mood === "out" || u < -r || u > WIDE + r || v < -60 - r || v > RIM + 14 + r) return [];
-    return [...t.pile.pieces.filter((p) => p.y < RIM).map((p): [number, number, number] => [...this.at(t, p.x, p.y), p.r * t.spot.k]), [...this.at(t, 19, RIM), 0], [...this.at(t, 101, RIM), 0]];
+    return [...t.pile.pieces.filter((p) => p.y < RIM).map((p): [number, number, number] => [...this.at(t, p.x, p.y), p.r * t.spot.k]), [...this.at(t, 60 - half, RIM), 0], [...this.at(t, 60 + half, RIM), 0]];
   }
   /** Whether it's near enough to a box to be in front of some of it. */
   private reaches(t: Tub, b: Bit): boolean {
     if (!t.spot.k) return false;
-    const r = this.radius(b), [left, over] = this.at(t, 19, 8), [right, bottom] = this.at(t, 101, 143);
+    const r = this.radius(b), half = halfOf(t.body), [left, over] = this.at(t, 60 - half, 8), [right, bottom] = this.at(t, 60 + half, 143);
     const top = t.hat.on ? Math.min(over, this.hatAt(t).at[1] - t.hat.size![1] * t.spot.k) : over;
     if (b.y < top - r || b.y > bottom + r) return false;
     return (b.x > left - r && b.x < right + r) || this.lumps(t, b).some(([x, y, s]) => Math.hypot(b.x - x, b.y - y) < r + s);
@@ -2453,8 +2453,8 @@ export class Toss {
   /** A piece in the air meets a box, or doesn't. */
   private meet(t: Tub, b: Bit): boolean {
     if (!t.spot.k) return false;
-    const r = this.radius(b), out = t.mood === "out";
-    const [left, rim] = this.at(t, 19, RIM), [right, bottom] = this.at(t, 101, 143);
+    const r = this.radius(b), out = t.mood === "out", half = halfOf(t.body);
+    const [left, rim] = this.at(t, 60 - half, RIM), [right, bottom] = this.at(t, 60 + half, 143);
     const top = out ? this.at(t, 0, LID)[1] : rim;
     if (b.past === t.id) {
       if (!this.reaches(t, b) && (b.y > rim || this.clock - b.since > 0.05)) b.past = null;
@@ -2464,8 +2464,10 @@ export class Toss {
     if (this.meetHat(t, b) || this.meetLumps(t, b)) return true;
     if (b.x < left - r || b.x > right + r || b.y > bottom + r) return false;
     const [x] = this.on(t, b.x, 0);
-    const pile = t.mood === "in" ? this.at(t, 0, t.pile.rest(x, 8))[1] : rim;
-    if (!out && b.vy > 0 && b.x > left + 4 && b.x < right - 4 && b.y + r * 0.4 > pile && b.wasY < rim) {
+    const rests = t.pile.rest(x, 8), pile = t.mood === "in" ? this.at(t, 0, rests)[1] : rim;
+    // Popcorn hangs over the sides of a narrow one, and catches what falls on it there for as long as it's there.
+    const over = t.mood === "in" && rests < t.pile.rest(x, 8, []) ? tuckOf(t.body) * t.spot.k : 0;
+    if (!out && b.vy > 0 && b.x > left - over + 4 && b.x < right + over - 4 && b.y + r * 0.4 > pile && b.wasY < rim) {
       this.struck(t, b);
       this.shake(t, b, b.vx, b.vy);
       this.into(t, b, x);
