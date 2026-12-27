@@ -61,7 +61,6 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
     <Page>
       <Back title={HEAD[to]} to={from} />
       <main>
-        {to === "past" && <A href="/paste" className="btn">Paste a whole list instead</A>}
         {to === "shelf" ? <Choice label="What kind of thing?" value={kind} options={tonight ? [["movie", "Movie"], ["game", "Game"], ["other", "Something else"]] : [["show", "Show"], ["game", "Game"], ["movie", "Movie"], ["other", "Something else"]]} onPick={setKind} /> : <Choice label="Show or game?" value={kind} options={[["show", "Show"], ["game", "Game"]]} onPick={setKind} />}
         <Field label={NAME[kind][0]}>
           {(id) => <input id={id} type={looks ? "search" : "text"} value={q} onChange={(e) => setQ(e.target.value)} placeholder={NAME[kind][1]} autoComplete="off" autoFocus maxLength={80} />}
@@ -81,6 +80,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
             </div>
           )}
         </div>
+        {to === "past" && <A href="/paste" className="link">Paste a whole list instead</A>}
       </main>
     </Page>
   );
