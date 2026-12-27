@@ -580,7 +580,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .star.pop { animation: nudge 0.36s ease-out; }
 .star.hop { animation: hop 0.6s ease-in-out; }
 .moods { position: absolute; z-index: 3; right: 0.5rem; bottom: 2.1rem; display: grid; gap: 0.3rem; }
-.moods > button { border: 0; width: 3.9rem; padding: 0.3rem 0 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.1; display: grid; justify-items: center; gap: 0.15rem; cursor: pointer; }
+.moods > button { border: 0; width: 4.2rem; padding: 0.3rem 0 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.1; display: grid; justify-items: center; gap: 0.15rem; cursor: pointer; }
 .moods .box { margin-top: 0.45rem; }
 .moods > button[aria-pressed="true"] { background: #fff7e0; color: #2b1020; }
 .spray { position: absolute; z-index: 2; left: 50%; bottom: 45%; width: 1.6rem; margin-left: -0.8rem; animation: spray var(--t) ease-in forwards; pointer-events: none; }

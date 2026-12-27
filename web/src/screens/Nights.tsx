@@ -49,7 +49,7 @@ function Set({ n }: { n: Night }) {
         </div>
       }
     >
-      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
       {!n.instead && <Episodes value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
       <A href="/" className="btn main">Back to Now</A>
       <Send text={`It's set: ${what}, ${when(n, s.today)}.`} path="/" />
@@ -94,7 +94,7 @@ function Answer() {
             }
           >
             {!open && <Episodes value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
-            <People mood={(p) => moodFor(can(p))} said={(p) => (can(p) === undefined ? "Not yet:" : can(p) ? "Can make it:" : "Can't make it:")} />
+            <People mood={(p) => moodFor(can(p))} said={(p) => (can(p) === undefined ? "No answer:" : can(p) ? "Can make it:" : "Can't make it:")} />
             {!open && (
               <div className="bar">
                 <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.${untold([s.night, s.after].filter((x) => !!x && (!x.instead || x.on === n.on)) as Night[], s.today)}`} yes="Set this night" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />

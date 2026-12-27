@@ -35,7 +35,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
 ];
 /** What a part is called here. */
 const labelOf = (part: Part) => TABS.flatMap((t) => t.sets).find(([kind]) => kind === part)![1];
-const MOODS: [Mood, string][] = [["in", "In"], ["wait", "Not yet"], ["out", "Can't"]];
+const MOODS: [Mood, string][] = [["in", "In"], ["wait", "No answer"], ["out", "Can't"]];
 const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO = "M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3";
 const HANGER = TABS[0].icon;
 
