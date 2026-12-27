@@ -6,7 +6,6 @@ import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
 import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
-import { isOutlined, setOutlined } from "../outline.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
@@ -54,7 +53,6 @@ export function Settings() {
         </form>
         {s.me.email && <Email />}
         <Notifications />
-        <OutlineSwitch />
         <section className="stack">
           <h2 className="big">Calendar</h2>
           <p>Add the calendar once, and every night you set shows up on it.</p>
@@ -165,24 +163,6 @@ function LinkFor({ p }: { p: Person }) {
       <span>{p.name} hasn't added an email yet, so this link signs them in. It works once, for two days.</span>
       <Send text={`${p.name}, use this link to sign in:`} path={link} label="Send the link" main />
     </div>
-  );
-}
-
-/** Only for this device, while the owner tries it out (outline.tsx). */
-function OutlineSwitch() {
-  const { say } = useApp();
-  const [on, setOn] = useState(isOutlined);
-  const flip = () => {
-    setOutlined(!on);
-    if (isOutlined() === on) say("Couldn't change that. This browser isn't letting the app save anything.");
-    else setOn(!on);
-  };
-  return (
-    <section className="stack">
-      <h2 className="big">Outline around boxes</h2>
-      <p>At the top of Now, everyone's box can have a cream outline, so it stands out from the picture.</p>
-      <button className="btn" onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
-    </section>
   );
 }
 
