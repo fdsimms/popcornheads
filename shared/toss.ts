@@ -547,7 +547,7 @@ export class Toss {
     const back = t.hat.tick(dt, ground, at, turn, rim), holds = !!t.hat.loose?.cling;
     if (holds !== held) this.stale = true;
     // Beside it, or under it when there's no room for that on the left.
-    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Eep!");
+    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Whee!");
     if (!back) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));

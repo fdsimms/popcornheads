@@ -85,8 +85,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
   screen lists what `offered` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
-- **An outfit code is the outfit itself, written as 12 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
-  wear also goes at the end of its list in `NUMBERS` there, whose order never changes, and `server/test/outfitCode.test.ts` says so when it's missing. A code
+- **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
+  wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
+  `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has the color in it, and what's put away stays off for whoever uses one (`wearable`).
 - **What someone starts with is everyday things only** (`firstOutfit`), so putting on a show's things is up to them. Surprise me has something from a show about
   one time in four (`surpriseOutfit`). Both are the owner's choice, 27 December 2026, over picking evenly from all of it, which put it on most of them.
@@ -112,6 +113,8 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs and the ticket (`under`, `shared/hat.ts`), so it's drawn in front of it.
   When the hand vacuum comes near an animal, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
+  It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
+  die, which the owner didn't want.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, and the balloon bursts at the third tap. Everything

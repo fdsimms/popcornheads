@@ -529,6 +529,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .mirror { position: sticky; top: 0; z-index: 2; flex: none; height: calc(var(--tall) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); container: mirror / size; background: linear-gradient(var(--deep) calc(100% - 4px), var(--page) 0); color: #fff7e0; overflow: hidden; --plate: calc(2.6rem + 26px); --title: #2b1020; }
 .mirror::before { content: ""; position: absolute; left: 50%; top: 53%; height: 78%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--glow); }
 .mirror :focus-visible { outline-color: #fff7e0; }
+.mirror .pill[aria-pressed="true"] { background: #2b1020; color: #fff7e0; }
 .helpers { position: absolute; z-index: 3; top: calc(0.75rem + env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; display: flex; justify-content: space-between; gap: 0.5rem; }
 .pill { border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 1rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .pill:disabled { opacity: 0.45; cursor: default; }
@@ -563,10 +564,10 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 /* A show's things, sorted. */
 .sort { display: grid; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
-/* What it is on the left, and what you have on from it on the right, one to a line. */
+/* What it is on the left, and what you have on from it on the right, comma-separated. */
 .sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
 .sort > p > b { font-weight: 700; color: var(--gray); }
-.sort > p > span { display: grid; justify-items: end; margin-left: auto; }
+.sort > p > span { margin-left: auto; text-align: right; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(21%, min(4.75rem, 45%)), 1fr)); gap: 0.55rem; }
 .grid.whole { grid-template-columns: repeat(auto-fill, minmax(max(28%, min(6.25rem, 45%)), 1fr)); }
 .cell { position: relative; border: 0; aspect-ratio: 1; border-radius: 20px; background: var(--soft); padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
@@ -576,8 +577,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .cell.whole, .cell.whose { aspect-ratio: auto; padding: 0.75rem 0 0.6rem; overflow: visible; }
 .cell.whole > .box, .cell.whose > .box { overflow: visible; height: auto; }
 .cell.whose { background: none; cursor: default; align-content: start; gap: 0.3rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
-/* A code to send. It goes on two lines where it has to, and only between its parts. */
-.outfit-code { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+/* A code to send. It fits on one line on a small phone. With large text it takes two, and only breaks between its parts. */
+.outfit-code { font-size: min(1.5rem, 6.4vw); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
 .dabs { display: flex; flex-wrap: wrap; gap: 0.2rem; margin: 0 -0.3rem; }
 .dab { border: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .dab > i { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid rgb(43 16 32 / 0.4); }
@@ -658,18 +659,16 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .fallen[data-pose="down"] .kick { transform: rotate(-42deg); }
 .fallen[data-pose="down"] .reach { transform: rotate(48deg); }
 .fallen[data-pose="crouch"] .torso { transform: translateY(3.2px); }
-/* Hanging on to the vacuum for dear life. */
-.fallen[data-pose="cling"] :is(.cling, .sprung, .wide, .gape) { opacity: 1; }
-.fallen[data-pose="cling"] :is(.sat, .reach, .eyes, .smile) { opacity: 0; }
-.fallen[data-pose="cling"] .kick { animation: kick 0.09s ease-in-out infinite alternate; }
-.fallen[data-pose="cling"] .gape { transform-origin: 0 -7.4px; animation: wail 0.11s ease-in-out infinite alternate; }
-.fallen[data-pose="cling"] .stare { animation: stare 0.07s linear infinite alternate; }
+/* Hanging from the vacuum, as if from a swing. Its legs dangle, one and then the other. */
+.fallen[data-pose="cling"] :is(.cling, .sprung, .grin) { opacity: 1; }
+.fallen[data-pose="cling"] :is(.sat, .reach, .smile) { opacity: 0; }
+.fallen[data-pose="cling"] .kick { animation: dangle 0.55s ease-in-out infinite alternate; }
+.fallen[data-pose="cling"] g > g:not(.sprung) > .kick { animation-delay: -0.55s; }
 .fallen .throat { transform-origin: 0 -6px; }
 .fallen[data-pose="sit"] .throat { animation: ribbit 0.9s 0.05s ease-in-out; }
 .fallen[data-pose="sit"] .torso { animation: raise 0.9s 0.05s ease-in-out; }
-@keyframes wail { from { transform: scale(1.05, 1.25); } to { transform: scale(1.3, 1.7); } }
-@keyframes stare { from { transform: translate(-0.5px, 0.3px); } to { transform: translate(0.5px, -0.3px); } }
 @keyframes kick { from { transform: rotate(-60deg); } to { transform: rotate(-15deg); } }
+@keyframes dangle { from { transform: rotate(-38deg); } to { transform: rotate(4deg); } }
 
 /* The page people join on is a box of popcorn. */
 .carton { --stripe: calc(100% / 11); padding: 0 0 calc(2rem + env(safe-area-inset-bottom)); background: repeating-linear-gradient(90deg, #c8203a 0 var(--stripe), #fff7e0 var(--stripe) calc(var(--stripe) * 2)); }
@@ -771,7 +770,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
   /* The box on its stage on one side, staying put, and everything it can wear on the other. */
   .page.dress > main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; gap: 0 var(--between); }
   .page.dress .mirror { grid-row: 1 / span 3; align-self: start; top: 1.5rem; height: min(39rem, calc(100dvh - 9rem)); border-radius: 28px 28px 0 0; }
-  .kinds { top: 0; margin: 0; padding: 0.75rem 0; }
+  /* The strip scrolls sideways, which clips a focus ring at its edge, so it keeps room for one; the negative margin keeps its content lined up. */
+  .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
