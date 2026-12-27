@@ -2,7 +2,7 @@ import { type DB, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { whenText, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, hasBegun, tell, thereOn } from "./context.ts";
-import { addDevice, outfitJson, same, withFrom } from "./members.ts";
+import { addDevice, outfitFor, same, withFrom } from "./members.ts";
 import { type NightRow, type PersonRow, getGroup, guestsOf } from "./rows.ts";
 import { leave } from "./talk.ts";
 import { instantOf } from "./time.ts";
@@ -82,7 +82,7 @@ function addGuest(db: DB, groupId: string, name: string, now: Date): string {
 }
 
 /** What a guest can change about themselves: what their box is dressed in. */
-export const dress = (ctx: Ctx, b: Record<string, unknown>) => ctx.db.prepare("UPDATE people SET outfit = ? WHERE id = ?").run(outfitJson(b.outfit), ctx.me!.id);
+export const dress = (ctx: Ctx, b: Record<string, unknown>) => ctx.db.prepare("UPDATE people SET outfit = ? WHERE id = ?").run(JSON.stringify(outfitFor(ctx.db, ctx.me!, b.outfit)), ctx.me!.id);
 
 const takeOff = (ctx: Ctx, nightId: string, personId: string) => {
   leave(ctx, nightId, personId);

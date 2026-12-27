@@ -15,7 +15,7 @@ import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
-import { AJAR, SLASH, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
 // The boxes on Now, whose popcorn can be pulled off and thrown, and who do something with what they're holding when it's tapped. What happens is
@@ -37,6 +37,7 @@ const EACH = 90;
 /** What tapping what's in your own hand does, for a screen reader. `{it}` is what they're holding, where that can be more than one thing. */
 const DOES: Record<Trick, string> = {
   flare: "Fire your flare gun",
+  fireworks: "Set off fireworks with your {it}",
   remote: "Pause everything with your remote",
   clap: "Clap your clapperboard, which puts everything back",
   torch: "Make your torch flare up",
@@ -53,6 +54,7 @@ const DOES: Record<Trick, string> = {
   pizza: "Take a bite of your pizza",
   fling: "Take a bite of your pizza",
   jump: "Make everything jump",
+  clink: "Clink your {it}",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -245,7 +247,7 @@ class Stage {
     for (const p of toss.props) {
       const el = this.props.get(p.id);
       if (!el) continue;
-      const wide = p.kind === "drop" ? p.size / Math.sqrt(p.flat) : p.size, tall = p.size * p.flat;
+      const wide = p.kind === "drop" ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
       el.style.transform = `translate(${p.x}px, ${p.y - this.tall}px) rotate(${p.turn}rad) scale(${wide}, ${tall})`;
       el.style.opacity = `${p.kind === "drop" ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
     }
@@ -262,7 +264,7 @@ class Stage {
     let glow = 0;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
-      if (l.kind === "flare" && l.lit) glow = Math.max(glow, l.left);
+      if ((l.kind === "flare" || l.kind === "firework") && l.lit) glow = Math.max(glow, l.left);
       if (!el) continue;
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
@@ -323,6 +325,14 @@ class Stage {
       part("foam", "transform", `translate(2 -24) scale(${0.6 + a.part * 0.5} ${a.part * 1.1}) translate(-2 24)`);
     }
     if (t?.hand === "controller") part("jump", "transform", a.part ? `translate(9 -5) scale(${1 + a.part * 0.9}) translate(-9 5)` : "");
+    if (t?.hand === "just-married") {
+      // Each rocks on its own foot. The hearts over them fly off with the rest, and there are new ones at the end.
+      const s = act?.trick === "clink" ? this.toss.since(act) : 0, there = s < WHEN.clink ? 1 : s < TAKES.clink - 0.26 ? 0 : popIn(s - TAKES.clink + 0.26);
+      part("groom", "transform", a.part ? `rotate(${a.part} 0 12)` : "");
+      part("bride", "transform", a.part ? `rotate(${-a.part} 0 12)` : "");
+      part("hearts", "opacity", there ? "1" : "0");
+      part("hearts", "transform", there === 1 ? "" : `translate(-3 -50) scale(${there}) translate(3 50)`);
+    }
     if (t?.hand === "money") part("cash", "transform", act?.trick === "cash" ? `scale(${1 - 0.28 * Math.max(0, Math.sin(Math.min(1, this.toss.since(act) / 0.9) * Math.PI))} 1)` : "");
     if (t?.hand === "hermit-crab") {
       part("crab", "opacity", t.away ? "0" : "1");
@@ -559,8 +569,8 @@ export function Tossing({ children }: { children: ReactNode }) {
               <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
             </div>
           ))}
-          {stage.toss.props.map(({ id, kind }) => (
-            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} /></div>
+          {stage.toss.props.map(({ id, kind, v }) => (
+            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" ? v : 0} /></div>
           ))}
           {stage.toss.walkers.map((w) => (
             <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>

@@ -1,9 +1,10 @@
 import { useApp } from "../app.tsx";
 import { OpenDemo } from "../demo.tsx";
+import { questionPath } from "../asking.tsx";
 import { talkPath } from "../saying.tsx";
 import { ICONS, Page, People, Thumb } from "../ui.tsx";
 import { listText } from "../../../shared/rules.ts";
-import { Mark, Prompt } from "./Now.tsx";
+import { Mark, Prompt } from "../prompt.tsx";
 
 /** The first page of the demo: what's in it that normally takes a night with everyone there. Each is gone once there's nothing left of it. */
 export function Try() {
@@ -11,6 +12,7 @@ export function Try() {
   const them = s.people.filter((p) => p.id !== s.me.id);
   const missed = s.talked.find((x) => !x.done);
   const seen = s.talked.find((x) => x.done);
+  const prize = s.questions.find((q) => q.prize && !q.answer);
   const talk = (x: { title: string; episode: number | null }) => talkPath({ id: x.title }, x.episode);
   return (
     <Page>
@@ -27,6 +29,7 @@ export function Try() {
           {s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} head="Watch an episode together" text="Talk, react, throw popcorn, pause, and stop for ads" />}
           {missed && <Prompt href={talk(missed)} left={<Mark d={ICONS.talk} />} head="Catch up on a night you missed" text="What they said shows up at the right minute" />}
           {seen && <Prompt href={talk(seen)} left={<Mark d={ICONS.history} />} head="Read back what everyone said" text="And find out whose guess was right" />}
+          {prize && <Prompt href={questionPath(prize, "/try")} left={<Mark d={ICONS.star} />} head={prize.answered ? "See if you won a prize" : prize.locked ? "See what everyone guessed" : "Guess right and win a prize"} text={prize.words} />}
           {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head="Rate something you finished" text="Then see what everyone else thought" />}
           {(s.round?.state === "voting" || s.round?.state === "picking") && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head="Vote on what's next" text={s.round.pickerId === s.me.id ? "It's your turn to pick, too" : undefined} />}
           <Prompt href="/" left={<Mark d={ICONS.now} />} head="Throw popcorn on Now" text="They throw it back, and use what they're holding" />

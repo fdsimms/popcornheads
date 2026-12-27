@@ -2,8 +2,10 @@ import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
+import * as loveisblind from "./loveisblind.ts";
+import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, grayOf, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -191,6 +193,11 @@ export const squeezed = (eye: IdOf<"eyes">) =>
   pen(eye === "one" ? `M53 ${EY - 8}L68 ${EY - 2}L53 ${EY + 4}` : `M45 ${EY - 4.5}L53 ${EY}L45 ${EY + 4.5}M75 ${EY - 4.5}L67 ${EY}L75 ${EY + 4.5}`, 2.6);
 /** Somebody whose popcorn is all gone. */
 export const shocked = (eye: IdOf<"eyes">, f: Face) => (eye === "one" ? EYES.one(f, false) : pair((x) => ball(x, EY, 7.4, f.x * 3, f.y * 3, 2.3)));
+const blushing = () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84"));
+/** Somebody who has just had a heart fly to them. Blushing, too. */
+export const smitten = (eye: IdOf<"eyes">) =>
+  (eye === "one" ? solid(heartD(60, EY - 1, 10), RED, THIN) + bit(oval(55.6, EY - 5, 2), "#FFDCE9") : pair((x) => solid(heartD(x, EY + 0.4, 7), RED, HAIR) + bit(oval(x - 3, EY - 2.6, 1.4), "#FFDCE9"))) +
+  blushing();
 
 const frame = (d: string, c: string) => ring(d, c, 0.9);
 const glint = (x: number, y: number) => bit(`M${x} ${y}l3 -6h2.2l-3 6Z`, "#8B7484");
@@ -315,7 +322,7 @@ export const DOING = {
 
 export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
   none: () => "",
-  blush: () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84")),
+  blush: blushing,
   freckles: () =>
     cheeks((s) =>
       [[17, 105], [20.5, 107.5], [16.5, 109.5]].map(([x, y]) => bit(oval(cheek(s, x), y, 1.1), "#8A4A30")).join(""),
@@ -591,16 +598,18 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       ),
   },
   ...outlast.HANDS,
+  ...loveisblind.HANDS,
+  ...magnolia.HANDS,
 };
 
 // ===== The title of each show =====
 
-export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE };
+export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love-is-blind": loveisblind.TITLE, "magnolia-motel": magnolia.TITLE };
 
 // ===== All of it =====
 
 /** Someone's box, or anything else that says what color it is and what it's wearing. */
-export interface Dressed { box: number; outfit: Outfit }
+export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean }
 
 /** A hat that has come off, by itself with the middle of it at 0, 0. `lean` is how far it's turned when it's on, which the cap's brim goes by. */
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
@@ -609,11 +618,11 @@ export function hatAlone({ hat, tint }: Outfit, lean: number) {
   return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in") }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
-export function dress({ box, outfit }: Dressed, mood: Mood) {
+export function dress({ box, outfit, gray }: Dressed, mood: Mood) {
   const skin = boxColor(box);
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
-  const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
+  const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;
   const covered = !under && outfit.clothes !== "none";
   return {
     skin,

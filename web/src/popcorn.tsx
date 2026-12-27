@@ -4,7 +4,7 @@ import { FRONT, KERNEL, bit, halfArt, heapArt, inkOf, inside, looseArt, solid, t
 import { Frog, useFrog } from "./frog.tsx";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
-import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
 import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
@@ -38,8 +38,8 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
  * them would never sit still.
  */
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
-  const { box, outfit } = of;
-  const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
+  const { box, outfit, gray } = of;
+  const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood), behind = behindOf(hair);
   // As far as an eye can go is 1.
@@ -60,8 +60,8 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         <Art svg={parts.front} />
         {climbing("print")}
         <Art svg={parts.beard} />
-        <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} inner />
-        <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} inner />
+        <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} inner />
+        <Art svg={doing && doing !== "love" ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} inner />
         <Art svg={parts.face} />
         {climbing("face")}
         <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
