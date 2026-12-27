@@ -1,13 +1,15 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
-import { Picks, PrizeAlone, PrizeLine, Tally, askPath, called, canAsk, prizeFor, questionPath, titleIn } from "../asking.tsx";
+import { Picks, noneOf, picked, PrizeAlone, PrizeLine, Tally, askPath, called, canAsk, prizeFor, questionPath, titleIn } from "../asking.tsx";
 import { Box, Flying } from "../popcorn.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
 import { Reveal, canReveal } from "../reveal.tsx";
 import { A, go } from "../route.tsx";
 import { Back, ICONS, Name, Page, People, Poster, Sure, title } from "../ui.tsx";
-import { isRight, locksText, pickedText, rightOf } from "../../../shared/questions.ts";
+import { isRight, locksText, rightOf } from "../../../shared/questions.ts";
 import { listText } from "../../../shared/rules.ts";
+import { showFor } from "../../../shared/outfit.ts";
+import { itemFor, itemName } from "../../../shared/weekly.ts";
 import type { Question as Asked, Title } from "../../../shared/types.ts";
 
 // A question about what's on, from guessing to seeing who was right (shared/questions.ts). What it shows is what the server has sent, and that
@@ -49,14 +51,14 @@ function About({ q, t }: { q: Asked; t: Title }) {
   return (
     <div className="lines">
       <span className="b">{title(t)}</span>
-      <span>{name(q.by)} asked</span>
+      <span>{q.weekly ? `Episode ${q.locks}` : `${name(q.by)} asked`}</span>
     </div>
   );
 }
 const Yours = ({ q, children }: { q: Asked; children?: ReactNode }) => q.mine && (
   <div className="note tight">
     <span className="b">Your guess</span>
-    {pickedText(q.mine, q.choices).map((x) => <span key={x}>{x}</span>)}
+    {picked(q, q.mine).map((x) => <span key={x}>{x}</span>)}
     {children}
   </div>
 );
@@ -76,13 +78,13 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
       <About q={q} t={t} />
       <div className="stack">
         {!q.one && <p>Pick everything you think will happen.</p>}
-        <Picks label="Your guess" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} />
+        <Picks label="Your guess" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} none={noneOf(q)} gone={q.weekly?.gone} />
       </div>
       {q.prize && <PrizeLine t={t} head={toWin(q)} text="It's only for people who guess right" />}
       <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not yet")} />
       <button className="btn main tall" disabled={busy || !picks || same} onClick={() => void save()}>{q.mine ? (same ? "Your guess is saved" : "Change my guess") : "Save my guess"}</button>
       <p>You can change it until guesses lock {locksText(t.kind, q.locks)}. Nobody sees yours until then.</p>
-      {(q.by === s.me.id || !q.by) && <Remove q={q} back={back} />}
+      {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back} />}
     </>
   );
 }
@@ -129,7 +131,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
       {q.prize && <PrizeLine t={t} head="Still to be won" text={q.one ? "It goes to whoever guessed right" : "It goes to whoever got all of it right"} />}
       {/* How it all turns out isn't known until it's over, and somebody who's behind doesn't know yet either. */}
       <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || (q.prize && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
-      {(q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
+      {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
     </>
   );
 }
@@ -167,7 +169,7 @@ function Happened({ q, t, back }: { q: Asked; t: Title; back: string }) {
           <span>{q.one ? "Pick what happened." : "Pick everything that happened."}</span>
         </div>
         {q.answered && !q.answer && <p>Somebody has already said what happened. Saving this replaces it.</p>}
-        <Picks label="What happened" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} />
+        <Picks label="What happened" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} none={noneOf(q)} gone={q.weekly?.gone} />
         <button className="btn main tall" disabled={busy || !picks || same} onClick={() => void save()}>Save what happened</button>
         <p>If this turns out to be wrong, anyone can change it{q.prize ? ", and the prize goes to whoever was right" : ""}.</p>
       </main>
@@ -179,10 +181,13 @@ function Happened({ q, t, back }: { q: Asked; t: Title; back: string }) {
 function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened: number[]; back: string; onPlay: (() => void) | null }) {
   const { s, me, act, busy, name } = useApp();
   const guesses = q.guesses ?? {}, N = q.choices.length;
+  // A weekly one is right or wrong: how many names somebody left out says nothing.
+  const whole = q.one || !!q.weekly;
   const right = s.people.filter((p) => guesses[p.id] && isRight(guesses[p.id], happened));
   const mine = q.mine, won = q.prize && right.some((p) => p.id === me.id), prize = q.prize ? prizeFor(t) : null;
   const holding = (p: typeof me) => (prize && right.includes(p) ? { box: p.box, outfit: { ...p.outfit, [prize.part]: prize.id } } : p);
-  const score = !mine ? null : isRight(mine, happened) ? (q.one ? "You were right" : `You got all ${N} right`) : q.one ? "You were wrong" : `You got ${rightOf(mine, happened, N)} of ${N} right`;
+  const score = !mine ? null : isRight(mine, happened) ? (whole ? "You were right" : `You got all ${N} right`) : whole ? "You were wrong" : `You got ${rightOf(mine, happened, N)} of ${N} right`;
+  const item = q.weekly?.pass ? itemFor(showFor(t)) : null, took = !!item && right.some((p) => p.id === me.id);
   const others = right.filter((p) => p.id !== me.id), wearing = prize && me.outfit[prize.part] === prize.id;
   const rest = (
     <>
@@ -192,9 +197,9 @@ function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened
             const g = guesses[p.id];
             return (
               <div key={p.id}>
-                <Box of={holding(p)} mood={!g ? "wait" : isRight(g, happened) ? "in" : q.one ? "out" : "in"} size="min(100%, 4rem)" />
+                <Box of={holding(p)} mood={!g ? "wait" : isRight(g, happened) ? "in" : whole ? "out" : "in"} size="min(100%, 4rem)" />
                 <span className="b">{name(p.id)}</span>
-                <span className="w">{!g ? "Didn't guess" : q.one ? (isRight(g, happened) ? "Right" : "Wrong") : `${rightOf(g, happened, N)} of ${N}`}</span>
+                <span className="w">{!g ? "Didn't guess" : whole ? (isRight(g, happened) ? "Right" : "Wrong") : `${rightOf(g, happened, N)} of ${N}`}</span>
               </div>
             );
           })}
@@ -205,6 +210,28 @@ function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened
       <A href={`/question/${q.id}/happened`} className="link">That isn't what happened</A>
     </>
   );
+  if (took) {
+    const mates = right.filter((p) => p.id !== me.id), from = (q.weekly!.from).filter((id) => id !== me.id);
+    const what = happened.length ? `${listText(happened.map((n) => q.choices[n]))} went home.` : "Nobody went home.";
+    return (
+      <Page of={t}>
+        <Back title={`You took the ${itemName(item!)}`} to={back} />
+        <main>
+          <div className="passed"><Box of={{ ...me, left: item! }} size="10rem" label={`Your box, holding the ${itemName(item!)}`} /></div>
+          <div className="lines">
+            <span className="b">{title(t)}, episode {q.locks}</span>
+            <span>You had it right: {what}</span>
+            {from.length > 0 && <span>It was with {listText(from.map((id) => name(id)))}.</span>}
+            {mates.length > 0 && <span>{listText(mates.map((p) => p.name))} {mates.length === 1 ? "has" : "have"} one too.</span>}
+            <span>It's yours until someone takes it.</span>
+          </div>
+          <A href={back} className="btn main tall">Done</A>
+          <h2>{q.words}</h2>
+          {rest}
+        </main>
+      </Page>
+    );
+  }
   if (won) {
     return (
       <Page of={t} lay="show">
@@ -256,7 +283,7 @@ export function Questions({ id }: { id: string }) {
   if (!t) return <Gone back="/" />;
   const groups: [string, Asked[]][] = [["Open", all.filter((q) => !q.locked)], ["Locked", all.filter((q) => q.locked && !q.answered)], ["Answered", all.filter((q) => q.answered)]];
   const words = (q: Asked): string[] => {
-    if (q.answer) return q.mine ? [isRight(q.mine, q.answer) ? "You were right" : q.one ? "You were wrong" : `You got ${rightOf(q.mine, q.answer, q.choices.length)} of ${q.choices.length} right`] : ["You didn't guess"];
+    if (q.answer) return q.mine ? [isRight(q.mine, q.answer) ? "You were right" : q.one || q.weekly ? "You were wrong" : `You got ${rightOf(q.mine, q.answer, q.choices.length)} of ${q.choices.length} right`] : ["You didn't guess"];
     if (q.answered) return [q.mine ? "See if you were right" : "See what happened"];
     const locks = q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`;
     return q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
@@ -274,7 +301,7 @@ export function Questions({ id }: { id: string }) {
         {groups.filter(([, list]) => list.length).map(([label, list]) => (
           <section key={label} className="prompts" aria-label={label}>
             <h2>{label}</h2>
-            {list.map((q) => <Prompt key={q.id} href={questionPath(q, `/questions/${id}`)} left={q.prize && prize ? <span className="mark"><PrizeAlone prize={prize} gray={!!q.answer && !(q.mine && isRight(q.mine, q.answer))} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={words(q)} />)}
+            {list.map((q) => <Prompt key={q.id} href={questionPath(q, `/questions/${id}`)} left={q.prize && prize ? <span className="mark"><PrizeAlone prize={prize} gray={!!q.answer && !(q.mine && isRight(q.mine, q.answer))} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.weekly ? [`Episode ${q.locks}`, ...words(q)] : words(q)} />)}
           </section>
         ))}
         {!all.length && !later && <p>Nobody has asked anything about it yet.</p>}

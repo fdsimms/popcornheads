@@ -128,7 +128,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     const people = getPeople(db, groupId);
     for (const [i, p] of them.entries()) {
       for (const q of questionsFor(contextFor(db, groupId, people.find((x) => x.id === p.id)!, now())).questions) {
-        if (!q.locked && !q.mine && held(`ask:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/guess`, { picks: q.one ? [any([...q.choices.keys()])] : [...q.choices.keys()].filter(() => random() < 0.5) });
+        if (!q.locked && !q.mine && held(`ask:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/guess`, { picks: q.one || q.weekly ? [any([...q.choices.keys()].filter((n) => !q.weekly?.gone.includes(n)))] : [...q.choices.keys()].filter(() => random() < 0.5) });
         const known = q.by === p.id && ASKED.find((x) => x.words === q.words);
         if (!known || q.locked !== "all" || q.answered) continue;
         const { status, watched } = db.prepare("SELECT status, watched FROM titles WHERE id = ?").get(q.title) as Pick<TitleRow, "status" | "watched">;

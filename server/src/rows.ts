@@ -66,6 +66,9 @@ export interface TitleRow {
   not_out: number;
   out_on: string | null;
   out_set: number;
+  /** A `Stored` setup as JSON (weekly.ts). */
+  weekly: string | null;
+  no_drawings: number;
 }
 export interface RoundRow {
   id: string;

@@ -517,6 +517,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .prize + .people { margin-top: 0.75rem; }
 /* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
 main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+.passed { align-self: center; padding: 1.5rem 0.5rem 0; }
 .winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
 /* On or off, with what it does beside it. */
 .flip { border: 0; background: none; padding: 0; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; cursor: pointer; }

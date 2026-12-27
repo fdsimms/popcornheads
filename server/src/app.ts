@@ -24,6 +24,7 @@ import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as questions from "./questions.ts";
+import * as weekly from "./weekly.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
@@ -533,6 +534,8 @@ export function createApp(deps: Deps) {
   change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
+  change("/titles/:id/weekly", (ctx, b, id) => weekly.setUp(ctx, id, b));
+  change("/titles/:id/no-drawings", (ctx, _b, id) => weekly.noDrawings(ctx, id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {

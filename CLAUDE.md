@@ -105,6 +105,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
   in it, as the gold flare gun does. Correcting what happened moves the prize, and takes it off whoever loses it. A prize that's on gives away that its person
   was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+- **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions asked by nobody, one of each for the next
+  episode, and they never send a message. Who holds the item is never saved: it's worked out from the answers each person has looked at, so someone who's
+  behind still sees who had it. Their answers list everyone, and `Weekly.gone` hides who has left, again only as far as that person has looked.
+- **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
+  season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
+  Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
   whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because

@@ -404,6 +404,15 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX cards_group ON cards(group_id);
   `,
+  `
+  -- Weekly questions (weekly.ts). A title's setup is JSON, and each question it asks says which of them it is.
+  ALTER TABLE titles ADD COLUMN weekly TEXT;
+  -- 1 once nobody wants to be reminded to have things drawn for it.
+  ALTER TABLE titles ADD COLUMN no_drawings INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE questions ADD COLUMN weekly TEXT;
+  ALTER TABLE questions ADD COLUMN yesno INTEGER NOT NULL DEFAULT 0;
+  CREATE UNIQUE INDEX questions_weekly ON questions(title_id, locks, weekly) WHERE weekly IS NOT NULL;
+  `,
 ];
 
 export function openDb(path: string): DB {

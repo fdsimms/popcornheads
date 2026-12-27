@@ -44,7 +44,8 @@ const DAYS = 14;
  */
 export function dueOn(q: Question, watched: number, over: number | null): "look" | "guess" | "answer" | null {
   const old = over !== null && over > DAYS;
-  if (q.answered) return q.answer === null && (q.prize || (q.mine !== null && !old)) ? "look" : null;
+  // The one that passes the item on is for everyone to look at, like the prize, or they'd never see where it went.
+  if (q.answered) return q.answer === null && (q.prize || q.weekly?.pass || (q.mine !== null && !old)) ? "look" : null;
   if (!q.locked) return q.mine === null ? "guess" : null;
   // What's for the prize is mostly how it all turns out, so nobody is asked before the end. Someone who's behind can't say.
   const known = over !== null || (!q.prize && watched >= q.locks);

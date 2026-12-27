@@ -5,6 +5,8 @@ import { colorsOf } from "./pictures.ts";
 import { prizesFor, seenOn, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
 import { questionsFor } from "./questions.ts";
+import { drawings, fill, heldBy, isKeeper, remind, weeklySetup } from "./weekly.ts";
+import type { ItemId } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
@@ -21,7 +23,17 @@ import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 // minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
 // `seenOn` (prizes.ts). A guest only sees the night they're here for (`guestState`).
 
-const personView = (ctx: Ctx, p: PersonRow): Person => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email });
+/** Worked out once for each answer, since everyone's box is in it many times over. */
+const holding = new WeakMap<Ctx, Map<string, ItemId>>();
+function held(ctx: Ctx, id: string) {
+  let all = holding.get(ctx);
+  if (!all) holding.set(ctx, (all = heldBy(ctx)));
+  return all.get(id);
+}
+const personView = (ctx: Ctx, p: PersonRow): Person => {
+  const left = held(ctx, p.id);
+  return { id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email, ...(left ? { left } : {}) };
+};
 
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
@@ -36,6 +48,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   art: t.art,
   wide: t.wide,
   colors: colorsOf(ctx.db, t.art),
+  ...(t.weekly ? { weekly: weeklySetup(t)! } : {}),
   addedBy: t.added_by,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
@@ -46,7 +59,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
 });
 
 /** For what a guest is sent too, so it says nothing about whose idea it was or who has what. */
-const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {} });
+const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {}, weekly: undefined });
 
 function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
   const t = getTitle(ctx.db, ctx.group.id, n.title_id)!;
@@ -202,7 +215,7 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, card: null, checkedAt: null,
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, card: null, checkedAt: null, drawings: [],
   };
 }
 
@@ -210,6 +223,9 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
   if (ctx.visit) return guestState(ctx, here);
   const { db, group } = ctx;
   const me = ctx.me!;
+  // What the calendar has brought around since anyone last looked.
+  fill(ctx);
+  remind(ctx);
   const now = getNow(db, group.id);
   const round = getRound(db, group.id);
   const asked = askedNights(ctx);
@@ -258,6 +274,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     history: past,
     talked: talked(ctx),
     ...questionsFor(ctx),
+    drawings: isKeeper(ctx, me.id) ? drawings(ctx) : [],
     sets: setsFor(ctx),
     prizes: prizesFor(ctx),
     pushKey,

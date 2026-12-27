@@ -4,6 +4,7 @@ import { count, words } from "./actions.ts";
 import { type Ctx, everyone, others, tell } from "./context.ts";
 import { type On, placesIn, savePlace } from "./places.ts";
 import { giveOut } from "./prizes.ts";
+import { weeklyFor } from "./weekly.ts";
 import { type TitleRow, booked, getTitle, nightsIn, perNightOn } from "./rows.ts";
 import { begun, doneWith } from "./talk.ts";
 import { instantOf } from "./time.ts";
@@ -32,13 +33,16 @@ export interface QuestionRow {
   /** Which of them happened, as a JSON list, or null until somebody says. */
   answer: string | null;
   answered_after: number | null;
+  /** Which weekly question it is (weekly.ts), or null for one somebody asked. */
+  weekly: string | null;
+  yesno: number;
 }
 export interface GuessRow {
   person_id: string;
   picks: string | null;
   opened: number;
 }
-const rowsFor = (ctx: Ctx, titleId: string) => ctx.db.prepare("SELECT * FROM questions WHERE title_id = ? ORDER BY rowid").all(titleId) as unknown as QuestionRow[];
+export const rowsFor = (ctx: Ctx, titleId: string) => ctx.db.prepare("SELECT * FROM questions WHERE title_id = ? ORDER BY rowid").all(titleId) as unknown as QuestionRow[];
 const guessesTo = (ctx: Ctx, id: string) => ctx.db.prepare("SELECT person_id, picks, opened FROM guesses WHERE question_id = ? ORDER BY rowid").all(id) as unknown as GuessRow[];
 const listIn = <T>(json: string) => JSON.parse(json) as T[];
 
@@ -46,7 +50,7 @@ const listIn = <T>(json: string) => JSON.parse(json) as T[];
 const GRACE = 3_600_000;
 const isOver = (t: TitleRow) => t.status === "done" || t.status === "quit";
 /** The furthest episode, or night of a game, that the group has started. All of it once it's over. */
-function begunTo(ctx: Ctx, t: TitleRow): number {
+export function begunTo(ctx: Ctx, t: TitleRow): number {
   if (isOver(t)) return Infinity;
   const now = ctx.now.getTime();
   const plays = ctx.db.prepare("SELECT night_id, episode, position, starts_at FROM plays WHERE title_id = ?").all(t.id) as { night_id: string; episode: number | null; position: number; starts_at: number | null }[];
@@ -104,7 +108,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     const locks = count(b.locks, first, last ?? 999);
     if (locks === null) throw new HttpError(400, first > 1 ? `Pick another time for guesses to lock. ${startedText(t.kind, first - 1)}` : "Pick when guesses lock.");
     const prize = b.prize === true;
-    const waiting = rowsFor(ctx, t.id).filter((q) => q.answer === null);
+    const waiting = rowsFor(ctx, t.id).filter((q) => q.answer === null && !q.weekly);
     if (waiting.length >= MOST_OPEN) throw new HttpError(409, `${MOST_OPEN} questions are still waiting to hear what happened. Say what happened in one of them first.`);
     if (prize && ctx.db.prepare("SELECT 1 FROM questions WHERE title_id = ? AND prize = 1").get(t.id)) throw new HttpError(409, PRIZE_TAKEN);
     const id = newId();
@@ -126,6 +130,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
 /** Only while nobody has said what happened, because after that somebody could have won something. By whoever asked, or anyone when they've left. */
 export function removeQuestion(ctx: Ctx, id: string) {
   const { q } = find(ctx, id);
+  if (q.weekly) throw new HttpError(409, "This one asks itself every week. Change the weekly questions to stop it.");
   if (q.by_id && q.by_id !== ctx.me!.id) throw new HttpError(403, "Only whoever asked can remove a question.");
   if (q.answer !== null) throw new HttpError(409, "This one has its answer, so it stays.");
   ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(id);
@@ -138,7 +143,7 @@ export function guess(ctx: Ctx, id: string, value: unknown) {
   // Mine too, when I'm ahead of everyone.
   if (reached(ctx, t) >= q.locks) throw new HttpError(409, "You've started that one already, so your guess is locked.");
   const picks = picksFrom(value, choices.length, !!q.one);
-  if (!picks) throw new HttpError(400, q.one ? "Pick one answer." : "Pick from the answers.");
+  if (!picks || (q.yesno && !picks.length)) throw new HttpError(400, q.one ? "Pick one answer." : "Pick from the answers.");
   ctx.db.prepare("INSERT INTO guesses (question_id, person_id, picks) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET picks = excluded.picks").run(id, ctx.me!.id, JSON.stringify(picks));
 }
 
@@ -148,7 +153,7 @@ export function answer(ctx: Ctx, id: string, value: unknown) {
     const { q, t, choices, guesses } = find(ctx, id);
     if (q.answer === null && begunTo(ctx, t) < q.locks) throw new HttpError(409, `Guesses are still open. They lock ${locksText(t.kind, q.locks)}.`);
     const happened = picksFrom(value, choices.length, !!q.one);
-    if (!happened) throw new HttpError(400, "Pick what happened.");
+    if (!happened || (q.yesno && !happened.length)) throw new HttpError(400, "Pick what happened.");
     ctx.db.prepare("UPDATE questions SET answer = ?, answered_after = ? WHERE id = ?").run(JSON.stringify(happened), Math.max(reached(ctx, t), q.locks), id);
     open(ctx, id);
     if (!q.prize) return;
@@ -191,7 +196,8 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
   for (const t of allTitles(ctx)) {
     const to = begunTo(ctx, t), mineTo = reached(ctx, t);
     let held: number | null = null;
-    for (const q of rowsFor(ctx, t.id)) {
+    const rows = rowsFor(ctx, t.id), weekly = weeklyFor(ctx, rows);
+    for (const q of rows) {
       if (waits(ctx, t, q)) {
         held = Math.max(held ?? 0, q.asked_after);
         continue;
@@ -216,6 +222,7 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
         behind: opened ? null : behind,
         answered: q.answer !== null,
         answer: opened ? listIn<number>(q.answer!) : null,
+        ...(q.weekly ? { weekly: weekly(q) } : {}),
       });
     }
     if (held !== null) later.push({ title: t.id, episode: t.kind === "show" ? held : null });

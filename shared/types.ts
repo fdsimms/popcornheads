@@ -1,3 +1,4 @@
+import type { ItemId, Missing, Weekly, WeeklySetup } from "./weekly.ts";
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
@@ -13,6 +14,8 @@ export type Vote = "want" | "fine" | "no" | "veto";
 export type When = "start" | "all";
 
 export interface Person {
+  /** What they are holding in their other hand, as far as this person has seen (weekly.ts). */
+  left?: ItemId;
   id: string;
   name: string;
   /** Who they watch with: everyone in the same room has the same number. */
@@ -41,6 +44,8 @@ export interface Group {
 }
 
 export interface Title {
+  /** The questions that ask themselves every week, when somebody has set them up. */
+  weekly?: WeeklySetup;
   id: string;
   kind: Kind;
   name: string;
@@ -231,6 +236,8 @@ export interface Talked {
 
 /** Something somebody asked everyone about what's on, with answers to pick from (shared/questions.ts). */
 export interface Question {
+  /** Only on one that asks itself every week (weekly.ts). */
+  weekly?: Weekly;
   id: string;
   /** The id of what it's about. */
   title: string;
@@ -273,6 +280,8 @@ export interface Prize {
 }
 
 export interface State {
+  /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
+  drawings: { title: string; name: string; missing: Missing[] }[];
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
   /** Null when there's nothing to start together today. */

@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { showFor } from "../../shared/outfit.ts";
+import { HOME, ITEMS, PROPOSE, itemFor } from "../../shared/weekly.ts";
+import type { State } from "../../shared/types.ts";
+import { setup } from "./helpers.ts";
+
+/** Made-up contestants of a made-up show. */
+const PEOPLE = ["Bo", "Juniper", "Marlo", "Priya", "Sol"];
+
+async function weekly(show: Record<string, unknown> = {}) {
+  const a = await setup();
+  const title = (await a.Ana.post("/api/titles", { kind: "show", name: "Rose Island", season: 2, episodes: 8, to: "now", watched: 4, ...show })).now!.id;
+  const set = (more: Record<string, unknown> = {}) => a.Ana.post(`/api/titles/${title}/weekly`, { people: PEOPLE, home: true, propose: true, own: [], ...more });
+  await set();
+  type Phone = typeof a.Ana;
+  const at = (s: State, locks: number, words = HOME) => s.questions.find((q) => q.locks === locks && q.words === words)!;
+  const guess = async (d: Phone, locks: number, picks: number[], words = HOME) => d.post(`/api/questions/${at(await d.state(), locks, words).id}/guess`, { picks });
+  const log = (watched: number) => a.Ana.post("/api/progress", { watched });
+  const say = async (d: Phone, locks: number, picks: number[]) => d.post(`/api/questions/${at(await d.state(), locks).id}/answer`, { picks });
+  const look = async (d: Phone, locks: number) => d.post(`/api/questions/${at(await d.state(), locks).id}/look`);
+  const holds = async (d: Phone) => (await d.state()).people.filter((p) => p.left).map((p) => p.name);
+  return { ...a, title, set, at, guess, log, say, look, holds };
+}
+
+describe("weekly questions", () => {
+  it("ask themselves about the next episode, and only that one", async () => {
+    const a = await weekly();
+    const s = await a.Dee.state();
+    expect(s.questions.map((q) => [q.words, q.locks, q.by])).toEqual([[HOME, 5, null], [PROPOSE, 5, null]]);
+    expect(a.at(s, 5).weekly).toEqual({ yesno: false, pass: true, gone: [], from: [] });
+    expect(a.at(s, 5, PROPOSE).choices).toEqual(["Yes", "No"]);
+    const next = await a.log(5);
+    expect(next.questions.filter((q) => q.locks === 6)).toHaveLength(2);
+    expect((await a.Ana.state()).questions).toHaveLength(4);
+  });
+  it("have to have a yes or a no", async () => {
+    const a = await weekly();
+    const q = a.at(await a.Ana.state(), 5, PROPOSE);
+    expect(await a.Ana.no(`/api/questions/${q.id}/guess`, { picks: [] })).toBe("Pick one answer.");
+    expect(await a.Ana.no(`/api/questions/${q.id}/remove`)).toContain("every week");
+  });
+  it("pass the item to whoever is right, and leave it there when nobody is", async () => {
+    const a = await weekly();
+    await a.guess(a.Dee, 5, [2]);
+    await a.guess(a.Ben, 5, [0]);
+    await a.log(5);
+    await a.say(a.Ana, 5, [2]);
+    // Dee hasn't looked, so nothing on their screen says who was right.
+    expect(await a.holds(a.Dee)).toEqual([]);
+    expect(await a.holds(a.Ana)).toEqual(["Dee"]);
+    await a.look(a.Dee, 5);
+    expect(await a.holds(a.Dee)).toEqual(["Dee"]);
+    // Nobody right: it stays.
+    await a.guess(a.Ben, 6, [0]);
+    await a.log(6);
+    await a.say(a.Ana, 6, [1]);
+    expect(await a.holds(a.Ana)).toEqual(["Dee"]);
+    await a.guess(a.Ben, 7, [3]);
+    await a.log(7);
+    await a.say(a.Ana, 7, [3]);
+    expect(await a.holds(a.Ana)).toEqual(["Ben"]);
+    expect(a.at(await a.Ana.state(), 7).weekly!.from).toHaveLength(1);
+    // Putting it right moves it back.
+    await a.say(a.Ana, 7, [4]);
+    expect(await a.holds(a.Ana)).toEqual(["Dee"]);
+  });
+  it("hide who's gone only from whoever has seen them go", async () => {
+    const a = await weekly();
+    await a.guess(a.Dee, 5, [2]);
+    await a.log(5);
+    await a.say(a.Ana, 5, [2]);
+    expect(a.at(await a.Ana.state(), 6).weekly!.gone).toEqual([2]);
+    const dee = a.at(await a.Dee.state(), 6);
+    expect([dee.weekly!.gone, dee.choices]).toEqual([[], PEOPLE]);
+  });
+  it("keep everybody's guess on the same people when the list changes, and stop when turned off", async () => {
+    const a = await weekly();
+    await a.guess(a.Dee, 5, [1, 3]);
+    await a.set({ people: ["Juniper", "Priya", "Tate"] });
+    expect(a.at(await a.Dee.state(), 5)).toMatchObject({ choices: ["Juniper", "Priya", "Tate"], mine: [0, 1] });
+    expect((await a.set({ home: false, propose: false })).questions).toEqual([]);
+  });
+  it("send no messages", async () => {
+    const a = await weekly();
+    await a.guess(a.Dee, 5, [2]);
+    await a.log(5);
+    await a.say(a.Ana, 5, [2]);
+    // Only the usual one about what's next, halfway through.
+    expect(a.told("Dee")).toEqual(["What should we do next?"]);
+  });
+});
+
+describe("being reminded to have things drawn", () => {
+  it("is for whoever has been there longest, once before it starts and again for the item", async () => {
+    const a = await weekly({ watched: 0 });
+    expect((await a.Ana.state()).drawings).toEqual([{ title: a.title, name: "Rose Island, season 2", missing: ["set", "prize", "item"] }]);
+    expect((await a.Dee.state()).drawings).toEqual([]);
+    await a.log(3);
+    await a.Ana.state();
+    expect(a.told("Ana").filter((x) => x.includes("Rose Island"))).toEqual(["Get the drawings for Rose Island before you start", "Rose Island still needs its item drawn"]);
+    expect(await a.Dee.no(`/api/titles/${a.title}/no-drawings`)).toContain("Only whoever");
+    expect((await a.Ana.post(`/api/titles/${a.title}/no-drawings`)).drawings).toEqual([]);
+  });
+});
+
+it("has an item for each set there is, and a mystery box for anything else", () => {
+  for (const name of ["Outlast", "Love Is Blind", "Magnolia Motel"]) expect(ITEMS[showFor({ kind: "show", name })!]).toBeTruthy();
+  expect(itemFor(showFor({ kind: "show", name: "Rose Island" }))).toBe("mystery");
+});
