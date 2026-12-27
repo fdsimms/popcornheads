@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 
@@ -470,4 +470,29 @@ export const TITLE: ShowTitle = {
   bob: 1,
   left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-16 -14) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
   right: LEAVES(1) + leaf(21, 8, 62, 24, 7, LIME) + turn("translate(0 14) rotate(8) scale(1.12)", HATS["tree-frog"].draw()),
+};
+
+const NIGHT = "#16323D", FAR = "#1C4741", MUDDY = "#5B4130", PLANK = "#8A5733";
+/** A flare on its way up, with its light around it. */
+const flare = (c: string) => bit(starD(0, 0, 19, 0.6), c, 0.42) + solid(starD(0, 0, 12, 0.56), c, THIN) + bit(oval(0, 0, 4), CREAM) + pen("M0 17V27M-3 21V32M3.4 22V30", 2.4, c, 0.75);
+/** Camp, at night. Everybody has a fire. Whoever is out fires a flare, which is how someone quits on the show, and their fire goes out. */
+export const SCENE: Scene = {
+  ground: NIGHT,
+  ink: CREAM,
+  board: PLANK,
+  letters: CREAM,
+  back:
+    [[190, 84], [262, 118], [410, 76], [340, 66], [180, 150], [428, 128], [90, 250], [520, 262], [40, 320], [566, 330]].map(([x, y], i) => bit(starD(x, y, 3.4 + (i % 3), 0.4), "#FFF3CF", 0.8)).join("") +
+    solid(oval(404, 306, 25), "#FFF3CF") + bit(oval(396, 299, 5) + oval(411, 314, 3.4), "#E9D3A0") +
+    solid("M-20 520V395Q40 340 110 372Q170 318 246 366Q318 316 388 362Q456 326 512 372Q572 346 620 396V520Z", FAR) +
+    [[172, 400, -26], [438, 404, 24], [64, 410, -14], [540, 408, 16], [238, 384, 10], [366, 388, -8]].map(([x, y, a]) => strap(`M${x} 520L${x + a / 2} ${y - 6}`, 8, BARK, THIN) + [-104, -62, -20, 22, 64, 106].map((d) => leaf(x + a / 2, y, d + a / 3, 52, 15, d % 4 ? FERN : LEAF)).join("")).join("") +
+    solid("M-20 1100V502Q80 488 170 500Q300 486 430 500Q520 488 620 502V1100Z", MUDDY) + pen("M70 546q18 -5 34 0M232 566q16 -5 30 0M380 544q18 -5 34 0M500 572q14 -4 26 0M300 590q12 -4 22 0M190 640q18 -5 34 0M392 664q16 -5 30 0M262 710q14 -4 26 0M340 760q18 -5 34 0", 2.6, mix(MUDDY, DARK, 0.4)) +
+    [-1, 1].map((s) => split(300 + s * 142, 512, s * 30, 40, FERN) + split(300 + s * 158, 536, s * 12, 34, LEAF) + leaf(300 + s * 124, 520, s * -8, 44, 12, LIME) + split(300 + s * 262, 520, s * 20, 52, LEAF) + leaf(300 + s * 232, 528, s * -16, 60, 14, FERN)).join(""),
+  behind: `<g class="lit">${bit(oval(42, 132, 66, 30), "#FFB347", 0.3)}</g>` + solid("M-8 150Q8 136 60 136Q112 136 128 150Q60 160 -8 150Z", mix(MUDDY, "#ffffff", 0.12), THIN),
+  before:
+    `<g class="lit"><g class="flicker">${flame(7, 139, 1.25)}</g></g>` +
+    `<g class="shut"><g class="smoke">${pen("M8 130q-6 -8 0 -15t0 -15t0 -14", 3.6, "#C9CDD0", 0.75)}</g></g>` +
+    strap("M-9 145L22 138M-8 138L23 146", 5, BARK, HAIR),
+  up: { out: flare(FLARE), won: flare(GOLD), light: "#FF9B4A" },
+  falls: [solid(starD(0, 0, 11, 0.5), GOLD, THIN), turn("translate(0 12)", leaf(0, 0, 0, 24, 8, LIME))],
 };

@@ -96,6 +96,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
   in it, as the gold flare gun does. Correcting what happened moves the prize, and takes it off whoever loses it. A prize that's on gives away that its person
   was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+- **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
+  whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
+  and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
+  each can light up the whole screen, which more than three times a second isn't safe for everyone. Anyone can skip it or watch it again, and with less motion turned on it isn't there at all.
+- **Each show's set has a scene for that** (`SCENE`, beside its things; `web/src/scenes.ts`), so a new set gets one too. Whoever is out leaves the way people do on that show: in Outlast they fire a flare
+  and their fire goes out, and in Love Is Blind the doors of their pod slide shut. Take it from the show's rules, never from what has happened in it. Anything without a set is on a stage in the colors of its picture.
 - **Love Is Blind's set waits until it's on** (`waits`, `shared/outfit.ts`; the owner's choice, 27 December 2026): a gold goblet for everyone, and the Just-married goblets as
   its prize, over a jeweled goblet, a diamond ring and a trophy. A screen lists the shows in `s.sets`, never all of `SHOWS`, or a set that waits is seen early.
 - **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show

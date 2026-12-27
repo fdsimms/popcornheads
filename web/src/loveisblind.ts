@@ -1,4 +1,4 @@
-import { CREAM, DARK, GOLD, HAIR, type Held, RED, ROSE, type ShowTitle, THIN, bit, heartD, mix, num, oval, pen, solid, tile, turn } from "./draw.ts";
+import { CREAM, DARK, GOLD, HAIR, type Held, RED, ROSE, type Scene, type ShowTitle, THIN, bit, heartD, inkOf, mix, num, oval, pen, solid, tile, turn } from "./draw.ts";
 
 // The set for Love Is Blind: the gold goblets everybody drinks from. The rest of it is drawn when they watch it next.
 
@@ -38,3 +38,28 @@ export const LOVE = [RED, ROSE, mix(RED, ROSE, 0.5)].map((c) => solid(heartD(0, 
 /** A goblet at each end, leaning in as if to clink, with a heart over it. */
 const TOAST = (s: number) => turn(`translate(${s * -2} 17) rotate(${s * -12})`, HANDS.goblet.draw()) + solid(heartD(s * 19, -13, 5.4), RED, THIN) + solid(heartD(s * 22, 5, 3.4), ROSE, HAIR);
 export const TITLE: ShowTitle = { lines: ["Love Is", "Blind"], ground: "#7A2350", ink: "#FFC2D4", bob: 0.8, left: TOAST(-1), right: TOAST(1) };
+
+/** A pod, which has six sides, around whatever is at `x` and `y`. */
+const pod = (x: number, y: number, k: number) => `M${[[-33, -84], [33, -84], [69, 0], [33, 84], [-33, 84], [-69, 0]].map(([a, b]) => `${num(x + a * k)} ${num(y + b * k)}`).join("L")}Z`;
+export const POD = pod(60, 66, 1);
+const STAGE = "#3B1231", WALL = "#6B2150", PINK = "#F48FB6", DOOR = "#B03A5B", CARPET = "#C32E45";
+const door = (s: number) => {
+  const edge = 60 + s * 72;
+  return `<g class="${s < 0 ? "left" : "right"}">${solid(`M60 -22V154H${edge}V-22Z`, DOOR) + pen(`M${60 + s * 14} -8V140M${60 + s * 14} 40H${edge}M${60 + s * 14} 92H${edge}`, 2, mix(DOOR, DARK, 0.35)) + solid(tile(s < 0 ? 51 : 65, 58, 4, 22, 2), GOLD, HAIR)}</g>`;
+};
+/** The pods, over a red carpet. Everybody is in one, and its doors slide shut on whoever is out. */
+export const SCENE: Scene = {
+  ground: STAGE,
+  ink: "#FFE3EC",
+  board: "#FFF1E4",
+  letters: "#6A1B40",
+  back:
+    [[300, 214], [172, 214], [428, 214], [236, 326], [364, 326], [108, 326], [492, 326], [44, 214], [556, 214], [-20, 326], [620, 326], [236, 102], [364, 102], [108, 102], [492, 102], [300, -8], [172, -8], [428, -8]].map(([x, y]) => solid(pod(x, y, 0.72), "#4A183D", THIN) + bit(pod(x, y, 0.56), "#58204A")).join("") +
+    pen("M-20 392Q60 436 140 396Q220 440 300 396Q380 440 460 396Q540 436 620 392", 2.4, mix(GOLD, DARK, 0.45)) + [[20, 411], [60, 418], [100, 411], [180, 414], [220, 418], [260, 413], [340, 414], [380, 418], [420, 413], [500, 411], [540, 418], [580, 411]].map(([x, y]) => bit(oval(x, y + 3, 4), "#FFD98A")).join("") +
+    solid("M-20 1100V500H620V1100Z", "#7B3154") + solid("M222 500H378L838 1100H-238Z", CARPET) + pen("M238 503L-190 1100M362 503L790 1100", 2.6, GOLD),
+  behind: solid(POD, WALL) + `<g class="lit">${bit(pod(60, 66, 0.9), PINK) + bit(pod(60, 66, 0.72), "#FFC4D9")}</g><g class="won">${bit(pod(60, 66, 0.9), GOLD) + bit(pod(60, 66, 0.72), "#FFE9A6")}</g>`,
+  before:
+    `<g class="shut">${bit(POD, WALL)}</g><g clip-path="url(#pod)">${door(-1) + door(1)}</g>` + `<path d="${POD}" fill="none" stroke="${inkOf(GOLD)}" stroke-width="8.4" stroke-linejoin="round"/><path d="${POD}" fill="none" stroke="${GOLD}" stroke-width="4.4" stroke-linejoin="round"/>` +
+    `<g class="won">${[[27, -18, 8, ROSE], [93, -18, 8, ROSE], [43, -22, 6.4, CREAM], [77, -22, 6.4, CREAM], [60, -24, 11, RED]].map(([x, y, r, c]) => solid(heartD(+x, +y, +r), String(c), THIN)).join("")}</g>`,
+  falls: LOVE,
+};

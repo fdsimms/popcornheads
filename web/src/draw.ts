@@ -214,6 +214,28 @@ export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood:
  */
 export interface ShowTitle { lines: string[]; ground: string; ink: string; bob: number; left: string; right: string }
 
+/**
+ * Where it's shown who was right (reveal.tsx), made for a show. `behind` and `before` are around each box, where the box is 120 by 150, and what's in them goes by what it's called:
+ * `lit` is there until its person is out, `shut` is there from then on, and `won` is only there for whoever wins. `left` and `right` are doors, which slide shut
+ * inside the shape of a pod.
+ */
+export interface Scene {
+  /** What's behind everything, and the words on that. */
+  ground: string;
+  ink: string;
+  /** The sign, and the words on that. */
+  board: string;
+  letters: string;
+  /** Around everybody, 600 square, with the floor from 500 on down to 1100, for when there's more than one row. A phone shows all of its height and the middle 270 of its width, and a wide window the lower 370. */
+  back: string;
+  behind: string;
+  before: string;
+  /** What somebody who's out sends up, and what whoever wins does. */
+  up?: { out: string; won: string; light: string };
+  /** What comes down on the winners with the popcorn, about 26 across. */
+  falls: string[];
+}
+
 /** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {
   /** How high it comes at `x`. */

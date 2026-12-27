@@ -1,8 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { Picks, PrizeAlone, PrizeLine, Tally, askPath, called, canAsk, prizeFor, questionPath, titleIn } from "../asking.tsx";
 import { Box, Flying } from "../popcorn.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
+import { Reveal, canReveal } from "../reveal.tsx";
 import { A, go } from "../route.tsx";
 import { Back, ICONS, Name, Page, People, Poster, Sure, title } from "../ui.tsx";
 import { isRight, locksText, pickedText, rightOf } from "../../../shared/questions.ts";
@@ -19,18 +20,26 @@ const Gone = ({ back }: { back: string }) => (
   </Page>
 );
 
+/** What somebody has just said happened, which is still to be played on the question's own page. */
+let toPlay: string | null = null;
+
 /** `/question/:id`, and `/question/:id/happened` for saying what happened. */
 export function Question({ id, says, back: from }: { id: string; says: boolean; back: string | null }) {
   const { s } = useApp();
   const q = s.questions.find((x) => x.id === id), t = q && titleIn(s, q.title);
+  // Seeing who won is played once they've asked to be told, or have just said what happened, and again whenever they like (reveal.tsx).
+  const [playing, setPlaying] = useState(!says && toPlay === id);
+  useEffect(() => { if (!says) toPlay = null; }, [says]);
   if (!q || !t) return <Gone back={from ?? "/"} />;
   const back = from ?? (s.questions.filter((x) => x.title === t.id).length > 1 ? `/questions/${t.id}` : "/");
   if (says && q.locked === "all") return <Happened q={q} t={t} back={questionPath(q, from ?? undefined)} />;
-  if (q.answer) return <Result q={q} t={t} happened={q.answer} back={back} />;
+  // It starts again when what happened is put right, or it would go on to say that the wrong people won.
+  if (q.answer && playing && canReveal(q)) return <Reveal key={q.answer.join()} q={q} t={t} onDone={() => { setPlaying(false); scrollTo(0, 0); }} />;
+  if (q.answer) return <Result q={q} t={t} happened={q.answer} back={back} onPlay={canReveal(q) ? () => setPlaying(true) : null} />;
   return (
     <Page of={t}>
       <Back title={q.words} to={back} />
-      <main>{q.answered ? <Waiting q={q} t={t} /> : q.locked ? <Locked q={q} t={t} back={from} /> : <Guess q={q} t={t} back={back} />}</main>
+      <main>{q.answered ? <Waiting q={q} t={t} onLook={() => setPlaying(true)} /> : q.locked ? <Locked q={q} t={t} back={from} /> : <Guess q={q} t={t} back={back} />}</main>
     </Page>
   );
 }
@@ -126,7 +135,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
 }
 
 /** Somebody has said what happened, and I haven't asked to be told. */
-function Waiting({ q, t }: { q: Asked; t: Title }) {
+function Waiting({ q, t, onLook }: { q: Asked; t: Title; onLook: () => void }) {
   const { act, busy } = useApp();
   return (
     <>
@@ -134,7 +143,7 @@ function Waiting({ q, t }: { q: Asked; t: Title }) {
       <p>Somebody has said what happened.</p>
       {q.behind !== null && <p className="b">{t.kind === "show" ? `It looks like you haven't seen episode ${q.behind} yet, so this could give it away.` : "It looks like you haven't seen it yet, so this will give it away."}</p>}
       <Yours q={q} />
-      <button className={`btn tall${q.behind === null ? " main" : ""}`} disabled={busy} onClick={() => void act(`/questions/${q.id}/look`)}>{q.behind === null ? "Show me" : "Show me anyway"}</button>
+      <button className={`btn tall${q.behind === null ? " main" : ""}`} disabled={busy} onClick={() => { onLook(); void act(`/questions/${q.id}/look`); }}>{q.behind === null ? "Show me" : "Show me anyway"}</button>
     </>
   );
 }
@@ -144,7 +153,11 @@ function Happened({ q, t, back }: { q: Asked; t: Title; back: string }) {
   const { act, busy } = useApp();
   const [picks, setPicks] = useState(q.answer);
   const same = !!picks && !!q.answer && isRight(picks, q.answer);
-  const save = async () => { if (await act(`/questions/${q.id}/answer`, { picks })) go(back, true); };
+  const save = async () => {
+    if (!(await act(`/questions/${q.id}/answer`, { picks }))) return;
+    toPlay = q.id;
+    go(back, true);
+  };
   return (
     <Page of={t}>
       <Back title="What happened?" to={back} />
@@ -163,7 +176,7 @@ function Happened({ q, t, back }: { q: Asked; t: Title; back: string }) {
 }
 
 /** Who was right, and whoever won with their prize on. */
-function Result({ q, t, happened, back }: { q: Asked; t: Title; happened: number[]; back: string }) {
+function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened: number[]; back: string; onPlay: (() => void) | null }) {
   const { s, me, act, busy, name } = useApp();
   const guesses = q.guesses ?? {}, N = q.choices.length;
   const right = s.people.filter((p) => guesses[p.id] && isRight(guesses[p.id], happened));
@@ -188,6 +201,7 @@ function Result({ q, t, happened, back }: { q: Asked; t: Title; happened: number
         </div>
       )}
       <Tally q={q} guesses={guesses} happened={happened} />
+      {onPlay && <button type="button" className="btn" onClick={onPlay}>Watch it again</button>}
       <A href={`/question/${q.id}/happened`} className="link">That isn't what happened</A>
     </>
   );

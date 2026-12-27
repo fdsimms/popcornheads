@@ -31,7 +31,7 @@ function Letters({ of: { lines, ink, bob }, x, y, room, tall }: { of: ShowTitle;
   return <>{each({ fill: "none", stroke: inkOf(ink), strokeWidth: 6.4, strokeLinejoin: "round" })}{each({ fill: ink })}</>;
 }
 /** One show's title: along a band, or on a card with the name over what's from the show. */
-function Title({ show, card }: { show: ShowId; card?: boolean }) {
+export function Title({ show, card }: { show: ShowId; card?: boolean }) {
   const of = TITLES[show], two = of.lines.length > 1;
   const [y, k] = !card ? [36, 1] : two ? [85, 0.8] : [76, 0.96];
   return (
@@ -42,7 +42,7 @@ function Title({ show, card }: { show: ShowId; card?: boolean }) {
     </svg>
   );
 }
-const board = (show: ShowId) => ({ "--board": TITLES[show].ground, "--edge": inkOf(TITLES[show].ground) }) as CSSProperties;
+export const board = (show: ShowId) => ({ "--board": TITLES[show].ground, "--edge": inkOf(TITLES[show].ground) }) as CSSProperties;
 
 /**
  * Every show's title on a wall, to pick one from, or the title of the one that's `open` (the owner's choice, 27 December 2026, over folding the shows up

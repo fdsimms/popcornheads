@@ -778,6 +778,87 @@ button.band { cursor: pointer; }
 .toast button { border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; min-height: 2.75rem; padding: 0 0.625rem; cursor: pointer; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
+/* ----- Seeing who was right (reveal.tsx), over the whole screen. What's drawn on it comes from the show (scenes.ts), and so do its colors. ----- */
+.reveal { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: var(--page); color: var(--ink); display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--notch) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 0.75rem); text-align: center; --between: 1.35rem; --all: 45dvh; --w: min((100vw - 2rem - (var(--across) - 1) * var(--gap)) / var(--across), (var(--all) / var(--rows) - 1.5rem - var(--between)) / 1.26, 11rem); }
+.reveal > * { position: relative; }
+.reveal > :is(.around, .shot, .glow, .dim, .curtain, .rain) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* With more than one row, the ground comes up to where the last row stands. It's drawn further down than its own edge. */
+.reveal > .around { height: calc(100% - (var(--rows) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); overflow: visible; }
+.reveal > .shot { object-fit: cover; opacity: 0.2; }
+.reveal > .glow { background: var(--light); animation: glow 1.1s ease-out forwards; }
+.reveal > .dim { background: #0d0610; opacity: 0; transition: opacity 0.7s; }
+.reveal.close > .dim { opacity: 0.5; }
+.reveal > .rays { position: absolute; left: 50%; bottom: 12dvh; width: 240vmax; height: 240vmax; translate: -50% 50%; fill: #ffd75e; opacity: 0; animation: rays 40s linear infinite, up-to 0.8s 0.1s forwards; --most: 0.24; }
+.reveal > .curtain { z-index: 6; width: 51%; animation: open 1.3s 0.5s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+.reveal > .curtain.right { left: auto; right: 0; scale: -1 1; }
+.asked { z-index: 3; max-width: 34rem; font-size: min(1.45rem, 3.6dvh); }
+.told { z-index: 3; align-self: center; width: min(100%, 27rem); }
+.placard { position: relative; border: 4px solid color-mix(in srgb, var(--main) 45%, #2b1020); border-radius: 24px; background: var(--main); color: var(--on-main); --title: var(--on-main); padding: min(1.1rem, 2.2dvh) 1.25rem min(1rem, 2dvh); display: grid; gap: 0.3rem; animation: put 0.3s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.placard .name > * { font-size: min(var(--most), 6.2dvh, calc(100cqi / var(--letters))); }
+.placard > .b { font-size: min(1.0625rem, 2.8dvh); }
+.placard.wheel { animation: none; }
+.placard.yes { animation: pop 0.4s ease-out; }
+.placard.no { animation: shrug 0.4s ease-in-out; }
+.placard .alone { width: 100%; height: min(11rem, 21dvh); animation: gift 1.9s ease-in-out; }
+.placard.final { animation: win 0.7s cubic-bezier(0.3, 1.5, 0.6, 1); }
+.placard.final.nobody { animation: put 0.5s; }
+.stamp { position: absolute; right: -0.4rem; top: max(-2.1rem, -4.6dvh); width: min(3.4rem, 7.4dvh); height: min(3.4rem, 7.4dvh); border-radius: 50%; border: 4px solid color-mix(in srgb, var(--main) 45%, #2b1020); display: grid; place-items: center; background: var(--on-main); color: var(--main); rotate: 8deg; animation: stamp 0.28s ease-in backwards; }
+.placard.no > .stamp { background: var(--main); color: var(--on-main); }
+.arrives { animation: land 0.9s 0.2s ease-in backwards; }
+.arrives > .band { width: min(100%, 19rem); margin: 0 auto; }
+.arrives .title { width: 100%; height: auto; max-height: 34dvh; }
+.stand { z-index: 2; width: calc(var(--across) * var(--w) + (var(--across) - 1) * var(--gap) + 1px); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--between) var(--gap); }
+.spot { position: relative; width: var(--w); display: grid; gap: 0.3rem; justify-items: center; transform-origin: 50% 100%; transition: scale 0.6s cubic-bezier(0.3, 1.4, 0.6, 1); animation: on-stage 0.5s calc(0.55s + var(--k) * 0.12s) cubic-bezier(0.3, 1.4, 0.6, 1) backwards; }
+.spot > .b { position: relative; margin-top: calc(var(--w) * 0.03); line-height: 1.15; font-size: min(1rem, 2.4dvh); overflow-wrap: anywhere; }
+.spot > .set { position: relative; width: 100%; }
+.set > .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.set > .theirs { position: relative; display: block; transform-origin: 50% 100%; }
+.theirs > .box { display: block; }
+.spot :is(.lit, .shut, .won) { transition: opacity 0.35s; }
+.spot :is(.shut, .won), .spot.out .lit { opacity: 0; }
+.spot.out .shut, .spot.wins .won { opacity: 1; }
+.spot .flicker { transform-box: fill-box; transform-origin: 50% 90%; animation: flicker 0.35s ease-in-out infinite alternate; }
+.spot .smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 1.6s ease-in-out infinite alternate; }
+.spot :is(.left, .right) { transition: transform 0.34s cubic-bezier(0.5, 0, 0.8, 0.6); }
+.spot .left { transform: translateX(-74px); }
+.spot .right { transform: translateX(74px); }
+.spot.out :is(.left, .right) { transform: none; }
+.spot.out .theirs { filter: brightness(0.55) saturate(0.7); }
+.spot.out:has(.left) .theirs { opacity: 0; transition: opacity 0s 0.34s; }
+.spot.picked .theirs { animation: cheer 0.3s ease-in-out; }
+.reveal.close .spot:not(.out) .theirs { animation: shake 0.09s linear infinite alternate; }
+.reveal.end .spot.out { scale: 0.84; }
+.spot.wins { scale: calc(1.36 - 0.12 * var(--rows)); }
+.spot.wins .theirs { animation: cheer 0.55s ease-in-out infinite; }
+.spot > .up { position: absolute; z-index: -1; left: 50%; bottom: 45%; width: 4rem; margin-left: -2rem; overflow: visible; --drift: 5vw; animation: flare 7s ease-out forwards; }
+.set > .burst { position: absolute; left: 50%; bottom: 55%; width: 26%; margin-left: -13%; animation: burst 1.4s 0.12s ease-in both; }
+.says { position: absolute; z-index: 2; right: -0.35rem; top: 12%; width: min(1.7rem, var(--w) * 0.36); height: min(1.7rem, var(--w) * 0.36); border-radius: 50%; display: grid; place-items: center; background: var(--page); color: var(--ink); border: 2.5px solid var(--ink); animation: put 0.25s; }
+.says.yes { background: var(--ink); color: var(--page); }
+.says svg { width: 70%; height: 70%; stroke-width: 3.4; }
+.reveal > .rain { z-index: 2; overflow: hidden; }
+.rain > span { position: absolute; top: -3rem; animation: rain 3s linear 3 backwards; }
+.reveal > .lone { position: absolute; z-index: 3; left: 0; bottom: calc(env(safe-area-inset-bottom) + 4.6rem); animation: roll 5s 0.9s linear backwards; }
+.lone > .corn { animation: whirl-by 0.9s linear infinite; }
+.leave { z-index: 5; width: 100%; max-width: 27rem; min-height: 4.25rem; padding-top: 0.6rem; display: grid; align-items: center; justify-items: center; }
+.leave > .btn { width: 100%; background: var(--ink); color: var(--page); }
+@keyframes put { 0% { transform: translateY(-1.4rem) scale(0.86); opacity: 0; } }
+@keyframes shrug { 25% { transform: translateX(-7px) rotate(-1deg); } 60% { transform: translateX(6px) rotate(1deg); } }
+@keyframes stamp { 0% { transform: scale(2.6) rotate(-30deg); opacity: 0; } }
+@keyframes win { 0% { transform: scale(0.3) rotate(-6deg); opacity: 0; } }
+@keyframes gift { 0% { transform: translateY(-40%) scale(0.3) rotate(-40deg); opacity: 0; } 30% { transform: scale(1.12) rotate(6deg); opacity: 1; } 45% { transform: rotate(-4deg); } 60%, 100% { transform: none; } }
+@keyframes on-stage { 0% { transform: translateY(45%) scale(0.5); opacity: 0; } }
+@keyframes shake { from { transform: translate(-1.2px, 0.6px) rotate(-1.1deg); } to { transform: translate(1.2px, -0.6px) rotate(1.1deg); } }
+@keyframes glow { 0% { opacity: 0.42; } 100% { opacity: 0; } }
+@keyframes up-to { to { opacity: var(--most); } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes open { to { transform: translateX(calc(-100% + var(--left, 0.6rem))); } }
+@keyframes flare { 0% { transform: scale(0.4); } 13% { transform: translate(calc(var(--to) * var(--drift) * 0.9), var(--rise)); } 17% { transform: translate(calc(var(--to) * var(--drift)), var(--rise)) scale(1.5); } 100% { transform: translate(calc(var(--to) * var(--drift) * 1.25), calc(var(--rise) + 2.5rem)); } }
+@keyframes burst { 0% { transform: none; } 40% { transform: translate(calc(var(--x) * 0.7), var(--y)) rotate(calc(var(--r) * 0.5)); } 100% { transform: translate(calc(var(--x) * 1.5), 60dvh) rotate(var(--r)); } }
+@keyframes rain { 0% { transform: none; } 100% { transform: translateY(calc(100dvh + 6rem)) rotate(540deg); } }
+@keyframes roll { 0% { transform: translateX(-4rem); } 100% { transform: translateX(calc(100vw + 1rem)); } }
+@keyframes whirl-by { to { transform: rotate(360deg); } }
+@media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .spot > .up { --drift: 6vw; width: 5rem; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
+
 @keyframes show { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 

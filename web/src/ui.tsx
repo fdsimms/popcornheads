@@ -36,6 +36,7 @@ export const ICONS = {
   history: "M5 20V11M10 20V5M15 20v-7M20 20V8",
   plus: "M12 5v14M5 12h14",
   check: "M4 12l5 5L20 6",
+  no: "M6 6l12 12M18 6L6 18",
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
   next: "M9 5l7 7-7 7",
@@ -59,6 +60,13 @@ const TABS = [
   ["/history", "History", ICONS.history],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** The phone's own bars, and what shows past the ends of the page, go with what's on it. Without a color, they're the app's own. */
+export function useBack(back: string) {
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--back", back || "var(--page)");
+    for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
+  }, [back]);
+}
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
 export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out" }) {
@@ -66,12 +74,7 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
   const l = of && lookOf(of);
-  // The phone's own bars, and what shows past the ends of the page, go with it.
-  const back = l?.page ?? "";
-  useLayoutEffect(() => {
-    document.documentElement.style.setProperty("--back", back || "var(--page)");
-    for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
-  }, [back]);
+  useBack(l?.page ?? "");
   return (
     <div className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
       {DEMO && <DemoBar />}
