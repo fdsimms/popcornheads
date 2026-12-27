@@ -41,11 +41,27 @@ describe("whose turn it is", () => {
       if (t.then) expect(canDo(t.then.act, by.get(t.then.who)!)).toBe(true);
     }
   });
-  it("is a sneeze about every two minutes, and never as the page opens", () => {
-    const at = watch(ROW, 240).filter((t) => t.act === "sneeze").map((t) => t.at);
-    expect(at[0]).toBeGreaterThan(30);
-    expect(at.length).toBeGreaterThan(240 / 2.4);
-    at.slice(1).forEach((s, i) => expect(s - at[i]).toBeGreaterThan(65));
+  it("is a sneeze about every six minutes, and never as the page opens", () => {
+    const at = watch(ROW, 600).filter((t) => t.act === "sneeze").map((t) => t.at);
+    expect(at[0]).toBeGreaterThan(90);
+    expect(at.length).toBeGreaterThan(600 / 7);
+    expect(at.length).toBeLessThan(600 / 5);
+    at.slice(1).forEach((s, i) => expect(s - at[i]).toBeGreaterThan(235));
+  });
+  it("is never a sneeze as somebody comes back to the page, however long they were away", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const idle = new Idle(seeded(seed));
+      let sneezes = 0;
+      // A minute at a time, an hour apart.
+      for (let visit = 0; visit < 60; visit++) for (let t = 4; t < 60; t += idle.rest(ROW.length)) {
+        if (idle.next(ROW, visit * 3600 + t)?.act !== "sneeze") continue;
+        sneezes++;
+        expect(t).toBeGreaterThan(30);
+      }
+      // They still come round, by how long the page has been looked at.
+      expect(sneezes).toBeGreaterThan(4);
+      expect(sneezes).toBeLessThan(14);
+    }
   });
   it("is nobody's when there's nothing anybody could do", () => {
     expect(new Idle(seeded(1)).next([], 100)).toBeNull();
