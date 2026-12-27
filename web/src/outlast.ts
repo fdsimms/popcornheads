@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
@@ -162,6 +162,8 @@ const toe = (x: number, y: number, r = 2.4) => solid(oval(x, y, r), FROG.toes, H
 /** A back leg, straight out behind it, and an arm. The right ones. */
 const LEG = strap("M8 -2Q15 6 9.5 17", 5.4, FROG.dark, THIN) + toe(5.4, 19.4) + toe(9.6, 21) + toe(13.6, 19);
 const ARM = strap("M12 -5Q20 -5 23.5 -12", 4.4, FROG.green, THIN) + toe(20.4, -15) + toe(24.4, -16.4) + toe(27.8, -13.6);
+/** Its throat when it's as big as it gets, from the line of its mouth down. */
+const THROAT = "M-9.5 -8Q0 -3.6 9.5 -8C17 -4 16 13 0 13C-16 13 -17 -4 -9.5 -8Z";
 /** A fly, and the tongue that gets it: up and to the right of it, from its mouth. */
 export const CATCH =
   turn("translate(0 -7) rotate(64)", hidden("tongue", strap("M0 0V-41", 4.4, "#F2718E", THIN) + solid(oval(0, -42.5, 4.4), "#F2718E", THIN))) +
@@ -251,9 +253,11 @@ export const HATS = {
       part("sat", solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", FROG.dark, THIN)) +
       part(
         "torso",
-        solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
+        // Its throat is its belly swelling up: the line around it is behind the body, so there's one line around all of the frog.
+        hidden("throat", solid(THROAT, FROG.green, LINE * 2)) +
+          solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
           bit("M-10 -3Q0 -9 10 -3Q6 3 0 3Q-6 3 -10 -3Z", CREAM) +
-          hidden("throat", solid(oval(0, 3.5, 12.5, 10.5), "#DDEBA4", THIN) + pen("M-7 0Q-5.5 -3 -1.5 -3.6", 1.6, "#F6FAD9")) +
+          hidden("throat", bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0 10Q-8 10 -12.4 4Z", "#F3E3BC")) +
           part(
             "eyes",
             [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
