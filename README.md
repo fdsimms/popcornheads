@@ -30,8 +30,8 @@ come up at every finale: what's next, and when.
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
 - **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever had it wrong until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
-- **Weekly questions**: for a reality show, say who's on it once, and "Who goes home?" and anything else you pick is asked before every episode.
-  Whoever is right about who goes home holds that show's item in their other hand until somebody else is.
+- **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
+  word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
 - **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
   flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to

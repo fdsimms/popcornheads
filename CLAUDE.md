@@ -107,7 +107,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
 - **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions asked by nobody, one of each for the next
   episode, and they never send a message. Who holds the item is never saved: it's worked out from the answers each person has looked at, so someone who's
-  behind still sees who had it. Their answers list everyone, and `Weekly.gone` hides who has left, again only as far as that person has looked.
+  behind still sees who had it. Each show words the one that passes the item itself (the owner's choice, 27 December
+  2026). Their answers list everyone, and `Weekly.gone` hides who has left (only answers to a question marked `leaves`), again only as far as that person has looked.
 - **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
   Whoever has been in the group longest is reminded on Now, and by message, of what there is still to draw (`drawings`).

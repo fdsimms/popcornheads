@@ -35,7 +35,7 @@ export interface QuestionRow {
   answered_after: number | null;
   /** Which weekly question it is (weekly.ts), or null for one somebody asked. */
   weekly: string | null;
-  yesno: number;
+  yesno: number; leaves: number;
 }
 export interface GuessRow {
   person_id: string;

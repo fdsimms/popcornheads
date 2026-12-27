@@ -20,15 +20,15 @@ interface Stored extends WeeklySetup {
 const setupOf = (t: Pick<TitleRow, "weekly">) => (t.weekly ? (JSON.parse(t.weekly) as Stored) : null);
 export const weeklySetup = (t: TitleRow): WeeklySetup | null => {
   const s = setupOf(t);
-  return s && { people: s.people, home: s.home, propose: s.propose, own: s.own.map(({ words, yesno }) => ({ words, yesno })) };
+  return s && { people: s.people, home: s.home, ask: s.ask, leaves: s.leaves, propose: s.propose, own: s.own.map(({ words, yesno }) => ({ words, yesno })) };
 };
 
 const YES_NO = ["Yes", "No"];
 /** What a setup asks every week. */
 const asks = (s: Stored) => [
-  ...(s.home ? [{ key: "home", words: HOME, yesno: false }] : []),
-  ...(s.propose ? [{ key: "propose", words: PROPOSE, yesno: true }] : []),
-  ...s.own.map((o) => ({ key: `own:${o.id}`, words: o.words, yesno: o.yesno })),
+  ...(s.home ? [{ key: "home", words: s.ask, yesno: false, leaves: s.leaves }] : []),
+  ...(s.propose ? [{ key: "propose", words: PROPOSE, yesno: true, leaves: false }] : []),
+  ...s.own.map((o) => ({ key: `own:${o.id}`, words: o.words, yesno: o.yesno, leaves: false })),
 ];
 
 const on = (ctx: Ctx) => ctx.db.prepare("SELECT * FROM titles WHERE group_id = ? ORDER BY rowid").all(ctx.group.id) as unknown as TitleRow[];
@@ -43,10 +43,10 @@ export function fill(ctx: Ctx) {
     const next = begunTo(ctx, t) + 1, last = lastLock(t);
     if (!Number.isFinite(next) || (last !== null && next > last)) continue;
     const add = ctx.db.prepare(
-      "INSERT OR IGNORE INTO questions (id, title_id, words, choices, one, asked_after, locks, prize, asked_at, weekly, yesno) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?)",
+      "INSERT OR IGNORE INTO questions (id, title_id, words, choices, one, asked_after, locks, prize, asked_at, weekly, yesno, leaves) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?, ?)",
     );
     // Who's gone is left in, and hidden for whoever has seen them go (`weeklyFor`), so asking never tells anyone what happened.
-    for (const a of asks(s)) add.run(newId(), t.id, a.words, JSON.stringify(a.yesno ? YES_NO : s.people), a.yesno ? 1 : 0, next, ctx.now.toISOString(), a.key, a.yesno ? 1 : 0);
+    for (const a of asks(s)) add.run(newId(), t.id, a.words, JSON.stringify(a.yesno ? YES_NO : s.people), a.yesno ? 1 : 0, next, ctx.now.toISOString(), a.key, a.yesno ? 1 : 0, a.leaves ? 1 : 0);
   }
 }
 
@@ -61,19 +61,27 @@ export function setUp(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
       const text = words(o?.words, "a question", MOST_ASK);
       return { id: was?.own.find((x) => x.words === text && x.yesno === (o.yesno === true))?.id ?? newId(), words: text, yesno: o.yesno === true };
     });
+    // Only read when it's asked, so turning it off and on again keeps the wording.
+    const ask = home && b.ask !== undefined ? words(b.ask, "a question", MOST_ASK) : (was?.ask ?? HOME);
+    const leaves = typeof b.leaves === "boolean" ? b.leaves : (was?.leaves ?? true);
     const people = (Array.isArray(b.people) ? b.people : []).map((p) => words(p, "each name", MOST_CHOICE));
     const needsPeople = home || own.some((o) => !o.yesno);
     if (needsPeople && (people.length < 2 || people.length > MOST_PEOPLE)) throw new HttpError(400, `Type from 2 to ${MOST_PEOPLE} people who are on it.`);
     const same = twice(people);
     if (same) throw new HttpError(400, `"${same}" is there twice. Take one out.`);
-    const next: Stored = { people, home, propose, own, since: was?.since ?? ctx.now.toISOString() };
+    const next: Stored = { people, home, ask, leaves, propose, own, since: was?.since ?? ctx.now.toISOString() };
     ctx.db.prepare("UPDATE titles SET weekly = ? WHERE id = ?").run(JSON.stringify(next), t.id);
     // The ones still open change along with it, and everybody's guess keeps the same people.
     const begun = begunTo(ctx, t), now = new Map(asks(next).map((a) => [a.key, a]));
     for (const q of rowsFor(ctx, t.id)) {
       if (!q.weekly || q.answer !== null || q.locks <= begun) continue;
-      if (!now.has(q.weekly)) ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(q.id);
-      else if (!q.yesno) remap(ctx, q, people);
+      const a = now.get(q.weekly);
+      // In other words it's another question, and what was guessed about the old one doesn't answer it.
+      if (!a || a.words !== q.words) ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(q.id);
+      else {
+        ctx.db.prepare("UPDATE questions SET leaves = ? WHERE id = ?").run(a.leaves ? 1 : 0, q.id);
+        if (!q.yesno) remap(ctx, q, people);
+      }
     }
     fill(ctx);
   });
@@ -88,7 +96,7 @@ function remap(ctx: Ctx, q: QuestionRow, people: string[]) {
   ctx.db.prepare("UPDATE questions SET choices = ? WHERE id = ?").run(JSON.stringify(people), q.id);
 }
 
-/** The "Who goes home?" questions of one show whose answers I've looked at, oldest first. */
+/** The questions that pass the item, of one show whose answers I've looked at, oldest first. */
 function seen(ctx: Ctx, rows: QuestionRow[]) {
   const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened = 1");
   return rows.filter((q) => q.weekly === "home" && q.answer !== null && mine.get(q.id, ctx.me!.id)).sort((a, b) => a.locks - b.locks);
@@ -111,7 +119,7 @@ export function weeklyFor(ctx: Ctx, rows: QuestionRow[]): (q: QuestionRow) => We
   const known = seen(ctx, rows);
   return (q) => {
     const before = known.filter((x) => x.locks < q.locks);
-    const gone = new Set(before.flatMap((x) => (JSON.parse(x.answer!) as number[]).map((n) => (JSON.parse(x.choices) as string[])[n])));
+    const gone = new Set(before.filter((x) => x.leaves).flatMap((x) => (JSON.parse(x.answer!) as number[]).map((n) => (JSON.parse(x.choices) as string[])[n])));
     const choices = JSON.parse(q.choices) as string[];
     return {
       yesno: !!q.yesno,

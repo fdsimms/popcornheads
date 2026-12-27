@@ -201,7 +201,7 @@ function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened
   );
   if (took) {
     const mates = right.filter((p) => p.id !== me.id), from = (q.weekly!.from).filter((id) => id !== me.id);
-    const what = happened.length ? `${listText(happened.map((n) => q.choices[n]))} went home.` : "Nobody went home.";
+    const what = happened.length ? listText(happened.map((n) => q.choices[n])) : "nobody";
     return (
       <Page of={t}>
         <Back title={`You took the ${itemName(item!)}`} to={back} />
@@ -209,7 +209,7 @@ function Result({ q, t, happened, back, onPlay }: { q: Asked; t: Title; happened
           <div className="passed"><Box of={{ ...me, left: item! }} size="10rem" label={`Your box, holding the ${itemName(item!)}`} /></div>
           <div className="lines">
             <span className="b">{title(t)}, episode {q.locks}</span>
-            <span>You had it right: {what}</span>
+            <span>You had it right: {what}.</span>
             {from.length > 0 && <span>It was with {listText(from.map((id) => name(id)))}.</span>}
             {mates.length > 0 && <span>{listText(mates.map((p) => p.name))} {mates.length === 1 ? "has" : "have"} one too.</span>}
             <span>It's yours until someone takes it.</span>

@@ -80,6 +80,20 @@ describe("weekly questions", () => {
     expect(a.at(await a.Dee.state(), 5)).toMatchObject({ choices: ["Juniper", "Priya", "Tate"], mine: [0, 1] });
     expect((await a.set({ home: false, propose: false })).questions).toEqual([]);
   });
+  it("word the one that passes the item as each show likes, and keep whoever's still on", async () => {
+    const a = await weekly();
+    const rose = "Who gets the rose?";
+    await a.guess(a.Dee, 5, [2]);
+    const s = await a.set({ ask: rose, leaves: false });
+    // In other words it's another question, so the guess about the old one is gone.
+    expect(a.at(s, 5, rose).guessed).toEqual([]);
+    expect(s.questions.some((q) => q.words === HOME)).toBe(false);
+    await a.guess(a.Dee, 5, [2], rose);
+    await a.log(5);
+    await a.Ana.post(`/api/questions/${a.at(await a.Ana.state(), 5, rose).id}/answer`, { picks: [2] });
+    expect(await a.holds(a.Ana)).toEqual(["Dee"]);
+    expect(a.at(await a.Ana.state(), 6, rose).weekly!.gone).toEqual([]);
+  });
   it("send no messages", async () => {
     const a = await weekly();
     await a.guess(a.Dee, 5, [2]);

@@ -1,7 +1,7 @@
 import type { ShowId } from "./outfit.ts";
 
-// Weekly questions (server/src/weekly.ts): a few questions about a show that ask themselves before every episode. The one about who goes home
-// passes an item around: whoever had it right holds it in their other hand until somebody else is right (the owner's choice, 27 December 2026,
+// Weekly questions (server/src/weekly.ts): a few questions about a show that ask themselves before every episode. One of them, which each show words
+// its own way ("Who goes home?" unless it's changed), passes an item around: whoever had it right holds it in their other hand until somebody else is right (the owner's choice, 27 December 2026,
 // over a collection that piles up over a season). The item is drawn by hand for each show, and until then it's a mystery box.
 
 export const HOME = "Who goes home?", PROPOSE = "Does anyone propose?";
@@ -18,11 +18,15 @@ export const ITEM_BY = 3;
 export interface WeeklySetup {
   people: string[];
   home: boolean;
+  /** What the one that passes the item asks, on this show. */
+  ask: string;
+  /** Whoever it turns out to be is off the show, so they aren't offered again. */
+  leaves: boolean;
   propose: boolean;
   /** Questions of their own, asked every week too. */
   own: { words: string; yesno: boolean }[];
 }
-/** What a weekly question has that others don't. `gone` is which answers went home before, as far as this person has looked. */
+/** What a weekly question has that others don't. `gone` is which answers are off the show, as far as this person has looked. */
 export interface Weekly {
   yesno: boolean;
   /** It's the one that passes the item on. */

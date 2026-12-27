@@ -42,14 +42,14 @@ export function Week({ id, episode }: { id: string; episode: number }) {
         {open.some((q) => q.weekly!.pass) && (
           <div className="note tight">
             <span className="b">{holders.length ? `${listText(holders.map((p) => name(p.id)))} ${holders.length > 1 || holders[0].id === s.me.id ? "have" : "has"} the ${item}` : `Nobody has the ${item} yet`}</span>
-            <span>Guess who goes home to take it</span>
+            <span>Get “{open.find((q) => q.weekly!.pass)!.words}” right to take it</span>
           </div>
         )}
         {open.map((q) => (
           <section key={q.id} className="stack">
             <div className="lines">
               <h2>{q.words}</h2>
-              <span>{q.one ? "Pick one" : "Pick everyone you think will"}</span>
+              <span>{q.one ? "Pick one" : "Pick everyone you think it will be"}</span>
             </div>
             <Picks label={q.words} choices={q.choices} one={q.one} picks={picksFor(q)} onPick={(picks) => setMine({ ...mine, [q.id]: picks })} none={noneOf(q)} gone={q.weekly!.gone} />
           </section>

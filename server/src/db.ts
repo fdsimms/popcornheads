@@ -433,6 +433,8 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE titles ADD COLUMN no_drawings INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE questions ADD COLUMN weekly TEXT;
   ALTER TABLE questions ADD COLUMN yesno INTEGER NOT NULL DEFAULT 0;
+  -- 1 when whoever it turns out to be is off the show after.
+  ALTER TABLE questions ADD COLUMN leaves INTEGER NOT NULL DEFAULT 0;
   CREATE UNIQUE INDEX questions_weekly ON questions(title_id, locks, weekly) WHERE weekly IS NOT NULL;
   `,
 ];
