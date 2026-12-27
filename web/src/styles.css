@@ -695,10 +695,15 @@ button.band { cursor: pointer; }
 .frog.fly .wings { transform-origin: 0 -2.5px; animation: buzz 0.07s ease-in-out infinite alternate; }
 .frog.fly .pupil { animation: follow 3.4s ease-in-out; }
 .frog.fly .torso { animation: lunge 3.4s ease-in-out; }
-.frog.fly .gape { animation: gape 3.4s step-end; }
+.frog.fly :is(.gape, .lip) { animation: gape 3.4s step-end; }
 .frog.fly .smile { animation: unsmile 3.4s step-end; }
 .frog.fly .shut { animation: gulp 3.4s step-end; }
 .frog.fly .throat { animation: swallow 3.4s ease-in-out; }
+/* Catching popcorn, and then eating it. */
+.frog.lick .smile { opacity: 0; }
+.frog.lick .pupil { transform: translate(calc(var(--side) * 2px), -1px); }
+.frog.gulp .shut { animation: gulped 0.52s step-end; }
+.frog.gulp .throat { animation: gulp-down 0.52s ease-in-out; }
 .frog.down .torso { animation: sit 0.38s ease-out; }
 /* The words come out of its mouth. */
 @keyframes croak { 0% { opacity: 0; transform: translateY(14px) scale(0.2); } 30% { opacity: 1; transform: translateY(-1px) scale(1.12); } 45%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
@@ -712,6 +717,8 @@ button.band { cursor: pointer; }
 @keyframes gape { 0%, 100% { opacity: 0; } 50% { opacity: 1; } 60% { opacity: 0; } }
 @keyframes unsmile { 0%, 100% { opacity: 1; } 50% { opacity: 0; } 60% { opacity: 1; } }
 @keyframes gulp { 0%, 100% { opacity: 0; } 61% { opacity: 1; } 73% { opacity: 0; } }
+@keyframes gulped { 0% { opacity: 1; } 70%, 100% { opacity: 0; } }
+@keyframes gulp-down { 0%, 100% { opacity: 1; transform: scale(0.62, 0.45); } 40% { opacity: 1; transform: scale(0.88, 0.76); } }
 @keyframes swallow { 0%, 62% { opacity: 1; transform: scale(0.62, 0.45); } 68% { opacity: 1; transform: scale(0.88, 0.76); } 76%, 100% { opacity: 1; transform: scale(0.62, 0.45); } }
 @keyframes buzz { from { transform: scaleY(1.15); } to { transform: scaleY(-0.35); } }
 @keyframes sit { 0% { transform: translateY(5px); } 55% { transform: translateY(-1.5px); } }

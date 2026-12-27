@@ -34,7 +34,8 @@ export async function sendNotices(db: DB, mailer: Mailer, push: PushSender, webU
         if (!(await notify(db, push, webUrl, n)) && p.email && p.emails) {
           const group = getGroup(db, p.group_id);
           // Works for a month, on any device, so the email can be opened wherever they read it.
-          const link = `${webUrl}/in/${addLink(db, p.id, now, EMAIL_LINK_DAYS, false)}?to=${encodeURIComponent(n.path)}`;
+          // It says who it's for, so a device that's in several groups opens the one it's about.
+          const link = `${webUrl}/in/${addLink(db, p.id, now, EMAIL_LINK_DAYS, false)}?as=${p.id}&to=${encodeURIComponent(n.path)}`;
           const ics = n.night_id ? (oneNight(db, n.night_id, now, webUrl) ?? undefined) : undefined;
           await mailer.send(compose(p.email, group.name, { subject: n.subject, body: n.body, button: n.button, href: link, ics }));
         }

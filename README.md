@@ -57,6 +57,9 @@ come up at every finale: what's next, and when.
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. Everyone who has Now open sees all of it as it happens.
+- **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
+  (Your groups) switches between them, signs in to another or starts a new one. Notifications on a device come from the group that's open on it. Messages from
+  the others go to your email. The last person in a group can delete it.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote, guess and rate by themselves. Nobody in the real group sees any of it.
 
@@ -117,7 +120,8 @@ To have every merge to `main` go online by itself, run `fly tokens create deploy
 On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there.
 It asks you to sign in once, even if you're signed in in Safari.
 
-**Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume.
+**Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
+copies made before that, until they're replaced.
 
 ## How it's built
 

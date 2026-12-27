@@ -52,6 +52,13 @@ const SIDEWAYS = 75;
  */
 const TIRED = 8;
 
+/** A frog's tongue: how far it reaches from its mouth, in the units of the drawing, and how far down to the side, in radians from straight up. */
+const REACHES = 72, LOWEST = 1.75;
+/** Where its mouth is, up from the middle of its feet, and what it rocks around, down from there. */
+const GOB = 7, ROCKS = 12;
+/** How long its tongue takes to get there, stays there, and takes to come back with the popcorn, in seconds. */
+const OUT = 0.06, STUCK = 0.07, BACK = 0.17;
+
 /** The drawing of a box (popcorn.tsx): how wide it is, and where the eyes, the mouth and the top of a lid are. */
 export const WIDE = 124;
 const EYES = [60, 97] as const, MOUTH = [60, 109] as const, LID = 45, RIM = 64;
@@ -84,6 +91,8 @@ export interface Look {
   off: boolean;
   /** The crabs that are still on it, or null when that's all of them. */
   crabs: Crab[] | null;
+  /** Its frog has its tongue out, to the right (1) or the left (-1). How far is `tongueOf`. */
+  licks: 1 | -1 | 0;
   x: number;
   y: number;
   doing: Doing;
@@ -227,6 +236,8 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What it's wearing that crabs can be on, and each crab that has come off. A crab comes off, lies there and jumps back just as a hat does. */
   covered: Worn;
   crabs: Map<string, Hat>;
+  /** Its frog is catching this piece, which was here when it did, since then. */
+  lick: { bit: number; x: number; y: number; at: number } | null;
   spot: Spot;
   /** Leaning and squashing, and how fast. */
   rock: number;
@@ -301,8 +312,10 @@ export interface Bit {
   hitAt: number;
   /** When it last shook crabs off a box. One that bounces against it a few times does that once. */
   shookAt: number;
-  /** In the beak of somebody's toucan. */
+  /** In the beak of somebody's toucan, or on the tongue of a frog. */
   beak: boolean;
+  /** The boxes whose frog has had its chance at it since it was last picked up. */
+  tried: string[];
   /** The box whose blade cut it. That one leaves it alone until it has been picked up again. */
   cutBy: string | null;
   /** Whoever is looking kept it off their own box, so it never hit them. */
@@ -316,7 +329,7 @@ export interface Bit {
 /** How a piece came to a box. Hitting it can pop a kernel. */
 export type Came = Omit<Hit, "row"> & { popped: boolean };
 /** Someone that a throw from another phone hits, and how. `left` is how long until it does, in seconds, once it's on its way to them. */
-interface Aim { to: string; hit: Omit<Hit, "row">; blocked: boolean; left: number }
+interface Aim { to: string; hit: Omit<Hit, "row">; blocked: boolean; caught: boolean; left: number }
 
 interface Hand {
   x: number;
@@ -345,6 +358,8 @@ export interface Hooks {
   hit?: (person: string, b: Bit, came: Came) => void;
   /** Something thrown here was kept off somebody by what they're holding. */
   blocked?: (person: string, b: Bit, came: Came) => void;
+  /** Something thrown here was caught by the frog on somebody's box. */
+  caught?: (person: string, b: Bit, came: Came) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
   word?: (x: number, y: number, text: string) => void;
@@ -375,6 +390,8 @@ export class Toss {
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
   still = false;
+  /** How many of the throws that come near a frog it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
+  catches = 1 / 3;
   private room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
   private hands = new Map<number, Hand>();
   private clock = 0;
@@ -398,15 +415,19 @@ export class Toss {
   /** Who has a box, and what each has answered. A new answer is a new box of popcorn. */
   seat(people: Seated[]) {
     let changed = false;
-    for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) changed = this.tubs.delete(id);
+    for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) {
+      this.spit(this.tubs.get(id)!);
+      changed = this.tubs.delete(id);
+    }
     for (const { me = false, id, shape, flavor, hat, print, face, hand, mood } of people) {
       const old = this.tubs.get(id);
       if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face && old.hand === hand) continue;
+      if (old) this.spit(old);
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
-        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
+        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
       for (const b of this.birds) if (b.id === id) this.shoo(b);
@@ -680,11 +701,11 @@ export class Toss {
       clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const same = !t.stale && !t.moving && !t.fresh.size;
-    const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose;
-    if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off) return;
+    const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose, licks = t.lick ? this.tongueOf(t)!.side : 0;
+    if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off && licks === t.look.licks) return;
     const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
     const crabs = t.crabs.size ? crabsOn(t.covered, t.mood, heap).filter((c) => !t.crabs.has(c.id)) : null;
-    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, tip, off, crabs, x, y, doing };
+    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, tip, off, crabs, licks, x, y, doing };
     t.stale = false;
     this.stale = true;
   }
@@ -693,7 +714,7 @@ export class Toss {
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
     const id = this.next++;
-    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, rises: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, cutBy: null, fended: false, going: null };
+    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, rises: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, tried: [], cutBy: null, fended: false, going: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -745,15 +766,15 @@ export class Toss {
    * Plays a throw that hit somebody on another phone. It flies out of the thrower's box, `by`, and then goes on just as it did there, so it
    * lands in the box, knocks the hat off or bounces away as it did for them. `from` is the box it was taken out of, which can be someone
    * else's. Either is null when it isn't on this screen. `of` is the same for a piece that has already hit someone, which goes on from there.
-   * One that was `blocked` over there is blocked here too.
+   * One that was `blocked` or `caught` over there is here too.
    */
-  replay({ of, by, from, to, popped, half = false, flavor, hit, blocked = false }: { of: string; by: string | null; from: string | null; to: string; popped: boolean; half?: boolean; flavor: Flavor; hit: Omit<Hit, "row"> | null; blocked?: boolean }): Bit | undefined {
+  replay({ of, by, from, to, popped, half = false, flavor, hit, blocked = false, caught = false }: { of: string; by: string | null; from: string | null; to: string; popped: boolean; half?: boolean; flavor: Flavor; hit: Omit<Hit, "row"> | null; blocked?: boolean; caught?: boolean }): Bit | undefined {
     const t = this.tubs.get(to);
     if (!t || this.still) return;
     const b = this.bits.find((o) => o.of === of && !o.held && (o.aims.length > 0 || o.on === null)) ?? this.appear(t, by === null ? undefined : this.tubs.get(by), from === null ? undefined : this.tubs.get(from));
     Object.assign(b, { popped, half: half ? b.half || 1 : 0, flavor, of, calm: 0, awake: 0, past: null, bounced: null, cutBy: null, thrown: false, fended: false });
     if (hit) {
-      b.aims.push({ to, hit, blocked, left: 0 });
+      b.aims.push({ to, hit, blocked, caught, left: 0 });
       if (b.aims.length === 1) this.aim(b);
     } else this.lob(b, t, ...this.at(t, this.between(25, 95), 90), 0.62 + Math.abs(this.at(t, 60, 0)[0] - b.x) / 2400);
     return b;
@@ -782,13 +803,19 @@ export class Toss {
     const [toX, toY] = this.at(t, a.hit.x, a.hit.y);
     a.left = clamp(Math.hypot(toX - b.x, toY - b.y) / (Math.hypot(a.hit.vx, a.hit.vy) || 1), 0.34, 0.75);
     this.lob(b, t, toX, toY, a.left);
-    if (a.blocked) this.keepUp(t, a.left);
+    if (a.blocked && !a.caught) this.keepUp(t, a.left);
   }
   /** It's there, and what happens next is worked out just as it was on the phone it was thrown on. */
   private arrived(b: Bit) {
-    const [{ to, hit, blocked }, ...more] = b.aims, t = this.tubs.get(to)!;
+    const [{ to, hit, blocked, caught }, ...more] = b.aims, t = this.tubs.get(to)!;
     [b.x, b.y] = this.at(t, hit.x, hit.y);
     Object.assign(b, { vx: hit.vx, vy: hit.vy, wasX: b.x - hit.vx / 240, wasY: b.y - hit.vy / 240, to: null, aims: [], past: null, bounced: null, shookAt: -9 });
+    if (caught) {
+      // Its frog may be off or busy here. Then it only drops past them, because it never hit them.
+      if (this.canLick(t)) this.lick(t, b);
+      else Object.assign(b, { vx: b.vx * 0.2, vy: b.vy * 0.2, past: t.id, since: this.clock });
+      return;
+    }
     const felt = () => t.ouchTill + t.rockV + t.squashV, before = felt();
     if (blocked) this.fend(t, b);
     else this.meet(t, b);
@@ -1137,6 +1164,70 @@ export class Toss {
       [h.wasX, h.wasY, h.vx, h.vy] = [h.x, h.y, vx + over * out, vy + down * out - this.between(130, 210)];
       Object.assign(h, { half, drawn: b.drawn, from: b.from, turn, spin: half * this.between(4, 11), aims: [], of: null, to: null, cutBy: t.id, past: null, since: this.clock, calm: 0, awake: 0, thrown: false, jolted: true, up: false, bounced: null });
     });
+  }
+
+  // ----- A frog
+
+  /** Whether its frog could catch something now. A blade or an umbrella that's up gets it first. */
+  private canLick = (t: Tub) => t.worn === "tree-frog" && !!t.spot.k && t.hat.on && !t.lick && !t.lift && !this.still && !(t.act && blocks(t.hand));
+  /** Where the frog's mouth is, and how far the frog is turned. */
+  private gob(t: Tub): { x: number; y: number; turn: number } {
+    const { at, turn } = this.hatAt(t), { k } = t.spot, to = turn + t.hat.tip;
+    return { x: at[0] - Math.sin(turn) * ROCKS * k + Math.sin(to) * (GOB + ROCKS) * k, y: at[1] + Math.cos(turn) * ROCKS * k - Math.cos(to) * (GOB + ROCKS) * k, turn: to };
+  }
+  /** How far a place is from a frog's mouth, in the units of the drawing, and which way: in radians from straight up, as the frog sits. */
+  private toGob(t: Tub, x: number, y: number) {
+    const from = this.gob(t), dx = x - from.x, dy = y - from.y, a = Math.atan2(dx, -dy) - from.turn;
+    return { far: Math.hypot(dx, dy) / t.spot.k, a: Math.atan2(Math.sin(a), Math.cos(a)) };
+  }
+  /** Something thrown here comes near a frog, and now and then it catches it. It has one chance at each throw. Answers whether it did. */
+  private snap(t: Tub, b: Bit): boolean {
+    if (!b.thrown || b.jolted || b.past === t.id || b.tried.includes(t.id) || !this.canLick(t)) return false;
+    const { far, a } = this.toGob(t, b.x, b.y);
+    if (far > REACHES || Math.abs(a) > LOWEST) return false;
+    b.tried.push(t.id);
+    if (this.between(0, 1) >= this.catches) return false;
+    this.mark(t, b);
+    this.hooks.caught?.(t.id, b, b.came);
+    this.lick(t, b);
+    return true;
+  }
+  private lick(t: Tub, b: Bit) {
+    Object.assign(b, { beak: true, to: null, aims: [], of: null, on: null, thrown: false, vx: 0, vy: 0, spin: 0 });
+    t.lick = { bit: b.id, x: b.x, y: b.y, at: this.clock };
+    this.stir();
+  }
+  /** Lets go of what's on its tongue, or that would hang there for good. */
+  private spit(t: Tub) {
+    const b = t.lick && this.bits.find((o) => o.id === t.lick!.bit);
+    if (b) b.beak = false;
+    t.lick = null;
+  }
+  /** How far out it is, from 0 to 1. */
+  private outBy(at: number) {
+    const s = this.clock - at;
+    return s < OUT ? s / OUT : clamp(1 - (s - OUT - STUCK) / BACK, 0, 1);
+  }
+  /** A frog's tongue, for drawing: which side it goes to, how far it's turned from straight up toward that side, in degrees, and how long it is, in the units of the drawing. */
+  tongueOf(t: Tub): { side: 1 | -1; turn: number; long: number } | null {
+    if (!t.lick) return null;
+    const { far, a } = this.toGob(t, t.lick.x, t.lick.y);
+    return { side: a < 0 ? -1 : 1, turn: (Math.abs(a) * 180) / Math.PI, long: far * this.outBy(t.lick.at) };
+  }
+  private moveTongue(t: Tub) {
+    if (!t.lick) return;
+    const { bit, x, y, at } = t.lick, b = this.bits.find((o) => o.id === bit), s = this.clock - at;
+    // Somebody can still take it off its tongue, and the frog can be knocked off with its tongue out.
+    if (!b?.beak || !t.hat.on) return this.spit(t);
+    if (s < OUT) return;
+    const from = this.gob(t), out = this.outBy(at);
+    [b.x, b.y] = [from.x + (x - from.x) * out, from.y + (y - from.y) * out];
+    b.scale = 0.4 + 0.6 * out;
+    if (out) return;
+    t.lick = null;
+    t.squashV += 3;
+    this.crumbs(b, 3);
+    this.remove(b);
   }
 
   /** The curve the top of an open umbrella goes along, around the middle of its box: how far out it is to the side, and up. */
@@ -1987,6 +2078,7 @@ export class Toss {
     b.aims = [];
     b.going = null;
     b.beak = false;
+    b.tried = [];
     b.jolted = false;
     this.stale = true;
     this.stir();
@@ -2097,7 +2189,7 @@ export class Toss {
       b.x += dx;
       b.y += dy;
       for (const t of this.tubs.values()) {
-        if (!this.keepOff(t, b) && !this.meet(t, b)) continue;
+        if (!this.keepOff(t, b) && !this.snap(t, b) && !this.meet(t, b)) continue;
         this.hands.delete(pointer);
         this.stale = true;
         return;
@@ -2196,6 +2288,7 @@ export class Toss {
       b.spin *= Math.exp(-0.6 * dt);
       b.on = null;
       for (const t of this.tubs.values()) if (this.deflect(t, b)) break;
+      if ([...this.tubs.values()].some((t) => this.snap(t, b))) continue;
       // Something on its way in starts outside the window, and comes past everyone else's box.
       const to = b.to !== null && this.tubs.get(b.to);
       if (to && b.aims.length) {
@@ -2421,7 +2514,10 @@ export class Toss {
       if (b.calm > 0.5 && !b.going && !this.propped(b)) b.calm = 0;
     }
     const { ground } = this;
-    for (const t of this.tubs.values()) this.moveTub(t, dt, ground);
+    for (const t of this.tubs.values()) {
+      this.moveTongue(t);
+      this.moveTub(t, dt, ground);
+    }
   }
 
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */

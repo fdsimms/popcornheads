@@ -4,6 +4,7 @@ import { useApp } from "./app.tsx";
 import { outlineOf } from "./draw.ts";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
+import { STRIP } from "./outlast.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
@@ -74,6 +75,7 @@ class Stage {
   toss = new Toss({
     hit: (key, b, came) => this.tell(key, b, came, false),
     blocked: (key, b, came) => this.tell(key, b, came, true),
+    caught: (key, b, came) => this.tell(key, b, came, true, true),
     crumbs: (x, y, n) => this.crumbs(x, y, n),
     smoke: (...a) => this.smoke(...a),
     word: (...a) => this.word(...a),
@@ -102,9 +104,9 @@ class Stage {
   private playing = 0;
   me = "";
   /** Tells everyone else where something thrown here got to. */
-  private tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean) {
+  private tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
     const to = personOf(key);
-    if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked }]);
+    if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught }]);
   }
   draw = () => {};
   /** How tall the window is. */
@@ -233,6 +235,7 @@ class Stage {
       const flip = t ? toss.flipOf(t) : 0, half = (t?.spot.k ?? 0) * 74;
       el.style.transform = Math.abs(lean) + Math.abs(squash) > 0.002 || up ? `translateY(${-up}px) ${flip ? `translateY(${-half}px) rotate(${flip}rad) translateY(${half}px) ` : ""}rotate(${lean}rad) scale(${1 + squash * 0.7}, ${1 - squash})` : "";
       this.arm(id, el);
+      this.tongue(id, el);
     }
     for (const b of toss.birds) {
       const el = this.birds.get(b.id);
@@ -351,6 +354,19 @@ class Stage {
     part("flicker", "transform", size === 1 ? "" : `translate(6 -27) scale(${(size - 1) * 0.8 + 1} ${size}) translate(-6 27)`);
     if (doing) this.busy.add(id);
     else this.busy.delete(id);
+  }
+  /** Puts a frog's tongue out as far as it is now. It's only there while it's catching something (frog.tsx). */
+  private tongue(id: string, el: HTMLElement) {
+    const t = this.toss.tubs.get(id), is = t && this.toss.tongueOf(t), key = `${id} tongue`;
+    if (!is && !this.busy.has(key)) return;
+    // Over the boxes beside it.
+    el.parentElement!.style.zIndex = is ? "2" : "";
+    if (!is) return void this.busy.delete(key);
+    this.busy.add(key);
+    const set = (name: string, to: string) => el.querySelectorAll(`.snap .${name}`).forEach((it) => it.setAttribute("transform", to));
+    set("aim", `rotate(${is.turn})`);
+    set("strip", `scale(1 ${is.long / STRIP})`);
+    set("tip", `translate(0 ${-is.long})`);
   }
   /** Smoke, crumbs and words stop along with everything else, and it all starts again by itself after a while, so nobody is left wondering. */
   private stop(stopped: boolean) {

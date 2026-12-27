@@ -11,6 +11,7 @@ import { feed } from "./calendar.ts";
 import type { Demos } from "./demo.ts";
 import * as guests from "./guests.ts";
 import { createHearing } from "./hearing.ts";
+import * as keys from "./keys.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
 import { type Mailer, codeEmail } from "./mail.ts";
@@ -30,7 +31,7 @@ import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createTossing, tapHand, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
-import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
+import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -76,7 +77,7 @@ export function createApp(deps: Deps) {
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
-  const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
+  const live = createLive((groupId) => (getGroup(db, groupId) ? liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)) : { sentAt: deps.now().getTime(), together: null }));
   const tossing = createTossing();
   const hearing = createHearing((who) => {
     const p = db.prepare("SELECT * FROM people WHERE id = ?").get(who.personId) as unknown as PersonRow | undefined;
@@ -119,9 +120,10 @@ export function createApp(deps: Deps) {
     await next();
   });
 
-  const keepIn = (c: Context, key: string) =>
-    setCookie(c, COOKIE, key, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
-  const known = (c: Context) => members.personWith(db, getCookie(c, COOKIE));
+  const keep = (c: Context, cookie: string) =>
+    setCookie(c, COOKIE, cookie, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
+  const keepIn = (c: Context, ...added: string[]) => keep(c, keys.withKeys(db, getCookie(c, COOKIE), added));
+  const known = (c: Context) => keys.openOn(db, getCookie(c, COOKIE))?.person;
   /** Whoever is asking, when they're in the group. */
   const member = (c: Context): PersonRow => {
     const p = known(c);
@@ -166,8 +168,8 @@ export function createApp(deps: Deps) {
   });
   app.post("/api/sign-in", async (c) => {
     const r = members.signIn(db, await body(c), deps.now());
-    if (!("key" in r)) return c.json(r satisfies SignedIn);
-    keepIn(c, r.key);
+    if (!("keys" in r)) return c.json(r satisfies SignedIn);
+    keepIn(c, ...r.keys);
     return c.json({ ok: true } satisfies SignedIn);
   });
   app.post("/api/groups", async (c) => {
@@ -399,7 +401,8 @@ export function createApp(deps: Deps) {
   };
   /** A connection that stays open. `join` starts sending and answers with what stops it. */
   const stream = (c: Context<Env>, join: (send: (data: string) => void) => () => void) => {
-    const key = getCookie(c, COOKIE);
+    // Only the one it was opened with, so somebody who's removed isn't kept on because they're in another group.
+    const key = keys.openOn(db, getCookie(c, COOKIE))?.key;
     return streamSSE(c, async (s) => {
       const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
@@ -415,8 +418,9 @@ export function createApp(deps: Deps) {
     const { group, me: p } = c.get("ctx");
     if (!p!.guest) return stream(c, (send) => live.join(group.id, p!.id, send));
     // What everyone is sent is about tonight, which a guest can only have when it's their night.
+    const key = keys.openOn(db, getCookie(c, COOKIE))?.key;
     const theirs = () => {
-      const ctx = still(getCookie(c, COOKIE));
+      const ctx = still(key);
       return JSON.stringify(ctx ? liveFor(ctx, live.here(group.id)) : { sentAt: deps.now().getTime(), together: null });
     };
     return stream(c, (send) => live.join(group.id, p!.id, () => send(theirs())));
@@ -548,8 +552,20 @@ export function createApp(deps: Deps) {
     hearing.tell(ctx.group.id);
     return c.json({ ok: true });
   });
+  // The other groups this device is signed in to, and opening one of them.
+  me.get("/groups", (c) => c.json(keys.signedInAs(db, getCookie(c, COOKIE)).slice(1).map(({ person }) => members.membership(db, person)) satisfies Membership[]));
+  me.post("/switch", async (c) => {
+    const cookie = keys.opening(db, getCookie(c, COOKIE), (await body(c)).person);
+    if (!cookie) throw new HttpError(404, "This device isn't signed in to that group anymore. Sign in to it again.");
+    keep(c, cookie);
+    return c.json({ ok: true });
+  });
+  me.post("/group/delete", (c) => {
+    members.deleteGroup(c.get("ctx"));
+    return c.json({ ok: true });
+  });
   me.post("/sign-out", (c) => {
-    db.prepare("DELETE FROM devices WHERE key_hash = ?").run(hash(getCookie(c, COOKIE) ?? ""));
+    keys.signOut(db, getCookie(c, COOKIE));
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

@@ -9,7 +9,7 @@ import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
 import { MOST_SAVED, NOT_HERE_YET, type Outfit, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
-import type { JoinView, SignedIn } from "../../shared/types.ts";
+import type { JoinView, Membership, SignedIn } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no passwords: someone opens the group's invite link, gives the
 // code emailed to them and adds themselves, and that device keeps a key. Any other device gets one the same way, with a code
@@ -111,16 +111,17 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
   return id;
 }
 
-/** What a group is called until somebody changes it in Settings. */
+/** What a group is called when whoever starts it doesn't say. */
 const FIRST_NAME = "Popcornheads";
 /** Starts a group with only whoever is starting it in it. Everyone else adds themselves. Answers their device's key. */
 export function createGroup(db: DB, b: Record<string, unknown>, now: Date): string {
   if (!isZone(b.tz)) throw new HttpError(400, "Pick a time zone.");
   const email = emailOf(b.email);
   checkCode(db, email, b.emailCode, now);
+  const name = typeof b.group === "string" && b.group.trim() ? words(b.group, "a name for the group", 40) : FIRST_NAME;
   return tx(db, () => {
     const id = newId();
-    db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, FIRST_NAME, b.tz as string, newKey(), newKey(), now.toISOString());
+    db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, name, b.tz as string, newKey(), newKey(), now.toISOString());
     return addDevice(db, addPerson(db, id, email, b, now), now);
   });
 }
@@ -136,6 +137,9 @@ export function joinView(db: DB, code: string): JoinView {
   return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box) })) };
 }
 
+/** Someone, and the group they're in, for a person to pick which of theirs to open. */
+export const membership = (db: DB, p: PersonRow): Membership => ({ id: p.id, name: p.name, box: p.box, outfit: savedOutfit(p.outfit, p.box), group: getGroup(db, p.group_id).name });
+
 const withEmail = (db: DB, email: string) => db.prepare("SELECT * FROM people WHERE email = ? ORDER BY joined_at").all(email) as unknown as PersonRow[];
 
 /** Whether a code can go to an address nobody has signed in with: only when it came with an invite to a group that has room. */
@@ -147,23 +151,25 @@ export function mayGetCode(db: DB, email: string, invite: unknown) {
 
 /**
  * Signs in whoever has that email, once they've given its code. With an invite, somebody who isn't in that group yet is told to
- * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say.
+ * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say. The device
+ * is signed in to all of them, because the code is for the email, and the first key is for the one they said.
  */
-export function signIn(db: DB, b: Record<string, unknown>, now: Date): { key: string } | Exclude<SignedIn, { ok: true }> {
+export function signIn(db: DB, b: Record<string, unknown>, now: Date): { keys: string[] } | Exclude<SignedIn, { ok: true }> {
   const email = emailOf(b.email);
   checkCode(db, email, b.emailCode, now);
   const invited = typeof b.invite === "string" ? groupWith(db, b.invite).id : null;
-  const who = withEmail(db, email).filter((p) => !invited || p.group_id === invited);
+  const all = withEmail(db, email);
+  const who = all.filter((p) => !invited || p.group_id === invited);
   if (!who.length) {
     if (!invited) throw new HttpError(404, "You aren't in a group anymore. Ask for a new invite link.");
     keepForJoining(db, email, now);
     return { join: true };
   }
   const p = who.length === 1 ? who[0] : who.find((x) => x.id === b.person);
-  if (!p) return { which: who.map((x) => ({ id: x.id, name: x.name, box: x.box, outfit: savedOutfit(x.outfit, x.box), group: getGroup(db, x.group_id).name })) };
+  if (!p) return { which: who.map((x) => membership(db, x)) };
   return tx(db, () => {
     useUp(db, email);
-    return { key: addDevice(db, p.id, now) };
+    return { keys: [p, ...all.filter((x) => x.id !== p.id)].map((x) => addDevice(db, x.id, now)) };
   });
 }
 
@@ -201,6 +207,17 @@ export function removePerson(ctx: Ctx, id: string) {
       leave(ctx.db, ctx.group.id, p.household);
     });
     tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings" });
+  });
+}
+
+/**
+ * Deletes a group and everything in it. Only whoever is the last one in it can, so nobody loses years of History to somebody else's tap: the others
+ * have to be removed first, and each removal is told to everyone (the owner's request, 27 December 2026, for getting rid of a group made to test things).
+ */
+export function deleteGroup(ctx: Ctx) {
+  tx(ctx.db, () => {
+    if (everyone(ctx).length > 1) throw new HttpError(409, "Other people are still in this group. Remove everyone else first, then delete it.");
+    ctx.db.prepare("DELETE FROM groups WHERE id = ?").run(ctx.group.id);
   });
 }
 
