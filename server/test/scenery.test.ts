@@ -138,6 +138,14 @@ describe("what's around everyone on Now", () => {
     // Ana missed it too, and hasn't said anything.
     expect((await a.Ana.state()).scenery!.later).toBe(5);
   });
+  it("pours on every phone when somebody makes it rain, with nothing there to tap", async () => {
+    const a = await on(), ana = await onNow(a.Ana);
+    for (const id of IDS) await a.Ben.post("/api/scenery", { take: id });
+    await ana.sent();
+    await a.Ben.post("/api/popcorn/touch", { id: "rain" });
+    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], touched: { id: "rain" }, saved: null }]);
+    await ana.close();
+  });
   it("does the same on every phone when it's tapped, unless it's gone", async () => {
     const a = await on(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];
     await ana.sent(), await ben.sent();
@@ -354,6 +362,19 @@ describe("popcorn in the scenery", () => {
     t.place({ ...up, shelf: { ...up.shelf!, y: up.shelf!.y - 30 } });
     expect(lying.length).toBeGreaterThan(0);
     expect(lying.map((i) => loose(t, i).y)).toEqual(was.map((y) => y - 30));
+  });
+  it("pours for a while when somebody makes it rain, and a remote stops it", () => {
+    const t = start([]);
+    expect(t.touch({ id: "rain" })).toEqual({ id: "rain" });
+    run(t, 1);
+    // Another tap in the middle of it doesn't start it over.
+    expect([t.touch({ id: "rain" }), t.stirredFor("rain")! > 0.9]).toEqual([null, true]);
+    t.paused = "Cam";
+    run(t, LASTS.rain);
+    expect(t.stirredFor("rain")! < 1.1).toBe(true);
+    t.play();
+    run(t, LASTS.rain);
+    expect([t.stirredFor("rain"), t.settled]).toEqual([null, true]);
   });
   it("lets a crab be pulled off by hand and taken anywhere on the page, and it falls from there", () => {
     const t = start([fresh("crab-tree")]), i = 9, [, , x, y] = TREE_CRABS[i], [px, py] = spot("crab-tree", x, -y);
