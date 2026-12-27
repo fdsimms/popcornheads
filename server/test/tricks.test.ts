@@ -93,6 +93,16 @@ describe("a flare gun", () => {
     const from = t.lights[0].from[1];
     expect(t.lights[0].to[1]).toBeLessThan(from);
   });
+  it("doesn't go off in the same place every time", () => {
+    const { t, run } = start(["flare-gun"]), ends: [number, number][] = [];
+    for (let i = 0; i < 6; i++) {
+      t.use("front/ana");
+      run(WHEN.flare + 0.05);
+      ends.push(t.lights[0].to);
+      run(5);
+    }
+    for (const axis of [0, 1]) expect(new Set(ends.map((e) => Math.round(e[axis]))).size).toBeGreaterThan(3);
+  });
   it("has everyone watch it", () => {
     const { t, run } = start(["flare-gun"]);
     t.use("front/ana");
