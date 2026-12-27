@@ -1,6 +1,7 @@
 import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
+import { BOW, TIP_AT } from "../../shared/tricks.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
@@ -372,6 +373,51 @@ export function hermit(on: "shell" | "nothing" | string = "shell"): string {
   );
 }
 
+/** The feathers at the end of an arrow, its stick, and the rubber plunger it has for a tip. It points up, with the rim of the plunger at 0, 0. */
+export const PLUNGER =
+  strap("M0 9V44", 2.6, "#E3C08A", HAIR) +
+  solid("M-1 33L-6 38V47L-1 43Z", CREAM, HAIR) + solid("M1 33L6 38V47L1 43Z", CREAM, HAIR) +
+  solid("M-3.2 12.5Q-3.4 8.6 -7 6.8Q-10.6 5 -11 0Q0 -3 11 0Q10.6 5 7 6.8Q3.4 8.6 3.2 12.5Q0 14 -3.2 12.5Z", RED, THIN) +
+  pen("M-6.6 3.6Q-5 5.6 -2.6 6.4", 1.4, "#F39A97");
+/** Half of a bow's string, from the end at `s` to where the arrow is on it. It turns around that end as it's pulled (`bowAt`, gull.tsx). */
+const string = (s: number) => `<g class="string${s < 0 ? 0 : 1}">${pen(`M${s * 27} 12H0`, 1.5, "#775843")}</g>`;
+/** A bow that was made out there, turned to where it's held when nobody is using it (`BOW`, shared/tricks.ts). */
+const bow = () =>
+  turn(
+    `rotate(${BOW})`,
+    string(-1) + string(1) +
+      `<g class="arrow">${turn(`translate(0 ${-TIP_AT})`, PLUNGER)}</g>` +
+      strap("M-27 12Q-25 1 -13 -1.5Q-5 -3 0 -2Q5 -3 13 -1.5Q25 1 27 12", 4.4, "#A8703F", THIN) +
+      [-1, 1].map((s) => pen(`M${s * 24.6} 3.6L${s * 20.6} 6M${s * 22.6} 1.4L${s * 19} 4.2`, 1.6, "#F1DFB6")).join("") +
+      strap("M-5 -2.4H5", 6, "#5E3A26", HAIR),
+  );
+
+const GULL = "#9FB4C4", INKY = "#4A4658";
+/**
+ * The seagull that comes when somebody uses their bow, facing right, with its feet at 0, 0. It's either on somebody's head or `flying`, and once it's been
+ * `hit` it's shocked, with the plunger stuck behind it. What moves is by class name (gull.tsx).
+ */
+export function gull(flying: boolean, hit: boolean): string {
+  const wing = (c: string) => `<g transform="translate(-1 -20)"><g class="flap">${solid("M8 1Q10 -22 -9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31Q-16 -27 -18 -23Q-13 -18 -11 0Q-2 7 8 1Z", c, THIN) + bit("M-9 -36Q-13 -39 -20 -40Q-17 -33 -20 -31L-17.4 -27.6Q-10 -28 -4.4 -31.6Q-6.6 -34.2 -9 -36Z", INKY)}</g></g>`;
+  const leg = "#F08A3C";
+  return (
+    (flying ? turn("translate(6 0)", wing(mix(GULL, DARK, 0.2))) : "") +
+    (flying ? pen("M-4 -6L-11 1M1 -5L-4 3", 2.4, leg) + pen("M-11 1L-15 .5M-11 1L-13 4M-4 3L-8 3M-4 3L-5 6.4", 1.8, leg) : pen("M-3 -7V-1M4 -7V-1", 2.4, leg) + pen("M-5 -.6H1.6M2 -.6H8.6", 2.2, leg)) +
+    solid("M-13 -18L-31 -17.5L-27 -13.5L-30 -10.5L-12 -8Z", CREAM, THIN) +
+    (hit ? `<g transform="translate(-17 -13)"><g class="stuck">${PLUNGER}</g></g>` : "") +
+    solid("M-19 -13Q-14 -24 2 -25Q18 -25.5 17 -14Q14 -4 1 -4Q-13 -4 -19 -13Z", CREAM) +
+    (flying ? "" : solid("M-28 -14.5Q-14 -26 2 -22.6Q9.6 -19 4.4 -12.4Q-6 -7 -28 -14.5Z", GULL, THIN) + bit("M-28 -14.5Q-22.4 -19 -16.6 -21L-14.6 -11.6Q-21 -12.4 -28 -14.5Z", INKY) + pen("M-6 -12.6Q1 -13 3.4 -17", 1.3, mix(GULL, DARK, 0.4))) +
+    `<g class="head">` +
+    (hit
+      ? solid("M18.6 -36Q28 -41 33 -38Q31 -34.6 22 -32.6Z", GOLD, HAIR) + solid("M18.6 -31Q27 -28 28.4 -23Q24 -21.6 17.4 -27Z", GOLD, HAIR)
+      : solid("M18.4 -36.6Q29.6 -37.4 31.6 -30.6Q31.4 -27 28.4 -27.4Q26 -29.6 18.4 -28.6Z", GOLD, THIN) + pen("M20 -32.2Q26 -33.2 30.4 -30.2", 1.1, "#A8701A") + bit(oval(28.4, -29.4, 1.3), RED)) +
+    solid("M3 -21Q3.6 -28 4.4 -33.4Q6 -42.4 14 -42.4Q22.6 -42 22.4 -33Q21.6 -26.6 17 -24Q16.6 -19 13 -17", CREAM) +
+    (hit ? solid(oval(15.2, -35.4, 4.6), "#FFFFFF", HAIR) + bit(oval(15.6, -35.4, 1.3)) + pen("M10 -43.6L11.4 -46.6M15 -44.6V-48M20 -43.6L21.6 -46.4", 1.6, "#775843") : bit(oval(16, -34.6, 2.1)) + bit(oval(16.7, -35.3, 0.7), CREAM) + pen("M12.2 -38.4L19 -36.8", 2)) +
+    `</g>` +
+    (flying ? wing(GULL) : "")
+  );
+}
+
 const gun = ({ metal, grip, trigger, body, end, shine }: Record<"metal" | "grip" | "trigger" | "body" | "end" | "shine", string>) =>
   turn(
     "rotate(-42)",
@@ -459,6 +505,7 @@ export const HANDS = {
   },
   money: { draw: () => `<g class="cash">${bill(-16, -4)}${bill(6, 0)}${bill(28, 4)}</g>` },
   "hermit-crab": { draw: () => `<g class="crab">${hermit()}</g>` },
+  "bow-and-arrow": { draw: bow },
 } satisfies Record<string, Held>;
 
 /** The leaves at one end of the title: `s` is -1 on the left. */

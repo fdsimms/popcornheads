@@ -11,7 +11,7 @@ const MOODS: Mood[] = ["in", "in", "out", "wait"];
 const BODIES = PARTS.body.map((b) => b.id);
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none", body: Outfit["body"] = "box") => ({ id, hat, hand, body, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({

@@ -294,6 +294,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 @keyframes rumble { from { transform: translate(-0.7px, 0.5px); } to { transform: translate(0.7px, -0.5px); } }
 .air i { position: absolute; border-radius: 50%; background: #fff3cf; border: 1px solid #775843; }
 .air i.scrap { background: #e04a45; border: 1.5px solid #7d2a38; border-radius: 30% 70% 45% 55%; }
+.air i.feather { background: #fff9e8; border-radius: 100% 0; }
 .air b { position: absolute; border-radius: 50%; background: #f6e7da; }
 .air .tint { position: absolute; inset: 0; background: #ffb066; opacity: 0; }
 .air .shout { position: absolute; font: 400 1.75rem/1 "Bagel Fat One", "Arial Black", sans-serif; color: #fff9e8; -webkit-text-stroke: 7px #43304f; paint-order: stroke fill; }
