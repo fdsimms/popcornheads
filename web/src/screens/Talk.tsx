@@ -10,7 +10,7 @@ import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText, Loading } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
-import { BEFORE, type Line, best, measure, moments, threwText } from "../../../shared/talk.ts";
+import { BEFORE, type Line, best, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
 import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
@@ -163,7 +163,7 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
 
 function ReadBack({ talk, back }: { talk: Kept; back: string }) {
   const { s, name, person } = useApp();
-  const { title: t, episode, lines } = talk;
+  const { title: t, episode } = talk, lines = toRead(talk.lines);
   const list = useRef<HTMLOListElement>(null);
   const guesses = Object.entries(talk.guesses).filter(([id]) => person(id));
   const sorted = [...lines].sort((a, b) => a.at - b.at);

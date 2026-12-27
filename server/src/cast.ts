@@ -230,6 +230,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       left[i].shift();
       if ("say" in b) await post(p, "/talk/say", { ...what, words: b.say });
       else if ("throws" in b) await post(p, "/talk/throw", { ...what, pieces: b.throws, to: b.at === undefined ? null : idOf(b.at) });
+      else if ("uses" in b) await post(p, "/talk/use", what);
       else if ("reacts" in b) await post(p, "/talk/react", { ...what, id: linesIn(ctx, on).findLast((l) => l.words === b.to)?.id, what: b.reacts });
       else if ("ads" in b) await post(p, "/talk/place", { ...what, going: !b.ads });
       else {
@@ -245,7 +246,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     }
   }
 
-  /** Someone whose TV has got that far reacts to what you say and answers it, and throws back what you throw. Only the last of several things. */
+  /** Someone whose TV has got that far reacts to what you say and answers it, throws back what you throw, and uses what they're holding when you use yours. Only the last of several things. */
   async function answerYou(ctx: Ctx, crew: Phone[], on: On) {
     const yours = linesIn(ctx, on).filter((l) => l.by === you && !did.has(l.id));
     const l = yours.pop();
@@ -253,7 +254,9 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     if (!l) return;
     const places = placesIn(db, on);
     const heard = crew.filter((p) => l.at === BEFORE || (places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
-    const p = l.to ? heard.find((x) => x.id === l.to) : heard.length ? any(heard) : undefined;
+    // A guest has only what they came with, which can be nothing.
+    const able = l.used ? heard.filter((x) => x !== guest) : heard;
+    const p = l.to && !l.used ? heard.find((x) => x.id === l.to) : able.length ? any(able) : undefined;
     if (!p) return;
     const what = { title: on.title.id, episode: on.episode };
     const asks = l.words.endsWith("?");
@@ -263,7 +266,8 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     }
     if (!held(`answer:${l.id}`, 2000)) return;
     did.add(l.id);
-    if (l.pieces) await post(p, "/talk/throw", { ...what, pieces: Math.min(MOST_PIECES, l.pieces + 2), to: l.to && you });
+    if (l.used) await post(p, "/talk/use", what);
+    else if (l.pieces) await post(p, "/talk/throw", { ...what, pieces: Math.min(MOST_PIECES, l.pieces + 2), to: l.to && you });
     else await post(p, "/talk/say", { ...what, words: any(asks ? NO_IDEA : BACK) });
   }
 

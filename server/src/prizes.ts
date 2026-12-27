@@ -64,6 +64,9 @@ export function seenOn(ctx: Ctx, p: PersonRow): Outfit {
   return putBack(outfit, unwon(prizesIn(ctx.db, p.group_id, ctx.me.id), p.id, outfit), hadOn(p), p.box);
 }
 
+/** What I see in somebody's hand when they've used `hand`, whatever they've picked up since. */
+export const seenUsing = (ctx: Ctx, p: PersonRow, hand: Outfit["hand"]): Outfit["hand"] => seenOn(ctx, { ...p, outfit: JSON.stringify({ ...savedOutfit(p.outfit, p.box), hand }) }).hand;
+
 /** Refuses a prize somebody hasn't won, or hasn't looked to see that they have. */
 export function checkWon(db: DB, me: PersonRow, outfit: Outfit) {
   if (prizesOn(outfit).length && unwon(prizesIn(db, me.group_id, me.id), me.id, outfit).length) throw new HttpError(403, "Part of that has to be won, and you haven't won it. Pick something else, then try again.");

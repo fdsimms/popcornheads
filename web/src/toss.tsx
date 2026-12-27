@@ -17,7 +17,7 @@ import { landed, saw, send, sendTouched, sendUsed, useVolleys } from "./thrown.t
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
-import { ITEM_FEELS, hitTap } from "../../shared/buzz.ts";
+import { ITEM_FEELS, type Tap, hitTap } from "../../shared/buzz.ts";
 import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
@@ -82,7 +82,8 @@ export function crumbsIn(dust: HTMLElement | null, x: number, y: number, howMany
   }
 }
 
-class Stage {
+/** Boxes that do things, and everything that comes off them. The window where everyone talks has one of its own (`ChatEngine`, fun.tsx). */
+export class Stage {
   toss = new Toss({
     hit: (key, b, came) => this.tell(key, b, came, false),
     blocked: (key, b, came) => this.tell(key, b, came, true),
@@ -92,7 +93,7 @@ class Stage {
     word: (...a) => this.word(...a),
     scraps: (...a) => this.scraps(...a),
     feathers: (...a) => this.feathers(...a),
-    feel: buzz,
+    feel: (tap) => this.feel(tap),
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -124,9 +125,16 @@ class Stage {
   private playing = 0;
   me = "";
   /** Tells everyone else where something thrown here got to. */
-  private tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
+  protected tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
     const to = personOf(key);
     if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught }]);
+  }
+  protected feel(tap: Tap) {
+    buzz(tap);
+  }
+  /** Tells everyone else what somebody is holding was used. */
+  protected tapped(used: Omit<Used, "hand">) {
+    sendUsed(used);
   }
   draw = () => {};
   /** How tall the window is. */
@@ -512,7 +520,7 @@ class Stage {
     this.toss.place(this.room());
     this.toss.still = less.matches;
     const of = personOf(key), did = this.held(of, key).map((k) => this.toss.use(k)).find((x) => x), to = this.toss.landsOn(key);
-    if (did) sendUsed({ of, row: rowOf(key), on: did === "on", ...(to && { to: personOf(to) }) });
+    if (did) this.tapped({ of, row: rowOf(key), on: did === "on", ...(to && { to: personOf(to) }) });
     this.wake();
   }
   /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
@@ -668,35 +676,40 @@ export function Tossing({ children }: { children: ReactNode }) {
   return (
     <Around.Provider value={around}>
       <Holding>{children}</Holding>
-      {createPortal(
-        <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
-          <div className="tint" ref={(el) => void (stage.tint = el)} />
-          {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} outlined />)}
-          {/* In front of popcorn, because that's what they land on. */}
-          {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
-            <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
-              {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
-            </div>
-          ))}
-          {stage.toss.birds.map(({ id }) => (
-            <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
-              <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
-            </div>
-          ))}
-          {stage.toss.props.map(({ id, kind, v }) => (
-            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" ? v : 0} /></div>
-          ))}
-          {stage.toss.walkers.map((w) => (
-            <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
-          ))}
-          <Gulls gulls={stage.toss.gulls} els={stage.gulls} />
-          <div ref={(el) => void (stage.dust = el)} />
-          {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}
-        </div>,
-        document.body,
-      )}
+      {createPortal(<Air stage={stage} />, document.body)}
       {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} hats={stage.toss.kept.map(({ box, mood }) => ({ outfit: (person(personOf(box)) ?? NOBODY).outfit, mood }))} clinging={stage.toss.clinging} />, document.body)}
     </Around.Provider>
+  );
+}
+
+/** Everything that has come off a box, or is on its way to one. */
+export function Air({ stage }: { stage: Stage }) {
+  const { person } = useApp();
+  return (
+    <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
+      <div className="tint" ref={(el) => void (stage.tint = el)} />
+      {stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} outlined />)}
+      {/* In front of popcorn, because that's what they land on. */}
+      {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
+        <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
+          {crab ? <CrabAlone crab={crab} size={k * WIDE} /> : <HatAlone outfit={(person(personOf(box)) ?? NOBODY).outfit} mood={mood} size={k * WIDE} />}
+        </div>
+      ))}
+      {stage.toss.birds.map(({ id }) => (
+        <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
+          <BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
+        </div>
+      ))}
+      {stage.toss.props.map(({ id, kind, v }) => (
+        <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" ? v : 0} /></div>
+      ))}
+      {stage.toss.walkers.map((w) => (
+        <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
+      ))}
+      <Gulls gulls={stage.toss.gulls} els={stage.gulls} />
+      <div ref={(el) => void (stage.dust = el)} />
+      {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}
+    </div>
   );
 }
 

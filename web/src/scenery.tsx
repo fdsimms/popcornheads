@@ -60,7 +60,7 @@ function Words({ children }: { children: string }) {
 }
 /** How much bigger the sign is than it's drawn, so it can be read on a phone. */
 const SIGN = 1.3;
-const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={CAMP[id].svg} /><g className="hangs"><Art svg={BOARD} /><Words>{words}</Words></g></g> : <Art svg={CAMP[id].svg} />);
+export const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={CAMP[id].svg} /><g className="hangs"><Art svg={BOARD} /><Words>{words}</Words></g></g> : <Art svg={CAMP[id].svg} />);
 
 /** Where the boxes are on this screen, in the units of the picture. Null until they've been measured. */
 type Measured = Row & { k: number };

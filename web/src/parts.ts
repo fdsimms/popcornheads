@@ -360,11 +360,13 @@ export const MOUTHS: Record<IdOf<"mouth">, (m: Mood) => string> = {
   kiss: say(() => pucker() + blown(...KISS)),
   gum: (m) => (m === "out" ? sad() + bit(oval(64.5, MY + 4.4, 2.3), "#F2A0C4") : gum(m === "in" ? 7.4 : 4)),
 };
+const wide = () =>
+  bit(`M49 ${MY - 6}Q60 ${MY - 4.6} 71 ${MY - 6}Q73 ${MY + 13} 60 ${MY + 13}Q47 ${MY + 13} 49 ${MY - 6}Z`) +
+  bit(`M52.6 ${MY + 9.4}Q60 ${MY + 2.4} 67.4 ${MY + 9.4}Q65 ${MY + 13} 60 ${MY + 13}Q55 ${MY + 13} 52.6 ${MY + 9.4}Z`, "#D9756F");
 /** What any mouth does while popcorn is flying (`Doing`, shared/toss.ts). */
 export const DOING = {
-  open: () =>
-    bit(`M49 ${MY - 6}Q60 ${MY - 4.6} 71 ${MY - 6}Q73 ${MY + 13} 60 ${MY + 13}Q47 ${MY + 13} 49 ${MY - 6}Z`) +
-    bit(`M52.6 ${MY + 9.4}Q60 ${MY + 2.4} 67.4 ${MY + 9.4}Q65 ${MY + 13} 60 ${MY + 13}Q55 ${MY + 13} 52.6 ${MY + 9.4}Z`, "#D9756F"),
+  open: wide,
+  laugh: wide,
   bite: () => pen(`M52 ${MY - 1.4}Q60 ${MY + 4.6} 68 ${MY - 1.4}`),
   chew: () => pen(`M54.5 ${MY + 1.6}Q60 ${MY - 3} 65.5 ${MY + 1.6}`),
   ouch: () => pen(`M52.5 ${MY + 2}L57 ${MY - 2}L61.5 ${MY + 2}L67 ${MY - 2}`),

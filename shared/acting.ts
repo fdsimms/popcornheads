@@ -1,0 +1,98 @@
+import type { Outfit } from "./outfit.ts";
+import { BEFORE, type Line } from "./talk.ts";
+import { TAKES, blocks, trickOf } from "./tricks.ts";
+
+// What happens in the window where everyone talks during a show: how something is said, which popcorn sticks to it, and when everyone goes off at
+// once. All of it is worked out from what was said, thrown and used, and from the minute of the episode that was at. So nothing about it is saved,
+// it's the same on every phone and after opening the page again, and nobody hears of any of it before they've got that far.
+
+// ===== How it's said =====
+
+/** What somebody says decides how it's drawn and what their box does, so there's nothing to pick. Most things anyone says are only said. */
+export type Act = "shout" | "laugh" | "love" | "drawn";
+const LAUGHS = /\b(?:[bm]?[wu]?a*(?:ha){2,}h?|(?:he){2,}|lo+l+|lmf?ao+|rofl)\b|[😂🤣]/iu;
+const LOVES = /\baw{2,}\b|[❤💛🧡💚💙💜😍🥰💕]/u;
+const AWW = /\baw{2,}\b/iu;
+/** The same letter three times or more: "nooooo". */
+export const DRAWN = /(\p{L})\1{2,}/iu;
+
+export function actOf(words: string): Act | null {
+  const letters = words.replace(/[^\p{L}]/gu, "");
+  if (LAUGHS.test(words)) return "laugh";
+  if (LOVES.test(words) || AWW.test(words)) return "love";
+  // More than an "OK" or an "HBO". Some languages have no capitals, so all of it being the same as in capitals isn't enough.
+  if ((letters.length > 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) || /!!|\?!|!\?/.test(words)) return "shout";
+  return DRAWN.test(words) ? "drawn" : null;
+}
+/** Words that count toward everyone going off at once. */
+const LOUD: readonly (Act | null)[] = ["shout", "laugh", "drawn"];
+
+// ===== What they're holding =====
+
+/** Whether tapping your own box uses what's in your hand. A remote would put up a sign that says it's paused, beside a button that really pauses it, so it doesn't. */
+export const worksHere = (hand: Outfit["hand"]) => hand !== "none" && trickOf(hand) !== "remote";
+/** Whether popcorn thrown at somebody was kept off them by a blade or an umbrella that they had up at that minute. */
+export const keptOff = (l: Pick<Line, "to" | "at">, lines: readonly Line[]) =>
+  l.to !== null && lines.some((o) => o.used && o.by === l.to && blocks(o.used) && o.at <= l.at && l.at - o.at < TAKES[trickOf(o.used)] * 1000);
+
+// ===== Everyone at once =====
+
+/** Three people being loud this close together sets everyone off, and then not again for a while, in milliseconds. */
+export const TOGETHER = 10_000, AGAIN = 90_000, CROWD = 3;
+/** A time when everyone went off. */
+export interface Uproar {
+  /** The last thing it took. */
+  id: string;
+  at: number;
+  /** Who was loud. */
+  by: string[];
+}
+const inOrder = (lines: readonly Line[]) => [...lines].sort((a, b) => a.at - b.at);
+/** When everyone goes off: enough people shouting, laughing or throwing popcorn at about the same minute. Never before it starts. */
+export function uproars(lines: readonly Line[]): Uproar[] {
+  const out: Uproar[] = [];
+  let loud: Line[] = [];
+  for (const l of inOrder(lines)) {
+    if (l.at === BEFORE || !(l.pieces || LOUD.includes(actOf(l.words)))) continue;
+    if (out.length && l.at - out.at(-1)!.at < AGAIN) continue;
+    loud = [...loud.filter((o) => l.at - o.at <= TOGETHER), l];
+    const by = [...new Set(loud.map((o) => o.by))];
+    if (by.length < CROWD) continue;
+    out.push({ id: l.id, at: l.at, by });
+    loud = [];
+  }
+  return out;
+}
+
+// ===== Popcorn that sticks =====
+
+/** One piece that's stuck to something somebody said. `key` is the same on every phone. */
+export interface Stuck {
+  key: string;
+  /** What it came with: the popcorn it's from, or an uproar's `rainOf`. */
+  from: string;
+  /** Whose popcorn it is. */
+  by: string;
+}
+/** How long ago somebody can have said something for popcorn that hits them to stick to it, in milliseconds, how many pieces fit on it, and how much is rained on in an uproar. */
+const RECENT = 180_000, RAINS_ON = 6, EACH = 2;
+export const MOST_STUCK = 5;
+export const pieceKey = (line: string, piece: number) => `${line} ${piece}`;
+export const rainOf = (u: Uproar) => `${u.id} rain`;
+/** Which popcorn is stuck to what, by the id of the words: what hit somebody is on the last thing they'd said, and each of the `uproars` rains on the last few things anyone had. */
+export function stuckOn(lines: readonly Line[], all: readonly Uproar[]): Map<string, Stuck[]> {
+  const on = new Map<string, Stuck[]>(), said: Line[] = [];
+  const stick = (to: Line, piece: Stuck) => {
+    const there = on.get(to.id) ?? [];
+    if (there.length < MOST_STUCK) on.set(to.id, [...there, piece]);
+  };
+  const recent = (o: Line, at: number) => at - Math.max(0, o.at) <= RECENT;
+  for (const l of inOrder(lines)) {
+    if (l.words) said.push(l);
+    const last = l.pieces && l.to !== null && !keptOff(l, lines) ? said.findLast((o) => o.by === l.to) : undefined;
+    if (last && recent(last, l.at)) for (let i = 0; i < l.pieces; i++) stick(last, { key: pieceKey(l.id, i), from: l.id, by: l.by });
+    const up = all.find((u) => u.id === l.id);
+    if (up) said.slice(-RAINS_ON).filter((o) => recent(o, l.at)).reverse().forEach((o, n) => { for (let i = 0; i < EACH; i++) stick(o, { key: `${rainOf(up)} ${n} ${i}`, from: rainOf(up), by: up.by[(n + i) % up.by.length] }); });
+  }
+  return on;
+}

@@ -44,12 +44,14 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
 }
 
 /**
- * Something somebody is holding has been tapped on Now, their own or anyone else's, so every phone there is told. A guest has no Now. Not everyone
- * sees a prize that somebody is holding (`seenOn`), so each is told about what they see there. Answers with that for each person, by id.
+ * Something somebody is holding has been tapped on Now, their own or anyone else's, or they've tapped their own box while everyone gets ready, so
+ * every phone there is told. A guest has no Now, so they only ever use their own, on their own night. Not everyone sees a prize that somebody is
+ * holding (`seenOn`), so each is told about what they see there. Answers with that for each person, by id.
  */
 export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
-  const said = readUsed(sent), people = getPeople(ctx.db, ctx.group.id);
+  const said = readUsed(sent), night = tonight(ctx)?.night.id, people = thereOn(ctx, night);
   if (!said) throw new HttpError(400, "Tap what somebody is holding.");
+  if (ctx.visit && (!night || said.of !== ctx.me!.id || said.left)) throw new HttpError(409, "You can use what you're holding on the night.");
   const p = people.find((x) => x.id === said.of);
   if (!p) throw new HttpError(404, "That person isn't here anymore.");
   // Who has the item that gets passed around depends on what each person has looked at, so only those who see it on them are told.

@@ -81,15 +81,15 @@ const FROM = -760, TO = 1530, SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5
 const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   let d = `M${from} 80V${y}`, x = from;
   for (let i = 0; x < TO; i++) { const w = sizes[i % sizes.length]; d += `q${w / 2} ${num(-w * 0.62 * up)} ${w} 0`; x += w; }
-  return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -1200V")}V-1200Z`;
+  return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -2400V")}V-2400Z`;
 };
 /** Something that comes back every `apart`, all the way across. */
 const across = (apart: number, draw: (x: number, i: number) => string) => Array.from({ length: Math.ceil((TO - FROM) / apart) }, (_, i) => draw(FROM + i * apart, i)).join("");
 const JUNGLE =
-  bit(`M${FROM} 80V-1200H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
+  bit(`M${FROM} 80V-2400H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
   bit("M196 -170C160 -300 214 -430 330 -452C410 -500 530 -470 560 -392C604 -320 596 -240 566 -170Z", LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) +
-  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200H${x + w + 6}Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
-  across(620, (x) => turn(`translate(${x + 130} 0)`, pen("M118 -1200V-420Q120 -380 128 -372M150 -1200Q146 -500 236 -470Q330 -440 352 -1200M520 -1200Q548 -500 640 -494Q690 -490 684 -1200M664 -480V-380", 4, VINE))) +
+  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
+  across(620, (x) => turn(`translate(${x + 130} 0)`, pen("M118 -2400V-420Q120 -380 128 -372M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400M664 -480V-380", 4, VINE))) +
   bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH) + bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2) +
   solid(`M${FROM} 80V-178${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
