@@ -43,7 +43,8 @@ come up at every finale: what's next, and when.
   that could be more than one thing waits for you to say which.
 - **Your popcorn box**: pick its color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
-  whatever color your box is by then.
+  whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
+  sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
@@ -52,7 +53,7 @@ come up at every finale: what's next, and when.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
 - **The outline around the boxes on Now**: it helps them stand out from the picture. Settings turns it off for one device.
-- **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, and a torch
+- **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
   all of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with

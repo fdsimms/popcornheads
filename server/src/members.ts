@@ -7,7 +7,7 @@ import { before, checkWon } from "./prizes.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { MOST_SAVED, type Outfit, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, NOT_HERE_YET, type Outfit, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
@@ -53,7 +53,7 @@ const boxFrom = (value: unknown, taken: number[]): number => {
 /** `me` is whose it is: a prize is only for someone who has won it. */
 export const outfitFor = (db: DB, me: PersonRow, value: unknown): Outfit => {
   const outfit = outfitFrom(value);
-  if (!outfit) throw new HttpError(400, "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.");
+  if (!outfit) throw new HttpError(400, NOT_HERE_YET);
   checkWon(db, me, outfit);
   return outfit;
 };
