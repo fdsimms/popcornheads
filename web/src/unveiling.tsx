@@ -104,7 +104,7 @@ export function Unveiling({ t, place, things, moods, onDone }: { t: Title; place
   );
   return createPortal(
     <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${t.name}`}>
-      <div className="whole">
+      <div className="unveil-whole">
         <div className="view">
           {place ? <Backdrop of={place} /> : <Picture t={t} />}
           <StillScene
@@ -149,7 +149,7 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
     return a;
   };
   const { title, opens, shrinks, cheers, ends } = plan;
-  const whole = $(".whole"), view = $(".view"), before = $$(".before > span"), inside = $$(".view .seats > span"), billing = $(".billing");
+  const whole = $(".unveil-whole"), view = $(".view"), before = $$(".before > span"), inside = $$(".view .seats > span"), billing = $(".billing");
   // How far each is from the middle, before anything moves.
   const off = before.map((el) => { const box = el.getBoundingClientRect(); return w / 2 - box.left - box.width / 2; });
 
