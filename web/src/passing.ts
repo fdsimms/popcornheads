@@ -4,11 +4,13 @@ import { itemName, type ItemId } from "../../shared/weekly.ts";
 // What happens on Now when the item that gets passed around (passed.ts) is tapped. It moves in the hand, and something comes off it into `dust`,
 // which the remote stops along with everything else (toss.tsx).
 
-export const useLabel = (item: ItemId) => (item === "outlast" ? `Strike your ${itemName(item)}` : `Shake your ${itemName(item)}`);
+/** `opens` is for a scroll that hasn't been used, which opens instead (scroll.tsx). */
+export const useLabel = (item: ItemId, opens: boolean) => (opens ? "Use your scroll to vote someone off the island" : `${item === "outlast" ? "Strike" : "Shake"} your ${itemName(item)}`);
 
 /** How each moves, around the hand or, for the sign, the hole it hangs by. */
 const MOVES: Record<ItemId, { about: string; turns: number[]; takes: number }> = {
   outlast: { about: "23px 113px", turns: [0, -12, 7, -12, 7, 0], takes: 560 },
+  scroll: { about: "23px 113px", turns: [0, -12, 7, -12, 7, 0], takes: 560 },
   "love-is-blind": { about: "23px 113px", turns: [0, -16, 12, -6, 0], takes: 600 },
   "magnolia-motel": { about: "23px 79px", turns: [0, 28, -20, 12, -6, 0], takes: 1100 },
   mystery: { about: "23px 98px", turns: [0, -10, 10, -10, 10, -6, 0], takes: 600 },
@@ -22,6 +24,10 @@ const WAYS: Record<ItemId, Way> = {
   outlast: (i) => {
     const x = random(-20, 75), y = random(-75, -15);
     return { many: 22, delay: i < 11 ? 60 : 280, takes: random(420, 800), size: random(7, 17), path: [[0, 0, 1, 0, 1], [x * 0.7, y, 1, 140, 1], [x, y + random(45, 100), 0.3, 260, 0]] };
+  },
+  scroll: (i) => {
+    const x = random(-20, 75), y = random(-75, -15);
+    return { many: 5, delay: i * 50, takes: random(420, 800), size: random(7, 17), path: [[0, 0, 1, 0, 1], [x * 0.7, y, 1, 140, 1], [x, y + random(45, 100), 0.3, 260, 0]] };
   },
   "love-is-blind": (i) => {
     const x = random(-30, 40);

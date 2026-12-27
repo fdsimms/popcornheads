@@ -2,14 +2,14 @@ import { words } from "./actions.ts";
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, tell } from "./context.ts";
-import { type QuestionRow, begunTo, rowsFor } from "./questions.ts";
+import { type QuestionRow, begunTo, hasSeen, rowsFor } from "./questions.ts";
 import { type TitleRow, booked, getRound, getTitle } from "./rows.ts";
 import { checklistFor, missingIn } from "../../shared/checklist.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { MOST_ASK, MOST_CHOICE, isRight, lastLock, twice } from "../../shared/questions.ts";
 import { fullName } from "../../shared/rules.ts";
 import type { State } from "../../shared/types.ts";
-import { HOME, ITEM_BY, type ItemId, MOST_OWN, MOST_PEOPLE, PROPOSE, type Weekly, type WeeklySetup, itemFor } from "../../shared/weekly.ts";
+import { HOME, ITEM_BY, type ItemId, MOST_OWN, MOST_PEOPLE, PROPOSE, SCROLL, type Weekly, type WeeklySetup, hasScroll, itemFor } from "../../shared/weekly.ts";
 
 // Weekly questions (shared/weekly.ts). They're rows in `questions` like any other, asked by nobody, one of each for the next episode. Who holds the
 // item isn't saved anywhere: it's worked out from the answers, so putting one right moves it, and somebody who hasn't looked still sees who had it.
@@ -99,26 +99,26 @@ function remap(ctx: Ctx, q: QuestionRow, people: string[]) {
 }
 
 /** The questions that pass the item, of one show whose answers I've looked at, oldest first. */
-function seen(ctx: Ctx, rows: QuestionRow[]) {
+export function seen(ctx: Ctx, titleId: string, rows = rowsFor(ctx, titleId)): QuestionRow[] {
   const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened > 0");
   return rows.filter((q) => q.weekly === "home" && q.answer !== null && mine.get(q.id, ctx.me!.id)).sort((a, b) => a.locks - b.locks);
 }
 /** Who had it right, of the people still in the group. */
-function winners(ctx: Ctx, q: QuestionRow): string[] {
+export function winners(ctx: Ctx, q: QuestionRow): string[] {
   const happened = JSON.parse(q.answer!) as number[], here = new Set(everyone(ctx).map((p) => p.id));
   return (ctx.db.prepare("SELECT person_id, picks FROM guesses WHERE question_id = ? AND picks IS NOT NULL").all(q.id) as { person_id: string; picks: string }[])
     .filter((g) => here.has(g.person_id) && isRight(JSON.parse(g.picks) as number[], happened))
     .map((g) => g.person_id);
 }
-/** The last time somebody was right. When nobody is, it stays where it was. */
-const holders = (ctx: Ctx, rows: QuestionRow[]) => rows.reduce<string[]>((held, q) => {
-  const won = winners(ctx, q);
-  return won.length ? won : held;
-}, []);
+/** The last time somebody was right, and who was. When nobody is, it stays where it was. */
+const lastWin = (ctx: Ctx, rows: QuestionRow[]) => rows.reduce<{ q: QuestionRow; who: string[] } | null>((held, q) => {
+  const who = winners(ctx, q);
+  return who.length ? { q, who } : held;
+}, null);
 
 /** What to send with each weekly question of one show. */
 export function weeklyFor(ctx: Ctx, rows: QuestionRow[]): (q: QuestionRow) => Weekly {
-  const known = seen(ctx, rows);
+  const known = rows.length ? seen(ctx, rows[0].title_id, rows) : [];
   return (q) => {
     const before = known.filter((x) => x.locks < q.locks);
     const gone = new Set(before.filter((x) => x.leaves).flatMap((x) => (JSON.parse(x.answer!) as number[]).map((n) => (JSON.parse(x.choices) as string[])[n])));
@@ -127,18 +127,26 @@ export function weeklyFor(ctx: Ctx, rows: QuestionRow[]): (q: QuestionRow) => We
       yesno: !!q.yesno,
       pass: q.weekly === "home",
       gone: q.yesno ? [] : choices.flatMap((c, n) => (gone.has(c) ? [n] : [])),
-      from: q.weekly === "home" && known.includes(q) ? holders(ctx, before) : [],
+      from: q.weekly === "home" && known.includes(q) ? (lastWin(ctx, before)?.who ?? []) : [],
     };
   };
 }
 
+/** What's passed around on a show, as far as I can know: the scroll waits until I've seen the episode it's from. */
+export const itemOf = (ctx: Ctx, t: TitleRow): ItemId => (hasScroll(t) && hasSeen(ctx, t, SCROLL.episode) ? "scroll" : itemFor(showFor(t)));
+/** What somebody is holding, and which question they got it for. */
+export interface Held {
+  item: ItemId;
+  title: string;
+  question: string;
+}
 /** What each person is holding, as far as I've seen. A guest hears nothing about questions, so nothing is held for one to see. */
-export function heldBy(ctx: Ctx): Map<string, ItemId> {
+export function heldBy(ctx: Ctx): Map<string, Held> {
   if (!ctx.me || ctx.visit) return new Map();
   const shows = on(ctx).filter((t) => t.weekly).sort((a, b) => setupOf(b)!.since.localeCompare(setupOf(a)!.since));
   for (const t of shows) {
-    const who = holders(ctx, seen(ctx, rowsFor(ctx, t.id)));
-    if (who.length) return new Map(who.map((id) => [id, itemFor(showFor(t))]));
+    const won = lastWin(ctx, seen(ctx, t.id));
+    if (won) return new Map(won.who.map((id) => [id, { item: itemOf(ctx, t), title: t.id, question: won.q.id }]));
   }
   return new Map();
 }
