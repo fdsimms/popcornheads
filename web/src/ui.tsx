@@ -20,7 +20,7 @@ export function lookOf(t: Named): Look {
 }
 /** The same, as the names styles.css uses. Goes with the class `look`. */
 export const inLook = (l: Look): CSSProperties =>
-  ({ "--page": l.page, "--ink": l.ink, "--title": l.title, "--shade": l.shade, "--soft": l.soft, "--main": l.main, "--on-main": l.onMain }) as CSSProperties;
+  ({ "--page": l.page, "--ink": l.ink, "--title": l.title, "--shade": l.shade, "--soft": l.soft, "--well": l.well, "--main": l.main, "--on-main": l.onMain }) as CSSProperties;
 
 export function Icon({ d, size = 24 }: { d: string; size?: number }) {
   return (
