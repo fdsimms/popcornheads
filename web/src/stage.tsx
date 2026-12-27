@@ -161,7 +161,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   // While everyone is getting ready, what's thrown comes by itself.
   useVolleys(throws === "room", (v) => {
     // What people are holding only does something on Now, and only there does popcorn stay on a box. In here it just bounces off whoever had a blade or an umbrella up.
-    if (v.used || v.shook || v.touched) return;
+    if (v.used || v.touched) return;
     hop([v.by]);
     const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
     if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));

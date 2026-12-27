@@ -142,18 +142,6 @@ describe("popcorn thrown while others have the app open", () => {
     expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
     await Promise.all([ana.close(), ben.close()]);
   });
-  it("sees a box that's tapped twice shake itself, but only ever its own person's", async () => {
-    const a = await setup();
-    const [ana, ben] = [await open(a.Ana), await open(a.Ben)];
-    await ana.sent(), await ben.sent();
-    expect(await a.Ben.post("/api/popcorn/shake", { row: "front", of: a.ids.Ana })).toEqual({ ok: true });
-    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], shook: { row: "front" }, saved: null }]);
-    expect(await ben.sent()).toEqual([]);
-    for (const x of [{}, { row: 4 }, { row: "x".repeat(21) }]) expect(await a.Ben.no("/api/popcorn/shake", x)).toBe("Tap your own box twice.");
-    expect(await ana.sent()).toEqual([]);
-    expect((await a.device().call("POST", "/api/popcorn/shake", { row: "front" })).status).toBe(401);
-    await Promise.all([ana.close(), ben.close()]);
-  });
   it("hears that somebody has something else in their hand, and nothing more", async () => {
     const a = await setup(), [ana, ben] = [await open(a.Ana), await open(a.Ben)];
     await ana.sent(), await ben.sent();

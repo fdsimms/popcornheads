@@ -62,7 +62,6 @@ come up at every finale: what's next, and when.
   it's on. Any hit knocks some of the crabs off a box that's covered in them. When 10 or more pieces are lying about, a hand vacuum
   comes out: drag it over them to take them off the screen. It takes hats too, off a box or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
-  Tap your own box twice and it shakes off everything that landed on it, for everyone who has Now open.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
