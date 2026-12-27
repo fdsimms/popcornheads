@@ -213,7 +213,7 @@ export interface Hat { tint?: true; whole?: true; behind?: true; draw: (w: Worn)
 /** `worn` is for something that goes over the hand instead of in it. */
 export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood: Mood) => string }
 
-/** What's under a hat, as it is right now: popcorn that people pull pieces off, or the box when it holds none. */
+/** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {
   /** How high it comes at `x`. */
   top: (x: number) => number;
@@ -242,8 +242,8 @@ export function sidesOf(heap: readonly Round[], y: number, x: number): Sides {
 }
 /** `heap` is what's there now, and `full` is all of it. */
 export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mood): Under {
-  // With no popcorn, that's the rim of the box, or the lid.
-  if (mood !== "in") return { top: () => (mood === "wait" ? 54 : 47), around: () => BOX, reach: BOX };
+  // Kernels don't come out past the box, and with a lid on there's only that.
+  if (mood !== "in") return { top: (x) => (mood === "wait" ? crest(heap, x) : 47), around: () => BOX, reach: BOX };
   return {
     top: (x) => crest(heap, x),
     around: (y, x) => {

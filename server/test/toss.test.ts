@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts";
-import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
+import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { ARMS, KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
 import { type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
@@ -122,7 +122,7 @@ describe("the heap in a box", () => {
       while (p.grow() !== null);
       expect(Math.abs(still(p)), id).toBeLessThan(0.1);
     }
-    // With nothing left, it's down on the rim and not over it, and it takes one kernel to hold it up.
+    // With nothing left, it's down on the rim and not over it, and one kernel under it holds it up.
     for (const [shape, mood] of [...HAIR.map(({ id }) => [id, "in"] as const), ["mound", "wait"] as const]) {
       const p = new Pile(shape, mood), y = seatOf(shape, mood)[1];
       const all = p.pieces.map((x) => x.id);
@@ -153,7 +153,11 @@ describe("the heap in a box", () => {
   });
   it("has nothing to pull when the lid is on", () => {
     expect(new Pile("mound", "out").nearest(60, 0)).toBeNull();
-    expect(new Pile("mound", "wait").pieces).toHaveLength(3);
+  });
+  it("has kernels all the way across when somebody hasn't said, and they stay lower than any popcorn", () => {
+    const top = (all: Piece[]) => Math.min(...all.map((p) => p.y - p.r)), kernels = new Pile("mound", "wait").pieces;
+    for (let x = 26; x <= 94; x++) expect(crest(kernels, x), `${x}`).toBeLessThan(57);
+    for (const { id } of HAIR) expect(top(kernels), id).toBeGreaterThan(top(fullHeap(id, "in")) + 10);
   });
 });
 
@@ -215,7 +219,7 @@ describe("throwing", () => {
     a.throwFrom("ana", [a.spot("dee", 60, 0)[0], 420]);
     a.rest();
     expect(a.t.bits).toHaveLength(0);
-    expect(a.heap("dee").map((p) => p.r)).toEqual([9, 9, 9]);
+    expect(a.heap("dee")).toEqual(fullHeap("mound", "wait"));
   });
   it("pops a kernel that's thrown hard at an edge", () => {
     const a = start();
@@ -578,7 +582,13 @@ describe("hats", () => {
           expect(far()).toBeLessThan(1.65);
         };
         go(mouth.x, mouth.y, 7, held);
-        // It hangs straight down when the vacuum is still, and goes out behind it when it isn't.
+        // It swings a little under a vacuum that's still, without trembling or being stretched, and goes out behind it when it isn't.
+        const turns: number[] = [];
+        go(mouth.x, mouth.y, 3, () => (turns.push(l.turn), expect(Math.abs(l.stretch - 1)).toBeLessThan(0.03)));
+        expect(Math.min(...turns)).toBeLessThan(-0.1);
+        expect(Math.max(...turns)).toBeGreaterThan(0.1);
+        const ways = turns.slice(1).map((turn, i) => Math.sign(turn - turns[i]));
+        expect(ways.slice(1).filter((way, i) => way !== ways[i]).length).toBeLessThan(6);
         expect(l.y).toBeGreaterThan(mouth.y + 10);
         expect(Math.abs(l.x - mouth.x)).toBeLessThan(8);
         go(mouth.x - 150, mouth.y, 0.5, held);

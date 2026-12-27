@@ -1,4 +1,4 @@
-import { type Mood, boxColor } from "../../shared/boxes.ts";
+import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
@@ -20,20 +20,33 @@ const strip = (a: number, b: number, y0 = 50, y1 = 148) => {
   };
   return `M${at(a, y0)} ${y0}L${at(b, y0)} ${y0}L${at(b, y1)} ${y1}L${at(a, y1)} ${y1}Z`;
 };
-export const PRINTS: Record<IdOf<"print">, () => string> = {
-  stripes: () => bit(strip(0.11, 0.245), CREAM) + bit(strip(0.755, 0.89), CREAM),
+export const PRINTS: Record<IdOf<"print">, (ink: string) => string> = {
+  stripes: (ink) => bit(strip(0.11, 0.245), ink) + bit(strip(0.755, 0.89), ink),
   plain: () => "",
-  thin: () => [0.06, 0.155, 0.795, 0.89].map((a) => bit(strip(a, a + 0.05), CREAM)).join(""),
-  dots: () =>
-    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => bit(oval(x, y, 3.8), CREAM)).join(""),
-  checks: () =>
-    [0, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => ((i + r) % 2 ? "" : bit(`M${26 + i * 8.6} ${125 + r * 8.6}h8.6v8.6h-8.6Z`, CREAM)))).join("") +
-    pen("M20 124.5H100", 1.4, CREAM),
-  zigzag: () => bit("M18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121V150H18Z", CREAM),
-  stars: () =>
-    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => bit(starD(x, y, r), CREAM)).join(""),
-  hearts: () =>
-    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(x, y, r), CREAM)).join(""),
+  thin: (ink) => [0.06, 0.155, 0.795, 0.89].map((a) => bit(strip(a, a + 0.05), ink)).join(""),
+  dots: (ink) =>
+    [[31, 78], [33, 95], [36, 112], [89, 78], [87, 95], [84, 112], [44, 78], [76, 78], [41, 129], [60, 130], [79, 129]].map(([x, y]) => bit(oval(x, y, 3.8), ink)).join(""),
+  checks: (ink) =>
+    [0, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => ((i + r) % 2 ? "" : bit(`M${26 + i * 8.6} ${125 + r * 8.6}h8.6v8.6h-8.6Z`, ink)))).join("") +
+    pen("M20 124.5H100", 1.4, ink),
+  zigzag: (ink) => bit("M18 130L27 121L36 130L45 121L54 130L63 121L72 130L81 121L90 130L99 121V150H18Z", ink),
+  stars: (ink) =>
+    [[33, 80, 6], [87, 80, 6], [37, 104, 5], [83, 104, 5], [43, 130, 6.5], [77, 130, 6.5], [60, 131, 6.5]].map(([x, y, r]) => bit(starD(x, y, r), ink)).join(""),
+  hearts: (ink) =>
+    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(x, y, r), ink)).join(""),
+  ...outlast.PRINTS,
+};
+/** The patterns that come in colors. The rest have their own. */
+export const INKED = new Set<IdOf<"print">>(["stripes", "thin", "dots", "checks", "zigzag", "stars", "hearts"]);
+const INKS: Record<IdOf<"ink">, string> = {
+  white: CREAM, yellow: BOXES[0].color, orange: BOXES[4].color, red: BOXES[7].color, pink: BOXES[2].color, purple: BOXES[6].color, blue: BOXES[3].color, teal: BOXES[1].color, green: BOXES[5].color, plum: TINTS.plum,
+};
+/** A pattern's color on somebody's box. One that's the same as the box wouldn't show, so it's a darker shade there. */
+export const inkOn = (ink: IdOf<"ink">, box: number) => (ink === "white" ? creamOn(box) : INKS[ink] === boxColor(box) ? mix(INKS[ink], DARK, 0.3) : INKS[ink]);
+
+/** What's worn over the pattern, and over what's painted on a face, so mud and the like go behind it (the owner's choice, 27 December 2026). */
+export const CLOTHES: Record<IdOf<"clothes">, () => string> = {
+  none: () => "",
   "striped-shirt": () =>
     solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
@@ -51,11 +64,11 @@ export const PRINTS: Record<IdOf<"print">, () => string> = {
     bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
   // Only what ties it on. The rest hangs behind the box (BACKS).
   cape: () => strap("M14 112Q34 128 60 129Q86 128 106 112", 4.5, RED, THIN) + solid(oval(60, 129, 6), GOLD, THIN),
-  ...outlast.PRINTS,
+  ...outlast.CLOTHES,
 };
 
-/** What a pattern has behind the box, where it covers nothing on the front. */
-const BACKS: Partial<Record<IdOf<"print">, () => string>> = {
+/** What some clothes have behind the box, where it covers nothing on the front. */
+const BACKS: Partial<Record<IdOf<"clothes">, () => string>> = {
   cape: () =>
     solid("M24 90Q10 116 0 140Q11 135 18 144Q28 136 38 145H82Q92 136 102 144Q109 135 120 140Q110 116 96 90Z", RED) +
     pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, mix(RED, DARK, 0.3)),
@@ -333,8 +346,6 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
 export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
-/** Clothes, which are worn on top of what's painted on a face, so mud and the like go behind them (the owner's choice, 27 December 2026). */
-const OVER_FACE = new Set<IdOf<"print">>(["striped-shirt", "overalls", "tuxedo", "cape", "safari-vest"]);
 
 // ===== Hats =====
 
@@ -592,11 +603,11 @@ export function dress({ box, outfit, gray }: Dressed, mood: Mood) {
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
   const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;
-  const covered = !under && OVER_FACE.has(outfit.print);
+  const covered = !under && outfit.clothes !== "none";
   return {
     skin,
-    back: BACKS[outfit.print]?.() ?? "",
-    front: front(skin, (covered ? face : "") + PRINTS[outfit.print]().replaceAll(CREAM, creamOn(box))) + (mood === "out" ? lid(skin) : rim(skin)),
+    back: BACKS[outfit.clothes]?.() ?? "",
+    front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box)) + (covered ? face : "") + CLOTHES[outfit.clothes]().replaceAll(CREAM, creamOn(box))) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under || covered ? "" : face,

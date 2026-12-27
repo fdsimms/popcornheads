@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOXES } from "../../shared/boxes.ts";
+import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
 import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, offered, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
@@ -7,7 +7,7 @@ import { CREAM, front, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn }
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
-import { EYES, GLASSES, HATS, MOUTHS, dress, hatAlone } from "../../web/src/parts.ts";
+import { EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, dress, hatAlone, inkOn } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
@@ -49,6 +49,15 @@ describe("what a box wears", () => {
     a.db.prepare("UPDATE people SET outfit = '' WHERE id = ?").run(a.ids.Ben);
     expect((await outfitOf(a, "Ben")).outfit).toEqual(plainOutfit(1));
     expect(savedOutfit(JSON.stringify({ ...plainOutfit(1), hat: "long-gone", hand: "soda" }), 1)).toEqual({ ...plainOutfit(1), hand: "soda" });
+  });
+  it("keeps the clothes of someone who put them on when they were in the same list as patterns", async () => {
+    const a = await setup();
+    const { ink, clothes, ...before } = plainOutfit(1);
+    const old = (print: string) => JSON.stringify({ ...before, print });
+    a.db.prepare("UPDATE people SET outfit = ? WHERE id = ?").run(old("safari-vest"), a.ids.Ben);
+    expect((await outfitOf(a, "Ben")).outfit).toEqual({ ...plainOutfit(1), print: "plain", clothes: "safari-vest" });
+    // A pattern from then stays as it was, in white, with nothing over it.
+    expect(savedOutfit(old("dots"), 1)).toEqual({ ...plainOutfit(1), print: "dots", ink, clothes });
   });
 });
 
@@ -129,6 +138,21 @@ describe("drawing it", () => {
     for (const part of parts)
       for (const { id } of choicesOf(part))
         for (const svg of all(1, { ...plainOutfit(1), [part]: id })) fine(svg, `${part}: ${id}`);
+  });
+  it("shows a pattern in every color, on every box", () => {
+    for (const box of [GUEST_BOX, ...BOXES.keys()])
+      for (const { id } of PARTS.ink) {
+        const color = inkOn(id, box);
+        expect(color.toLowerCase(), `${id} on ${box}`).not.toBe(boxColor(box).toLowerCase());
+        expect(dress({ box, outfit: { ...plainOutfit(0), print: "dots", ink: id } }, "in").front).toContain(`fill="${color}"`);
+      }
+    // Only the ones that change with it are offered a color.
+    for (const { id } of PARTS.print) expect(PRINTS[id]("#123456").includes("#123456"), id).toBe(INKED.has(id));
+  });
+  it("shows the pattern under what's worn over it", () => {
+    const { front } = dress({ box: 1, outfit: { ...plainOutfit(1), print: "dots", ink: "red", clothes: "safari-vest" } }, "in");
+    expect(front.indexOf(inkOn("red", 1))).toBeGreaterThan(-1);
+    expect(front.indexOf(inkOn("red", 1))).toBeLessThan(front.indexOf(outlast.CLOTHES["safari-vest"]().slice(0, 40)));
   });
   it("goes as far past everything in its outline, whatever size it's drawn at", () => {
     const wide = (svg: string) => [...outlineOf(svg, 3).matchAll(/stroke-width="([^"]*)"/g)].map(([, w]) => Number(w));
@@ -260,7 +284,7 @@ describe("a show's things", () => {
   });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<ShowId, Record<string, object>> = {
-      outlast: { print: outlast.PRINTS, glasses: outlast.GLASSES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
+      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, glasses: outlast.GLASSES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
     };
@@ -283,6 +307,8 @@ describe("a show's things", () => {
     }
     for (let i = 0; i < 3000; i++) for (const outfit of [firstOutfit(random), surpriseOutfit(sets, random)]) expect(prizesOn(outfit)).toEqual([]);
     expect(prizeOf(null)).toBeNull();
+    // Only what's held can be drawn by itself, or in gray.
+    for (const { id } of SHOWS) expect(prizeOf(id)?.part ?? "hand", id).toBe("hand");
   });
 });
 

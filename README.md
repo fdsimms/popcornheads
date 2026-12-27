@@ -25,6 +25,11 @@ come up at every finale: what's next, and when.
   of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
   opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
+- **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
+  before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
+  asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
+- **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
+  flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is
@@ -36,7 +41,7 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
-- **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+- **Your popcorn box**: pick its color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
@@ -51,7 +56,7 @@ come up at every finale: what's next, and when.
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
   all of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
-  everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
+  everyone there. They get ready, talk, throw popcorn, stop for ads, vote, guess and rate by themselves. Nobody in the real group sees any of it.
 
 You sign in with your email and a 6-digit code that's sent to it, on any phone or computer. There are no passwords. One person starts the
 group and sends the invite link, and everyone else adds themselves: their email, their name and who watches on their TV, and then the popcorn box
