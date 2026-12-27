@@ -9,7 +9,7 @@ import { NUMBERS, PRIME, ROOM, codeOf, outfitIn, sendable, wearable } from "../.
 const SHIPPED: Record<Part, [count: number, hash: string]> = {
   print: [11, "bec7b2c844a1"],
   ink: [10, "fb7c86ef4075"],
-  clothes: [6, "19199f8ad8cb"],
+  clothes: [7, "1d062a707dfe"],
   shape: [12, "ebc173724cc5"],
   flavor: [9, "e914dbc2022a"],
   eyes: [22, "63084bdcc330"],

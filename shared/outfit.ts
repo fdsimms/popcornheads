@@ -110,7 +110,7 @@ export const PARTS = {
   ],
   clothes: [
     { id: "none", name: "None" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
-    { id: "safari-vest", name: "Safari vest", from: "outlast" },
+    { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
   ],
   shape: SHAPES,
   flavor: [
