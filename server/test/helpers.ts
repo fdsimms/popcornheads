@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createApp } from "../src/app.ts";
+import type { CardAddress, CardSender } from "../src/apple.ts";
+import { createCards } from "../src/cards.ts";
 import { openDb } from "../src/db.ts";
 import { LogMailer } from "../src/mail.ts";
 import { remind, sendNotices } from "../src/notices.ts";
@@ -84,6 +86,20 @@ class FakePush implements PushSender {
   }
 }
 
+/** Apple, as far as the cards on Lock Screens go. */
+class FakeApple implements CardSender {
+  ready = true;
+  sent: { to: string; aps: any }[] = [];
+  gone = new Set<string>();
+  down = false;
+  async send(to: CardAddress, aps: Record<string, unknown>) {
+    if (this.down) throw new Error("down");
+    if (this.gone.has(to.token)) return null;
+    this.sent.push({ to: to.token, aps });
+    return { ...to, test: true };
+  }
+}
+
 export const WEB = "https://popcornheads.example";
 export const NAMES = ["Ana", "Ben", "Cam", "Dee"];
 
@@ -94,7 +110,9 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   const mailer = new LogMailer(false);
   const push = new FakePush();
   const sources = new FakeSources();
-  const app = createApp({ db, sources, mailer, push, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+  const apple = new FakeApple();
+  const cards = createCards(db, apple, now);
+  const app = createApp({ db, sources, mailer, push, cards, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
 
   const device = () => {
     let cookie = "";
@@ -158,7 +176,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   /** Sets a night everyone has agreed on. Thursday, December 3, unless told otherwise. */
   const agree = (on = "2026-12-03", at = "20:30") => first.post("/api/nights", { nights: [{ on, at }], agreed: true });
   return {
-    agree, db, app, mailer, push, sources, device, codeFor, joinAs, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
+    agree, db, app, mailer, push, apple, cards, sources, device, codeFor, joinAs, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
     go: (iso: string) => void (at = new Date(iso)),
     deliver: () => sendNotices(db, mailer, push, WEB, at),
     remind: () => remind(db, at),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
+import { app } from "../phone.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
@@ -210,7 +211,7 @@ function Notifications() {
       {canPush() ? (
         <button className={`btn${on ? "" : " main"}`} disabled={busy || on === null} onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
       ) : (
-        <p>{needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there, sign in with your email, and come back to this page." : "This browser can't show notifications."}</p>
+        <p>{app ? "This app can't show notifications yet. For those, keep the one on your Home Screen that you added from Safari." : needsHomeScreen() ? "On an iPhone, add this app to your Home Screen first: tap Share, then Add to Home Screen. Open it from there, sign in with your email, and come back to this page." : "This browser can't show notifications."}</p>
       )}
     </section>
   );

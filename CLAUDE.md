@@ -11,6 +11,8 @@ npm run dev:web      # the app at http://localhost:5173
 npm run verify       # tsc, vitest, vite build, git status: run it before every commit
 ```
 
+The iPhone app has its own `package.json` in `phone/`. After a change there, run `npm install` and `npm run typecheck` in it as well.
+
 ## Rules
 
 - **How someone voted is never told to anyone else.** `server/src/views.ts` is the only place that answers with votes: your own, and
@@ -37,6 +39,13 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   so nothing that's only for one person goes in it.
   A guest is sent the same thing, but only on their own night (`app.ts`). Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
   `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
+- **What's on the Lock Screen card is written by the server** (`server/src/cards.ts`), words, colors and all, and the iPhone app (`phone/`) only draws it: everyone's
+  boxes in a front row along the bottom (the owner's choice, 27 December 2026, over the night's ticket). Anyone who picks up the phone can read it, so nothing about votes, or what
+  anyone said, goes on it. A change tells the cards by going through `tellAll` (`app.ts`). Only a new countdown wakes the phone up. Its times are the server's, in seconds, and
+  the app turns them into the phone's own. The card's key does what its button says and nothing else.
+- **`Card` (`cards.ts`) and `phone/modules/card/ios/Card.swift` have to fit exactly**, or Apple drops the update and nobody is told. `server/test/cards.test.ts` keeps what the
+  server sends in `phone/check/cards.json`, and a Mac reads it with the Swift after every change to it (`.github/workflows/ios.yml`). That's also the only place the Swift is
+  compiled, so look at the pictures it takes before you say a change to the card works. A phone keeps the app it has when the server changes, so add a field as optional, and don't take one away.
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
   `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
   they've seen it. A phone is never told that something is waiting, not even how much, because that's a clue too. So it has a connection of its own for each

@@ -1,5 +1,6 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, messageOf } from "./api.ts";
+import { useCardOnPhone } from "./phone.ts";
 import { DEMO } from "./route.tsx";
 import type { Live, Person, State } from "../../shared/types.ts";
 
@@ -66,6 +67,8 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
       clearInterval(timer);
     };
   }, [refresh]);
+
+  useCardOnPhone(gone ? null : s?.card);
 
   const act = useCallback(
     (path: string, body?: unknown) => {

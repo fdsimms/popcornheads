@@ -1,0 +1,66 @@
+# Checks the iPhone app (phone/), which Test doesn't: the Swift is compiled nowhere else before it's on somebody's phone. It takes a while on a
+# Mac, so it runs only after a change to the app, or to what the server sends it (phone/check/cards.json).
+name: iPhone app
+on:
+  push:
+    paths:
+      - "phone/**"
+      - ".github/workflows/ios.yml"
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: phone
+jobs:
+  # What isn't Swift.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: phone/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo export --platform ios
+  # The card by itself: reads what the server sends, and takes pictures of it, which are kept with the run.
+  card:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: check/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: card
+          path: phone/check/out
+  # The whole app, as it's built on a Mac, but for the simulator and unsigned.
+  build:
+    runs-on: macos-26
+    # Counts time spent waiting for a Mac, which can be longer than a build.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: phone/package-lock.json
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - run: >
+          set -o pipefail &&
+          xcodebuild build
+          -workspace ios/Popcornheads.xcworkspace
+          -scheme Popcornheads
+          -configuration Release
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          | tail -n 200

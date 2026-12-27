@@ -183,7 +183,7 @@ describe("what a guest can't see or do", () => {
     for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
-    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, checkedAt: null });
+    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, card: null, checkedAt: null });
     expect(group).toEqual({ name: "Popcornheads", tz: "America/New_York", inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: 120, ownCountdown: false });
     expect([sentAt > 0, together!.episode, me.id, visit!.night.guests.length, people.length, guests.length, today, talked]).toEqual([true, 5, riley.id, 1, 4, 1, "2026-12-03", []]);
   });
@@ -192,7 +192,7 @@ describe("what a guest can't see or do", () => {
     const a = await night();
     a.evening();
     const riley = await a.joins("Riley");
-    const open = /^\/api\/(health|clock|start|code|sign-in|groups|join\/:code|guest\/:code|in)$/;
+    const open = /^\/api\/(health|clock|start|code|sign-in|groups|join\/:code|guest\/:code|in|card\/token|card\/tap)$/;
     const routes = [...new Set(a.app.routes.filter((r) => r.path.startsWith("/api/") && !r.path.includes("*") && !open.test(r.path)).map((r) => `${r.method} ${r.path}`))];
     expect(routes.length).toBeGreaterThan(50);
     expect([...FOR_GUESTS].filter((x) => !routes.includes(x))).toEqual([]);

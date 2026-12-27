@@ -7,6 +7,7 @@ import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
 import { DEMO, go, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
+import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
 import { Add } from "./screens/Add.tsx";
@@ -78,4 +79,5 @@ function Lost() {
 }
 
 registerWorker();
+openFromPhone();
 createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /></StrictMode>);
