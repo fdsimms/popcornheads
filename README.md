@@ -152,6 +152,27 @@ npm run ios:phone
 
 It opens the real site. For another one, put `EXPO_PUBLIC_WEB_URL=https://...` in front of the last line.
 
+**To put it on TestFlight**, the app is built on the Mac too, and then uploaded. This also needs CocoaPods and fastlane (`brew install cocoapods fastlane`). Once:
+
+```bash
+cd phone
+npx eas-cli@latest login     # an Expo account, which keeps the signing certificates and the build number
+npx eas-cli@latest init      # adds the project's id to app.json: commit that
+```
+
+Each time:
+
+```bash
+npm run build:ios            # writes ~/Builds/<date>_<time>_popcornheads.ipa, and prints the next command
+npx eas-cli@latest submit --platform ios --path <the .ipa>
+```
+
+The first build asks you to sign in to your Apple account, then makes a certificate, and a profile for the app and one for its card. The first upload makes the app in
+App Store Connect. If the name Popcornheads is taken there, it adds a few letters to it, which you can change. The name under the icon stays Popcornheads.
+
+People who are on your team in App Store Connect can have a build as soon as Apple has finished with it, which includes your own phones. Anybody else has to wait until Apple has
+reviewed the first one. A build stops opening 90 days after it's uploaded, so upload a new one before then. Install it over the one from the Mac, which it replaces.
+
 **To bring the card up to date**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
 key with Apple Push Notifications service turned on, for Sandbox and Production both if it offers that. An app that's put on a phone from a Mac uses Sandbox, and one from TestFlight uses
 Production. Download the .p8 file, which Apple only gives you once, then:

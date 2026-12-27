@@ -6,6 +6,7 @@
   "scripts": {
     "ios:phone": "expo run:ios --device --configuration Release",
     "ios:device": "expo run:ios --device",
+    "build:ios": "sh scripts/build-ios.sh",
     "typecheck": "tsc --noEmit",
     "draw": "node scripts/draw.mjs"
   },

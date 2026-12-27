@@ -51,13 +51,22 @@ const entitlements = `<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 `;
 
-module.exports = (config) =>
-  withXcodeProject(config, (mod) => {
+/** Tells the build for TestFlight that there's a card to sign as well. It asks before there's an Xcode project to find it in. */
+const signed = (config, bundleIdentifier) => {
+  const extra = (config.extra ??= {});
+  const ios = ['eas', 'build', 'experimental', 'ios'].reduce((at, key) => (at[key] ??= {}), extra);
+  ios.appExtensions = [...(ios.appExtensions ?? []).filter((x) => x.targetName !== TARGET), { targetName: TARGET, bundleIdentifier, entitlements: {} }];
+  return config;
+};
+
+module.exports = (config) => {
+  const bundleIdentifier = `${config.ios.bundleIdentifier}.${TARGET}`;
+  return withXcodeProject(signed(config, bundleIdentifier), (mod) => {
     addAppExtensionTarget({
       project: mod.modResults,
       platformProjectRoot: mod.modRequest.platformProjectRoot,
       targetName: TARGET,
-      bundleIdentifier: `${config.ios.bundleIdentifier}.${TARGET}`,
+      bundleIdentifier,
       deploymentTarget: config.ios.deploymentTarget,
       // The app's module has Card.swift too: see the top of it.
       sourceFiles: [...files(CARD, '.swift'), { dir: path.join(__dirname, '..', 'modules', 'card', 'ios'), name: 'Card.swift' }],
@@ -65,6 +74,9 @@ module.exports = (config) =>
       infoPlist,
       entitlements,
       frameworks: ['WidgetKit.framework', 'SwiftUI.framework', 'AppIntents.framework', 'ActivityKit.framework'],
+      // Apple wants these to be the app's own.
+      extraBuildSettings: { MARKETING_VERSION: `"${config.version}"`, TARGETED_DEVICE_FAMILY: '"1"' },
     });
     return mod;
   });
+};

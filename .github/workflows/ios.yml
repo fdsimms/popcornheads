@@ -47,7 +47,7 @@ jobs:
             sips -Z 1300 -s format jpeg -s formatOptions 60 "$f" --out small.jpg > /dev/null
             echo "PICTURE ${f%.png} $(base64 -i small.jpg | tr -d '\n')"
           done
-  # The whole app, as it's built on a Mac, but for the simulator and unsigned.
+  # The whole app, as a phone and TestFlight get it, but unsigned, because only the owner's Mac can sign it.
   build:
     runs-on: macos-26
     # Counts time spent waiting for a Mac, which can be longer than a build.
@@ -63,19 +63,27 @@ jobs:
       - run: npx expo prebuild --platform ios
       - run: >
           set -o pipefail &&
-          xcodebuild build
+          xcodebuild archive
           -workspace ios/Popcornheads.xcworkspace
           -scheme Popcornheads
           -configuration Release
-          -sdk iphonesimulator
-          -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath ios/out
+          -destination 'generic/platform=iOS'
+          -archivePath ios/out.xcarchive
           CODE_SIGNING_ALLOWED=NO
           | tail -n 200
-      # A button does nothing, with no error, when iOS hasn't been told about it in both.
-      - name: Look for the card's button in the app and in the card
+      - name: Look for the card's button, and for what Apple turns an upload down for
         run: |
-          APP=ios/out/Build/Products/Release-iphonesimulator/Popcornheads.app
-          for where in "$APP" "$APP/PlugIns/PopcornheadsCard.appex"; do
+          APP=ios/out.xcarchive/Products/Applications/Popcornheads.app
+          CARD="$APP/PlugIns/PopcornheadsCard.appex"
+          # A button does nothing, with no error, when iOS hasn't been told about it in both.
+          for where in "$APP" "$CARD"; do
             grep -q CardTap "$where/Metadata.appintents/extract.actionsdata" && echo "It's in $(basename "$where")" || { echo "CardTap is missing from $where"; ls "$where"; exit 1; }
           done
+          # The card has to have the app's own version, and be for the same devices.
+          of() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist" | tr -d '\n'; }
+          for key in CFBundleShortVersionString CFBundleVersion UIDeviceFamily; do
+            echo "$key: $(of "$APP" $key) in the app, $(of "$CARD" $key) in the card"
+            [ "$(of "$APP" $key)" = "$(of "$CARD" $key)" ] || exit 1
+          done
+          # Why the app reads what Apple wants a reason for. React Native and Expo bring it.
+          plutil -p "$APP/PrivacyInfo.xcprivacy"
