@@ -23,6 +23,7 @@ import { type Mailer, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
+import { createPings } from "./pings.ts";
 import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
@@ -129,10 +130,18 @@ export function createApp(deps: Deps) {
       throw e;
     }
   });
+  const pings = createPings(db, deps.push, webUrl, deps.now, hearing.open);
+  // Whoever has a chat open is given time to connect again after a restart.
+  if (db.prepare("SELECT 1 FROM pings LIMIT 1").get()) setTimeout(pings.sweep, 15_000).unref();
+  /** What was said, or where somebody's TV is, has changed. */
+  const tellTalk = (groupId: string) => {
+    hearing.tell(groupId);
+    pings.tell(groupId);
+  };
   /** Anything can change what's on tonight or who's coming, so every phone hears about every change. */
   const tellAll = (groupId: string) => {
     live.tell(groupId);
-    hearing.tell(groupId);
+    tellTalk(groupId);
     void deps.cards.tell(groupId).catch(oops);
   };
   const caller = (c: Context) => clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME);
@@ -312,11 +321,12 @@ export function createApp(deps: Deps) {
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
+  const can = { gifs: !!gifs, videos: !!files.big, pushKey: deps.push.publicKey, pushApp: !!deps.push.iphones };
   const state = (c: Context<Env>) => {
     const old = c.get("ctx");
     const p = known(c)!;
     const ctx = contextFor(db, old.group.id, p, deps.now());
-    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), { gifs: !!gifs, videos: !!files.big }));
+    return c.json(stateFor(ctx, webUrl, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), can));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -600,7 +610,7 @@ export function createApp(deps: Deps) {
       const ctx = c.get("ctx");
       guard(c, talkers, ctx.me!.id, "That's a lot at once. Wait a minute, then try again.");
       await fn(ctx, talk.find(ctx, b), b);
-      hearing.tell(ctx.group.id);
+      tellTalk(ctx.group.id);
       // Where their own TV is can be on their card. Nothing they say ever is.
       void deps.cards.tell(ctx.group.id).catch(oops);
       return c.json({ ok: true });
@@ -734,7 +744,7 @@ export function createApp(deps: Deps) {
   change("/plays-on", (ctx, b) => members.setPlaysOn(db, ctx.group, ctx.me!, b.playsOn));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
-  change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b.endpoint));
+  change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b));
   // For somebody who joined before signing in took an email, and is locked out. Everyone else signs in with theirs.
   me.post("/link", async (c) => {
     const b = await body(c);

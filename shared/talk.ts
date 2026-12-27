@@ -105,6 +105,9 @@ export const threwText = ({ to }: Pick<Line, "to">, me: string, name: (id: strin
 export const LONG_AGO = 5 * 3_600_000;
 const longAgo = (p: Place, now: number) => p.startsAt !== null && now - p.startsAt > LONG_AGO;
 
+/** Whether somebody's TV is going now, as far as anyone can tell. */
+export const watching = (p: Place, now: number) => p.startsAt !== null && !p.seen && !longAgo(p, now);
+
 /** Someone watching alone stopped without saying so, so there's no telling where they are. All that's sure is where they last started from. */
 export const lostTrack = (p: Place, now: number) => p.alone && !p.seen && longAgo(p, now);
 export const tvAt = (p: Place, now: number) => (lostTrack(p, now) ? p.position : positionAt(p, now));
@@ -211,3 +214,8 @@ export function moments(all: Line[]): Moment[] {
 export const measure = (all: Moment[]): "pieces" | "words" => (all.some((m) => m.pieces) ? "pieces" : "words");
 /** Which of them had the most of that. The first one, when there are several. */
 export const best = (all: Moment[], by = measure(all)): number => all.reduce((top, m, i) => (m[by] > all[top][by] ? i : top), 0);
+
+/** Where what was said is read back, and where somebody watches it by themselves. Without an episode it's every one there is. */
+export const talkPath = (t: { id: string }, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
+/** Where everyone who has finished it talks about it. */
+export const afterPath = (t: { id: string }, episode: number | null) => `/after/${t.id}${episode ? `/${episode}` : ""}`;

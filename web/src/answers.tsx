@@ -6,7 +6,7 @@ import { Box, NOBODY } from "./popcorn.tsx";
 import type { About, Talk } from "./talk.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { HELD } from "../../shared/buzz.ts";
-import { picName } from "../../shared/pics.ts";
+import { picName, picText } from "../../shared/pics.ts";
 import type { Line } from "../../shared/talk.ts";
 
 // Answering what somebody said, and changing or taking back what you said. Holding it opens what there is to do (`Picker`, reactions.tsx), and swiping
@@ -16,7 +16,7 @@ import type { Line } from "../../shared/talk.ts";
 // iMessage).
 
 /** What was said, in a few words. */
-export const inWords = (l: Line) => (l.pic ? { gif: "GIF", photo: "Photo", video: "Video" }[l.pic.kind] : l.words);
+export const inWords = (l: Line) => (l.pic ? picText(l.pic) : l.words);
 
 /** What a reply is to. `go` is for a tap on it. */
 export function Quote({ line, go }: { line: Line; go?: () => void }) {

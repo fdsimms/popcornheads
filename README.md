@@ -114,7 +114,9 @@ group and sends the invite link, and everyone else adds themselves: their email,
 that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
-have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).
+have them on, otherwise by email, which anyone can turn off for themselves. The chat has notifications too, on devices only: during a show, when somebody
+replies to you, once your own TV has got that far, and after the end, everything said about an episode you've finished. Neither comes while you have that chat
+open, and each can be turned off (Settings, Notifications). Nights are also in a calendar anyone in the group can add (Settings).
 
 You can also connect your own calendar (Settings, Calendar), with a private link from Google, iCloud or Outlook, or from the
 iPhone app. Picking a night then shows you what you've already got on. Everyone else only sees that you're busy, on nights that are up for
@@ -142,8 +144,8 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `SETUP_CODE` | What you type to start a group. Required in production. |
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications. Without both, Settings doesn't offer them. |
-| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The card on an iPhone's Lock Screen ("The iPhone app" below). Without all three, there isn't one. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications in a browser and on the Home Screen. Without both, Settings doesn't offer them there. |
+| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `KLIPY_API_KEY` | GIFs in the chat, from [KLIPY](https://partner.klipy.com). Searches go through the server, and phones load the GIFs from KLIPY. Without it, there's no GIF button. |
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Where photos and videos from the chat are kept ("Photos and videos" below). Without the first four, photos are kept beside the database and there's no way to send a video. The region is `auto` unless set. |
@@ -171,7 +173,7 @@ Then open the address, tap Start a new group, and send the invite link to the ot
 To have every merge to `main` go online by itself, run `fly tokens create deploy` and save the answer as the repository's
 `FLY_API_TOKEN` secret (Settings, Secrets and variables, Actions).
 
-On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there. Its icon is your popcornhead.
+On an iPhone, notifications only work in the iPhone app or from the Home Screen: tap Share, then Add to Home Screen, and open it from there. Its icon is your popcornhead.
 It asks you to sign in once, even if you're signed in in Safari.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
@@ -203,9 +205,10 @@ point (I'm ready, Stop the countdown, Pause everyone), which works without openi
 It also buzzes, which a website can't do on an iPhone: when popcorn hits your popcornhead, when a hat is knocked off, for the last three seconds before pressing play, when
 you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
+It has notifications of its own, which you turn on in Settings, Notifications. If you also have the one from Safari on your Home Screen, turn them off in that one, or each comes twice.
+
 What it doesn't have yet:
 
-- Notifications. Keep the one on your Home Screen for those.
 - A card that comes up by itself. Open the app once in the hour before the night, or during it.
 - What the popcornheads are wearing.
 - Guests, who have a link and no app.
@@ -247,7 +250,7 @@ you can change. The name under the icon stays Popcornheads.
 People who are on your team in App Store Connect can have a build as soon as Apple has finished with it, which includes your own phones. Anybody else has to wait until Apple has
 reviewed the first one. A build stops opening 90 days after it's uploaded, so upload a new one before then. Install it over the one from the Mac, which it replaces.
 
-**To bring the card up to date**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
+**To bring the card up to date and send notifications**, the server needs a key from Apple. At [developer.apple.com](https://developer.apple.com/account/resources/authkeys/list), make a
 key with Apple Push Notifications service turned on, for Sandbox and Production both if it offers that. An app that's put on a phone from a Mac uses Sandbox, and one from TestFlight uses
 Production. It isn't the key from App Store Connect that uploads builds, though the file is called the same. Download the .p8 file, which Apple only gives you
 once, then:

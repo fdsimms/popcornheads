@@ -1,5 +1,6 @@
 import * as Calendar from "expo-calendar";
 import * as Haptics from "expo-haptics";
+import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
@@ -7,8 +8,8 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { PhoneCard } from "./modules/card";
 import { PhoneIcon } from "./modules/icon";
 
-// The site, full screen, the card it hands over for the Lock Screen, the icon and the calendar it asks for (web/src/phone.ts), and the taps it
-// asks for (web/src/buzz.ts). Everything else is the site's.
+// The site, full screen, the card it hands over for the Lock Screen, the icon, the calendar and the notifications it asks for (web/src/phone.ts),
+// and the taps it asks for (web/src/buzz.ts). Everything else is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -16,6 +17,25 @@ const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
 const open = (url: string) => void Linking.openURL(url).catch(() => Alert.alert("Couldn't open that link", url));
 /** "popcornheads://together", which a tap on the card opens, is /together on the site. */
 const pathOf = (url: string | null | undefined) => (url?.startsWith("popcornheads://") ? `/${url.slice("popcornheads://".length).replace(/^\/+/, "")}` : null);
+/** The page a notification opens. The server sends its whole address (server/src/apple.ts). */
+const pageOf = ({ request }: Notifications.Notification) => {
+  const url = request.content.data?.url;
+  return typeof url === "string" && ours(url) ? url.slice(WEB.length) || "/" : null;
+};
+/** One that comes while the app is open is shown as well. The server doesn't send what's already on the screen (server/src/pings.ts). */
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+/** Where Apple takes notifications for this phone. Null when iOS says no. `ask` lets it ask. */
+async function addressFor(ask: boolean): Promise<string | null> {
+  const { granted } = ask ? await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } }) : await Notifications.getPermissionsAsync();
+  return granted ? String((await Notifications.getDevicePushTokenAsync()).data) : null;
+}
+/** The page of the one that was tapped to open the app, when it was opened that way. */
+function tapped(): string | null {
+  const last = Notifications.getLastNotificationResponse();
+  Notifications.clearLastNotificationResponse();
+  return last && pageOf(last.notification);
+}
+
 /** The site's own page colors, light and dark. */
 const PAGE = { light: "#ffe9a8", dark: "#1f0c18" }, INK = { light: "#2b1020", dark: "#fff7e0" };
 
@@ -54,23 +74,35 @@ export function App() {
   useEffect(() => {
     // Without an answer the site only leaves its part about the icon out.
     void iconsAre().then(setIcons, () => setIcons(""));
-    void Linking.getInitialURL().then((url) => setFirst(pathOf(url) ?? "/"), () => setFirst("/"));
-    const heard = Linking.addEventListener("url", ({ url }) => {
-      const path = pathOf(url);
-      if (path) web.current?.injectJavaScript(`dispatchEvent(new CustomEvent("popcornheads", { detail: ${JSON.stringify(path)} })); true;`);
-    });
-    return () => heard.remove();
+    const page = tapped();
+    void Linking.getInitialURL().then((url) => setFirst(page ?? pathOf(url) ?? "/"), () => setFirst(page ?? "/"));
+    const go = (path: string | null) => path && tell("popcornheads", path);
+    const heard = Linking.addEventListener("url", ({ url }) => go(pathOf(url)));
+    const tap = Notifications.addNotificationResponseReceivedListener(({ notification }) => go(pageOf(notification)));
+    return () => (heard.remove(), tap.remove());
   }, []);
+
+  /** Tells the site something, as an event. */
+  const tell = (event: string, detail: unknown) => web.current?.injectJavaScript(`dispatchEvent(new CustomEvent(${JSON.stringify(event)}, { detail: ${JSON.stringify(detail)} })); true;`);
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
-    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read" };
+    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read"; notify?: "ask" | "read"; read?: string };
     // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
     if (asked.buzz) return void Haptics.impactAsync(asked.buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
     if (asked.calendar) {
       // Without an answer the site says it couldn't read it.
-      const events = await onThePhone(asked.calendar === "ask").catch(() => null);
-      web.current?.injectJavaScript(`dispatchEvent(new CustomEvent("popcornheads-calendar", { detail: ${JSON.stringify(events)} })); true;`);
+      tell("popcornheads-calendar", await onThePhone(asked.calendar === "ask").catch(() => null));
+      return;
+    }
+    if (asked.notify) {
+      // Getting the address takes a connection to Apple.
+      tell("popcornheads-notify", await addressFor(asked.notify === "ask").catch(() => "failed"));
+      return;
+    }
+    if (asked.read) {
+      const up = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+      for (const n of up) if (pageOf(n)?.split("?")[0] === asked.read) void Notifications.dismissNotificationAsync(n.request.identifier).catch(() => {});
       return;
     }
     try {
@@ -97,8 +129,8 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, and which icons it has.
-          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = true; ${icons} true;`}
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, show notifications, and which icons it has.
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsNotifies = true; ${icons} true;`}
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}

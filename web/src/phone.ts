@@ -59,22 +59,29 @@ export const titleOnPhone = (key: string): string => {
     return "";
   }
 };
+/** Asks the app for something it answers with an event of its own. `late` is what to go by when it doesn't answer, after long enough to answer what iOS asks. */
+const askApp = <T,>(message: Record<string, unknown>, event: string, late: T) =>
+  new Promise<T>((done) => {
+    const answer = (what: T) => (clearTimeout(waited), removeEventListener(event, heard), done(what));
+    const heard = (e: Event) => answer((e as CustomEvent).detail as T);
+    const waited = setTimeout(() => answer(late), 60_000);
+    addEventListener(event, heard);
+    app!.postMessage(JSON.stringify(message));
+  });
 /**
  * Reads the phone's calendars, and answers with the times only. `ask` lets iOS ask for permission. Null when they can't be read, or the app
  * doesn't answer.
  */
-export const askCalendar = (ask: boolean) =>
-  new Promise<{ start: string; end: string }[] | null>((done) => {
-    const heard = (e: Event) => {
-      clearTimeout(late);
-      removeEventListener("popcornheads-calendar", heard);
-      const events = (e as CustomEvent).detail as PhoneEvent[] | null;
-      if (!events) return done(null);
-      localStorage.setItem(TITLES, JSON.stringify(Object.fromEntries(events.map((x) => [`${x.start}|${x.end}`, x.title]))));
-      done(events.map(({ start, end }) => ({ start, end })));
-    };
-    // Long enough to answer what iOS asks.
-    const late = setTimeout(() => (removeEventListener("popcornheads-calendar", heard), done(null)), 60_000);
-    addEventListener("popcornheads-calendar", heard);
-    app!.postMessage(JSON.stringify({ calendar: ask ? "ask" : "read" }));
-  });
+export async function askCalendar(ask: boolean): Promise<{ start: string; end: string }[] | null> {
+  const events = await askApp<PhoneEvent[] | null>({ calendar: ask ? "ask" : "read" }, "popcornheads-calendar", null);
+  if (!events) return null;
+  localStorage.setItem(TITLES, JSON.stringify(Object.fromEntries(events.map((x) => [`${x.start}|${x.end}`, x.title]))));
+  return events.map(({ start, end }) => ({ start, end }));
+}
+
+/** Whether the app can show notifications. One built before it could doesn't say so. */
+export const appNotifies = !!(window as { popcornheadsNotifies?: boolean }).popcornheadsNotifies;
+/** Where Apple takes notifications for this phone. `ask` lets iOS ask for permission. Null when iOS doesn't let the app show any, and "failed" when Apple didn't say. */
+export const askApple = (ask: boolean) => askApp<string | null>({ notify: ask ? "ask" : "read" }, "popcornheads-notify", "failed");
+/** Takes away the notifications that lead to a page. */
+export const readInApp = (path: string) => app!.postMessage(JSON.stringify({ read: path }));

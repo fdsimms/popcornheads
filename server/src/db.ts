@@ -561,6 +561,26 @@ export const MIGRATIONS: string[] = [
     h INTEGER
   );
   `,
+
+  `
+  -- What somebody is notified of from the chat, once they could read it there: pings.ts. Each row goes as that's settled.
+  CREATE TABLE pings (
+    said_id TEXT NOT NULL REFERENCES said(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    PRIMARY KEY (said_id, person_id)
+  );
+  CREATE INDEX pings_person ON pings (person_id);
+  ALTER TABLE people ADD COLUMN ping_replies INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE people ADD COLUMN ping_after INTEGER NOT NULL DEFAULT 1;
+
+  -- The iPhone apps that have notifications on, by the address Apple gave each. \`test\` is as it is for cards.
+  CREATE TABLE iphones (
+    token TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    test INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX iphones_person ON iphones (person_id);
+  `,
 ];
 
 export function openDb(path: string): DB {

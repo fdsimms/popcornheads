@@ -81,6 +81,14 @@ export class FakeSources implements Sources {
 
 class FakePush implements PushSender {
   publicKey = "key";
+  /** An iPhone's address is in `to` as well. */
+  iphones: PushSender["iphones"] = {
+    notify: async (to, push) => {
+      if (this.gone.has(to.token)) return null;
+      this.sent.push({ to: to.token, push });
+      return { ...to, test: true };
+    },
+  };
   sent: { to: string; push: Push }[] = [];
   gone = new Set<string>();
   async send(to: Device, push: Push) {

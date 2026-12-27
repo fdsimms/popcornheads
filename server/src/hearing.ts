@@ -25,6 +25,8 @@ export interface Hearing {
   join(who: Listener, send: (data: string) => void): () => void;
   /** Something changed in a group, so each phone is sent what's new to it. */
   tell(groupId: string): void;
+  /** Whether somebody has this one in front of them. A page closes its connection when it's put away (`useStream`, web/src/live.ts). */
+  open(who: Pick<Listener, "personId" | "title" | "episode">): boolean;
 }
 
 export interface Reading {
@@ -70,5 +72,6 @@ export function createHearing(read: (who: Listener) => Reading | null): Hearing 
     tell(groupId) {
       for (const p of phones) if (p.groupId === groupId) catchUp(p);
     },
+    open: (who) => [...phones].some((p) => p.personId === who.personId && p.title === who.title && p.episode === who.episode),
   };
 }

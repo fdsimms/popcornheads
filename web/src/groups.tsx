@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, messageOf } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { Box } from "./popcorn.tsx";
-import { bringPush } from "./push.ts";
+import { bringPush, canPush } from "./push.ts";
 import { A, DEMO } from "./route.tsx";
 import { Sure } from "./ui.tsx";
 import type { Membership } from "../../shared/types.ts";
@@ -21,7 +21,7 @@ export function useGroups(): Membership[] | null {
 /** Notifications on this device are from the group that's open on it. */
 export function useBringPush() {
   const { s } = useApp();
-  const id = DEMO || s.visit || !s.pushKey ? null : s.me.id;
+  const id = DEMO || s.visit || !canPush(s) ? null : s.me.id;
   useEffect(() => {
     // It's tried again the next time the app opens.
     if (id) void bringPush(id).catch(() => {});
@@ -51,7 +51,7 @@ export function Groups() {
         <>
           <p>You're in <b>{s.group.name}</b> now. Tap another group to switch to it.</p>
           {groups.map((g) => <GroupButton key={g.id} of={g} onClick={() => void leaveFor(api("POST", "/switch", { person: g.id }))} />)}
-          {s.pushKey && <p>Notifications on this device only come from the group you're in now. Messages from the others go to your email, unless you've turned those off there.</p>}
+          {(s.pushKey || s.pushApp) && <p>Notifications on this device only come from the group you're in now. Messages from the others go to your email, unless you've turned those off there.</p>}
         </>
       ) : (
         <p>You can be in more than one, and switch between them here.</p>

@@ -19,10 +19,7 @@ import { listText } from "../../shared/rules.ts";
 
 /** What to call the thing in a sentence: "episode 6", or its name. */
 export const thing = (t: Title, episode: number | null) => (episode ? `episode ${episode}` : t.name);
-export const talkPath = (t: Pick<Title, "id">, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
-
-/** Where everyone who has finished it talks about it. */
-export const afterPath = (t: Pick<Title, "id">, episode: number | null) => `/after/${t.id}${episode ? `/${episode}` : ""}`;
+export { afterPath, talkPath } from "../../shared/talk.ts";
 
 /** What you type to say something. Sending it leaves the keyboard up, like any chat, and so does everything else that's used while typing. */
 export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {

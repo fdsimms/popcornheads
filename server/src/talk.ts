@@ -109,13 +109,22 @@ function minute(ctx: Ctx, on: On): number {
   return at;
 }
 interface New { kind: "words" | "popcorn" | "used" | "guess" | "gif" | "photo" | "video"; words: string; at: number; pieces?: number; to?: string | null; id?: string; re?: string }
-const add = (ctx: Ctx, { title, episode }: On, { kind, words, at, pieces = 0, to = null, id = newId(), re }: New) =>
+/** What comes out of a chat as a message. The rest is only seen there. */
+const MESSAGES: New["kind"][] = ["words", "gif", "photo", "video"];
+function add(ctx: Ctx, on: On, { kind, words, at, pieces = 0, to = null, id = newId(), re }: New) {
+  const { title, episode } = on;
   ctx.db
     .prepare(
       `INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id, re_id, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (title_id, episode, person_id) WHERE kind = 'guess' DO UPDATE SET words = excluded.words`,
     )
     .run(id, title.id, episode ?? 0, ctx.me!.id, kind, words, pieces, at, ctx.today, to, re ?? null, ctx.now.getTime());
+  if (!MESSAGES.includes(kind)) return;
+  // Who's to be notified, once they could read it (pings.ts): whoever it's a reply to, and after the end everyone else who has finished it. Never a guest.
+  const done = at === AFTER ? whoIsDone(ctx, on) : [];
+  const answered = re && (ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(re) as { person_id: string }).person_id;
+  for (const p of everyone(ctx)) if (p.id !== ctx.me!.id && (at === AFTER ? done.includes(p.id) : p.id === answered)) ctx.db.prepare("INSERT INTO pings (said_id, person_id) VALUES (?, ?)").run(id, p.id);
+}
 
 /** Something somebody said that can be answered, reacted to or changed. Only someone who's been sent it knows its id. */
 const saidIn = (ctx: Ctx, on: On, id: unknown) => linesIn(ctx, on).find((l) => l.id === id && (l.words || l.pic));

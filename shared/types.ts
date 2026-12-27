@@ -359,6 +359,13 @@ export interface Around {
   later: number | null;
 }
 
+/** What somebody is notified of from the chat. */
+export interface Pings {
+  /** Replies to them during a show. */
+  replies: boolean;
+  /** Everything after the end, of what they've finished. */
+  after: boolean;
+}
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
   drawings: { title: string; name: string; missing: Drawing[] }[];
@@ -370,9 +377,10 @@ export interface State {
   together: Together | null;
   /**
    * `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. `outfits` are the ones
-   * you've saved to put back on, newest first. Nobody else is told about them.
+   * you've saved to put back on, newest first. `pushOn` is whether any of your devices gets notifications, and `pings` is which you get from the chat.
+   * Nobody else is told about them.
    */
-  me: { id: string; email: string; emails: boolean; pushOn: boolean; outfits: { id: string; outfit: Outfit }[] };
+  me: { id: string; email: string; emails: boolean; pushOn: boolean; pings: Pings; outfits: { id: string; outfit: Outfit }[] };
   /** Why a guest can see any of this. Null for everyone in the group. */
   visit: Visit | null;
   group: Group;
@@ -424,7 +432,9 @@ export interface State {
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;
+  /** What a browser needs to get notifications, and whether the iPhone app can get them. */
   pushKey: string | null;
+  pushApp: boolean;
   /** Whether there are GIFs to send in the chat. */
   gifs: boolean;
   /** And videos. */

@@ -1,6 +1,8 @@
 ---
 paths:
   - "phone/**"
+  - "server/src/push.ts"
+  - "web/src/push.ts"
   - "shared/buzz.ts"
   - "server/src/apple.ts"
   - "server/src/cards.ts"
@@ -24,3 +26,6 @@ paths:
   seconds of a countdown and its start, a tap on what a box is holding, on the phone it was tapped on, what opens when a finger holds a message or your box, and your own reaction as it lands, each in its own way (`REACTION_FEELS`). What others say or throw during a show doesn't. The
   app only plays the one tap it's sent, so changing any of it needs no new build. A new trick or item to pass around needs a feel there. An app from before it could buzz takes every message
   for the card and would take that down, so whatever else the site ever sends has to wait until the app says it can (`popcornheadsBuzzes`, `phone/App.tsx`).
+- **The iPhone app has notifications of its own** (the owner's choice, 27 December 2026, over only having them on the Home Screen). They go through Apple (`notify`, `apple.ts`), and a device is an address in `iphones`
+  instead of a row in `push_devices`. `pushTo` (`notices.ts`) sends to both kinds, so nothing else has to know which somebody has. The page one opens goes in `body`, beside `aps`, because that's the only part Expo hands over.
+  Whether they're on is kept by the site (`popcornheads-push-app`, `web/src/push.ts`), because iOS goes on allowing them after somebody turns them off in Settings here. The app says that it can show them with `popcornheadsNotifies`.

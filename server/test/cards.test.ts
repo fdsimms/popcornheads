@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { type IncomingHttpHeaders, createServer } from "node:http2";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { APP_ID, AppleCards } from "../src/apple.ts";
+import { APP_ID, Apple } from "../src/apple.ts";
 import type { Card, CardNow, Face } from "../src/cards.ts";
 import { GUEST_BOX } from "../../shared/boxes.ts";
 import { WEB, setup } from "./helpers.ts";
@@ -306,7 +306,7 @@ describe("Apple's side", () => {
   it("is asked the way it wants to be", async () => {
     const real = await apple(() => [200]);
     // As it's kept in a setting, on one line.
-    const cards = new AppleCards(PEM.replaceAll("\n", "\\n"), "KEYID12345", "TEAMID1234", { real: real.url, test: "http://127.0.0.1:1" });
+    const cards = new Apple(PEM.replaceAll("\n", "\\n"), "KEYID12345", "TEAMID1234", { real: real.url, test: "http://127.0.0.1:1" });
     expect(await cards.send({ token: TOKEN, test: false }, { event: "update", timestamp: 1 })).toEqual({ token: TOKEN, test: false });
     const { headers, body } = real.seen[0];
     expect(headers).toMatchObject({ ":method": "POST", ":path": `/3/device/${TOKEN}`, "apns-push-type": "liveactivity", "apns-topic": `${APP_ID}.push-type.liveactivity`, "apns-priority": "10" });
@@ -319,9 +319,21 @@ describe("Apple's side", () => {
     await cards.send({ token: TOKEN, test: false }, {});
     expect(real.seen[1].headers.authorization).toBe(headers.authorization);
   });
+  it("is sent a notification with what the app needs to open the right page", async () => {
+    const real = await apple(() => [200]), to = { token: TOKEN, test: false };
+    const sender = new Apple(PEM, "K", "T", { real: real.url, test: real.url });
+    const push = { title: "Pearl replied to you", body: "No way", url: "https://popcornheads.example/together" };
+    expect([await sender.notify(to, push, 60), await sender.notify(to, push, 60)]).toEqual([to, to]);
+    const [{ headers, body }, again] = real.seen;
+    expect(headers).toMatchObject({ "apns-push-type": "alert", "apns-topic": APP_ID, "apns-priority": "10" });
+    expect(Number(headers["apns-expiration"]) - Date.now() / 1000).toBeLessThanOrEqual(60);
+    expect(body).toEqual({ aps: { alert: { title: push.title, body: push.body }, sound: "default" }, body: { url: push.url } });
+    // Two with the same name would show as one.
+    expect(again.headers["apns-collapse-id"]).not.toBe(headers["apns-collapse-id"]);
+  });
   it("is tried at the other service when a build came from Xcode", async () => {
     const [real, test] = [await apple(() => [400, "BadDeviceToken"]), await apple(() => [200])];
-    const cards = new AppleCards(PEM, "K", "T", { real: real.url, test: test.url });
+    const cards = new Apple(PEM, "K", "T", { real: real.url, test: test.url });
     expect(await cards.send({ token: TOKEN, test: false }, {})).toEqual({ token: TOKEN, test: true });
     expect(await cards.send({ token: TOKEN, test: true }, {})).toEqual({ token: TOKEN, test: true });
     expect([real.seen.length, test.seen.length]).toEqual([1, 2]);
@@ -329,13 +341,13 @@ describe("Apple's side", () => {
   it("works with a key that's only for one of the two, and says so when it's the wrong one", async () => {
     const [other, right, no] = [await apple(() => [403, "BadEnvironmentKeyIdInToken"]), await apple(() => [200]), await apple(() => [400, "BadDeviceToken"])];
     const to = { token: TOKEN, test: false };
-    expect(await new AppleCards(PEM, "K", "T", { real: other.url, test: right.url }).send(to, {})).toEqual({ token: TOKEN, test: true });
-    await expect(new AppleCards(PEM, "K", "T", { real: other.url, test: no.url }).send(to, {})).rejects.toThrow("isn't for Production");
+    expect(await new Apple(PEM, "K", "T", { real: other.url, test: right.url }).send(to, {})).toEqual({ token: TOKEN, test: true });
+    await expect(new Apple(PEM, "K", "T", { real: other.url, test: no.url }).send(to, {})).rejects.toThrow("isn't for Production");
   });
   it("says when a card is gone, and why anything else didn't work", async () => {
     const make = async (a: [number, string]) => {
       const s = await apple(() => a);
-      return new AppleCards(PEM, "K", "T", { real: s.url, test: s.url }).send({ token: TOKEN, test: false }, {});
+      return new Apple(PEM, "K", "T", { real: s.url, test: s.url }).send({ token: TOKEN, test: false }, {});
     };
     expect(await make([410, "Unregistered"])).toBeNull();
     expect(await make([400, "BadDeviceToken"])).toBeNull();
@@ -343,10 +355,10 @@ describe("Apple's side", () => {
   });
   it("is tried again on a new connection, for everything that was on the old one", async () => {
     const s = await apple((n) => (n < 2 ? null : [200]));
-    const cards = new AppleCards(PEM, "K", "T", { real: s.url, test: s.url });
+    const cards = new Apple(PEM, "K", "T", { real: s.url, test: s.url });
     const to = { token: TOKEN, test: false };
     expect(await Promise.all([cards.send(to, { n: 1 }), cards.send(to, { n: 2 })])).toEqual([to, to]);
-    await expect(new AppleCards(PEM, "K", "T", { real: "http://127.0.0.1:1", test: "http://127.0.0.1:1" }).send(to, {})).rejects.toThrow();
+    await expect(new Apple(PEM, "K", "T", { real: "http://127.0.0.1:1", test: "http://127.0.0.1:1" }).send(to, {})).rejects.toThrow();
   });
 });
 

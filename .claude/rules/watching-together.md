@@ -11,6 +11,7 @@ paths:
   - "server/src/hearing.ts"
   - "server/src/live.ts"
   - "server/src/photos.ts"
+  - "server/src/pings.ts"
   - "server/src/places.ts"
   - "server/src/previews.ts"
   - "server/src/talk.ts"
@@ -94,6 +95,10 @@ paths:
   that's short of it, or away (`tidyAway`, `shared/toss.ts`), because it would be in front of what's being read.
 - **The scenery from Now is behind the chat too** (`web/src/behind.tsx`; the owner's idea, 27 December 2026), only to look at, and dimmed so what's said is easy to read. Whoever is in the canoe sits in it: its near side is in
   front of the bottom of their boxes, under their faces. A show without scenery has the plain window.
+- **The chat's notifications come once that person could read it there, and never sooner** (`server/src/pings.ts`; the owner's choice, 27 December 2026, over one for everything that's said). During a show that's only
+  a reply to them, because eyes are on the TV, and after the end it's everything, for whoever has finished it. `add` (`talk.ts`) writes down who a message is for as it's said, and `talkFor` says when they've got that far. A
+  notification that only said there's something to read would be a clue as well. None comes while they have that chat open (`open`, `hearing.ts`), or from after the end while they're watching something. Each kind can be
+  turned off, a guest gets none, and none goes by email. Typing dots, read receipts and voice messages were left out on purpose.
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
 - **The chat goes on after the end** (`web/src/screens/After.tsx`; the owner's choice, 27 December 2026, over a plain list on What everyone said). What's said by somebody who has finished it is
   kept at `AFTER` (`shared/talk.ts`), past every minute there is, and `talkFor` sends it only to others who have finished it too, whenever that is. There's room for a lot more words there,

@@ -4,7 +4,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { readLink, readLinks } from "./busy.ts";
-import { AppleCards, NoCards } from "./apple.ts";
+import { Apple, NoCards } from "./apple.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
 import { createCards } from "./cards.ts";
 import { sweepCodes } from "./codes.ts";
@@ -42,7 +42,9 @@ mkdirSync(dirname(path), { recursive: true });
 const db = openDb(path);
 if (production && !(env.RESEND_API_KEY && env.MAIL_FROM)) console.error("Nobody can sign in on a new device until RESEND_API_KEY and MAIL_FROM are set, because codes are emailed.");
 const mailer = env.RESEND_API_KEY && env.MAIL_FROM ? new ResendMailer(env.RESEND_API_KEY, env.MAIL_FROM) : production ? new NoMailer() : new LogMailer();
-const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl) : new NoPush();
+// What the iPhone app is sent, which is its card and its notifications.
+const apple = env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new Apple(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : null;
+const push = env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY ? new WebPushSender(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, webUrl, apple) : new NoPush(apple);
 const now = () => new Date();
 // Who is asking, for TVmaze and Wikidata. Nothing about you goes to them unless you set LOOKUP_CONTACT.
 // Says what kind of app this is, not its name: that's the group's own, and nobody else's business.
@@ -55,7 +57,7 @@ const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT}
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
-const cards = createCards(db, env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new AppleCards(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : new NoCards(), now);
+const cards = createCards(db, apple ?? new NoCards(), now);
 
 const gifs = env.KLIPY_API_KEY ? liveGifs(env.KLIPY_API_KEY, fetch) : undefined;
 const keys = keysIn(env);

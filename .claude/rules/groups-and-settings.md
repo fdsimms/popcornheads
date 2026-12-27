@@ -56,6 +56,6 @@ paths:
 - **An email and its code are the one way in** (`EmailCode`, `web/src/email.tsx`; `codes.ts`), for signing in, joining, starting a group and
   changing an address. It used to take a link made on a device that was already in, which was too confusing. An address is only saved once
   it has given its code. The email has no link, because an iPhone would open it in Safari, never in the Home Screen app, which
-  starts signed out and is the only place notifications work there.
+  starts signed out and is where notifications work, apart from the iPhone app.
 - **For the group, two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
   button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.

@@ -258,11 +258,12 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
   tx(db, () => {
     const rest = getPeople(db, me.group_id).filter((p) => p.id !== me.id);
     const name = "name" in b ? words(b.name, "your name", 30) : me.name;
-    const emails = "emails" in b ? (b.emails === true ? 1 : 0) : me.emails;
+    const flag = (key: string, was: number) => (key in b ? (b[key] === true ? 1 : 0) : was);
+    const emails = flag("emails", me.emails), replies = flag("pingReplies", me.ping_replies), after = flag("pingAfter", me.ping_after);
     const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
     const next = "outfit" in b ? outfitFor(db, me, b.outfit) : null;
     if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
-    db.prepare("UPDATE people SET name = ?, emails = ?, box = ? WHERE id = ?").run(name, emails, box, me.id);
+    db.prepare("UPDATE people SET name = ?, emails = ?, ping_replies = ?, ping_after = ?, box = ? WHERE id = ?").run(name, emails, replies, after, box, me.id);
     if (next) db.prepare("UPDATE people SET outfit = ?, had_on = ? WHERE id = ?").run(JSON.stringify(next), before(me, next), me.id);
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
   });

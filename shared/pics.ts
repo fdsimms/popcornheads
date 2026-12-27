@@ -28,4 +28,6 @@ export const tooLongVideo = (seconds: number): string | null =>
 /** And how big, in bytes. Half a minute as an iPhone takes it is about a third of this, unless it's in 4K. */
 export const MOST_VIDEO = 100_000_000;
 
+/** By itself, where the picture would be. */
+export const picText = (pic: Pic) => ({ gif: "GIF", photo: "Photo", video: "Video" })[pic.kind];
 export const picName = (pic: Pic) => (pic.kind === "gif" ? "GIF" : pic.kind);
