@@ -1,6 +1,7 @@
 import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
+import { buzz, play } from "./buzz.ts";
 import { moveCamp } from "./camp.ts";
 import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
@@ -16,6 +17,7 @@ import { landed, saw, send, sendTouched, sendUsed, useVolleys } from "./thrown.t
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { ITEM_FEELS, hitTap } from "../../shared/buzz.ts";
 import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
@@ -90,6 +92,7 @@ class Stage {
     word: (...a) => this.word(...a),
     scraps: (...a) => this.scraps(...a),
     feathers: (...a) => this.feathers(...a),
+    feel: buzz,
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -491,7 +494,9 @@ class Stage {
   /** A tap on the item that gets passed around, in their other hand. */
   useLeft(key: string, item: ItemId) {
     const did = this.strike(key, item);
-    if (did) sendUsed({ of: personOf(key), row: rowOf(key), on: true, left: true });
+    if (!did) return;
+    play(ITEM_FEELS[item]);
+    sendUsed({ of: personOf(key), row: rowOf(key), on: true, left: true });
   }
   private strike(key: string, item: ItemId) {
     const box = this.boxes.get(key);
@@ -564,7 +569,7 @@ class Stage {
   /** Throws what they were hit with at one of their own boxes, then calls `after` with what each was, unless nothing moves. `from` is the popcorn of whoever threw each. */
   pelt(key: string, from: Flavor[], after: (came: (Bit | undefined)[]) => void) {
     const pieces = from.length, came: (Bit | undefined)[] = [];
-    if (less.matches) return after(came);
+    if (less.matches) return buzz(hitTap(0)), after(came);
     // Nobody could see it land while everything is stopped.
     if (this.toss.play()) this.wake();
     from.forEach((flavor, i) => this.later(i * 170, () => ((came[i] = this.toss.arrive(key, i, flavor)), this.wake())));
@@ -627,6 +632,7 @@ export function Tossing({ children }: { children: ReactNode }) {
     if (!at.length) return;
     if (!here) return void (saved && setMissed((old) => [...old, { id: saved, from: v.by, pieces: at.length }]));
     if (saved) saw([saved]);
+    if (less.matches && !stage.toss.covered) buzz(hitTap(0));
     if (less.matches ? stage.toss.covered : told.current.has(v.by)) return;
     // By then they have all been thrown and got here.
     if (!news.current.length) setTimeout(() => tell.current(), 1000 + v.thrown.length * EACH);

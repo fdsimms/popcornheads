@@ -14,7 +14,7 @@ type Who = Pick<Sitting, "outfit" | "mood">;
 const has = <P extends "eyes" | "mouth" | "face">(part: P, ...ids: IdOf<P>[]) => ({ outfit }: Who) => (ids as string[]).includes(outfit[part]);
 const isIn = ({ mood }: Who) => mood === "in";
 /** Glasses that nobody can see their eyes through. */
-const DARK: IdOf<"glasses">[] = ["shades", "binoculars", "3d", "hearts", "stars", "visor"];
+const DARK: IdOf<"glasses">[] = ["shades", "3d", "hearts", "stars", "visor"];
 const seen = ({ outfit }: Who) => !DARK.includes(outfit.glasses);
 /** Eyes that can look somewhere else. The others are shut, or are a star, a heart or a spiral. */
 const looks = has("eyes", "dots", "big", "wide", "lashes", "sleepy", "side-eye", "brows", "teary", "worried", "scared", "angry", "suspicious", "doubtful", "one");

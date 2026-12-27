@@ -5,7 +5,7 @@ import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, ch
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
-import { CREAM, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
+import { BOX, underOf, CREAM, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
@@ -183,7 +183,10 @@ describe("drawing it", () => {
       else if (!tied) {
         fine(alone, id);
         // One that's drawn in place, around the popcorn, would be in the wrong place on the floor.
-        expect(HATS[id as Outfit["hat"]].whole, id).toBeUndefined();
+        // So one that follows the popcorn has another way to draw itself once it's off, which goes by nothing about where it was.
+        const hat = HATS[id as Outfit["hat"]];
+        const off = (x: number, y: number) => hat.draw({ tint: "#000000", at: [x, y, 0], tip: 0, mood: "in", wide: [0, 0], on: underOf([{ x, y, r: 20 }], [], "in", BOX), alone: true });
+        if (hat.whole) expect(off(20, 30), id).toBe(off(90, 60));
       }
     }
   });
@@ -288,7 +291,7 @@ describe("a show's things", () => {
   });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<ShowId, Record<string, object>> = {
-      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, glasses: outlast.GLASSES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
+      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
     };
