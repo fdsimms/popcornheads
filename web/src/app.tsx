@@ -13,8 +13,12 @@ export interface App {
   /** Takes in what the server sends between answers (live.ts). */
   hear: (live: Live) => void;
   say: (text: string) => void;
+  /** Asks for everything again, after something that isn't a change `act` can make. */
+  refresh: () => Promise<void>;
   person: (id: string | null) => Person | undefined;
   me: Person;
+  /** Everyone who can be there tonight: the group and tonight's guests. */
+  crowd: Person[];
   /** "You", or their name. */
   name: (id: string | null) => string;
 }
@@ -26,9 +30,9 @@ export const useAppIfIn = () => useContext(Ctx);
 /** An answer can be passed on its way by something the server sent after it, so whichever left last is what's shown. */
 const latest = (old: State | null, next: State): State => (old && old.sentAt > next.sentAt ? { ...next, sentAt: old.sentAt, together: old.together } : next);
 
-export function AppState({ children, out, loading }: { children: ReactNode; out: (retry: () => Promise<void>) => ReactNode; loading: ReactNode }) {
+export function AppState({ children, out, loading }: { children: ReactNode; /** For someone the server doesn't know, or a guest with no night (`noNight`). */ out: (retry: () => Promise<void>, noNight: boolean) => ReactNode; loading: ReactNode }) {
   const [s, setS] = useState<State | null>(null);
-  const [gone, setGone] = useState(false);
+  const [gone, setGone] = useState<401 | 410 | null>(null);
   const [busy, setBusy] = useState(0);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
   const say = useCallback((text: string) => setNote({ text, n: Date.now() }), []);
@@ -42,9 +46,9 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
       const next = await api<State>("GET", "/state");
       // Something changed while this was on its way, so it may be older than what's on screen.
       if (changes.current === before) setS((old) => latest(old, next));
-      setGone(false);
+      setGone(null);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) setGone(true);
+      if (e instanceof ApiError && (e.status === 401 || e.status === 410)) setGone(e.status);
       else if (e instanceof ApiError) setS((old) => (old ? old : (say(e.message), old)));
     }
   }, [say]);
@@ -93,13 +97,15 @@ export function AppState({ children, out, loading }: { children: ReactNode; out:
 
   const app = useMemo<App | null>(() => {
     if (!s) return null;
-    const person = (id: string | null) => s.people.find((p) => p.id === id);
-    return { s, act, busy: busy > 0, hear, say, person, me: person(s.me.id)!, name: (id) => (id === s.me.id ? "You" : (person(id)?.name ?? "Someone")) };
-  }, [s, act, busy, hear, say]);
+    const crowd = [...s.people, ...(s.together?.guests ?? [])];
+    // Tonight's come first, because they say who a guest is in the room with tonight.
+    const person = (id: string | null) => [...crowd, ...s.guests].find((p) => p.id === id);
+    return { s, act, busy: busy > 0, hear, say, refresh, person, crowd, me: person(s.me.id)!, name: (id) => (id === s.me.id ? "You" : (person(id)?.name ?? "Someone")) };
+  }, [s, act, busy, hear, say, refresh]);
 
   return (
     <>
-      {gone ? out(refresh) : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
+      {gone ? out(refresh, gone === 410) : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
       {note && <Toast key={note.n} text={note.text} close={() => setNote(null)} retry={!s && !gone ? refresh : undefined} />}
     </>
   );

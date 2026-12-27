@@ -27,12 +27,12 @@ const homeOf = (past: boolean) => (past ? "/history" : "/");
 /** Every episode with something to read back. */
 function Episodes({ id }: { id: string }) {
   const { s } = useApp();
-  const t = [s.now, ...s.history.map((p) => p.title), ...s.shelf].find((x) => x?.id === id);
+  const t = [s.visit?.title, s.now, ...s.history.map((p) => p.title), ...s.shelf].find((x) => x?.id === id);
   const all = s.talked.filter((x) => x.title === id);
   if (!t || !all.length) return <Gone />;
   return (
     <Page of={t}>
-      <Back title="What everyone said" to={homeOf(t.id !== s.now?.id)} />
+      <Back title="What everyone said" to={homeOf(!s.visit && t.id !== s.now?.id)} />
       <main>
         <About t={t} />
         <div className="prompts">
@@ -57,15 +57,18 @@ const About = ({ t, episode }: { t: Title; episode?: number | null }) => (
     {(episode || kindText(t)) && <span className="b">{episode ? `Episode ${episode}` : kindText(t)}</span>}
   </div>
 );
-const Gone = () => (
-  <Page>
-    <Back title="Nothing to read here" />
-    <main>
-      <p>What everyone says while you watch something together is kept with it. This one isn't here anymore.</p>
-      <A href="/" className="btn main">Back to Now</A>
-    </main>
-  </Page>
-);
+function Gone() {
+  const { s } = useApp();
+  return (
+    <Page>
+      <Back title="Nothing to read here" />
+      <main>
+        <p>What everyone says while you watch something together is kept with it. This one isn't here anymore.</p>
+        <A href="/" className="btn main">{s.visit ? "See your night" : "Back to Now"}</A>
+      </main>
+    </Page>
+  );
+}
 
 function One({ id, episode, back }: { id: string; episode: number | null; back: string }) {
   const { s } = useApp();

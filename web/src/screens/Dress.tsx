@@ -5,16 +5,19 @@ import { type Dressed, HANDS, HATS } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Icon, Name, Page } from "../ui.tsx";
-import { BOXES, type Mood, freeBoxes } from "../../../shared/boxes.ts";
+import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, choicesOf, nameOf, sameOutfit, setFor, surpriseOutfit } from "../../../shared/outfit.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
 // through and six made-up ones at a time). Only its color is yours alone.
 
-/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`. */
+/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`, and a guest's is plum. */
 const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
-const lit = (box: number) => ({ "--deep": STAGE[box][0], "--glow": STAGE[box][1] }) as CSSProperties;
+const lit = (box: number) => {
+  const [deep, glow] = STAGE[box] ?? ["#33213d", "#6d5a7c"];
+  return { "--deep": deep, "--glow": glow } as CSSProperties;
+};
 
 type Kind = Part | "color" | "saved" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
@@ -47,6 +50,9 @@ const random = (n: number) => Math.floor(Math.random() * n);
 export function Dress({ fresh }: { fresh: boolean }) {
   const { s, me, act, busy, say } = useApp();
   const others = s.people.filter((p) => p.id !== me.id);
+  // White means a guest, so that's the one thing about their box that isn't up to them. They have no saved outfits either: their phone keeps the last one.
+  const guest = me.box === GUEST_BOX;
+  const home = guest ? "/" : "/settings";
   const [on, setOn] = useState<Dressed>({ box: me.box, outfit: me.outfit });
   const [past, setPast] = useState<Dressed[]>([]);
   // Once there are saved ones, that's the likeliest reason to be here.
@@ -92,7 +98,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
     setMood("in");
     let left = calm() ? 0 : 7;
     const next = () => {
-      setOn({ box: free[random(free.length)], outfit: surpriseOutfit() });
+      setOn({ box: guest ? GUEST_BOX : free[random(free.length)], outfit: surpriseOutfit() });
       if (left--) return void (spinning.current = window.setTimeout(next, 75));
       spinning.current = 0;
       hop();
@@ -103,11 +109,11 @@ export function Dress({ fresh }: { fresh: boolean }) {
     if (!(await act("/me", { ...on }))) return;
     if (fresh) return setMade(true);
     say("Saved.");
-    go("/settings");
+    go(home);
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => kind !== "tint" || HATS[on.outfit.hat].tint);
+  const sets = tab.sets.filter(([kind]) => (kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
   return (
     <Page lay="dress">
       <main>
@@ -128,7 +134,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <Edge />
         </div>
         <div className="kinds" role="group" aria-label="What to change">
-          {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
+          {TABS.filter((t) => !guest || t.id !== "saved").map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
           {sets.map(([kind, label]) => (
@@ -169,7 +175,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           ))}
         </div>
         <div className="under">
-          {!fresh && <button type="button" className="btn" onClick={() => go("/settings")}>Cancel</button>}
+          {!fresh && <button type="button" className="btn" onClick={() => go(home)}>Cancel</button>}
           <button type="button" className="btn main" disabled={busy} onClick={save}>{fresh ? "Done" : "Save"}</button>
         </div>
       </main>
@@ -229,7 +235,7 @@ function Made({ me, others }: { me: Person; others: Person[] }) {
           <div className="seats">{others.map((p, i) => <span key={p.id} style={{ animationDelay: `${1.05 + i * 0.09}s` }}><Box of={p} size="100%" label={p.name} /></span>)}</div>
           <Edge />
         </div>
-        <div className="under"><button type="button" className="btn main" onClick={() => go("/", true)}>Go to Now</button></div>
+        <div className="under"><button type="button" className="btn main" onClick={() => go("/", true)}>{me.box === GUEST_BOX ? "See the night" : "Go to Now"}</button></div>
       </main>
     </Page>
   );

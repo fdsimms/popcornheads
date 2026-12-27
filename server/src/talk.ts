@@ -1,9 +1,9 @@
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import type { Ctx } from "./context.ts";
+import { type Ctx, everyone, thereOn } from "./context.ts";
 import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
-import { getTitle } from "./rows.ts";
+import { getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
@@ -17,15 +17,19 @@ export function find(ctx: Ctx, b: Record<string, unknown>): On {
   if (!title || title.kind === "game") throw new HttpError(404, "That isn't here anymore.");
   const episode = title.kind === "show" ? count(b.episode, 1, title.episodes ?? 999) : null;
   if (title.kind === "show" && episode === null) throw new HttpError(404, "That episode isn't in this season.");
-  return { title, episode };
+  const on = { title, episode };
+  if (!isMine(ctx, on)) throw new HttpError(404, "That isn't here anymore.");
+  return on;
 }
+/** Everything is for someone in the group. A guest only has what's on the night they're here for, and what they've watched with everyone. */
+const isMine = (ctx: Ctx, on: On) => !ctx.visit || (on.title.id === (ctx.visit.instead_id ?? ctx.visit.title_id) && (!!tonights(ctx, on) || !!mine(ctx, on)));
 
-/** Everyone's place tonight, when it's this that's on. */
+/** Where everyone is tonight, when it's this that's on, and who that is. */
 function tonights(ctx: Ctx, on: On) {
   const now = tonight(ctx);
   if (now?.title.id !== on.title.id) return null;
   const play = playOf(ctx, now);
-  return play.episode === on.episode ? { play, out: cantMakeIt(ctx, now.night) } : null;
+  return play.episode === on.episode ? { play, there: thereOn(ctx, now.night.id), out: cantMakeIt(ctx, now.night) } : null;
 }
 
 /** Whether the group is through with something: they've logged it, stopped watching it, or gone on to the next one that night. */
@@ -106,7 +110,7 @@ export function throwPopcorn(ctx: Ctx, on: On, pieces: unknown, to: unknown) {
   if (at === BEFORE) throw new HttpError(409, "It hasn't started yet.");
   const n = count(pieces, 1, MOST_PIECES);
   if (n === null) throw new HttpError(400, `Throw from 1 to ${MOST_PIECES} pieces at once.`);
-  add(ctx, on, "popcorn", "", n, at, to === undefined || to === null ? null : target(ctx, to));
+  add(ctx, on, "popcorn", "", n, at, to === undefined || to === null ? null : target(ctx, to, [...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)]));
 }
 /** Sealed until the episode is over. It can be changed until it starts. */
 export function guess(ctx: Ctx, on: On, text: unknown) {
@@ -151,7 +155,8 @@ export function setPlace(ctx: Ctx, on: On, b: Record<string, unknown>) {
 function share(ctx: Ctx, on: On, p: Place) {
   const all = placesIn(ctx.db, on);
   const theirs = (x: { id: string }) => x.id === ctx.me!.id || !(all.get(x.id)?.alone || all.get(x.id)?.seen);
-  const home = p.alone ? [ctx.me!] : homeOf(ctx, [ctx.me!.id], tonights(ctx, on)?.out ?? []).filter(theirs);
+  const night = tonights(ctx, on);
+  const home = p.alone ? [ctx.me!] : homeOf(night?.there ?? thereOn(ctx, ctx.visit?.id), [ctx.me!.id], night?.out ?? []).filter(theirs);
   for (const x of home) savePlace(ctx.db, on, x.id, p);
 }
 
@@ -169,10 +174,10 @@ export function sawIt(ctx: Ctx, on: On) {
   const p = mine(ctx, on);
   savePlace(ctx.db, on, ctx.me!.id, { position: Math.floor(p ? tvAt(p, ctx.now.getTime()) : 0), startsAt: null, alone: p?.alone ?? true, seen: true });
 }
-/** I can't make a night after all. When it's tonight's, what's said during it isn't mine to hear yet. */
-export function leave(ctx: Ctx, nightId: string) {
+/** Someone can't make a night after all. When it's tonight's, what's said during it isn't theirs to hear yet. */
+export function leave(ctx: Ctx, nightId: string, personId: string) {
   const now = tonight(ctx);
-  if (now?.night.id === nightId) forget(ctx, { title: now.title, episode: playOf(ctx, now).episode }, ctx.me!.id);
+  if (now?.night.id === nightId) forget(ctx, { title: now.title, episode: playOf(ctx, now).episode }, personId);
 }
 
 /** Every episode and movie there's something to read back from. One nobody has said is finished is only here for whoever has seen it. */
@@ -182,6 +187,7 @@ export function talked(ctx: Ctx): Talked[] {
     .all(ctx.group.id) as { title_id: string; episode: number; said_on: string }[];
   return rows.flatMap((r) => {
     const on = { title: getTitle(ctx.db, ctx.group.id, r.title_id)!, episode: r.episode || null };
+    if (!isMine(ctx, on)) return [];
     const done = doneWith(ctx, on);
     return done || isPast(ctx, on) ? [{ title: r.title_id, episode: on.episode, on: r.said_on, done }] : [];
   });

@@ -11,7 +11,7 @@ import { BOXES } from "../../../shared/boxes.ts";
 // Getting in: with an email and the code sent to it, whether that's to sign in, to join from an invite, or to start a group.
 
 /** The page is a box of popcorn, or has one beside the form when there's room. One name on the front: a group is often called the same as the app, so it's never both. */
-function Carton({ name, children }: { name: string; children: ReactNode }) {
+export function Carton({ name, sub = "Decide together what to watch or play next, and when.", children }: { name: string; sub?: string; children: ReactNode }) {
   return (
     <Page lay="out">
       <main className="carton">
@@ -20,7 +20,7 @@ function Carton({ name, children }: { name: string; children: ReactNode }) {
           <Tub />
           <div className="panel front">
             <Name as="h1" most={2.6}>{name}</Name>
-            <p>Decide together what to watch or play next, and when.</p>
+            <p>{sub}</p>
           </div>
         </div>
         <div className="panel dark">{children}</div>
@@ -122,9 +122,9 @@ export function Join({ code }: { code: string }) {
 export function In({ token, to }: { token: string; to: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // Already in on this device, which is usual for a link in an email: straight to what it's about.
+  // Already in on this device, which is usual for a link in an email: straight to what it's about. A guest isn't in the group, so they still have to.
   useEffect(() => {
-    api("GET", "/state").then(() => go(inside(to), true), () => {});
+    api<State>("GET", "/state").then((s) => !s.visit && go(inside(to), true), () => {});
   }, [to]);
   const enter = async () => {
     setBusy(true);

@@ -18,7 +18,8 @@ export function Try() {
       <main>
         <People mood={() => "in"} />
         <div className="stack">
-          <p>{listText(them.map((p) => p.name))} aren't real, and neither is what you're watching. They do their part by themselves.</p>
+          <p>{listText([...them, ...s.guests].map((p) => p.name))} aren't real, and neither is what you're watching. They do their part by themselves.</p>
+          {s.guests.length > 0 && <p>{s.guests[0].name} is a guest, who's only there tonight.</p>}
           <p>Nobody in your group sees anything you do here.</p>
           <p>You don't need a TV. When you're asked about yours, pretend.</p>
         </div>
