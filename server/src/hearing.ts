@@ -28,7 +28,7 @@ export interface Reading {
   talk: Omit<Heard, "first" | "gone">;
   /** How long until the next thing they haven't heard, in milliseconds. */
   next: number | null;
-  /** Everything that's been said, by id, to tell what someone has taken back. */
+  /** Everything that's been said and every reaction, by id, to tell what someone has taken back. */
   ids: string[];
 }
 /** `read` is what one person can hear now. Null once it isn't there anymore. */
@@ -41,15 +41,15 @@ export function createHearing(read: (who: Listener) => Reading | null): Hearing 
       phones.delete(p);
       return p.send("null");
     }
-    const { lines, ...others } = r.talk;
+    const { lines, reactions, ...others } = r.talk;
     const first = p.sent === null;
     const sent = (p.sent ??= new Set());
-    const fresh = lines.filter((l) => !sent.has(l.id));
-    for (const l of fresh) sent.add(l.id);
+    const unsent = <T extends { id: string }>(all: T[]) => all.filter((x) => !sent.has(x.id) && sent.add(x.id));
+    const fresh = { lines: unsent(lines), reactions: unsent(reactions) };
     const gone = [...sent].filter((id) => !r.ids.includes(id));
     for (const id of gone) sent.delete(id);
     const rest = JSON.stringify(others);
-    if (first || fresh.length || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, lines: fresh, first, gone } satisfies Heard));
+    if (first || fresh.lines.length || fresh.reactions.length || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, ...fresh, first, gone } satisfies Heard));
     p.rest = rest;
     // A few milliseconds late, so it never wakes just before the minute and has to wait again.
     if (r.next !== null) p.timer = setTimeout(() => catchUp(p), r.next + 5).unref();

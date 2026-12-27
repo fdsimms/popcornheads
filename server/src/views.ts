@@ -7,7 +7,7 @@ import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
-import { doneWith, guessesIn, linesIn, talked } from "./talk.ts";
+import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { addDays, countVotes, fullName, nextPicker } from "../../shared/rules.ts";
@@ -127,6 +127,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const p = places.get(me) ?? null;
   const done = doneWith(ctx, on, places);
   const all = linesIn(ctx, on);
+  const reactions = reactionsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
   return {
     talk: {
@@ -137,11 +138,12 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       done,
       tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
       lines: heard(all, me, p, done, now),
+      reactions: heard(reactions, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
     },
-    next: nextIn(all, me, p, done, now),
-    ids: all.map((l) => l.id),
+    next: nextIn([...all, ...reactions], me, p, done, now),
+    ids: [...all, ...reactions].map((x) => x.id),
   };
 }
 

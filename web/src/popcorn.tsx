@@ -20,7 +20,7 @@ export const Shared = () => (
   </svg>
 );
 /** Something from draw.ts or parts.ts. */
-const Art = ({ svg, at, className, style }: { svg: string; at?: string; className?: string; style?: CSSProperties }) => (svg ? <g className={className} style={style} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
+export const Art = ({ svg, at, className, style }: { svg: string; at?: string; className?: string; style?: CSSProperties }) => (svg ? <g className={className} style={style} transform={at} dangerouslySetInnerHTML={{ __html: svg }} /> : null);
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
 const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };

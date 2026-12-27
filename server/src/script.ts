@@ -1,4 +1,5 @@
 import type { NewTitle } from "./actions.ts";
+import type { Reaction } from "../../shared/talk.ts";
 import type { Vote } from "../../shared/types.ts";
 
 // Everything that's made up for the demo (demo.ts): who's in it, what they've watched, and what they say. The shows aren't real ones, so
@@ -61,12 +62,23 @@ export const SAID: Record<number, Said[]> = {
     ["22:41", 1, "She has the ninth key"], ["22:48", 0, 12], ["22:50", 2, 12], ["29:30", 2, "Take the stairs"], ["37:16", 0, "I can't look"], ["43:20", 1, "They can't stop there"],
   ],
 };
+/** What was put on some of that: when, who by, which one, and what they'd said. */
+export const REACTED: Record<number, [string, Who, Reaction, string][]> = {
+  [THERE]: [
+    ["0:45", 1, "heart", "Hi, dog"], ["0:47", "you", "heart", "Hi, dog"], ["8:10", 1, "wow", "There are only eight"], ["11:26", 0, "what", "So where's nine?"], ["19:40", 0, "haha", "He said he was from Ohio"], ["22:16", 1, "haha", "Nobody packs that light"],
+    ["22:19", 2, "haha", "Nobody packs that light"], ["41:58", "you", "up", "Okay, I liked that"], ["43:40", 1, "heart", "Same time next week"], ["43:41", 2, "heart", "Same time next week"], ["43:44", "you", "up", "Same time next week"],
+  ],
+  [MISSED]: [
+    ["0:06", 1, "heart", "We miss you already"], ["0:07", 2, "heart", "We miss you already"], ["0:20", 0, "up", "It used to say vacancy"], ["0:35", 2, "haha", "The dog is wearing a tie"], ["0:43", 0, "heart", "Best episode"], ["1:07", 2, "what", "Then why is it so heavy?"],
+    ["1:39", 0, "haha", "Why me?"], ["3:14", 0, "haha", "It was the dog"], ["15:12", 1, "down", "He's lying"], ["22:45", 0, "wow", "She has the ninth key"],
+  ],
+};
 
 /**
- * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, and `pause`
- * pauses everyone and says why.
+ * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, `pause`
+ * pauses everyone and says why, and `reacts` is to words that have been said by then.
  */
-export type Beat = { after: number; by: Them } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string });
+export type Beat = { after: number; by: Them } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
 export interface Night {
   /** While everyone gets ready: a sealed guess each, and something to say. */
   guesses: string[];
@@ -81,17 +93,21 @@ export const TONIGHT: Night[] = [
     beats: [
       { after: 4, by: 0, say: "Here we go" },
       { after: 10, by: 1, say: "That's not the same clerk" },
+      { after: 13, by: 0, reacts: "wow", to: "That's not the same clerk" },
       { after: 16, by: 2, say: "Is that a different lobby?" },
       { after: 21, by: 0, throws: 4 },
       { after: 27, by: 1, say: "Why is the ice machine on?" },
       { after: 32, by: 2, say: "Ads already" },
       { after: 34, by: 2, ads: true },
       { after: 39, by: 0, say: "Nobody gets ice at 3 AM" },
+      { after: 42, by: 1, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 45, by: 1, throws: 5, at: 0 },
       { after: 51, by: 0, throws: 4, at: "you" },
       { after: 57, by: 1, say: "The dog knows" },
       { after: 60, by: 2, ads: false },
+      { after: 61, by: 0, reacts: "heart", to: "The dog knows" },
       { after: 65, by: 2, say: "I'm back, don't tell me anything" },
+      { after: 70, by: 2, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 73, by: 0, say: "She still has the key" },
       { after: 82, by: 2, throws: 6 },
       { after: 90, by: 1, pause: "Sorry, someone's at the door" },
@@ -102,7 +118,9 @@ export const TONIGHT: Night[] = [
       { after: 126, by: 1, throws: 9 },
       { after: 134, by: 0, say: "No no no" },
       { after: 143, by: 2, say: "Called it" },
+      { after: 146, by: 1, reacts: "down", to: "Called it" },
       { after: 151, by: 1, say: "You did not call it" },
+      { after: 154, by: 0, reacts: "haha", to: "You did not call it" },
     ],
   },
   {
@@ -111,10 +129,13 @@ export const TONIGHT: Night[] = [
     beats: [
       { after: 4, by: 2, say: "It's snowing now?" },
       { after: 11, by: 0, say: "It was June a minute ago" },
+      { after: 14, by: 1, reacts: "haha", to: "It was June a minute ago" },
       { after: 18, by: 1, throws: 5 },
       { after: 25, by: 1, say: "Every room is nine" },
+      { after: 28, by: 2, reacts: "wow", to: "Every room is nine" },
       { after: 31, by: 0, ads: true },
       { after: 38, by: 2, say: "Look at the dog" },
+      { after: 42, by: 1, reacts: "heart", to: "Look at the dog" },
       { after: 46, by: 2, throws: 8, at: "you" },
       { after: 52, by: 0, ads: false },
       { after: 58, by: 0, say: "What did we miss?" },
@@ -122,6 +143,8 @@ export const TONIGHT: Night[] = [
       { after: 78, by: 1, say: "He finally blinked" },
       { after: 88, by: 0, throws: 10 },
       { after: 97, by: 2, say: "I'm keeping the dog" },
+      { after: 101, by: 1, reacts: "heart", to: "I'm keeping the dog" },
+      { after: 103, by: 0, reacts: "heart", to: "I'm keeping the dog" },
     ],
   },
 ];
@@ -132,3 +155,6 @@ export const CHATTER = [
 /** What they say back to you, and to a question. */
 export const BACK = ["Right?!", "I know", "Ha!", "That's what I said", "Exactly", "Same"];
 export const NO_IDEA = ["No idea", "I was about to ask that", "I think we're about to find out"];
+/** What they put on what you say, and on a question. */
+export const LIKES: Reaction[] = ["heart", "up", "haha", "wow"];
+export const WONDERS: Reaction[] = ["what", "wow", "haha"];

@@ -7,7 +7,7 @@ import { NoMailer } from "./mail.ts";
 import { addDevice } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
-import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
@@ -143,12 +143,14 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   night(today, dayIn(tz, soon) === today ? timeIn(tz, soon) : "23:59", "set", [0, 1, 2]);
 
   const said = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  const reacted = db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, (SELECT id FROM said WHERE title_id = ? AND episode = ? AND words = ?), ?, ?, ?)");
   for (const episode of [THERE, MISSED]) {
     for (const [by, words] of GUESSED[episode]) said.run(newId(), on, episode, idOf(by), "guess", words, 0, 0, lastWeek, null);
     for (const [at, by, what, to] of SAID[episode]) {
       const words = typeof what === "string";
       said.run(newId(), on, episode, idOf(by), words ? "words" : "popcorn", words ? what : "", words ? 0 : what, readTime(at), lastWeek, to === undefined ? null : idOf(to));
     }
+    for (const [at, by, what, words] of REACTED[episode]) reacted.run(newId(), on, episode, words, idOf(by), readTime(at), what);
     const seen: Who[] = episode === THERE ? ["you", 0, 1, 2] : [0, 1, 2];
     for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
   }

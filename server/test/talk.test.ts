@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Line, LONG_AGO, type Place, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, tvAt, threwText } from "../../shared/talk.ts";
+import { type Line, LONG_AGO, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
@@ -54,6 +54,12 @@ describe("having seen it", () => {
     expect(done(place({ startsAt: null, position: 43 * MIN }), true, 44 * MIN)).toBe(true);
     expect(done(place({ startsAt: null }), true)).toBe(false);
   });
+});
+
+it("counts each person's last reaction to something, and none once they've taken it back", () => {
+  const r = (line: string, by: string, at: number, what: Reaction | null): Reacted => ({ id: `${line}${by}${at}`, line, by, at, what });
+  const on = reactionsOn([r("x", "b", 30, "haha"), r("x", "a", 10, "heart"), r("x", "a", 40, "up"), r("y", "a", 10, "wow"), r("y", "a", 20, null), r("z", "a", 10, "up"), r("z", "a", 20, null), r("z", "a", 30, "down")]);
+  expect([...on].map(([line, by]) => [line, Object.fromEntries(by)])).toEqual([["x", { a: "up", b: "haha" }], ["z", { a: "down" }]]);
 });
 
 it("takes where the group stopped from whoever got furthest", () => {
@@ -416,6 +422,114 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 2, to: a.ids.Dee });
     await a.Ana.post(`/api/people/${a.ids.Dee}/remove`);
     expect((await a.open(a.Ana)).lines).toMatchObject([{ pieces: 2, to: null }]);
+  });
+
+  it("keeps a reaction from a home that's behind until its TV gets there, along with changing it and taking it back", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    await a.Dee.post("/api/talk/say", { ...a.ep, words: "It's the sister" });
+    const { id } = (await a.open(a.Ana)).lines[0];
+    // Ads put Cam and Dee's home a minute behind.
+    await a.Dee.post("/api/talk/place", { ...a.ep, by: -MIN });
+    const cam = await a.listen(a.Cam);
+    await cam.next();
+    const react = (d: typeof a.Ana, what: Reaction | null) => d.post("/api/talk/react", { ...a.ep, id, what });
+    const on = async (d: typeof a.Ana) => Object.fromEntries(reactionsOn((await a.open(d)).reactions).get(id) ?? []);
+    await react(a.Ana, "heart");
+    a.wait(10_000);
+    await react(a.Ana, "wow");
+    a.wait(10_000);
+    await react(a.Ana, null);
+    expect(await on(a.Ben)).toEqual({});
+    await react(a.Ben, "up");
+    // Dee said it, so it's hers to react to, but nothing says that anybody else has.
+    expect(await on(a.Dee)).toEqual({});
+    await react(a.Dee, "down");
+    expect(await on(a.Dee)).toEqual({ [a.ids.Dee]: "down" });
+    // The first thing Cam's phone is sent since is the next thing Dee says, with nothing in it about any of that.
+    await a.Dee.post("/api/talk/say", { ...a.ep, words: "Ads" });
+    const h = await cam.next();
+    expect(h).toMatchObject({ lines: [{ words: "Ads" }], gone: [], reactions: [] });
+    expect(JSON.stringify(h)).not.toMatch(/heart|wow|"up"|down/);
+    // Then each at its own minute, as it happened.
+    const dee = { [a.ids.Dee]: "down" };
+    a.wait(40_000);
+    expect(await on(a.Cam)).toEqual({ ...dee, [a.ids.Ana]: "heart" });
+    a.wait(10_000);
+    expect(await on(a.Cam)).toEqual({ ...dee, [a.ids.Ana]: "wow" });
+    a.wait(10_000);
+    expect(await on(a.Cam)).toEqual({ ...dee, [a.ids.Ben]: "up" });
+    await cam.close();
+  });
+
+  it("wakes a phone for a reaction at its own minute", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    await a.Dee.post("/api/talk/say", { ...a.ep, words: "It's the sister" });
+    a.wait(MIN);
+    await a.Dee.post("/api/talk/place", { ...a.ep, by: -60 });
+    const cam = await a.listen(a.Cam);
+    const { lines, reactions } = await cam.next();
+    expect([lines.length, reactions]).toEqual([1, []]);
+    await a.Ana.post("/api/talk/react", { ...a.ep, id: lines[0].id, what: "wow" });
+    a.wait(60);
+    expect(await cam.next()).toMatchObject({ lines: [], reactions: [{ by: a.ids.Ana, what: "wow" }] });
+    await cam.close();
+  });
+
+  it("has one reaction from each person, however often it's sent or changed", async () => {
+    const a = await night();
+    await a.begin(31 * MIN);
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "Hello?" });
+    const { id } = (await a.open(a.Ana)).lines[0];
+    const ben = await a.listen(a.Ben);
+    await ben.next();
+    const react = (what: Reaction | null) => a.Ben.post("/api/talk/react", { ...a.ep, id, what });
+    await react("haha");
+    const [first] = (await ben.next()).reactions;
+    expect(first).toMatchObject({ line: id, by: a.ids.Ben, at: 31 * MIN, what: "haha" });
+    // At the same moment, one takes the place of the other. The same one again changes nothing.
+    await react("haha");
+    await react("up");
+    expect(await ben.next()).toMatchObject({ gone: [first.id], reactions: [{ what: "up" }] });
+    await react(null);
+    expect((await ben.next()).reactions).toEqual([]);
+    expect(a.db.prepare("SELECT COUNT(*) AS n FROM reactions").get()).toEqual({ n: 0 });
+    // Moving the time back doesn't put one before the words it's on, or leave a later one to come back.
+    a.wait(MIN);
+    await react("heart");
+    await a.Ben.post("/api/talk/place", { ...a.ep, by: -MIN });
+    await a.Ben.post("/api/talk/place", { ...a.ep, by: -MIN });
+    await react("wow");
+    expect((await a.open(a.Dee)).reactions).toMatchObject([{ at: 31 * MIN, what: "wow" }]);
+    await ben.close();
+  });
+
+  it("only takes one of the six, on words that are there, and drops them with the words", async () => {
+    const a = await night();
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "Popcorn's ready" });
+    const { id } = (await a.open(a.Ana)).lines[0];
+    const no = (b: object) => a.Dee.no("/api/talk/react", { ...a.ep, id, what: "heart", ...b });
+    // While everyone gets ready, it's for anyone to see.
+    await a.Dee.post("/api/talk/react", { ...a.ep, id, what: "heart" });
+    expect((await a.open(a.Ben)).reactions).toMatchObject([{ line: id, by: a.ids.Dee, at: -1, what: "heart" }]);
+    for (const what of ["love", "", 1, undefined]) expect(await no({ what })).toContain("one of the six");
+    for (const other of ["nope", 5, null]) expect(await no({ id: other })).toBe("That isn't here anymore.");
+    expect(await no({ episode: 6 })).toBe("That isn't here anymore.");
+    await a.begin(MIN);
+    await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 3 });
+    const thrown = (await a.open(a.Ana)).lines.find((l) => l.pieces)!;
+    expect(await no({ id: thrown.id })).toBe("That isn't here anymore.");
+    const ben = await a.listen(a.Ben);
+    const [{ id: on }] = (await ben.next()).reactions;
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect((await ben.next()).gone.sort()).toEqual([id, on].sort());
+    await ben.close();
+    // Once it's over it can be read back, and not added to.
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "The end" });
+    const last = (await a.open(a.Ana)).lines.at(-1)!;
+    await a.Dee.post("/api/talk/seen", a.ep);
+    expect(await no({ id: last.id })).toContain("read it back but not add to it");
   });
 
   it("lets someone take back their own words, and nobody else's", async () => {
