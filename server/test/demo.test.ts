@@ -354,7 +354,7 @@ describe("keeping it apart", () => {
   async function both() {
     const a = await setup();
     const demos = createDemos({ sources: a.sources, webUrl: WEB, now: a.now });
-    const app = createApp({ db: a.db, sources: a.sources, mailer: a.mailer, push: a.push, webUrl: WEB, setupCode: "letmein", now: a.now, deliver: () => {}, demos });
+    const app = createApp({ db: a.db, sources: a.sources, mailer: a.mailer, push: a.push, cards: a.cards, webUrl: WEB, setupCode: "letmein", now: a.now, deliver: () => {}, demos });
     /** A browser with somebody signed in, which sends each cookie only where it belongs. */
     const browser = (key: string) => {
       const jar: { name: string; value: string; path: string }[] = key ? [{ name: "popcornheads", value: key, path: "/" }] : [];

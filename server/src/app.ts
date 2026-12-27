@@ -8,6 +8,7 @@ import * as act from "./actions.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
+import { type Cards, oops } from "./cards.ts";
 import type { Demos } from "./demo.ts";
 import * as guests from "./guests.ts";
 import { createHearing } from "./hearing.ts";
@@ -38,6 +39,8 @@ export interface Deps {
   sources: Sources;
   mailer: Mailer;
   push: PushSender;
+  /** The cards on iPhones' Lock Screens. */
+  cards: Cards;
   /** Where people open the app, with no slash at the end. */
   webUrl: string;
   /** Needed to start a group, so strangers who find the address can't. Null leaves it open, for development. */
@@ -90,6 +93,12 @@ export function createApp(deps: Deps) {
       throw e;
     }
   });
+  /** Anything can change what's on tonight or who's coming, so every phone hears about every change. */
+  const tellAll = (groupId: string) => {
+    live.tell(groupId);
+    hearing.tell(groupId);
+    void deps.cards.tell(groupId).catch(oops);
+  };
   const caller = (c: Context) => clientOf(c.req.header("fly-client-ip"), socketOf(c), !!process.env.FLY_APP_NAME);
   const guard = (c: Context, l: Limiter, who = caller(c), why = "Too many tries. Wait an hour, then try again.") => {
     if (!l.take(who)) throw new HttpError(429, why);
@@ -192,8 +201,7 @@ export function createApp(deps: Deps) {
     const { groupId, key } = guests.joinNight(db, c.req.param("code"), known(c), await body(c), deps.now());
     if (key) keepIn(c, key);
     deps.deliver();
-    live.tell(groupId);
-    hearing.tell(groupId);
+    tellAll(groupId);
     return c.json({ ok: true });
   });
   // The page asks first and signs in with a POST, so an email app that opens links to check them doesn't use one up.
@@ -207,6 +215,31 @@ export function createApp(deps: Deps) {
     const text = feed(db, c.req.param("file").replace(/\.ics$/, ""), deps.now(), webUrl);
     if (!text) return c.text("That calendar isn't here.", 404);
     return c.body(text, 200, { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache" });
+  });
+
+  // The card on an iPhone's Lock Screen. Its button works while the app is closed, so it has a key of its own instead of the cookie, which can
+  // do this much and nothing else.
+  const pauseAll = (ctx: Ctx) => {
+    const paused = together.pause(ctx);
+    if (paused) void pushNow(db, deps.push, paused.to, { title: paused.title, body: paused.body, url: `${webUrl}/together` });
+  };
+  app.post("/api/card/token", async (c) => {
+    const b = await body(c);
+    deps.cards.keepToken(b.key, b.token);
+    // It may have changed since it was put up.
+    void deps.cards.tell(deps.cards.holder(b.key).group.id).catch(oops);
+    return c.json({ ok: true });
+  });
+  app.post("/api/card/tap", async (c) => {
+    const b = await body(c);
+    const ctx = deps.cards.holder(b.key);
+    if (b.does === "pause") pauseAll(ctx);
+    else if (b.does === "ready" || b.does === "unready") together.ready(ctx, { ...b, ready: b.does === "ready" });
+    else throw new HttpError(400, "Open Popcornheads to do that.");
+    const now = deps.cards.answer(ctx, b.key);
+    deps.deliver();
+    tellAll(ctx.group.id);
+    return c.json(now);
   });
 
   // ===== The demo: all of this again, for a group that isn't real =====
@@ -241,7 +274,8 @@ export function createApp(deps: Deps) {
   const state = (c: Context<Env>) => {
     const old = c.get("ctx");
     const p = known(c)!;
-    return c.json(stateFor(contextFor(db, old.group.id, p, deps.now()), webUrl, deps.push.publicKey, live.here(old.group.id)));
+    const ctx = contextFor(db, old.group.id, p, deps.now());
+    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx)));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -249,9 +283,7 @@ export function createApp(deps: Deps) {
       const b = await body(c);
       await fn(c.get("ctx"), b, c.req.param("id") ?? "");
       deps.deliver();
-      // Anything can change what's on tonight or who's coming.
-      live.tell(c.get("ctx").group.id);
-      hearing.tell(c.get("ctx").group.id);
+      tellAll(c.get("ctx").group.id);
       return state(c);
     });
 
@@ -427,12 +459,11 @@ export function createApp(deps: Deps) {
   });
   change("/together/ready", (ctx, b) => together.ready(ctx, b));
   change("/together/start", (ctx) => together.startAnyway(ctx));
-  change("/together/pause", (ctx) => {
-    const paused = together.pause(ctx);
-    if (paused) void pushNow(db, deps.push, paused.to, { title: paused.title, body: paused.body, url: `${webUrl}/together` });
-  });
+  change("/together/pause", pauseAll);
   change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
+  // For the iPhone app, which puts it up (web/src/phone.ts).
+  me.post("/cards", (c) => c.json(deps.cards.start(c.get("ctx"), hash(keys.openOn(db, getCookie(c, COOKIE))!.key))));
 
   // Popcorn
   me.get("/popcorn/live", (c) => {
@@ -473,6 +504,8 @@ export function createApp(deps: Deps) {
       guard(c, talkers, ctx.me!.id, "That's a lot at once. Wait a minute, then try again.");
       fn(ctx, talk.find(ctx, b), b);
       hearing.tell(ctx.group.id);
+      // Where their own TV is can be on their card. Nothing they say ever is.
+      void deps.cards.tell(ctx.group.id).catch(oops);
       return c.json({ ok: true });
     });
   speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id));
@@ -551,8 +584,7 @@ export function createApp(deps: Deps) {
     if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the night's ticket.");
     guests.cantCome(ctx);
     deps.deliver();
-    live.tell(ctx.group.id);
-    hearing.tell(ctx.group.id);
+    tellAll(ctx.group.id);
     return c.json({ ok: true });
   });
   // The other groups this device is signed in to, and opening one of them.
@@ -568,7 +600,10 @@ export function createApp(deps: Deps) {
     return c.json({ ok: true });
   });
   me.post("/sign-out", (c) => {
+    // Out of every group, so a card that's up for any of them goes.
+    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person.group_id);
     keys.signOut(db, getCookie(c, COOKIE));
+    for (const id of new Set(were)) void deps.cards.tell(id).catch(oops);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

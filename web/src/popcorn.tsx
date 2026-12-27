@@ -1,4 +1,4 @@
-import { type CSSProperties, memo, useMemo } from "react";
+import { type CSSProperties, memo, useMemo, useState } from "react";
 import { Art } from "./art.tsx";
 import { BODIES, inside } from "./bodies.ts";
 import { KERNEL, bit, halfArt, heapArt, inkOf, looseArt, solid, turn } from "./draw.ts";
@@ -35,9 +35,11 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
  * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
  * how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
  * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it, and an `alive` one
- * blinks (screens/Dress.tsx). An animal on a `lively` one does things by itself (frog.tsx), which is for the bigger ones: a chat full of
+ * blinks (screens/Dress.tsx). An animal on a `lively` one does things by itself (frog.tsx, and the crabs), which is for the bigger ones: a chat full of
  * them would never sit still.
  */
+/** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
+const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
   const { box, outfit, gray } = of;
   const parts = useMemo(() => dress({ box, outfit, gray }, mood), [box, outfit, mood, gray]);
@@ -46,8 +48,11 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   // As far as an eye can go is 1.
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
-  // On the page where somebody dresses their box, they're always on the move, each in its own time.
-  const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c, i) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={alive ? "climb" : undefined} style={alive ? { animationDelay: `${i * -0.17}s` } : undefined} /></g>);
+  // On a lively box each crab wiggles now and then, at its own moment (the owner's choice, 27 December 2026, over wiggling without stopping,
+  // and over holding still on Now). How long between wiggles is in styles.css.
+  const [start] = useState(() => Math.random() * WIGGLES);
+  const turnOf = (c: Crab) => (start + (BEFORE[c.on] + Number(c.id.slice(c.on.length))) * WIGGLES * 0.618) % WIGGLES;
+  const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={lively ? "climb" : undefined} style={lively ? { animationDelay: `${-turnOf(c)}s` } : undefined} /></g>);
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (

@@ -1,0 +1,43 @@
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { Resvg } from "@resvg/resvg-js";
+import { createServer } from "vite";
+
+// Draws everyone's popcorn box for the card, and the app's icon, with the site's own code, so they're the same drawings. Run it again
+// (npm run draw) after a change to how a box looks. Everyone is in a plain one of their color: what they wear isn't on the card yet.
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const phone = `${root}/phone`;
+// As wide as a box ever is on the card, for a screen with three pixels to a point. iOS may not show a card with bigger pictures than it needs.
+const WIDE = 62 * 3;
+/** All of the tallest popcorn and its outline, which the site lets stick out of the picture. BoxPicture (targets/card/TonightsCard.swift) has the same shape. */
+const VIEW = "-2 -18 124 168";
+const png = (svg, width) => new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng();
+
+globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+const vite = await createServer({ root, configFile: false, logLevel: "error", server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom", optimizeDeps: { noDiscovery: true } });
+const load = (path) => vite.ssrLoadModule(path);
+const { Box, Shared } = await load("/web/src/popcorn.tsx");
+const { BOXES, GUEST_BOX } = await load("/shared/boxes.ts");
+const { plainOutfit } = await load("/shared/outfit.ts");
+// The site's own React, not the app's.
+const site = createRequire(`${root}/package.json`);
+const { renderToStaticMarkup } = site("react-dom/server");
+const { createElement: h } = site("react");
+
+// React warns about every box that its effects don't run here, where there's no page for them to run on.
+console.error = () => {};
+const dir = `${phone}/targets/card/boxes`;
+mkdirSync(dir, { recursive: true });
+for (const name of readdirSync(dir)) rmSync(`${dir}/${name}`);
+const defs = /<defs>.*<\/defs>/s.exec(renderToStaticMarkup(h(Shared)))[0];
+for (const box of [GUEST_BOX, ...BOXES.keys()]) {
+  for (const mood of ["in", "wait", "out"]) {
+    const svg = renderToStaticMarkup(h(Box, { of: { box, outfit: plainOutfit(box) }, mood, view: VIEW })).replace(/^<svg([^>]*)>/, (_, rest) => `<svg xmlns="http://www.w3.org/2000/svg"${rest.replace(/ style="[^"]*"/, "")}>${defs}`);
+    writeFileSync(`${dir}/box${box === GUEST_BOX ? "-guest" : box}-${mood}@3x.png`, png(svg, WIDE));
+  }
+}
+mkdirSync(`${phone}/assets`, { recursive: true });
+writeFileSync(`${phone}/assets/icon.png`, png(readFileSync(`${root}/web/public/favicon.svg`, "utf8"), 1024));
+await vite.close();
