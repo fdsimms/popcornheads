@@ -116,6 +116,7 @@ const FLAVORS: Record<Flavor, { colors: readonly string[]; crease: string | read
   "blue-raspberry": { colors: ["#9AD6FF"], crease: "#3479CC" },
   "sour-apple": { colors: ["#CBE77F"], crease: "#6F9A25" },
   rainbow: { colors: ["#FFC6DF", "#FFE38A", "#A5E3F2", "#C9B6FF", "#BDEBA0", "#FFB48F"], crease: "#FFFFFF" },
+  burnt: { colors: ["#3B302D"], crease: "#B9773F" },
 };
 
 const creaseOf = (crease: string | readonly string[], i: number) => (typeof crease === "string" ? crease : crease[i % crease.length]);
