@@ -14,7 +14,9 @@ import { Mark, Prompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
 import { QuestionPrompts, askPath, canAsk, titleIn } from "../asking.tsx";
 import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
+import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
+import type { Placed } from "../../../shared/scenery.ts";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
 
@@ -23,7 +25,7 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
  * (the owner's choice, 26 December 2026, over the show as a card and over the next night first).
  */
 export function Now() {
-  const { s } = useApp(), scenery = useScenery();
+  const { s } = useApp(), scenery = useScenery(), unveils = useUnveiling(scenery?.things ?? NONE), moods = useMoods();
   return (
     <Tossing>
       <Page tab="/" lay="now" of={s.now ?? undefined}>
@@ -32,17 +34,18 @@ export function Now() {
           <Name as="h1" most={1.9}>{s.group.name}</Name>
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
-        {/* With nothing on, they're in a living room. */}
+        {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
-          <Poster t={s.now} back={scenery && <Backdrop of={scenery.place} />}>
-            {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
+          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.place} />}>
+            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
+        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
         {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
         {!scenery?.full && <main>
           <RacePrompt />
           {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
-          {scenery?.editing ? <Arranging of={scenery} /> : (
+          {scenery?.editing ? <Arranging of={scenery} unveils={unveils} /> : (
             <div className="rest">
               {s.together?.title.id !== s.now?.id && <Tonight />}
               {(s.now || s.night) && <NextNight />}
@@ -55,14 +58,19 @@ export function Now() {
   );
 }
 
+const NONE: readonly Placed[] = [];
+/** How full each box in the front row is: that person's answer for the next night. With no night coming up, they're all full. */
+function useMoods() {
+  const { s } = useApp(), answers = s.night && !s.night.begun ? s.night.answers : null;
+  return (p: Person) => (answers ? moodFor(answers[p.id]) : "in");
+}
 /** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx). `full` is for a scene from History, which has nothing to do with the next night. */
 export function FrontRow({ aboard, full }: { aboard?: ReadonlyMap<number, number>; full?: boolean }) {
-  const { s } = useApp();
-  const answers = s.night && !s.night.begun && !full ? s.night.answers : null;
+  const { s } = useApp(), moods = useMoods();
   return (
     <div className="seats">
       {s.people.map((p, i) => {
-        const mood = answers ? moodFor(answers[p.id]) : "in";
+        const mood = full ? "in" : moods(p);
         return <span key={p.id} className={aboard?.has(i) ? "aboard" : undefined} data-from={aboard?.get(i)}><TossBox row="front" p={p} mood={mood} size="100%" /></span>;
       })}
     </div>

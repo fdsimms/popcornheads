@@ -39,10 +39,14 @@ come up at every finale: what's next, and when.
 - **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
-- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's popcornheads on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
+- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's popcornheads on Now, with a crab tree, a lean-to, a campfire, a palm tree, ferns, a sign and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
+- **Unveiling a new show**: when something new is on, what's behind everyone on Now is covered up until you unveil it. For The Jungle, everyone pushes through the leaves and looks around the camp as it comes up. Anything else is behind a
+  curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.
+- **What to get drawn**: whoever has been in the group longest gets a checklist for each show, with what's drawn already and what there still is to ask for before a season starts. It's on Now once the show is picked, and under
+  Change it on the Shelf before that.
 - **Race to the supply drop**: with the canoe in the scenery comes a button that takes you to the river. Tap left and right to paddle, go around the rocks and logs, use the fast water, and be the first to get to the crate
   under the parachute. Everyone who's there when somebody taps Start races each other, and by yourself you race three crabs. Now says when somebody is waiting for others to race.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to

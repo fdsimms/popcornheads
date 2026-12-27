@@ -136,17 +136,21 @@ function pour(el: HTMLElement, s: number | null) {
 
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");
+const pose = (parts: Iterable<Element>, to: Pose, around?: string) => {
+  for (const it of parts) (it.setAttribute("transform", written(to, around)), it.setAttribute("opacity", num(to.shows).toString()));
+};
+/** Puts one thing as it is `s` seconds after a tap, or as it always is. */
+export function poseThing(thing: Element, id: ThingId, s: number | null) {
+  for (const [name, to] of posesOf(id, s)) pose(thing.querySelectorAll(`.${name}`), to, name === "hangs" ? NAIL : "");
+}
 /** Puts everything where it is now. `el` is all of the scenery, front row included, where anyone in the canoe says how far they are from its middle. */
 export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
-  const set = (parts: Iterable<Element>, pose: Pose, around?: string) => {
-    for (const it of parts) (it.setAttribute("transform", written(pose, around)), it.setAttribute("opacity", num(pose.shows).toString()));
-  };
   pour(el, toss.stirredFor("rain"));
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")), tip = (tips * Math.PI) / 180;
   for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {
-    const id = thing.dataset.thing as ThingId, s = toss.stirredFor(id);
-    for (const [name, pose] of posesOf(id, s)) set(thing.querySelectorAll(`.${name}`), pose, name === "hangs" ? NAIL : "");
+    const id = thing.dataset.thing as ThingId;
+    poseThing(thing, id, toss.stirredFor(id));
     // Each is there twice, because everything has an outline.
     if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => it.setAttribute("opacity", toss.isOff(i % TREE_CRABS.length) ? "0" : "1"));
     if (id !== "canoe") continue;
@@ -154,7 +158,7 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
     const size = +thing.dataset.size!, way = Math.sign(size);
     big = Math.abs(size);
     sails = spinAt(toss.roundFor(), thing.dataset.way === "left" ? -1 : 1);
-    set(thing.querySelectorAll(".spins"), { ...REST, x: sails.x / size, y: sails.y / big, turn: tips * way });
+    pose(thing.querySelectorAll(".spins"), { ...REST, x: sails.x / size, y: sails.y / big, turn: tips * way });
     turnCanoe(thing, sails.turn * way);
   }
   // Whoever is in it goes up and down as it rocks, goes around with it, and past each other. Everyone else is where they always are, also when it has just been moved away from them.

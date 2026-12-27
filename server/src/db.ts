@@ -478,6 +478,23 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (person_id, source)
   );
   `,
+  `
+  -- What each person has seen being unveiled on Now (unveil.ts). Until there's a row, what's on is still covered up for them.
+  CREATE TABLE unveiled (
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    place TEXT NOT NULL,                 -- where it is: PLACES in shared/scenery.ts, or '' while it only has its picture
+    things TEXT NOT NULL,                -- JSON: the ids of what was there by then
+    PRIMARY KEY (person_id, title_id, place)
+  );
+  -- What was on before this has been seen by everyone already, with what was there.
+  INSERT INTO unveiled (person_id, title_id, place, things)
+    SELECT p.id, t.id, CASE WHEN jungle THEN 'jungle' ELSE '' END,
+      CASE WHEN jungle THEN (SELECT json_group_array(j.value ->> 'id')
+        FROM json_each(COALESCE((SELECT s.things FROM scenery s WHERE s.group_id = t.group_id AND s.place = 'jungle'), '[{"id":"crab-tree"},{"id":"lean-to"},{"id":"canoe"},{"id":"campfire"}]')) j
+        WHERE t.watched >= 5 OR j.value ->> 'id' NOT IN ('crab-tree', 'canoe')) ELSE '[]' END
+    FROM (SELECT *, kind = 'show' AND lower(name) LIKE 'outlast%jungle%' AS jungle FROM titles WHERE status = 'now') t JOIN people p ON p.group_id = t.group_id AND p.guest = 0;
+  `,
 ];
 
 export function openDb(path: string): DB {

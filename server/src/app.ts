@@ -33,6 +33,7 @@ import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
+import { putThere, sawUnveiled } from "./unveil.ts";
 import { createTossing, tapHand, tellChanged, throwPopcorn, useTool } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import * as wanted from "./wanted.ts";
@@ -527,7 +528,13 @@ export function createApp(deps: Deps) {
   });
   change("/scenery", (ctx, b) => {
     changeScenery(ctx, b);
+    putThere(ctx, b);
     tellChanged(ctx, tossing);
+  });
+  // Nobody else hears about it, so it goes past everyone's cards.
+  me.post("/unveiled", async (c) => {
+    sawUnveiled(c.get("ctx"), await body(c));
+    return state(c);
   });
 
   // Racing down the river (race.ts)

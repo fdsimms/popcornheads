@@ -133,6 +133,8 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   }
   const on = addTitle(as(0), ON, "shelf");
   startWatching(as(0), on, WATCHED);
+  // There's nobody in here to ask for drawings.
+  db.prepare("UPDATE titles SET no_drawings = 1 WHERE id = ?").run(on);
 
   // The last on the shelf goes first, so it's the oldest.
   const ideas = [...SHELF].reverse().map(({ t, by, votes }) => ({ id: addTitle(as(by), t, "shelf"), game: t.kind === "game", votes }));

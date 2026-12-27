@@ -1,14 +1,15 @@
 import { useApp } from "../app.tsx";
 import { titleIn } from "../asking.tsx";
 import { A, go } from "../route.tsx";
-import { Back, Page } from "../ui.tsx";
-import { MISSING, askFor } from "../../../shared/weekly.ts";
+import { Back, ICONS, Icon, Page } from "../ui.tsx";
+import { DRAWINGS, askFor, checklistFor, missingIn } from "../../../shared/checklist.ts";
+import { fullName } from "../../../shared/rules.ts";
 
-/** `/drawings/:title`: what there is still to ask for, so a show has its own things. */
+/** `/drawings/:title`: what there is to ask for before a season starts, and what's there already (shared/checklist.ts). Only for whoever has things drawn. */
 export function Drawings({ id }: { id: string }) {
   const { s, act, busy, say } = useApp();
-  const d = s.drawings.find((x) => x.title === id), t = titleIn(s, id);
-  if (!d) {
+  const t = titleIn(s, id), list = t && s.keeper ? checklistFor(t, !!t.weekly?.home) : [];
+  if (!t || !list.length) {
     return (
       <Page of={t}>
         <Back title="Drawings" />
@@ -16,9 +17,10 @@ export function Drawings({ id }: { id: string }) {
       </Page>
     );
   }
+  const name = fullName(t), missing = missingIn(list);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(askFor(d.name, d.missing));
+      await navigator.clipboard.writeText(askFor(name, missing));
       say("Copied. Paste it to Claude.");
     } catch {
       say("Couldn't copy it. Select the list and copy it yourself.");
@@ -28,11 +30,21 @@ export function Drawings({ id }: { id: string }) {
     <Page of={t}>
       <Back title="Drawings" />
       <main>
-        <span className="b">{d.name} still needs these</span>
-        <ul className="note tight">{d.missing.map((m) => <li key={m}>{MISSING[m]}</li>)}</ul>
-        <button className="btn main tall" onClick={() => void copy()}>Copy what to ask</button>
-        {t?.kind === "show" && !t.weekly && <A href={`/weekly/${id}`} className="btn">Set up weekly questions</A>}
-        <button type="button" className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${id}/no-drawings`)) go("/"); }}>Don't remind me about this one</button>
+        <h2 className="big">{name}</h2>
+        <ul className="to-draw">
+          {list.map(({ what, done }) => (
+            <li key={what} className={done ? "done" : undefined}>
+              <i>{done && <Icon d={ICONS.check} size={18} />}</i>
+              <span className="tight">
+                <span className="b">{DRAWINGS[what][0]}</span>
+                <span className="g">{done ? "Drawn" : DRAWINGS[what][1]}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {missing.length ? <button className="btn main tall" onClick={() => void copy()}>Copy what to ask</button> : <p>All of it is drawn.</p>}
+        {!t.weekly && s.now?.id === id && <A href={`/weekly/${id}`} className="btn">Set up weekly questions</A>}
+        {s.drawings.some((d) => d.title === id) && <button type="button" className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${id}/no-drawings`)) go("/"); }}>Don't remind me about this one</button>}
       </main>
     </Page>
   );
