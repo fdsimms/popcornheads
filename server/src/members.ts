@@ -190,7 +190,7 @@ export function join(db: DB, code: string, b: Record<string, unknown>, now: Date
       subject: `${p.name} joined`,
       body: `${p.name} joined. If you don't know who that is, you can remove them in Settings.`,
       button: "See who's in it",
-      path: "/settings",
+      path: "/settings/people",
     });
     return addDevice(db, id, now);
   });
@@ -211,7 +211,7 @@ export function removePerson(ctx: Ctx, id: string) {
     });
     // Theirs may have been the only vote still to come.
     settlePrizes(ctx);
-    tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings" });
+    tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings/people" });
   });
 }
 

@@ -301,6 +301,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
+- **Settings is a short list that says how everything is now**, sorted by who a change is for (you, your TV, the group, the app), with those people's popcornheads standing on it, and each row opens a page of
+  its own (`web/src/screens/Settings.tsx`, `SettingsPages.tsx`, made from `web/src/settingsParts.tsx`; the owner's choice, 27 December 2026, over rows that open in place, a tab for each of
+  you, your TV and the group, and everything open on one long page). So a new setting is a row with what it's set to, under whoever it changes things for, and its page. A red button in the list is only for something
+  that needs doing. What's picked from a few things is saved as it's tapped (`useTapped`), and only a form has a Save button. A link to something in Settings goes to its page, never to the list.
 - **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
   for who won, the prize, the scenery, its way in and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
   once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
