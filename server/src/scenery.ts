@@ -9,10 +9,10 @@ import type { Around } from "../../shared/types.ts";
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
 // for what was only from the last one. What's finished keeps a copy of its own, to visit from History, so a later season there doesn't change it.
 
-/** What's on now, when there's scenery for it. */
-function on(ctx: Ctx): { now: TitleRow; place: PlaceId } | null {
-  const now = getNow(ctx.db, ctx.group.id), place = now ? placeOf(now) : null;
-  return now && place ? { now, place } : null;
+/** What's on now, when there's scenery for it. There is when nothing is on, too: then `now` is null. */
+function on(ctx: Ctx): { now: TitleRow | null; place: PlaceId } | null {
+  const now = getNow(ctx.db, ctx.group.id) ?? null, place = placeOf(now);
+  return place && { now, place };
 }
 /** All that was left there, from any season, and what I can't see as well. */
 function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Placed[] {
@@ -23,8 +23,10 @@ function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Pla
  * Which of the things for what's on I can know about. One that comes from an episode I haven't seen isn't there for me, and nothing else says that it
  * is, but once the group has watched it, `later` is how I can say that I've caught up.
  */
-function known(ctx: Ctx, now: TitleRow): Pick<Around, "offered" | "later"> {
-  const all = thingsFor(now), waits = all.filter((x) => x.episode !== undefined && !hasSeen(ctx, now, x.episode));
+function known(ctx: Ctx, now: TitleRow | null): Pick<Around, "offered" | "later"> {
+  const all = thingsFor(now);
+  if (!now) return { offered: all.map((x) => x.id), later: null };
+  const waits = all.filter((x) => x.episode !== undefined && !hasSeen(ctx, now, x.episode));
   const missed = waits.map((x) => x.episode!).filter((n) => n <= now.watched);
   return { offered: all.filter((x) => !waits.includes(x)).map((x) => x.id), later: missed.length ? Math.max(...missed) : null };
 }
@@ -39,7 +41,7 @@ export function sceneryOn(ctx: Ctx): Around | null {
 /** Keeps the scenery with what's being finished, as it is now. */
 export function keepScene(ctx: Ctx) {
   const at = on(ctx);
-  if (!at) return;
+  if (!at?.now) return;
   const there = thingsFor(at.now).map((x) => x.id);
   ctx.db.prepare("UPDATE titles SET scene = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), at.now.id);
 }

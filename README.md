@@ -42,7 +42,7 @@ come up at every finale: what's next, and when.
 - **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
-  What's from an episode only shows up once you've seen it.
+  What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is

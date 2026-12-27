@@ -9,6 +9,13 @@ const utc = (ymd: string) => new Date(`${ymd}T12:00:00Z`);
 export const addDays = (ymd: string, n: number) => new Date(utc(ymd).getTime() + n * 86_400_000).toISOString().slice(0, 10);
 const weekday = (ymd: string) => utc(ymd).getUTCDay();
 export const daysBetween = (a: string, b: string) => Math.round((utc(b).getTime() - utc(a).getTime()) / 86_400_000);
+/** How many weeks an idea has sat on the shelf before it gets a cobweb (web/src/lively.tsx). */
+export const DUSTY_WEEKS = 8;
+/** How many weeks an idea has been waiting, once that's long enough for a cobweb, or null. One that isn't out yet isn't waiting on anybody. */
+export function dustyWeeks(t: { addedOn: string; notOut: unknown }, today: string): number | null {
+  const weeks = Math.floor(daysBetween(t.addedOn, today) / 7);
+  return !t.notOut && weeks >= DUSTY_WEEKS ? weeks : null;
+}
 export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s).getTime()) && utc(s).toISOString().slice(0, 10) === s;
 export const isTime = (s: unknown): s is string => typeof s === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 

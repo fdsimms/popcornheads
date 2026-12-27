@@ -146,7 +146,7 @@ describe("popcorn thrown while others have the app open", () => {
     const a = await setup();
     const [ana, ben, cam] = [await open(a.Ana), await open(a.Ben), await open(a.Cam)];
     for (const x of [ana, ben, cam]) await x.sent();
-    const thrown = { to: a.ids.Ben, row: "front", tool: "paddle", hit: { x: 10, y: 80, vx: 1400, vy: -60 } }, tickled = { to: a.ids.Ben, row: "group", tool: "duster", hit: null };
+    const thrown = { to: a.ids.Ben, row: "front", tool: "paddle", hit: { x: 10, y: 80, vx: 1400, vy: -60 } }, tickled = { to: a.ids.Ben, row: "night", tool: "duster", hit: null };
     for (const tooled of [thrown, tickled]) {
       expect(await a.Ana.post("/api/popcorn/tool", tooled)).toEqual({ ok: true });
       for (const x of [ben, cam]) expect(await x.sent()).toEqual([{ by: a.ids.Ana, thrown: [], tooled, saved: null }]);
