@@ -45,8 +45,16 @@ export const PRINTS: Record<IdOf<"print">, () => string> = {
     solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#43304F") +
     bit("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED) +
     bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
-  cape: () => solid("M23 58Q34 112 60 118Q86 112 97 58H106V150H86Q88 130 60 126Q32 130 34 150H14V58Z", RED) + bit(oval(60, 121, 4.4), GOLD),
+  // Only what ties it on. The rest hangs behind the box (BACKS).
+  cape: () => strap("M14 112Q34 128 60 129Q86 128 106 112", 4.5, RED, THIN) + solid(oval(60, 129, 6), GOLD, THIN),
   ...outlast.PRINTS,
+};
+
+/** What a pattern has behind the box, where it covers nothing on the front. */
+const BACKS: Partial<Record<IdOf<"print">, () => string>> = {
+  cape: () =>
+    solid("M24 90Q10 116 0 140Q11 135 18 144Q28 136 38 145H82Q92 136 102 144Q109 135 120 140Q110 116 96 90Z", RED) +
+    pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, mix(RED, DARK, 0.3)),
 };
 
 // ===== Eyes. Everyone's look up while they haven't said, and shut when they can't. What makes them theirs stays. =====
@@ -500,6 +508,7 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
   const covered = !under && OVER_FACE.has(outfit.print);
   return {
     skin,
+    back: BACKS[outfit.print]?.() ?? "",
     front: front(skin, (covered ? face : "") + PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
