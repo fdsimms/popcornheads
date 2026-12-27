@@ -141,7 +141,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
         <div className="choices">
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : isShow(kind) ? "Tap again to take it off" : nameOf(kind, on.outfit[kind])}</span></p>
+              <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : isShow(kind) ? null : nameOf(kind, on.outfit[kind])}</span></p>
               {kind === "saved" ? (
                 <Saved on={on} onPick={(outfit) => wear({ ...on, outfit })} />
               ) : kind === "color" ? (
