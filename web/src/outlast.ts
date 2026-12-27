@@ -93,15 +93,14 @@ export const PRINTS = {
     [[32, 74, 100, 12], [29, 92, -60, 11], [31, 108, 96, 12], [41, 126, 60, 12], [36, 140, -70, 11], [88, 75, -100, 12], [92, 94, 60, 11], [88, 110, -100, 12], [79, 126, -60, 12], [85, 140, 70, 11], [60, 131, 0, 10], [54, 130, 150, 11], [67, 130, 200, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.6, i % 2 ? LEAF : LIME)).join(""),
   "safari-vest": () =>
     bit("M38 117Q60 127 82 117V150H38Z", CREAM) +
-    solid("M18 58H33L47 119L50 150H14Z", KHAKI) +
-    solid("M102 58H87L73 119L70 150H106Z", KHAKI) +
+    solid("M14 106L31 100Q36 99 38 103L47 119L50 150H14Z", KHAKI) +
+    solid("M106 106L89 100Q84 99 82 103L73 119L70 150H106Z", KHAKI) +
     [[34, 124], [74, 124]].map(
         ([x, y]) =>
           solid(tile(x, y, 12, 13, 2), mix(KHAKI, CREAM, 0.2), HAIR) +
           bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
-      ).join("") +
-    pen("M35 62L48.5 119M85 62L71.5 119", 1, mix(KHAKI, DARK, 0.35)),
+      ).join(""),
   crabs: CLIMBING,
 };
 export const GLASSES = {

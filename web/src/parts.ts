@@ -240,6 +240,8 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
 export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
+/** Patterns that are worn on top of what's painted on a face, so mud and the like go behind them (the owner's choice, 27 December 2026). */
+const OVER_FACE = new Set<IdOf<"print">>(["safari-vest"]);
 
 // ===== Hats =====
 
@@ -495,12 +497,13 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
   const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
+  const covered = !under && OVER_FACE.has(outfit.print);
   return {
     skin,
-    front: front(skin, PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
+    front: front(skin, (covered ? face : "") + PRINTS[outfit.print]()) + (mood === "out" ? lid(skin) : rim(skin)),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
-    face: under ? "" : face,
+    face: under || covered ? "" : face,
     /** The hat, when it has come down that far with the popcorn, which is `heap` now, and tipped over by `tip` degrees. It rolls on what it's on. */
     hat: (down: number, heap: readonly Piece[], tip: number) => {
       if (outfit.hat === "none") return "";
