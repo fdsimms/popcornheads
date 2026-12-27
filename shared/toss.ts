@@ -406,7 +406,10 @@ export class Toss {
 
   // ===== Who's here, and where =====
 
-  /** Who has a box, and what each has answered. A new answer is a new box of popcorn. */
+  /**
+   * Who has a box, and what each has answered. A new answer is a new box of popcorn. Something else in their hand isn't: the menu on Now tries
+   * things on as a finger goes over them (web/src/holding.tsx), so what's missing from a box, or lying about, stays as it is.
+   */
   seat(people: Seated[]) {
     let changed = false;
     for (const id of this.tubs.keys()) if (!people.some((p) => p.id === id)) {
@@ -415,15 +418,21 @@ export class Toss {
     }
     for (const { me = false, id, shape, flavor, hat, print, face, hand, mood } of people) {
       const old = this.tubs.get(id);
-      if (old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face && old.hand === hand) continue;
-      if (old) this.spit(old);
+      const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.covered.print === print && old.covered.face === face;
+      if (same && old.hand === hand) continue;
+      // Whatever it was doing with what it held is over.
+      const held: Pick<Tub, "hand" | "act" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
+        hand, act: null, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
+      };
+      if (old && !same) this.spit(old);
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
-      this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+      const tub: Tub = same ? { ...old, ...held } : {
+        me, id, shape, flavor, mood, ...held, hopAt: -9, lift: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
-      });
-      for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
+      };
+      this.tubs.set(id, tub);
+      for (const [k, h] of this.hands) if (h.tub === old) same ? (h.tub = tub) : this.hands.delete(k);
       for (const b of this.birds) if (b.id === id) this.shoo(b);
       this.walkers = this.walkers.filter((w) => w.id !== id);
       changed = true;
@@ -871,6 +880,8 @@ export class Toss {
     t.act = { trick, at: this.clock - (open ? 0.5 : 0) };
     if (open) return;
     this.later(WHEN[trick], () => {
+      // They've put it down since.
+      if (this.tubs.get(t.id) !== t) return;
       if (trick === "flare") this.fire(t);
       if (trick === "remote") [this.paused, this.stale] = [t.id, true];
       if (trick === "clap") this.cut(t);

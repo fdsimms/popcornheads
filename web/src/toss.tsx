@@ -2,6 +2,7 @@ import { type PointerEvent as Press, type ReactNode, createContext, memo, useCon
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
 import { outlineOf } from "./draw.ts";
+import { Holding, useHolding, useTried } from "./holding.tsx";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
@@ -415,6 +416,12 @@ class Stage {
     this.toss.press(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse", what);
     this.wake();
   }
+  /** It's holding the box instead (holding.tsx), so no popcorn comes of it. */
+  drop = (pointer: number) => {
+    this.toss.release(pointer, 0, 0, performance.now(), true);
+    this.wake();
+  };
+  floor = () => this.room().floor;
   hop(key: string) {
     this.toss.place(this.room());
     this.toss.hop(key);
@@ -543,7 +550,7 @@ export function Tossing({ children }: { children: ReactNode }) {
 
   return (
     <Around.Provider value={around}>
-      {children}
+      <Holding>{children}</Holding>
       {createPortal(
         <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
           <div className="tint" ref={(el) => void (stage.tint = el)} />
@@ -576,19 +583,21 @@ export function Tossing({ children }: { children: ReactNode }) {
 }
 
 /** Someone's box, with popcorn to pull off and throw, inside `Tossing`. `row` says which of their boxes it is. */
-export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "night"; p: Person; mood: Mood; size: string }) {
-  const { s } = useApp();
+export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | "night"; p: Person; mood: Mood; size: string }) {
+  const { s } = useApp(), p = useTried(who);
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
   const shape = hairOf(p.outfit), { flavor, hat, print, face, hand } = p.outfit;
   useLayoutEffect(() => stage.sit(key, { me: mine, shape, flavor, hat, print, face, hand, mood }), [stage, key, mine, shape, flavor, hat, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const t = stage.toss.tubs.get(key);
+  const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
-  const use = { className: "use", onClick: () => stage.use(key) };
+  const use = { className: "use", onClick: () => (hand === "none" ? open() : stage.use(key)) };
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };
   return (
-    <div className="tosser" style={{ width: size }} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
+    <>
+    <div className="tosser" style={{ width: size }} {...hold} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <div className={stage.toss.paused ? "stopped" : undefined} ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
         <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
       </div>
@@ -599,9 +608,12 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
         ) : (
           <div {...grab} />
         ))}
-      {hand !== "none" && (mine && row !== "night" ? <button type="button" aria-label={DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
+      {(mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
+      {swap}
       {stage.toss.paused === key && <PauseSign />}
     </div>
+    {menu}
+    </>
   );
 }
 

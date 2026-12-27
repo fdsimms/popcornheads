@@ -498,6 +498,56 @@ describe("all four", () => {
   });
 });
 
+describe("something else in their hand", () => {
+  it("leaves the rest of the box, and everything that's lying about, as it was", () => {
+    const hands: Outfit["hand"][] = ["none", "none"], { t, box, run, seat, where } = start(hands);
+    for (let i = 0; i < 4; i++) t.hop("front/ben");
+    box("front/ben").hat.knock([200, 300], 0, box("front/ben").spot.k, [120, -600, 5]);
+    run(0.4);
+    const { pile, hat, squash } = box("front/ben"), left = pile.pieces.length, was = where();
+    expect(left).toBeLessThan(fullHeap("mound", "in").length);
+    for (const { id } of [...PARTS.hand].reverse()) {
+      hands[1] = id;
+      seat();
+      expect(box("front/ben"), id).toMatchObject({ hand: id, act: null, squash });
+      expect(box("front/ben").pile, id).toBe(pile);
+      expect(box("front/ben").hat, id).toBe(hat);
+    }
+    expect(pile.pieces).toHaveLength(left);
+    expect(hat.loose).not.toBeNull();
+    expect(where()).toBe(was);
+  });
+  it("lets go of nothing that's being pulled off", () => {
+    const hands: Outfit["hand"][] = ["soda"], { t, box, seat } = start(hands), { x, y, k } = box("front/ana").spot;
+    t.press(1, x + 60 * k, y + 40 * k, 0, true, { box: "front/ana" });
+    t.move(1, x + 63 * k, y + 38 * k, 16);
+    hands[0] = "torch";
+    seat();
+    expect(box("front/ana").tug).not.toBeNull();
+    t.move(1, x + 60 * k, y - 60 * k, 32);
+    expect(t.bits.filter((b) => b.held)).toHaveLength(1);
+    expect(box("front/ana").pile.short).toBe(true);
+  });
+  it("can be picked in the middle of what the last thing was doing, and nothing of that is left behind", () => {
+    for (const { id } of PARTS.hand)
+      for (const s of [0.05, 0.3, 0.7, 1.5]) {
+        const hands: Outfit["hand"][] = [id], { t, box, run, rest, seat } = start(hands), said = `${id} after ${s}`, next = id === "soda" ? "machete" : "soda";
+        for (let i = 0; i < 4; i++) t.hop("front/ben");
+        run(0.5);
+        for (let i = 0; i < 3; i++) (t.use("front/ana"), run(s / 3));
+        hands[0] = next;
+        seat();
+        expect(box("front/ana"), said).toMatchObject({ hand: next, act: null, away: false, bites: 0, shell: null, stock: { gone: 0 } });
+        t.play();
+        expect(rest(), said).toBeLessThan(39);
+        expect([t.birds, t.walkers, t.props, t.lights, t.bits.filter((b) => b.beak)], said).toEqual([[], [], [], [], []]);
+        // What it does now is up to what it's holding now.
+        t.use("front/ana");
+        expect(box("front/ana").act?.trick, said).toBe(trickOf(next));
+      }
+  });
+});
+
 it("tapped twice in a row, does it once", () => {
   const { t, run } = start(["flare-gun"]);
   t.use("front/ana");
