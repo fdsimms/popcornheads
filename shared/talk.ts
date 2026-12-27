@@ -1,3 +1,4 @@
+import type { Outfit } from "./outfit.ts";
 import { positionAt } from "./together.ts";
 
 // Talking during a show. What someone says is kept at the minute of the episode it was said, and reaches each person when their own TV gets
@@ -15,18 +16,20 @@ export interface Place {
   seen: boolean;
 }
 
-/** One thing someone said, or one handful of popcorn they threw. */
+/** One thing someone said, one handful of popcorn they threw, or what they were holding when they used it. */
 export interface Line {
   id: string;
   by: string;
   /** How far in it was, in milliseconds, or BEFORE. */
   at: number;
-  /** Empty for popcorn. */
+  /** Empty for anything but words. */
   words: string;
-  /** How many pieces were thrown. 0 for words. */
+  /** How many pieces were thrown. 0 for anything but popcorn. */
   pieces: number;
-  /** Who they were thrown at. Null for words, and for popcorn thrown up in the air. */
+  /** Who they were thrown at. Null for words, and for popcorn thrown up in the air. For a bow, it's whose head the seagull comes to. */
   to: string | null;
+  /** What they used, and only there when they did. It's what they were holding then, whatever they've put on since. */
+  used?: Outfit["hand"];
 }
 
 /** What can be put on something that was said, the same six as in iMessage. These are what's saved, so one is never renamed or removed. */
@@ -131,9 +134,11 @@ export interface Moment {
 }
 const BARS = 24;
 const MINUTE = 60_000;
+/** What there is to read back. What somebody was holding is only for the minute it was used at. */
+export const toRead = (lines: Line[]): Line[] => lines.filter((l) => !l.used);
 /** How much was said and thrown, in equal parts from the start to a little after the last of it. Each part is a round length of time. */
 export function moments(all: Line[]): Moment[] {
-  const lines = all.filter((l) => l.at !== BEFORE);
+  const lines = toRead(all).filter((l) => l.at !== BEFORE);
   if (!lines.length) return [];
   const last = Math.max(...lines.map((l) => l.at));
   const each = Math.max(0.5, Math.ceil((last + 1) / BARS / MINUTE / 0.5) * 0.5) * MINUTE;

@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK,  GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, bit, cheek, cheeks, inkOf, mix, num, oval,  pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, GOLD, HAIR, type Hat, type Held, LINE, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval, pen, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -136,22 +136,6 @@ export const CLOTHES = {
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
 };
-const grub = (list: [x: number, y: number][], r = 3.4) =>
-  list.map(([x, y], i) => solid(oval(x, y, num(r - i * 0.18)), i % 2 ? "#E9D8A8" : "#F3E7C2", HAIR)).join("");
-export const MOUTHS = {
-  grub: say(
-    () =>
-      bit(OPEN) +
-      grub([[62.5, MY + 2.4], [66, MY + 5], [70, MY + 6.4], [74, MY + 5.4]]) +
-      bit(oval(77, MY + 2.8, 2.7), "#8A5439") +
-      pen(`M78.5 ${MY + 1}l2 -1.8M79.3 ${MY + 2.4}l2.6 -.4`, 0.9),
-    () =>
-      grub(
-        [[67, MY + 4.4], [70, MY + 5.6]],
-        2.7,
-      ) + bit(oval(73, MY + 4.6, 2.2), "#8A5439"),
-  ),
-};
 export const FACES = {
   mud: () =>
     solid(
@@ -193,6 +177,18 @@ export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
 const THROAT = "M-9.5 -8Q0 -3.6 9.5 -8C17 -4 16 13 0 13C-16 13 -17 -4 -9.5 -8Z";
 const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0 10Q-8 10 -12.4 4Z", "#F3E3BC");
+/** All of it that never bends, but not its throat. */
+const TORSO =
+  solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
+  turn("translate(0 -3.3) scale(.62 .45)", BELLY) +
+  part(
+    "eyes",
+    [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
+      hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
+  );
+const SMILE = pen("M-9 -9Q0 -4.5 9 -9", 1.7);
+/** One that looks out from behind something: what goes behind that, and its right arm, which goes over the front of it, from its shoulder at 0, 0. */
+export const PEEKING = { frog: TORSO + SMILE, arm: strap("M-1 0Q3 -3 8 0.6", 4.4, FROG.green, THIN) + toe(11, -3.4) + toe(13.2, 1) + toe(11.4, 5.4) };
 // Its mouth while the tongue is out: wider than it is otherwise, so there's dark all around where the tongue starts.
 const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
 /** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
@@ -218,6 +214,34 @@ export const CATCH =
       bit(oval(-2.2, 0.6, 1.5) + oval(2.2, 0.6, 1.5), RED),
   );
 
+/** How far a net stays off the popcorn, which is past the outline around that, and how near it comes where it would go over the brim. */
+const CLEAR = 8, NEAR = 3;
+/**
+ * The bug net's edge. It hangs from a brim in the middle of `x` at `top`, goes out around the rim, and comes back in under the chin at `low`. Any popcorn
+ * that's further out than that pushes it out, so none is ever left outside of it, whatever shape it's in and whatever lands on it.
+ */
+function netAround(pieces: readonly Round[], x: number, top: number, low: number): Point[] {
+  const wide = 0.52, out = 49;
+  const side = (s: number, q: number) => (q < wide ? 60 + s * out + (x + s * 27 - 60 - s * out) * (1 - q / wide) ** 2 : 60 + s * (out - (out - 37) * ((q - wide) / (1 - wide)) ** 2));
+  const hangs = Array.from({ length: 25 }, (_, i) => i / 24).flatMap((q) => [-1, 1].map((s): Point => [side(s, q), top + (low - top) * q]));
+  const chin = [-0.5, 0, 0.5].map((k): Point => [60 + 37 * k, low + 3 * (1 - k * k)]);
+  const past = pieces.flatMap((p) =>
+    Array.from({ length: 20 }, (_, i) => (i * Math.PI) / 10).map((a): Point => {
+      const y = p.y + Math.sin(a) * (p.r + CLEAR);
+      return [p.x + Math.cos(a) * (p.r + CLEAR), y < top ? Math.min(top, p.y + Math.sin(a) * (p.r + NEAR)) : y];
+    }),
+  );
+  return wrapOf([...hangs, ...chin, ...past]);
+}
+/** How far it goes to each side at `y`. */
+const acrossAt = (net: readonly Point[], y: number): Sides => {
+  const xs = net.flatMap(([ax, ay], i) => {
+    const [bx, by] = net[(i + 1) % net.length];
+    return Math.min(ay, by) <= y && y <= Math.max(ay, by) ? (ay === by ? [ax, bx] : [ax + ((bx - ax) * (y - ay)) / (by - ay)]) : [];
+  });
+  return [Math.min(...xs), Math.max(...xs)];
+};
+
 export const HATS = {
   "bush-hat": {
     draw: () =>
@@ -232,21 +256,13 @@ export const HATS = {
     draw: ({ at: [x, y], tip, mood: m, on }) => {
       const top = y + 3,
         low = m === "out" ? 119 : 121,
-        [left, right] = on.reach;
-      // It hangs from the brim, goes out around the popcorn and the rim, and comes back in under the chin.
-      const wide = 0.52,
-        edge = (s: number, q: number) => {
-          const out = 60 + s * Math.max(48, Math.min(56, (s < 0 ? 60 - left : right - 60) + 4));
-          return q < wide ? out + (x + s * 27 - out) * (1 - q / wide) ** 2 : out + (60 + s * 37 - out) * ((q - wide) / (1 - wide)) ** 2;
-        },
-        at = (k: number, q: number) => `${num(edge(-1, q) + ((edge(1, q) - edge(-1, q)) * (k + 1)) / 2)} ${num(top + (low - top) * q)}`;
-      const n = Math.round((low - top) / 7),
-        steps = Array.from({ length: n + 1 }, (_, i) => i / n),
-        down = (k: number) => steps.map((q) => at(k, q)).join("L");
-      const net = `M${down(-1)}Q60 ${low + 6} ${[...steps].reverse().map((q) => at(1, q)).join("L")}Z`;
+        net = netAround(on.pieces, x, top, low),
+        n = Math.round((low - top) / 7),
+        rows = Array.from({ length: n + 1 }, (_, i) => top + ((low - top) * i) / n).map((h) => ({ h, sides: acrossAt(net, h) }));
+      const at = (k: number, { h, sides: [l, r] }: (typeof rows)[number]) => `${num(l + ((r - l) * (k + 1)) / 2)} ${num(h)}`;
       return (
-        `<path d="${net}" fill="${CREAM}" fill-opacity=".1" stroke="${CREAM}" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>` +
-        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${down(k)}`).join("")}${steps.slice(1, -1).map((q) => `M${at(-1, q)}Q60 ${num(top + (low - top) * q + 5)} ${at(1, q)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
+        `<path d="M${net.map(([nx, ny]) => `${num(nx)} ${num(ny)}`).join("L")}Z" fill="${CREAM}" fill-opacity=".1" stroke="${CREAM}" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${rows.map((row) => at(k, row)).join("L")}`).join("")}${rows.slice(1, -1).map((row) => `M${at(-1, row)}Q${num((row.sides[0] + row.sides[1]) / 2)} ${num(row.h + 5)} ${at(1, row)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
         gnat(m === "in" ? 88 : 86, 84, 40) +
         gnat(33, 109, -30) +
         turn(
@@ -314,23 +330,14 @@ export const HATS = {
       hidden("cling", both(HOLD)) +
       hidden("sprung", both(part("kick", LEG) + part("reach", ARM))) +
       part("sat", solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", FROG.dark, THIN)) +
-      part(
-        "torso",
-        solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
-          turn("translate(0 -3.3) scale(.62 .45)", BELLY) +
-          part(
-            "eyes",
-            [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
-              hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
-          ),
-      ) +
+      part("torso", TORSO) +
       part("sat", [-1, 1].flatMap((s) => [-5, 0, 5].map((k) => toe(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6))).join("")) +
       // Its throat is its belly swelling up over its toes. The line around it stops at the body, so there's one line around all of the frog.
       part(
         "torso",
         `<g clip-path="url(#frog)">${hidden("throat", solid(THROAT, FROG.green, LINE * 2))}</g>` +
           hidden("throat", BELLY) +
-          part("smile", pen("M-9 -9Q0 -4.5 9 -9", 1.7)) +
+          part("smile", SMILE) +
           hidden("gape", bit(oval(0, -7.4, 6.4, 4))) +
           hidden("grin", GRIN),
       ),
@@ -538,11 +545,11 @@ export const HANDS = {
 const LEAVES = (s: number) => split(s * 20, 26, s * 34, 24, FERN) + split(s * -12, 35, s * -25, 16.5, LEAF);
 /** A crab on its way up the leaves on one side, and the tree frog sitting in them on the other. */
 export const TITLE: ShowTitle = {
-  lines: ["Outlast"],
+  lines: ["Outlast", "The Jungle"],
   ground: "#2C5B3A",
   ink: "#FF9B4A",
   bob: 1,
-  left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-16 -14) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
+  left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-17 -8) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
   right: LEAVES(1) + leaf(21, 8, 62, 24, 7, LIME) + turn("translate(0 14) rotate(8) scale(1.12)", HATS["tree-frog"].draw()),
 };
 

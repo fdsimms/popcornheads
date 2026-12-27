@@ -24,21 +24,21 @@ describe("what a suggestion says", () => {
   });
   it("copies as text with nobody's name in it", () => {
     expect(wantedText([{ words: "The captain's hat", at: "hat", too: ["x", "y"], from: "Low Tide" }, { words: "A lantern", at: "hand", too: [], from: "Lantern Hill, season 2" }])).toBe(
-      "Things people would like for their popcorn boxes:\n\n- The captain's hat\n  Where: Hat\n  From: Low Tide\n  Wanted by: 3\n\n- A lantern\n  Where: Hand\n  From: Lantern Hill, season 2\n  Wanted by: 1",
+      "Things people would like to see added:\n\n- The captain's hat\n  Where: Hat\n  From: Low Tide\n  Wanted by: 3\n\n- A lantern\n  Where: Hand\n  From: Lantern Hill, season 2\n  Wanted by: 1",
     );
   });
 });
 
-const TOLD = "Cam would like you to draw something from Lantern Hill, season 2. What it is isn't in this message, in case you haven't seen that far.";
+const TOLD = "Cam would like to see something added from Lantern Hill, season 2. What it is isn't in this message, in case you haven't seen that far.";
 
 describe("suggesting something to wear", () => {
   it("is there for everyone, and only whoever started the group gets a message", async () => {
     const a = await on(), { HAT } = a;
     await a.Cam.post("/api/wanted", { ...HAT, words: "  The captain's \n hat " });
     for (const p of a.everyone) {
-      expect((await p.state()).wants).toEqual({ drawer: a.ids.Ana, show: a.title, later: [], list: [{ id: expect.any(String), by: a.ids.Cam, words: "The captain's hat", at: "hat", title: a.title, on: "2026-12-01", too: [] }] });
+      expect((await p.state()).wants).toEqual({ drawer: a.ids.Ana, show: a.title, later: [], list: [{ id: expect.any(String), by: a.ids.Cam, words: "The captain's hat", at: "hat", title: a.title, on: "2026-12-01", episode: null, too: [] }] });
     }
-    expect(["Ana", "Ben", "Cam", "Dee"].map((n) => a.told(n))).toEqual([["Cam suggested something to wear"], [], [], []]);
+    expect(["Ana", "Ben", "Cam", "Dee"].map((n) => a.told(n))).toEqual([["Cam suggested something to add"], [], [], []]);
     expect(bodies(a, "Ana")).toEqual([TOLD]);
     // Their own idea is nothing to tell them about.
     await a.Ana.post("/api/wanted", { ...HAT, words: "A pan" });
@@ -88,8 +88,8 @@ describe("suggesting something to wear", () => {
     await a.Ben.post(`/api/wanted/${id}/too`, { want: true });
     for (const p of [a.Ben, a.Cam]) expect(await p.no(`/api/wanted/${id}/ready`)).toBe("Only whoever draws them can say that one is ready.");
     expect((await a.Ana.post(`/api/wanted/${id}/ready`)).wants.list).toEqual([]);
-    for (const n of ["Ben", "Cam"]) expect([a.told(n), bodies(a, n)]).toEqual([["Something you wanted is ready to wear"], ["Ana has drawn this, so you can try it on: The captain's hat"]]);
-    expect([a.told("Dee"), a.told("Ana")]).toEqual([[], ["Cam suggested something to wear"]]);
+    for (const n of ["Ben", "Cam"]) expect([a.told(n), bodies(a, n)]).toEqual([["Something you wanted has been added"], ["Ana has added this: The captain's hat"]]);
+    expect([a.told("Dee"), a.told("Ana")]).toEqual([[], ["Cam suggested something to add"]]);
   });
   it("stays when whoever suggested it leaves, and stops when whoever draws them does", async () => {
     const a = await on(), { HAT } = a;
@@ -132,6 +132,15 @@ describe("suggesting something to wear", () => {
     const { now } = await a.Ana.post("/api/titles", { kind: "game", name: "Low Tide", nights: 5, to: "now" });
     expect((await a.Cam.state()).wants.show).toBeNull();
     expect(await a.Cam.no("/api/wanted", { words: "A net", place: "hand", title: now!.id })).toContain("That show isn't on");
+  });
+});
+
+describe("a suggestion from an episode", () => {
+  it("keeps which one, as far as its suggester has seen", async () => {
+    const a = await on(), { HAT } = a;
+    const s = await a.Cam.post("/api/wanted", { ...HAT, place: "scenery", episode: 3 });
+    expect(only(s)).toMatchObject({ at: "scenery", episode: 3 });
+    for (const episode of [5, 0, "3"]) expect(await a.Cam.no("/api/wanted", { ...HAT, episode })).toBe("You haven't seen that episode yet.");
   });
 });
 

@@ -3,6 +3,7 @@ import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
 import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
+import { uproars } from "../../shared/acting.ts";
 import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
 import { type Volley, tapped } from "../../shared/thrown.ts";
@@ -51,7 +52,7 @@ async function demo(start = "2026-12-01T17:00:00Z", own_countdown = 0) {
   const s = await state();
   const id = (name: string) => s.people.find((p) => p.name === name)!.id;
   const talk = (episode: number) => listen<Heard>(`/talk/live?title=${s.now!.id}&episode=${episode}`);
-  const words = (got: Heard[]) => got.flatMap((h) => h.lines).map((l) => l.words || `${l.pieces} pieces`);
+  const words = (got: Heard[]) => got.flatMap((h) => h.lines).map((l) => l.words || (l.used ? `used ${l.used}` : `${l.pieces} pieces`));
   /** Gets everyone ready and presses play. */
   const begin = async () => {
     await listen("/together/live");
@@ -184,6 +185,9 @@ describe("the pretend people", () => {
     for (const b of TONIGHT[0].beats) if ("say" in b) expect(all).toContain(b.say);
     const lines = talk.flatMap((h) => h.lines), on = reactionsOn(talk.flatMap((h) => h.reactions));
     for (const b of TONIGHT[0].beats) if ("reacts" in b) expect([b.to, ...on.get(lines.find((l) => l.words === b.to)!.id)!.values()]).toContain(b.reacts);
+    // They use what they're holding, and there's a time when everyone goes off at once.
+    expect(all).toEqual(expect.arrayContaining(["used coconut", "used flare-gun"]));
+    expect(uproars(lines).length).toBeGreaterThan(0);
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
@@ -204,6 +208,12 @@ describe("the pretend people", () => {
     await a.post("/talk/throw", { title: a.title, episode: 7, pieces: 2, to: a.id("Pearl") });
     await a.wait(3);
     expect(last()).toMatchObject({ by: a.id("Pearl"), to: (await a.state()).me.id, pieces: 4 });
+    // And uses what they're holding when you use yours.
+    const { people, me } = await a.state();
+    await a.post("/me", { outfit: { ...people.find((p) => p.id === me.id)!.outfit, hand: "pizza" } });
+    await a.post("/talk/use", { title: a.title, episode: 7 });
+    await a.wait(3);
+    expect(a.words(talk).slice(-2)).toEqual(["used pizza", expect.stringMatching(/^used (coconut|machete|flare-gun)$/)]);
     // Two minutes ahead of everyone, so they haven't heard this yet.
     await a.post("/talk/place", { title: a.title, episode: 7, by: 60_000 });
     await a.post("/talk/place", { title: a.title, episode: 7, by: 60_000 });

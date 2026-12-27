@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
-import { app } from "../phone.ts";
+import { app, installed } from "../phone.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
 import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
+import { OnHomeScreen } from "../homeScreen.tsx";
 import { A } from "../route.tsx";
+import { MyCalendar } from "../conflicts.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
@@ -53,6 +55,7 @@ export function Settings() {
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        <OnHomeScreen />
         {s.me.email && <Email />}
         <Notifications />
         <section className="stack">
@@ -61,6 +64,7 @@ export function Settings() {
           <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add it to my calendar</a>
           <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
         </section>
+        <MyCalendar />
         <section className="stack">
           <h2 className="big">Streaming services</h2>
           <p>{has ? `${Home} ${has.length ? `have ${listText(has)}` : "don't have any"}.` : "Add yours, and ideas will show who can't watch them."}</p>
@@ -123,9 +127,6 @@ export function Settings() {
     </Page>
   );
 }
-
-/** Opened from the Home Screen or in the iPhone app, where there's no reload button and coming back to it doesn't load the page again. */
-const installed = () => !!app || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});

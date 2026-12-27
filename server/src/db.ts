@@ -455,6 +455,29 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (group_id, place)
   );
   `,
+  `
+  -- How the scenery was when something was finished, to visit from History (scenery.ts). Null when there was none.
+  ALTER TABLE titles ADD COLUMN scene TEXT;
+  -- What was finished before this gets it as it is now.
+  UPDATE titles SET scene = (SELECT things FROM scenery s WHERE s.group_id = titles.group_id AND s.place = 'jungle')
+    WHERE kind = 'show' AND status IN ('done', 'quit') AND lower(name) LIKE 'outlast%jungle%';
+  `,
+  `
+  -- Which episode a suggestion is from, when it was made after one (wanted.ts).
+  ALTER TABLE wanted ADD COLUMN episode INTEGER;
+  `,
+  `
+  -- What somebody has on, from their own calendar (busy.ts). A link is as good as a password to that calendar.
+  CREATE TABLE calendars (
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,                -- 'link' or 'phone'
+    url TEXT,                            -- the link, or null for the iPhone app
+    events TEXT NOT NULL,                -- JSON: when, and for a link what
+    read_at TEXT NOT NULL,
+    failed INTEGER NOT NULL DEFAULT 0,   -- 1 when the link couldn't be read last time
+    PRIMARY KEY (person_id, source)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

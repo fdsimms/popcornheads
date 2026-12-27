@@ -1,3 +1,4 @@
+import type { Busy } from "./busy.ts";
 import type { ItemId, Missing, Weekly, WeeklySetup } from "./weekly.ts";
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
@@ -97,6 +98,17 @@ export interface Night {
   guests: Person[];
   /** What to send someone so they can be a guest that night. Null until it's set. Guests don't get it. */
   guestUrl: string | null;
+  /** Who else has something in their calendar then. Guests don't get it. */
+  busy: string[];
+}
+
+/** What you've connected of your own calendar (shared/busy.ts). Nobody else is told about it. */
+export interface MyCalendar {
+  events: Busy[];
+  /** `failed` is when the link couldn't be read the last time. */
+  link: { failed: boolean } | null;
+  /** The iPhone app reads it. */
+  phone: boolean;
 }
 /** What a guest is here for: one night, and nothing else of the group's. */
 export interface Visit {
@@ -184,6 +196,8 @@ export interface Past {
   quit: boolean;
   /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
+  /** The scenery it was left with, to visit (shared/scenery.ts), but for what's from an episode you haven't seen. `later` is as in `Around`. */
+  scene: Pick<Around, "things" | "later"> | null;
 }
 
 /** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */
@@ -296,6 +310,8 @@ export interface Wanted {
   at: WornAt;
   /** The id of the show it's for. */
   title: string;
+  /** Which episode it's from, when it was suggested after one. */
+  episode: number | null;
   /** The day it was suggested. */
   on: string;
   /** Who else wants it, in the order they said so. */
@@ -348,6 +364,7 @@ export interface State {
   nights: Night[];
   /** The time to start from when picking a night, as HH:MM. */
   nightTime: string;
+  calendar: MyCalendar;
   /** Who has sent their answers about those nights. */
   answered: string[];
   shelf: Title[];

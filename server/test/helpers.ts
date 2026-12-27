@@ -114,7 +114,14 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   const sources = new FakeSources();
   const apple = new FakeApple();
   const cards = createCards(db, apple, now);
-  const app = createApp({ db, sources, mailer, push, cards, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+  /** What's at each calendar link. */
+  const links = new Map<string, string>();
+  const readLink = async (url: string) => {
+    const text = links.get(url);
+    if (text === undefined) throw new Error("nothing there");
+    return text;
+  };
+  const app = createApp({ db, sources, mailer, push, cards, readLink, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
 
   const device = () => {
     let cookie = "";
@@ -178,7 +185,7 @@ export async function setup(start = "2026-12-01T17:00:00Z") {
   /** Sets a night everyone has agreed on. Thursday, December 3, unless told otherwise. */
   const agree = (on = "2026-12-03", at = "20:30") => first.post("/api/nights", { nights: [{ on, at }], agreed: true });
   return {
-    agree, db, app, mailer, push, apple, cards, sources, device, codeFor, joinAs, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
+    agree, links, readLink, db, app, mailer, push, apple, cards, sources, device, codeFor, joinAs, ids, code, group, ...(all as Record<"Ana" | "Ben" | "Cam" | "Dee", ReturnType<typeof device>>), everyone: NAMES.map((n) => all[n]),
     go: (iso: string) => void (at = new Date(iso)),
     deliver: () => sendNotices(db, mailer, push, WEB, at),
     remind: () => remind(db, at),

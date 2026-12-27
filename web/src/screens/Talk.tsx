@@ -4,13 +4,14 @@ import { useCountBuzz } from "../buzz.ts";
 import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
+import { RollCredits, creditsPath } from "../credits.tsx";
 import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
-import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
+import { Back, ICONS, Icon, Name, Page, Sure, kindText, Loading } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
-import { BEFORE, type Line, best, measure, moments, threwText } from "../../../shared/talk.ts";
+import { BEFORE, type Line, best, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
 import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
@@ -76,7 +77,7 @@ function One({ id, episode, back }: { id: string; episode: number | null; back: 
   const talk = useTalk(id, episode);
   const offset = useOffset();
   if (talk === "gone") return <Gone />;
-  if (!talk) return <Page><Back title="What everyone said" to={back} /><main><p className="wait">Loading</p></main></Page>;
+  if (!talk) return <Loading><Back title="What everyone said" to={back} /></Loading>;
   if (talk.done) return <ReadBack talk={talk} back={back} />;
   // On the night itself, it's the screen everyone else has.
   if (s.together?.title.id === id && s.together.episode === episode && !talk.place?.alone) return <Tonight t={talk.title} back={back} />;
@@ -135,7 +136,6 @@ const Seen = ({ talk, act, ask }: { talk: Kept; act: ReturnType<typeof useApp>["
 
 /** Watching it after missing the night, with everyone's words as they come. */
 function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; startsAt: number | null; back: string }) {
-  const { act } = useApp();
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = startsAt === null ? 0 : Math.ceil((startsAt - now) / 1000);
@@ -155,15 +155,16 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
   }
   const held = startsAt === null;
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={<Seen talk={talk} act={act} ask="It's over, show me everything" />}>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={null}>
       <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
+      <RollCredits t={t} episode={episode} />
     </Playing>
   );
 }
 
 function ReadBack({ talk, back }: { talk: Kept; back: string }) {
   const { s, name, person } = useApp();
-  const { title: t, episode, lines } = talk;
+  const { title: t, episode } = talk, lines = toRead(talk.lines);
   const list = useRef<HTMLOListElement>(null);
   const guesses = Object.entries(talk.guesses).filter(([id]) => person(id));
   const sorted = [...lines].sort((a, b) => a.at - b.at);
@@ -175,7 +176,7 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
   return (
     <Page of={t}>
       <header className="top">
-        <div className="bar"><A href={back} className="link">Back</A></div>
+        <div className="bar"><A href={back} className="link">Back</A><A href={creditsPath(t, episode)} className="link">Roll credits</A></div>
         <h1>What everyone said</h1>
         <About t={t} episode={episode} />
         <Chart lines={sorted} jump={jump} />

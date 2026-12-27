@@ -3,11 +3,11 @@ import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { hasSeen } from "./questions.ts";
 import { type TitleRow, getNow } from "./rows.ts";
-import { type PlaceId, type Placed, TREE_CRABS, type Touched, isThing, placeOf, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
+import { type PlaceId, type Placed, TREE_CRABS, type Touched, isThing, placeOf, rains, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
 import type { Around } from "../../shared/types.ts";
 
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
-// for what was only from the last one.
+// for what was only from the last one. What's finished keeps a copy of its own, to visit from History, so a later season there doesn't change it.
 
 /** What's on now, when there's scenery for it. */
 function on(ctx: Ctx): { now: TitleRow; place: PlaceId } | null {
@@ -36,6 +36,20 @@ export function sceneryOn(ctx: Ctx): Around | null {
   return { things: kept(ctx, at).filter((p) => offered.includes(p.id)), offered, later };
 }
 
+/** Keeps the scenery with what's being finished, as it is now. */
+export function keepScene(ctx: Ctx) {
+  const at = on(ctx);
+  if (!at) return;
+  const there = thingsFor(at.now).map((x) => x.id);
+  ctx.db.prepare("UPDATE titles SET scene = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), at.now.id);
+}
+/** The scenery something finished was left with, as far as I can know about it, or null when it has none. This is the only place that answers with it. */
+export function sceneOf(ctx: Ctx, t: TitleRow): Pick<Around, "things" | "later"> | null {
+  if (!t.scene || !placeOf(t)) return null;
+  const { offered, later } = known(ctx, t);
+  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], later };
+}
+
 /** Puts one thing somewhere (`put`), or takes one away (`take`). One at a time, so two people changing it at once don't undo each other. */
 export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
   tx(ctx.db, () => {
@@ -53,9 +67,15 @@ export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
 /** Something was done to a thing that's there, so it does the same on every phone. Null when it's gone: somebody has just taken it away. */
 export function touchScenery(ctx: Ctx, { id, crab, round }: Record<string, unknown>): Touched | null {
   const known = crab === undefined || (id === "crab-tree" && Number.isInteger(crab) && !!TREE_CRABS[crab as number]);
-  if (!isThing(id) || !known) throw new HttpError(400, "Tap something that's there.");
-  if (!sceneryOn(ctx)?.things.some((p) => p.id === id)) return null;
+  if (!(isThing(id) || id === "rain") || !known) throw new HttpError(400, "Tap something that's there.");
+  if (!isThere(ctx, id)) return null;
   return { id, ...(crab === undefined ? {} : { crab: crab as number }), ...(id === "canoe" && round === true ? { round } : {}) };
 }
 /** Who that can be told to: everyone who can know that it's there. */
-export const whoKnows = (ctx: Ctx, { id }: Touched): string[] => everyone(ctx).filter((me) => sceneryOn({ ...ctx, me })?.offered.includes(id)).map((p) => p.id);
+export const whoKnows = (ctx: Ctx, { id }: Touched): string[] => everyone(ctx).filter((me) => (id === "rain" ? isThere(ctx, id) : sceneryOn({ ...ctx, me })?.offered.includes(id))).map((p) => p.id);
+/** The rain is there wherever it can pour. */
+function isThere(ctx: Ctx, id: Touched["id"]) {
+  if (id !== "rain") return !!sceneryOn(ctx)?.things.some((p) => p.id === id);
+  const at = on(ctx);
+  return !!at && rains(at.place);
+}

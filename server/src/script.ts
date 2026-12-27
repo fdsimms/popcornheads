@@ -91,9 +91,9 @@ export const ASKED: { by: Them; words: string; choices: string[]; one: boolean; 
 
 /**
  * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, `pause`
- * pauses everyone and says why, and `reacts` is to words that have been said by then.
+ * pauses everyone and says why, `uses` is what they're holding (HOLDS, demo.ts), and `reacts` is to words that have been said by then.
  */
-export type Beat = { after: number; by: Talker } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
+export type Beat = { after: number; by: Talker } & ({ say: string } | { throws: number; at?: Who } | { uses: true } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
 export interface Night {
   /** While everyone gets ready: a sealed guess each, and something to say. */
   guesses: string[];
@@ -111,13 +111,16 @@ export const TONIGHT: Night[] = [
       { after: 13, by: 0, reacts: "wow", to: "That's not the same clerk" },
       { after: 16, by: 2, say: "Is that a different lobby?" },
       { after: 21, by: 0, throws: 4 },
-      { after: 27, by: 1, say: "Why is the ice machine on?" },
+      { after: 27, by: 1, say: "WHY IS THE ICE MACHINE ON" },
       { after: 32, by: 2, say: "Ads already" },
       { after: 34, by: 2, ads: true },
       { after: 39, by: 0, say: "Nobody gets ice at 3 AM" },
       { after: 42, by: 1, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 45, by: 1, throws: 5, at: 0 },
-      { after: 51, by: 0, throws: 4, at: "you" },
+      // The umbrella goes up, and the rest bounces off it.
+      { after: 48, by: 0, uses: true },
+      { after: 50, by: 1, throws: 3, at: 0 },
+      { after: 54, by: 0, throws: 4, at: "you" },
       { after: 57, by: 1, say: "The dog knows" },
       { after: 60, by: 2, ads: false },
       { after: 61, by: 0, reacts: "heart", to: "The dog knows" },
@@ -126,15 +129,18 @@ export const TONIGHT: Night[] = [
       { after: 70, by: 2, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 73, by: 0, say: "She still has the key" },
       { after: 77, by: 3, say: "I've seen ten minutes and I love him" },
-      { after: 82, by: 2, throws: 6 },
+      { after: 80, by: 1, say: "awww" },
+      { after: 83, by: 2, uses: true },
       { after: 90, by: 1, pause: "Sorry, someone's at the door" },
       { after: 95, by: 1, say: "It was the neighbor" },
       { after: 101, by: 2, throws: 7, at: 1 },
+      // With this it's three of them at once, so everyone goes off (shared/acting.ts).
       { after: 104, by: 3, throws: 5 },
+      { after: 106, by: 1, say: "hahahaha stop" },
       { after: 108, by: 0, say: "What is in room nine?" },
       { after: 117, by: 2, say: "It's another lobby" },
       { after: 126, by: 1, throws: 9 },
-      { after: 134, by: 0, say: "No no no" },
+      { after: 134, by: 0, say: "Noooooo" },
       { after: 143, by: 2, say: "Called it" },
       { after: 146, by: 1, reacts: "down", to: "Called it" },
       { after: 151, by: 1, say: "You did not call it" },
@@ -149,10 +155,11 @@ export const TONIGHT: Night[] = [
       { after: 11, by: 0, say: "It was June a minute ago" },
       { after: 14, by: 1, reacts: "haha", to: "It was June a minute ago" },
       { after: 18, by: 1, throws: 5 },
-      { after: 25, by: 1, say: "Every room is nine" },
-      { after: 28, by: 2, reacts: "wow", to: "Every room is nine" },
+      { after: 25, by: 1, say: "EVERY ROOM IS NINE" },
+      { after: 28, by: 2, reacts: "wow", to: "EVERY ROOM IS NINE" },
       { after: 31, by: 0, ads: true },
       { after: 38, by: 2, say: "Look at the dog" },
+      { after: 41, by: 3, say: "awwww" },
       { after: 42, by: 1, reacts: "heart", to: "Look at the dog" },
       { after: 46, by: 2, throws: 8, at: "you" },
       { after: 52, by: 0, ads: false },
@@ -160,7 +167,10 @@ export const TONIGHT: Night[] = [
       { after: 63, by: 3, say: "The dog has a hat now" },
       { after: 68, by: 2, say: "Watch the door" },
       { after: 78, by: 1, say: "He finally blinked" },
+      { after: 84, by: 2, say: "hahaha finally" },
+      { after: 86, by: 1, throws: 4, at: 2 },
       { after: 88, by: 0, throws: 10 },
+      { after: 92, by: 1, uses: true },
       { after: 97, by: 2, say: "I'm keeping the dog" },
       { after: 101, by: 1, reacts: "heart", to: "I'm keeping the dog" },
       { after: 103, by: 0, reacts: "heart", to: "I'm keeping the dog" },

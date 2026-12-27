@@ -29,12 +29,13 @@ import type { Kind } from "./types.ts";
 // back as part of its set: give it `from` instead of `away`, and move its drawing to that show's file. Whoever has one on keeps it until they
 // take it off, and it stays in any outfit they've saved.
 
-interface Show { id: string; kind: Kind; name: string; waits?: string }
+/** `starts` is what a name starts with for this set to go with it, when that's less than what the set is called. */
+interface Show { id: string; kind: Kind; name: string; starts?: string; waits?: string }
 /** The newest first. */
 export const SHOWS = [
   { id: "love-is-blind", kind: "show", name: "Love Is Blind", waits: "2026-12-27" },
   { id: "magnolia-motel", kind: "show", name: "Magnolia Motel", waits: "2026-12-27" },
-  { id: "outlast", kind: "show", name: "Outlast" },
+  { id: "outlast", kind: "show", name: "Outlast: The Jungle", starts: "Outlast" },
 ] as const satisfies readonly Show[];
 export type ShowId = (typeof SHOWS)[number]["id"];
 const showWith = (id: ShowId): Show => SHOWS.find((s) => s.id === id)!;
@@ -42,7 +43,7 @@ export const showName = (id: ShowId) => showWith(id).name;
 /** Lower case, with nothing but letters and numbers in it, so a colon or a capital doesn't matter. */
 const plainName = (name: string) => name.normalize("NFKD").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** Which set goes with something they watch or play. One made in another country counts ("Love Is Blind: UK"), and a game with a show's name doesn't. */
-export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s) => s.kind === t.kind && startsAs(t.name, s.name))?.id ?? null;
+export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s: Show) => s.kind === t.kind && startsAs(t.name, s.starts ?? s.name))?.id ?? null;
 /** Whether a name is that one, or that one with more after it. */
 export const startsAs = (name: string, start: string) => `${plainName(name)} `.startsWith(`${plainName(start)} `);
 /** Which sets there are to pick from. `had` is what the group has on or has finished, and the day it was. */
@@ -133,7 +134,6 @@ export const PARTS = {
     { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs", away: "spooky" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
     { id: "laughing", name: "Laughing" }, { id: "kiss", name: "Kiss" }, { id: "gasp", name: "Gasp" }, { id: "serious", name: "Serious" }, { id: "wobbly", name: "Wobbly" }, { id: "gritted", name: "Gritted teeth" }, { id: "frown", name: "Frown" },
     { id: "pout", name: "Pout" }, { id: "wailing", name: "Wailing" },
-    { id: "grub", name: "Grub", from: "outlast" },
   ],
   face: [
     { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers", away: "cartoon" }, { id: "bandage", name: "Bandage", away: "sports" },

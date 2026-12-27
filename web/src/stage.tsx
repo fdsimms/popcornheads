@@ -1,25 +1,32 @@
-import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
+import { Behind, CanoeFront, useAround } from "./behind.tsx";
 import { buzz } from "./buzz.ts";
+import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
 import { keepTyping } from "./keyboard.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
-import type { Talk, Unsent } from "./talk.ts";
+import { type Talk, type Unsent, makeId } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
-import { saw, send as sendThrown, useVolleys } from "./thrown.ts";
+import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
+import { AGAIN, actOf, keptOff, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HELD } from "../../shared/buzz.ts";
-import { hairOf } from "../../shared/outfit.ts";
-import { type Flavor, fullHeap } from "../../shared/pile.ts";
+import type { Outfit } from "../../shared/outfit.ts";
+import type { Flavor } from "../../shared/pile.ts";
+import { placeOf } from "../../shared/scenery.ts";
 import type { Person } from "../../shared/types.ts";
-import { BEFORE, type Line, MOST_PIECES, threwText } from "../../shared/talk.ts";
+import { BEFORE, type Line, MOST_PIECES, type Reaction, threwText } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { clockText } from "../../shared/together.ts";
-import { hitText } from "../../shared/toss.ts";
+import { type Doing, hitText } from "../../shared/toss.ts";
+import { TAKES, trickOf } from "../../shared/tricks.ts";
 
 // Everyone's boxes in a row, with what they say popping out of the top (the owner's choice, 26 December 2026, over a list of messages).
 // Apart from that it's used like any other chat: whatever was said last is nearest the boxes, the rest is there to scroll back to, and your own
 // words are on the right, over your own box.
+//
+// It's as lively as Now (the owner asked for that, 27 December 2026): see fun.tsx.
 
 /** What someone said, as it's shown over their box. */
 interface Puff {
@@ -41,6 +48,11 @@ interface Flight {
   half: boolean;
   /** Their blade or their umbrella kept it off them, so they don't feel it. */
   blocked: boolean;
+  /** Which piece it is of what sticks to words (`Stuck`), and how it looks. It can turn out that it doesn't stick to anything. */
+  piece?: string;
+  look: number;
+  /** It comes down on something from over the window, when everyone goes off. */
+  rains?: boolean;
   after: number;
   across: number;
   up: number;
@@ -59,8 +71,9 @@ const OUCH = 550;
 /** What there is to do with the boxes, for `children`. */
 export const HOW = "Say something, or tap a box to throw popcorn.";
 
-/** Someone who's just been hit. */
-const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0, short: false, crabs: null, doing: "ouch" } as const;
+/** What the face of whoever said something does about a reaction to it. */
+const FEELS: Record<Reaction, Doing> = { heart: "love", haha: "laugh", wow: "bare", down: "ouch", up: "open", what: "bare" };
+const NOWHERE: ReadonlySet<string> = new Set();
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let flights = 0, taps = 0;
@@ -82,6 +95,17 @@ function place(el: HTMLElement) {
   const stage = el.querySelector<HTMLElement>(".stage")!;
   const wide = stage.clientWidth;
   const { left } = stage.getBoundingClientRect();
+  // Something shouted that takes more than one line is only as wide as its longest, or its edge would be around nothing on the right.
+  const shouted = [...stage.querySelectorAll<HTMLElement>(".shouted")];
+  for (const li of shouted) li.style.width = "";
+  const widths = shouted.map((li) => {
+    const said = li.querySelector("p")!, by = li.querySelector<HTMLElement>(".by");
+    const need = [said.querySelector("span")!.offsetWidth, ...[...(by?.children ?? [])].map((c) => (c instanceof HTMLElement ? c.offsetLeft + c.offsetWidth : 0) - said.offsetLeft)];
+    // These are whole pixels, so one that fits as it is keeps its own width, or it could end up a hair too narrow.
+    const spare = said.offsetWidth - Math.max(...need) - 1;
+    return spare > 1 ? `${li.offsetWidth - spare}px` : "";
+  });
+  shouted.forEach((li, i) => (li.style.width = widths[i]));
   const middles = new Map<string, number>();
   const found = [...stage.querySelectorAll<HTMLElement>(".puff")].map((li) => {
     const by = li.dataset.by!;
@@ -92,24 +116,31 @@ function place(el: HTMLElement) {
     return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)! };
   });
   for (const { li, w, h, middle } of found) {
-    li.querySelector("path")!.setAttribute("d", puffPath(w, h));
+    li.querySelector(":scope > svg > path")!.setAttribute("d", li.classList.contains("shouted") ? burstPath(w, h) : puffPath(w, h));
     const x = Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2));
     li.style.setProperty("--x", `${x}px`);
     const on = li.querySelector<HTMLElement>(".reacts");
-    if (on) li.style.setProperty("--out", `${Math.min(on.offsetWidth - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2)}px`);
+    const out = on ? Math.min(on.offsetWidth - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2) : 0;
+    li.style.setProperty("--out", `${out}px`);
+    // Popcorn that's stuck to it stays clear of that corner, and of where the first reaction will go.
+    li.style.setProperty("--clear", `${Math.max(IN, on ? on.offsetWidth - out : 0) + CLEAR}px`);
   }
 }
 /** How far a puff's edge sticks out, and what everyone else's leave clear on the right, where yours are. */
 const EDGE = 9, YOURS = 36;
 /** How far reactions go in over the corner of what they're on. */
 const IN = 17;
+/** How far popcorn that's stuck to something stays from them. */
+const CLEAR = 12;
 
 /**
- * `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. On
- * "talk" it's kept with what's said, at that minute. On "room" it's thrown at them wherever they have the app open, as on Now (thrown.ts), and isn't kept with what's said.
- * `children` is what's there while nobody has said anything. `list` is what scrolls.
+ * `at` is where your own TV is. With `throws`, tapping your box uses what you're holding, or throws popcorn up in the air when that does nothing
+ * here (`worksHere`), and tapping someone else's throws it at them. On "talk" it's kept with what's said, at that minute. On "room" it goes
+ * wherever they have the app open, as on Now (thrown.ts), and isn't kept with what's said.
+ * `children` is what's there while nobody has said anything. `list` is what scrolls. `framed` is while it's on, when all of this is in a window of
+ * its own, with the place from Now behind it.
  */
-export function Stage({ talk, at, mood, word, throws, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: "talk" | "room"; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
+export function Stage({ talk, at, mood, word, throws, framed = false, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: "talk" | "room"; framed?: boolean; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
   const { s, me, name, person, say } = useApp();
   const [puffs, setPuffs] = useState<Puff[]>([]);
   const [air, setAir] = useState<Flight[]>([]);
@@ -126,15 +157,99 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   now.current = at;
 
   const hop = (ids: string[]) => setHops((old) => ({ ...old, ...Object.fromEntries(ids.map((id) => [id, (old[id] ?? 0) + 1])) }));
-  const toss = (by: string, to: string | null, pieces: number, { popped, half = false, flavor, blocked = false }: { popped: boolean; half?: boolean; flavor: Flavor; blocked?: boolean } = { popped: true, flavor: (person(by) ?? NOBODY).outfit.flavor }, first = 0) =>
-    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => ({ key: flights++, by, to, popped, half, flavor, blocked, after: first + i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 }))]);
-  const hit = (id: string) => {
-    const more = (by: number) => setHurt((old) => ({ ...old, [id]: (old[id] ?? 0) + by }));
-    more(1);
-    setTimeout(() => more(-1), OUCH);
+  /** `line` is what they're in, for the ones that can stick to something. */
+  const toss = (by: string, to: string | null, pieces: number, { popped, half = false, flavor, blocked = false }: { popped: boolean; half?: boolean; flavor: Flavor; blocked?: boolean } = { popped: true, flavor: (person(by) ?? NOBODY).outfit.flavor }, first = 0, line?: { id: string; from: number }) =>
+    setAir((old) => [...old, ...Array.from({ length: pieces }, (_, i): Flight => {
+      const key = flights++, piece = line && pieceKey(line.id, line.from + i);
+      return { key, by, to, popped, half, flavor, blocked, piece, look: piece ? lookOf(piece) : key, after: first + i * EACH, across: Math.random() - 0.5, up: Math.random(), turn: (Math.random() - 0.5) * 900 };
+    })]);
+  const later = useLater();
+  /** What each person's face is doing about something. */
+  const [faces, face] = useBriefly<Doing>(later);
+  /** What somebody used, for whoever has something else in their hand by now. */
+  const [held, takeUp] = useBriefly<Outfit["hand"]>(later);
+  const hit = (id: string) => face(id, "ouch", OUCH);
+  const boxOf = (id: string) => root.current && seatOf(root.current, id);
+  /** Everyone who's there, by id. */
+  const there = useRef<string[]>([]);
+
+  /** Somebody has said something, so their box says it with them, and the others hear it. */
+  const act = ({ by, words }: Line) => {
+    const how = actOf(words), box = boxOf(by);
+    if (!how) return face(by, "open", 260), later(420, () => face(by, "open", 260));
+    if (how === "love") face(by, "love", 2600), jump(box, 7);
+    if (how === "drawn") {
+      face(by, "open", 1900);
+      box?.animate([{ transform: "none" }, { transform: "scale(0.86, 1.2)", offset: 0.25 }, { transform: "scale(0.88, 1.17)", offset: 0.7 }, { transform: "scale(1.08, 0.9)", offset: 0.86 }, { transform: "none" }].map(standing), { duration: 1900, easing: "ease-in-out" });
+    }
+    if (how === "laugh") {
+      face(by, "laugh", 2100);
+      box?.animate(Array.from({ length: 15 }, (_, i) => standing({ transform: i % 14 ? `translateY(${i % 2 ? -5 : 0}px) rotate(${i % 4 < 2 ? 5 : -5}deg)` : "none" })), { duration: 1900 });
+      // It shakes some out.
+      for (const ms of [0, 420, 900]) later(ms, () => toss(by, null, 1));
+    }
+    if (how !== "shout") return;
+    face(by, "open", 1500);
+    jump(box, 16);
+    root.current?.querySelector(".heard")?.animate([0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translate(${x}px, ${-x / 2}px)` })), { duration: 380, delay: 90 });
+    const from = box?.getBoundingClientRect().left ?? 0;
+    for (const id of there.current.filter((x) => x !== by)) {
+      const other = boxOf(id), away = (other?.getBoundingClientRect().left ?? 0) < from ? -1 : 1;
+      later(110, () => face(id, "bare", 1100));
+      other?.animate([0, 1, 0.85, 0].map((k) => standing({ transform: `rotate(${away * k * 13}deg) scale(${1 - k * 0.05}, ${1 - k * 0.09})` })), { duration: 1000, delay: 110, easing: "cubic-bezier(0.2, 1.4, 0.5, 1)" });
+    }
+  };
+
+  // What everyone is holding does what it does on Now.
+  const [engine] = useState(() => new ChatEngine());
+  engine.me = me.id;
+  engine.framed = framed;
+  engine.used = ({ to }) => (throws === "room" ? sendUsed({ of: me.id, row: "chat", on: true, to }) : void talk.send("use", { to }));
+  useEffect(() => {
+    engine.show = root.current;
+    return engine.open();
+  }, [engine]);
+  /** Somebody else has used something. */
+  const use = (by: string, hand: Outfit["hand"], to?: string) => {
+    const has = person(by)?.outfit.hand === hand;
+    if (!has) takeUp(by, hand, TAKES[trickOf(hand)] * 1000 + 800);
+    // Once it's in their hand.
+    later(has ? 0 : 40, () => engine.follow({ of: by, row: "chat", hand, on: true, to }));
   };
 
   const { lines, unsent } = talk;
+  /** What you've thrown that hasn't come back from the server yet. */
+  const [threw, setThrew] = useState<Line[]>([]);
+  const loud = useMemo(() => uproars(lines), [lines]);
+  const stuck = useMemo(() => stuckOn([...lines, ...threw.filter((l) => !lines.some((o) => o.id === l.id))], loud), [lines, threw, loud]);
+  const onWords = useRef(stuck);
+  onWords.current = stuck;
+  /** The pieces that aren't on what they'll stick to yet. */
+  const [flying, setFlying] = useState(NOWHERE);
+  const fly = (keys: string[]) => keys.length && setFlying((old) => new Set([...old, ...keys]));
+  const done = (f: Flight) => {
+    setAir((old) => old.filter((x) => x.key !== f.key));
+    if (f.piece) setFlying((old) => (old.has(f.piece!) ? new Set([...old].filter((x) => x !== f.piece)) : old));
+  };
+  const lands = (f: Flight) => {
+    done(f);
+    const [id] = landing(onWords.current, f.piece) ?? [], way = f.look % 2 ? 1.6 : -1.6;
+    if (id) puffOf(root.current, id)?.animate([{ transform: "none" }, { transform: `translateY(4px) rotate(${way}deg)` }, { transform: "translateY(-1px)" }, { transform: "none" }], { duration: 260 });
+  };
+
+  /** Enough of them were loud at once, so everyone there goes off, and popcorn comes down on the last few things that were said. */
+  const goOff = () => {
+    const ids = there.current, each = Math.min(5, Math.ceil(30 / ids.length));
+    ids.forEach((id, i) => later(i * 95, () => {
+      face(id, "laugh", 2300);
+      jump(boxOf(id), 30, 3);
+      toss(id, null, each);
+      later(620, () => toss(id, null, each - 2));
+    }));
+    const view = list.current?.getBoundingClientRect();
+    const shown = view ? [...list.current!.querySelectorAll<HTMLElement>(".puff")].filter((x) => { const r = x.getBoundingClientRect(); return r.bottom > view.top && r.top < view.bottom; }).reverse() : [];
+    shown.forEach((x, i) => x.animate([{ transform: "none" }, { transform: `translateY(-9px) rotate(${i % 2 ? 2 : -2}deg)` }, { transform: "translateY(3px)" }, { transform: "none" }], { duration: 460, delay: 120 + i * 80, easing: "ease-out" }));
+  };
   /** Everything that's been said, with your own words from the moment you say them. */
   const all = useMemo(() => {
     const m = new Map<string, Line & { state?: Unsent["state"] }>(lines.map((l) => [l.id, l]));
@@ -144,26 +259,54 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   /** Reading back, and how much has been said since. */
   const [back, setBack] = useState(false);
   const [missed, setMissed] = useState(0);
-  useEffect(() => {
+  /** The uproars there were already, and the minute of the last one that this phone has shown. */
+  const over = useRef(new Set<string>()), wentOff = useRef(-Infinity);
+  // Before anything is drawn, so popcorn that's about to fly to something isn't on it for a moment first.
+  useLayoutEffect(() => {
     const first = known.current === null;
     const seen = (known.current ??= new Set());
     const fresh = [...all.values()].filter((l) => !seen.has(l.id));
     for (const l of fresh) seen.add(l.id);
     const still = calm();
-    const shown = fresh.filter((l) => l.words || (still && !first)).map((l): Puff => ({ id: l.id, late: l.at !== BEFORE && now.current - l.at > LATE, fresh: !first }));
+    const late = (l: { at: number }) => l.at !== BEFORE && now.current - l.at > LATE;
+    // With less motion, popcorn is in words. What somebody used is only ever seen.
+    const shown = fresh.filter((l) => l.words || (still && !first && l.pieces)).map((l): Puff => ({ id: l.id, late: late(l), fresh: !first }));
+    const ups = loud.filter((u) => !over.current.has(u.id));
+    for (const u of ups) over.current.add(u.id);
     setPuffs((old) => [...old.filter((p) => all.has(p.id)), ...shown]);
+    setThrew((old) => (old.some((l) => all.has(l.id)) ? old.filter((l) => !all.has(l.id)) : old));
     if (first || !fresh.length) return;
-    hop(fresh.map((l) => l.by));
+    hop(fresh.filter((l) => !l.used).map((l) => l.by));
     if (shown.some((p) => all.get(p.id)!.by === me.id)) toEnd(list.current);
     else if (reading(list.current)) setMissed((n) => n + shown.length);
     // Your own is in the air from the moment you tap. After the phone was locked for a while, only what's just been thrown flies.
-    if (!still) for (const l of fresh) if (l.pieces && l.by !== me.id && now.current - l.at <= LATE) toss(l.by, l.to, l.pieces);
+    for (const l of fresh) if (l.used && l.by !== me.id && !late(l)) use(l.by, l.used, l.to ?? undefined);
+    if (still) return;
+    for (const l of fresh) {
+      if (late(l)) continue;
+      // Once it's there to be said.
+      if (l.words) later(30, () => act(l));
+      if (!l.pieces || l.by === me.id) continue;
+      toss(l.by, l.to, l.pieces, { popped: true, flavor: (person(l.by) ?? NOBODY).outfit.flavor, blocked: keptOff(l, lines) }, 0, { id: l.id, from: 0 });
+      fly(keysFrom(stuck, l.id));
+    }
+    const up = ups.at(-1);
+    if (!up || late(up) || Math.abs(up.at - wentOff.current) < AGAIN) return;
+    wentOff.current = up.at;
+    // The last of what it took is seen first.
+    later(900, goOff);
+    const rain = [...stuck.values()].flat().filter((x) => x.from === rainOf(up));
+    fly(rain.map((x) => x.key));
+    setAir((old) => [...old, ...rain.map((x, i): Flight => ({ key: flights++, by: x.by, to: null, popped: true, half: false, flavor: (person(x.by) ?? NOBODY).outfit.flavor, blocked: false, piece: x.key, look: lookOf(x.key), rains: true, after: 2050 + i * 85, across: Math.random() - 0.5, up: 0, turn: (Math.random() - 0.5) * 900 }))]);
   }, [all, me.id]);
 
   // While everyone is getting ready, what's thrown comes by itself.
   useVolleys(throws === "room", (v) => {
-    // What people are holding only does something on Now, and only there does popcorn stay on a box. In here it just bounces off whoever had a blade or an umbrella up.
-    if (v.used || v.touched || v.tooled) return;
+    // Scenery and tools are only on Now.
+    if (v.touched || v.tooled) return;
+    // Somebody tapped what somebody is holding, here or on Now.
+    if (v.used) return void (v.used.on && !v.used.left && worksHere(v.used.hand) && use(v.used.of, v.used.hand, v.used.to));
+    // Only on Now does popcorn stay on a box, or lie about.
     hop([v.by]);
     const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
     if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));
@@ -174,10 +317,13 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   // Whoever reacts hops too.
   const marked = useRef<Set<string> | null>(null);
   useEffect(() => {
-    const each = [...talk.on].flatMap(([id, on]) => [...on].map(([by, what]) => ({ by, key: `${id} ${by} ${what}` })));
+    const each = [...talk.on].flatMap(([id, on]) => [...on].map(([by, what]) => ({ id, by, what, key: `${id} ${by} ${what}` })));
     const fresh = each.filter((x) => marked.current && !marked.current.has(x.key));
     marked.current = new Set(each.map((x) => x.key));
-    if (fresh.length) hop(fresh.map((x) => x.by));
+    if (!fresh.length) return;
+    hop(fresh.map((x) => x.by));
+    // Whoever said it feels it.
+    if (!calm()) for (const { id, what } of fresh) if (all.has(id)) face(all.get(id)!.by, FEELS[what], what === "heart" ? 2200 : 1300);
   }, [talk.on]);
   /** What's being reacted to. */
   const [picking, setPicking] = useState<{ id: string; held: boolean } | null>(null);
@@ -214,27 +360,38 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
 
   // A tap is a piece in the air right away, and quick taps at the same box go to everyone else as one handful.
   const [thrown, setThrown] = useState(false);
-  const hand = useRef<{ pieces: number; to: string | null; timer?: ReturnType<typeof setTimeout> }>({ pieces: 0, to: null });
+  const hand = useRef<{ id: string; pieces: number; to: string | null; timer?: ReturnType<typeof setTimeout> }>({ id: "", pieces: 0, to: null });
   const send = useRef(talk.send);
   send.current = talk.send;
   const letGo = () => {
-    const { pieces, to, timer } = hand.current;
+    const { id, pieces, to, timer } = hand.current;
     clearTimeout(timer);
-    hand.current = { pieces: 0, to: null };
-    if (pieces) void send.current("throw", { pieces, to });
+    hand.current = { id: "", pieces: 0, to: null };
+    // What couldn't be thrown comes off again.
+    if (pieces) void send.current("throw", { id, pieces, to }).then((sent) => sent || setThrew((old) => old.filter((l) => l.id !== id)));
   };
   /** Someone who isn't ready yet has kernels. */
   const popped = mood(me) !== "wait";
   useEffect(() => letGo, []);
+  /** Whether your own box uses what you're holding. */
+  const uses = !!throws && worksHere(me.outfit.hand);
   const tap = (to: string | null) => {
+    if (!to && uses) return engine.use(seatKey(me.id));
     setThrown(true);
     hop([me.id]);
     const { flavor } = me.outfit;
-    if (!calm()) toss(me.id, to, 1, { popped: popped || throws === "talk", flavor });
-    if (throws === "room") return sendThrown([tapped({ id: me.id, flavor }, to, popped, taps++)]);
-    if (hand.current.to !== to) letGo();
+    const how = { popped: popped || throws === "talk", flavor, blocked: !!to && engine.guarded(to) };
+    if (throws === "room") {
+      if (!calm()) toss(me.id, to, 1, how);
+      return sendThrown([tapped({ id: me.id, flavor }, to, popped, taps++)]);
+    }
+    const h = hand.current;
+    if (h.to !== to) letGo();
     clearTimeout(hand.current.timer);
-    hand.current.to = to;
+    if (!hand.current.pieces) hand.current = { id: makeId(), pieces: 0, to };
+    const { id, pieces } = hand.current;
+    if (to) setThrew((old) => [...old.filter((l) => l.id !== id), { id, by: me.id, at: now.current, words: "", pieces: pieces + 1, to }]);
+    if (!calm()) (toss(me.id, to, 1, how, 0, { id, from: pieces }), fly([pieceKey(id, pieces)]));
     if (++hand.current.pieces >= MOST_PIECES) letGo();
     else hand.current.timer = setTimeout(letGo, HANDFUL);
   };
@@ -250,7 +407,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
           <b className={yours ? "off" : undefined}>{name(l.by)}</b>
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
-        <p>{l.words || threwText(l, me.id, name)}</p>
+        {l.words ? <Words words={l.words} act={actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>
     );
@@ -264,9 +421,15 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   const tonight = s.together?.title.id === talk.title.id && s.together.episode === talk.episode;
   const guests = tonight ? s.together!.guests : s.guests.filter((g) => lines.some((l) => l.by === g.id));
   const seats = [...[...s.people, ...guests].filter((p) => p.id !== me.id), me];
+  there.current = seats.filter((p) => mood(p) !== "out" && (throws === "room" || mood(p) === "in")).map((p) => p.id);
 
+  // The scenery goes with what the group is watching now. A guest is only sent what's for their night, so they see the place without anything of the group's in it.
+  const where = !framed ? null : s.visit ? placeOf(talk.title) : s.now?.id === talk.title.id ? placeOf(s.now) : null;
+  const things = !where ? null : (s.scenery?.things ?? NOTHING);
+  const around = useAround(root, things, seats.length);
   return (
-    <section className={`show${puffs.length ? " talking" : ""}`} ref={root} aria-label="What people are saying">
+    <section className={`show${puffs.length ? " talking" : ""}${around ? " scene" : ""}`} ref={root} style={around ? ({ "--lift": `${around.lift}px` } as CSSProperties) : undefined} aria-label="What people are saying">
+      {where && around && <Behind place={where} things={things!} at={around} />}
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
@@ -276,11 +439,13 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
               // Taken back, and about to go.
               if (!l) return null;
               const yours = l.by === me.id;
-              const on = talk.on.get(l.id);
+              const on = talk.on.get(l.id), how = actOf(l.words);
               return (
-                <li key={p.id} className={`puff${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-line={open(l) ? l.id : undefined}>
+                <li key={p.id} className={`puff${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
+                  {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} />}
                   <svg aria-hidden="true"><path /></svg>
                   {inside(p, i, l)}
+                  {how === "love" && <Hearts />}
                   {(open(l) || on) && (
                     <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
                       {on ? <Chips on={on} /> : <Icon d={ICONS.react} size={20} />}
@@ -300,13 +465,15 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
         )}
       </div>
       <div className="people">
-        {seats.map((p) => {
+        {seats.map((p, i) => {
           const m = mood(p);
           const mine = p.id === me.id;
-          const under = word(p) || (throws && mine && !thrown ? "Tap to throw" : "");
+          // Nothing says so when it uses what they're holding (the owner's choice, 27 December 2026).
+          const under = word(p) || (throws && mine && !thrown && !uses ? "Tap to throw" : "");
+          const hand = held[p.id];
           const seat = (
             <>
-              <Box key={`${m}:${hops[p.id] ?? 0}`} of={p} mood={m} size="var(--seat, min(100%, 4rem))" pop={!!hops[p.id] || mine} look={hurt[p.id] ? { ...STILL, heap: fullHeap(hairOf(p.outfit), m, p.outfit.body) } : undefined} />
+              <ChatBox engine={engine} p={hand ? { ...p, outfit: { ...p.outfit, hand } } : p} mood={m} hop={hops[p.id] ?? 0} doing={faces[p.id] ?? null} lift={around?.riders.includes(i) ? around.lift : 0} />
               <span className="b">{name(p.id)}</span>
               <span className="w" id={`${words}${p.id}`}>{under}</span>
             </>
@@ -314,39 +481,85 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
           return (
             <div key={p.id} data-seat={p.id}>
               {throws ? (
-                <button type="button" className="seat" aria-label={mine ? "Throw popcorn in the air" : `Throw popcorn at ${p.name}`} aria-describedby={`${words}${p.id}`} onMouseDown={keepTyping} onClick={() => tap(mine ? null : p.id)}>{seat}</button>
+                <button type="button" className="seat" aria-label={mine ? (uses ? "Use what you're holding" : "Throw popcorn in the air") : `Throw popcorn at ${p.name}`} aria-describedby={`${words}${p.id}`} onMouseDown={keepTyping} onClick={() => tap(mine ? null : p.id)}>{seat}</button>
               ) : seat}
             </div>
           );
         })}
       </div>
+      {around && <CanoeFront things={things!} at={around} />}
       {picking && to && picked >= 0 && open(to) && (
         <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what) => talk.react(to.id, what)} close={() => setPicking(null)}>
           {inside(puffs[picked], picked, to)}
         </Picker>
       )}
       <div className="sky" aria-hidden="true">
-        {air.map((f) => <Piece key={f.key} f={f} hit={() => hit(f.to!)} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
+        {air.map((f) => <Piece key={f.key} f={f} hit={() => hit(f.to!)} spot={() => landing(onWords.current, f.piece)} lands={() => lands(f)} done={() => done(f)} />)}
       </div>
+      <ChatAir engine={engine} />
     </section>
   );
 }
 /** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
 const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
 export const toEnd = (list: HTMLElement | null) => list?.scrollTo({ top: 0 });
+const NOTHING: readonly never[] = [];
+/** How each way of saying something is drawn (styles.css). */
+const AS = { shout: "shouted", laugh: "laughed", love: "loved", drawn: "drawn" } as const;
+/** Moving with its feet on the ground. */
+const standing = <T extends object>(k: T) => ({ ...k, transformOrigin: "50% 100%" });
+const jump = (box: HTMLElement | null, high: number, times = 1) =>
+  box?.animate(
+    [...Array.from({ length: times }, (_, i) => high * (1 - i * 0.3)).flatMap((h) => [{ transform: "scale(1.08, 0.88)" }, { transform: `translateY(${-h}px) scale(0.94, 1.1)` }]), { transform: "none" }].map(standing),
+    { duration: 430 * times, easing: "ease-in-out" },
+  );
+/** Does something after so many milliseconds, unless the screen has gone by then. */
+function useLater() {
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  return useCallback((ms: number, what: () => void) => {
+    const t = setTimeout(() => (timers.current.delete(t), what()), ms);
+    timers.current.add(t);
+  }, []);
+}
+/** What's so for somebody only for a moment. The last thing counts, for as long as it was given. */
+function useBriefly<T>(later: ReturnType<typeof useLater>) {
+  const [all, setAll] = useState<Record<string, { what: T; n: number }>>({}), last = useRef(0);
+  const set = (id: string, what: T, ms: number) => {
+    const n = ++last.current;
+    setAll((old) => ({ ...old, [id]: { what, n } }));
+    later(ms, () => setAll((old) => (old[id]?.n === n ? Object.fromEntries(Object.entries(old).filter(([k]) => k !== id)) : old)));
+  };
+  return [Object.fromEntries(Object.entries(all).map(([id, { what }]) => [id, what])) as Partial<Record<string, T>>, set] as const;
+}
+type OnWords = ReturnType<typeof stuckOn>;
+/** The pieces that came with one thing. */
+const keysFrom = (stuck: OnWords, from: string) => [...stuck.values()].flat().filter((x) => x.from === from).map((x) => x.key);
+/** Which words a piece is on, and the how manieth it is there. */
+function landing(stuck: OnWords, piece: string | undefined): [id: string, i: number] | null {
+  for (const [id, all] of stuck) {
+    const i = all.findIndex((x) => x.key === piece);
+    if (i >= 0) return [id, i];
+  }
+  return null;
+}
+const puffOf = (el: HTMLElement | null, id: string) => el?.querySelector<HTMLElement>(`[data-puff="${CSS.escape(id)}"]`);
 const seatOf = (el: HTMLElement, id: string) => el.querySelector<HTMLElement>(`[data-seat="${CSS.escape(id)}"] .box`);
 
 const STEPS = 18;
 const FALL = 850;
-/** How long a piece is in the air, in seconds: up and down again, across to somebody, and off them. */
-const UP = 1.5, ACROSS = 0.6, OFF = 0.8;
+/** How long a piece is in the air, in seconds: up and down again, across to somebody, off them, and over to what they said. */
+const UP = 1.5, ACROSS = 0.6, OFF = 0.8, ONTO = 0.42;
 /** Where somebody's face is, from the top of their box. */
 const FACE = 0.6;
-/** Up out of a box and down again, bouncing off the sides. One that's thrown at someone goes over to them and bounces off. */
-function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void }) {
+/**
+ * Up out of a box and down again, bouncing off the sides. One that's thrown at someone goes over to them, and from there to what they said last,
+ * where it sticks (`spot`), or bounces off when there's nothing for it to stick to.
+ */
+function Piece({ f, hit, spot, lands, done }: { f: Flight; hit: () => void; spot: () => [id: string, i: number] | null; lands: () => void; done: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const now = useRef({ hit, done });
-  now.current = { hit, done };
+  const now = useRef({ hit, spot, lands, done });
+  now.current = { hit, spot, lands, done };
   useLayoutEffect(() => {
     const el = ref.current!;
     const show = el.closest<HTMLElement>(".show")!;
@@ -367,6 +580,22 @@ function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void 
         }),
         { duration: seconds * 1000, delay: after },
       );
+    /** Where that is, unless it has gone out of the window since. */
+    const sticks = (): [x: number, y: number] | null => {
+      const [id, i] = now.current.spot() ?? [], r = id && puffOf(show, id)?.getBoundingClientRect(), view = show.querySelector(".stage")!.getBoundingClientRect();
+      if (!r || r.top < view.top || r.top > view.bottom - 6) return null;
+      // The room there is between its ends, as in styles.css.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), li = puffOf(show, id)!, clear = parseFloat(li.style.getPropertyValue("--clear")) || 2 * rem, yours = li.classList.contains("yours");
+      const [across, down] = spotOf(i!), from = r.left + (yours ? clear : 0.5 * rem), room = r.width - clear - 0.5 * rem;
+      return [from - sky.left + across * room - size / 2, r.top - sky.top + down * rem - size / 2];
+    };
+    if (f.rains) {
+      const to = sticks();
+      if (!to) return now.current.done();
+      const down = el.animate([{ opacity: 1, transform: `translate(${to[0] + f.across * 90}px, -50px) rotate(${f.turn}deg)` }, { opacity: 1, transform: `translate(${to[0]}px, ${to[1]}px)` }], { duration: 480 + to[1] * 0.7, delay: f.after, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)" });
+      down.onfinish = () => now.current.lands();
+      return () => down.cancel();
+    }
     const box = seatOf(show, f.by), target = f.to && seatOf(show, f.to);
     if (!box || (f.to && !target)) return now.current.done();
     const [x, y] = over(box, 0);
@@ -388,10 +617,15 @@ function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void 
         [{ transform: "none" }, { transform: `translateX(${way * 5}px) rotate(${way * 9}deg)` }, { transform: `translateX(${way * -2}px) rotate(${way * -4}deg)` }, { transform: "none" }].map((k) => ({ ...k, transformOrigin: "50% 100%" })),
         { duration: 320, easing: "ease-out" },
       );
+      const to = f.blocked ? null : sticks();
+      if (to) {
+        air = fly(ONTO, 0, (t) => { const k = t / ONTO; return [toX + (to[0] - toX) * k, toY + (to[1] - toY) * k - 136 * k * (1 - k), f.turn * (ACROSS + t)]; });
+        return void (air.onfinish = () => now.current.lands());
+      }
       air = fly(OFF, 0, (t) => [toX - way * (50 + f.up * 90) * t, toY - 230 * t + FALL * t * t, f.turn * (ACROSS - t)]);
       air.onfinish = () => now.current.done();
     };
     return () => air.cancel();
   }, [f]);
-  return <span ref={ref}><Corn popped={f.popped} half={f.half ? 1 : 0} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} outlined /></span>;
+  return <span ref={ref}><Corn popped={f.popped} half={f.half ? 1 : 0} v={f.look} flavor={f.flavor} size={f.popped ? "100%" : "68%"} outlined /></span>;
 }

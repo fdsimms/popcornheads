@@ -1,8 +1,9 @@
+import { NO_CALENDAR, busyOn, myCalendar } from "./busy.ts";
 import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
-import { prizesFor, seenOn, setsFor } from "./prizes.ts";
+import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
 import { questionsFor } from "./questions.ts";
 import { drawings, fill, heldBy, isKeeper, remind, weeklySetup } from "./weekly.ts";
@@ -10,7 +11,7 @@ import type { ItemId } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
-import { sceneryOn } from "./scenery.ts";
+import { sceneOf, sceneryOn } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
@@ -18,7 +19,7 @@ import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
-import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
+import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
@@ -78,6 +79,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
     instead: instead ? titleView(ctx, instead) : null,
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     guestUrl: n.guest_code && `${webUrl}/guest/${n.guest_code}`,
+    busy: busyOn(ctx, everyone(ctx), n.on_date, n.at_time),
   };
 }
 /** A night as a guest sees it, whether they've joined yet or not. */
@@ -119,7 +121,7 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
 function pastView(ctx: Ctx, t: TitleRow): Past {
   const all = ratingsOf(ctx, t.id);
   const mine = ctx.me && ctx.me.id in all;
-  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t) };
+  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t), scene: sceneOf(ctx, t) };
 }
 
 function releaseView(ctx: Ctx, r: ReleaseRow): Release {
@@ -164,6 +166,15 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
   };
 }
 
+/** Somebody can have used a prize that I can't know they've won yet, so I see them use what I see in their hand instead. With nothing there, I don't hear of it. */
+function asSeen(ctx: Ctx, lines: Line[]): Line[] {
+  if (!lines.some((l) => l.used)) return lines;
+  const people = new Map([...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)].map((p) => [p.id, p]));
+  return lines.flatMap((l) => {
+    const p = people.get(l.by), used = l.used && p ? seenUsing(ctx, p, l.used) : l.used;
+    return used === "none" ? [] : used ? [{ ...l, used }] : [l];
+  });
+}
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
 export function talkFor(ctx: Ctx, on: On): Reading {
   const me = ctx.me!.id;
@@ -182,7 +193,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       lost: !!p && lostTrack(p, now),
       done,
       tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
-      lines: heard(all, me, p, done, now),
+      lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
@@ -217,7 +228,7 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [],
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [],
   };
 }
 
@@ -260,6 +271,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n, webUrl)),
     nightTime: lastTime(ctx),
+    calendar: myCalendar(ctx),
     answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
     releases: releases.map((r) => releaseView(ctx, r)).sort((a, b) => (a.startOn ?? "9").localeCompare(b.startOn ?? "9") || a.name.localeCompare(b.name)),

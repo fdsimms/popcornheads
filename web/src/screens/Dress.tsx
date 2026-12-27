@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useApp } from "../app.tsx";
 import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
+import { lightOn } from "../icon.tsx";
 import { OnlyButton } from "../only.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
@@ -11,17 +12,16 @@ import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
 // through and six made-up ones at a time). Only its color is yours alone.
 
-/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`, and a guest's is plum. */
-const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
+/** Behind it, and the light it stands in. */
 const lit = (box: number) => {
-  const [deep, glow] = STAGE[box] ?? ["#33213d", "#6d5a7c"];
+  const [deep, glow] = lightOn(box);
   return { "--deep": deep, "--glow": glow } as CSSProperties;
 };
 
@@ -139,7 +139,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   const save = async () => {
     if (!(await act("/me", { ...on }))) return;
     if (fresh) return setMade(true);
-    say("Saved.");
+    say("You're wearing it now.");
     go(home);
   };
 
@@ -149,7 +149,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   if (made) return <Made me={me} others={others} />;
   if (over) return over;
   const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
-  const keep = fresh ? "Done" : "Save";
+  const keep = fresh ? "Done" : "Wear now";
   return (
     <Page lay="dress">
       <main>
@@ -227,9 +227,9 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   );
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
-/** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
-const SORT: Record<Part, string> = { body: "Box", print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
-const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
+/** A show's things, under the part each goes on, so it's plain which replace each other: only one from under a heading can be on
+ * (the owner's choice, 27 December 2026, over one "Face" heading with a gray tray for each part, or a small mark on each thing). */
+const sorted = (show: ShowId) => PART_NAMES.map((part) => ({ label: labelOf(part), things: setFor(show).filter((x) => x.part === part) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
@@ -243,19 +243,21 @@ function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dr
 /** A show's prize, at the top of its things: in gray, and only there to look at, until you've won it. */
 function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const { s, me } = useApp();
+  const [why, setWhy] = useState(false);
   const prize = prizeOf(show);
   if (!prize) return null;
   const prizes = s.prizes.filter((z) => showFor(z) === show), mine = prizes.find((z) => z.person === me.id);
   const others = s.people.filter((p) => p.id !== me.id && prizes.some((z) => z.person === p.id)).map((p) => p.name);
   return (
-    <div className="sort" role="group" aria-label="Prize">
-      <p><b>Prize</b><span>{on.outfit[prize.part] === prize.id && prize.name}</span></p>
+    <div className="sort" role="group" aria-label="Finale Prize">
+      <p><b>Finale Prize<button type="button" className="why" aria-label="How to win the Finale Prize" aria-expanded={why} onClick={() => setWhy(!why)}><Icon d={ICONS.info} size={18} /></button></b><span>{on.outfit[prize.part] === prize.id && prize.name}</span></p>
+      {why && <span>Each season of {showName(show)} has one question for this prize. The closest guess wins it. If there's a tie, everyone votes on who gets it.</span>}
       <div className="grid two">
         {mine ? <OnOff thing={prize} on={on} onPick={onPick} /> : (
           <div className="cell locked" role="img" aria-label={`${prize.name}, which you haven't won`}><Up part={prize.part} id={prize.id} on={{ ...on, gray: true }} /><span className="padlock"><Icon d={ICONS.lock} size={18} /></span></div>
         )}
         <div className="tight">
-          <span className="b">{mine ? "You won this" : `Have the closest guess about ${showName(show)} to win this`}</span>
+          {mine && <span className="b">You won this</span>}
           {mine && <span>{mine.words}</span>}
           {others.length > 0 && <span>{listText(others)} won it{mine ? " too" : ""}</span>}
         </div>
@@ -277,13 +279,17 @@ function Up({ part, id, on: { box, outfit, gray } }: { part: Part; id: string; o
 }
 /**
  * Whether the outfit that's on is one of the saved ones, and the toggle that adds it or takes it back out. Both the stage's button and the
- * Outfits tab use it, so they can't disagree. Both are done right away, so leaving without saving the box keeps them. Taking one out leaves it
- * on, and adding it again brings it back.
+ * Outfits tab use it, so they can't disagree. Both are done right away, so leaving without tapping the button at the bottom keeps them. Adding one
+ * puts it on too, or Now would go back to the old outfit. Taking one out leaves it on, and adding it again brings it back.
  */
 function useSavedToggle(outfit: Outfit) {
   const { s, act, busy } = useApp();
   const kept = s.me.outfits.find((o) => sameOutfit(o.outfit, outfit));
-  const toggle = () => act(kept ? `/me/outfits/${kept.id}/remove` : "/me/outfits", { outfit });
+  const toggle = async () => {
+    if (kept) await act(`/me/outfits/${kept.id}/remove`, { outfit });
+    // Worn first, so a full list of saved ones still leaves it on.
+    else if (await act("/me", { outfit })) await act("/me/outfits", { outfit });
+  };
   return { kept, busy, toggle };
 }
 /** The outfits you've saved, and the one button for the outfit that's on (`useSavedToggle`). */

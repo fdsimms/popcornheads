@@ -37,7 +37,8 @@ export function Now() {
             {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
         )}
-        <main>
+        {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
+        {!scenery?.full && <main>
           {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
           {scenery?.editing ? <Arranging of={scenery} /> : (
             <div className="rest">
@@ -46,16 +47,16 @@ export function Now() {
               <Prompts />
             </div>
           )}
-        </main>
+        </main>}
       </Page>
     </Tossing>
   );
 }
 
-/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx). */
-function FrontRow({ aboard }: { aboard?: ReadonlyMap<number, number> }) {
+/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx). `full` is for a scene from History, which has nothing to do with the next night. */
+export function FrontRow({ aboard, full }: { aboard?: ReadonlyMap<number, number>; full?: boolean }) {
   const { s } = useApp();
-  const answers = s.night && !s.night.begun ? s.night.answers : null;
+  const answers = s.night && !s.night.begun && !full ? s.night.answers : null;
   return (
     <div className="seats">
       {s.people.map((p, i) => {

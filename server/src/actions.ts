@@ -2,6 +2,7 @@ import { newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
+import { keepScene } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
@@ -186,6 +187,7 @@ export function finish(ctx: Ctx, quit = false) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const t = current(ctx);
+    keepScene(ctx);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
     endNights(ctx);
     // A night set aside for something else goes ahead whatever's on.

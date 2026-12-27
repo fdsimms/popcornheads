@@ -6,11 +6,12 @@ import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
 import { useBringPush } from "./groups.tsx";
+import { useIcon } from "./homeScreen.tsx";
 import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
-import { Page } from "./ui.tsx";
+import { Loading } from "./ui.tsx";
 import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
@@ -18,6 +19,7 @@ import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { Guest, Invited, NoNight } from "./screens/Guest.tsx";
 import { History } from "./screens/History.tsx";
+import { Scene } from "./screens/Scene.tsx";
 import { In, Join, Out, SignIn, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
@@ -36,6 +38,7 @@ import { Vote } from "./screens/Vote.tsx";
 import { Drawings } from "./screens/Drawings.tsx";
 import { Week } from "./screens/Week.tsx";
 import { Weekly } from "./screens/Weekly.tsx";
+import { Credits } from "./credits.tsx";
 import { wantedPage } from "./wanted.tsx";
 
 function Screen() {
@@ -48,7 +51,7 @@ function Screen() {
   if (first === "sign-in") return <SignIn />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
-    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
+    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Loading />}>
       <Inside address={address} />
     </AppState>
   );
@@ -56,11 +59,13 @@ function Screen() {
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
   useBringPush();
+  useIcon();
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second, third] = pathname.split("/");
   const night =
     first === "together" ? <Together />
     : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
+    : first === "credits" && second ? <Credits key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
     : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />
     : null;
@@ -85,6 +90,7 @@ function Inside({ address }: { address: string }) {
     : first === "weekly" && second ? <Weekly key={second} id={second} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
+    : first === "scene" && second ? <Scene key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />

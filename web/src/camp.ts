@@ -1,13 +1,14 @@
+import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
-import { BARK, FERN, HATS, KHAKI, LEAF, LIME, crabArt, flame, leaf, part, split } from "./outlast.ts";
+import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
-import { HIDES, type Pose, REST, posesOf, rockAt, seenAs, spinAt } from "../../shared/stir.ts";
+import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 
 // The scenery from Outlast (shared/scenery.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
 // tapped (shared/stir.ts says how), around its own 0, 0. The crab tree and the canoe are drawn from what the group said about them, not from a picture.
 
-const TRUNK = "#8B6240", PALM = "#A9825A", HULL = "#A46A3C", INSIDE = "#5F3B27", PLANK = "#8A5733";
+const TRUNK = "#8B6240", PALM = "#A9825A", PLANK = "#8A5733";
 
 /** Its branches, the leaves behind the trunk, then the trunk standing on its roots. */
 const crabTree = part(
@@ -19,9 +20,8 @@ const crabTree = part(
     solid("M-20 -44Q-14 -110 -18 -160Q-20 -200 -8 -244Q4 -252 14 -244Q12 -196 20 -160Q18 -110 22 -44Q0 -34 -20 -44Z", TRUNK) +
     pen("M-8 -70Q-4 -100 -8 -130M8 -110Q11 -140 6 -176M-6 -168Q-8 -190 0 -216M2 -58V-76", 2, mix(TRUNK, DARK, 0.35)) + pen("M-13 -150Q-13 -186 -4 -230", 2.4, mix(TRUNK, "#ffffff", 0.22)),
 );
-/** Each crab on it by itself, around its own place. */
-export const CRABS = TREE_CRABS.map(([kind, pose, , , a, k, lead]) => turn(`rotate(${a})`, crabArt({ kind, pose, lead, k })));
-const crabs = TREE_CRABS.map(([, , x, y], i) => turn(`translate(${x} ${y})`, part("crawl", CRABS[i]))).join("");
+/** Each crab on it is by itself, so it can be gone while it's off (shared/toss.ts). */
+const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead]) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", crabArt({ kind, pose, lead, k })))).join("");
 
 const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3])).join("");
 /** Its back, something to sleep on, two posts and a roof of leaves tied to them. */
@@ -34,14 +34,6 @@ const leanTo = part(
     pen("M-104 -134L-96 -122M-96 -134L-104 -122M104 -134L96 -122M96 -134L104 -122", 3, KHAKI),
 );
 
-/** Its near side goes in front of whoever is in it, and its far side behind them. Somebody has carved a crab in it. */
-const canoe = part(
-  "spins",
-  solid("M-172 -66Q-100 -44 0 -42Q100 -44 172 -66Q168 -22 126 -4Q60 4 0 4Q-60 4 -126 -4Q-168 -22 -172 -66Z", HULL) + pen("M-140 -34Q-70 -20 0 -20Q70 -20 140 -34M-104 -12Q-60 -6 -20 -6M30 -7Q70 -7 104 -12", 2.2, mix(HULL, DARK, 0.35)) +
-    pen("M-166 -61Q-100 -39 0 -37Q100 -39 166 -61", 3.4, mix(HULL, "#ffffff", 0.32)) +
-    turn("translate(-104 -27) rotate(8)", pen("M-6 0Q-6 -5 0 -5Q6 -5 6 0Q0 5 -6 0ZM-6 -3L-11 -8M6 -3L11 -8M-5 3L-9 6M5 3L9 6", 1.7, mix(HULL, DARK, 0.5))),
-);
-const farSide = part("spins", solid("M-172 -66Q-100 -62 0 -62Q100 -62 172 -66Q100 -30 0 -30Q-100 -30 -172 -66Z", INSIDE, THIN));
 /** The river it's on. It has no outline, because it isn't a thing. */
 export const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
 
@@ -62,9 +54,10 @@ const palm =
   ) + turn("translate(-22 -178)", nut) + turn("translate(6 -177)", nut) + turn("translate(-8 -170)", part("drops", nut));
 
 const ferns =
-  // Its frog is down behind them until they're tapped.
-  `<g class="peeks" opacity="0" transform="translate(0 ${HIDES})">${turn("translate(0 -70) scale(1.75)", HATS["tree-frog"].draw())}</g>` +
-  turn("scale(2)", part("rustles", [[-32, 2, -60, 48], [32, 2, 60, 48], [-24, 2, -38, 60], [24, 2, 38, 60], [-13, 3, -17, 52], [13, 3, 17, 52], [0, 4, 0, 38]].map(([x, y, a, l], i) => leaf(x, y, a, l, 14, [LIME, LEAF, FERN][i % 3])).join("") + split(-22, 6, -24, 20, LEAF) + split(23, 6, 22, 20, FERN)));
+  // Its frog is down behind them until they're tapped. The small ones in the middle hide the end of it, and it holds on to the two beside them.
+  `<g class="peeks" opacity="0" transform="translate(0 ${HIDES})">${turn("translate(0 -56) scale(1.75)", PEEKING.frog)}</g>` +
+  turn("scale(2)", part("rustles", [[-32, 2, -60, 48], [32, 2, 60, 48], [-24, 2, -38, 60], [24, 2, 38, 60], [-13, 3, -17, 52], [13, 3, 17, 52], [-9, 4, -9, 38], [9, 4, 9, 38], [0, 5, 0, 30]].map(([x, y, a, l], i) => leaf(x, y, a, l, 14, [LIME, LEAF, FERN][i % 3])).join("") + split(-22, 6, -24, 20, LEAF) + split(23, 6, 22, 20, FERN))) +
+  [1, -1].map((s) => turn(`translate(${s * 30} -70) scale(${s * 1.75} 1.75)`, `<g class="holds" opacity="0">${turn("rotate(25)", PEEKING.arm)}</g>`)).join("");
 
 /** The board swings by the nail on its left (`moveCamp`). What it says is written on it by scenery.tsx. */
 export const BOARD = solid("M-76 -98L74 -104L78 -52L-72 -46L-79 -60L-71 -72Z", PLANK) + pen("M-58 -88L40 -92M-40 -56L62 -60", 1.8, mix(PLANK, DARK, 0.35)) + bit(oval(-43, -91, 3) + oval(43, -95, 3), GOLD);
@@ -75,7 +68,7 @@ const NAIL = "-43 -91";
 export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }> = {
   "crab-tree": { svg: crabTree + crabs, view: "-190 -345 380 360" },
   "lean-to": { svg: leanTo, view: "-145 -185 290 205" },
-  canoe: { svg: canoe, back: farSide, view: "-185 -85 370 105" },
+  canoe: { svg: part("spins", CANOE.front), back: part("spins", CANOE.back), view: "-185 -85 370 105" },
   campfire: { svg: campfire, view: "-62 -78 124 104" },
   palm: { svg: palm, view: "-125 -285 235 300" },
   ferns: { svg: ferns, view: "-158 -138 316 164" },
@@ -88,22 +81,57 @@ const FROM = -760, TO = 1530, SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5
 const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   let d = `M${from} 80V${y}`, x = from;
   for (let i = 0; x < TO; i++) { const w = sizes[i % sizes.length]; d += `q${w / 2} ${num(-w * 0.62 * up)} ${w} 0`; x += w; }
-  return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -1200V")}V-1200Z`;
+  return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -2400V")}V-2400Z`;
 };
 /** Something that comes back every `apart`, all the way across. */
 const across = (apart: number, draw: (x: number, i: number) => string) => Array.from({ length: Math.ceil((TO - FROM) / apart) }, (_, i) => draw(FROM + i * apart, i)).join("");
 const JUNGLE =
-  bit(`M${FROM} 80V-1200H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
+  bit(`M${FROM} 80V-2400H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
   bit("M196 -170C160 -300 214 -430 330 -452C410 -500 530 -470 560 -392C604 -320 596 -240 566 -170Z", LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) +
-  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200H${x + w + 6}Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
-  across(620, (x) => turn(`translate(${x + 130} 0)`, pen("M118 -1200V-420Q120 -380 128 -372M150 -1200Q146 -500 236 -470Q330 -440 352 -1200M520 -1200Q548 -500 640 -494Q690 -490 684 -1200M664 -480V-380", 4, VINE))) +
+  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
+  across(620, (x) => turn(`translate(${x + 130} 0)`, pen("M118 -2400V-420Q120 -380 128 -372M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400M664 -480V-380", 4, VINE))) +
   bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH) + bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2) +
   solid(`M${FROM} 80V-178${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
 const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
-/** What's behind everything in each place, and what's at the edges of the picture, on the left. */
-export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR } };
+/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. */
+export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string }> = { jungle: { far: JUNGLE, near: NEAR, ground: GROUND } };
+
+// A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
+// it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.
+/** How far a sheet falls before it looks the same again. */
+const SHEET = 480;
+/** How many of them are drawn one above the other, enough to reach the top of a phone that's showing the scenery over the whole screen. */
+const STACK = 5;
+/** A number from 0 to 1 that looks picked at random, and is the same on every phone. */
+const scatter = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const drops = (n: number, long: number, wide: number, c: string, from: number) =>
+  pen(Array.from({ length: n * STACK }, (_, i) => {
+    // Across in even steps and nudged, so there are no gaps and no stripes.
+    const k = i % n, x = -300 + ((k + scatter(k + from)) / n) * 1400, y = (scatter(k * 3 + from + 7) + Math.floor(i / n) - (STACK - 1)) * SHEET;
+    return `M${num(x)} ${num(y)}l${num(-long * 0.16)} ${long}`;
+  }).join(""), wide, c);
+const splashes = (from: number) =>
+  pen(Array.from({ length: 16 }, (_, i) => { const x = ((i * 211 + from) % 860) - 40, y = -8 - ((i * 47 + from) % 150); return `M${x - 9} ${y - 7}l5 6M${x} ${y - 11}v8M${x + 9} ${y - 7}l-5 6`; }).join(""), 2.6, "#DCEFF5");
+export const RAIN =
+  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
+  `<g class="splash0">${splashes(17)}</g><g class="splash1">${splashes(433)}</g>`;
+/** Puts the rain where it is `s` seconds in. */
+function pour(el: HTMLElement, s: number | null) {
+  const rain = el.querySelector<SVGElement>(".downpour");
+  if (!rain) return;
+  const hard = pourAt(s), at = s ?? 0;
+  rain.style.display = hard ? "block" : "none";
+  if (!hard) return;
+  const set = (name: string, attr: string, value: string) => rain.querySelector(`.${name}`)!.setAttribute(attr, value);
+  set("dark", "opacity", (hard * 0.34).toFixed(3));
+  for (const [name, speed] of [["far", 620], ["near", 940]] as const) {
+    set(name, "transform", `translate(0 ${num((at * speed) % SHEET)})`);
+    set(name, "opacity", (hard * 0.85).toFixed(3));
+  }
+  for (const i of [0, 1]) set(`splash${i}`, "opacity", Math.floor(at * 9) % 2 === i ? hard.toFixed(3) : "0");
+}
 
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");
@@ -112,24 +140,26 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   const set = (parts: Iterable<Element>, pose: Pose, around?: string) => {
     for (const it of parts) (it.setAttribute("transform", written(pose, around)), it.setAttribute("opacity", num(pose.shows).toString()));
   };
-  let sails = { x: 0, y: 0, turn: 0 };
+  pour(el, toss.stirredFor("rain"));
+  let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")), tip = (tips * Math.PI) / 180;
-  for (const it of el.querySelectorAll<SVGElement>("[data-crab]")) set([it], toss.crabPose(+it.dataset.crab!, true));
   for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {
     const id = thing.dataset.thing as ThingId, s = toss.stirredFor(id);
     for (const [name, pose] of posesOf(id, s)) set(thing.querySelectorAll(`.${name}`), pose, name === "hangs" ? NAIL : "");
     // Each is there twice, because everything has an outline.
-    if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => set([it], toss.crabPose(i % TREE_CRABS.length)));
+    if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => it.setAttribute("opacity", toss.isOff(i % TREE_CRABS.length) ? "0" : "1"));
     if (id !== "canoe") continue;
     // How far it goes is for everyone in it, so it's the same however small the canoe is, or which way around.
-    const size = +thing.dataset.size!;
+    const size = +thing.dataset.size!, way = Math.sign(size);
+    big = Math.abs(size);
     sails = spinAt(toss.roundFor(), thing.dataset.way === "left" ? -1 : 1);
-    set(thing.querySelectorAll(".spins"), { ...REST, x: sails.x / size, y: sails.y / Math.abs(size), turn: tips * Math.sign(size), wide: seenAs(sails.turn) });
+    set(thing.querySelectorAll(".spins"), { ...REST, x: sails.x / size, y: sails.y / big, turn: tips * way });
+    turnCanoe(thing, sails.turn * way);
   }
   // Whoever is in it goes up and down as it rocks, goes around with it, and past each other. Everyone else is where they always are, also when it has just been moved away from them.
   for (const seat of el.querySelectorAll<HTMLElement>(".seats > span")) {
-    const from = +(seat.dataset.from ?? NaN), a = (sails.turn * Math.PI) / 180, going = !Number.isNaN(from) && (a > 0 || tips !== 0), at = from * Math.cos(a);
-    seat.style.transform = going ? `translate(${num((sails.x + at - from) * k)}px, ${num((sails.y + at * Math.sin(tip)) * k)}px)` : "";
-    seat.style.zIndex = going && from * Math.sin(a) > 0.01 ? "1" : "";
+    const from = +(seat.dataset.from ?? NaN), going = !Number.isNaN(from) && (sails.turn > 0 || tips !== 0), at = riderAt(from, sails.turn, big);
+    seat.style.transform = going ? `translate(${num((sails.x + at.x) * k)}px, ${num((sails.y + at.y + (from + at.x) * Math.sin(tip)) * k)}px)` : "";
+    seat.style.zIndex = going && at.near ? "1" : "";
   }
 }

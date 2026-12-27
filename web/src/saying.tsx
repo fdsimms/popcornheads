@@ -178,12 +178,12 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
         <div className="acts">
           <div className="row">
             {children}
-            <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>
+            {more && <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>}
           </div>
           {/* A new one each time, so it never opens on a question from before. */}
           <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
         </div>
-        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws="talk" list={list}>
+        <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws="talk" framed list={list}>
           <p className="hush">
             {begun ? "Press play on your TV now" : HOW}
             {!begun && <span className="finger">Hold what someone says to react to it.</span>}

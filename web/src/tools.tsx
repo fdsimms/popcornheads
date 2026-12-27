@@ -90,6 +90,8 @@ export class Tools {
   here: boolean;
   /** Where the corner was. */
   private corner: [w: number, floor: number] | null = null;
+  /** How much further up the corner is, where a phone takes a finger at the very bottom for itself. */
+  private lift = 0;
   private stage: Holder;
   /** The ones there are. With only one there's no tray. */
   readonly ids: readonly ToolId[];
@@ -339,7 +341,7 @@ export class Tools {
     if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46) }[id], 1];
     if (way === "tips") return [this.tips!.x, this.tips!.y, -112, 1];
     const up = id === "vacuum" && this.stage.toss.cluttered ? RISES : 0;
-    return [w - tucked[0], floor + (way === "away" ? 130 : tucked[1] - up), tucked[2], 1];
+    return [w - tucked[0], floor + (way === "away" ? 130 : tucked[1] - up - this.lift), tucked[2], 1];
   }
   /** How far down the lowest of it is, from where its drawing's 0, 0 is. */
   private below(id: ToolId) {
@@ -358,6 +360,7 @@ export class Tools {
     if (this.box) this.box.style.bottom = `${tall - room.floor}px`;
     // The window has changed, or a phone's browser has put its own bars away. What waits at the floor goes along with that.
     const [w, floor] = this.corner ?? [room.w, room.floor], [right, down] = [room.w - w, room.floor - floor];
+    if (!this.corner || right || down) this.lift = parseFloat(getComputedStyle(document.body).getPropertyValue("--below")) || 0;
     this.corner = [room.w, room.floor];
     let moving = this.busy;
     for (const id of this.ids) {
@@ -371,7 +374,7 @@ export class Tools {
       l.el.dataset.way = way;
       l.el.dataset.mess = way === "tucked" && id === "vacuum" && this.messy ? "1" : "";
       l.el.classList.toggle("running", way === "held");
-      l.el.classList.toggle("stuck", this.stuck && this.hand?.tool === id);
+      l.el.classList.toggle("on-mouse", this.stuck && this.hand?.tool === id);
       l.el.style.transform = `translate(${l.x}px, ${l.y - room.floor}px) rotate(${l.turn}deg) scale(${l.k})`;
       // Put away, it's in a room that ends at the floor, which cuts it off there: in front of popcorn and still behind the tabs. It's in there from
       // the way down, and until all of it is above the tabs when it's taken out.

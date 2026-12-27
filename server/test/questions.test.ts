@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { type Guessed, MOST_OPEN, allRight, closest, dueOn, isRight, lastLock, linesOf, locksText, picksFrom, rightOf, twice, votedFor, votersOn } from "../../shared/questions.ts";
 import type { Volley } from "../../shared/thrown.ts";
-import type { Question, State } from "../../shared/types.ts";
+import { COUNTDOWN } from "../../shared/together.ts";
+import type { Heard, Question, State } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
 describe("what counts as right", () => {
@@ -346,6 +347,28 @@ describe("the prize", () => {
     await a.say(a.Dee, [0]);
     expect((await a.Cam.state()).prizes).toHaveLength(1);
     expect(await a.hand(a.Ana, "Cam")).toBe("gold-flare-gun");
+  });
+  it("is something else that they used during a show, to anyone who doesn't", async () => {
+    const a = await over();
+    await a.wear(a.Ben, "soda");
+    await a.say(a.Dee, RIGHT);
+    await a.look(a.Ben);
+    await a.wear(a.Ben, "gold-flare-gun");
+    await a.agree();
+    const now = Date.parse("2026-12-04T01:30:00Z"), on = { title: a.title, episode: 8 };
+    a.go(new Date(now).toISOString());
+    for (const d of [a.Ana, a.Cam]) await d.post("/api/together/ready", { ready: true, episode: 8, position: 0 });
+    a.go(new Date(now + COUNTDOWN + 60_000).toISOString());
+    await a.Ben.post("/api/talk/use", on);
+    const used = async (d: typeof a.Ana) => {
+      const reader = (await d.raw("GET", `/api/talk/live?title=${a.title}&episode=8`)).body!.getReader();
+      const text = new TextDecoder().decode((await reader.read()).value);
+      await reader.cancel();
+      return (JSON.parse(text.split("\n\n")[0].replace("data: ", "")) as Heard).lines.map((l) => l.used);
+    };
+    expect([await used(a.Ben), await used(a.Dee), await used(a.Cam)]).toEqual([["gold-flare-gun"], ["gold-flare-gun"], ["soda"]]);
+    await a.look(a.Cam);
+    expect(await used(a.Cam)).toEqual(["gold-flare-gun"]);
   });
   it("shows on them only to someone who knows what happened", async () => {
     const a = await over();

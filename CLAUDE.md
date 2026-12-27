@@ -32,7 +32,11 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts` or `guests.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts` or `busy.ts`**, not in the app.
+- **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy
+  (`Night.busy`) and never what or when, only for nights that are put to the group or set, because trying times on the page where you suggest them would work
+  out somebody's hours. Guests get none of it. A link is as good as a password: it's never logged or sent back, and only calendar hosts are fetched
+  (`CALENDAR_HOSTS`). The iPhone app sends times only, and names stay on that phone. Anything new that shows any of it gets a case in `server/test/nights.test.ts`.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
@@ -65,9 +69,23 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner.
-- **During a show, a tap throws popcorn**: your own box throws it in the air, and someone else's throws it at them (the owner's choice, 26 December 2026).
-  It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now.
+- **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
+  as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
+  (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
+  It isn't pulled off and flung as on Now, because eyes are on the TV. It belongs to that minute of the episode, so it never hits anyone on Now, and what somebody used is kept and heard
+  the same way (`used`, `shared/talk.ts`). A prize looks like what they had on before it to whoever hasn't looked at that question yet (`asSeen`, `views.ts`).
   While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
+- **What's said during a show acts itself out** (`shared/acting.ts`, tested; `web/src/fun.tsx`; the owner's choice, 27 December 2026, all four of the ideas in a mock). Capitals are a shout that makes
+  everyone flinch, a laugh bounces, "nooooo" swells, and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
+  loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
+  sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
+  nothing keeps moving by itself, because eyes are on the TV.
+- **Popcorn that's stuck to words is small and behind their top edge**, away from the corner where reactions go (`--clear`, `place` in `stage.tsx`; the owner's choice, 27 December 2026, over big pieces on top
+  of them, which took away from the reactions).
+- **Tricks in the chat run in the same engine as on Now** (`ChatEngine`, `web/src/fun.tsx`, over `Engine`, `toss.tsx`), so a new thing to hold works there by itself. What's left lying about goes back to a box
+  that's short of it, or away (`tidyAway`, `shared/toss.ts`), because it would be in front of what's being read.
+- **The scenery from Now is behind the chat too** (`web/src/behind.tsx`; the owner's idea, 27 December 2026), only to look at, and dimmed so what's said is easy to read. Whoever is in the canoe sits in it: its near side is in
+  front of the bottom of their boxes, under their faces. A show without scenery has the plain window.
 - **Nobody gets a message that there's an episode to catch up on** (the owner's choice, 26 December 2026). Now says so when they open the app.
 - **The demo is the real app over a database in memory** (`server/src/demo.ts`), at `/demo` with a cookie of its own, so nothing in it can reach the
   real group: no email, no notifications, and no way to send a link. Something new that takes more than one person needs the pretend people to do
@@ -85,6 +103,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
   outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
   has the box until they pick another.
+- **Your box can be the icon on your Home Screen**, up close on its own color (`web/src/icon.tsx`; the owner's choice, 27 December 2026, over the whole box, a yellow
+  background and a widget). Added from Safari it's the box with everything on it (`useIcon`, `web/src/homeScreen.tsx`), and an iPhone never changes it after that. It's put on the
+  page as the picture itself (`data:`), a PNG, because an iPhone doesn't take a drawing there.
+- **The iPhone app's icons are all built into it**, because Apple allows nothing else: one for each color with each hat that isn't put away (`web/src/appIcons.ts`, drawn into `phone/icons`).
+  After a new hat, or a change to how a box looks, run `npm run draw` in `phone/`; `server/test/appIcons.test.ts` says so when one is missing or looks different now. They're on phones after the next build, so the app
+  tells the site which it has (`popcornheadsIcon`, `web/src/phone.ts`), and the site offers nothing else. An icon's name never changes, because it's saved on people's phones.
 - **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
   Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
   `solid`, `strap` and `bit`, which pick the line, and add no black outlines, shadows, textures or gradients. A drawing never uses a `style` attribute,
@@ -98,7 +122,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   2026, over the app making them). Everyone can wear all of it but its prize (below). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
-  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The one that was, `binoculars`, went at the owner's word, with nobody wearing it (`GONE`, `shared/outfitCode.ts`).
+  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The two that were, `binoculars` and the `grub` mouth, went at the owner's word, and whoever still had one saved gets the plain one (`GONE`, `shared/outfitCode.ts`).
 - **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
   being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is.
   A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from
@@ -149,8 +173,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender won.
-- **Anyone in the group can suggest something to wear from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
-  want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set, never an everyday thing, so with no show on there's no way to
+- **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
+  One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
+  time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
+  else wants it inside. An award nobody did anything to get isn't shown.
+- **Anyone in the group can suggest something to wear, or for the scenery, from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
+  want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set or scenery, never an everyday thing, so with no show on there's no way to
   suggest anything (the owner's choice, 27 December 2026). What was suggested stays on the list after the show is over. In code it's "wanted", because "suggestions" are shows and games
   like ones they've finished. They go to whoever started the group (`started_by`), who is the owner, since starting one takes the setup code. Groups from before that was saved have
   whoever has been in them the longest.
@@ -189,16 +217,17 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
-  vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form.
+  vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
+  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`).
 - **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
   the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle
   is drawn flat, with a straight edge between the red and the wood: rounded, it looked like a maraca.
 - **Only what a tool does to somebody is told to other phones** (`Tooled`, `shared/thrown.ts`; `/popcorn/tool`): a thrown one that hit them, or a duster that made them sneeze.
-  Popcorn that's batted, flicked or tipped out is a throw like any other. Cleaning up is only seen by whoever does it. A thrown tool is never saved as a hit, and a blade or an umbrella
+  Popcorn that's batted, flicked or tipped out is a throw like any other. Cleaning up is only seen by whoever does it, and so is all of it in a scene from History (`local`). A thrown tool is never saved as a hit, and a blade or an umbrella
   keeps it off. The paddle leaves alone what's on its way to somebody else, as a blade does. A new tool needs a drawing, its places in `SPECS` (`web/src/tools.tsx`), its size, and what
   it does to each kind of thing on the page. What a finger lands on has to be an element of its own (`.grip`), because on a drawing a finger scrolls the page.
-- **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
+- **Tapping what a box is holding does something, on Now and during a show** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
   rains on everyone, the hermit crab goes to get a piece of popcorn to wear, the soda fizzes over and shoots what's lying about into the air, the handful of popcorn is
@@ -246,7 +275,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   hasn't said, so neither lasts, and a mouth that's munching never turns down. Everything ends the way a face always is, or it jumps (`server/test/idle.test.ts`). New
   eyes, glasses or a new mouth go in the lists at the top of `shared/idle.ts`, or only what suits any face happens on them.
 - **A sneeze sends real popcorn out of the box on Now** (`sneeze`, `shared/toss.ts`; the owner asked for the popcorn and an "Achoo!", 27 December 2026). Nobody threw it, so it goes
-  past everyone, is never a hit and isn't sent to anyone, and it goes home by itself, or a page that's left open would fill up with popcorn. Everywhere else it's drawn (`OUT`,
+  is never a hit and isn't sent to anyone, and it lies where it fell like any other loose popcorn (the owner's choice, 27 December 2026, over it going back into the box by itself). Everywhere else it's drawn (`OUT`,
   `web/src/moves.ts`). A kiss lets go of the heart it already has, so there are never two of them.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
@@ -263,10 +292,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
-  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is.
-- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab can also be
-  pulled off its tree and dropped anywhere: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it
-  weren't there, and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
+  a drawing of its side that was only made narrower looked like a cup when it was end on.
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
+  tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
+  and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
+  and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

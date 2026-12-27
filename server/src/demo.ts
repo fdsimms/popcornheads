@@ -12,7 +12,7 @@ import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
 import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
-import { dayIn, timeIn } from "./time.ts";
+import { dayIn, instantOf, timeIn } from "./time.ts";
 import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
 import { type Outfit, setsOut, surpriseOutfit } from "../../shared/outfit.ts";
@@ -119,6 +119,9 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   const you = phone({ ...who, household: 0, seat: 0 });
   const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify({ ...surpriseOutfit(setsOut([])), ...HOLDS[i] }) }));
   const idOf = (x: Who) => (x === "you" ? you.id : them[x].id);
+  // One of them has something on some evenings, so picking a night shows what that looks like.
+  const theirs = [2, 4, 9].map((n) => dayIn(tz, new Date(now.getTime() + n * 86_400_000))).map((day) => ({ start: instantOf(day, "18:00", tz).toISOString(), end: instantOf(day, "23:00", tz).toISOString(), title: "" }));
+  db.prepare("INSERT INTO calendars (person_id, source, url, events, read_at) VALUES (?, 'phone', NULL, ?, ?)").run(them[0].id, JSON.stringify(theirs), now.toISOString());
   const as = (x: Who) => contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === idOf(x))!, now);
   const { today } = as("you");
 

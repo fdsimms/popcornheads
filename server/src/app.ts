@@ -5,6 +5,7 @@ import { streamSSE } from "hono/streaming";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
+import * as busy from "./busy.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
 import { feed } from "./calendar.ts";
@@ -53,6 +54,8 @@ export interface Deps {
   deliver: () => void;
   /** Where someone can try it with pretend people. A demo has none of its own. */
   demos?: Demos;
+  /** Reads a calendar link (busy.ts). A demo has none. */
+  readLink?: busy.ReadLink;
   /** The cookie that says who's asking. A demo has its own. */
   cookie?: string;
 }
@@ -66,7 +69,7 @@ type Env = { Variables: { ctx: Ctx } };
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
   ..."/state /together/live /talk/live /popcorn/live".split(" ").map((x) => `GET /api${x}`),
-  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
@@ -409,6 +412,13 @@ export function createApp(deps: Deps) {
 
   // Nights
   change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));
+  // What you have on (busy.ts).
+  change("/calendar/link", (ctx, b) => {
+    if (!looks.take(ctx.me!.id)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
+    return busy.connectLink(ctx, deps.readLink, b.url, webUrl);
+  });
+  change("/calendar/phone", (ctx, b) => busy.keepPhone(ctx, b.events));
+  change("/calendar/off", (ctx, b) => busy.disconnect(ctx, b.source));
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
   change("/nights/:id/episodes", (ctx, b, id) => act.planEpisodes(ctx, id, b.episodes));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
@@ -533,7 +543,8 @@ export function createApp(deps: Deps) {
     });
   speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id));
   speak("/talk/react", (ctx, on, b) => talk.react(ctx, on, b.id, b.what));
-  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to));
+  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to, b.id));
+  speak("/talk/use", (ctx, on, b) => talk.useHand(ctx, on, b.to));
   speak("/talk/guess", (ctx, on, b) => talk.guess(ctx, on, b.words));
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));

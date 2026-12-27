@@ -1,4 +1,4 @@
-import { words } from "./actions.ts";
+import { count, words } from "./actions.ts";
 import { type Ctx, everyone, tell } from "./context.ts";
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
@@ -9,7 +9,7 @@ import { fullName } from "../../shared/rules.ts";
 import type { Wants } from "../../shared/types.ts";
 import { MOST_WANTED, MOST_WANTED_WORDS, type WornAt, isPlace } from "../../shared/wanted.ts";
 
-// Things to wear that people would like drawn (shared/wanted.ts), for everyone in the group and never a guest. They go to whoever started the group,
+// Things to wear, or for the scenery, that people would like drawn (shared/wanted.ts), for everyone in the group and never a guest. They go to whoever started the group,
 // because starting one takes the setup code, so that's who can add to the drawings. Each is for the show that's on, so it can give away what happens in
 // it. It waits, as a question does, until you've seen as far as whoever suggested it had, and `wantsFor` is the only place that answers with one.
 
@@ -21,6 +21,8 @@ interface WantedRow {
   title_id: string;
   /** How far whoever suggested it had got in that. */
   seen: number;
+  /** Which episode it's from, when it was suggested after one. */
+  episode: number | null;
   made_at: string;
 }
 
@@ -52,15 +54,19 @@ export function suggestWear(ctx: Ctx, b: Record<string, unknown>) {
     if (!isPlace(b.place)) throw new HttpError(400, "Pick where it goes.");
     const { n } = ctx.db.prepare("SELECT COUNT(*) AS n FROM wanted WHERE by_id = ?").get(me.id) as { n: number };
     if (n >= MOST_WANTED) throw new HttpError(409, `You have ${MOST_WANTED} suggestions waiting, which is the most. Remove one, then suggest this.`);
+    // It waits for whoever hasn't seen as far as its suggester has, which is never less than the episode it's from.
+    const seen = reached(ctx, t);
+    const episode = b.episode === undefined || b.episode === null ? null : count(b.episode, 1, seen);
+    if (episode === null && b.episode !== undefined && b.episode !== null) throw new HttpError(409, "You haven't seen that episode yet.");
     const id = newId();
     ctx.db
-      .prepare("INSERT INTO wanted (id, group_id, by_id, words, place, title_id, seen, made_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, ctx.group.id, me.id, text, b.place, t.id, reached(ctx, t), ctx.now.toISOString());
+      .prepare("INSERT INTO wanted (id, group_id, by_id, words, place, title_id, seen, episode, made_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, ctx.group.id, me.id, text, b.place, t.id, seen, episode, ctx.now.toISOString());
     if (to.id === me.id) return;
     tell(ctx, [to], {
       about: `wanted:${id}`,
-      subject: `${me.name} suggested something to wear`,
-      body: `${me.name} would like you to draw something from ${fullName(t)}. What it is isn't in this message, in case you haven't seen that far.`,
+      subject: `${me.name} suggested something to add`,
+      body: `${me.name} would like to see something added from ${fullName(t)}. What it is isn't in this message, in case you haven't seen that far.`,
       button: "See it",
       path: "/box?wanted",
     });
@@ -92,10 +98,10 @@ export function wantedReady(ctx: Ctx, id: string) {
     ctx.db.prepare("DELETE FROM wanted WHERE id = ?").run(id);
     tell(ctx, everyone(ctx).filter((p) => p.id !== me.id && wanted.has(p.id)), {
       about: `ready:${id}`,
-      subject: "Something you wanted is ready to wear",
-      body: `${me.name} has drawn this, so you can try it on: ${x.words}`,
-      button: "Try it on",
-      path: "/box",
+      subject: "Something you wanted has been added",
+      body: `${me.name} has added this: ${x.words}`,
+      button: x.place === "scenery" ? "See it" : "Try it on",
+      path: x.place === "scenery" ? "/" : "/box",
     });
   });
 }
@@ -107,7 +113,7 @@ export function wantsFor(ctx: Ctx): Wants {
   for (const x of ctx.db.prepare("SELECT * FROM wanted WHERE group_id = ? ORDER BY rowid").all(ctx.group.id) as unknown as WantedRow[]) {
     const t = titleOf(ctx, x);
     if (held(ctx, x, t)) later.set(t.id, { title: t.id, episode: Math.max(x.seen, later.get(t.id)?.episode ?? 0) });
-    else list.push({ id: x.id, by: x.by_id, words: x.words, at: x.place, title: t.id, on: dayIn(ctx.group.tz, new Date(x.made_at)), too: tooFor(ctx, x.id) });
+    else list.push({ id: x.id, by: x.by_id, words: x.words, at: x.place, title: t.id, episode: x.episode, on: dayIn(ctx.group.tz, new Date(x.made_at)), too: tooFor(ctx, x.id) });
   }
   const to = drawer(ctx);
   return { drawer: to?.id ?? null, show: (to && showOn(ctx)?.id) ?? null, list: list.sort((a, b) => b.too.length - a.too.length), later: [...later.values()] };

@@ -4,7 +4,7 @@ import { Art } from "./art.tsx";
 import { type ShowTitle, inkOf } from "./draw.ts";
 import { TITLES } from "./parts.ts";
 import { ICONS, Icon, wideness } from "./ui.tsx";
-import type { ShowId } from "../../shared/outfit.ts";
+import { type ShowId, showName } from "../../shared/outfit.ts";
 
 // The titles of the shows there are things to wear from, on the page where somebody dresses their box (screens/Dress.tsx). Each is drawn for its
 // show: its name in crooked letters, on a color of its own, with something from the show at each end (`TITLES`, parts.ts).
@@ -35,7 +35,7 @@ export function Title({ show, card }: { show: ShowId; card?: boolean }) {
   const of = TITLES[show], two = of.lines.length > 1;
   const [y, k] = !card ? [36, 1] : two ? [85, 0.8] : [76, 0.96];
   return (
-    <svg className="title" viewBox={card ? "0 0 168 112" : "0 0 340 72"} role="img" aria-label={of.lines.join(" ")}>
+    <svg className="title" viewBox={card ? "0 0 168 112" : "0 0 340 72"} role="img" aria-label={showName(show)}>
       <Art svg={of.left} at={`translate(${card ? 42 : 36} ${y}) scale(${k})`} />
       <Art svg={of.right} at={`translate(${card ? 126 : 304} ${y}) scale(${k})`} />
       {card ? <Letters of={of} x={84} y={two ? 30 : 29} room={150} tall={two ? 50 : 38} /> : <Letters of={of} x={170} y={36} room={208} tall={two ? 60 : 47} />}

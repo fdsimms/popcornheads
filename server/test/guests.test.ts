@@ -66,7 +66,7 @@ describe("a guest's link", () => {
     expect(body.state === "open" && body.people.map((p) => p.name)).toEqual(["Ana", "Ben", "Cam", "Dee"]);
     await d.post(await a.link(), { name: " Riley ", with: null });
     const s = await d.state();
-    expect(s).toMatchObject({ me: { email: "", emails: false }, visit: { title: { name: "Lantern Hill" }, night: { on: "2026-12-03" } }, now: null });
+    expect(s).toMatchObject({ me: { email: "", emails: false }, visit: { title: { name: "Lantern Hill" }, night: { on: "2026-12-03" } }, now: null, scenery: null });
     expect(s.guests).toMatchObject([{ id: s.me.id, name: "Riley", box: GUEST_BOX }]);
     // It takes them straight in from then on.
     expect((await a.look(d)).body).toEqual({ state: "in", group: "Popcornheads" });
@@ -183,7 +183,7 @@ describe("what a guest can't see or do", () => {
     for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
-    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: ["outlast"], scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [] });
+    expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: ["outlast"], scenery: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [] });
     expect(group).toEqual({ name: "Popcornheads", tz: "America/New_York", inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: 120, ownCountdown: false });
     expect([sentAt > 0, together!.episode, me.id, visit!.night.guests.length, people.length, guests.length, today, talked]).toEqual([true, 5, riley.id, 1, 4, 1, "2026-12-03", []]);
   });
@@ -310,6 +310,10 @@ describe("a guest on the night", () => {
     await riley.post("/api/talk/react", { ...a.ep, id: lines[1].id, what: "wow" });
     await riley.post("/api/talk/throw", { ...a.ep, pieces: 2, to: a.ids.Cam });
     expect((await a.hears(a.Cam))!.reactions).toMatchObject([{ by: riley.id, what: "wow" }]);
+    // What they're holding works too.
+    await riley.post("/api/me", { outfit: { ...plainOutfit(0), hand: "pizza" } });
+    await riley.post("/api/talk/use", a.ep);
+    expect((await a.hears(a.Cam))!.lines.at(-1)).toMatchObject({ by: riley.id, used: "pizza" });
     // Not another episode, whatever it says about it.
     expect(await a.hears(riley, { ...a.ep, episode: 4 })).toBeNull();
     expect(await riley.no("/api/talk/say", { ...a.ep, episode: 6, words: "Hi" })).toBe("That isn't here anymore.");
@@ -337,6 +341,13 @@ describe("a guest on the night", () => {
     const [hit] = (await a.Cam.state()).hits;
     expect(hit).toMatchObject({ from: riley.id, pieces: 1 });
     expect(await now.next()).toMatchObject({ by: riley.id, thrown: [{ from: riley.id }], saved: hit.id });
+    // They can use what they're holding too, and nobody else's.
+    await riley.post("/api/me", { outfit: { ...plainOutfit(0), hand: "pizza" } });
+    await now.next();
+    await riley.post("/api/popcorn/use", { of: riley.id, row: "chat", on: true });
+    expect(await now.next()).toMatchObject({ by: riley.id, thrown: [], used: { of: riley.id, hand: "pizza" } });
+    await a.Cam.post("/api/me", { outfit: { ...plainOutfit(1), hand: "soda" } });
+    expect(await riley.no("/api/popcorn/use", { of: a.ids.Cam, row: "chat", on: true })).toBe("You can use what you're holding on the night.");
     await Promise.all([there.close(), now.close()]);
   });
 

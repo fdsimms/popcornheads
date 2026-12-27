@@ -196,6 +196,22 @@ describe("drawing it", () => {
     expect([hair("pigtails", "cap"), hair("buns", "bug-net")]).toEqual(["pigtails-down", "buns-down"]);
     expect(hair("mound", "cap")).toBe("mound");
   });
+  it("has all of the popcorn inside the bug net, whatever shape it's in", () => {
+    /** How far a point is inside the net's edge, which only ever bends one way. */
+    const inside = (net: number[][], x: number, y: number) => Math.min(...net.map(([ax, ay], i) => { const [bx, by] = net[(i + 1) % net.length]; return ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay); }));
+    for (const { id: body } of PARTS.body)
+      for (const { id: shape } of PARTS.shape)
+        for (const mood of ["in", "wait"] as const) {
+          const outfit: Outfit = { ...plainOutfit(1), body, shape, hat: "bug-net" }, heap = fullHeap(hairOf(outfit), mood, body);
+          // All of it, some of it, and with somebody else's on top, out to each side. The hat comes down as the popcorn under it goes.
+          const landed = [{ id: 101, x: 8, y: 34, r: 10 }, { id: 102, x: 112, y: 30, r: 10 }];
+          for (const [down, now] of [[0, heap], [0, heap.slice(1)], [12, heap.slice(4)], [0, [...landed, ...heap]]] as const) {
+            const { svg } = dress({ box: 1, outfit }, mood).hat(down, now, 0);
+            const net = svg.match(/^<path d="M([^"]*)Z"/)![1].split("L").map((p) => p.split(" ").map(Number));
+            for (const p of now) expect(inside(net, p.x, p.y), `${body}, ${shape}, ${mood}: ${p.id}`).toBeGreaterThan(p.r + 2);
+          }
+        }
+  });
   it("works for whatever Surprise me comes up with", () => {
     let seed = 7;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -291,7 +307,7 @@ describe("a show's things", () => {
   });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<ShowId, Record<string, object>> = {
-      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
+      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
     };
@@ -313,7 +329,7 @@ describe("a show's things", () => {
   it("are under a title that's the show's name, in letters that can be read", () => {
     for (const { id, name } of SHOWS) {
       const { lines, ink, ground, left, right } = TITLES[id];
-      expect(lines.join(" ")).toBe(name);
+      expect(lines.join(" ")).toBe(name.replace(":", ""));
       expect(contrast(ink, inkOf(ink)), name).toBeGreaterThan(3.5);
       expect(contrast(ink, ground), name).toBeGreaterThan(3);
       for (const svg of [left, right]) okay(svg, name);
@@ -351,6 +367,8 @@ describe("which shows there are things from", () => {
   });
   it("goes by the name, however it's written", () => {
     for (const name of ["Love Is Blind", "love is blind", "Love Is Blind: UK", "LOVE IS BLIND, Habibi"]) expect(showFor({ kind: "show", name }), name).toBe("love-is-blind");
+    // What the set is called says where they were, and it goes with the show wherever it is.
+    for (const name of ["Outlast", "Outlast: The Jungle"]) expect(showFor({ kind: "show", name }), name).toBe("outlast");
     for (const name of ["Love Is Blinding", "Is Love Is Blind", "Love", ""]) expect(showFor({ kind: "show", name }), name).toBeNull();
   });
 });
