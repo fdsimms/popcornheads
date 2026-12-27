@@ -723,7 +723,6 @@ button.band { cursor: pointer; }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
 @keyframes whirl { to { transform: scaleX(-1); } }
 @keyframes flicker { 0% { transform: rotate(-4deg); } 100% { transform: scale(1.05) rotate(4deg); } }
-@keyframes climb { 0% { transform: translateY(0.7px) rotate(-7deg); } 100% { transform: translateY(-0.7px) rotate(7deg); } }
 @keyframes bob { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
 @keyframes land { 0% { transform: translateY(-26rem) rotate(-14deg); } 62% { transform: rotate(4deg); } 80% { transform: translateY(-10px) rotate(-2deg); } }
 @keyframes cheer { 0%, 100% { transform: none; } 45% { transform: translateY(-16px); } }
@@ -732,8 +731,13 @@ button.band { cursor: pointer; }
 .star .blink { animation: blink 4.4s infinite; }
 .star .whirl { animation: whirl 0.3s ease-in-out infinite alternate; }
 .star .flicker { transform-box: fill-box; transform-origin: 50% 90%; animation: flicker 0.35s ease-in-out infinite alternate; }
-.star .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 0.42s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
+
+/* The crabs on a lively box (popcorn.tsx): still, apart from a quick wiggle every 7 seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
+}
+@keyframes climb { 0%, 12%, 100% { transform: none; } 2%, 7% { transform: translateY(0.7px) rotate(-7deg); } 4.5%, 9.5% { transform: translateY(-0.7px) rotate(7deg); } }
 
 /* Water on the banana leaf (outlast.ts): each drop swells under the edge, hangs there a moment and falls. Only on a lively box, like the frog. */
 @media (prefers-reduced-motion: no-preference) {
