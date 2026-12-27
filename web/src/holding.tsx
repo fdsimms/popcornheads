@@ -11,6 +11,7 @@ import { HELD } from "../../shared/buzz.ts";
 import { type Outfit, nameOf, offeredBySet, sameOutfit, wornIn } from "../../shared/outfit.ts";
 import { type Trick, trickOf } from "../../shared/tricks.ts";
 import type { Person } from "../../shared/types.ts";
+import { NOTHING } from "./ui.tsx";
 
 // Changing what's in your hand on Now, or putting on a saved outfit, without going to Settings: hold your own box, slide to something else and let go. Letting go first and then
 // tapping one does the same, and so does a tap when there's nothing in your hand (the owner's choice, 27 December 2026, over a button under the
@@ -300,4 +301,3 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
 }
 
 /** An empty hand. */
-const NOTHING = <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;

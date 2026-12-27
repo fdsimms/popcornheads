@@ -10,7 +10,7 @@ import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
-import { ICONS, Icon, Page } from "../ui.tsx";
+import { ICONS, Icon, NOTHING, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -238,7 +238,12 @@ const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean
 /** One thing to wear, which comes off again when it's tapped again: back to the first of its part, which is nothing for a hat or clothes. */
 function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const worn = on.outfit[part] === id;
-  return <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
+  return (
+    <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}>
+      {/* Not your box without it, which looks like one more thing to put on. */}
+      {id === "none" ? <span className="nothing">{NOTHING}{name}</span> : <Up part={part} id={id} on={on} />}
+    </Cell>
+  );
 }
 /** A show's prize, at the top of its things: in gray, and only there to look at, until you've won it. */
 function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: Part, id: string) => void }) {

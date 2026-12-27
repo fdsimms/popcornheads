@@ -885,6 +885,8 @@ button.band { cursor: pointer; }
 .cell.whole > .box, .cell.whose > .box { overflow: visible; height: auto; }
 .cell.whose { background: none; cursor: default; align-content: start; gap: 0.3rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .cell.locked { cursor: default; }
+.nothing { display: grid; justify-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; }
+.nothing > svg { width: 2.25rem; height: 2.25rem; }
 .padlock { position: absolute; right: 0.4rem; bottom: 0.4rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; }
 /* A code to send. It fits on one line on a small phone. With large text it takes two, and only breaks between its parts. */
 .outfit-code { font-size: min(1.5rem, 6.4vw); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
