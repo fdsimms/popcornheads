@@ -307,7 +307,7 @@ describe("a show's things", () => {
   });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<ShowId, Record<string, object>> = {
-      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
+      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
     };
