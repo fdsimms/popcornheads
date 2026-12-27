@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
 import { Art } from "./art.tsx";
-import { CREAM, CYAN, GOLD, HAIR, RED, THIN, bit, looseArt, oval, pen, solid, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, GOLD, HAIR, RED, THIN, bit, looseArt, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
+import { GRIPPING } from "./outlast.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import type { Room, Toss } from "../../shared/toss.ts";
+import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 
 // The hand vacuum on Now (toss.tsx), which comes out when there's a lot of popcorn lying about. It's held by the handle, from above, and its
 // mouth is below the finger and to the left, pointing down at the popcorn, so what it's taking can be seen. What it does to the popcorn is in shared/toss.ts.
@@ -70,7 +71,7 @@ export class HandVacuum {
 }
 
 // Drawn lying flat with the mouth at 0, 0, then tipped so it points down and to the left.
-const WIND = ["M-8 -9q-5 -2 -9 -6", "M-10 0q-6 0 -11 0", "M-8 9q-5 2 -9 6"].map((d) => pen(d, 2.6, CREAM)).join("");
+const WIND = ["M-8 -9q-5 -2 -9 -6", "M-10 0q-6 0 -11 0", "M-8 9q-5 2 -9 6"].map((d) => pen(d, 2.6, CREAM));
 const HANDLE = strap("M54 -15C54 -35 85 -33 82 -8", 7, "#6A3F86", THIN);
 const NOZZLE = solid("M0 -13Q-3 0 0 13L27 9V-9Z", "#6A3F86", THIN) + pen("M5 -8V8", 2, "#2B1020", 0.45);
 const CUP = solid(tile(24, -16, 30, 32, 9), "#BFE9F7", THIN);
@@ -79,14 +80,17 @@ const MOTOR = solid("M50 -17H70Q84 -15 84 0Q84 15 70 17H50Z", RED) + bit(oval(64
 /** Where each piece it has taken sits in the cup. */
 const INSIDE = [[31, 8], [41, 9], [48, 6], [34, 0], [44, 0], [39, -6], [47, -6]] as const;
 
-/** `out` is whether there's a use for it. When that ends it stays long enough to be seen leaving, with what it had caught (styles.css). */
-export function Vacuum({ tool, out, inside }: { tool: HandVacuum; out: boolean; inside: { flavor: Flavor; popped: boolean }[] }) {
+/** `out` is whether there's a use for it. When that ends it stays long enough to be seen leaving, with what it had caught (styles.css). `clinging` is the hands of whatever hangs from its rim, which go in front of it. */
+export function Vacuum({ tool, out, inside, clinging }: { tool: HandVacuum; out: boolean; inside: { flavor: Flavor; popped: boolean }[]; clinging: Toss["clinging"] }) {
   const [here, setHere] = useState(out);
   if (out && !here) setHere(true);
   const had = useRef(inside);
   if (out) had.current = inside;
   if (!out && (!here || less.matches)) return null;
   const caught = had.current.map((p, i) => turn(`translate(${INSIDE[i].join(" ")}) scale(.55)`, p.popped ? looseArt(p.flavor, i) : bit(oval(0, 0, 8), GOLD))).join("");
+  // Only the top one while something hangs there, or they'd go across its face.
+  const wind = WIND.slice(0, clinging.length ? 1 : 3).join("");
+  const hands = clinging.map(({ along, k }) => turn(`translate(0 ${along}) scale(${num(k)})`, GRIPPING)).join("");
   return (
     <div
       // Left to React, so it mustn't change the classes `draw` puts here.
@@ -107,8 +111,8 @@ export function Vacuum({ tool, out, inside }: { tool: HandVacuum; out: boolean; 
         onClick={(e) => e.detail === 0 && tool.all()}
       >
         <svg viewBox="0 0 1 1" aria-hidden="true">
-          <Art svg={turn("rotate(-38)", WIND)} className="wind" />
-          <Art svg={turn("rotate(-38)", HANDLE + NOZZLE + CUP + caught + SHINE + MOTOR)} className="body" />
+          <Art svg={turn(`rotate(${-TIPPED})`, wind)} className="wind" />
+          <Art svg={turn(`rotate(${-TIPPED})`, HANDLE + NOZZLE + CUP + caught + SHINE + MOTOR + hands)} className="body" />
         </svg>
       </button>
     </div>

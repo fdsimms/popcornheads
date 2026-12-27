@@ -106,6 +106,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does.
+  What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs and the ticket (`under`, `shared/hat.ts`), so it's drawn in front of it.
+  When the hand vacuum comes near an animal, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,
+  `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, and the balloon bursts at the third tap. Everything

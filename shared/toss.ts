@@ -1,6 +1,6 @@
 import type { Mood } from "./boxes.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
-import { GRAVITY, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
+import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
@@ -22,6 +22,10 @@ const MOST_LOOSE = 44;
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
 const SUCKS = 85, GULP = 20;
+/** How much nearer than popcorn an animal that's sitting on its box has to be for the vacuum to get it. */
+const SNATCHES = 0.6;
+/** How far the vacuum is tipped, in degrees, and where along its rim an animal gets hold of it, in pixels from the middle. The first one there gets the middle. */
+export const TIPPED = 38, GRIPS = [0, -9, 9] as const;
 /** How many of the pieces it has taken can be seen inside it. */
 const SEEN_INSIDE = 7;
 /** How far a piece is tugged before it comes off. */
@@ -142,6 +146,8 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   puff: { n: number; size: number; v: number; to: number; till: number; gone: number };
   /** It got a fright, until then. */
   scareTill: number;
+  /** Which of `GRIPS` its animal has, or is after. */
+  grip: number;
   lift: number;
   pile: Pile;
   worn: Seated["hat"];
@@ -205,6 +211,8 @@ export interface Bit {
   awake: number;
   /** The page moving bounced it up, or it has just been cut in half, so it goes past the ticket and the boxes until it has come to rest. */
   jolted: boolean;
+  /** That was up off the tabs, where it was lying (the page moved, a wave, a bang), so a hat that was on it goes up with it. A piece that's only falling or being pulled past carries nothing. */
+  up: boolean;
   /** The one box it's on its way to, for something thrown while they were away. */
   to: string | null;
   /** Whose box it came off, or null for one that came from off the screen. */
@@ -319,7 +327,7 @@ export class Toss {
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, scareTill: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -383,7 +391,7 @@ export class Toss {
       b.vx += this.between(-0.3, 0.3) * up;
       b.vy = -up * this.between(0.6, 1);
       b.spin += this.between(-0.02, 0.02) * up;
-      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: true });
+      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: true });
     }
   }
 
@@ -468,7 +476,7 @@ export class Toss {
     return this.still || g >= 1 ? 1 : g < 0.6 ? 0.1 + (g / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25;
   }
 
-  private moveTub(t: Tub, dt: number) {
+  private moveTub(t: Tub, dt: number, ground: Ground) {
     if (this.still) t.rock = t.rockV = t.squash = t.squashV = 0;
     t.rockV += (-t.rock * 260 - t.rockV * 9) * dt;
     t.rock += t.rockV * dt;
@@ -505,8 +513,8 @@ export class Toss {
     const { moving, thud } = t.pile.settle(dt);
     t.moving = moving;
     t.squashV += Math.min(2, thud * 0.008);
-    this.moveHat(t, dt, thud);
-    this.moveCrabs(t, dt);
+    this.moveHat(t, dt, thud, ground);
+    this.moveCrabs(t, dt, ground);
     this.draw(t);
   }
 
@@ -517,13 +525,28 @@ export class Toss {
       ...(crabs.size ? crabsOn(covered, mood, pile.pieces) : []).flatMap((crab) => { const loose = crabs.get(crab.id)?.loose; return loose ? [{ key: `${id} ${crab.id}`, box: id, mood, crab, loose }] : []; }),
     ]);
   }
-  private moveHat(t: Tub, dt: number, thud: number) {
+  /** What a hat or a crab that's off can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
+  private get ground(): Ground {
+    const corn = this.bits.flatMap((b) => {
+      const bounced = b.jolted && b.up, on = bounced ? "floor" : b.on;
+      const lying = !b.held && !b.going && !b.beak && b.to === null && (bounced || Math.hypot(b.vx, b.vy) < 150);
+      return lying && (on === "floor" || on === "shelf") ? [{ x: b.x, y: b.y, r: this.radius(b), on, air: bounced } as const] : [];
+    });
+    return { ...this.room, corn };
+  }
+  private moveHat(t: Tub, dt: number, thud: number, ground: Ground) {
     const { at, turn } = this.hatAt(t);
     if (this.still) return t.hat.putBack();
     // It hangs back when the box leans, and is shaken when what it's on drops.
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
-    if (!t.hat.tick(dt, this.room, at, turn)) return;
+    const rim = this.rimFor(t), held = !!t.hat.loose?.cling;
+    if (rim && t.hat.on && Math.hypot(rim.x - at[0], rim.y - at[1]) < rim.reach * SNATCHES && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) t.squashV -= 4;
+    const back = t.hat.tick(dt, ground, at, turn, rim), holds = !!t.hat.loose?.cling;
+    if (holds !== held) this.stale = true;
+    // Beside it, or under it when there's no room for that on the left.
+    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Eep!");
+    if (!back) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
@@ -550,7 +573,7 @@ export class Toss {
       t.stale = true;
     }
   }
-  private moveCrabs(t: Tub, dt: number) {
+  private moveCrabs(t: Tub, dt: number, ground: Ground) {
     if (!t.crabs.size) return;
     if (this.still) {
       t.crabs.clear();
@@ -562,7 +585,7 @@ export class Toss {
       if (!crab || !l) continue;
       const { at, turn } = this.crabAt(t, c), [home] = this.at(t, c.x, c.y);
       if (l.on && !l.back) l.x += clamp(home - l.x, -SIDEWAYS * dt, SIDEWAYS * dt);
-      if (!crab.tick(dt, this.room, at, turn)) continue;
+      if (!crab.tick(dt, ground, at, turn, null)) continue;
       t.crabs.delete(c.id);
       t.squashV += 1.5;
       t.stale = true;
@@ -588,7 +611,7 @@ export class Toss {
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
     const id = this.next++;
-    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, cutBy: null, fended: false, going: null };
+    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, cutBy: null, fended: false, going: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -898,7 +921,7 @@ export class Toss {
       this.later(later(Math.hypot(b.x - x, b.y - y)), () => {
         if (b.held || b.going || b.beak || b.on === null) return;
         // Only what's on the tabs goes behind the boxes on its way, as it does when the page is scrolled.
-        Object.assign(b, { vy: -this.between(330, 460), vx: b.vx + this.between(-30, 30), spin: this.between(-7, 7), jolted: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
+        Object.assign(b, { vy: -this.between(330, 460), vx: b.vx + this.between(-30, 30), spin: this.between(-7, 7), jolted: b.on === "floor", up: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
       });
   }
 
@@ -990,7 +1013,7 @@ export class Toss {
       const h = halves[i], [over, down] = [Math.cos(turn) * half, Math.sin(turn) * half], out = this.between(150, 230);
       [h.x, h.y] = [midX + over * 6 * this.size, midY + down * 6 * this.size];
       [h.wasX, h.wasY, h.vx, h.vy] = [h.x, h.y, vx + over * out, vy + down * out - this.between(130, 210)];
-      Object.assign(h, { half, drawn: b.drawn, from: b.from, turn, spin: half * this.between(4, 11), aims: [], of: null, to: null, cutBy: t.id, past: null, since: this.clock, calm: 0, awake: 0, thrown: false, jolted: true, bounced: null });
+      Object.assign(h, { half, drawn: b.drawn, from: b.from, turn, spin: half * this.between(4, 11), aims: [], of: null, to: null, cutBy: t.id, past: null, since: this.clock, calm: 0, awake: 0, thrown: false, jolted: true, up: false, bounced: null });
     });
   }
 
@@ -1203,7 +1226,7 @@ export class Toss {
     if (this.still) return;
     for (const b of this.bits) {
       if (b.on === null || b.held || b.going || b.beak) continue;
-      Object.assign(b, { vx: b.vx + this.between(-80, 80), vy: -this.between(380, 560), spin: this.between(-8, 8), jolted: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
+      Object.assign(b, { vx: b.vx + this.between(-80, 80), vy: -this.between(380, 560), spin: this.between(-8, 8), jolted: b.on === "floor", up: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
     }
   }
 
@@ -1227,6 +1250,19 @@ export class Toss {
     this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
     this.remove(b);
   }
+  /** Where the animal off this box can get hold of the vacuum: the place it has, or the first that's free. There isn't one while the vacuum is off, or when they're all taken. */
+  private rimFor(t: Tub): Rim | null {
+    const m = this.mouth;
+    if (!m || !t.hat.hops) return null;
+    if (!t.hat.loose?.cling) t.grip = GRIPS.findIndex((_, i) => ![...this.tubs.values()].some((o) => o.grip === i && o.hat.loose?.cling));
+    if (t.grip < 0) return null;
+    const along = GRIPS[t.grip], a = (TIPPED * Math.PI) / 180;
+    return { x: m.x + Math.sin(a) * along, y: m.y + Math.cos(a) * along, reach: SUCKS * this.size };
+  }
+  /** Every animal that's hanging from the vacuum: where along the rim, and how many pixels one of the drawing's units is. */
+  get clinging(): { along: number; k: number }[] {
+    return [...this.tubs.values()].flatMap(({ grip, hat }) => (hat.loose?.cling ? [{ along: GRIPS[grip], k: hat.loose.k }] : []));
+  }
   /** Pulls what's near toward the mouth, harder the nearer it is. What another phone is still throwing has to get there first. */
   private pull() {
     const m = this.mouth;
@@ -1241,7 +1277,7 @@ export class Toss {
       if (far > SUCKS * this.size) continue;
       const speed = 320 + 800 * (1 - far / (SUCKS * this.size));
       // Like one the page has bounced, it goes past the ticket and the boxes on its way.
-      Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true });
+      Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
     }
   }
   /** How small a piece has got on its way in. */
@@ -1537,7 +1573,7 @@ export class Toss {
       const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
       b.calm = resting ? b.calm + dt : 0;
       if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
-      if (b.calm > 0.5) b.thrown = b.jolted = false;
+      if (b.calm > 0.5) b.thrown = b.jolted = b.up = false;
       b.x = clamp(b.x, r, w - r);
       b.y = Math.min(b.y, floor - r);
     }
@@ -1710,7 +1746,8 @@ export class Toss {
       b.scale += ((b.held ? 1.18 : this.shrunk(b)) - b.scale) * Math.min(1, dt * 14);
       if (b.calm > 0.5 && !b.going && !this.propped(b)) b.calm = 0;
     }
-    for (const t of this.tubs.values()) this.moveTub(t, dt);
+    const { ground } = this;
+    for (const t of this.tubs.values()) this.moveTub(t, dt, ground);
   }
 
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */

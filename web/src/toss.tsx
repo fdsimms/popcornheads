@@ -198,7 +198,7 @@ class Stage {
     for (const { key, loose } of toss.fallen) {
       const el = this.fallen.get(key);
       if (!el) continue;
-      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad)`;
+      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad) scale(${1 / Math.sqrt(loose.stretch)}, ${loose.stretch})`;
       // Only an animal is drawn differently for it (styles.css).
       el.dataset.pose = poseOf(loose);
     }
@@ -470,6 +470,8 @@ export function Tossing({ outlined, children }: { outlined: boolean; children: R
       {createPortal(
         <div className={stage.toss.paused ? "air stopped" : "air"} aria-hidden="true" ref={(el) => void (stage.air = el)}>
           <div className="tint" ref={(el) => void (stage.tint = el)} />
+          <Outlined on={outlined}>{stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}</Outlined>
+          {/* In front of popcorn, because that's what they land on. */}
           {stage.toss.fallen.map(({ key, box, mood, crab, loose: { k } }) => (
             <div key={key} className="fallen" ref={(el) => void (el ? stage.fallen.set(key, el) : stage.fallen.delete(key))}>
               <Outlined on={outlined && rowOf(box) === "front"}>
@@ -477,7 +479,6 @@ export function Tossing({ outlined, children }: { outlined: boolean; children: R
               </Outlined>
             </div>
           ))}
-          <Outlined on={outlined}>{stage.toss.bits.map((b) => <Loose key={b.id} id={b.id} v={b.drawn} popped={b.popped} half={b.half} flavor={b.flavor} held={b.held} size={stage.toss.size} stage={stage} />)}</Outlined>
           {stage.toss.birds.map(({ id }) => (
             <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
               <Outlined on={outlined && rowOf(id) === "front"}><BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} /></Outlined>
@@ -488,7 +489,7 @@ export function Tossing({ outlined, children }: { outlined: boolean; children: R
         </div>,
         document.body,
       )}
-      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} />, document.body)}
+      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} clinging={stage.toss.clinging} />, document.body)}
     </Around.Provider>
   );
 }
