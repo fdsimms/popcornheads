@@ -6,6 +6,7 @@ import { BigBox, Tub } from "../popcorn.tsx";
 import { Throwing } from "../throwing.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
+import { welcome } from "../welcome.tsx";
 import { type Checked, EmailCode } from "../email.tsx";
 import type { JoinView, Membership, SignedIn, State } from "../../../shared/types.ts";
 import { BOXES } from "../../../shared/boxes.ts";
@@ -39,7 +40,7 @@ function Door({ invite, hint, onIn, onJoin }: { invite?: string; hint: string; o
   const [error, setError] = useState("");
   const enter = async (checked: Checked, person?: string) => {
     const r = await api<SignedIn>("POST", "/sign-in", { ...checked, invite, person });
-    if ("ok" in r) await onIn();
+    if ("ok" in r) await welcome(onIn);
     else if ("join" in r) onJoin?.(checked);
     else setWhich({ checked, groups: r.which });
   };
@@ -132,7 +133,7 @@ export function In({ token, as, to }: { token: string; as: string | null; to: st
     setError("");
     try {
       await api("POST", "/in", { token });
-      go(inside(to), true);
+      await welcome(() => go(inside(to), true));
     } catch (e) {
       setError(messageOf(e));
       setBusy(false);
@@ -184,7 +185,7 @@ export function Start() {
     api<{ needsCode: boolean }>("GET", "/start").then((r) => setNeedsCode(r.needsCode), () => {});
   }, []);
   // Whoever starts it is usually in the time zone the nights are in, and Settings can change it.
-  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, group, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/box?new", true));
+  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, group, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), welcome(() => go("/box?new", true)));
   return (
     <Page>
       <Back title="Start a group" />

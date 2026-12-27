@@ -15,8 +15,8 @@ import type { Kind } from "./types.ts";
 // choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
 // the show's title in a file of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
 //
-// One thing in a set can be its `prize`. It's only for whoever got everything right on the question the group asked for it
-// (shared/questions.ts), which can be nobody. It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
+// One thing in a set can be its `prize`. It's only for whoever had the closest guess on the question the group asked for it
+// (shared/questions.ts). It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
 // set, or a set with no prize yet, can still be won: it's saved, and they have the prize once it's drawn. A prize is something to hold: that's
 // all that can be drawn by itself or in gray (`PrizeAlone`, web/src/asking.tsx; `gray`, web/src/parts.ts).
 //

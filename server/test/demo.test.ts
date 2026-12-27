@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
@@ -281,6 +281,31 @@ describe("the pretend people", () => {
     expect(s.prizes.filter((p) => p.person === s.me.id)).toMatchObject([{ name: "Magnolia Motel", picked: ["The clerk", "The dog"] }]);
     const { outfit } = s.people.find((p) => p.id === s.me.id)!;
     await a.post("/me", { outfit: { ...outfit, hand: "gold-key" } });
+  });
+  it("vote on who gets the prize when it's a tie", async () => {
+    // One of them guesses at random. With this it's none of them, which is two of four right, as Olive's is and yours will be.
+    let fixed: number | null = null;
+    const real = Math.random, spy = vi.spyOn(Math, "random").mockImplementation(() => fixed ?? real());
+    open.push(() => spy.mockRestore());
+    const a = await demo();
+    const find = async () => (await a.state()).questions.find((q) => q.prize)!;
+    const { id } = await find(), you = (await a.state()).me.id;
+    await a.post(`/questions/${id}/guess`, { picks: [0, 1] });
+    fixed = 0.9;
+    await a.wait(8);
+    fixed = null;
+    await a.post("/progress", { watched: 8 });
+    await a.wait(5);
+    await a.post(`/questions/${id}/look`);
+    const tie = await find();
+    expect(tie).toMatchObject({ vote: { mine: null }, won: null });
+    expect([tie.tied!.length, tie.tied!.includes(you), tie.vote!.voters.length]).toEqual([3, true, 4]);
+    await a.wait(15);
+    // They've all voted by now, and wait for you.
+    expect((await find()).vote!.voted).toHaveLength(3);
+    await a.post(`/questions/${id}/vote`, { person: a.id("Olive") });
+    const { vote, won } = await find();
+    expect([vote, won!.length > 0, won!.every((x) => tie.tied!.includes(x))]).toEqual([null, true, true]);
   });
 
   it("throw popcorn back at you on Now, while you're there to see it", async () => {
