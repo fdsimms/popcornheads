@@ -116,7 +116,7 @@ describe("drawing it", () => {
   const named = (svg: string) => svg.match(/<g class="[^"]*"/g) ?? [];
   const fine = (svg: string, what: string) => {
     okay(svg, what);
-    // Its outline on Now is all one color, and has everything in it that moves by its name, or part of it would stay behind when the rest goes.
+    // Its outline is all one color, and has everything in it that moves by its name, or part of it would stay behind when the rest goes.
     const outline = outlineOf(svg, 3);
     okay(outline, what);
     expect(new Set(outline.match(/="#[^"]*"/g) ?? [`="${CREAM}"`]), what).toEqual(new Set([`="${CREAM}"`]));
