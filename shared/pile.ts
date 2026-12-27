@@ -69,6 +69,11 @@ export class Pile {
     return this.gone.size > 0;
   }
 
+  /** What came from somewhere else, the highest first: what has landed on top, and anybody else's popcorn that has filled a gap. */
+  get extra(): Piece[] {
+    return this.pieces.filter((p) => p.id >= LANDED || this.filled.has(p.id)).sort((a, b) => a.y - b.y);
+  }
+
   /** How high something at `x` rests on `on`, or on the rim when none of it is underneath. */
   rest(x: number, r: number, on: Piece[] = this.pieces): number {
     let y = RIM;

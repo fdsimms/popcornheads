@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { useStream } from "./live.ts";
-import { MOST_THROWN, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Shook, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
 
 // Popcorn going between phones, on Now (toss.tsx) and on Start together before it starts (stage.tsx). It's only popcorn, so nothing is said
@@ -24,6 +24,8 @@ export function send(more: Thrown[]) {
 }
 /** What somebody is holding has just been tapped here. It goes at once, because a blade or an umbrella isn't up for long. */
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
+/** Their own box has just shaken off what had landed on it. */
+export const sendShook = (shook: Shook) => void api("POST", "/popcorn/shake", { ...shook }).catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */
 export function saw(ids: string[]) {
   for (const id of ids) landed.add(id);
