@@ -388,5 +388,5 @@ function Piece({ f, hit, done }: { f: Flight; hit: () => void; done: () => void 
     };
     return () => air.cancel();
   }, [f]);
-  return <span ref={ref}><Corn popped={f.popped} half={f.half ? 1 : 0} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} /></span>;
+  return <span ref={ref}><Corn popped={f.popped} half={f.half ? 1 : 0} v={f.key} flavor={f.flavor} size={f.popped ? "100%" : "68%"} outlined /></span>;
 }
