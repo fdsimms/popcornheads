@@ -43,7 +43,7 @@ const HANDFUL = 700;
 const OUCH = 550;
 
 /** Someone who's just been hit. */
-const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, doing: "ouch" } as const;
+const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: "ouch" } as const;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let flights = 0;
