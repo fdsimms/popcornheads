@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
+import { MyFace } from "../face.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
@@ -25,7 +26,7 @@ export function Now() {
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
           <Name as="h1" most={1.9}>{s.group.name}</Name>
-          {!DEMO && <A href="/settings" className="gear" aria-label="Settings"><Icon d={ICONS.gear} size={26} /></A>}
+          {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
           <Poster t={s.now}>
