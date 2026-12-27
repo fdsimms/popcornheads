@@ -5,7 +5,7 @@ import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import type { Hit } from "./thrown.ts";
-import { BANG, BURNS, CLIMB, type Cut, MEETS, NEXT, PUFFS, STAYS, TAKES, type Trick, WHEN, blocks, burning, liftOf, openOf, trickOf } from "./tricks.ts";
+import { APART, BANG, BURNS, CLIMB, type Cut, MEETS, NEXT, PUFFS, REACH, SHELLS, SHOWS, STAYS, TAKES, type Trick, WHEN, blocks, burning, bursting, liftOf, openOf, trickOf } from "./tricks.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
 // box. It knows nothing of the page. web/src/toss.tsx says where things are and draws what this answers. Places are in pixels
@@ -93,16 +93,18 @@ export interface Look {
 export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
 /** Something that has been knocked off a box: the hat, or one of the crabs. */
 export interface Fallen { key: string; box: string; mood: Mood; crab: Crab | null; loose: Loose }
-/** A flare, or an ember on its way from a torch to a kernel, which is `bit`. It takes `takes` seconds to get from one place to the other. */
+/** A flare, a firework, or an ember on its way from a torch to a kernel, which is `bit`. It takes `takes` seconds to get from one place to the other. */
 export interface Light {
   id: number;
-  kind: "flare" | "ember" | "spark" | "bang";
+  kind: "flare" | "firework" | "ember" | "spark" | "bang";
   x: number;
   y: number;
   scale: number;
+  /** How big it is beside others like it: a firework goes by how big the boxes are, or it would cover them on a phone. */
+  size: number;
   /** How much of it still burns, from 1 to 0. */
   left: number;
-  /** A flare that has gone off. */
+  /** A flare that has gone off, or a firework that has burst. */
   lit: boolean;
   born: number;
   from: [x: number, y: number];
@@ -491,7 +493,7 @@ export class Toss {
       if (v > fastest) [seen, fastest] = [b, v];
     }
     const [x, y] = this.at(t, ...EYES);
-    const flare = this.lights.findLast((l) => l.kind === "flare");
+    const flare = this.lights.findLast((l) => l.kind === "flare" || l.kind === "firework");
     const bird = this.birds[0];
     if (fastest < 1e6 && bird && bird.id !== t.id) seen = bird;
     else if (fastest < 1e6 && flare) seen = flare;
@@ -768,6 +770,7 @@ export class Toss {
     if (open) return;
     this.later(WHEN[trick], () => {
       if (trick === "flare") this.fire(t);
+      if (trick === "fireworks") this.celebrate(t);
       if (trick === "remote") [this.paused, this.stale] = [t.id, true];
       if (trick === "clap") this.cut(t);
       if (trick === "torch") this.flareUp(t);
@@ -792,11 +795,30 @@ export class Toss {
     t.squashV += 7;
     for (let i = 0; i < 4; i++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.3);
   }
-  private light(l: Pick<Light, "kind" | "from" | "to" | "takes"> & { bit?: number }) {
-    this.lights = [...this.lights, { id: this.next++, x: l.from[0], y: l.from[1], scale: 1, left: 1, lit: false, born: this.clock, bit: -1, smoked: 0, ...l }];
+  /** Fireworks go up one after another, to the left, to the right, and a bit higher in the middle. */
+  private celebrate(t: Tub) {
+    if (this.still) {
+      const by = this.at(t, 114, 25);
+      return this.light({ kind: "firework", from: by, to: by, takes: 0 });
+    }
+    // Far enough in from the sides and the top that all of each one can be seen, and with all three beside each other.
+    const { w } = this.room, size = clamp(t.spot.k * 0.9, 0.5, 1), reach = REACH * size, apart = clamp(w / 2 - reach - 4, 40, reach * 2.1);
+    const middle = clamp(t.spot.x + 60 * t.spot.k, Math.min(w / 2, reach + 4 + apart), Math.max(w / 2, w - reach - 4 - apart));
+    for (let i = 0; i < SHELLS; i++)
+      this.later(i * APART, () => {
+        if (!this.tubs.has(t.id)) return;
+        const [x, y] = this.at(t, 95, 68), side = [-1, 1, 0][i % 3];
+        this.light({ kind: "firework", from: [x, y], to: [middle + side * apart, Math.min(y - 40, Math.max(reach + (side ? 22 : 6), y - (side ? 210 : 250)))], takes: CLIMB, size });
+        t.rockV -= 4;
+        t.squashV += 6;
+        for (let n = 0; n < 3; n++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.1);
+      });
+  }
+  private light(l: Pick<Light, "kind" | "from" | "to" | "takes"> & { bit?: number; size?: number }) {
+    this.lights = [...this.lights, { id: this.next++, x: l.from[0], y: l.from[1], scale: 1, size: 1, left: 1, lit: false, born: this.clock, bit: -1, smoked: 0, ...l }];
     this.stale = true;
   }
-  /** Moves the flares and embers on. */
+  /** Moves the flares, fireworks and embers on. */
   private burn() {
     const gone = new Set<Light>();
     for (const l of this.lights) {
@@ -821,11 +843,21 @@ export class Toss {
         continue;
       }
       const p = l.takes ? Math.min(1, s / l.takes) : 1, lit = p === 1;
-      if (lit !== l.lit) [l.lit, this.stale] = [lit, true];
+      if (lit !== l.lit) {
+        [l.lit, this.stale] = [lit, true];
+        // Everyone cheers at each one.
+        if (l.kind === "firework") for (const o of this.tubs.values()) o.hopAt = this.clock;
+      }
       if (!lit) {
         const up = 1 - (1 - p) ** 2.1;
         [l.x, l.y] = [l.from[0] + (l.to[0] - l.from[0]) * p, l.from[1] + (l.to[1] - l.from[1]) * up];
         if (this.clock - l.smoked > 0.04) [l.smoked] = [this.clock, this.hooks.smoke?.(l.x + this.between(-2, 2), l.y + 8, 0.8)];
+        continue;
+      }
+      if (l.kind === "firework") {
+        const b = bursting(s - l.takes);
+        [l.x, l.y, l.scale, l.left] = this.still ? [...l.to, 0.4, b.left] : [l.to[0], l.to[1] + b.down, b.scale * l.size, b.left];
+        if (s - l.takes > SHOWS) gone.add(l);
         continue;
       }
       const b = burning(s - l.takes);

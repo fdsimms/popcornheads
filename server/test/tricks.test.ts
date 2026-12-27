@@ -4,7 +4,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { AJAR, PUFFS, STAYS, TAKES, type Trick, WHEN, armOf, burning, liftOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, APART, CLIMB, PUFFS, REACH, SHELLS, SHOWS, STAYS, TAKES, type Trick, WHEN, armOf, burning, bursting, liftOf, trickOf } from "../../shared/tricks.ts";
 
 // What happens on Now when what someone's holding is tapped.
 
@@ -70,9 +70,9 @@ it("everything there is to hold does something when it's tapped, and it's over i
 });
 
 describe("a flare gun", () => {
-  it.each(["flare-gun", "gold-flare-gun"] as const)("sends one up that stays on the page, goes off, and burns out (%s)", (gun) => {
+  it("sends one up that stays on the page, goes off, and burns out", () => {
     for (const id of ["front/ana", "front/dee", "night/dee"]) {
-      const { t, run, said, box } = start([gun, "none", "none", gun]);
+      const { t, run, said, box } = start(["flare-gun", "none", "none", "flare-gun"]);
       t.use(id);
       run(WHEN.flare + 0.05);
       const [flare] = t.lights, from = flare.y;
@@ -112,6 +112,80 @@ describe("a flare gun", () => {
   it("burns smaller and smaller at the end, and to nothing", () => {
     expect(burning(1).left).toBe(1);
     expect(burning(9).left).toBe(0);
+  });
+});
+
+describe("a gold flare gun", () => {
+  const GOLD = "gold-flare-gun";
+  it("sets off fireworks one after another, all of them on the page, and none of them stays", () => {
+    for (const w of [320, 390, 1440])
+      for (const id of ["front/ana", "front/dee", "night/dee"]) {
+        const { t, run } = start([GOLD, "none", "none", GOLD]);
+        t.place({ w, floor: 770, shelf: null, boxes: new Map([...t.tubs.keys()].map((id, i) => [id, { x: 12 + (i % 4) * ((w - 90) / 3.2), y: i < 4 ? 240 : 560, k: 64 / WIDE }])) });
+        t.use(id);
+        const burst = new Map<number, { x: number; y: number; r: number }>();
+        run(WHEN.fireworks + (SHELLS - 1) * APART + CLIMB + 0.1, () => {
+          for (const l of t.lights) if (l.lit && !burst.has(l.id)) burst.set(l.id, { x: l.x, y: l.y, r: l.size * REACH });
+        });
+        const all = [...burst.values()].sort((a, b) => a.x - b.x);
+        expect(all, `${id} at ${w}`).toHaveLength(SHELLS);
+        // Room for all of each one, and between them.
+        for (const [i, { x, y, r }] of all.entries()) {
+          expect(Math.min(x, w - x, y)).toBeGreaterThanOrEqual(r);
+          if (i) expect(x - all[i - 1].x).toBeGreaterThanOrEqual(r * 1.7);
+        }
+        run(SHOWS);
+        expect(t.lights).toEqual([]);
+      }
+  });
+  it("has everyone hop at each one, whatever they've answered, and nothing in their boxes changes", () => {
+    const { t, run } = start([GOLD], ["in", "wait", "out", "in"]), had = JSON.stringify([...t.tubs.values()].map((o) => o.look.heap));
+    t.use("front/ana");
+    let hops = 0, was = 0;
+    run(5, () => {
+      const up = [...t.tubs.values()].map((o) => o.lift);
+      expect(new Set(up).size).toBe(1);
+      if (up[0] && !was) hops++;
+      was = up[0];
+    });
+    expect(hops).toBe(SHELLS);
+    expect(t.bits).toEqual([]);
+    expect(JSON.stringify([...t.tubs.values()].map((o) => o.look.heap))).toBe(had);
+  });
+  it("does the same when it was tapped on another phone", () => {
+    const { t, run } = start([GOLD]);
+    t.follow("front/ana", true);
+    run(WHEN.fireworks + 0.05);
+    expect(t.lights.map((l) => l.kind)).toEqual(["firework"]);
+  });
+  it("waits while a remote has everything stopped", () => {
+    const { t, run, where } = start([GOLD, "remote"]);
+    t.use("front/ana");
+    run(0.4);
+    t.use("front/ben");
+    run(0.3);
+    const was = where();
+    run(3);
+    expect([where(), t.lights.length]).toEqual([was, 1]);
+    t.use("front/ben");
+    run(0.7);
+    expect(t.lights).toHaveLength(SHELLS);
+  });
+  it("is one by the gun with less motion, and nobody hops", () => {
+    const { t, run, said, box } = start([GOLD], undefined, true);
+    t.use("front/ana");
+    run(0.3);
+    const { spot } = box("front/ana"), [one] = t.lights;
+    expect([t.lights.length, one.lit, one.scale < 0.6, said.smoke, box("front/ben").lift]).toEqual([1, true, true, 0, 0]);
+    expect(Math.hypot(one.x - (spot.x + 114 * spot.k), one.y - (spot.y + 25 * spot.k))).toBeLessThan(1);
+    run(3);
+    expect(t.lights).toEqual([]);
+  });
+  it("opens out, falls, and fades to nothing", () => {
+    expect(bursting(0).scale).toBeLessThan(0.2);
+    expect(bursting(0.5).scale).toBeGreaterThan(0.95);
+    expect(bursting(1).down).toBeGreaterThan(bursting(0.5).down);
+    expect([bursting(0.5).left, bursting(SHOWS).left]).toEqual([1, 0]);
   });
 });
 

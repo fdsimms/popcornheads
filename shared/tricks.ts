@@ -5,15 +5,15 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
+export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0 };
 
 /** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. */
 export interface Arm { turn: number; up: number; part: number }
@@ -33,6 +33,12 @@ function moved(trick: Trick, s: number): Arm {
   if (trick === "flare") {
     const kick = s > WHEN.flare ? Math.exp(-(s - WHEN.flare) * 11) : 0, aim = hold(s, 0, 0.13, 0.72, 1.05);
     return { turn: -34 * aim - 12 * kick, up: 9 * aim - 11 * kick, part: 0 };
+  }
+  if (trick === "fireworks") {
+    const aim = hold(s, 0, 0.13, 1.6, 2);
+    let kick = 0;
+    for (let i = 0; i < SHELLS; i++) { const since = s - WHEN.fireworks - i * APART; if (since > 0) kick = Math.min(1, since / 0.05) * Math.exp(-Math.max(0, since - 0.05) * 10); }
+    return { turn: -34 * aim - 12 * kick, up: 9 * aim - 9 * kick, part: 0 };
   }
   if (trick === "remote") { const out = hold(s, 0, 0.13, 0.3, 0.6); return { turn: -18 * out, up: 9 * out, part: s > 0.13 && s < 0.36 ? 1 : 0 }; }
   if (trick === "clap") {
@@ -63,6 +69,15 @@ export const CLIMB = 0.95, BURNS = 2.7;
 export function burning(s: number): { scale: number; left: number; down: number; sway: number } {
   const open = s < 0.12 ? 0.3 + (s / 0.12) * 1.05 : 1.35 - 0.35 * ramp(s, 0.12, 0.34), out = 1 - ramp(s, BURNS - 0.7, BURNS);
   return { scale: open * (0.35 + 0.65 * out) * (1 + Math.sin(s * 31) * 0.035), left: out, down: 30 * s, sway: Math.sin(s * 2.1) * 11 };
+}
+
+/** How many fireworks one tap sends up, how long after each other, and how long each can be seen once it has burst, in seconds. */
+export const SHELLS = 3, APART = 0.46, SHOWS = 1.7;
+/** How far one reaches from its middle at its biggest, in pixels, when its size is 1. */
+export const REACH = 104;
+/** How big a firework is, how much of it is left, and how far down it has fallen, this long after it burst. */
+export function bursting(s: number): { scale: number; left: number; down: number } {
+  return { scale: 0.12 + 0.88 * (1 - Math.exp(-Math.max(0, s) * 7)) + 0.07 * s, left: 1 - ramp(s, SHOWS - 0.8, SHOWS), down: 26 * s * s };
 }
 
 /**

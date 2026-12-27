@@ -35,6 +35,7 @@ const EACH = 90;
 /** What tapping what's in your own hand does, for a screen reader. `{it}` is what they're holding, where that can be more than one thing. */
 const DOES: Record<Trick, string> = {
   flare: "Fire your flare gun",
+  fireworks: "Set off fireworks with your {it}",
   remote: "Pause everything with your remote",
   clap: "Clap your clapperboard, which puts everything back",
   torch: "Make your torch flare up",
@@ -231,7 +232,7 @@ class Stage {
     let glow = 0;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
-      if (l.kind === "flare" && l.lit) glow = Math.max(glow, l.left);
+      if ((l.kind === "flare" || l.kind === "firework") && l.lit) glow = Math.max(glow, l.left);
       if (!el) continue;
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;

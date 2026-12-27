@@ -147,9 +147,13 @@ const LOOSE = [
 /** One loose piece, about 10 across from the middle. `v` picks which. */
 export function looseArt(flavor: Flavor, v: number): string {
   // Each loose piece of rainbow is one color.
-  const { colors, crease } = FLAVORS[flavor], c = colors[v % colors.length];
+  const { colors, crease } = FLAVORS[flavor];
+  return looseIn(colors[v % colors.length], creaseOf(crease, v), v);
+}
+/** One in any color, with `crease` for the mark on it. */
+export function looseIn(c: string, crease: string, v: number): string {
   const lobes = LOOSE[v % 2].map(([x, y, r]) => oval(x, y, r)).join("");
-  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, creaseOf(crease, v));
+  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, crease);
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
