@@ -254,6 +254,8 @@ interface Hand {
   home: string | null;
   tub: Tub | null;
   piece: number;
+  /** It was taken from popcorn that's only a picture (`pick`). */
+  picked?: boolean;
 }
 
 export interface Hooks {
@@ -1277,6 +1279,14 @@ export class Toss {
     }
     this.hands.set(pointer, h);
   }
+  /** A piece taken from popcorn that's only a picture, like on the way in. It goes straight into the hand. A tap throws it up, as a tap on a box does. */
+  pick(pointer: number, x: number, y: number, at: number, touch: boolean, flavor: Flavor) {
+    const b = this.add(true, flavor, x, y);
+    this.press(pointer, x, y, at, touch, { bit: b.id });
+    const h = this.hands.get(pointer);
+    if (h) h.picked = true;
+    this.crumbs(b, 3);
+  }
   private hold(h: Hand, b: Bit) {
     h.bit = b;
     b.held = true;
@@ -1334,7 +1344,11 @@ export class Toss {
     const b = h.bit!;
     b.held = false;
     this.stale = true;
-    if (!cut && !h.moved && at - h.downAt < 300) return this.eat(b);
+    if (!cut && !h.moved && at - h.downAt < 300) {
+      if (!h.picked) return this.eat(b);
+      if (this.still) return this.remove(b);
+      return this.launch(b, this.between(-160, 160), this.between(-760, -560));
+    }
     this.track(h, x, y, at);
     const [vx, vy] = cut ? [0, 0] : this.pace(h, FLICK), fast = Math.hypot(vx, vy);
     if (fast < THROW || this.still) {

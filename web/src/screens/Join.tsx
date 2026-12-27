@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from
 import { api, messageOf } from "../api.ts";
 import { A, go, inside } from "../route.tsx";
 import { BigBox, Box, Tub } from "../popcorn.tsx";
+import { Throwing } from "../throwing.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
 import { type Checked, EmailCode } from "../email.tsx";
@@ -25,6 +26,7 @@ export function Carton({ name, sub = "Decide together what to watch or play next
         </div>
         <div className="panel dark">{children}</div>
       </main>
+      <Throwing />
     </Page>
   );
 }

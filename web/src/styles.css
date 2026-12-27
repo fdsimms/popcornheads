@@ -667,6 +667,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .carton .whole { display: none; }
 .carton .front { margin: 1rem 1.125rem 0; }
 .carton > .dark { margin: 0 1.125rem; }
+/* Its popcorn can be pulled off and thrown (throwing.tsx). */
+.carton [data-grab], .out + .floor { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .panel { border-radius: 34px; padding: 1.5rem 1.125rem 1.375rem; display: flex; flex-direction: column; gap: 1.5rem; }
 .panel.front { background: #ffe9a8; color: #2b1020; border: 4px solid #6e1b32; text-align: center; gap: 0.875rem; }
 .panel.front h1 { color: #c8203a; }
@@ -674,7 +676,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 /* As soon as there's room, the whole box stands beside the form, in what's spilled along the bottom, and stays there while the form scrolls over it. */
 @media (min-width: 40rem) {
   .page.out { max-width: 90rem; }
-  .out + .floor { display: block; position: sticky; bottom: 0; z-index: 1; margin-top: -6rem; pointer-events: none; }
+  .out + .floor { display: block; position: sticky; bottom: 0; z-index: 1; margin-top: -6rem; }
   .carton { flex-direction: row; justify-content: center; align-items: center; gap: clamp(1.5rem, 6vw, 5rem); padding: 1.5rem 2rem 2.5rem; background: none; }
   .carton .bigbox { display: none; }
   .carton .whole { display: block; width: 100%; height: auto; max-height: calc(100dvh - 3.5rem); }
