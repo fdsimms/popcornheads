@@ -18,7 +18,7 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
-/** With this many loose, the hand vacuum comes out. It stays until there are none. */
+/** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
 const SUCKS = 85, GULP = 20;
@@ -1216,6 +1216,8 @@ export class Toss {
   }
   vacuumOff() {
     this.mouth = null;
+    // Nothing else may be moving, so it goes away now if there's nothing left.
+    this.tidy();
   }
   /** Everything at once, for a keyboard, which can't take it anywhere. */
   vacuumAll() {
@@ -1247,10 +1249,10 @@ export class Toss {
     return this.mouth ? clamp(Math.hypot(this.mouth.x - b.x, this.mouth.y - b.y) / (SUCKS * this.size), 0.45, 1) : 1;
   }
   private tidy() {
-    const out = this.cluttered ? this.bits.length > 0 : this.bits.filter((b) => b.to === null).length >= CLUTTER;
+    const out = this.cluttered ? this.bits.length > 0 || this.mouth !== null : this.bits.filter((b) => b.to === null).length >= CLUTTER;
     if (out === this.cluttered) return;
     [this.cluttered, this.stale] = [out, true];
-    if (!out) [this.mouth, this.inside] = [null, []];
+    if (!out) this.inside = [];
   }
 
   // ===== Hands =====

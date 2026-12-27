@@ -974,6 +974,18 @@ describe("the hand vacuum", () => {
     expect(s.t.settled).toBe(true);
     for (const t of s.t.tubs.values()) expect(t.pile.short).toBe(false);
   });
+  it("stays in the hand after the last piece, until it's let go", () => {
+    const s = mess(CLUTTER);
+    for (let i = 0; i < 200 && s.t.bits.length; i++) {
+      s.t.vacuum(s.t.bits[0].x, s.t.bits[0].y - 20);
+      s.run(0.3);
+    }
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(true);
+    s.t.vacuumOff();
+    s.run(0.1);
+    expect(s.t.cluttered).toBe(false);
+  });
   it("leaves what's lying still where it can settle again, when it's let go part way", () => {
     const s = mess(20), b = s.t.bits[0];
     s.t.vacuum(b.x + 60, b.y - 40);

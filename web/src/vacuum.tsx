@@ -3,13 +3,13 @@ import { CREAM, CYAN, GOLD, HAIR, RED, THIN, bit, looseArt, oval, pen, solid, st
 import type { Flavor } from "../../shared/pile.ts";
 import type { Room, Toss } from "../../shared/toss.ts";
 
-// The hand vacuum on Now (toss.tsx), which comes out when there's a lot of popcorn lying about. It's taken by the handle and its mouth goes
-// ahead of the finger, up and to the left, so what it's taking can be seen. What it does to the popcorn is in shared/toss.ts.
+// The hand vacuum on Now (toss.tsx), which comes out when there's a lot of popcorn lying about. It's held by the handle, from above, and its
+// mouth is below the finger and to the left, pointing down at the popcorn, so what it's taking can be seen. What it does to the popcorn is in shared/toss.ts.
 
 /** Where the mouth goes from the finger, and where it waits from the bottom right corner of the room. */
-const AHEAD = [-58, -48] as const, WAITS = [-96, -62] as const;
+const AHEAD = [-48, 56] as const, WAITS = [-96, -14] as const;
 /** Where the mouth is in the button, from its top left corner (styles.css). */
-const GRIP = [14, 20] as const;
+const GRIP = [14, 80] as const;
 
 interface Holder { toss: Toss; wake: () => void; room: () => Room }
 
@@ -47,9 +47,7 @@ export class HandVacuum {
   /** Each frame, before anything moves. */
   run(dt: number, room: Room) {
     const h = this.hand;
-    // It has gone, with a finger still on it: the last piece is in.
-    if (h && !this.stage.toss.cluttered) this.hand = null;
-    if (!this.hand || !h) return;
+    if (!h) return;
     const k = Math.min(1, dt * 14);
     h.dx += (AHEAD[0] - h.dx) * k;
     h.dy += (AHEAD[1] - h.dy) * k;
@@ -66,7 +64,7 @@ export class HandVacuum {
   }
 }
 
-// Drawn lying flat with the mouth at 0, 0, then tipped so it points up and to the left.
+// Drawn lying flat with the mouth at 0, 0, then tipped so it points down and to the left.
 const WIND = ["M-8 -9q-5 -2 -9 -6", "M-10 0q-6 0 -11 0", "M-8 9q-5 2 -9 6"].map((d) => pen(d, 2.6, CREAM)).join("");
 const HANDLE = strap("M54 -15C54 -35 85 -33 82 -8", 7, "#6A3F86", THIN);
 const NOZZLE = solid("M0 -13Q-3 0 0 13L27 9V-9Z", "#6A3F86", THIN) + pen("M5 -8V8", 2, "#2B1020", 0.45);
@@ -92,8 +90,8 @@ export function Vacuum({ tool, inside }: { tool: HandVacuum; inside: { flavor: F
         onClick={(e) => e.detail === 0 && tool.all()}
       >
         <svg viewBox="0 0 1 1" aria-hidden="true">
-          <Art svg={turn("rotate(38)", WIND)} className="wind" />
-          <Art svg={turn("rotate(38)", HANDLE + NOZZLE + CUP + caught + SHINE + MOTOR)} className="body" />
+          <Art svg={turn("rotate(-38)", WIND)} className="wind" />
+          <Art svg={turn("rotate(-38)", HANDLE + NOZZLE + CUP + caught + SHINE + MOTOR)} className="body" />
         </svg>
       </button>
     </div>

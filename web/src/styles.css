@@ -232,8 +232,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .bit.held { z-index: 1; cursor: grabbing; }
 /* The hand vacuum (vacuum.tsx), which comes out when there's a lot lying about. Its mouth is at 0, 0. */
 .vacuum { position: fixed; z-index: 3; left: 0; bottom: 0; width: 0; height: 0; }
-.vacuum > button { position: absolute; left: -14px; top: -20px; width: 92px; height: 84px; border: 0; border-radius: 18px; background: none; padding: 0; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.vacuum > button > svg { position: absolute; left: 14px; top: 20px; width: 1px; height: 1px; overflow: visible; }
+.vacuum > button { position: absolute; left: -14px; top: -80px; width: 94px; height: 94px; border: 0; border-radius: 18px; background: none; padding: 0; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.vacuum > button > svg { position: absolute; left: 14px; top: 80px; width: 1px; height: 1px; overflow: visible; }
 .vacuum.resting { transition: transform 0.25s ease-out; }
 /* A message comes up where it waits, so it waits above that. */
 body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
