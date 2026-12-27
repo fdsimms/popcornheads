@@ -28,7 +28,7 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { createTossing, tapHand, throwPopcorn } from "./tossing.ts";
+import { createTossing, tapHand, tellDressed, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
@@ -524,7 +524,10 @@ export function createApp(deps: Deps) {
   });
 
   // Settings
-  change("/me", (ctx, b) => (ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b)));
+  change("/me", (ctx, b) => {
+    ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b);
+    if ("outfit" in b || "box" in b) tellDressed(ctx, tossing);
+  });
   change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
   change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));
   change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));

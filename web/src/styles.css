@@ -225,7 +225,43 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: 52.5%; height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tosser > .swap { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; pointer-events: none; }
 .tosser > .paused { position: absolute; z-index: 2; width: 46%; left: 27%; bottom: 104%; overflow: visible; pointer-events: none; }
+/* What else could be in your hand, over your own box while it's held (holding.tsx), or that it can be held. The point is at --tip. */
+.beside { position: fixed; inset: 0; z-index: 19; -webkit-tap-highlight-color: transparent; }
+.holding { position: absolute; z-index: 20; width: min(22.875rem, 100% - 1.5rem); border-radius: 1.6rem; padding: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem; translate: 0 -100%; scroll-margin: calc(0.5rem + var(--notch)) 0.75rem 0; transform-origin: var(--tip) calc(100% + 1rem); animation: puff 0.22s cubic-bezier(0.3, 1.45, 0.6, 1); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.holding::after { content: ""; position: absolute; left: var(--tip); bottom: -0.72rem; width: 1.15rem; height: 1.15rem; margin-left: -0.575rem; rotate: 45deg; background: inherit; border: inherit; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+.holding[data-under] { flex-direction: column-reverse; translate: none; transform-origin: var(--tip) -1rem; }
+.holding[data-under]::after { bottom: auto; top: -0.72rem; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+.holding > p { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.75rem; padding: 0 0.5rem; }
+.holding > p > b { font-weight: 800; }
+.holding > p > span { font-size: 0.9375rem; }
+/* With large text the two never fit side by side. They're stacked for everything then, or what's under a sliding finger would move with each name. */
+.holding[role="dialog"] { container: holding / inline-size; }
+@container holding (max-width: 17rem) { .holding > p > * { flex: 1 0 100%; min-height: 1lh; } }
+/* They grow less than the words with large text, so everything there is still fits. */
+.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(2.75rem, 56px), 1fr)); gap: 2px 0; }
+/* What scrolls: saved outfits in one row, which is swiped for the rest, and the things under it. */
+.wardrobe { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.outfits { display: grid; grid-auto-flow: column; grid-auto-columns: min(4.25rem, 84px); gap: 0 2px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.3rem; margin-bottom: 0.3rem; border-bottom: 2px solid var(--paper-soft); }
+/* It stays put while the things scroll, unless that would leave no room for them: a short screen, or large text. */
+@media (min-height: 500px) {
+  @container holding (min-width: 17rem) {
+    .outfits { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+    .wardrobe:has(.outfits) { scroll-padding-top: 5rem; }
+  }
+}
+.outfits > button { border: 0; background: none; padding: 0; height: min(4.25rem, 84px); border-radius: 15px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.outfits > button[aria-pressed="true"] { background: var(--paper-soft); box-shadow: inset 0 0 0 3px var(--on-paper); }
+.outfits > button:focus-visible { outline: 3px solid transparent; outline-offset: -2px; }
+.things > button { border: 0; background: none; padding: 0; height: min(3.0625rem, 60px); display: grid; place-items: center; border-radius: 15px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.things > button[aria-pressed="true"] { background: var(--paper-soft); box-shadow: inset 0 0 0 3px var(--on-paper); }
+/* The one a keyboard is on is always the pressed one, so a ring of its own would only stay behind when a finger moves on. This one shows with forced colors. */
+.things > button:focus-visible { outline: 3px solid transparent; outline-offset: -2px; }
+.things svg { width: min(2.5rem, 50px); height: min(2.5rem, 50px); max-width: 88%; }
+.holding.tip { width: max-content; max-width: min(19rem, 100% - 1.5rem); flex-flow: row wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; line-height: 1.3; }
+.holding.tip > span { flex: 1 1 11rem; }
+.holding.tip > .btn { flex: none; margin-left: auto; background: var(--paper-soft); color: inherit; }
 /* Whatever moves by itself on a box, like the frog, stops when a remote stops everything. */
 .stopped * { animation-play-state: paused !important; }
 .air { position: fixed; left: 0; right: 0; bottom: 0; height: 100%; z-index: 3; overflow: hidden; pointer-events: none; }
@@ -328,7 +364,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .reacting .puff { margin: 0 0 0 var(--in, 0); max-width: none; }
 .reacting .yours > .puff { margin: 0 var(--in, 0) 0 0; align-self: auto; }
 .six { width: max-content; max-width: calc(100% - 1rem); margin-left: clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 18.75rem)); display: flex; padding: 0.3rem 0.4rem; border-radius: 1.75rem; animation: puff 0.26s cubic-bezier(0.3, 1.45, 0.6, 1); transform-origin: 15% 120%; }
-.six, .who { background: var(--paper); color: var(--on-paper); border: 3px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); }
+.six, .who, .holding { background: var(--paper); color: var(--on-paper); border: 3px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); }
 .yours > .six { margin: 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 18.75rem)) 0 0; transform-origin: 85% 120%; }
 .six > button { border: 0; background: none; padding: 0; flex: 0 1 2.875rem; width: 2.875rem; min-width: 0; height: 2.875rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .six > button:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -2px; }
@@ -548,11 +584,16 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .rate { display: flex; }
 .rate > button { flex: 1 1 0; min-width: 0; min-height: 3.75rem; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 16px; }
 .rate .corn { width: min(100%, 3.4rem); }
-/* On a card in History: everyone together on a panel of their own, however many there are. */
-.marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 0.25rem; margin-top: 0.75rem; padding: 0.875rem 0.5rem 0.625rem; border-radius: 18px; background: var(--soft); }
-.marks > div { flex: 1 1 3rem; max-width: 4rem; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.marks > div.none { opacity: 0.45; }
-.marks .h { font-size: 1.55rem; min-height: 1.6rem; }
+/* A card in History (past.tsx). The boxes stand on the bottom of the picture, low enough to leave most of it showing. */
+.past-card > .poster { height: 14rem; }
+.ranks { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 0.5rem; margin-top: -3.25rem; padding: 0 0.75rem; }
+.ranks > div { width: min(5.5rem, 30%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
+.ranks.many > div { width: min(4.5rem, 50% - 0.25rem); }
+.ranks > div.none { opacity: 0.55; }
+.ranks .b { max-width: 100%; overflow-wrap: anywhere; }
+.kernels { display: flex; justify-content: center; align-items: center; min-height: 1.4rem; font-size: 0.875rem; }
+.kernels .corn { width: 20%; max-width: 1.05rem; }
+.past-card > .what { padding: 0.5rem 1.125rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }
 .does { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.25rem; margin-bottom: -0.625rem; }
 
 /* Who someone watches with: a household's boxes, then their names. */
@@ -604,9 +645,13 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .kinds > button[aria-pressed="true"] { font-weight: 800; }
 .kinds > button[aria-pressed="true"] > i { background: var(--pick); color: var(--on-pick); }
 .choices { flex: 1; padding: 1rem 0.875rem 1.25rem; display: flex; flex-direction: column; gap: 1.4rem; }
-.choices > section { display: grid; gap: 0.6rem; }
+/* Flex and not grid, so a heading inside stays pinned for as long as its section is on the screen. */
+.choices > section { display: flex; flex-direction: column; gap: 0.6rem; }
 .choices > section > p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; }
 .choices > section > p > b { font-weight: 800; }
+/* What a part is and what you have on stay under the tabs while its choices go by (the owner's choice, 27 December 2026, over the name on the choice
+ * itself). It reaches to the edges, so nothing shows beside it, and takes no more room than the words do. */
+.choices > section > p, .sort > p { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) + var(--kinds, 4.5rem) - 2px); z-index: 1; background: var(--page); margin: -0.4rem -0.875rem; padding: 0.4rem 0.875rem; }
 /* A show's title, drawn (titles.tsx): by itself over its things, on a wall of them to pick from, or over what it has for one part, which folds up. The
  * everyday things have a plain one. */
 .band { position: relative; display: block; width: 100%; padding: 0.45rem 0.6rem; border: 3px solid var(--edge, var(--line)); border-radius: 20px; background: var(--board, var(--soft)); text-align: center; }
@@ -626,7 +671,7 @@ button.band { cursor: pointer; }
 .fold > .band:not([style]) > i { color: inherit; }
 .fold > .band[aria-expanded="true"] > i { rotate: 180deg; }
 /* A show's things, sorted. */
-.sort { display: grid; gap: 0.45rem; }
+.sort { display: flex; flex-direction: column; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
 /* What it is on the left, and what you have on from it on the right, comma-separated. */
 .sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
@@ -685,6 +730,13 @@ button.band { cursor: pointer; }
 .star .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 0.42s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
 
+/* Water on the banana leaf (outlast.ts): each drop swells under the edge, hangs there a moment and falls. Only on a lively box, like the frog. */
+@media (prefers-reduced-motion: no-preference) {
+  .lively .drip { transform-box: fill-box; transform-origin: 50% 0; animation: drip 2.4s infinite; }
+  .lively .drip.second { animation-delay: -0.9s; }
+  .lively .drip.third { animation-delay: -1.7s; }
+}
+@keyframes drip { 0% { opacity: 0; transform: translateY(-4px) scale(0.2); animation-timing-function: ease-out; } 30% { opacity: 1; transform: translateY(-1px) scale(0.9); } 55% { opacity: 1; transform: translateY(1px) scale(0.92, 1.15); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(30px) scale(0.9, 1.1); } }
 /* The tree frog (frog.tsx, and its drawing in outlast.ts). On a box it ribbits, and catches a fly. How long each takes is in frog.tsx too. */
 .frog text { font: 400 19px "Bagel Fat One", "Arial Black", sans-serif; fill: #cbe77f; stroke: #4a4e30; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; opacity: 0; }
 .frog.ribbit g:not(:last-child) > text { animation: croak 0.6s 0.12s backwards; }
@@ -781,7 +833,7 @@ button.band { cursor: pointer; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
@@ -851,6 +903,7 @@ button.band { cursor: pointer; }
   /* The strip scrolls sideways, which clips a focus ring at its edge, so it keeps room for one; the negative margin keeps its content lined up. */
   .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
+  .choices > section > p, .sort > p { top: calc(var(--kinds, 4.5rem) - 1px); margin-inline: -0.4rem; padding-inline: 0.4rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .wall { grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 45%), 1fr)); gap: 1rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
