@@ -14,7 +14,7 @@ import { MOST_WANTED_WORDS, PLACES, type WornAt, placeName, wantText, wantedText
 /** What each tab of Make your box calls it, and where it most likely goes. A hat is suggested from Hat, and so on. */
 const FROM: Record<string, { ask: string; at: WornAt | null }> = {
   shows: { ask: "Suggest something", at: null },
-  box: { ask: "Suggest something for your box", at: "box" },
+  box: { ask: "Suggest something for your popcornhead", at: "box" },
   corn: { ask: "Suggest some popcorn", at: "corn" },
   eyes: { ask: "Suggest eyes or glasses", at: "face" },
   mouth: { ask: "Suggest something for your face", at: "face" },
@@ -59,7 +59,7 @@ function Suggest({ t, title, at, back }: { t: Title; title: string; at: WornAt |
   };
   return (
     <Page of={t}>
-      <Back title={title} to={back} label={back === LIST ? "Back to suggestions" : "Back to your box"} />
+      <Back title={title} to={back} label={back === LIST ? "Back to suggestions" : "Back to your popcornhead"} />
       <main>
         <span className="b">For {called(t)}</span>
         <p>{s.wants.drawer !== me.id && `${name(s.wants.drawer)} adds them. `}Everyone can see what you suggest once they've seen as far as you have.</p>
@@ -89,7 +89,7 @@ function List() {
   };
   return (
     <Page>
-      <Back title="Suggested so far" to="/box" label="Back to your box" />
+      <Back title="Suggested so far" to="/box" label="Back to your popcornhead" />
       <main className="wanted">
         <p>{mine ? "What your group would like to see added." : `What people would like ${name(drawer)} to add.`}</p>
         {!mine && show && <A className="btn main" href="/box?suggest">Suggest something</A>}

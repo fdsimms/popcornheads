@@ -74,7 +74,7 @@ export function OnHomeScreen() {
       <h2 className="big">On your Home Screen</h2>
       <div className="item icon">
         <Icon of={me} />
-        <span>{installed() ? "The icon stays as it was when you added the app. To get this one, add the app again." : `Your box is the icon. To add it, tap Share, then Add to Home Screen. ${WHERE_ADD_IS}`}</span>
+        <span>{installed() ? "The icon stays as it was when you added the app. To get this one, add the app again." : `Your popcornhead is the icon. To add it, tap Share, then Add to Home Screen. ${WHERE_ADD_IS}`}</span>
       </div>
       {installed() && (
         // The old one goes last, so there's always one that's signed in.
@@ -101,7 +101,7 @@ function InApp() {
       <div className="item icon">
         <Icon of={of} />
         <div className="lines">
-          <span>{has.now === name ? "The icon matches your box's color and hat." : "The icon can match your box's color and hat."}</span>
+          <span>{has.now === name ? "The icon matches your popcornhead's color and hat." : "The icon can match your popcornhead's color and hat."}</span>
           {of.outfit.hat !== me.outfit.hat && <span>There's no icon with your hat, so it's left off.</span>}
         </div>
       </div>
@@ -112,5 +112,5 @@ function InApp() {
 }
 function Icon({ of }: { of: Dressed }) {
   const png = usePicture(of);
-  return png ? <img src={png} alt="Your box as an icon" /> : <span />;
+  return png ? <img src={png} alt="Your popcornhead as an icon" /> : <span />;
 }

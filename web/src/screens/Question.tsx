@@ -274,7 +274,7 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
       <Page of={t}>
         <Back title={`You took the ${itemName(item!)}`} to={back} />
         <main>
-          <div className="passed"><Box of={{ ...me, left: item! }} size="10rem" label={`Your box, holding the ${itemName(item!)}`} /></div>
+          <div className="passed"><Box of={{ ...me, left: item! }} size="10rem" label={`Your popcornhead, holding the ${itemName(item!)}`} /></div>
           <div className="lines">
             <span className="b">{title(t)}, episode {q.locks}</span>
             <span>You had it right: {happenedText}.</span>
@@ -294,7 +294,7 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
       <Page of={t} lay="show">
         <Poster t={t} more beside>
           <Flying drop />
-          <div className="winner">{prize ? <Box of={holding(me)} size="100%" label={`Your box, holding the ${called(prize)}`} /> : <Box of={me} size="100%" />}</div>
+          <div className="winner">{prize ? <Box of={holding(me)} size="100%" label={`Your popcornhead, holding the ${called(prize)}`} /> : <Box of={me} size="100%" />}</div>
         </Poster>
         <main>
           <div className="stack">

@@ -5,7 +5,7 @@ import { listText } from "./rules.ts";
 // things (the owner's choice, 27 December 2026). The credits after an episode ask for them by that episode.
 
 /** Where it goes, in the order they're listed. */
-export const PLACES = [["hat", "Hat"], ["hand", "Hand"], ["face", "Face"], ["corn", "Popcorn"], ["box", "Box or clothes"], ["scenery", "Scenery"]] as const;
+export const PLACES = [["hat", "Hat"], ["hand", "Hand"], ["face", "Face"], ["corn", "Popcorn"], ["box", "Body or clothes"], ["scenery", "Scenery"]] as const;
 export type WornAt = (typeof PLACES)[number][0];
 export const isPlace = (x: unknown): x is WornAt => PLACES.some(([id]) => id === x);
 export const placeName = (at: WornAt) => PLACES.find(([id]) => id === at)![1];

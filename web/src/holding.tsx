@@ -234,7 +234,7 @@ function Bubble({ box, floor, children, ...rest }: { box: HTMLElement; floor: ()
 
 const Tip = ({ outfits, close, ...at }: { outfits: boolean; box: HTMLElement; floor: () => number; close: () => void }) => (
   <Bubble {...at} role="note" className="holding tip">
-    <span>Hold your box to change {outfits ? "your outfit or what's in your hand" : "what's in your hand"}.</span>
+    <span>Hold your popcornhead to change {outfits ? "your outfit or what's in your hand" : "what's in your hand"}.</span>
     <button type="button" className="btn small" onClick={close}>OK</button>
   </Bubble>
 );
