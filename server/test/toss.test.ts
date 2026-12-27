@@ -1560,3 +1560,38 @@ describe("a sneeze", () => {
     expect(t.bits).toEqual([]);
   });
 });
+
+describe("where popcorn can't be left lying about", () => {
+  /** During a show (web/src/fun.tsx): no ticket, and one piece at a time is tidied away. */
+  const during = (hand: Outfit["hand"], seed: number) => {
+    const { t, heap } = start(seeded(seed), ["in", "in", "in", "in"], { ...phone(), shelf: null });
+    t.seat(IDS.map((id, i) => seated(id, i, "in", "none", false, i ? "none" : hand)));
+    t.place({ ...phone(), shelf: null });
+    const full = IDS.map((id) => heap(id).length);
+    const run = (seconds: number) => {
+      for (let i = 1; i <= seconds * 60; i++) {
+        t.tick(1 / 60);
+        if (i % 16 === 0) t.tidyAway();
+      }
+    };
+    return { t, heap, full, run };
+  };
+  it("goes back to a box that's short of it, and what's too many is taken away", () => {
+    for (const hand of ["torch", "popcorn", "clapperboard", "pizza", "controller", "money"] as const)
+      for (let seed = 1; seed <= 6; seed++) {
+        const { t, heap, full, run } = during(hand, seed);
+        t.use("ana");
+        run(9);
+        expect(t.bits, `${hand} ${seed}`).toEqual([]);
+        IDS.forEach((id, i) => expect(heap(id).length, `${hand} ${seed} ${id}`).toBeGreaterThanOrEqual(full[i]));
+      }
+  });
+  it("leaves nothing once it's been cut in half", () => {
+    const { t, run, heap, full } = during("machete", 3);
+    t.use("ana");
+    for (let i = 0; i < 6; i++) t.sneeze("ben", -1), run(1);
+    run(12);
+    expect(t.bits).toEqual([]);
+    IDS.forEach((id, i) => expect(heap(id).length, id).toBeGreaterThanOrEqual(full[i]));
+  });
+});

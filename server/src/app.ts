@@ -66,7 +66,7 @@ type Env = { Variables: { ctx: Ctx } };
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
   ..."/state /together/live /talk/live /popcorn/live".split(" ").map((x) => `GET /api${x}`),
-  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /me /cant-come".split(" ").map((x) => `POST /api${x}`),
+  ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
@@ -525,7 +525,8 @@ export function createApp(deps: Deps) {
     });
   speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id));
   speak("/talk/react", (ctx, on, b) => talk.react(ctx, on, b.id, b.what));
-  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to));
+  speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to, b.id));
+  speak("/talk/use", (ctx, on, b) => talk.useHand(ctx, on, b.to));
   speak("/talk/guess", (ctx, on, b) => talk.guess(ctx, on, b.words));
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));

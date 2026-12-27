@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { type Line, LONG_AGO, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
@@ -422,6 +423,66 @@ describe("a night", () => {
     await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 2, to: a.ids.Dee });
     await a.Ana.post(`/api/people/${a.ids.Dee}/remove`);
     expect((await a.open(a.Ana)).lines).toMatchObject([{ pieces: 2, to: null }]);
+  });
+
+  it("has what somebody uses heard at its own minute, and by nobody whose TV isn't there yet", async () => {
+    const a = await night();
+    const wear = (d: typeof a.Ana, hand: Outfit["hand"]) => d.post("/api/me", { outfit: { ...plainOutfit(1), hand } });
+    await wear(a.Ana, "soda");
+    // There's no minute for it to belong to yet.
+    expect(await a.Ana.no("/api/talk/use", a.ep)).toContain("hasn't started yet");
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    await a.Ana.post("/api/talk/use", a.ep);
+    const used = { id: expect.any(String), by: a.ids.Ana, to: null, at: 31 * MIN, words: "", pieces: 0, used: "soda" };
+    expect((await a.open(a.Ben)).lines).toEqual([used]);
+    // It would say that something is happening. They aren't told that there's anything.
+    const cam = await a.listen(a.Cam);
+    expect((await cam.next()).lines).toEqual([]);
+    a.wait(10_000);
+    expect((await a.open(a.Cam)).lines).toEqual([used]);
+    await cam.close();
+    // It's what they had then, whatever they've picked up since.
+    await wear(a.Ana, "pizza");
+    expect((await a.open(a.Ben)).lines).toEqual([used]);
+    // It isn't words, so there's nothing to react to.
+    expect(await a.Ben.no("/api/talk/react", { ...a.ep, id: (await a.open(a.Ben)).lines[0].id, what: "wow" })).toBeTruthy();
+  });
+
+  it("only uses what does something there, on somebody who's there", async () => {
+    const a = await night();
+    const wear = (d: typeof a.Ana, hand: Outfit["hand"]) => d.post("/api/me", { outfit: { ...plainOutfit(1), hand } });
+    await a.begin(MIN);
+    for (const hand of ["none", "remote"] as const) {
+      await wear(a.Ana, hand);
+      expect(await a.Ana.no("/api/talk/use", a.ep)).toBe("You aren't holding anything that does something here.");
+    }
+    await wear(a.Ana, "bow-and-arrow");
+    for (const to of [a.ids.Dee, "nobody", 4]) await a.Ana.post("/api/talk/use", { ...a.ep, to });
+    expect((await a.open(a.Ben)).lines.map((l) => [l.used, l.to])).toEqual([["bow-and-arrow", a.ids.Dee], ["bow-and-arrow", null], ["bow-and-arrow", null]]);
+  });
+
+  it("has nothing to read back when all anyone did was use what they were holding", async () => {
+    const after = async (more: boolean) => {
+      const a = await night();
+      await a.Ana.post("/api/me", { outfit: { ...plainOutfit(1), hand: "soda" } });
+      await a.begin(MIN);
+      await a.Ana.post("/api/talk/use", a.ep);
+      if (more) await a.Ben.post("/api/talk/throw", { ...a.ep, pieces: 1 });
+      await a.Ana.post("/api/progress", { watched: 5 });
+      return (await a.Ana.state()).talked.length;
+    };
+    expect([await after(false), await after(true)]).toEqual([0, 1]);
+  });
+
+  it("keeps the id a phone gives popcorn, so throwing it again throws it once", async () => {
+    const a = await night();
+    await a.begin(MIN);
+    const id = "abcdefghij_-1234";
+    for (const d of [a.Ana, a.Ana, a.Dee]) await d.post("/api/talk/throw", { ...a.ep, id, pieces: 3, to: a.ids.Cam });
+    const { lines } = await a.open(a.Ben);
+    expect(lines.map((l) => [l.by, l.pieces])).toEqual([[a.ids.Ana, 3], [a.ids.Dee, 3]]);
+    expect(lines.map((l) => l.id === id)).toEqual([true, false]);
   });
 
   it("keeps a reaction from a home that's behind until its TV gets there, along with changing it and taking it back", async () => {

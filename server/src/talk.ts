@@ -5,6 +5,8 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { worksHere } from "../../shared/acting.ts";
+import { type Outfit, savedOutfit } from "../../shared/outfit.ts";
 import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
 import type { Talked } from "../../shared/types.ts";
@@ -39,10 +41,10 @@ const isPast = (ctx: Ctx, { title, episode }: On) =>
 export const doneWith = (ctx: Ctx, on: On, places = placesIn(ctx.db, on)): boolean =>
   finished(places.get(ctx.me!.id) ?? null, isPast(ctx, on), endOf([...places.values()]), ctx.now.getTime());
 
-/** Everything that was said, whoever can hear it. Only views.ts sends any of it to anyone. */
+/** Everything that was said, whoever can hear it. Only views.ts sends any of it to anyone. What somebody used is saved where words are, by its id. */
 export const linesIn = (ctx: Ctx, { title, episode }: On): Line[] =>
-  (ctx.db.prepare("SELECT id, person_id, to_id, at, words, pieces FROM said WHERE title_id = ? AND episode = ? AND kind <> 'guess' ORDER BY at, rowid").all(title.id, episode ?? 0) as { id: string; person_id: string; to_id: string | null; at: number; words: string; pieces: number }[]).map(
-    ({ person_id, to_id, ...l }) => ({ ...l, by: person_id, to: to_id }),
+  (ctx.db.prepare("SELECT id, person_id, to_id, at, kind, words, pieces FROM said WHERE title_id = ? AND episode = ? AND kind <> 'guess' ORDER BY at, rowid").all(title.id, episode ?? 0) as { id: string; person_id: string; to_id: string | null; at: number; kind: string; words: string; pieces: number }[]).map(
+    ({ person_id, to_id, kind, words, ...l }) => ({ ...l, words: kind === "used" ? "" : words, by: person_id, to: to_id, ...(kind === "used" && { used: words as Outfit["hand"] }) }),
   );
 /** Every reaction to any of it, in the same way. */
 export const reactionsIn = (ctx: Ctx, { title, episode }: On): Reacted[] =>
@@ -68,7 +70,7 @@ function speaking(ctx: Ctx, on: On): number {
   if (!begun(p, now)) throw new HttpError(409, "It hasn't started yet.");
   return Math.floor(tvAt(p, now));
 }
-const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "guess", text: string, pieces: number, at: number, to: string | null = null, id = newId()) =>
+const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "used" | "guess", text: string, pieces: number, at: number, to: string | null = null, id = newId()) =>
   ctx.db
     .prepare(
       `INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -82,11 +84,16 @@ const add = (ctx: Ctx, { title, episode }: On, kind: "words" | "popcorn" | "gues
  * tell someone that it's taken.
  */
 export function say(ctx: Ctx, on: On, text: unknown, id: unknown) {
-  const own = typeof id === "string" && ID.test(id) ? id : undefined;
-  const taken = own && (ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(own) as { person_id: string } | undefined);
-  if (taken && taken.person_id === ctx.me!.id) return;
+  const own = newOr(ctx, id);
+  if (own === "sent") return;
   const at = speaking(ctx, on);
-  add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at, null, taken ? undefined : own);
+  add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at, null, own?.id);
+}
+/** What to save something as, when a phone has said: `id`, one of our own when that can't be used, or "sent" when it's there already. */
+function newOr(ctx: Ctx, id: unknown): { id: string } | undefined | "sent" {
+  if (typeof id !== "string" || !ID.test(id)) return undefined;
+  const taken = ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(id) as { person_id: string } | undefined;
+  return !taken ? { id } : taken.person_id === ctx.me!.id ? "sent" : undefined;
 }
 /** Puts a reaction on something that was said, in place of the one I had there. Null takes it back. Only someone who's been sent it knows its id. */
 export function react(ctx: Ctx, on: On, id: unknown, what: unknown) {
@@ -104,13 +111,24 @@ export function react(ctx: Ctx, on: On, id: unknown, what: unknown) {
     if (now() !== what) ctx.db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, ?, ?, ?, ?)").run(newId(), line.id, me, at, what as Reaction | null);
   });
 }
-/** `to` is who it's thrown at, or nobody when it's thrown up in the air. */
-export function throwPopcorn(ctx: Ctx, on: On, pieces: unknown, to: unknown) {
+/** `to` is who it's thrown at, or nobody when it's thrown up in the air. `id` is as for `say`, so the phone knows which of what sticks to words is what it threw. */
+export function throwPopcorn(ctx: Ctx, on: On, pieces: unknown, to: unknown, id?: unknown) {
+  const own = newOr(ctx, id);
+  if (own === "sent") return;
   const at = speaking(ctx, on);
   if (at === BEFORE) throw new HttpError(409, "It hasn't started yet.");
   const n = count(pieces, 1, MOST_PIECES);
   if (n === null) throw new HttpError(400, `Throw from 1 to ${MOST_PIECES} pieces at once.`);
-  add(ctx, on, "popcorn", "", n, at, to === undefined || to === null ? null : target(ctx, to, [...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)]));
+  add(ctx, on, "popcorn", "", n, at, to === undefined || to === null ? null : target(ctx, to, [...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)]), own?.id);
+}
+/** I've tapped my own box, which uses what I'm holding. `to` is whose head a bow has brought a seagull to. */
+export function useHand(ctx: Ctx, on: On, to: unknown) {
+  const at = speaking(ctx, on), me = ctx.me!;
+  if (at === BEFORE) throw new HttpError(409, "It hasn't started yet.");
+  const { hand } = savedOutfit(me.outfit, me.box);
+  if (!worksHere(hand)) throw new HttpError(409, "You aren't holding anything that does something here.");
+  const there = [...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)].some((p) => p.id === to);
+  add(ctx, on, "used", hand, 0, at, there ? (to as string) : null);
 }
 /** Sealed until the episode is over. It can be changed until it starts. */
 export function guess(ctx: Ctx, on: On, text: unknown) {
@@ -180,10 +198,10 @@ export function leave(ctx: Ctx, nightId: string, personId: string) {
   if (now?.night.id === nightId) forget(ctx, { title: now.title, episode: playOf(ctx, now).episode }, personId);
 }
 
-/** Every episode and movie there's something to read back from. One nobody has said is finished is only here for whoever has seen it. */
+/** Every episode and movie there's something to read back from (`toRead`). One nobody has said is finished is only here for whoever has seen it. */
 export function talked(ctx: Ctx): Talked[] {
   const rows = ctx.db
-    .prepare("SELECT s.title_id, s.episode, MAX(s.said_on) AS said_on FROM said s JOIN titles t ON t.id = s.title_id WHERE t.group_id = ? AND s.kind <> 'guess' GROUP BY s.title_id, s.episode ORDER BY s.title_id, s.episode")
+    .prepare("SELECT s.title_id, s.episode, MAX(s.said_on) AS said_on FROM said s JOIN titles t ON t.id = s.title_id WHERE t.group_id = ? AND s.kind IN ('words', 'popcorn') GROUP BY s.title_id, s.episode ORDER BY s.title_id, s.episode")
     .all(ctx.group.id) as { title_id: string; episode: number; said_on: string }[];
   return rows.flatMap((r) => {
     const on = { title: getTitle(ctx.db, ctx.group.id, r.title_id)!, episode: r.episode || null };

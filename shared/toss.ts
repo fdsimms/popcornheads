@@ -98,8 +98,8 @@ export interface Room {
   scenery?: Scene | null;
 }
 
-/** What a face is doing besides its answer. "bare" is somebody whose box is empty. */
-export type Doing = "ouch" | "open" | "bite" | "chew" | "bare" | "love" | null;
+/** What a face is doing besides its answer. "bare" is somebody whose box is empty, and only the chat has anyone laugh (web/src/stage.tsx). */
+export type Doing = "ouch" | "laugh" | "open" | "bite" | "chew" | "bare" | "love" | null;
 /** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
 export interface Look {
   heap: Piece[];
@@ -824,6 +824,16 @@ export class Toss {
     this.bits = this.bits.filter((o) => o !== b);
     this.stale = true;
     this.stir();
+  }
+  /**
+   * Takes away one piece that has come to rest, for where popcorn can't be left lying about (web/src/fun.tsx). It goes home when its box is short of any,
+   * because how full a box is is somebody's answer. Whether there was one.
+   */
+  tidyAway(): boolean {
+    const lying = this.paused ? undefined : this.bits.find((b) => b.on !== null && !b.held && !b.going && !b.beak && b.calm > 0.5);
+    if (lying && !lying.half && this.homeOf(lying)?.pile.short) this.sendHome(lying, 0);
+    else if (lying) this.remove(lying);
+    return !!lying;
   }
   private crumbs(b: Bit, howMany: number) {
     if (!this.still) this.hooks.crumbs?.(b.x, b.y, howMany);

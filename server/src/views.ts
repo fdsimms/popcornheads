@@ -2,7 +2,7 @@ import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
-import { prizesFor, seenOn, setsFor } from "./prizes.ts";
+import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
 import { questionsFor } from "./questions.ts";
 import { drawings, fill, heldBy, isKeeper, remind, weeklySetup } from "./weekly.ts";
@@ -18,7 +18,7 @@ import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
-import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
+import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
@@ -164,6 +164,15 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
   };
 }
 
+/** Somebody can have used a prize that I can't know they've won yet, so I see them use what I see in their hand instead. With nothing there, I don't hear of it. */
+function asSeen(ctx: Ctx, lines: Line[]): Line[] {
+  if (!lines.some((l) => l.used)) return lines;
+  const people = new Map([...everyone(ctx), ...pastGuests(ctx.db, ctx.group.id)].map((p) => [p.id, p]));
+  return lines.flatMap((l) => {
+    const p = people.get(l.by), used = l.used && p ? seenUsing(ctx, p, l.used) : l.used;
+    return used === "none" ? [] : used ? [{ ...l, used }] : [l];
+  });
+}
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
 export function talkFor(ctx: Ctx, on: On): Reading {
   const me = ctx.me!.id;
@@ -182,7 +191,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       lost: !!p && lostTrack(p, now),
       done,
       tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
-      lines: heard(all, me, p, done, now),
+      lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),

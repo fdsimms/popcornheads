@@ -48,7 +48,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const { moves, ref } = useIdle(idles, outfit, mood);
   // What's happening to somebody goes before what they'd do by themselves.
-  const does: Moves = (doing ? null : moves) ?? {}, squeezes = doing === "ouch" || !!does.squeezed;
+  const does: Moves = (doing ? null : moves) ?? {}, squeezes = doing === "ouch" || doing === "laugh" || !!does.squeezed;
   const { mx = 0, my = 0, mouthSize = 1, down = 0, lean = 0 } = does;
   const hair = hairOf(outfit), behind = behindOf(hair), jumped = does.popped?.length ?? 0;
   const heap = look?.heap ?? without(fullHeap(hair, mood, outfit.body), jumped);

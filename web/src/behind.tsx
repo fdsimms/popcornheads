@@ -1,0 +1,95 @@
+import { type CSSProperties, type RefObject, memo, useLayoutEffect, useState } from "react";
+import { Art } from "./art.tsx";
+import { BEHIND, CAMP, WATER } from "./camp.ts";
+import { num } from "./draw.ts";
+import { Outline } from "./outline.tsx";
+import { Drawing } from "./scenery.tsx";
+import { type PlaceId, type Placed, TALL, WIDE, boat, inFront, sizeAt } from "../../shared/scenery.ts";
+
+// The place from Now, behind the window where everyone talks during a show, with the group's things where they've put them (the owner's idea, 27
+// December 2026). The lights are down, because eyes are on the TV and what's said has to be easy to read. It's only to look at: nothing in it
+// moves or can be tapped. It's sent as scenery is for Now (`sceneryOn`, server/src/scenery.ts), without what's still to come.
+
+/** How big the scenery is beside a box, at most. Beside a wide window's it would tower over them. */
+const BESIDE = 0.0095;
+/** How far under the boxes the ground still goes, before the strip with their names. */
+const TOES = 5;
+/** How it fits in this window, in its pixels. */
+export interface Around {
+  w: number;
+  /** Down to where the names begin, and how tall the strip with them is. */
+  h: number;
+  strip: number;
+  /** How big a unit of the picture is. */
+  k: number;
+  /** Who's in the canoe, by where they are in the row, and how much higher that puts them. Nobody is when it's behind everyone, or taken away. */
+  riders: number[];
+  lift: number;
+  canoe: { x: number; k: number } | null;
+}
+/** Where everyone is standing, so the ground is under them. Null without a place to be, and until it has been measured. */
+export function useAround(root: RefObject<HTMLElement | null>, things: readonly Placed[] | null, people: number): Around | null {
+  const [at, setAt] = useState<Around | null>(null);
+  useLayoutEffect(() => {
+    if (!things) return setAt(null);
+    const el = root.current!;
+    const look = () => {
+      const r = el.getBoundingClientRect(), seats = [...el.querySelectorAll<HTMLElement>(".in-seat")].map((s) => s.getBoundingClientRect());
+      if (!seats.length || !r.width) return;
+      const side = el.clientLeft, w = el.clientWidth, strip = Math.round(r.bottom - side - seats[0].bottom - TOES), h = el.clientHeight - strip;
+      const k = Math.min(w / WIDE, h / TALL, seats[0].width * BESIDE), left = r.left + side + w / 2 - (WIDE * k) / 2;
+      const canoe = things.find((p) => p.id === "canoe" && inFront(p));
+      const moored = canoe && boat(canoe, { mids: seats.map((s) => (s.x + s.width / 2 - left) / k), foot: TOES / k, size: seats[0].width / 124 / k });
+      const next: Around = { w, h, strip, k, riders: moored?.riders ?? [], lift: num((moored?.lift ?? 0) * k), canoe: moored ? { x: moored.x, k: moored.k } : null };
+      setAt((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+    };
+    look();
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [things, people, root]);
+  return at;
+}
+
+const middle = ({ w, h, k }: Around) => `translate(${num(w / 2 - (WIDE * k) / 2)} ${h}) scale(${k})`;
+const frame = ({ w, h }: Around) => ({ width: w, height: h, viewBox: `0 0 ${w} ${h}`, "aria-hidden": true }) as const;
+const spot = (p: Placed, x = p.x, k = sizeAt(p.y)) => `translate(${num(x)} ${p.y}) scale(${num(p.flip ? -k : k)} ${num(k)})`;
+const Thing = ({ p }: { p: Placed }) => (
+  <g transform={spot(p)}>
+    {p.id === "canoe" && <CanoeBack />}
+    <Outline><Drawing id={p.id} words={p.words} /></Outline>
+  </g>
+);
+const CanoeBack = () => <><Art svg={WATER} /><Outline><Art svg={CAMP.canoe.back!} /></Outline></>;
+const inIt = (things: readonly Placed[], at: Around) => (at.canoe ? things.find((p) => p.id === "canoe") : undefined);
+
+/** Everything but the near side of a canoe that somebody is sitting in. */
+export const Behind = memo(function Behind({ place, things, at }: { place: PlaceId; things: readonly Placed[]; at: Around }) {
+  const canoe = inIt(things, at), all = things.filter((p) => p !== canoe).sort((a, b) => a.y - b.y), { w, h, k } = at;
+  // A fire is as bright as ever, over what's in the dark.
+  const fires = all.filter((p) => p.id === "campfire");
+  return (
+    <span className="behind" aria-hidden="true" style={{ "--strip": `${at.strip}px` } as CSSProperties}>
+      <svg {...frame(at)}>
+        <g transform={middle(at)}><Art svg={BEHIND[place].far} />{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} />)}</g>
+        <g transform={`translate(0 ${h}) scale(${k})`}><Art svg={BEHIND[place].near} /></g>
+        <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Art svg={BEHIND[place].near} /></g>
+        <rect width={w} height={h} className="dusk" />
+        <g transform={middle(at)}>
+          {fires.map((p) => (
+            <g key={p.id}>
+              {[[118, 78], [76, 54]].map(([rx, ry]) => <ellipse key={rx} cx={p.x} cy={p.y - 20} rx={rx} ry={ry} className="firelight" />)}
+              <Thing p={p} />
+            </g>
+          ))}
+          {canoe && <g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><CanoeBack /></g>}
+        </g>
+      </svg>
+    </span>
+  );
+});
+/** The near side of the canoe, in front of whoever is in it, so they're sitting in it. */
+export const CanoeFront = memo(function CanoeFront({ things, at }: { things: readonly Placed[]; at: Around }) {
+  const canoe = inIt(things, at);
+  return canoe ? <svg {...frame(at)} className="near-side"><g transform={middle(at)}><g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><Outline><Drawing id="canoe" words="" /></Outline></g></g></svg> : null;
+});
