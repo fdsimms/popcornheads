@@ -49,12 +49,17 @@ export interface Used {
   to?: string;
 }
 
+/** Which of somebody's boxes shook off what had landed on it: the front row or the ticket. A screen without that one uses the other. */
+export interface Shook { row: string }
+
 /** What a phone is sent. */
 export interface Volley {
   by: string;
   thrown: Thrown[];
   /** What somebody was holding has been tapped, and nothing was thrown. */
   used?: Used;
+  /** Nothing was thrown: `by` tapped their own box twice, and it shook off what had landed on it. It says which of their boxes. */
+  shook?: Shook;
   /** Nothing was thrown: `by` has something else on, so ask for everyone again. */
   dressed?: true;
   /** What the ones that hit this phone's own person are saved as (`State.hits`) until they've landed. Null when none did. */
@@ -89,4 +94,9 @@ export function readUsed(value: unknown): Omit<Used, "hand"> | null {
   const u = obj(value);
   if (!u || typeof u.of !== "string" || typeof u.row !== "string" || u.row.length > 20 || typeof u.on !== "boolean") return null;
   return { of: u.of, row: u.row, on: u.on, ...(typeof u.to === "string" && { to: u.to }) };
+}
+/** Which of their own boxes a phone says shook itself, or null when it makes no sense. */
+export function readShook(value: unknown): Shook | null {
+  const row = obj(value)?.row;
+  return typeof row === "string" && row.length <= 20 ? { row } : null;
 }
