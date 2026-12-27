@@ -312,19 +312,20 @@ export function Sure({ ask, warn, yes, no, onYes }: { ask: string; warn: string;
   );
 }
 
-/** Opens the phone's share sheet, or copies where there isn't one. Pretend people have no group chat to send anything to. */
-export function Send({ text, path, label = "Send this to the group chat", copied = "Copied. Paste it into your group chat.", main }: { text: string; path: string; label?: string; copied?: string; main?: boolean }) {
+/** Opens the phone's share sheet, or copies where there isn't one. With no `path`, the text is all there is to send. Pretend people have no group chat to send anything to. */
+export function Send({ text, path, label = "Send this to the group chat", copied = "Copied. Paste it into your group chat.", main }: { text: string; path?: string; label?: string; copied?: string; main?: boolean }) {
   const { say } = useApp();
   if (DEMO) return null;
-  const url = path.startsWith("http") ? path : location.origin + path;
+  const url = path === undefined ? "" : path.startsWith("http") ? path : location.origin + path;
+  const all = `${text} ${url}`.trim();
   const send = async () => {
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: `${text} ${url}`.trim() });
-      await navigator.clipboard.writeText(`${text} ${url}`.trim());
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: all });
+      await navigator.clipboard.writeText(all);
       say(copied);
     } catch (e) {
       // They closed the share sheet.
-      if ((e as Error).name !== "AbortError") say(`Couldn't copy it. Here it is: ${url}`);
+      if ((e as Error).name !== "AbortError") say(`Couldn't copy it. Here it is: ${url || text}`);
     }
   };
   return (

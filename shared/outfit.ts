@@ -1,8 +1,11 @@
 import type { HatSize } from "./hat.ts";
 
 // What a popcorn box can be dressed in: the names of everything, and which of it goes with one show. The drawings are web/src/parts.ts,
-// which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new part goes
-// anywhere in its list.
+// which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new one goes
+// anywhere in its list, and at the end of the one in shared/outfitCode.ts, which gives it its number in a code.
+//
+// A pattern, its color and what's worn over it are picked separately, so a box can have any pattern under its clothes (the owner's choice,
+// 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
 // the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
@@ -63,8 +66,17 @@ interface Choice { id: string; name: string; from?: ShowId; away?: Suits; over?:
 export const PARTS = {
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
-    { id: "stars", name: "Stars", away: "talent" }, { id: "hearts", name: "Hearts", away: "dating" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
-    { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "stars", name: "Stars", away: "talent" }, { id: "hearts", name: "Hearts", away: "dating" },
+    { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+  ],
+  /** What color the pattern is, for the patterns that come in colors. */
+  ink: [
+    { id: "white", name: "White" }, { id: "yellow", name: "Yellow" }, { id: "orange", name: "Orange" }, { id: "red", name: "Red" }, { id: "pink", name: "Pink" },
+    { id: "purple", name: "Purple" }, { id: "blue", name: "Blue" }, { id: "teal", name: "Teal" }, { id: "green", name: "Green" }, { id: "plum", name: "Plum" },
+  ],
+  clothes: [
+    { id: "none", name: "None" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
+    { id: "safari-vest", name: "Safari vest", from: "outlast" },
   ],
   shape: SHAPES,
   flavor: [
@@ -134,8 +146,10 @@ const make = (pick: (part: Part) => string) => Object.fromEntries(PART_NAMES.map
 /** Nothing picked yet: the popcorn its color used to come with, so nobody's box changes until they change it. */
 export const plainOutfit = (box: number): Outfit => ({ ...make((part) => PARTS[part][0].id), shape: SHAPES[box % 8]?.id ?? "mound" });
 /** What can be drawn of an outfit. Anything that's missing, or isn't something there is, is plain. */
-function drawable(was: Record<string, unknown>, box: number): Outfit {
+function drawable(saved: Record<string, unknown>, box: number): Outfit {
   const plain = plainOutfit(box);
+  // Clothes used to be in the same list as patterns, so an outfit from then has them as its pattern.
+  const was = !knows("print", saved.print) && knows("clothes", saved.print) ? { ...saved, print: "plain", clothes: saved.print } : saved;
   return make((part) => (knows(part, was[part]) ? (was[part] as string) : plain[part]));
 }
 /** An outfit as it was saved. */
@@ -148,6 +162,8 @@ export const readAnswer = (json: string): unknown =>
   JSON.parse(json, function (this: { box?: unknown }, key, value: unknown) {
     return key === "outfit" && value && typeof value === "object" ? drawable(value as Record<string, unknown>, typeof this.box === "number" ? this.box : 0) : value;
   });
+/** For part of an outfit that a newer version has. */
+export const NOT_HERE_YET = "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.";
 /** An outfit somebody sent, or null when any of it isn't something there is. */
 export function outfitFrom(value: unknown): Outfit | null {
   if (!value || typeof value !== "object") return null;
@@ -161,7 +177,7 @@ export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a
 export const MOST_SAVED = 24;
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.

@@ -403,7 +403,7 @@ export class Toss {
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
-      this.birds = this.birds.filter((b) => b.id !== id);
+      for (const b of this.birds) if (b.id === id) this.shoo(b);
       this.walkers = this.walkers.filter((w) => w.id !== id);
       changed = true;
     }
@@ -1160,6 +1160,14 @@ export class Toss {
 
   // ----- A toucan
 
+  /** Takes a toucan off the page before it's done, and drops what's in its beak, or that would hang there for good. */
+  private shoo(bird: Bird) {
+    this.birds = this.birds.filter((o) => o !== bird);
+    const b = this.bits.find((o) => o.id === bird.bit);
+    if (b) b.beak = false;
+    this.stale = true;
+  }
+
   private perch = (t: Tub) => this.at(t, 104, 95);
   private takeOff(t: Tub) {
     const bird = this.birds.find((b) => b.id === t.id);
@@ -1193,8 +1201,7 @@ export class Toss {
     for (const bird of this.birds) {
       const t = this.tubs.get(bird.id);
       if (!t) {
-        this.birds = this.birds.filter((o) => o !== bird);
-        this.stale = true;
+        this.shoo(bird);
         continue;
       }
       const s = this.clock - bird.since, big = t.spot.k, beak = () => [bird.x + bird.face * 38 * big, bird.y + 2 * big] as const;

@@ -6,7 +6,7 @@ import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { MOST_SAVED, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, NOT_HERE_YET, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, SignedIn } from "../../shared/types.ts";
 
@@ -51,7 +51,7 @@ const boxFrom = (value: unknown, taken: number[]): number => {
 };
 export const outfitJson = (value: unknown): string => {
   const outfit = outfitFrom(value);
-  if (!outfit) throw new HttpError(400, "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.");
+  if (!outfit) throw new HttpError(400, NOT_HERE_YET);
   return JSON.stringify(outfit);
 };
 export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
