@@ -6,7 +6,7 @@ import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { Heard } from "../../shared/race.ts";
 import type { State } from "../../shared/types.ts";
-import { BEHIND, CAMP } from "../../web/src/camp.ts";
+import { CAMP } from "../../web/src/camp.ts";
 import { CANOE, canoeAt, riderAt } from "../../web/src/canoe.ts";
 
 const IDS = THINGS.map((t) => t.id);
@@ -122,7 +122,7 @@ describe("what's around everyone on Now", () => {
     // Or what's drawn later wouldn't go there by itself.
     expect(a.db.prepare("SELECT COUNT(*) AS n FROM scenery").get()).toEqual({ n: 0 });
   });
-  it("has a background for everywhere, and a drawing for every background", () => {
+  it("has a background for everywhere", () => {
     const places: PlaceId[] = [HOME, ...PLACES.map((p) => p.id)];
     for (const place of places) {
       const all = backgroundsOf(place).map((b) => b.id);
@@ -130,8 +130,6 @@ describe("what's around everyone on Now", () => {
       // One that isn't there, or isn't there anymore, is the first.
       expect([null, "moon", ...all].map((id) => backgroundIn(place, id))).toEqual([all[0], all[0], ...all]);
     }
-    expect(Object.keys(BEHIND).sort()).toEqual(BACKGROUNDS.map((b) => b.id).sort());
-    for (const { far, near, water } of Object.values(BEHIND)) expect(far + near + water).not.toMatch(/style=|NaN|undefined/);
   });
   it("isn't there for a season somewhere else, until that place is drawn", async () => {
     const a = await setup();

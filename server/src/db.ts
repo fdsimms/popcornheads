@@ -518,6 +518,13 @@ export const MIGRATIONS: string[] = [
   -- The one that was there when something was finished. Null when nobody had picked one.
   ALTER TABLE titles ADD COLUMN scene_background TEXT;
   `,
+  `
+  -- The light somebody picked for the scenery (LIGHTS in shared/daylight.ts), and until when it lasts. Without one, or after that, it goes by the clock.
+  ALTER TABLE groups ADD COLUMN light TEXT;
+  ALTER TABLE groups ADD COLUMN light_until TEXT;
+  -- The one there was when something was finished. Null for what was finished before there was any but day.
+  ALTER TABLE titles ADD COLUMN scene_light TEXT;
+  `,
 ];
 
 export function openDb(path: string): DB {

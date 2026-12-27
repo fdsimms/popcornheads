@@ -3,8 +3,10 @@ import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { hasSeen } from "./questions.ts";
 import { type TitleRow, getNow } from "./rows.ts";
+import { timeIn } from "./time.ts";
+import { type Light, isLight, lastsFor, lightAt } from "../../shared/daylight.ts";
 import { type PlaceId, type Placed, TREE_CRABS, type Touched, backgroundIn, backgroundsOf, isBackground, isThing, placeOf, rains, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
-import type { Around } from "../../shared/types.ts";
+import type { Around, Past } from "../../shared/types.ts";
 
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
 // for what was only from the last one. What's finished keeps a copy of its own, to visit from History, so a later season there doesn't change it.
@@ -23,6 +25,16 @@ function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Pla
 function pickedFor(ctx: Ctx, place: PlaceId): string | null {
   const row = ctx.db.prepare("SELECT background FROM backgrounds WHERE group_id = ? AND place = ?").get(ctx.group.id, place) as { background: string } | undefined;
   return row?.background ?? null;
+}
+/** What minute of the day it is where the group is. */
+function minuteOf(ctx: Ctx) {
+  const [h, m] = timeIn(ctx.group.tz, ctx.now).split(":").map(Number);
+  return h * 60 + m;
+}
+/** What light it's in: the one somebody picked, for as long as that lasts, or the one that goes with the clock. */
+export function lightOn(ctx: Ctx): Light {
+  const { light, light_until: until } = ctx.db.prepare("SELECT light, light_until FROM groups WHERE id = ?").get(ctx.group.id) as { light: string | null; light_until: string | null };
+  return isLight(light) && until && new Date(until) > ctx.now ? light : lightAt(minuteOf(ctx));
 }
 /**
  * Which of the things for what's on I can know about. One that comes from an episode I haven't seen isn't there for me, and nothing else says that it
@@ -48,19 +60,20 @@ export function keepScene(ctx: Ctx) {
   const at = on(ctx);
   if (!at?.now) return;
   const there = thingsFor(at.now).map((x) => x.id);
-  ctx.db.prepare("UPDATE titles SET scene = ?, scene_background = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), pickedFor(ctx, at.place), at.now.id);
+  ctx.db.prepare("UPDATE titles SET scene = ?, scene_background = ?, scene_light = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), pickedFor(ctx, at.place), lightOn(ctx), at.now.id);
 }
 /** The scenery something finished was left with, as far as I can know about it, or null when it has none. This is the only place that answers with it. */
-export function sceneOf(ctx: Ctx, t: TitleRow): Pick<Around, "things" | "background" | "later"> | null {
+export function sceneOf(ctx: Ctx, t: TitleRow): Past["scene"] {
   const place = placeOf(t);
   if (!t.scene || !place) return null;
   const { offered, later } = known(ctx, t);
-  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], background: backgroundIn(place, t.scene_background), later };
+  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], background: backgroundIn(place, t.scene_background), light: isLight(t.scene_light) ? t.scene_light : "day", later };
 }
 
-/** Puts one thing somewhere (`put`), takes one away (`take`), or picks what's behind them all (`background`). One at a time, so two people changing it at once don't undo each other. */
+/** Puts one thing somewhere (`put`), takes one away (`take`), or picks what's behind them all (`background`) or what light it's all in (`light`). One at a time, so two people changing it at once don't undo each other. */
 export function changeScenery(ctx: Ctx, b: Record<string, unknown>) {
   if (b.background !== undefined) return changeBackground(ctx, b.background);
+  if (b.light !== undefined) return changeLight(ctx, b.light);
   tx(ctx.db, () => {
     const at = on(ctx), put = readPlaced(b.put), id = put?.id ?? b.take;
     if (!isThing(id)) throw new HttpError(400, "Pick something to move or take away.");
@@ -80,6 +93,13 @@ function changeBackground(ctx: Ctx, id: unknown) {
     if (!at || !backgroundsOf(at.place).some((x) => x.id === id)) throw new HttpError(409, "That doesn't go with what's on now.");
     ctx.db.prepare("INSERT INTO backgrounds (group_id, place, background) VALUES (?, ?, ?) ON CONFLICT (group_id, place) DO UPDATE SET background = excluded.background").run(ctx.group.id, at.place, id);
   });
+}
+function changeLight(ctx: Ctx, light: unknown) {
+  if (!isLight(light)) throw new HttpError(400, "Pick day, sunset or night.");
+  if (!on(ctx)) throw new HttpError(409, "That doesn't go with what's on now.");
+  const minute = minuteOf(ctx), until = new Date(ctx.now.getTime() + lastsFor(minute) * 60_000).toISOString();
+  // Back at what the clock says, it's the clock's again.
+  ctx.db.prepare("UPDATE groups SET light = ?, light_until = ? WHERE id = ?").run(...(light === lightAt(minute) ? [null, null] : [light, until]), ctx.group.id);
 }
 /** Something was done to a thing that's there, so it does the same on every phone. Null when it's gone: somebody has just taken it away. */
 export function touchScenery(ctx: Ctx, { id, crab, round }: Record<string, unknown>): Touched | null {

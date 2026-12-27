@@ -11,6 +11,7 @@ import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, inLook, initial, lookOf, sharp } from "./ui.tsx";
 import { ACROSS, DRAPE, UP, VALANCE, WAYS, type WayIn } from "./ways.ts";
 import type { Mood } from "../../shared/boxes.ts";
+import type { Light } from "../../shared/daylight.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { type BackgroundId, LASTS, type PlaceId, type Placed, type ThingId, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
@@ -79,7 +80,7 @@ const some = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; retu
 const flies = (i: number, j: number) => ({ x: some(i * 17.3 + j * 41.7 + 1) * 2.6 - 1.3, y: 0.9 + some(i * 17.3 + j * 41.7 + 2) * 2.4, turn: (j % 2 ? 1 : -1) * (160 + j * 40) });
 
 /** `background` is what's behind the scenery, and null while there is none. */
-export function Unveiling({ t, place, background: picked, things, moods, onDone }: { t: Title; place: PlaceId | null; background: BackgroundId | null; things: readonly Placed[]; moods: (p: Person) => Mood; onDone: () => void }) {
+export function Unveiling({ t, place, background: picked, light, things, moods, onDone }: { t: Title; place: PlaceId | null; background: BackgroundId | null; light: Light; things: readonly Placed[]; moods: (p: Person) => Mood; onDone: () => void }) {
   const { s } = useApp(), root = useRef<HTMLDivElement>(null), end = useRef(onDone);
   end.current = onDone;
   // Worked out once, so what anybody changes in the meantime doesn't move things about while it's playing.
@@ -107,9 +108,10 @@ export function Unveiling({ t, place, background: picked, things, moods, onDone 
     <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${t.name}`}>
       <div className="unveil-whole">
         <div className="view">
-          {background ? <Backdrop of={background} /> : <Picture t={t} />}
+          {background ? <Backdrop of={background} light={light} /> : <Picture t={t} />}
           <StillScene
             background={background}
+            light={light}
             things={all}
             boxes={people.map((one, i) => ({ id: one.p.id, none: false, box: box(one, i, way === "in") }))}
           />

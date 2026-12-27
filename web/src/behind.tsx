@@ -1,9 +1,10 @@
 import { type CSSProperties, type RefObject, memo, useLayoutEffect, useState } from "react";
 import { Art } from "./art.tsx";
-import { BEHIND, CAMP } from "./camp.ts";
+import { behindIn } from "./camp.ts";
+import { Dawning } from "./dawn.tsx";
 import { num } from "./draw.ts";
-import { Outline } from "./outline.tsx";
-import { Drawing } from "./scenery.tsx";
+import { CanoeBack, Glow, Lit } from "./scenery.tsx";
+import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, TALL, WIDE, boat, inFront, sizeAt } from "../../shared/scenery.ts";
 
 // The place from Now, behind the window where everyone talks during a show, with the group's things where they've put them (the owner's idea, 27
@@ -54,42 +55,41 @@ export function useAround(root: RefObject<HTMLElement | null>, things: readonly 
 const middle = ({ w, h, k }: Around) => `translate(${num(w / 2 - (WIDE * k) / 2)} ${h}) scale(${k})`;
 const frame = ({ w, h }: Around) => ({ width: w, height: h, viewBox: `0 0 ${w} ${h}`, "aria-hidden": true }) as const;
 const spot = (p: Placed, x = p.x, k = sizeAt(p.y)) => `translate(${num(x)} ${p.y}) scale(${num(p.flip ? -k : k)} ${num(k)})`;
-const Thing = ({ p, background }: { p: Placed; background: BackgroundId }) => (
+const Thing = ({ p, background, light }: { p: Placed; background: BackgroundId; light: Light }) => (
   <g transform={spot(p)}>
-    {p.id === "canoe" && <CanoeBack background={background} />}
-    <Outline><Drawing id={p.id} words={p.words} /></Outline>
+    {p.id === "canoe" && <CanoeBack background={background} light={light} />}
+    <Lit p={p} light={light} />
   </g>
 );
-const CanoeBack = ({ background }: { background: BackgroundId }) => <><Art svg={BEHIND[background].water} /><Outline><Art svg={CAMP.canoe.back!} /></Outline></>;
 const inIt = (things: readonly Placed[], at: Around) => (at.canoe ? things.find((p) => p.id === "canoe") : undefined);
 
 /** Everything but the near side of a canoe that somebody is sitting in. */
-export const Behind = memo(function Behind({ background, things, at }: { background: BackgroundId; things: readonly Placed[]; at: Around }) {
+export const Behind = memo(function Behind({ background, light, things, at }: { background: BackgroundId; light: Light; things: readonly Placed[]; at: Around }) {
   const canoe = inIt(things, at), all = things.filter((p) => p !== canoe).sort((a, b) => a.y - b.y), { w, h, k } = at;
   // A fire is as bright as ever, over what's in the dark.
   const fires = all.filter((p) => p.id === "campfire");
   return (
     <span className="behind" aria-hidden="true" style={{ "--strip": `${at.strip}px` } as CSSProperties}>
       <svg {...frame(at)}>
-        <g transform={middle(at)}><Art svg={BEHIND[background].far} />{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} background={background} />)}</g>
-        <g transform={`translate(0 ${h}) scale(${k})`}><Art svg={BEHIND[background].near} /></g>
-        <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Art svg={BEHIND[background].near} /></g>
+        <g transform={middle(at)}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).far} />}</Dawning>{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} background={background} light={light} />)}</g>
+        <g transform={`translate(0 ${h}) scale(${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
+        <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <rect width={w} height={h} className="dusk" />
         <g transform={middle(at)}>
           {fires.map((p) => (
             <g key={p.id}>
-              {[[118, 78], [76, 54]].map(([rx, ry]) => <ellipse key={rx} cx={p.x} cy={p.y - 20} rx={rx} ry={ry} className="firelight" />)}
-              <Thing p={p} background={background} />
+              <g transform={`translate(${p.x} ${p.y})`}><Glow /></g>
+              <Thing p={p} background={background} light={light} />
             </g>
           ))}
-          {canoe && <g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><CanoeBack background={background} /></g>}
+          {canoe && <g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><CanoeBack background={background} light={light} /></g>}
         </g>
       </svg>
     </span>
   );
 });
 /** The near side of the canoe, in front of whoever is in it, so they're sitting in it. */
-export const CanoeFront = memo(function CanoeFront({ things, at }: { things: readonly Placed[]; at: Around }) {
+export const CanoeFront = memo(function CanoeFront({ light, things, at }: { light: Light; things: readonly Placed[]; at: Around }) {
   const canoe = inIt(things, at);
-  return canoe ? <svg {...frame(at)} className="near-side"><g transform={middle(at)}><g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><Outline><Drawing id="canoe" words="" /></Outline></g></g></svg> : null;
+  return canoe ? <svg {...frame(at)} className="near-side"><g transform={middle(at)}><g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><Lit p={canoe} light={light} /></g></g></svg> : null;
 });

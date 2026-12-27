@@ -1,6 +1,8 @@
 import { FROM, TO, across } from "./backdrop.ts";
 import { CREAM, CYAN, DARK, GOLD, HAIR, RED, ROSE, THIN, bit, heartD, mix, oval, pen, ring, solid, starD, strap, tile, turn } from "./draw.ts";
 import { BARK, FERN, LEAF, LIME, part, split } from "./outlast.ts";
+import { heaven } from "./tint.ts";
+import type { Light } from "../../shared/daylight.ts";
 import type { HOME, PlaceId, ThingId } from "../../shared/scenery.ts";
 
 // The living room everyone is in while nothing is on (shared/scenery.ts), drawn as the camp is (camp.ts): each thing with its foot at 0, 0, and a
@@ -78,11 +80,18 @@ const HIGH =
   across(192, (x) => pen(`M${x} -560Q${x + 96} -500 ${x + 192} -560`, 3, BARK) + [32, 96, 160].map((at, i) => bit(oval(x + at, i === 1 ? -518 : -533, 9, 11), [GOLD, ROSE, CREAM][i])).join("")) +
   ([[150, -680, 96, 112, RED, POPCORN], [384, -700, 150, 104, NIGHT, MOON], [622, -676, 92, 92, GOLD, STAR], [262, -872, 104, 124, CYAN, SPRIG], [506, -864, 120, 96, ROSE, HEART], [128, -1050, 116, 92, GOLD, HEART], [388, -1062, 100, 116, CREAM, SPRIG], [636, -1044, 104, 104, CYAN, STAR],
     [264, -1244, 130, 98, ROSE, STAR], [512, -1252, 96, 118, RED, POPCORN], [140, -1430, 100, 118, NIGHT, MOON], [386, -1440, 124, 94, CYAN, HEART], [630, -1426, 96, 112, GOLD, POPCORN]] as const).map(([x, y, w, h, c, svg]) => framed(x, y, w, h, c, turn("scale(1.5)", svg))).join("");
-/** Everything on the wall comes back on a wide window, past where the things are, but for the window. */
-export const ROOM_BACK =
+const HILLS = (far: string, near: string) => bit("M276 -256V-300Q320 -326 372 -304Q430 -334 492 -302V-256Z", far) + bit("M276 -256V-280Q340 -300 400 -280Q450 -296 492 -278V-256Z", near);
+/** What's outside the window. */
+const OUTSIDE: Record<Light, string> = {
+  day: heaven(bit(oval(446, -398, 34), "#D3EFEC") + bit(oval(446, -398, 21), "#FFF3C4"), "rises") + bit("M288 -352q-8 -16 10 -20q6 -16 24 -10q18 -8 24 10q14 2 10 20ZM420 -330q-6 -12 8 -15q6 -12 19 -7q14 -5 18 8q10 2 7 14Z", "#F4FBFB") + HILLS("#8DB878", "#74A057"),
+  sunset: heaven(bit(oval(446, -334, 46), "#F9C98F") + bit(oval(446, -334, 24), "#FFF0B8"), "sets") + bit("M288 -382q-8 -12 10 -15q6 -12 24 -8q18 -6 24 8q14 2 10 15Z", "#F7BDA0") + HILLS("#A3708A", "#7A5C7C"),
+  night: heaven(bit(oval(446, -398, 21), "#FFF3CF") + bit(oval(437, -404, 18), NIGHT), "rises") +
+    bit(starD(312, -410, 6) + starD(356, -384, 4.5) + starD(330, -368, 4) + starD(402, -418, 5) + starD(412, -368, 4) + starD(474, -364, 5) + starD(304, -318, 5), "#FFF3CF"),
+};
+/** Everything on the wall comes back on a wide window, past where the things are, but for the window. Only what's outside it changes with the light. */
+export const roomBack = (light: Light) =>
   bit(`M${FROM} -180V-2400H${TO}V-180Z`, WALL) + across(96, (x) => bit(`M${x} -180V-2400H${x + 48}V-180Z`, STRIPE)) + HIGH +
-  solid(tile(262, -452, 244, 210, 6), FRAME) + bit(tile(276, -438, 216, 182, 3), NIGHT) + bit(oval(446, -398, 21), "#FFF3CF") + bit(oval(437, -404, 18), NIGHT) +
-  bit(starD(312, -410, 6) + starD(356, -384, 4.5) + starD(330, -368, 4) + starD(402, -418, 5) + starD(412, -368, 4) + starD(474, -364, 5) + starD(304, -318, 5), "#FFF3CF") + solid("M379 -438H389V-256H379Z", FRAME, HAIR) + pen("M278 -346H490", 9, FRAME) +
+  solid(tile(262, -452, 244, 210, 6), FRAME) + bit(tile(276, -438, 216, 182, 3), { day: "#A9DDE8", sunset: "#F2A07B", night: NIGHT }[light]) + OUTSIDE[light] + solid("M379 -438H389V-256H379Z", FRAME, HAIR) + pen("M278 -346H490", 9, FRAME) +
   [1, -1].map((s) => turn(`translate(384 0) scale(${s} 1)`, solid("M92 -470H152Q150 -370 160 -236H112Q128 -350 92 -470Z", DRAPE, THIN) + pen("M116 -462Q138 -360 130 -244M136 -462Q144 -360 146 -244", 2.4, mix(DRAPE, DARK, 0.28)))).join("") +
   strap("M214 -470H554", 8, BARK, THIN) + solid(oval(212, -470, 9) + oval(556, -470, 9), BARK, THIN) +
   framed(56, -398, 68, 78, RED, POPCORN) + framed(148, -406, 62, 62, ROSE, HEART) +

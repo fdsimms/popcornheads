@@ -217,9 +217,23 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* Across from the pencil. With less motion turned on there's no rain, so there's no button either. */
 .arrange.rainmaker { right: auto; left: 0.6rem; }
 @media (prefers-reduced-motion: reduce) { .arrange.rainmaker { display: none; } }
-/* Under the rain, or where that would be. */
+/* Beside the rain, over the sky, or where that would be. */
+.arrange.lights { right: auto; left: 3.95rem; }
+@media (prefers-reduced-motion: reduce) { .arrange.lights { left: 0.6rem; } }
+/* Under the rain. */
 .arrange.racer { right: auto; left: 0.6rem; top: 3.95rem; }
-@media (prefers-reduced-motion: reduce) { .arrange.racer { top: 0.6rem; } }
+/* One light coming up over another (dawn.tsx, which says how long it takes too), with the sun or the moon on its way. */
+.dawns { animation: dawn 1.8s ease-in-out both; }
+.dawns .rises { animation: heaven 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; --from: 104px; }
+.dawns .sets { animation: heaven 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; --from: -68px; }
+@keyframes dawn { from { opacity: 0; } }
+@keyframes heaven { from { transform: translateY(var(--from)); } }
+/* The one before it is gone by the time the next is up, or the sun and the moon would be on top of each other. By day's end it's the same sun, so that one only goes along. */
+.goes :is(.rises, .sets) { animation: gone 0.9s ease-in both; }
+.goes.to-sunset .rises { animation: along 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; }
+@keyframes gone { to { opacity: 0; transform: translateY(90px); } }
+@keyframes along { to { transform: translateY(68px); } }
+@media (prefers-reduced-motion: reduce) { :is(.dawns, .goes) :is(.rises, .sets) { animation: none; } }
 /* Whoever is voted off the island, and what comes for them (exile.tsx). ride.ts moves all of it in every frame, and the sea and the island behind the camp. */
 .rides { position: relative; transform-origin: 50% 100%; }
 .ride { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; display: none; }
@@ -242,12 +256,14 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .page > .poster:has(> .scenery.full) { position: fixed; inset: 0; z-index: 2; width: auto; height: auto; max-height: none; aspect-ratio: auto; margin: 0; border-radius: 0; }
 .poster:has(> .scenery.full) > .edge { display: none; }
 .scenery.full ~ .arrange { top: calc(0.6rem + var(--notch)); right: calc(0.6rem + env(safe-area-inset-right)); }
-.scenery.full ~ .arrange.rainmaker { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
+.scenery.full ~ .arrange:is(.rainmaker, .lights) { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
+@media (prefers-reduced-motion: no-preference) { .scenery.full ~ .arrange.lights { left: calc(3.95rem + env(safe-area-inset-left)); } }
 body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
 .poster:has(> .scenery.full) { --ledge: calc(36px + var(--below)); }
 .scenery.full { bottom: var(--ledge); }
 .poster:has(> .scenery.full) > .backdrop { position: absolute; inset: 0; background: var(--ground); }
+.poster:has(> .scenery.full) > .backdrop:has(.dawns) { transition: background-color 1.8s ease-in-out; }
 .poster:has(> .scenery.full) > .backdrop > svg { height: calc(100% - var(--ledge)); }
 /* The boxes grow with the camp. */
 .scenery.full { container-type: size; }
@@ -1497,7 +1513,7 @@ button.band { cursor: pointer; }
 details > summary { cursor: pointer; font-weight: 700; min-height: 2.75rem; display: list-item; align-content: center; }
 details > p { margin-top: 0.75rem; }
 /* Racing to the supply drop (screens/Race.tsx). The sea is a canvas over the whole page, and only what's said about it is on top. A finger there never scrolls, selects or zooms anything. */
-.racing { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #a9dde8; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: calc(var(--notch) + 0.6rem) calc(env(safe-area-inset-right) + 0.6rem) calc(env(safe-area-inset-bottom) + 0.75rem) calc(env(safe-area-inset-left) + 0.6rem); }
+.racing { position: fixed; inset: 0; z-index: 30; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: calc(var(--notch) + 0.6rem) calc(env(safe-area-inset-right) + 0.6rem) calc(env(safe-area-inset-bottom) + 0.75rem) calc(env(safe-area-inset-left) + 0.6rem); }
 .racing > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .racing > :not(canvas) { position: relative; }
 .racing > .ahead { width: 100%; max-width: 44rem; z-index: 2; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); align-items: center; gap: 0.4rem 0.75rem; pointer-events: none; }
@@ -1533,5 +1549,6 @@ details > p { margin-top: 0.75rem; }
 .broken i.done { background: var(--main); border-color: var(--main); }
 .oars.ties > button > span { background: var(--main); color: var(--on-main); }
 .racing > .wait { margin: auto; }
+.racing.at-night > .wait { color: #fff9e8; }
 .racing .keys { display: none; }
 @media (hover: hover) and (pointer: fine) { .racing .keys { display: inline; } .racing .touch { display: none; } }

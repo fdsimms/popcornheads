@@ -47,7 +47,7 @@ interface Background {
 }
 /**
  * Everyone in the group has the same one, and anyone can change it. Only what's behind the things changes, so all of them stay where they were put, whichever it is. It's only ever a part
- * of the place a season is in, never of what happens there: one from an episode would have to wait for it, as a thing does, and none does. Each is drawn in `BEHIND` (web/src/camp.ts).
+ * of the place a season is in, never of what happens there: one from an episode would have to wait for it, as a thing does, and none does. Each is drawn in every light (daylight.ts) by `behindIn` (web/src/camp.ts).
  */
 export const BACKGROUNDS = [
   { id: "jungle", place: "jungle", name: "Jungle" },

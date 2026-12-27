@@ -77,7 +77,7 @@ export class Ride {
     this.draw();
     stage.wake();
   }
-  /** Somebody has picked another background, and it's in place already. */
+  /** Somebody has picked another background or light, and it's in place already. */
   into(way: WayOut) {
     this.way = way;
     if (this.leg === "away") this.stay();
@@ -99,10 +99,11 @@ export class Ride {
   /** The water comes up from behind the camp, and the island out of the water. */
   private sea({ sea, isle }: ReturnType<typeof tide>) {
     for (const [name, up] of [["sea", sea], ["isle", isle]] as const) {
-      const g = this.poster.querySelector<SVGGElement>(`.backdrop .${name}`);
-      if (!g) continue;
-      g.style.visibility = up > 0 ? "visible" : "";
-      g.setAttribute("transform", `translate(0 ${((1 - up) * UNDER).toFixed(1)})`);
+      // There are two of each while the light changes.
+      for (const g of this.poster.querySelectorAll<SVGGElement>(`.backdrop .${name}`)) {
+        g.style.visibility = up > 0 ? "visible" : "";
+        g.setAttribute("transform", `translate(0 ${((1 - up) * UNDER).toFixed(1)})`);
+      }
     }
   }
   /** Where everything is on this screen. */

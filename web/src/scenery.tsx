@@ -2,13 +2,16 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, typ
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, BEHIND, PAINT, RAIN } from "./camp.ts";
+import { BOARD, CAMP, PAINT, RAIN, behindIn, thingIn } from "./camp.ts";
+import { Dawning, LightButton, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { A } from "./route.tsx";
+import { tinted } from "./tint.ts";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
+import type { Light } from "../../shared/daylight.ts";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
 import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backgroundsOf, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
@@ -55,7 +58,7 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  const place = placeOf(s.now);
+  const place = placeOf(s.now), lights = useLight();
   const screen = useFull();
   if (!s.scenery || !place) return null;
   // What's on may have changed since, and taken what was being moved with it.
@@ -66,12 +69,12 @@ export function useScenery() {
     for (const id of fresh) met.add(`${t} ${id}`);
     void act("/unveiled", { title: t, things: fresh });
   };
-  return { ...screen, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { ...screen, ...lights, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 /** What has come up on this phone since the page was opened. */
 const met = new Set<string>();
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-type Shown = Pick<Scenery, "place" | "background" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
+type Shown = Pick<Scenery, "place" | "background" | "light" | "setLight" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
 
 /**
  * The scenery over the whole window, and the whole screen where a browser allows that, which an iPhone's doesn't. It's the page that's
@@ -102,13 +105,14 @@ function useFull() {
   }, [full]);
   return { full, fill };
 }
-/** One from History, to visit. Things in it can be moved just for fun: nothing is saved, and it's back as it was the next time (the owner's choice, 27 December 2026, over saving it for everyone). */
-export function useVisiting(saved: readonly Placed[]) {
+/** One from History, to visit. Things in it can be moved, and the light changed, just for fun: nothing is saved, and it's back as it was the next time (the owner's choice, 27 December 2026, over saving it for everyone). */
+export function useVisiting(saved: readonly Placed[], was: Light) {
   const [editing, setEditing] = useState(false), [picked, pick] = useState<ThingId | null>(null);
   const [moved, setMoved] = useState<ReadonlyMap<ThingId, Placed>>(new Map());
+  const [light, setLight] = useState(was);
   const change: Scenery["change"] = (id, to) => to && setMoved((old) => new Map(old).set(id, to));
   const screen = useFull();
-  return { ...screen, things: saved.map((p) => moved.get(p.id) ?? p), editing, picked, pick, change, edit: (on: boolean) => (pick(null), setEditing(on)) };
+  return { ...screen, light, setLight, things: saved.map((p) => moved.get(p.id) ?? p), editing, picked, pick, change, edit: (on: boolean) => (pick(null), setEditing(on)) };
 }
 
 const NOTHING: ThingId[] = [];
@@ -123,7 +127,23 @@ function Words({ children }: { children: string }) {
 }
 /** How much bigger the sign is than it's drawn, so it can be read on a phone. */
 const SIGN = 1.3;
-export const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={CAMP[id].svg} /><g className="hangs"><Art svg={BOARD} /><Words>{words}</Words></g></g> : <Art svg={CAMP[id].svg} />);
+const Drawing = ({ id, words, light }: Pick<Placed, "id" | "words"> & { light: Light }) => {
+  const { svg } = thingIn(id, light);
+  return id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={svg} /><g className="hangs"><Art svg={tinted("board", BOARD, light)} /><Words>{words}</Words></g></g> : <Art svg={svg} />;
+};
+/** One of them with an outline around it, as it is in the light there is. */
+export const Lit = ({ p: { id, words }, light }: { p: Pick<Placed, "id" | "words">; light: Light }) => <Outline><Dawning light={light}>{(it) => <Drawing id={id} words={words} light={it} />}</Dawning></Outline>;
+/** The same, where it's standing. At night a fire lights up what's around it. */
+export const Standing = ({ p, light }: { p: Pick<Placed, "id" | "words">; light: Light }) => <>{p.id === "campfire" && <Dawning light={light}>{(it) => it === "night" && <Glow />}</Dawning>}<Lit p={p} light={light} /></>;
+/** What a fire lights up, on the ground and behind it. It goes up and down with the flames, and out with them. */
+export const Glow = () => <g className="burns">{[[118, 78], [76, 54]].map(([rx, ry]) => <ellipse key={rx} cy="-20" rx={rx} ry={ry} className="firelight" />)}</g>;
+/** What the canoe is in, and its far side, behind whoever is in it. */
+export const CanoeBack = ({ background, light }: { background: BackgroundId | null; light: Light }) => (
+  <>
+    {background && <Dawning light={light}>{(it) => <Art svg={behindIn(background, it).water} />}</Dawning>}
+    <Outline><Dawning light={light}>{(it) => <Art svg={thingIn("canoe", it).back!} />}</Dawning></Outline>
+  </>
+);
 
 /** Where the boxes are on this screen, in the units of the picture. Null until they've been measured. */
 type Measured = Row & { k: number };
@@ -150,7 +170,7 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number): Meas
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { place, background, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
@@ -275,19 +295,19 @@ export function InScenery({ of: { place, background, things, fresh = NOTHING, sa
   const layer = (which: Placed[], what: "all" | "back" | "front") => (
     <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
       {which.map((p) => {
-        const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id), { back } = CAMP[p.id];
+        const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id);
         const place = { transform: `translate(${p.x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
-        if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><Art svg={BEHIND[background].water} /><Outline><Art svg={back!} /></Outline></g></g>;
+        if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><CanoeBack background={background} light={light} /></g></g>;
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
         // In front, the canoe's goes down from its side, or it would cover what the people in it are holding.
         const top = what === "front" ? -42 : -high;
         return (
           <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
-            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><Art svg={BEHIND[background].water} /><Outline><Art svg={back!} /></Outline></g>}
+            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
             <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
-            <g {...comes(p.id)}><Outline><Drawing id={p.id} words={p.words} /></Outline></g>
+            <g {...comes(p.id)}><Standing p={p} light={light} /></g>
           </g>
         );
       })}
@@ -304,6 +324,7 @@ export function InScenery({ of: { place, background, things, fresh = NOTHING, sa
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
       {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
+      {!editing && <LightButton light={light} setLight={setLight} />}
       {!editing && !full && races && <A href="/race" className="arrange racer" aria-label="Race to a supply drop"><Icon d={ICONS.drop} size={22} /></A>}
       {!editing && !full && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
       {!editing && <button type="button" className="arrange expand" onClick={() => fill(!full)} aria-label={full ? "Leave full screen" : "Full screen"}><Icon d={full ? ICONS.shrink : ICONS.expand} size={20} /></button>}
@@ -313,17 +334,17 @@ export function InScenery({ of: { place, background, things, fresh = NOTHING, sa
 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
-export const Backdrop = ({ of, sea }: { of: BackgroundId; /** With the way out to the island in it (exile.tsx), which is only on Now. */ sea?: boolean }) => (
-  <span className="backdrop" aria-hidden="true" style={{ "--ground": BEHIND[of].ground } as CSSProperties}>
-    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={(sea && BEHIND[of].sea) || BEHIND[of].far} /></svg>
+export const Backdrop = ({ of, light, sea }: { of: BackgroundId; light: Light; /** With the way out to the island in it (exile.tsx), which is only on Now. */ sea?: boolean }) => (
+  <span key={of} className="backdrop" aria-hidden="true" style={{ "--ground": behindIn(of, light).ground } as CSSProperties}>
+    <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Dawning light={light}>{(it) => { const { far, sea: out } = behindIn(of, it); return <Art svg={(sea && out) || far} />; }}</Dawning></svg>
     {(["left", "right"] as const).map((side) => (
-      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={BEHIND[of].near} /></g></svg>
+      <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Dawning light={light}>{(it) => <Art svg={behindIn(of, it).near} />}</Dawning></g></svg>
     ))}
   </span>
 );
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
-export function Arranging({ of: { place, background, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
+export function Arranging({ of: { place, background, light, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
   const { s } = useApp(), head = useRef<HTMLHeadingElement>(null), less = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
@@ -342,7 +363,7 @@ export function Arranging({ of: { place, background, setBackground, things, offe
             {backgrounds.map(({ id, name }) => (
               <li key={id}>
                 <button type="button" aria-pressed={background === id} onClick={() => background !== id && setBackground(id)}>
-                  <svg viewBox={FRAME} aria-hidden="true"><Art svg={BEHIND[id].far} /></svg>
+                  <svg viewBox={FRAME} aria-hidden="true"><Art svg={behindIn(id, light).far} /></svg>
                   <span>{name}</span>
                 </button>
               </li>
@@ -355,7 +376,7 @@ export function Arranging({ of: { place, background, setBackground, things, offe
         {offered.map(thingFor).map(({ id, name }) => (
           <li key={id}>
             <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, fresh(id), "now"), pick(id))}>
-              <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} /></svg>
+              <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} light="day" /></svg>
               <span>{name}</span>
               {!there(id) && <i><Icon d={ICONS.plus} size={14} /></i>}
             </button>

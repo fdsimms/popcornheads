@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEHIND } from "../../web/src/camp.ts";
+import { behindIn } from "../../web/src/camp.ts";
 import { backgroundsOf } from "../../shared/scenery.ts";
 import { type Flight, GAP, PARTS_OF_IT, Swing, WAYS_OUT, type WayOut, type Where, WIDE_THERE, dueNext, flight, standsAt, tide, unrolls } from "../../shared/exile.ts";
 
@@ -26,7 +26,7 @@ const stretches = (all: Flight[]) => [all.filter((f) => !f.far), all.filter((f) 
 describe("the ride", () => {
   it("has an island in every background of The Jungle, and trees for them to come out from behind", () => {
     for (const { id } of backgroundsOf("jungle")) {
-      const way = WAYS_OUT[id], { sea, over } = BEHIND[id];
+      const way = WAYS_OUT[id], { sea, over } = behindIn(id, "day");
       expect(way, id).not.toBeNull();
       expect(sea, id).toContain('class="isle"');
       // Either they're cut off at the edge of a clearing, or the trees are drawn once more in front of them.

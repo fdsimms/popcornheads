@@ -21,8 +21,8 @@ export function PastCard({ p, rated, under, children }: { p: Past; rated: boolea
   return (
     <article className="card look past-card" style={inLook(lookOf(p.title))}>
       {scene ? (
-        <Poster t={p.title} back={<Backdrop of={scene.background} />}>
-          <StillScene background={scene.background} things={scene.things} boxes={rated ? there.map((x) => ({ id: x.id, box: box(x), none: !p.ratings[x.id] })) : []} />
+        <Poster t={p.title} back={<Backdrop of={scene.background} light={scene.light} />}>
+          <StillScene background={scene.background} light={scene.light} things={scene.things} boxes={rated ? there.map((x) => ({ id: x.id, box: box(x), none: !p.ratings[x.id] })) : []} />
         </Poster>
       ) : <Poster t={p.title} />}
       {rated && (

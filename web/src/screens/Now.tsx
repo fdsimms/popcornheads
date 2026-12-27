@@ -19,6 +19,7 @@ import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx
 import { type Rides, Chopper, Passing, Spot, VotedOff, ridden, useRide } from "../exile.tsx";
 import { Scroll } from "../scroll.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
+import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nextEpisodeText, nightFor, timeText } from "../../../shared/rules.ts";
@@ -39,11 +40,11 @@ export function Now() {
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
-          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} sea />}>
-            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <RidingRow aboard={aboard} background={scenery.background} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
+          <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} sea />}>
+            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard) => <RidingRow aboard={aboard} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
-        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
+        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
         {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
         {!scenery?.full && <main>
           <RacePrompt />
@@ -68,13 +69,13 @@ function useMoods() {
   return (p: Person) => (answers ? moodFor(answers[p.id]) : "in");
 }
 /** The front row in its scenery, where somebody can be voted off the island (exile.tsx, scroll.tsx). */
-function RidingRow({ aboard, background }: { aboard: ReadonlyMap<number, number>; background: BackgroundId }) {
+function RidingRow({ aboard, background, light }: { aboard: ReadonlyMap<number, number>; background: BackgroundId; light: Light }) {
   const rides = useRide();
   return (
     <>
-      <Chopper rides={rides} background={background} />
+      <Chopper rides={rides} background={background} light={light} />
       <FrontRow aboard={aboard} rides={rides} />
-      <Passing rides={rides} background={background} />
+      <Passing rides={rides} background={background} light={light} />
       <Scroll />
     </>
   );

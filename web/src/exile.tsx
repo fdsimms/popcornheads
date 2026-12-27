@@ -8,8 +8,10 @@ import { Outline } from "./outline.tsx";
 import { Ride, beginsWith } from "./ride.ts";
 import { BASE } from "./route.tsx";
 import { useStage } from "./toss.tsx";
-import { BEHIND } from "./camp.ts";
+import { behindIn } from "./camp.ts";
+import { Dawning } from "./dawn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
+import type { Light } from "../../shared/daylight.ts";
 import { type Has, type Leg, WAYS_OUT, dueNext } from "../../shared/exile.ts";
 import { type BackgroundId, TALL, WIDE } from "../../shared/scenery.ts";
 import type { Exile, Person } from "../../shared/types.ts";
@@ -110,7 +112,7 @@ export function Spot({ p, rides: { now }, children }: { p: Person; rides: Rides;
 }
 
 /** The helicopter with its ladder, and what moves it, whoever it's for, and the sea. It goes before the front row. */
-export function Chopper({ rides: { now, went }, background }: { rides: Rides; background: BackgroundId }) {
+export function Chopper({ rides: { now, went }, background, light }: { rides: Rides; background: BackgroundId; light: Light }) {
   const stage = useStage(), ref = useRef<SVGSVGElement>(null), ride = useRef<Ride | null>(null), way = WAYS_OUT[background], latest = useRef({ went, way });
   latest.current = { went, way };
   const { who, leg, vote, since } = now ?? {};
@@ -123,10 +125,10 @@ export function Chopper({ rides: { now, went }, background }: { rides: Rides; ba
       ride.current = null;
     };
   }, [stage, who, leg, vote, since]);
-  // Another background in the middle of one doesn't begin it again.
+  // Another background or light in the middle of one doesn't begin it again.
   useLayoutEffect(() => {
     if (way) ride.current?.into(way);
-  }, [way]);
+  }, [way, light]);
   return now && (
     <svg ref={ref} className="ride" aria-hidden="true">
       <g className="ladder" fill="none" strokeLinecap="round" strokeLinejoin="round"><path stroke={CREAM} /><path stroke={mix(ROPE, DARK, 0.62)} /><path stroke={ROPE} /><path stroke={mix(RUNG, DARK, 0.62)} /><path stroke={RUNG} /></g>
@@ -140,15 +142,15 @@ const PICTURE = `0 ${-TALL} ${WIDE} ${TALL}`;
  * What's in front of whoever is out there, so it goes after the front row: the shark, while it's on this side of the island, and the trees on the right that
  * they fly out from behind, where they aren't cut off at the edge of a clearing instead. Those are the same as in the background, in the same places.
  */
-export function Passing({ rides: { now }, background }: { rides: Rides; background: BackgroundId }) {
-  const way = WAYS_OUT[background], { over, near } = BEHIND[background];
+export function Passing({ rides: { now }, background, light }: { rides: Rides; background: BackgroundId; light: Light }) {
+  const way = WAYS_OUT[background], over = !!behindIn(background, light).over;
   return way && (
     <>
       <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform={`translate(${way.x} ${way.y})`}><Art svg={fin("front")} /></g></svg>
       {over && now && now.leg !== "away" && (
         <>
-          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={over} /></svg>
-          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g transform={`translate(${WIDE} 0) scale(-1 1)`}><Art svg={near} /></g></svg>
+          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).over!} />}</Dawning></svg>
+          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g transform={`translate(${WIDE} 0) scale(-1 1)`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g></svg>
         </>
       )}
     </>
