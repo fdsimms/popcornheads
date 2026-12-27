@@ -541,11 +541,11 @@ export const HANDS = {
 const LEAVES = (s: number) => split(s * 20, 26, s * 34, 24, FERN) + split(s * -12, 35, s * -25, 16.5, LEAF);
 /** A crab on its way up the leaves on one side, and the tree frog sitting in them on the other. */
 export const TITLE: ShowTitle = {
-  lines: ["Outlast"],
+  lines: ["Outlast", "The Jungle"],
   ground: "#2C5B3A",
   ink: "#FF9B4A",
   bob: 1,
-  left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-16 -14) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
+  left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-17 -8) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
   right: LEAVES(1) + leaf(21, 8, 62, 24, 7, LIME) + turn("translate(0 14) rotate(8) scale(1.12)", HATS["tree-frog"].draw()),
 };
 
