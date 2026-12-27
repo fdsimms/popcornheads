@@ -120,7 +120,7 @@ const Coming = ({ people, can, size, you }: { people: Shown[]; can: (p: Shown) =
       <div key={p.id}>
         <Box of={p} mood={moodFor(can(p))} size={`min(100%, ${size})`} />
         <span className="b">{p.id === you ? "You" : p.name}</span>
-        <span className="w">{can(p) === undefined ? "Not yet" : can(p) ? "In" : "Can't"}</span>
+        <span className="w">{can(p) === undefined ? "No answer" : can(p) ? "In" : "Can't"}</span>
       </div>
     ))}
   </div>

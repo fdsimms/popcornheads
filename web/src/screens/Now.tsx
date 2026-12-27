@@ -226,7 +226,7 @@ function NextNight() {
         </div>
       }
     >
-      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}
