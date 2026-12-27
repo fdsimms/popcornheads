@@ -32,6 +32,8 @@ export function Icon({ d, size = 24 }: { d: string; size?: number }) {
 }
 export const ICONS = {
   now: "M4 6h16v10H4zM9 20h6",
+  expand: "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5",
+  shrink: "M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5",
   shelf: "M4 19h16M6 5v14M10 5v14M14 5l4 14",
   history: "M5 20V11M10 20V5M15 20v-7M20 20V8",
   plus: "M12 5v14M5 12h14",
