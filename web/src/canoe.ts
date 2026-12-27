@@ -1,5 +1,6 @@
 import { DARK, THIN, mix, num, pen, solid } from "./draw.ts";
 import { part } from "./outlast.ts";
+import { keelAt } from "../../shared/scenery.ts";
 
 // The canoe in the camp (camp.ts), from any side. It turns all the way around, and a picture of its side that's only made narrower looks like a cup
 // when it's end on. So it's a shape: how wide it is, how high its edge is and how deep it goes, all the way along. What's here is how that looks once
@@ -31,7 +32,7 @@ export function canoeAt(turn: number): { back: string[]; front: string[] } {
   const a = (turn * Math.PI) / 180, [cos, sin] = [Math.cos(a), Math.sin(a)], down = downAt(sin), ends = ENDS + PROUD * sin * sin;
   /** A place on the outside of it: from one end (-1) to the other (1), from its edge (0) to its keel (1), and on which side of that. */
   const at = (along: number, deep: number, side: number): Point => {
-    const t = Math.abs(along), edge = SIDE + (ends - SIDE) * t ** 2, keel = -4 + (ends + 4) * (1 - Math.sqrt(1 - t ** 5));
+    const t = Math.abs(along), edge = SIDE + (ends - SIDE) * t ** 2, keel = keelAt(t, ends);
     const x = along * LONG, z = side * WIDE * (1 - t ** 2.6) ** 0.8 * (1 - deep ** 3) ** 0.45, up = edge + (keel - edge) * deep;
     return [x * cos - z * sin, (x * sin + z * cos) * down - up - RISES * sin * sin];
   };
