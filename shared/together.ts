@@ -35,10 +35,13 @@ export function waitingFor<T extends Who>(people: T[], out: string[], ready: str
   return people.filter((p) => !there.includes(p) && !out.includes(p.id));
 }
 
-export const begin = (p: Play, now: number): Play => ({ ...p, startsAt: now + COUNTDOWN, by: null, ready: [] });
+export const begin = (p: Play, ownCountdown: boolean, now: number): Play => ({ ...p, startsAt: ownCountdown ? now : now + COUNTDOWN, by: null, ready: [] });
 
-/** Someone is ready, or isn't after all. The countdown starts once every home is. */
-export function sayReady(p: Play, who: string, on: boolean, people: Who[], out: string[], now: number): Play {
+/**
+ * Someone is ready, or isn't after all. The countdown starts once every home is. When someone counts down out loud, nothing starts by
+ * itself: it waits for one of them to say they pressed play (`begin`).
+ */
+export function sayReady(p: Play, who: string, on: boolean, people: Who[], out: string[], ownCountdown: boolean, now: number): Play {
   if (p.startsAt !== null) return p;
   const others = p.ready.filter((id) => id !== who);
   if (!on) {
@@ -47,7 +50,7 @@ export function sayReady(p: Play, who: string, on: boolean, people: Who[], out: 
     return { ...p, ready: others.filter((id) => people.find((x) => x.id === id)?.household !== home) };
   }
   const next = { ...p, ready: [...others, who] };
-  return waitingFor(people, out, next.ready).length ? next : begin(next, now);
+  return ownCountdown || waitingFor(people, out, next.ready).length ? next : begin(next, false, now);
 }
 
 /** Stops everyone, or the countdown. When two people pause at once, the first one counts. */

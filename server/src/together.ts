@@ -66,14 +66,14 @@ function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }
 
 /** Ready at the spot they were shown. If that has moved since, they aren't, and their screen says where to go instead. */
 export const ready = (ctx: Ctx, b: Record<string, unknown>) =>
-  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, everyone(ctx), cantMakeIt(ctx, night), ctx.now.getTime())));
+  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, everyone(ctx), cantMakeIt(ctx, night), !!ctx.group.own_countdown, ctx.now.getTime())));
 
-/** Without whoever isn't ready. */
+/** Without whoever isn't ready. When someone counts down out loud, this is also how they say everyone has pressed play. */
 export const startAnyway = (ctx: Ctx) =>
   change(ctx, (p) => {
     if (p.startsAt !== null) return p;
     if (!p.ready.length) throw new HttpError(409, "Nobody is ready anymore. Tap I'm ready first.");
-    return begin(p, ctx.now.getTime());
+    return begin(p, !!ctx.group.own_countdown, ctx.now.getTime());
   });
 
 /**

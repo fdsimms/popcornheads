@@ -277,6 +277,10 @@ export const MIGRATIONS: string[] = [
   -- How many episodes a night is for, when it isn't the usual number.
   ALTER TABLE nights ADD COLUMN episodes INTEGER;
   `,
+  `
+  -- Whether someone in the group counts everyone down out loud, instead of the app.
+  ALTER TABLE groups ADD COLUMN own_countdown INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(path: string): DB {

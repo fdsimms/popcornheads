@@ -36,6 +36,8 @@ export interface Group {
   playsOn: (string[] | null)[];
   /** How long a usual night is, to say how many nights a game takes. */
   nightMinutes: number;
+  /** Someone counts everyone down out loud before a show or movie, instead of the app. */
+  ownCountdown: boolean;
 }
 
 export interface Title {
@@ -154,6 +156,8 @@ export interface Together extends Play {
   here: string[];
   /** Who said they can't make it. */
   out: string[];
+  /** The group's `ownCountdown`, so an open phone hears when it changes. */
+  ownCountdown: boolean;
 }
 /** What a phone with it open is sent whenever it changes. */
 export type Live = Pick<State, "sentAt" | "together">;
