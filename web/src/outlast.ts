@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK,  GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, bit, cheek, cheeks, inkOf, mix, num, oval,  pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -135,18 +135,6 @@ export const CLOTHES = {
           bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
-};
-export const GLASSES = {
-  binoculars: ({ mood: m, x: gx, y: gy }: Face) =>
-    solid(tile(54, EY - 5, 12, 9, 2), mix(OLIVE, DARK, 0.45), THIN) +
-    pair(
-      (x, s) =>
-        solid(tile(x + s - 9.6, EY - 14.5, 19.2, 12, 4), mix(OLIVE, DARK, 0.3)) +
-        solid(oval(x + s, EY, 11.4), mix(OLIVE, DARK, 0.15)) +
-        (m === "out"
-          ? bit(oval(x + s, EY, 8), "#4A3648") + pen(`M${x + s - 4.4} ${EY}Q${x + s} ${EY + 4} ${x + s + 4.4} ${EY}`, 2.3, CREAM)
-          : ball(x + s, EY, 8, gx * 3.2, gy * 3, 4.2) + bit(oval(x + s + 1.7 + gx * 3, EY - 1.8 + gy * 3, 1.2), CREAM)),
-    ),
 };
 const grub = (list: [x: number, y: number][], r = 3.4) =>
   list.map(([x, y], i) => solid(oval(x, y, num(r - i * 0.18)), i % 2 ? "#E9D8A8" : "#F3E7C2", HAIR)).join("");
@@ -289,18 +277,35 @@ export const HATS = {
       );
     },
   },
+  // It lies on the popcorn, following however high that is (the owner's choice, 27 December 2026, over a stem stuck in and a hood of two leaves).
   "banana-leaf": {
-    draw: () =>
-      turn(
-        "translate(0 -7)",
-        solid("M-50 9Q-44 -20 -8 -27Q30 -31 53 3Q48 1 45.5 7L38 -4L35 10L25 -5L20 11L9 -5L2 11L-7 -4L-15 12L-22 -2L-31 12L-35 1Q-43 2 -50 9Z", LEAF) +
-          pen("M-46 4Q-20 -16 6 -16Q30 -16 48 1", 1.8, "#B9CF85") +
-          pen("M-28 -8L-31 4M-14 -13L-15 2M2 -16L4 1M18 -14L22 0M31 -9L37 2M-20 -11L-14 -20M-4 -15L4 -23M14 -15L22 -22", 0.9, "#9DBB66") +
-          // The water drips off it (styles.css).
-          part("drip", drop(-31, 19, 2.6)) +
-          part("drip second", drop(20, 20, 3)) +
-          part("drip third", drop(46, 15, 2.2)),
-      ),
+    whole: true,
+    draw: ({ at: [x, y], tip, on, alone }) => {
+      // Off, there's nothing under it, so it keeps the shape of a heap.
+      const under = (at: number) => (alone ? 34 + ((at - 60) / 42) ** 2 * 10 : Math.min(on.top(Math.max(18, Math.min(102, at))), 60));
+      const xs = [14, 26, 38, 50, 62, 74, 86, 98];
+      const lies = xs.map((at) => (under(at - 6) + under(at) + under(at + 6)) / 3);
+      // A leaf is stiff: it rests on the highest of it and only bends so far down from there, or a tall heap would make a cone of it.
+      const sp = xs.map((at) => Math.min(...lies.map((h, j) => h + Math.abs(at - xs[j]) * 0.55)));
+      const smooth = (pts: number[][]) =>
+        pts.slice(1, -1).map(([px, py], i) => `Q${num(px)} ${num(py)} ${num((px + pts[i + 2][0]) / 2)} ${num((py + pts[i + 2][1]) / 2)}`).join("") + `L${num(pts.at(-1)![0])} ${num(pts.at(-1)![1])}`;
+      const top = [[4, sp[0] + 13], ...[9, 12, 13, 12, 11, 8].map((by, i) => [xs[i + 1], sp[i + 1] - by]), [104, sp[7] - 2], [113, sp[7] + 10], [114, sp[7] + 30]];
+      // Its torn edge, from the right back to the left.
+      const torn = [[108, sp[7] + 22], [98, sp[7] + 9], [96, sp[7] + 18], [88, sp[6] + 7], [82, sp[6] + 18], [74, sp[5] + 7], [66, sp[4] + 19], [58, sp[4] + 7], [50, sp[3] + 18], [42, sp[2] + 7], [32, sp[2] + 17], [27, sp[1] + 6], [15, sp[0] + 14]];
+      const leafD = `M${top[0][0]} ${num(top[0][1])}${smooth(top)}${torn.map(([px, py]) => `L${px} ${num(py)}`).join("")}Z`;
+      const rib = [[6, sp[0] + 11], ...xs.slice(1, -1).map((at, i) => [at, sp[i + 1] - 1]), [106, sp[7] + 4], [112, sp[7] + 26]];
+      const leafArt =
+        solid(leafD, LEAF) +
+        pen(`M${rib[0][0]} ${num(rib[0][1])}${smooth(rib)}`, 2.2, "#B9CF85") +
+        pen([1, 2, 3, 4, 5, 6].map((i) => `M${xs[i]} ${num(sp[i] - 2)}l8 -7M${xs[i]} ${num(sp[i])}l6 8`).join(""), 1.1, "#9DBB66") +
+        // The water drips off it (styles.css).
+        part("drip", drop(32, sp[2] + 24, 2.4)) +
+        part("drip second", drop(82, sp[6] + 27, 3)) +
+        part("drip third", drop(114, sp[7] + 40, 2.6));
+      // Alone it's drawn around 0, 0, and on a box it rolls on what it's on as it wobbles.
+      if (alone) return turn("translate(-60 -61)", leafArt);
+      return tip ? turn(`rotate(${num(tip)} ${num(x)} ${num(y + 12)})`, leafArt) : leafArt;
+    },
   },
   "tree-frog": {
     // What has a class moves (frog.tsx, and styles.css), and what's see-through is only there some of the time. It's `sat` on its legs, and

@@ -94,7 +94,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   2026, over the app making them). Everyone can wear all of it but its prize (below). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
-  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved.
+  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The one that was, `binoculars`, went at the owner's word, with nobody wearing it (`GONE`, `shared/outfitCode.ts`).
 - **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
   being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is.
   A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from

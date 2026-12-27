@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, choicesOf, plainOutfit, prizeOf, setsOut, surpriseOutfit } from "../../shared/outfit.ts";
-import { NUMBERS, PRIME, ROOM, codeOf, outfitIn, sendable, wearable } from "../../shared/outfitCode.ts";
+import { GONE, NUMBERS, PRIME, ROOM, codeOf, outfitIn, sendable, wearable } from "../../shared/outfitCode.ts";
 
 // Codes are in messages from long ago, so what's in NUMBERS never changes place. This is how many of each part there were the last time
 // something was added, and a hash of their ids in order. Add yours at the end of its list in NUMBERS. If the failing test says that what's there
@@ -83,7 +83,7 @@ describe("the numbers in a code", () => {
   it("are there for everything there is, with room for more", () => {
     expect(ROOM.map(([part]) => part).sort()).toEqual([...PART_NAMES].sort());
     for (const [part, most] of ROOM) {
-      expect([...NUMBERS[part]].sort(), part).toEqual(choicesOf(part).map((c) => c.id).sort());
+      expect(NUMBERS[part].filter((id) => !(GONE as readonly string[]).includes(id)).sort(), part).toEqual(choicesOf(part).map((c) => c.id).sort());
       expect(NUMBERS[part].length, part).toBeLessThanOrEqual(most);
     }
     expect(ROOM.reduce((n, [, most]) => n * BigInt(most), 1n)).toBeLessThan(PRIME);
@@ -91,6 +91,10 @@ describe("the numbers in a code", () => {
   it("never change once they've shipped", () => {
     for (const part of PART_NAMES) expect(hash(NUMBERS[part].slice(0, SHIPPED[part][0]).join()), `${part}: what was there already has moved`).toBe(SHIPPED[part][1]);
     expect(Object.fromEntries(PART_NAMES.map((part) => [part, [NUMBERS[part].length, hash(NUMBERS[part].join())]])), "there's more now").toEqual(SHIPPED);
+  });
+  it("put on nothing where an old code has what's gone", () => {
+    const code = codeOf({ ...plain, glasses: "binoculars" as Outfit["glasses"] });
+    expect(outfitIn(code)).toEqual(plain);
   });
   it("still read codes that were sent before", () => {
     expect(outfitIn("KRVQK-EBZ99-ZX1QF")).toEqual(plain);
