@@ -5,7 +5,7 @@ import { part } from "./outlast.ts";
 // when it's end on. So it's a shape: how wide it is, how high its edge is and how deep it goes, all the way along. What's here is how that looks once
 // it has been turned, from a little above. `turn` is in degrees, and at 0 its side is toward whoever is looking.
 
-const HULL = "#A46A3C", INSIDE = "#5F3B27";
+export const HULL = "#A46A3C", INSIDE = "#5F3B27";
 /** Half as long as it is, half as wide, and how high its edge is in the middle and at its ends. */
 const LONG = 172, WIDE = 75, SIDE = 52, ENDS = 66;
 /** How much further down something is drawn for being closer: from its side, and end on, where it's seen from higher up, or whoever is behind would be out of sight. */

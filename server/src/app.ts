@@ -31,6 +31,7 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
+import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
 import { createTossing, tapHand, tellChanged, throwPopcorn, useTool } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
@@ -88,6 +89,14 @@ export function createApp(deps: Deps) {
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
   const live = createLive((groupId) => (getGroup(db, groupId) ? liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)) : { sentAt: deps.now().getTime(), together: null }));
   const tossing = createTossing();
+  // A phone says where its canoe is a few times a second.
+  const paddlers = createLimiter(700, deps.now, 60_000);
+  /** Whoever has Now open asks again when somebody is waiting at the river, or has left. */
+  const races = createRaces(deps.now, (groupId) => {
+    if (!getGroup(db, groupId)) return;
+    const there = racers(contextFor(db, groupId, null, deps.now()));
+    tossing.tell(groupId, "", (id): Volley | null => (there.includes(id) ? { by: "", thrown: [], dressed: true, saved: null } : null));
+  });
   const hearing = createHearing((who) => {
     const p = db.prepare("SELECT * FROM people WHERE id = ?").get(who.personId) as unknown as PersonRow | undefined;
     if (!p) return null;
@@ -281,7 +290,7 @@ export function createApp(deps: Deps) {
     const old = c.get("ctx");
     const p = known(c)!;
     const ctx = contextFor(db, old.group.id, p, deps.now());
-    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx)));
+    return c.json(stateFor(ctx, webUrl, deps.push.publicKey, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id)));
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -520,6 +529,25 @@ export function createApp(deps: Deps) {
     changeScenery(ctx, b);
     tellChanged(ctx, tossing);
   });
+
+  // Racing down the river (race.ts)
+  me.get("/race/live", (c) => {
+    const ctx = c.get("ctx");
+    mustRace(ctx);
+    return stream(c, (send) => races.join(ctx.group.id, ctx.me!.id, send));
+  });
+  const race = (path: string, fn: (groupId: string, personId: string, b: Record<string, unknown>) => void) =>
+    me.post(path, async (c) => {
+      const b = await body(c), ctx = c.get("ctx");
+      guard(c, paddlers, ctx.me!.id, "That's a lot at once. Wait a minute, then try again.");
+      mustRace(ctx);
+      fn(ctx.group.id, ctx.me!.id, b);
+      return c.json({ ok: true });
+    });
+  race("/race/again", races.again);
+  race("/race/start", races.start);
+  race("/race/move", races.move);
+  race("/race/got", races.got);
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
 
   // Talking during it

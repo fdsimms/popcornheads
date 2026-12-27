@@ -43,6 +43,8 @@ come up at every finale: what's next, and when.
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
+- **Race to the supply drop**: with the canoe in the scenery comes a button that takes you to the river. Tap left and right to paddle, go around the rocks and logs, use the fast water, and be the first to get to the crate
+  under the parachute. Everyone who's there when somebody taps Start races each other, and by yourself you race three crabs. Now says when somebody is waiting for others to race.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcornhead
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is

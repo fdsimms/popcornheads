@@ -388,6 +388,8 @@ export interface State {
   sets: ShowId[];
   /** Null when there's nothing to put around what's on. With nothing on, it's a living room. */
   scenery: Around | null;
+  /** Who's waiting at the river for a race to start (race.ts), when it's something I can know about. */
+  atRiver: string[];
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;

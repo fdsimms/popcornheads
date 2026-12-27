@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { onNow, setup } from "./helpers.ts";
+import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
 import { HOME, LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
+import type { Heard } from "../../shared/race.ts";
 import type { State } from "../../shared/types.ts";
 import { CAMP } from "../../web/src/camp.ts";
 import { CANOE, canoeAt, riderAt } from "../../web/src/canoe.ts";
@@ -163,6 +164,22 @@ describe("what's around everyone on Now", () => {
     expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: CAMPING, later: null });
     // Ana missed it too, and hasn't said anything.
     expect((await a.Ana.state()).scenery!.later).toBe(5);
+  });
+  it("keeps the race in the canoes from someone who hasn't seen that one, as it does the canoe", async () => {
+    const a = await missed();
+    a.go("2026-12-04T03:20:00Z");
+    await a.Ben.post("/api/progress", { watched: 5 });
+    const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
+    await cam.sent(), await dee.sent();
+    const ben = await listen<Heard>(a.Ben, "/api/race/live");
+    // Cam is told that Ben is waiting. Dee's phone isn't told that anything has changed, and can't go there.
+    expect([(await a.Cam.state()).atRiver, (await a.Dee.state()).atRiver]).toEqual([[a.ids.Ben], []]);
+    expect([(await cam.sent()).length, await dee.sent()]).toEqual([1, []]);
+    expect((await a.Dee.call("GET", "/api/race/live")).body.error).toBe("There's nothing to race to right now.");
+    for (const what of ["again", "start", "move", "got"]) expect(await a.Dee.no(`/api/race/${what}`)).toBe("There's nothing to race to right now.");
+    await a.Dee.post(`/api/titles/${(await a.Dee.state()).now!.id}/caught-up`, { episode: 5 });
+    expect((await a.Dee.state()).atRiver).toEqual([a.ids.Ben]);
+    await Promise.all([ben.close(), cam.close(), dee.close()]);
   });
   it("pours on every phone when somebody makes it rain, with nothing there to tap", async () => {
     const a = await on(), ana = await onNow(a.Ana);
