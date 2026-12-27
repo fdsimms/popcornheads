@@ -5,11 +5,14 @@ import type { Vote } from "../../shared/types.ts";
 // Everything that's made up for the demo (demo.ts): who's in it, what they've watched, and what they say. The shows aren't real ones, so
 // nothing here can give anything away. What the pretend people do with it is cast.ts.
 
-/** Three people in two homes: the first two share a TV. More names than that, since one could be yours. */
-export const NAMES = ["Olive", "Gus", "Pearl", "Hank"];
+/** Three people in two homes: the first two share a TV. The next is a guest, on the third one's. More names than that, since one could be yours. */
+export const NAMES = ["Olive", "Gus", "Pearl", "Hank", "Mabel"];
 /** One of them, in that order. */
 export type Them = 0 | 1 | 2;
 export type Who = Them | "you";
+/** Tonight there's the guest too, after them. */
+export const GUEST = 3;
+export type Talker = Them | typeof GUEST;
 
 const base = { season: null, episodes: null, nights: null, whereOn: "", art: null, wide: null, source: null, sourceId: null };
 const show = (name: string, season: number, episodes: number, whereOn: string): NewTitle => ({ ...base, kind: "show", name, season, episodes, whereOn });
@@ -78,18 +81,18 @@ export const REACTED: Record<number, [string, Who, Reaction, string][]> = {
  * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, `pause`
  * pauses everyone and says why, and `reacts` is to words that have been said by then.
  */
-export type Beat = { after: number; by: Them } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
+export type Beat = { after: number; by: Talker } & ({ say: string } | { throws: number; at?: Who } | { ads: boolean } | { pause: string } | { reacts: Reaction; to: string });
 export interface Night {
   /** While everyone gets ready: a sealed guess each, and something to say. */
   guesses: string[];
-  before: { by: Them; say: string }[];
+  before: { by: Talker; say: string }[];
   beats: Beat[];
 }
 /** Tonight's episodes, in order. */
 export const TONIGHT: Night[] = [
   {
     guesses: ["There is no room nine", "The clerk has a twin", "The dog did it"],
-    before: [{ by: 0, say: "Popcorn's in the microwave" }, { by: 2, say: "Turning the lights off" }],
+    before: [{ by: 0, say: "Popcorn's in the microwave" }, { by: 2, say: "Turning the lights off" }, { by: 3, say: "Thanks for having me" }],
     beats: [
       { after: 4, by: 0, say: "Here we go" },
       { after: 10, by: 1, say: "That's not the same clerk" },
@@ -106,13 +109,16 @@ export const TONIGHT: Night[] = [
       { after: 57, by: 1, say: "The dog knows" },
       { after: 60, by: 2, ads: false },
       { after: 61, by: 0, reacts: "heart", to: "The dog knows" },
+      { after: 63, by: 3, say: "Is the dog always there?" },
       { after: 65, by: 2, say: "I'm back, don't tell me anything" },
       { after: 70, by: 2, reacts: "haha", to: "Nobody gets ice at 3 AM" },
       { after: 73, by: 0, say: "She still has the key" },
+      { after: 77, by: 3, say: "I've seen ten minutes and I love him" },
       { after: 82, by: 2, throws: 6 },
       { after: 90, by: 1, pause: "Sorry, someone's at the door" },
       { after: 95, by: 1, say: "It was the neighbor" },
       { after: 101, by: 2, throws: 7, at: 1 },
+      { after: 104, by: 3, throws: 5 },
       { after: 108, by: 0, say: "What is in room nine?" },
       { after: 117, by: 2, say: "It's another lobby" },
       { after: 126, by: 1, throws: 9 },
@@ -139,6 +145,7 @@ export const TONIGHT: Night[] = [
       { after: 46, by: 2, throws: 8, at: "you" },
       { after: 52, by: 0, ads: false },
       { after: 58, by: 0, say: "What did we miss?" },
+      { after: 63, by: 3, say: "The dog has a hat now" },
       { after: 68, by: 2, say: "Watch the door" },
       { after: 78, by: 1, say: "He finally blinked" },
       { after: 88, by: 0, throws: 10 },

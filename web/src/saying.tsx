@@ -58,11 +58,11 @@ export function Say({ talk, shouts, onFocus }: { talk: Talk; shouts?: boolean; o
 
 /** Before it starts. Nobody sees what anyone guessed until they've seen it themselves. */
 export function Guess({ t, episode, talk }: { t: Title; episode: number | null; talk: Talk }) {
-  const { s, name } = useApp();
+  const { s, name, person } = useApp();
   const mine = talk.guesses[s.me.id];
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
-  const others = talk.sealed.filter((id) => id !== s.me.id && s.people.some((p) => p.id === id));
+  const others = talk.sealed.filter((id) => id !== s.me.id && person(id));
   const already = others.length > 0 && <p>{listText(others.map(name))} {others.length === 1 ? "has" : "have"} sealed one.</p>;
   if (mine && !open) {
     return (
@@ -114,8 +114,8 @@ export function TimeForm({ label, hint, button, disabled, onTime, children }: { 
 
 /** Your own TV's time, which is what decides when you hear things. */
 function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => void }) {
-  const { s, me } = useApp();
-  const home = talk.place!.alone ? [] : s.people.filter((p) => p.id !== me.id && p.household === me.household && p.id in talk.tvs);
+  const { me, crowd } = useApp();
+  const home = talk.place!.alone ? [] : crowd.filter((p) => p.id !== me.id && p.household === me.household && p.id in talk.tvs);
   const move = (by: number) => void talk.send("place", { by });
   return (
     <div className="note stack">

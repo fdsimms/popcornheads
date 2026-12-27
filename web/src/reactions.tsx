@@ -1,10 +1,10 @@
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
-import { CREAM, GOLD, RED, TINTS, bit, heartD, oval, solid, strap, tile, turn } from "./draw.ts";
+import { CREAM, GOLD, RED, TINTS, bit, creamOn, heartD, oval, solid, strap, tile, turn } from "./draw.ts";
 import { keepTyping, typing } from "./keyboard.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
-import { BOXES } from "../../shared/boxes.ts";
+import { boxColor } from "../../shared/boxes.ts";
 import { type Line, REACTIONS, type Reaction } from "../../shared/talk.ts";
 
 // Reacting to what someone said, as in iMessage: hold it or tap it twice, then pick one of six. With a mouse there's a button beside it. What
@@ -33,7 +33,7 @@ function Chip({ of, what, pop }: { of: number; what: Reaction; pop: boolean }) {
   const [popped] = useState(pop);
   return (
     <svg viewBox="0 0 36 36" className={popped ? "chip pop" : "chip"} aria-hidden="true">
-      <Art svg={solid(oval(18, 18, 15.8), BOXES[of].color, 2.2) + turn("translate(6 6)", DRAWN[what](CREAM))} />
+      <Art svg={solid(oval(18, 18, 15.8), boxColor(of), 2.2) + turn("translate(6 6)", DRAWN[what](creamOn(of)))} />
     </svg>
   );
 }

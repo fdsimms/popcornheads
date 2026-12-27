@@ -418,7 +418,7 @@ describe("a night", () => {
     const a = await night();
     await a.begin(MIN);
     expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 1, to: a.ids.Ana })).toContain("someone else");
-    for (const to of ["nobody", 3, ""]) expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 1, to })).toContain("isn't in the group");
+    for (const to of ["nobody", 3, ""]) expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 1, to })).toContain("isn't here anymore");
     await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 2, to: a.ids.Dee });
     await a.Ana.post(`/api/people/${a.ids.Dee}/remove`);
     expect((await a.open(a.Ana)).lines).toMatchObject([{ pieces: 2, to: null }]);

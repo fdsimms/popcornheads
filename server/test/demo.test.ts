@@ -132,8 +132,8 @@ describe("what's in it", () => {
       for (const b of beats) if ("reacts" in b) expect(beats.find((x) => "say" in x && x.say === b.to && x.after < b.after && x.by !== b.by), b.to).toBeTruthy();
       expect(beats.map((b) => b.after)).toEqual(beats.map((b) => b.after).sort((x, y) => x - y));
     }
-    // The most there can be is three of them.
-    expect(NAMES.length).toBeGreaterThan(3);
+    // The most there can be is three of them and a guest.
+    expect(NAMES.length).toBeGreaterThan(4);
   });
 });
 
@@ -148,7 +148,7 @@ describe("the pretend people", () => {
     expect((await a.state()).together!.here).not.toContain(a.id("Pearl"));
     await a.wait(8);
     const { together } = await a.state();
-    expect(together!.here).toHaveLength(4);
+    expect(together!.here).toHaveLength(5);
     expect(together).toMatchObject({ startsAt: null, ready: [a.id("Olive"), a.id("Pearl")] });
     expect(a.words(talk)).toEqual(TONIGHT[0].before.map((b) => b.say));
     expect(talk.at(-1)!.sealed).toHaveLength(3);
@@ -219,7 +219,7 @@ describe("the pretend people", () => {
     await a.post("/together/start");
     const talk = await a.talk(7);
     await a.wait(COUNTDOWN / 1000 + 6);
-    expect(Object.keys(talk.at(-1)!.tvs)).toHaveLength(3);
+    expect(Object.keys(talk.at(-1)!.tvs)).toHaveLength(4);
     await a.post("/together/episode", { episode: 8 });
     const next = await a.talk(8);
     await a.wait(10);
@@ -272,6 +272,49 @@ describe("the pretend people", () => {
     await a.post("/popcorn/throw", at(a.id("Pearl"), 1));
     await a.wait(2);
     expect(got.filter((v) => v).map((v) => [v!.by === a.id("Pearl"), v!.thrown[0].popped])).toEqual([[true, false], [true, true]]);
+  });
+});
+
+describe("the guest", () => {
+  it("is there with one of them, and says their part", async () => {
+    const a = await demo();
+    const s = await a.state();
+    const [hank] = s.night!.guests;
+    expect(s.guests.map((g) => g.id)).toEqual([hank.id]);
+    expect([hank.name, hank.household]).toEqual(["Hank", s.people.find((p) => p.name === "Pearl")!.household]);
+    const talk = await a.talk(7);
+    await a.begin();
+    await a.wait(5);
+    await a.post("/talk/throw", { title: a.title, episode: 7, pieces: 2, to: hank.id });
+    await a.wait(65);
+    const said = talk.flatMap((h) => h.lines).filter((l) => l.by === hank.id);
+    expect(said.map((l) => l.words || l.pieces)).toEqual(["Thanks for having me", 4, "Is the dog always there?"]);
+  });
+  it("throws popcorn back while everyone gets ready", async () => {
+    const a = await demo();
+    const [hank] = (await a.state()).night!.guests;
+    const got = await a.listen<Volley | null>("/popcorn/live");
+    await a.listen("/together/live");
+    await a.wait(6);
+    await a.post("/popcorn/throw", at(hank.id, 2));
+    await a.wait(3);
+    // Pearl isn't ready yet, and it's one TV.
+    expect(got.filter((v) => v)).toMatchObject([{ by: hank.id, thrown: [{ popped: false }, { popped: false }, { popped: false }] }]);
+    await a.wait(5);
+    await a.post("/popcorn/throw", at(hank.id));
+    await a.wait(3);
+    expect(got.filter((v) => v).at(-1)).toMatchObject({ by: hank.id, thrown: [{ popped: true }, {}, {}] });
+  });
+  it("can be removed, and the others carry on", async () => {
+    const a = await demo();
+    const { night } = await a.state();
+    await a.post(`/nights/${night!.id}/guests/remove`, { person: night!.guests[0].id });
+    const talk = await a.talk(7);
+    await a.begin();
+    await a.wait(80);
+    const by = new Set(talk.flatMap((h) => h.lines).map((l) => l.by));
+    expect(by.has(night!.guests[0].id)).toBe(false);
+    expect(a.words(talk)).toContain("She still has the key");
   });
 });
 

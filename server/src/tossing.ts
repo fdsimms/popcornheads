@@ -1,10 +1,49 @@
-// Phones that have Now open, or Start together before it starts. When someone throws popcorn, the others see it right away. Kept in memory, like
-// live.ts. Nothing says who's here: only throwing shows it.
+import { newId, tx } from "./db.ts";
+import { HttpError } from "./errors.ts";
+import { target } from "./actions.ts";
+import { type Ctx, thereOn } from "./context.ts";
+import { hitsOn } from "./rows.ts";
+import { tonight } from "./together.ts";
+import { MOST_THROWN, type Thrown, readThrown } from "../../shared/thrown.ts";
+import { MOST_WAITING } from "../../shared/toss.ts";
+
+// Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
+// and nothing says so: only throwing shows that somebody is here.
+
+/**
+ * Popcorn thrown on this person's screen. What hit someone is saved until it has landed on theirs too, right away if they're here or the next
+ * time they open the app. No message goes out about it, and past MOST_WAITING the rest isn't saved, so nobody can be buried. A guest has no Now
+ * for it to wait on, so what hits them is only for right away, and they only throw on their own night. Answers with the pieces, what each
+ * person's are saved as, and who can see them: the group and tonight's guests.
+ */
+export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved: Map<string, string>; there: string[] } {
+  const night = tonight(ctx)?.night.id;
+  if (ctx.visit && !night) throw new HttpError(409, "You can throw popcorn on the night.");
+  const thrown = Array.isArray(sent) && sent.length > 0 && sent.length <= MOST_THROWN ? sent.map(readThrown) : [null];
+  if (!thrown.every((t) => t !== null)) throw new HttpError(400, `Throw between 1 and ${MOST_THROWN} pieces at once.`);
+  const people = thereOn(ctx, night), there = people.map((p) => p.id);
+  const at = new Map<string, number>();
+  for (const t of thrown) {
+    if (t.to !== null) at.set(target(ctx, t.to, people), (at.get(t.to) ?? 0) + 1);
+    if (t.from !== null && !there.includes(t.from)) t.from = null;
+  }
+  const saved = new Map<string, string>();
+  tx(ctx.db, () => {
+    for (const p of people) {
+      const pieces = at.get(p.id), room = MOST_WAITING - hitsOn(ctx.db, p.id).reduce((sum, h) => sum + h.pieces, 0);
+      if (!pieces || p.guest || room <= 0) continue;
+      const id = newId();
+      ctx.db.prepare("INSERT INTO hits (id, to_id, from_id, pieces) VALUES (?, ?, ?, ?)").run(id, p.id, ctx.me!.id, Math.min(pieces, room));
+      saved.set(p.id, id);
+    }
+  });
+  return { thrown, saved, there };
+}
 
 export interface Tossing {
   /** Adds a phone. Call what it answers with once it's gone. */
   join(groupId: string, personId: string, send: (data: string) => void): () => void;
-  /** Sends something to every phone in a group but those of whoever did it, who has seen it already. `what` is what one person is sent. */
+  /** Sends something to every phone in a group but those of whoever did it, who has seen it already. `what` is what one person is sent, or null for nothing. */
   tell(groupId: string, by: string, what: (personId: string) => unknown): void;
 }
 
@@ -19,7 +58,10 @@ export function createTossing(): Tossing {
       return () => void phones.delete(phone);
     },
     tell(groupId, by, what) {
-      for (const p of phones) if (p.groupId === groupId && p.personId !== by) p.send(JSON.stringify(what(p.personId)));
+      for (const p of phones) {
+        const sent = p.groupId === groupId && p.personId !== by ? what(p.personId) : null;
+        if (sent) p.send(JSON.stringify(sent));
+      }
     },
   };
 }

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import * as outlast from "../../web/src/outlast.ts";
-import { HATS, dress, hatAlone } from "../../web/src/parts.ts";
+import { EYES, GLASSES, HATS, MOUTHS, dress, hatAlone } from "../../web/src/parts.ts";
+import type { JoinView } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
 const parts = Object.keys(PARTS) as Part[];
@@ -90,14 +91,18 @@ describe("saved outfits", () => {
   });
 });
 
+/** Everything a box is drawn from, in each answer. */
+const all = (box: number, outfit: Outfit) =>
+  (["in", "wait", "out"] as const).map((mood) => {
+    const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
+    const on = (...now: Parameters<typeof hat>) => { const { svg, at = "" } = hat(...now); return `${at}\n${svg}`; };
+    // The eyes, the glasses and the mouth change with what's going on, so the box draws them by themselves. Looking ahead, and off to a side.
+    const looks = [[0, 0], [0.6, -0.9]].map(([x, y]) => { const face = { mood, x, y, skin: rest.skin }; return EYES[outfit.eyes](face, false) + EYES[outfit.eyes](face, true) + GLASSES[outfit.glasses](face); });
+    // With all of its popcorn, some of it, and none.
+    return [...Object.values(rest), ...looks, MOUTHS[outfit.mouth](mood), on(0, heap, 0), on(12, heap.slice(4), -9.5), on(12, [], 0)].join("\n");
+  });
+
 describe("drawing it", () => {
-  const all = (box: number, outfit: Outfit) =>
-    (["in", "wait", "out"] as const).map((mood) => {
-      const { hat, ...rest } = dress({ box, outfit }, mood), heap = fullHeap(hairOf(outfit), mood);
-      const on = (...now: Parameters<typeof hat>) => { const { svg, at = "" } = hat(...now); return `${at}\n${svg}`; };
-      // With all of its popcorn, some of it, and none.
-      return [...Object.values(rest), on(0, heap, 0), on(12, heap.slice(4), -9.5), on(12, [], 0)].join("\n");
-    });
   const fine = (svg: string, what: string) => {
     expect(svg, what).not.toMatch(/undefined|NaN|null|\[object/);
     // The server's rules for the page don't allow a style written into the drawing, so it would only be left out there.
@@ -138,6 +143,35 @@ describe("drawing it", () => {
       const outfit = surpriseOutfit(random);
       for (const svg of all(i % BOXES.length, outfit)) fine(svg, JSON.stringify(outfit));
     }
+  });
+});
+
+describe("a page that has been open since before a part was added", () => {
+  /** What the server sends once it's newer than the page: every part someone can wear has something the page has never heard of. */
+  const newer = (answer: unknown, worn: Outfit) => JSON.stringify(answer).replaceAll(JSON.stringify(worn), JSON.stringify({ ...Object.fromEntries(parts.map((part) => [part, "made-later"])), cloak: "velvet" }));
+  const worn: Outfit = { ...plainOutfit(2), eyes: "angry", hat: "wizard" };
+  it("shows what's plain in its place, everywhere someone's box is", async () => {
+    const a = await setup();
+    await a.Cam.post("/api/me", { outfit: worn });
+    const state = await a.Cam.post("/api/me/outfits", { outfit: worn });
+    const join = (await a.device().call("GET", `/api/join/${a.code}`)).body;
+    const read = readAnswer(newer(state, worn)) as typeof state, invite = readAnswer(newer(join, worn)) as JoinView;
+    const boxes = [read.people.find((p) => p.name === "Cam")!, invite.people.find((p) => p.name === "Cam")!, { box: 2, outfit: read.me.outfits[0].outfit }];
+    for (const { box, outfit } of boxes) {
+      expect(Object.keys(outfit)).toEqual(parts);
+      expect(() => all(box, outfit)).not.toThrow();
+    }
+    expect(boxes[0].outfit).toEqual(plainOutfit(2));
+    expect(boxes[1].outfit).toEqual(plainOutfit(2));
+  });
+  it("keeps the parts it does have, and everything else it's sent", async () => {
+    const a = await setup();
+    await a.Cam.post("/api/me", { outfit: worn });
+    const state = await a.Ana.state();
+    expect(readAnswer(JSON.stringify(state))).toEqual(state);
+    const read = readAnswer(JSON.stringify(state).replaceAll('"eyes":"angry"', '"eyes":"made-later"')) as typeof state;
+    expect(read.people.find((p) => p.name === "Cam")!.outfit).toEqual({ ...worn, eyes: "dots" });
+    expect(readAnswer('{"outfit":null,"x":[1,"outfit"]}')).toEqual({ outfit: null, x: [1, "outfit"] });
   });
 });
 

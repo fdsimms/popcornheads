@@ -1,16 +1,16 @@
 import type { DB } from "./db.ts";
-import { type Ctx, askedNights, contextFor, everyone } from "./context.ts";
+import { type Ctx, askedNights, contextFor, thereOn } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
-import { type NightRow, type TitleRow, answersTo, getPeople, getRound, hitsOn } from "./rows.ts";
+import { type NightRow, type TitleRow, answersTo, getRound, guestsOf, hitsOn } from "./rows.ts";
 import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { linesIn } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
-import { tapped } from "../../shared/thrown.ts";
+import { type Volley, tapped } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -32,9 +32,9 @@ export interface Cast {
   stop(): void;
 }
 
-/** How long each of them takes to open Start together after the first, who's always there, and then to be ready. The second shares the first's TV. */
-const COMES = [0, 1500, 4000];
-const READY = [5000, null, 8000];
+/** How long each of them takes to open Start together after the first, who's always there, and then to be ready. The second shares the first's TV, and the guest shares the third's. */
+const COMES = [0, 1500, 4000, 5000];
+const READY = [5000, null, 8000, null];
 /** How long one of them waits to count down, once everyone is ready and when it isn't the app that does. */
 const COUNTS = 12_000;
 /** How long anything takes the first of them. The others follow. */
@@ -43,12 +43,15 @@ const inTurn = (i: number) => SOON + i * 1800;
 /** How long one of them takes to throw popcorn back. */
 const DUCKS = 1000;
 
-export function createCast({ db, app, groupId, you, them, now, random = Math.random }: { db: DB; app: Answers; groupId: string; you: string; them: Phone[]; now: () => Date; random?: () => number }): Cast {
+export function createCast({ db, app, groupId, you, them, guest, now, random = Math.random }: { db: DB; app: Answers; groupId: string; you: string; them: Phone[]; guest: Phone; now: () => Date; random?: () => number }): Cast {
   const head = (p: Phone) => ({ Cookie: `${DEMO_COOKIE}=${p.key}`, "Content-Type": "application/json" });
   // Being refused is part of it: you may have changed something in between.
   const post = async (p: Phone, path: string, body: Record<string, unknown> = {}) => void (await app.request(`/api${path}`, { method: "POST", headers: head(p), body: JSON.stringify(body) }));
   const idOf = (who: Who) => (who === "you" ? you : them[who].id);
   const any = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)];
+
+  /** Who's there tonight. You can remove the guest. */
+  const crewOf = (ctx: Ctx, n: NightRow) => (guestsOf(ctx.db, n.id).some((g) => g.id === guest.id) ? [...them, guest] : them);
 
   // ===== Taking their time =====
 
@@ -69,8 +72,13 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
   let here: string[] = [];
   /** Opens Start together, and leaves it open. */
   async function look(p: Phone) {
-    const reader = (await app.request("/api/together/live", { headers: head(p) })).body!.getReader();
-    open.set(p.id, () => void reader.cancel().catch(() => {}));
+    const ends = [await connect<Live>(p, "/together/live", (x) => (here = x.together?.here ?? []))];
+    if (p === guest) ends.push(await connect<Volley | null>(p, "/popcorn/live", (x) => (atGuest += x?.thrown.filter((t) => t.to === p.id).length ?? 0)));
+    open.set(p.id, () => ends.forEach((end) => end()));
+  }
+  /** One connection that stays open. Answers with what closes it. */
+  async function connect<T>(p: Phone, path: string, take: (x: T) => void): Promise<() => void> {
+    const reader = (await app.request(`/api${path}`, { headers: head(p) })).body!.getReader();
     void (async () => {
       const text = new TextDecoder();
       let rest = "";
@@ -79,9 +87,10 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
         if (done) return;
         const parts = (rest + text.decode(value, { stream: true })).split("\n\n");
         rest = parts.pop()!;
-        for (const x of parts) if (x.startsWith("data: ")) here = (JSON.parse(x.slice(6)) as Live).together?.here ?? [];
+        for (const x of parts) if (x.startsWith("data: ")) take(JSON.parse(x.slice(6)) as T);
       }
     })().catch(() => {});
+    return () => void reader.cancel().catch(() => {});
   }
 
   // ===== What the group does between nights =====
@@ -114,17 +123,21 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     }
   }
   let thrown = 0;
+  /** How much has hit the guest since they last threw back. It isn't saved for them, so they only know because they were there. */
+  let atGuest = 0;
   /** Popcorn thrown at them on Now, or while everyone is getting ready, comes back. Until they're ready it's kernels. */
   async function throwBack(ctx: Ctx) {
     const night = tonight(ctx);
+    const there = thereOn(ctx, night?.night.id);
     const play = night && here.includes(you) ? playOf(ctx, night) : null;
-    const kernels = play && play.startsAt === null && !play.position ? waitingFor(everyone(ctx), [], play.ready).map((x) => x.id) : [];
-    for (const p of them) {
+    const kernels = play && play.startsAt === null && !play.position ? waitingFor(there, [], play.ready).map((x) => x.id) : [];
+    for (const p of night ? crewOf(ctx, night.night) : them) {
       const hits = hitsOn(db, p.id);
-      if (!hits.length || !held(`hits:${p.id}`, DUCKS)) continue;
-      const row = getPeople(db, groupId).find((x) => x.id === p.id)!;
+      if (!(p === guest ? atGuest : hits.length) || !held(`hits:${p.id}`, DUCKS)) continue;
+      const row = there.find((x) => x.id === p.id)!;
       const { flavor } = savedOutfit(row.outfit, row.box);
-      await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
+      if (p === guest) atGuest = 0;
+      else await post(p, "/hits/seen", { ids: hits.map((h) => h.id) });
       await post(p, "/popcorn/throw", { thrown: [0, 1, 2].map(() => tapped({ id: p.id, flavor }, you, !kernels.includes(p.id), thrown++)) });
     }
   }
@@ -144,6 +157,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     if (!open.has(them[0].id)) await look(them[0]);
     const night = tonight(ctx);
     if (!night) return;
+    const crew = crewOf(ctx, night.night);
     const play = playOf(ctx, night);
     const what: On = { title: night.title, episode: play.episode };
     const script = night.title.kind === "show" ? TONIGHT[(play.episode ?? 0) - WATCHED - 1] : undefined;
@@ -151,39 +165,39 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     if (key !== on) {
       on = key;
       played = chatted = 0;
-      left = them.map((_, i) => script?.beats.filter((b) => b.by === i) ?? []);
+      left = [...them, guest].map((_, i) => script?.beats.filter((b) => b.by === i) ?? []);
     }
-    if (play.startsAt === null) await getReady(play, night, script);
+    if (play.startsAt === null) await getReady(crew, play, night, script);
     else if (play.startsAt <= at) {
       played += at - Math.max(last, play.startsAt);
-      await perform(ctx, what);
+      await perform(ctx, crew, what);
     }
-    await answerYou(ctx, what);
+    await answerYou(ctx, crew, what);
   }
 
   /** They wait for you to be there, so you see them come. */
-  async function getReady({ episode, position, ready }: Play, { night, title }: { night: NightRow; title: TitleRow }, script: (typeof TONIGHT)[number] | undefined) {
+  async function getReady(crew: Phone[], { episode, position, ready }: Play, { night, title }: { night: NightRow; title: TitleRow }, script: (typeof TONIGHT)[number] | undefined) {
     if (!here.includes(you)) return;
     const what = { title: title.id, episode };
     const once = (id: string, ms: number) => held(id, ms) && !did.has(`${on}:${id}`) && !!did.add(`${on}:${id}`);
-    for (const [i, p] of them.entries()) {
+    for (const [i, p] of crew.entries()) {
       if (!open.has(p.id) && held(`here:${p.id}`, COMES[i])) await look(p);
       if (!position) {
         for (const b of script?.before ?? []) if (b.by === i && once(`before:${i}`, COMES[i] + 1500)) await post(p, "/talk/say", { ...what, words: b.say });
-        if (script && once(`guess:${i}`, COMES[i] + 2500)) await post(p, "/talk/guess", { ...what, words: script.guesses[i] });
+        if (script?.guesses[i] && once(`guess:${i}`, COMES[i] + 2500)) await post(p, "/talk/guess", { ...what, words: script.guesses[i] });
       }
       const takes = READY[i];
       if (takes !== null && !ready.includes(p.id) && held(`ready:${episode}:${position}:${p.id}`, takes)) await post(p, "/together/ready", { ready: true, episode, position });
     }
     // If you've set it so someone counts down, one of them does, and leaves you time to do it first.
     const ctx = contextFor(db, groupId, null, now());
-    if (ctx.group.own_countdown && !waitingFor(everyone(ctx), cantMakeIt(ctx, night), ready).length && held(`count:${episode}:${position}`, COUNTS)) await post(them[0], "/together/start");
+    if (ctx.group.own_countdown && !waitingFor(thereOn(ctx, night.id), cantMakeIt(ctx, night), ready).length && held(`count:${episode}:${position}`, COUNTS)) await post(them[0], "/together/start");
   }
 
-  async function perform(ctx: Ctx, on: On) {
+  async function perform(ctx: Ctx, crew: Phone[], on: On) {
     const what = { title: on.title.id, episode: on.episode };
     const places = placesIn(db, on);
-    for (const [i, p] of them.entries()) {
+    for (const [i, p] of crew.entries()) {
       const place = places.get(p.id);
       // Everyone started without them.
       if (!place) {
@@ -203,7 +217,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
         await post(p, "/talk/say", { ...what, words: b.pause });
       }
     }
-    if (left.some((x) => x.length)) chatted = played;
+    if (crew.some((_, i) => left[i].length)) chatted = played;
     else if (played - chatted > 20_000) {
       const talker = any(them.filter((p) => places.get(p.id)?.startsAt));
       chatted = played;
@@ -212,13 +226,13 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
   }
 
   /** Someone whose TV has got that far reacts to what you say and answers it, and throws back what you throw. Only the last of several things. */
-  async function answerYou(ctx: Ctx, on: On) {
+  async function answerYou(ctx: Ctx, crew: Phone[], on: On) {
     const yours = linesIn(ctx, on).filter((l) => l.by === you && !did.has(l.id));
     const l = yours.pop();
     for (const x of yours) did.add(x.id);
     if (!l) return;
     const places = placesIn(db, on);
-    const heard = them.filter((p) => l.at === BEFORE || (places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
+    const heard = crew.filter((p) => l.at === BEFORE || (places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
     const p = l.to ? heard.find((x) => x.id === l.to) : heard.length ? any(heard) : undefined;
     if (!p) return;
     const what = { title: on.title.id, episode: on.episode };

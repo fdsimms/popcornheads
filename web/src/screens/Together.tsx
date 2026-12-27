@@ -1,12 +1,13 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { OpenDemo } from "../demo.tsx";
+import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
 import { Count, Guess, Playing, Say, TimeForm, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
-import { Back, Name, Page, Sure, kindText } from "../ui.tsx";
+import { Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
 import type { Together as Going } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 import { apartText } from "../../../shared/talk.ts";
@@ -31,8 +32,8 @@ export function Together() {
         <Back title="Nothing to start right now" />
         <main>
           <p>{s.group.ownCountdown ? "On the day of a night, everyone can get ready here, count down together and press play." : "On the day of a night, everyone can get the same countdown here and press play at the same time."}</p>
-          <A href="/" className="btn main">Back to Now</A>
-          {!DEMO && <OpenDemo label="Try it with pretend people" />}
+          <A href="/" className="btn main">{s.visit ? "See your night" : "Back to Now"}</A>
+          {!DEMO && !s.visit && <OpenDemo label="Try it with pretend people" />}
         </main>
       </Page>
     );
@@ -63,12 +64,12 @@ const Plain = ({ t, live, children }: { t: Going; live: boolean; children: React
 
 /** Before it starts, and whenever someone has paused. */
 function Stopped({ t, talk }: { t: Going; talk: Talk }) {
-  const { s, act, busy, name } = useApp();
+  const { s, act, busy, name, crowd } = useApp();
   useAwake(true);
   const at = clockText(t.position);
-  const there = homesWith(s.people, t.ready);
-  const here = homesWith(s.people, t.here);
-  const waiting = waitingFor(s.people, t.out, t.ready);
+  const there = homesWith(crowd, t.ready);
+  const here = homesWith(crowd, t.here);
+  const waiting = waitingFor(crowd, t.out, t.ready);
   const mine = there.some((p) => p.id === s.me.id);
   const cant = t.out.includes(s.me.id) && !mine;
   const who = (id: string) => (id === s.me.id ? "you" : name(id));
@@ -121,13 +122,23 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
       <div className="lines">
         {last && <A href={talkPath(t.title, last.episode)} className="link">What everyone said in episode {last.episode}</A>}
         <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
-        {t.episode && t.episode > t.title.watched + 1 && !t.position ? (
+        {/* Which episode it is is up to the group. */}
+        {t.episode && t.episode > t.title.watched + 1 && !t.position && !s.visit ? (
           <button className="link" disabled={busy} onClick={() => void act("/together/episode", { episode: t.episode! - 1 })}>Go back to episode {t.episode - 1}</button>
         ) : null}
         <Over t={t} talk={talk} />
       </div>
+      <Tonights t={t} />
     </>
   );
+}
+
+/** Who else is here for the night. For the group only. */
+function Tonights({ t }: { t: Going }) {
+  const { s } = useApp();
+  const n = [s.night, s.after].find((x) => x?.id === t.night);
+  if (s.visit) return null;
+  return <Guests night={t.night} on={n?.on ?? s.today} at={n?.at ?? s.nightTime} guests={t.guests} url={n?.guestUrl ?? null} what={title(t.title)} begun />;
 }
 
 /** Whoever paused is asked what their TV says, since they tapped a moment after. Anyone can change it. */
@@ -167,7 +178,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
   useAwake(true);
   const left = Math.ceil((startsAt - now) / 1000);
   const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
-  const onward = next && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
+  const onward = next && !s.visit && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
   const what = thing(t.title, t.episode);
   if (left > 0 && !t.ownCountdown) {
     return (
@@ -206,6 +217,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         <>
           {onward}
           <Over t={t} talk={talk} />
+          <Tonights t={t} />
           {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
         </>
       }

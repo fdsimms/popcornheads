@@ -12,6 +12,13 @@ export const BOXES = [
   { name: "Red", color: "#EE4B45" },
 ] as const;
 
+/**
+ * A guest's box, which is white, because each color means one person in the group (the owner's choice, 27 December 2026, over a color nobody
+ * has). It isn't one of BOXES, so nobody in the group can pick it.
+ */
+export const GUEST_BOX = -1;
+export const boxColor = (box: number): string => (box === GUEST_BOX ? "#FFFFFF" : (BOXES[box] ?? BOXES[0]).color);
+
 /** The colors nobody has. */
 export const freeBoxes = (taken: number[]): number[] => BOXES.map((_, i) => i).filter((i) => !taken.includes(i));
 
