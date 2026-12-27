@@ -167,7 +167,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
   same size, and what they play never counts as a hit. A blade or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
   instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
-  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, or tapping what somebody is
+  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, or tapping what somebody is
   holding, shows it.
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
@@ -185,6 +185,19 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
   die, which the owner didn't want.
+- **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
+  popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
+  out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
+  used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
+  vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form.
+- **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
+  `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
+  the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle
+  is drawn flat, with a straight edge between the red and the wood: rounded, it looked like a maraca.
+- **Only what a tool does to somebody is told to other phones** (`Tooled`, `shared/thrown.ts`; `/popcorn/tool`): a thrown one that hit them, or a duster that made them sneeze.
+  Popcorn that's batted, flicked or tipped out is a throw like any other. Cleaning up is only seen by whoever does it. A thrown tool is never saved as a hit, and a blade or an umbrella
+  keeps it off. The paddle leaves alone what's on its way to somebody else, as a blade does. A new tool needs a drawing, its places in `SPECS` (`web/src/tools.tsx`), its size, and what
+  it does to each kind of thing on the page. What a finger lands on has to be an element of its own (`.grip`), because on a drawing a finger scrolls the page.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money

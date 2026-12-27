@@ -6,16 +6,16 @@ import { moveCamp } from "./camp.ts";
 import { outlineOf } from "./draw.ts";
 import { type GullEls, Gulls, bowAt, drawGulls } from "./gull.tsx";
 import { Holding, useHolding, useTried } from "./holding.tsx";
-import { RealPopcorn } from "./idle.ts";
+import { type Real, RealPopcorn } from "./idle.ts";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
-import { landed, saw, send, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
+import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
+import { Tools, Tray } from "./tools.tsx";
 import { People } from "./ui.tsx";
-import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { ITEM_FEELS, hitTap } from "../../shared/buzz.ts";
 import { poseOf } from "../../shared/hat.ts";
@@ -23,7 +23,7 @@ import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
-import type { Thrown, Used } from "../../shared/thrown.ts";
+import type { Thrown, Tooled, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
@@ -93,6 +93,9 @@ class Stage {
     scraps: (...a) => this.scraps(...a),
     feathers: (...a) => this.feathers(...a),
     feel: buzz,
+    achoo: (key, side) => this.faces.get(key)?.actor?.tickled(side),
+    tickled: (key) => sendTooled({ to: personOf(key), row: rowOf(key), tool: "duster", hit: null }),
+    bonked: (key, tool, hit) => sendTooled({ to: personOf(key), row: rowOf(key), tool, hit }),
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -102,7 +105,9 @@ class Stage {
   bits = new Map<number, HTMLElement>();
   fallen = new Map<string, HTMLElement>();
   air: HTMLElement | null = null;
-  vacuum = new HandVacuum(this);
+  tools = new Tools(this);
+  /** Everyone's face, for the duster. */
+  faces = new Map<string, Real>();
   dust: HTMLElement | null = null;
   /** The boxes with the item that gets passed around. */
   lefts = new Map<string, ItemId>();
@@ -138,16 +143,15 @@ class Stage {
   /** Listens to the page. Answers how to stop. */
   open() {
     const move = (e: PointerEvent) => {
-      this.vacuum.move(e.pointerId, e.clientX, e.clientY);
+      this.tools.move(e);
       this.toss.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     };
     const up = (e: PointerEvent) => {
-      this.vacuum.release(e.pointerId);
+      this.tools.release(e);
       this.toss.release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointercancel");
     };
-    const moved = () => {
-      if (this.toss.bits.length) this.wake();
-    };
+    // What's lying about is on the floor, and the tools wait at it, wherever that is now.
+    const moved = () => this.wake();
     let scrolledTo = scrollY;
     const scrolled = () => {
       const by = scrollY - scrolledTo;
@@ -161,9 +165,10 @@ class Stage {
     addEventListener("pointercancel", up);
     addEventListener("scroll", scrolled, { passive: true });
     addEventListener("resize", moved);
-    // Something above the boxes opening or loading moves them too.
-    const size = new ResizeObserver(moved);
+    // Something above the boxes opening or loading moves them too, and the tools are on top of the tabs.
+    const size = new ResizeObserver(moved), nav = document.querySelector(".nav");
     size.observe(document.body);
+    if (nav) size.observe(nav);
     return () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
@@ -229,7 +234,7 @@ class Stage {
     this.last = now;
     const room = this.room();
     toss.place(room);
-    this.vacuum.run(dt, room);
+    this.tools.run(dt, room);
     toss.tick(dt);
     // Straight away, so a piece is never gone from the air before it's drawn in the box, or the other way round.
     if (toss.stale) {
@@ -293,10 +298,10 @@ class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
-    this.vacuum.draw(room, this.tall);
+    const moving = this.tools.draw(dt, room, this.tall);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
-    this.frame = toss.settled ? 0 : requestAnimationFrame(this.next);
+    this.frame = toss.settled && !moving && !toss.stale ? 0 : requestAnimationFrame(this.next);
   };
   /** Moves the arm of a box that's doing something with what it holds, and the piece of that which moves. */
   private arm(id: string, el: HTMLElement) {
@@ -484,7 +489,7 @@ class Stage {
   }
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
   get calm() {
-    return !this.toss.paused && this.toss.settled;
+    return !this.toss.paused && this.toss.settled && !this.tools.busy;
   }
   sneeze(key: string, side: Side) {
     this.toss.place(this.room());
@@ -529,6 +534,16 @@ class Stage {
     for (const k of this.held(of, key)) this.toss.follow(k, on, head);
     this.wake();
     return true;
+  }
+  /** Somebody did something to somebody with a tool, on another phone. */
+  tooled(by: string, { to, row, tool, hit }: Tooled) {
+    const key = this.find(to, row);
+    if (!key || less.matches) return;
+    this.toss.place(this.room());
+    this.toss.still = false;
+    if (hit) this.toss.bring(tool, this.find(by, row), key, hit);
+    else this.toss.tickle(key);
+    this.wake();
   }
   /** Something in the scenery was tapped, or a crab was pulled off its tree: here, unless it `came` from another phone. */
   touch(what: Touched, came = false) {
@@ -620,6 +635,7 @@ export function Tossing({ children }: { children: ReactNode }) {
   };
   useVolleys(true, (v) => {
     if (v.touched) return stage.touch(v.touched, true);
+    if (v.tooled) return stage.tooled(v.by, v.tooled);
     if (v.used) {
       const { used } = v;
       // They've only just picked it up, so it's played once this phone knows.
@@ -684,7 +700,7 @@ export function Tossing({ children }: { children: ReactNode }) {
             </div>
           ))}
           {stage.toss.props.map(({ id, kind, v }) => (
-            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" ? v : 0} /></div>
+            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" || kind === "tool" ? v : 0} /></div>
           ))}
           {stage.toss.walkers.map((w) => (
             <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
@@ -695,7 +711,7 @@ export function Tossing({ children }: { children: ReactNode }) {
         </div>,
         document.body,
       )}
-      {createPortal(<Vacuum tool={stage.vacuum} out={stage.toss.cluttered} inside={stage.toss.inside} hats={stage.toss.kept.map(({ box, mood }) => ({ outfit: (person(personOf(box)) ?? NOBODY).outfit, mood }))} clinging={stage.toss.clinging} />, document.body)}
+      {createPortal(<Tray tools={stage.tools} inside={stage.toss.inside} load={stage.toss.load} hats={stage.toss.kept.map(({ box, mood }) => ({ outfit: (person(personOf(box)) ?? NOBODY).outfit, mood }))} clinging={stage.toss.clinging} />, document.body)}
     </Around.Provider>
   );
 }
@@ -715,7 +731,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "group" | 
     return () => void stage.lefts.delete(key);
   }, [stage, key, left]);
   const t = stage.toss.tubs.get(key);
-  const real = useMemo(() => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
+  const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side) }), [stage, key]);
+  useLayoutEffect(() => (stage.faces.set(key, real), () => void stage.faces.delete(key)), [stage, key, real]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
   const use = { className: "use", onClick: () => (hand === "none" ? open() : stage.use(key)) };

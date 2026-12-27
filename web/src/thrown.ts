@@ -3,7 +3,7 @@ import { ApiError, api } from "./api.ts";
 import { useApp } from "./app.tsx";
 import { useStream } from "./live.ts";
 import type { Touched } from "../../shared/scenery.ts";
-import { MOST_THROWN, type Thrown, type Used, type Volley } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, type Tooled, type Used, type Volley } from "../../shared/thrown.ts";
 import type { State } from "../../shared/types.ts";
 
 // Popcorn going between phones, on Now (toss.tsx) and on Start together before it starts (stage.tsx). It's only popcorn, so nothing is said
@@ -25,6 +25,8 @@ export function send(more: Thrown[]) {
 }
 /** What somebody is holding has just been tapped here. It goes at once, because a blade or an umbrella isn't up for long. */
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
+/** A tool out of the tray has just hit somebody here, or made them sneeze (tools.tsx). */
+export const sendTooled = (t: Tooled) => void api("POST", "/popcorn/tool", { ...t }).catch(() => {});
 /** Something was just done to the scenery here (scenery.tsx). */
 export const sendTouched = (t: Touched) => void api("POST", "/popcorn/touch", t).catch(() => {});
 /** One of this person's own hits (`State.hits`) has landed, so it doesn't hit them again. */

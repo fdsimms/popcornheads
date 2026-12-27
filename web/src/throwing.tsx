@@ -1,17 +1,18 @@
 import { type ReactNode, useEffect, useReducer, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { Loose, crumbsIn } from "./toss.tsx";
-import { HandVacuum, Vacuum } from "./vacuum.tsx";
+import { Tools, Tray } from "./tools.tsx";
 import { type Room, Toss } from "../../shared/toss.ts";
 
 // The popcorn on the pages for getting in (screens/Join.tsx), which can be pulled off and thrown. Nobody is signed in there, so there are no
 // boxes to hit and nothing is sent anywhere. It flies as it does on Now (shared/toss.ts): anything marked `data-grab` gives up a piece.
+// The hand vacuum waits in the corner, and there are no other tools, because there's nobody here to use them on.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 
 class Yard {
   toss = new Toss({ crumbs: (x, y, n) => crumbsIn(this.dust, x, y, n) });
-  vacuum = new HandVacuum(this);
+  tools = new Tools(this, ["vacuum"]);
   bits = new Map<number, HTMLElement>();
   air: HTMLElement | null = null;
   dust: HTMLElement | null = null;
@@ -32,16 +33,14 @@ class Yard {
     // Or a finger on the popcorn would scroll the page instead. A drawing can't be told that with `touch-action`.
     const touch = (e: TouchEvent) => taken(e) && e.preventDefault();
     const move = (e: PointerEvent) => {
-      this.vacuum.move(e.pointerId, e.clientX, e.clientY);
+      this.tools.move(e);
       this.toss.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     };
     const up = (e: PointerEvent) => {
-      this.vacuum.release(e.pointerId);
+      this.tools.release(e);
       this.toss.release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointercancel");
     };
-    const moved = () => {
-      if (this.toss.bits.length) this.wake();
-    };
+    const moved = () => this.wake();
     let scrolledTo = scrollY;
     const scrolled = () => {
       const by = scrollY - scrolledTo;
@@ -57,7 +56,7 @@ class Yard {
     addEventListener("pointercancel", up);
     addEventListener("scroll", scrolled, { passive: true });
     addEventListener("resize", moved);
-    // The form growing or shrinking moves what's lying on it.
+    // The form growing or shrinking moves what's lying on it. This also puts the vacuum in its place to begin with.
     const size = new ResizeObserver(moved);
     size.observe(document.body);
     return () => {
@@ -101,7 +100,7 @@ class Yard {
     this.last = now;
     const room = this.room();
     toss.place(room);
-    this.vacuum.run(dt, room);
+    this.tools.run(dt, room);
     toss.tick(dt);
     if (toss.stale) {
       toss.stale = false;
@@ -112,8 +111,8 @@ class Yard {
       const el = this.bits.get(b.id);
       if (el) el.style.transform = `translate(${b.x}px, ${b.y - room.floor}px) rotate(${b.turn}rad) scale(${b.scale})`;
     }
-    this.vacuum.draw(room, room.floor);
-    this.frame = toss.settled ? 0 : requestAnimationFrame(this.next);
+    const moving = this.tools.draw(dt, room, room.floor);
+    this.frame = toss.settled && !moving && !toss.stale ? 0 : requestAnimationFrame(this.next);
   };
 
   press(e: { button: number; pointerId: number; clientX: number; clientY: number; timeStamp: number; pointerType: string; preventDefault: () => void }, what: { bit: number } | { box: string }) {
@@ -139,7 +138,7 @@ export function Throwing(): ReactNode {
         </div>,
         document.body,
       )}
-      {createPortal(<Vacuum tool={yard.vacuum} out={yard.toss.cluttered} inside={yard.toss.inside} hats={[]} clinging={yard.toss.clinging} />, document.body)}
+      {createPortal(<Tray tools={yard.tools} inside={yard.toss.inside} load={yard.toss.load} hats={[]} clinging={yard.toss.clinging} />, document.body)}
     </>
   );
 }
