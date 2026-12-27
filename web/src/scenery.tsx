@@ -196,11 +196,13 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
         if (what === "back") return <g key={p.id} {...place}><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></g>;
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
+        // In front, the canoe's goes down from its side, or it would cover what the people in it are holding.
+        const top = what === "front" ? -42 : -high;
         return (
           <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
             {p.id === "canoe" && what === "all" && <><Art svg={WATER} /><Outline><Art svg={back!} /></Outline></>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
-            <rect x={-wide} y={-high} width={wide * 2} height={high} fill="transparent" />
+            <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
             <Outline><Drawing id={p.id} words={p.words} /></Outline>
           </g>
         );
