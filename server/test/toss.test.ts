@@ -858,10 +858,11 @@ describe("crabs", () => {
       expect(soft.off().length, mood).toBe(1);
       expect(hard.off().length, mood).toBe(3);
       // The ones that were nearest, and they aren't drawn on the box as well.
-      for (const { crab } of hard.off()) expect(crab!.x, mood).toBeGreaterThan(60);
+      const fell = hard.off().map(({ key }) => hard.all.find((c) => key === `ben ${c.id}`)!);
+      for (const c of fell) expect(c.x, mood).toBeGreaterThan(60);
       const left = hard.t.tubs.get("ben")!.look.crabs!.map((c) => c.id);
       expect(left.length, mood).toBe(hard.all.length - 3);
-      for (const { crab } of hard.off()) expect(left).not.toContain(crab!.id);
+      for (const c of fell) expect(left).not.toContain(c.id);
     }
   });
   it("fall off however the box is hit", () => {

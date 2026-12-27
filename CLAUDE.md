@@ -85,6 +85,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
   outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
   has the box until they pick another.
+- **Your box can be the icon on your Home Screen**, up close on its own color (`web/src/icon.tsx`; the owner's choice, 27 December 2026, over the whole box, a yellow
+  background and a widget). Added from Safari it's the box with everything on it (`useIcon`, `web/src/homeScreen.tsx`), and an iPhone never changes it after that. It's put on the
+  page as the picture itself (`data:`), a PNG, because an iPhone doesn't take a drawing there.
+- **The iPhone app's icons are all built into it**, because Apple allows nothing else: one for each color with each hat that isn't put away (`web/src/appIcons.ts`, drawn into `phone/icons`).
+  After a new hat, or a change to how a box looks, run `npm run draw` in `phone/`; `server/test/appIcons.test.ts` says so when one is missing or looks different now. They're on phones after the next build, so the app
+  tells the site which it has (`popcornheadsIcon`, `web/src/phone.ts`), and the site offers nothing else. An icon's name never changes, because it's saved on people's phones.
 - **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
   Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
   `solid`, `strap` and `bit`, which pick the line, and add no black outlines, shadows, textures or gradients. A drawing never uses a `style` attribute,
@@ -98,7 +104,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   2026, over the app making them). Everyone can wear all of it but its prize (below). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
-  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The one that was, `binoculars`, went at the owner's word, with nobody wearing it (`GONE`, `shared/outfitCode.ts`).
+  the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The two that were, `binoculars` and the `grub` mouth, went at the owner's word, and whoever still had one saved gets the plain one (`GONE`, `shared/outfitCode.ts`).
 - **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
   being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is.
   A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from
@@ -250,10 +256,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
-  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is.
-- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab can also be
-  pulled off its tree and dropped anywhere: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it
-  weren't there, and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
+  a drawing of its side that was only made narrower looked like a cup when it was end on.
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
+  tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
+  and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
+  and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

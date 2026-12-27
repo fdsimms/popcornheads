@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useApp } from "../app.tsx";
 import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
+import { lightOn } from "../icon.tsx";
 import { OnlyButton } from "../only.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
@@ -11,17 +12,16 @@ import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
 // Making your popcorn box: it stands on a stage, and every choice is shown on it (the owner's choice, 26 December 2026, over arrows to flip
 // through and six made-up ones at a time). Only its color is yours alone.
 
-/** Behind it, and the light it stands in: its own color, dark. Yellow goes muddy when it's dark, so it gets the app's cherry. By `box`, and a guest's is plum. */
-const STAGE = [["#4d1025", "#9c213b"], ["#003730", "#0f695f"], ["#51122e", "#92335b"], ["#1e285b", "#42549f"], ["#4d1e00", "#8b4507"], ["#203500", "#466712"], ["#38214e", "#6a488d"], ["#55110f", "#98342e"]];
+/** Behind it, and the light it stands in. */
 const lit = (box: number) => {
-  const [deep, glow] = STAGE[box] ?? ["#33213d", "#6d5a7c"];
+  const [deep, glow] = lightOn(box);
   return { "--deep": deep, "--glow": glow } as CSSProperties;
 };
 
@@ -227,9 +227,9 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   );
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
-/** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
-const SORT: Record<Part, string> = { body: "Box", print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
-const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
+/** A show's things, under the part each goes on, so it's plain which replace each other: only one from under a heading can be on
+ * (the owner's choice, 27 December 2026, over one "Face" heading with a gray tray for each part, or a small mark on each thing). */
+const sorted = (show: ShowId) => PART_NAMES.map((part) => ({ label: labelOf(part), things: setFor(show).filter((x) => x.part === part) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (

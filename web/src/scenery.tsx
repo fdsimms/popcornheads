@@ -2,12 +2,12 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, typ
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, CRABS, BEHIND, PAINT, WATER } from "./camp.ts";
+import { BOARD, CAMP, BEHIND, PAINT, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -114,8 +114,8 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
     was.current = editing;
   }, [editing]);
 
-  // Pulling a crab off the tree, wherever it has got to. A tap on one is a tap on the tree, so nobody has to be careful where they tap.
-  const [caught, setCaught] = useState<number | null>(null), pressed = useRef(false);
+  // Pulling a crab off the tree. Off it, it's drawn with everything else that's loose (toss.tsx). A tap on one is a tap on the tree, so nobody has to be careful where they tap.
+  const pressed = useRef(false);
   useEffect(() => {
     const el = ref.current!;
     if (editing) return;
@@ -131,14 +131,14 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
       const go = (m: PointerEvent) => {
         if (m.pointerId !== e.pointerId) return;
         if (!pulled && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 5) return;
-        if (!pulled) (stage.pullCrab(crab, m), setCaught(crab));
+        if (!pulled) stage.pullCrab(crab, m);
         pulled = true;
         stage.moveCrab(m);
       };
       const up = (m: PointerEvent) => {
         if (m.pointerId !== e.pointerId) return;
         stop();
-        if (pulled) (stage.dropCrab(m), setCaught(null));
+        if (pulled) stage.dropCrab(m);
         else if (m.type === "pointerup") stage.touch({ id: "crab-tree" });
       };
       addEventListener("pointermove", go);
@@ -210,7 +210,7 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
       })}
     </svg>
   );
-  const tree = shown.find((p) => p.id === "crab-tree"), aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
+  const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
       <div className={["scenery", editing && "editing", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px` } as CSSProperties}>
@@ -218,13 +218,6 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
         {canoe && layer([canoe], "back")}
         {children(aboard)}
         {canoe && layer([canoe], "front")}
-        {caught !== null && tree && (
-          <svg className="layer-of caught" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-            <g transform={`translate(${tree.x} ${tree.y}) scale(${num(tree.flip ? -sizeAt(tree.y) : sizeAt(tree.y))} ${num(sizeAt(tree.y))}) translate(${TREE_CRABS[caught][2]} ${TREE_CRABS[caught][3]})`}>
-              <g data-crab={caught} opacity="0"><Outline><Art svg={CRABS[caught]} /></Outline></g>
-            </g>
-          </svg>
-        )}
       </div>
       {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
     </>

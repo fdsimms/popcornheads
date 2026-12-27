@@ -36,7 +36,8 @@ come up at every finale: what's next, and when.
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
 - **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add
-  more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree.
+  more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
+  that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
@@ -137,7 +138,7 @@ Then open the address, tap Start a new group, and send the invite link to the ot
 To have every merge to `main` go online by itself, run `fly tokens create deploy` and save the answer as the repository's
 `FLY_API_TOKEN` secret (Settings, Secrets and variables, Actions).
 
-On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there.
+On an iPhone, notifications only work from the Home Screen: tap Share, then Add to Home Screen, and open it from there. Its icon is your popcorn box.
 It asks you to sign in once, even if you're signed in in Safari.
 
 **Backups** are copies on the same volume as the database, so they help with a mistake, not with losing the volume. A group that's deleted is still in the
@@ -145,7 +146,7 @@ copies made before that, until they're replaced.
 
 ## The iPhone app
 
-A small test version, in `phone/`: the same site, full screen, with one thing more. From an hour before a night there's a card on the Lock Screen and in the
+A small test version, in `phone/`: the same site, full screen, with a card and an icon of its own. From an hour before a night there's a card on the Lock Screen and in the
 Dynamic Island, with everyone's popcorn box in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
@@ -158,6 +159,9 @@ What it doesn't have yet:
 - A card that comes up by itself. Open the app once in the hour before the night, or during it.
 - What the boxes are wearing.
 - Guests, who have a link and no app.
+
+Its icon can match your popcorn box: in Settings, tap Use this icon. Only the color and the hat match, because Apple only allows icons that are built into the app. iOS says so each
+time it changes. The one you add from Safari is your box with everything on it, but it stays as it was when you added it.
 
 **To put it on a phone** you need a Mac with Xcode, and an Apple developer account. Plug the phone in, and then:
 
@@ -204,7 +208,8 @@ fly secrets set APPLE_KEY="$(cat AuthKey_XXXXXXXXXX.p8)" APPLE_KEY_ID=XXXXXXXXXX
 
 The key ID is on the key's page, and the team ID is under Membership details.
 
-`npm run draw` in `phone/` draws the boxes on the card and the app's icon again, after a change to how they look on the site. `phone/check/run.sh` reads what the
+`npm run draw` in `phone/` draws the boxes on the card and the app's icons again, after a change to how they look on the site or when there's a new hat. The new ones are on phones after
+the next build. `phone/check/run.sh` reads what the
 server sends with the card's own code and takes pictures of every card in the simulator. The iPhone app workflow does that on GitHub after any change to the app, and keeps the pictures.
 
 ## How it's built
@@ -212,8 +217,9 @@ server sends with the card's own code and takes pictures of every card in the si
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
-The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`) and tells it when to buzz (`web/src/buzz.ts`). What's on the card is written by the
-server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`) whenever it changes.
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and
+says which of its icons to use (`web/src/appIcons.ts`). What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
+whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people
 (`cast.ts`) do everything through the same API as anyone's phone, and what they say is in `script.ts`. It ends after half an hour without being
