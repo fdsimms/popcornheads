@@ -4,7 +4,7 @@ import { GroupButton } from "../groups.tsx";
 import { A, go, inside } from "../route.tsx";
 import { BigBox, Tub } from "../popcorn.tsx";
 import { Throwing } from "../throwing.tsx";
-import { Back, Field, Name, Page } from "../ui.tsx";
+import { Back, Field, Name, Page, Loading } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
 import { welcome } from "../welcome.tsx";
 import { type Checked, EmailCode } from "../email.tsx";
@@ -86,7 +86,7 @@ export function Join({ code }: { code: string }) {
     setBusy(false);
   };
   const wrong = error && <p className="bad" role="alert">{error}</p>;
-  if (!view) return error ? <Carton name="Popcornheads">{wrong}<A href="/" className="btn">Sign in with your email</A></Carton> : <Page><main><p className="wait">Loading</p></main></Page>;
+  if (!view) return error ? <Carton name="Popcornheads">{wrong}<A href="/" className="btn">Sign in with your email</A></Carton> : <Loading />;
   if (!checked) {
     const full = view.people.length >= BOXES.length;
     return (
