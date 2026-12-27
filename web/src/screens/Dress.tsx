@@ -158,7 +158,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           {tab.id === "shows" && <Titles sets={s.sets} open={show} onOpen={setShow} />}
           {sets.map(([kind, label]) => (
             <section key={kind} aria-label={label}>
-              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" ? s.me.outfits.length > 0 && "Tap one to put it on" : kind === "code" ? null : nameOf(kind, on.outfit[kind])}</span></p>}
+              {!isShow(kind) && <p><b>{label}</b><span>{kind === "color" ? BOXES[on.box].name : kind === "saved" || kind === "code" ? null : nameOf(kind, on.outfit[kind])}</span></p>}
               {kind === "code" ? (
                 <OutfitCode on={on.outfit} theirs={theirs} sets={s.sets} label={labelOf} keep={keep} onPick={(outfit) => wear({ ...on, outfit })} />
               ) : kind === "saved" ? (
