@@ -277,6 +277,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **Something in the scenery that's from an episode waits until you've seen it** (`episode`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)
   is the only place that answers with what's there, and it leaves out what waits for you. So does a tap on it that's told to the other phones (`whoKnows`). Anything new that shows or tells one gets a case in `server/test/scenery.test.ts`.
   The owner mostly asks for new things after the group has watched what they're from. When the owner doesn't say which episode that is, ask how far the group has got, and use that. What the place is only like, as ferns are, has none.
+- **A card in History shows the whole scene it was left with** (`web/src/still.tsx`; the owner's choice, 27 December 2026), with everyone's boxes standing in it,
+  in place of the picture. It's only to look at: its own page is where it's tapped and moved.
+- **The cards on the shelf are lively** (`web/src/lively.tsx`; the owner's choice, 27 December 2026, over standing them on a drawn shelf as cases): the box on top sways
+  and throws popcorn when poked, an idea that has waited `DUSTY_WEEKS` has a cobweb, and one that isn't out is behind a curtain. Nothing is sent or saved.
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and

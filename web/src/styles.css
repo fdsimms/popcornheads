@@ -672,10 +672,25 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .facts > div + div { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
 .facts dd { grid-column: 2; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .facts dd:only-child { grid-column: 1 / -1; }
-.card > .sitting { position: absolute; right: 1.25rem; bottom: calc(100% - 0.55rem); }
-@container cards (max-width: 19rem) { .card > .front > .thumb { width: 5.25rem; } }
+.card > .sitting { position: absolute; z-index: 1; right: 1.25rem; bottom: calc(100% - 0.55rem); border: 0; background: none; padding: 0; cursor: pointer; line-height: 0; -webkit-tap-highlight-color: transparent; }
+.sitting > span { display: block; transform-origin: 50% 100%; }
+.sitting > .whose { position: absolute; right: calc(100% + 0.4rem); top: 0.9rem; visibility: hidden; white-space: nowrap; border-radius: 999px; background: var(--paper); color: var(--on-paper); padding: 0.2rem 0.65rem; font-weight: 800; font-size: 1rem; line-height: 1.3; box-shadow: 0 0 0 2px #2b1020; }
+.sitting > .whose.said, .sitting:focus-visible > .whose { visibility: visible; }
+@media (hover: hover) { .sitting:hover > .whose { visibility: visible; } }
+.sitting > .sways { animation: sway-on-top 2s ease-in-out infinite alternate; }
+.sitting .hops { display: block; animation: hop 0.6s; }
+.sitting > .bit { position: absolute; left: 0.9rem; top: 0.5rem; pointer-events: none; animation: toss-off 1.3s linear forwards; }
+@keyframes sway-on-top { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes toss-off { 45% { transform: translate(calc(var(--x) * 0.55), var(--y)) rotate(200deg); animation-timing-function: ease-in; } 100% { transform: translate(var(--x), 5rem) rotate(420deg); opacity: 0; } }
+.card > .cobweb { position: absolute; z-index: 1; left: 0; top: 0; width: 5.5rem; height: 5.5rem; border-radius: 24px 0 0 0; fill: none; stroke: #fff9e8; stroke-width: 2; pointer-events: none; filter: drop-shadow(0 0 1px #2b1020); }
+.card > .front { position: relative; }
+.card > .front > .curtain { position: absolute; left: 0; top: 0; bottom: 0; width: 7.25rem; border: 0; padding: 0; overflow: hidden; cursor: pointer; white-space: nowrap; background: repeating-linear-gradient(90deg, #c8203a 0 1rem, #9d1630 1rem 1.625rem); color: #fff7e0; font-size: 1.25rem; transition: width 0.5s; }
+.card > .front > .curtain[aria-pressed="true"] { width: 1.25rem; }
+.card > .front > .curtain[aria-pressed="true"] > span { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .sitting > .sways, .sitting .hops { animation: none; } .sitting > .bit { display: none; } .card > .front > .curtain { transition: none; } }
+@container cards (max-width: 19rem) { .card > .front > .thumb, .card > .front > .curtain { width: 5.25rem; } }
 /* With large text there's no room for the picture beside the words. */
-@container cards (max-width: 15rem) { .card > .front { flex-direction: column; } .card > .front > .thumb { width: 100%; height: 7rem; } }
+@container cards (max-width: 15rem) { .card > .front { flex-direction: column; } .card > .front > .thumb { width: 100%; height: 7rem; } .card > .front > .curtain { width: 100%; height: 7rem; } .card > .front > .curtain[aria-pressed="true"] { width: 1.25rem; } }
 
 .found { width: 100%; display: flex; gap: 0.875rem; align-items: center; text-align: left; border: 0; border-radius: 22px; background: var(--soft); padding: 0.75rem; cursor: pointer; }
 .finds { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -719,7 +734,15 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .ranks { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 0.5rem; margin-top: -3.25rem; padding: 0 0.75rem; }
 .ranks > div { width: min(5.5rem, 30%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
 .ranks.many > div { width: min(4.5rem, 50% - 0.25rem); }
-.ranks > div.none { opacity: 0.55; }
+.ranks > div.none, .past-card .seats > .none { opacity: 0.55; }
+/* A little higher than on a page of their own, so the card's edge doesn't cut across them. */
+.past-card .seats { bottom: 0.9rem; }
+.past-card .seats > .aboard > span { display: block; translate: 0 calc(-1 * var(--lift)); }
+/* Under a scene the boxes are up in it, so each name lines up under its box, however many there are. */
+.ranks.under { flex-wrap: nowrap; margin-top: 0.25rem; padding: 0 1rem; gap: min(0.75rem, 3%); }
+.ranks.under > div { width: auto; flex: 0 1 5.5rem; min-width: 0; }
+/* With large text the names wrap onto more rows, or they'd break in the middle. */
+@container cards (max-width: 15rem) { .ranks.under { flex-wrap: wrap; } .ranks.under > div { flex: 0 1 40%; } }
 .ranks .b { max-width: 100%; overflow-wrap: anywhere; }
 .kernels { display: flex; justify-content: center; align-items: center; min-height: 1.4rem; font-size: 0.875rem; }
 .kernels .corn { width: 20%; max-width: 1.05rem; }

@@ -12,7 +12,7 @@ import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { sceneOf, sceneryOn } from "./scenery.ts";
-import { instantOf } from "./time.ts";
+import { dayIn, instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
@@ -56,6 +56,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
   hasAbout: t.source !== null,
+  addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
   notOut: t.status === "shelf" && !isOut(t, ctx.today) ? { on: t.out_on } : null,
   // Who has a game stops mattering once it's finished.
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},

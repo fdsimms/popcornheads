@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, dustyWeeks, isReady, listText, nearlyDone, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
 } from "../../shared/rules.ts";
 import type { Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -153,4 +153,10 @@ describe("games", () => {
     // Grand Theft Auto VI's old dates are still on Wikidata, marked as replaced.
     expect(game("Q23648408").full).toBe("2026-11-19");
   });
+});
+
+it("an idea gets a cobweb after eight weeks of waiting, unless it isn't out", () => {
+  expect(dustyWeeks({ addedOn: "2026-01-01", notOut: null }, "2026-02-25")).toBe(null);
+  expect(dustyWeeks({ addedOn: "2026-01-01", notOut: null }, "2026-02-26")).toBe(8);
+  expect(dustyWeeks({ addedOn: "2026-01-01", notOut: { on: null } }, "2026-06-01")).toBe(null);
 });
