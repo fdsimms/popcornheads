@@ -69,5 +69,13 @@ jobs:
           -configuration Release
           -sdk iphonesimulator
           -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath ios/out
           CODE_SIGNING_ALLOWED=NO
           | tail -n 200
+      # A button does nothing, with no error, when iOS hasn't been told about it in both.
+      - name: Look for the card's button in the app and in the card
+        run: |
+          APP=ios/out/Build/Products/Release-iphonesimulator/Popcornheads.app
+          for where in "$APP" "$APP/PlugIns/PopcornheadsCard.appex"; do
+            grep -q CardTap "$where/Metadata.appintents/extract.actionsdata" && echo "It's in $(basename "$where")" || { echo "CardTap is missing from $where"; ls "$where"; exit 1; }
+          done
