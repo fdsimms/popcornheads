@@ -202,11 +202,11 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, checkedAt: null,
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, card: null, checkedAt: null,
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[]): State {
+export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null): State {
   if (ctx.visit) return guestState(ctx, here);
   const { db, group } = ctx;
   const me = ctx.me!;
@@ -261,6 +261,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     sets: setsFor(ctx),
     prizes: prizesFor(ctx),
     pushKey,
+    card,
     checkedAt: group.checked_at,
   };
 }

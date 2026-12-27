@@ -3,7 +3,9 @@ import { dirname, join } from "node:path";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
+import { AppleCards, NoCards } from "./apple.ts";
 import { DEFAULT_KEEP, backUp } from "./backups.ts";
+import { createCards } from "./cards.ts";
 import { sweepCodes } from "./codes.ts";
 import { fillIn } from "./details.ts";
 import { checkOut } from "./released.ts";
@@ -46,7 +48,9 @@ const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT}
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
 const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
 
-const app = createApp({ db, sources, mailer, push, webUrl, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, webUrl, now }) });
+const cards = createCards(db, env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new AppleCards(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : new NoCards(), now);
+
+const app = createApp({ db, sources, mailer, push, cards, webUrl, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, webUrl, now }) });
 
 // The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
 app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
@@ -79,6 +83,7 @@ async function lookUpAll() {
 function sweep() {
   remind(db, now());
   deliver();
+  void cards.sweep().catch(oops("Couldn't change the cards"));
   void lookUpAll()
     .then(() => fillIn(db, sources, now))
     .then(() => checkOut(db, sources, now))

@@ -1,0 +1,89 @@
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { PhoneCard } from "./modules/card";
+
+// The site, full screen, and the card it hands over for the Lock Screen (web/src/phone.ts). Everything else is the site's.
+
+const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
+const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
+/** Another site, or the calendar, in its own app. */
+const open = (url: string) => void Linking.openURL(url).catch(() => Alert.alert("Couldn't open that link", url));
+/** "popcornheads://together", which a tap on the card opens, is /together on the site. */
+const pathOf = (url: string | null | undefined) => (url?.startsWith("popcornheads://") ? `/${url.slice("popcornheads://".length).replace(/^\/+/, "")}` : null);
+/** The site's own page colors, light and dark. */
+const PAGE = { light: "#ffe9a8", dark: "#1f0c18" }, INK = { light: "#2b1020", dark: "#fff7e0" };
+
+void SplashScreen.preventAutoHideAsync();
+
+export function App() {
+  const web = useRef<WebView<object>>(null);
+  const [first, setFirst] = useState<string | null>(null);
+  const scheme = useColorScheme() === "dark" ? "dark" : "light";
+
+  useEffect(() => {
+    void Linking.getInitialURL().then((url) => setFirst(pathOf(url) ?? "/"), () => setFirst("/"));
+    const heard = Linking.addEventListener("url", ({ url }) => {
+      const path = pathOf(url);
+      if (path) web.current?.injectJavaScript(`dispatchEvent(new CustomEvent("popcornheads", { detail: ${JSON.stringify(path)} })); true;`);
+    });
+    return () => heard.remove();
+  }, []);
+
+  const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
+    if (!ours(url)) return;
+    try {
+      const { card } = JSON.parse(data) as { card: object | null };
+      await (card ? PhoneCard.put(WEB, JSON.stringify(card)) : PhoneCard.takeDown());
+    } catch (e) {
+      Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.\n\n(${e instanceof Error ? e.message : String(e)})`);
+    }
+  };
+
+  const shown = () => void SplashScreen.hideAsync();
+  return (
+    <View style={[styles.all, { backgroundColor: PAGE[scheme] }]}>
+      {first !== null && (
+        // Without the <object>, its types refuse every prop.
+        <WebView<object>
+          ref={web}
+          source={{ uri: WEB + first }}
+          style={{ backgroundColor: PAGE[scheme] }}
+          onMessage={onMessage}
+          onLoadEnd={shown}
+          // The site leaves room for the notch and the home bar itself.
+          contentInsetAdjustmentBehavior="never"
+          automaticallyAdjustContentInsets={false}
+          allowsBackForwardNavigationGestures
+          allowsInlineMediaPlayback
+          mediaPlaybackRequiresUserAction={false}
+          // iOS can take the page out of memory while the app is in the background, which leaves it blank.
+          onContentProcessDidTerminate={() => web.current?.reload()}
+          onShouldStartLoadWithRequest={(r) => {
+            if (ours(r.url) || r.isTopFrame === false || r.url === "about:blank") return true;
+            open(r.url);
+            return false;
+          }}
+          onOpenWindow={({ nativeEvent }) => open(nativeEvent.targetUrl)}
+          renderError={() => (
+            <View style={[styles.all, styles.error, { backgroundColor: PAGE[scheme] }]}>
+              <Text style={[styles.words, { color: INK[scheme] }]}>Couldn't open Popcornheads. Check your internet connection, then try again.</Text>
+              <Pressable accessibilityRole="button" style={styles.button} onPress={() => web.current?.reload()}>
+                <Text style={styles.label}>Try again</Text>
+              </Pressable>
+            </View>
+          )}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { flex: 1 },
+  error: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 20, padding: 32 },
+  words: { fontSize: 18, lineHeight: 25, textAlign: "center" },
+  button: { backgroundColor: "#c8203a", borderRadius: 26, minHeight: 52, justifyContent: "center", paddingHorizontal: 28 },
+  label: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
+});
