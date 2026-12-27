@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
@@ -5,7 +6,8 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { PhoneCard } from "./modules/card";
 import { PhoneIcon } from "./modules/icon";
 
-// The site, full screen, the card it hands over for the Lock Screen, and the icon it asks for (web/src/phone.ts). Everything else is the site's.
+// The site, full screen, the card it hands over for the Lock Screen and the icon it asks for (web/src/phone.ts), and the taps it asks for
+// (web/src/buzz.ts). Everything else is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -40,17 +42,19 @@ export function App() {
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
-    const asked = JSON.parse(data) as { card: object | null } | { icon: string | null };
+    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}` };
+    // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
+    if (asked.buzz) return void Haptics.impactAsync(asked.buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
     try {
-      if ("icon" in asked) {
+      if (asked.icon !== undefined) {
         await PhoneIcon.put(asked.icon);
         const now = await iconsAre();
         setIcons(now);
         web.current?.injectJavaScript(`${now} dispatchEvent(new Event("popcornheads-icon")); true;`);
-      } else await (asked.card ? PhoneCard.put(WEB, JSON.stringify(asked.card)) : PhoneCard.takeDown());
+      } else if (asked.card !== undefined) await (asked.card ? PhoneCard.put(WEB, JSON.stringify(asked.card)) : PhoneCard.takeDown());
     } catch (e) {
       const why = `\n\n(${e instanceof Error ? e.message : String(e)})`;
-      if ("icon" in asked) Alert.alert("Couldn't change the icon", `Try again in a moment.${why}`);
+      if (asked.icon !== undefined) Alert.alert("Couldn't change the icon", `Try again in a moment.${why}`);
       else Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.${why}`);
     }
   };
@@ -65,7 +69,11 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          injectedJavaScriptBeforeContentLoaded={icons}
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, and which icons it has.
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = true; ${icons} true;`}
+          // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
+          // scheme ahead of time, so "googlegmail://" would do nothing.
+          originWhitelist={["*"]}
           onLoadEnd={shown}
           // The site leaves room for the notch and the home bar itself.
           contentInsetAdjustmentBehavior="never"

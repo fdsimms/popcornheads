@@ -1,10 +1,13 @@
+import type { ItemId, Missing, Weekly, WeeklySetup } from "./weekly.ts";
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
+import type { Placed, ThingId } from "./scenery.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
+import type { WornAt } from "./wanted.ts";
 
 /** A movie or something else takes one night. */
 export type Kind = "show" | "game" | "movie" | "other";
@@ -13,6 +16,8 @@ export type Vote = "want" | "fine" | "no" | "veto";
 export type When = "start" | "all";
 
 export interface Person {
+  /** What they are holding in their other hand, as far as this person has seen (weekly.ts). */
+  left?: ItemId;
   id: string;
   name: string;
   /** Who they watch with: everyone in the same room has the same number. */
@@ -41,6 +46,8 @@ export interface Group {
 }
 
 export interface Title {
+  /** The questions that ask themselves every week, when somebody has set them up. */
+  weekly?: WeeklySetup;
   id: string;
   kind: Kind;
   name: string;
@@ -231,6 +238,8 @@ export interface Talked {
 
 /** Something somebody asked everyone about what's on, with answers to pick from (shared/questions.ts). */
 export interface Question {
+  /** Only on one that asks itself every week (weekly.ts). */
+  weekly?: Weekly;
   id: string;
   /** The id of what it's about. */
   title: string;
@@ -242,7 +251,7 @@ export interface Question {
   one: boolean;
   /** Guesses lock before this episode, or this night of a game. */
   locks: number;
-  /** Getting all of it right wins the prize. */
+  /** Whoever is closest wins the prize (`closest`, shared/questions.ts). */
   prize: boolean;
   /** Whether guesses are locked: everyone's, or only mine because I'm ahead. */
   locked: "all" | "me" | null;
@@ -258,8 +267,14 @@ export interface Question {
   answered: boolean;
   /** What happened. Null until I've asked to be told. */
   answer: number[] | null;
+  /** Who tied for the prize, so that everyone votes on who gets it. Null when nobody did, and until I've asked to be told what happened. */
+  tied: string[] | null;
+  /** That vote, while it's going on. Who has voted, what I voted, and the last day to. How anybody else voted is never told. */
+  vote: { voters: string[]; voted: string[]; mine: string | null; by: string } | null;
+  /** Who won the prize, or with no prize, who was right. Null until I've asked to be told, and after a vote, until I've asked who it gave it to. */
+  won: string[] | null;
 }
-/** Something somebody won by getting everything right. */
+/** Something somebody won by having the closest guess. */
 export interface Prize {
   id: string;
   person: string;
@@ -272,7 +287,42 @@ export interface Prize {
   on: string;
 }
 
+/** Something to wear that somebody would like drawn (shared/wanted.ts). */
+export interface Wanted {
+  id: string;
+  /** Null when they've left the group. */
+  by: string | null;
+  words: string;
+  at: WornAt;
+  /** The id of the show it's for. */
+  title: string;
+  /** The day it was suggested. */
+  on: string;
+  /** Who else wants it, in the order they said so. */
+  too: string[];
+}
+export interface Wants {
+  /** Who draws them. Null when they've left, and then nothing can be suggested. */
+  drawer: string | null;
+  /** The id of the show that something can be suggested for: the one that's on. Null when there isn't one, or nobody to draw it. */
+  show: string | null;
+  /** Every one I can be shown, the most wanted first. `later` is where there's one that waits until I've seen as far as that episode. */
+  list: Wanted[];
+  later: { title: string; episode: number }[];
+}
+
+/** What the group has around everyone's boxes on Now (shared/scenery.ts), as far as I can know about it. */
+export interface Around {
+  things: Placed[];
+  /** Everything I can put there. */
+  offered: ThingId[];
+  /** The episode I have to have seen for the rest of it, when the group already has. */
+  later: number | null;
+}
+
 export interface State {
+  /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
+  drawings: { title: string; name: string; missing: Missing[] }[];
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
   /** Null when there's nothing to start together today. */
@@ -317,8 +367,11 @@ export interface State {
   later: { title: string; episode: number | null }[];
   /** Which shows there are things to wear from. */
   sets: ShowId[];
+  /** Null when there's nothing to put around what's on. */
+  scenery: Around | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
+  wants: Wants;
   pushKey: string | null;
   /** The night an iPhone with the app should have a card for on its Lock Screen (web/src/phone.ts). */
   card: string | null;

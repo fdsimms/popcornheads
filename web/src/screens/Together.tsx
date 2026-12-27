@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
+import { useCountBuzz } from "../buzz.ts";
 import { OpenDemo } from "../demo.tsx";
 import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
@@ -143,7 +144,7 @@ function BeforeIt({ t }: { t: Going }) {
   const open = s.questions.filter((q) => q.title === t.title.id && !q.locked && q.locks <= n);
   return (
     <section className="prompts">
-      {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed yet", ...(q.prize ? ["Guess right and win a prize"] : [])]} />)}
+      {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed yet", ...(q.prize ? ["The closest guess wins a prize"] : [])]} />)}
       {canAsk(s, t.title) && <A href={askPath(t.title, { back: "/together" })} className="link">Ask everyone something about it</A>}
     </section>
   );
@@ -193,6 +194,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = Math.ceil((startsAt - now) / 1000);
+  useCountBuzz(t.ownCountdown ? null : left);
   const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
   const onward = next && !s.visit && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
   const what = thing(t.title, t.episode);

@@ -1,3 +1,4 @@
+import { itemName } from "../../../shared/weekly.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
@@ -12,6 +13,7 @@ import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
 import { QuestionPrompts, askPath, canAsk, titleIn } from "../asking.tsx";
+import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
@@ -21,7 +23,7 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
  * (the owner's choice, 26 December 2026, over the show as a card and over the next night first).
  */
 export function Now() {
-  const { s } = useApp();
+  const { s } = useApp(), scenery = useScenery();
   return (
     <Tossing>
       <Page tab="/" lay="now" of={s.now ?? undefined}>
@@ -31,32 +33,34 @@ export function Now() {
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
-          <Poster t={s.now}>
-            <FrontRow />
+          <Poster t={s.now} back={scenery && <Backdrop of={scenery.place} />}>
+            {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
         )}
         <main>
-          {s.now ? <Watching t={s.now} /> : <Nothing />}
-          <div className="rest">
-            {s.together?.title.id !== s.now?.id && <Tonight />}
-            {(s.now || s.night) && <NextNight />}
-            <Prompts />
-          </div>
+          {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
+          {scenery?.editing ? <Arranging of={scenery} /> : (
+            <div className="rest">
+              {s.together?.title.id !== s.now?.id && <Tonight />}
+              {(s.now || s.night) && <NextNight />}
+              <Prompts />
+            </div>
+          )}
         </main>
       </Page>
     </Tossing>
   );
 }
 
-/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. */
-function FrontRow() {
+/** Each box is that person's answer for the next night, the same as on its ticket, which says it in words. With no night coming up, they're all full. `aboard` is who's in the canoe (scenery.tsx). */
+function FrontRow({ aboard }: { aboard?: ReadonlyMap<number, number> }) {
   const { s } = useApp();
   const answers = s.night && !s.night.begun ? s.night.answers : null;
   return (
     <div className="seats">
-      {s.people.map((p) => {
+      {s.people.map((p, i) => {
         const mood = answers ? moodFor(answers[p.id]) : "in";
-        return <span key={p.id}><TossBox row="front" p={p} mood={mood} size="100%" /></span>;
+        return <span key={p.id} className={aboard?.has(i) ? "aboard" : undefined} data-from={aboard?.get(i)}><TossBox row="front" p={p} mood={mood} size="100%" /></span>;
       })}
     </div>
   );
@@ -87,7 +91,7 @@ function Nothing() {
   );
 }
 
-function Watching({ t }: { t: Title }) {
+function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
   const asking = !!s.night?.begun && !s.night.instead;
@@ -103,6 +107,7 @@ function Watching({ t }: { t: Title }) {
       <QuestionPrompts only="lead" />
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
       <section className="going stack">
+        {pictured && <Poster t={t} />}
         <div className="split">
           <h3>{kindText(t)}</h3>
           <div className="lines">
@@ -110,6 +115,7 @@ function Watching({ t }: { t: Title }) {
           </div>
         </div>
         <Fix t={t} />
+        <Passed />
         <div className="far stack">
           {!once && <div className="stack" style={{ gap: "0.5rem" }}>
             <span className="b">
@@ -135,11 +141,21 @@ function Watching({ t }: { t: Title }) {
       {s.together?.title.id === t.id && <Tonight />}
       {/* Cards like the rows above, not text links, which floated between the cards (the owner's choice, 27 December 2026, over a button in the card or a full-width button). */}
       <div className="prompts">
+        {t.kind === "show" && <Prompt href={`/weekly/${t.id}`} head="Weekly questions" text={t.weekly && (t.weekly.home || t.weekly.propose || t.weekly.own.length) ? "On" : "Ask before every episode"} />}
         {s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}`} head="What everyone said" />}
         {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <Prompt href={`/questions/${t.id}`} head="Questions and guesses" /> : canAsk(s, t) && <Prompt href={askPath(t, { prize: "" })} head="Ask everyone a question" />}
       </div>
     </div>
   );
+}
+
+/** Who has the item that the weekly questions pass around. */
+function Passed() {
+  const { s } = useApp();
+  const holders = s.people.filter((p) => p.left);
+  if (!holders.length) return null;
+  const many = holders.length > 1 || holders[0].id === s.me.id;
+  return <span className="b">{listText(holders.map((p) => (p.id === s.me.id ? "You" : p.name)))} {many ? "have" : "has"} the {itemName(holders[0].left!)}</span>;
 }
 
 /** For a movie or anything else that's one night. */
@@ -303,6 +319,7 @@ function Prompts() {
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
       <CatchUp />
       <QuestionPrompts only="rest" />
       {s.nights.length > 0 && (

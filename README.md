@@ -28,10 +28,16 @@ come up at every finale: what's next, and when.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
-- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever had it wrong until only the
+- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
-- **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
-  flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
+- **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
+  word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
+- **Prizes**: one question for each show is for its prize, something for your box to hold that only whoever wins it can have, like a gold
+  flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
+  gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
+- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add
+  more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree.
+  What's from an episode only shows up once you've seen it.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is
@@ -47,21 +53,26 @@ come up at every finale: what's next, and when.
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
+- **Suggesting things to wear**: while a show is on, each of those tabs ends with a way to suggest something from it. Everyone sees what's been suggested and
+  can say they want it too. Whoever started the group gets a message, can copy the whole list, and says when something has been drawn, which tells
+  everyone who wanted it. Each waits until you've seen as far as whoever suggested it.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them. When 10 or more pieces are lying about, a hand vacuum
   comes out: drag it over them to take them off the screen. It takes hats too, off a box or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
-  Tap your own box twice and it shakes off everything that landed on it, for everyone who has Now open.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
+- **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
+  what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their box. It's only on Now, by your box in
+  Settings and where you make it, and there's none of it if your phone is set to reduce motion.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
-  flies off through a flare, it catches fire. Everyone who has Now open sees all of it as it happens.
+  flies off through a flare or a firework, it catches fire. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own box on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
   in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.
@@ -138,6 +149,9 @@ A small test version, in `phone/`: the same site, full screen, with a card and a
 Dynamic Island, with everyone's popcorn box in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
+It also buzzes, which a website can't do on an iPhone: when popcorn hits your box, when a hat is knocked off, for the last three seconds before pressing play, when
+you tap what a box is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+
 What it doesn't have yet:
 
 - Notifications. Keep the one on your Home Screen for those.
@@ -202,8 +216,9 @@ server sends with the card's own code and takes pictures of every card in the si
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
-The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`). What's on the card is written by the
-server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`) whenever it changes. The site also says which of its icons to use (`web/src/appIcons.ts`).
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and
+says which of its icons to use (`web/src/appIcons.ts`). What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
+whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people
 (`cast.ts`) do everything through the same API as anyone's phone, and what they say is in `script.ts`. It ends after half an hour without being

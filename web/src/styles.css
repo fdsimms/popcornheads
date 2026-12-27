@@ -111,6 +111,7 @@ main > .box { align-self: center; }
 .home > .name { flex: 1; }
 .home + main { padding-top: 0.75rem; }
 .logo { flex: none; width: min(2.5rem, 12vw); height: auto; }
+.tmdb { display: block; width: 6.5rem; height: auto; margin-bottom: 0.5rem; }
 /* Your own face (face.tsx), as big as the logo at the other end, and as far from the edge. */
 .home > .corner { width: auto; min-width: 2.75rem; margin-right: 0; justify-content: flex-end; }
 .face { flex: none; display: block; width: min(2.5rem, 12vw); aspect-ratio: 1; border: 2px solid; border-radius: 50%; overflow: hidden; }
@@ -157,6 +158,9 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* What's on, on Now. What opens inside it has no box of its own. */
 .going { background: var(--soft); border-radius: 22px; padding: 1.125rem; }
 .going .far { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 0.875rem; }
+/* The show's picture, when there's scenery where it usually is. */
+.going > .poster { --page: var(--soft); height: auto; aspect-ratio: 16 / 9; margin: -1.125rem -1.125rem 0; border-radius: 22px 22px 0 0; }
+.going > .poster img { object-position: 50% 20%; }
 .going .note { background: none; padding: 0; }
 .going .btn:not(.main, [aria-pressed="true"]) { background: var(--page); }
 
@@ -189,6 +193,38 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* Everyone's boxes, in front of the picture and behind its edge. Up to eight fit across. */
 .seats { position: absolute; left: 1rem; right: 1rem; bottom: 0.3rem; display: flex; justify-content: center; gap: min(0.75rem, 3%); }
 .seats > span { flex: 0 1 5.5rem; min-width: 0; align-self: flex-end; }
+/* What's around them, for a show that has scenery (scenery.tsx). Only things and boxes are in the way of a tap. */
+.scenery { position: absolute; inset: 0; isolation: isolate; }
+.scenery .seats { pointer-events: none; }
+.scenery .seats > span > * { pointer-events: auto; }
+.scenery .aboard > .tosser { translate: 0 calc(-1 * var(--lift)); }
+.scenery .tosser { transition: translate 0.25s ease-out; }
+.layer-of { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.backdrop > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* In front of whoever is in the canoe, however they're passing each other. */
+.seats ~ .layer-of { z-index: 3; }
+.layer-of.caught { z-index: 4; }
+.thing { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.painted { font-family: "Bagel Fat One", "Arial Black", sans-serif; }
+.thing > .dashes, .thing:focus-visible > rect:last-of-type { fill: #fff9e8; fill-opacity: 0.16; stroke: #fff9e8; stroke-width: 4.5; stroke-dasharray: 13 10; }
+.flickers { animation: burn 0.5s ease-in-out infinite alternate; }
+@keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
+.arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
+/* While it's being changed, the boxes are out of the way, and the picture stays in view over what there is to add. */
+.scenery.editing { touch-action: none; }
+.scenery.editing .seats > span > * { pointer-events: none; }
+.thing.loose { cursor: grab; touch-action: none; }
+.poster:has(> .editing) { position: sticky; top: 0; z-index: 3; }
+/* On a phone it's instead of the rest of Now. A wide window has room for how far everyone is as well. */
+.page.now > main:has(> .arranging) > .stack { display: none; }
+.arranging h2 { outline: none; }
+.kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.5rem; }
+.kit > li { display: grid; }
+.kit button { position: relative; min-width: 0; border: 0; border-radius: 16px; background: var(--soft); padding: 0.5rem 0.2rem; display: grid; justify-items: center; align-content: space-between; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.1; cursor: pointer; }
+.kit button > svg { width: 86%; height: 3.4rem; }
+.kit .gone > svg { opacity: 0.45; }
+.kit button > i { position: absolute; top: 0.3rem; right: 0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--main); color: var(--on-main); display: grid; place-items: center; }
+.kit button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pick); }
 @media (min-width: 40rem) { .page > .poster { margin-top: 1.5rem; border-radius: 28px 28px 0 0; } .home + .poster { margin-top: 0; } }
 .thumb { flex: none; width: 5.75rem; height: 5.75rem; border-radius: 20px; object-fit: cover; font-size: 2.75rem; }
 .thumb.s { width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.2rem; }
@@ -206,6 +242,18 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
 .sticker > svg { position: absolute; inset: 0; }
 .sticker > b { position: relative; font: 400 1.05rem/1.02 "Bagel Fat One", "Arial Black", sans-serif; max-width: 4rem; }
+/* Signing in (welcome.tsx). How long it takes to leave is there too. */
+.welcome { position: fixed; inset: 0; z-index: 30; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1rem; background: var(--page); color: var(--ink); text-align: center; animation: over 0.2s; transition: opacity 0.35s; }
+.welcome.leaving { opacity: 0; pointer-events: none; }
+.welcome > div { position: relative; width: min(11rem, 50vw, 30dvh); }
+.welcome .box { display: block; position: relative; z-index: 1; overflow: visible; transform-origin: 50% 100%; }
+.welcome .spray { z-index: 0; bottom: 65%; animation-fill-mode: both; }
+.welcome p { margin: 0; display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.welcome b { font: 400 2.6rem/1.1 "Bagel Fat One", "Arial Black", sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome .box { animation: pop 0.45s 0.15s ease-out backwards; }
+  .welcome p { animation: put 0.35s 0.3s ease-out backwards; }
+}
 @keyframes pop { 0% { transform: scale(0.72); } 55% { transform: scale(1.13); } }
 @keyframes drop { 0% { transform: translateY(-5rem); opacity: 0; } }
 .pop { animation: pop 0.38s ease-out; transform-origin: 50% 100%; }
@@ -225,6 +273,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: 52.5%; height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Over the other hand, and in front of the rest of the box's own tap. */
+.tosser > .use-left { position: absolute; z-index: 2; left: -8%; width: 40%; top: 45%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tosser > .swap { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; pointer-events: none; }
 .tosser > .paused { position: absolute; z-index: 2; width: 46%; left: 27%; bottom: 104%; overflow: visible; pointer-events: none; }
 /* What else could be in your hand, over your own box while it's held (holding.tsx), or that it can be held. The point is at --tip. */
@@ -498,10 +548,13 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .opt > span { min-width: 0; overflow-wrap: anywhere; }
 .opt > i { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 9px; border: 2.5px solid currentColor; display: grid; place-items: center; }
 .opts.one .opt > i { border-radius: 50%; }
-.opt svg { visibility: hidden; stroke-width: 3.2; }
+.opt > i svg { visibility: hidden; stroke-width: 3.2; }
 .opt[aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
 .opt[aria-pressed="true"] > i { background: var(--on-pick); border-color: var(--on-pick); color: var(--pick); }
-.opt[aria-pressed="true"] svg { visibility: visible; }
+.opt[aria-pressed="true"] > i svg { visibility: visible; }
+/* Somebody to vote for, with their box. */
+.opt.ballot { padding-left: 0.75rem; }
+.opt.ballot > :nth-child(2) { flex: 1; }
 .tally { list-style: none; margin: 0; padding: 0.25rem 1.125rem; border-radius: 22px; background: var(--soft); }
 .tally > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-height: 4.4rem; padding: 0.625rem 0; }
 .tally > li + li { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
@@ -517,6 +570,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .prize + .people { margin-top: 0.75rem; }
 /* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
 main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+.passed { align-self: center; padding: 1.5rem 0.5rem 0; }
 .winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
 /* On or off, with what it does beside it. */
 .flip { border: 0; background: none; padding: 0; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; cursor: pointer; }
@@ -630,8 +684,9 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .star > span { display: block; transform-origin: 50% 100%; animation: sway 1.6s ease-in-out infinite alternate; }
 .star.pop { animation: nudge 0.36s ease-out; }
 .star.hop { animation: hop 0.6s ease-in-out; }
-.only { position: absolute; z-index: 3; left: 0.5rem; top: calc(4.4rem + env(safe-area-inset-top)); width: 4.2rem; border: 0; border-radius: 14px; padding: 0.55rem 0.2rem; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.15; display: grid; justify-items: center; gap: 0.2rem; cursor: pointer; }
-.only.on { background: #fff7e0; color: #2b1020; }
+/* Next to Surprise me, at the end of the row. */
+.pill.only { margin-left: auto; padding: 0; width: 2.75rem; justify-content: center; }
+.pill.only + .pill:last-child { margin-left: 0; }
 .moods { position: absolute; z-index: 3; right: 0.5rem; bottom: 2.1rem; display: grid; gap: 0.3rem; }
 .moods > button { border: 0; width: 4.2rem; padding: 0.3rem 0 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.1; display: grid; justify-items: center; gap: 0.15rem; cursor: pointer; }
 .moods .box { margin-top: 0.45rem; }
@@ -639,14 +694,16 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .spray { position: absolute; z-index: 2; left: 50%; bottom: 45%; width: 1.6rem; margin-left: -0.8rem; animation: spray var(--t) ease-in forwards; pointer-events: none; }
 /* With large text, or on a small phone, there's less stage: how it answers is left out, the buttons lose what they can do without, and it moves over from under them. */
 @container mirror (max-height: 18rem) { .moods .box { display: none; } .moods > button { padding: 0.45rem 0; } }
-@container mirror (max-height: 18rem) or (max-width: 21rem) { .undo { padding: 0; width: 2.75rem; justify-content: center; } .undo > span { position: absolute; clip-path: inset(50%); } }
+@container mirror (max-height: 18rem) or (max-width: 24rem) { .undo { padding: 0; width: 2.75rem; justify-content: center; } .undo > span { position: absolute; clip-path: inset(50%); } }
 /* The words for all three only fit on a wide one. On a phone, saving is a hanger beside Undo, so nothing is over the middle, where a tall hat goes. */
-@container mirror (max-width: 28rem) { .keep { padding: 0; width: 2.75rem; justify-content: center; } .keep > span { position: absolute; clip-path: inset(50%); } }
-@container mirror (max-height: 14rem) { .only { width: 2.75rem; height: 2.75rem; border-radius: 50%; padding: 0; place-content: center; gap: 0; font-size: 0; } .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
-@container mirror (max-width: 18rem) or ((max-width: 25rem) and (max-height: 18rem)) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
+@container mirror (max-width: 31rem) { .keep { padding: 0; width: 2.75rem; justify-content: center; } .keep > span { position: absolute; clip-path: inset(50%); } }
+@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
+@container mirror (max-width: 21rem) or ((max-width: 25rem) and (max-height: 18rem)) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
+/* Too narrow for the whole row, so saving goes under it. */
+@container mirror (max-width: 19.5rem) { .keep { position: absolute; right: 0; top: 3.25rem; } }
 @container mirror (max-width: 15rem) { .pill:last-child { padding: 0 0.5rem; width: min-content; white-space: normal; line-height: 1.15; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. The corners are narrow beside a box that big, so the name goes under it. */
-@container mirror (min-height: 22rem) { .only { top: calc(9rem + env(safe-area-inset-top)); } .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+@container mirror (min-height: 22rem) { .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
 .kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
@@ -708,6 +765,16 @@ button.band { cursor: pointer; }
 .dab { border: 0; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; }
 .dab > i { width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid rgb(43 16 32 / 0.4); }
 .dab[aria-pressed="true"] > i { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pick); }
+.choices > .wants { border-top: 2px solid var(--line); padding-top: 1.1rem; }
+.choices > .wants > .link { align-self: center; }
+/* What people have suggested, and who else wants each. */
+.wanted .what { font-weight: 700; font-size: 1.125rem; overflow-wrap: anywhere; }
+.wanted .note > .btn, .wanted .note > .link { align-self: flex-start; }
+.wanted article > .row { align-items: center; gap: 0.625rem 1.25rem; }
+.wanted .note .note { flex: 1 0 100%; padding: 0; }
+.too { display: flex; align-items: center; gap: 0.35rem 0.6rem; flex-wrap: wrap; }
+.too > span:first-child { display: flex; flex-wrap: wrap; gap: 0.15rem; }
+.too > span:last-child { flex: 1 1 9rem; }
 .dress .under { z-index: 2; display: flex; gap: 0.6rem; padding: 0.7rem 0.875rem calc(0.8rem + env(safe-area-inset-bottom)); border-top: 2px solid var(--line); }
 .dress .under > .btn { flex: 1; }
 .dress .under > .btn.main { flex: 2; }
@@ -725,15 +792,13 @@ button.band { cursor: pointer; }
 @keyframes nudge { 0% { transform: translateY(-7px) rotate(-4deg); } 50% { transform: translateY(-2px) rotate(2deg); } }
 @keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-34px) rotate(5deg); } 80% { transform: rotate(-2deg); } }
 @keyframes sway { 0% { transform: rotate(-1.2deg); } 100% { transform: rotate(1.2deg); } }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
 @keyframes whirl { to { transform: scaleX(-1); } }
 @keyframes flicker { 0% { transform: rotate(-4deg); } 100% { transform: scale(1.05) rotate(4deg); } }
 @keyframes bob { 0% { transform: rotate(-3deg); } 100% { transform: rotate(3deg); } }
 @keyframes land { 0% { transform: translateY(-26rem) rotate(-14deg); } 62% { transform: rotate(4deg); } 80% { transform: translateY(-10px) rotate(-2deg); } }
 @keyframes cheer { 0%, 100% { transform: none; } 45% { transform: translateY(-16px); } }
 @keyframes spray { 0% { transform: none; } 45% { transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--r) * 0.5)); } 100% { transform: translate(var(--x), 130px) rotate(var(--r)); } }
-.star .blink, .star .whirl { transform-box: fill-box; transform-origin: 50% 50%; }
-.star .blink { animation: blink 4.4s infinite; }
+.star .whirl { transform-box: fill-box; transform-origin: 50% 50%; }
 .star .whirl { animation: whirl 0.3s ease-in-out infinite alternate; }
 .star .flicker { transform-box: fill-box; transform-origin: 50% 90%; animation: flicker 0.35s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
@@ -752,6 +817,8 @@ button.band { cursor: pointer; }
 }
 @keyframes drip { 0% { opacity: 0; transform: translateY(-4px) scale(0.2); animation-timing-function: ease-out; } 30% { opacity: 1; transform: translateY(-1px) scale(0.9); } 55% { opacity: 1; transform: translateY(1px) scale(0.92, 1.15); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.6); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(30px) scale(0.9, 1.1); } }
 /* The tree frog (frog.tsx, and its drawing in outlast.ts). On a box it ribbits, and catches a fly. How long each takes is in frog.tsx too. */
+/* What a box says by itself, where popcorn is only a picture (moves.ts). On Now it's a `.shout`. */
+.box .word text { font: 400 30px "Bagel Fat One", "Arial Black", sans-serif; fill: #fff9e8; stroke: #43304f; stroke-width: 7px; stroke-linejoin: round; paint-order: stroke; }
 .frog text { font: 400 19px "Bagel Fat One", "Arial Black", sans-serif; fill: #cbe77f; stroke: #4a4e30; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; opacity: 0; }
 .frog.ribbit g:not(:last-child) > text { animation: croak 0.6s 0.12s backwards; }
 .frog.ribbit g:last-child > text { animation: croak 0.84s 0.56s backwards; }
@@ -1020,7 +1087,7 @@ button.band { cursor: pointer; }
 @media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .set > .up { --drift: 6vw; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
 
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
@@ -1125,6 +1192,8 @@ button.band { cursor: pointer; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
+  .page.now > main:has(> .arranging) > .stack { display: flex; }
+  .going > .poster { aspect-ratio: 9 / 4; }
   .seats > span { flex-basis: 7.5rem; }
   .page.now > main > .rest { grid-column: 2; grid-row: 1 / span 2; }
 }

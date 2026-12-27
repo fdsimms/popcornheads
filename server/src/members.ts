@@ -4,6 +4,7 @@ import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { before, checkWon } from "./prizes.ts";
+import { settlePrizes } from "./questions.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
@@ -122,7 +123,9 @@ export function createGroup(db: DB, b: Record<string, unknown>, now: Date): stri
   return tx(db, () => {
     const id = newId();
     db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, name, b.tz as string, newKey(), newKey(), now.toISOString());
-    return addDevice(db, addPerson(db, id, email, b, now), now);
+    const founder = addPerson(db, id, email, b, now);
+    db.prepare("UPDATE groups SET started_by = ? WHERE id = ?").run(founder, id);
+    return addDevice(db, founder, now);
   });
 }
 
@@ -206,6 +209,8 @@ export function removePerson(ctx: Ctx, id: string) {
       ctx.db.prepare("DELETE FROM people WHERE id = ?").run(p.id);
       leave(ctx.db, ctx.group.id, p.household);
     });
+    // Theirs may have been the only vote still to come.
+    settlePrizes(ctx);
     tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings" });
   });
 }

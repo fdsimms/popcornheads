@@ -42,10 +42,23 @@ export function Shelf() {
   );
 }
 
+/**
+ * Who everything looked up comes from. Wikipedia's license asks for its name, a link to the license, and to say the words were changed. TMDB asks for its
+ * sentence as it is and one of its own logos (web/public/tmdb.svg), never redrawn or recolored: https://www.themoviedb.org/about/logos-attribution.
+ */
 export function Credits() {
   return (
-    <p className="g">
-      Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers update both, so some dates may be missing or out of date. Game covers and times to beat come from <a href="https://www.igdb.com">IGDB</a>. Movie posters and lengths come from <a href="https://www.themoviedb.org">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.
-    </p>
+    <div className="stack g">
+      <p>
+        Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers update both, so some dates may be missing or out of date. Game covers and times to beat come from <a href="https://www.igdb.com">IGDB</a>.
+      </p>
+      <p>
+        Descriptions of games and movies are shortened from <a href="https://en.wikipedia.org">Wikipedia</a>, under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" style={{ whiteSpace: "nowrap" }}>CC BY-SA 4.0</a> license.
+      </p>
+      <p>
+        <img className="tmdb" src="/tmdb.svg" alt="TMDB" />
+        Movie posters and lengths come from <a href="https://www.themoviedb.org">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </p>
+    </div>
   );
 }

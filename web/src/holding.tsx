@@ -3,9 +3,11 @@ import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
 import { Alone } from "./art.tsx";
 import { wonBy } from "./asking.tsx";
+import { buzz } from "./buzz.ts";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
 import { Box } from "./popcorn.tsx";
+import { HELD } from "../../shared/buzz.ts";
 import { type Outfit, nameOf, offeredBySet, sameOutfit, wornIn } from "../../shared/outfit.ts";
 import { type Trick, trickOf } from "../../shared/tricks.ts";
 import type { Person } from "../../shared/types.ts";
@@ -156,6 +158,7 @@ export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; st
       const timer = setTimeout(() => {
         held.current = skip.current = true;
         drop(pointerId);
+        buzz(HELD);
         show();
       }, HOLD);
       all.signal.addEventListener("abort", () => (clearTimeout(timer), (held.current = false)));

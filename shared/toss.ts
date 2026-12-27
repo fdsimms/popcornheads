@@ -1,9 +1,12 @@
 import type { Mood } from "./boxes.ts";
+import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
+import { LASTS, ROOF, ROUND, type Scene, TALL, TREE_CRABS, type ThingId, type Touched, WIDE as ACROSS, sizeAt } from "./scenery.ts";
+import { type Drop, type Pose as Stirred, caughtAt, crabAt, crabLasts, fallsFor, isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
@@ -18,6 +21,8 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
+/** How many pieces a sneeze sends out of a box, and how long until they go home, in seconds. */
+const SNEEZED = 4, HOME = 2.8;
 /** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
@@ -45,10 +50,6 @@ const SWING = 850;
 const SMACK = 900;
 /** How fast popcorn has to be going to shake off a crab, and then another and another, in pixels a second. */
 const SHAKES = [160, 650, 1000];
-/** How soon a second tap makes it two, in milliseconds. For what somebody said in the chat too (web/src/reactions.tsx). */
-export const TWICE = 350;
-/** How long a box shakes itself, in seconds, how far it leans to each side, in radians, how fast it goes, and how long after each other things fly off it. */
-const SHEDS = 0.62, SWAYS = 0.2, QUICK = 42, EACH_OFF = 0.04;
 /** How fast a crab that's been knocked off walks back toward its box, sideways of course. */
 const SIDEWAYS = 75;
 
@@ -76,8 +77,8 @@ const BEHIND = [-17, -13] as const, STICKS = [35, 110] as const;
 const STAYS_ON = 2.4, STUNS = 0.5;
 /** How long one that's on fire flies in circles before it gets away, in seconds, and how many. How fast it goes is in the units of its drawing a second. */
 const PANICS = 1.5, CIRCLES = 2, FRANTIC = 800;
-/** How far a flare burns around its middle, in pixels: one on its way up, and one that has gone off, at its biggest. */
-const SCORCH = [16, 40] as const;
+/** How far from its middle a flare or a firework sets something on fire, in pixels: on its way up, and once it has gone off. A firework is thin at its edge. */
+const scorches = (l: Light) => (!l.lit ? 16 * l.size : l.scale * (l.kind === "firework" ? REACH * 0.8 : 40));
 /** How far apart two on the same head are. */
 const ON_TOP = 30;
 
@@ -93,6 +94,8 @@ export interface Room {
   /** The top edge of the ticket the boxes are on, which catches what falls on it. */
   shelf: { y: number; left: number; right: number } | null;
   boxes: Map<string, Spot>;
+  /** What's around the front row, in front of the picture. */
+  scenery?: Scene | null;
 }
 
 /** What a face is doing besides its answer. "bare" is somebody whose box is empty. */
@@ -188,7 +191,7 @@ export interface Gull {
   shot: { x: number; y: number; turn: number; from: [x: number, y: number]; at: number; takes: number } | null;
   /** When the plunger got it, and which way that's stuck on its drawing. */
   stuck: { at: number; turn: number } | null;
-  /** When it flew into a flare, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
+  /** When it flew into a flare or a firework, which sets it on fire, how fast that sends it across the page, and when it last left a puff of smoke. */
   fire: { at: number; across: number; smoked: number } | null;
   /** How much of it there is to see, from 1 to 0. */
   left: number;
@@ -254,8 +257,8 @@ export interface Walker {
 interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What it's doing with what it holds, and since when. */
   act: { trick: Trick; at: number } | null;
-  /** When it last shook itself. */
-  shedAt: number;
+  /** It was tapped on this phone, so whoever is looking feels what comes of it. */
+  ours: boolean;
   /** When it last hopped, and how far up it is now, in the units of the drawing. */
   hopAt: number;
   /** The last swing of its blade. */
@@ -275,7 +278,7 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** What its hermit crab has on, or null for its own shell. */
   shell: Shell | null;
   /** A jump, from the controller: how high it is, how fast it's going, and since when it's turning over. */
-  leap: { y: number; v: number; twice: boolean; flip: number };
+  leap: { y: number; v: number; twice: boolean; flip: number; ours: boolean };
   /** Its mouth is open until then. */
   aweTill: number;
   /** It got a fright, until then. */
@@ -415,13 +418,14 @@ export interface Hooks {
   blocked?: (person: string, b: Bit, came: Came) => void;
   /** Something thrown here was caught by the frog on somebody's box. */
   caught?: (person: string, b: Bit, came: Came) => void;
-  /** Whoever is looking tapped their own box twice, so it's shaking off what landed on it. */
-  shed?: (person: string) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
-  word?: (x: number, y: number, text: string) => void;
+  /** `lasts` is how much longer than usual it stays, for something nobody tapped. */
+  word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
   feathers?: (x: number, y: number) => void;
+  /** Something for whoever is looking to feel: what hits their own box, a hat they knock off, and what comes of a tap of theirs. */
+  feel?: (tap: Tap) => void;
   random?: () => number;
 }
 
@@ -443,10 +447,15 @@ export class Toss {
   private mouth: { x: number; y: number } | null = null;
   /** Things that happen a little later, by the same clock as everything else. */
   private due: { at: number; go: () => void }[] = [];
-  /** The last tap that whoever is looking gave their own box, when that was, in milliseconds, and whether there was something on it to shake off. */
-  private last: { id: string; at: number; extra: boolean } | null = null;
   /** Something everyone looks at for a moment. */
   private gaze: { x: number; y: number; till: number } | null = null;
+  /** When each thing in the scenery was last tapped, and when each crab last came off the crab tree, while that's still going on. */
+  private stirred = new Map<ThingId, number>();
+  private offTree = new Map<number, { at: number; from: Drop | null }>();
+  /** When the canoe started going around. */
+  private roundAt: number | null = null;
+  /** The crab somebody is pulling off the tree here, and where the finger is. */
+  private caught: { crab: number; at: number; x: number; y: number; touch: boolean; lift: number; trail: [x: number, y: number, at: number][] } | null = null;
   /** Something is drawn differently from the last time this was cleared. */
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
@@ -488,14 +497,14 @@ export class Toss {
       const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face;
       if (same && old.hand === hand) continue;
       // Whatever it was doing with what it held is over.
-      const held: Pick<Tub, "hand" | "act" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
-        hand, act: null, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
+      const held: Pick<Tub, "hand" | "act" | "ours" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
+        hand, act: null, ours: false, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, stock: { gone: 0, back: -9 }, bites: 0, shell: null,
       };
       if (old && !same) this.spit(old);
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, id, shape, flavor, mood, body, ...held, shedAt: -9, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9 }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
       };
       this.tubs.set(id, tub);
@@ -627,63 +636,6 @@ export class Toss {
     return b;
   }
 
-  // ----- Shaking it off
-
-  /** What's on a box that isn't its own popcorn: what landed on the heap or filled a gap in it, and what's lying on a lid. */
-  extraOn(id: string): boolean {
-    const t = this.tubs.get(id);
-    return !!t && (t.pile.extra.length > 0 || this.bits.some((b) => b.on === id));
-  }
-  /**
-   * Whoever is looking tapped a box, anywhere on it. When it's their own, the second of two taps shakes off what landed on it, as long as there was
-   * something there at the first. Otherwise it's only another tap, so popcorn can be tapped out of a box quickly. Answers whether it shook.
-   */
-  tap(id: string, at: number): boolean {
-    const { last } = this;
-    if (last?.id === id && last.extra && at - last.at < TWICE) {
-      this.last = null;
-      this.shed(id);
-      this.hooks.shed?.(id);
-      return true;
-    }
-    this.last = this.tubs.get(id)?.me ? { id, at, extra: this.extraOn(id) } : null;
-    return false;
-  }
-  /**
-   * A box shakes itself like a wet dog, and what isn't its own popcorn flies off to both sides. None of it is a throw, and it falls past everyone
-   * until it lands (`jolted`), or it would only be for whoever is beside them to shake off. What it leaves gaps in grows back, so no answer changes.
-   */
-  shed(id: string) {
-    const t = this.tubs.get(id);
-    if (!t) return;
-    this.play();
-    const { pile } = t, unseen = this.still || !this.inView(t);
-    // Something else in their hand is a new Tub with the same popcorn, and a new answer is new popcorn.
-    const now = () => { const o = this.tubs.get(id); return o?.pile === pile ? o : null; };
-    const off: (() => Bit | null)[] = [
-      ...pile.extra.map((p) => () => {
-        const o = now(), b = o && this.pluck(o, p.id);
-        if (!b) return null;
-        o.growAt = this.clock + (unseen ? 0 : 1.1);
-        [b.x, b.y] = this.drawnAt(o, p.x, p.y);
-        return b;
-      }),
-      ...this.bits.filter((b) => b.on === id).map((b) => () => (b.on === id && this.bits.includes(b) ? b : null)),
-    ];
-    if (unseen) return off.forEach((take) => { const b = take(); if (b) this.remove(b); });
-    t.shedAt = this.clock;
-    t.ouchTill = this.clock + SHEDS;
-    // The first tap threw one up, which would often come down on the box again once it's clean.
-    for (const b of this.bits) if (b.from === id && b.on === null && b.to === null && !b.held && !b.thrown && !b.going && !b.beak) b.jolted = true;
-    off.forEach((take, i) => this.later(0.06 + i * EACH_OFF, () => {
-      const b = take(), [middle] = this.at(t, 60, 0);
-      if (!b) return;
-      const out = Math.abs(b.x - middle) > 4 ? Math.sign(b.x - middle) : i % 2 ? 1 : -1;
-      Object.assign(b, { vx: out * this.between(170, 460), vy: -this.between(330, 620), spin: out * this.between(6, 16), on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false, since: this.clock });
-      this.crumbs(b, 1);
-    }));
-  }
-
   /** One lands on a heap. False when there's no room for it. */
   private land(t: Tub, x: number, flavor: Flavor): boolean {
     t.squashV += 5;
@@ -716,11 +668,6 @@ export class Toss {
     t.rock += t.rockV * dt;
     t.squashV += (-t.squash * 420 - t.squashV * 14) * dt;
     t.squash += t.squashV * dt;
-    const s = this.clock - t.shedAt;
-    if (s < SHEDS) {
-      const less = Math.sin((Math.PI * s) / SHEDS) * SWAYS;
-      [t.rock, t.rockV] = [Math.sin(s * QUICK) * less, Math.cos(s * QUICK) * QUICK * less];
-    }
     // Everyone watches what's in a hand, or else the fastest thing in the air.
     let seen: { x: number; y: number } | null = null, fastest = 200;
     for (const b of [...this.bits, ...this.fallen.map((o) => ({ ...o.loose, held: false }))]) {
@@ -1008,17 +955,27 @@ export class Toss {
     if (!t) return null;
     // Anything else that's used while it's all stopped starts it again first, or nothing would happen.
     const played = this.play() ? "off" : null, trick = trickOf(t.hand);
-    if (played && trick === "remote") return played;
+    if (played && trick === "remote") {
+      this.hooks.feel?.("rigid");
+      return played;
+    }
     // Tapped twice in a row, it does it once.
     if (t.act?.trick === trick && this.clock - t.act.at < WHEN[trick] + (trick === "jump" ? 0.08 : 0.2)) return played;
+    const was = t.act;
+    t.ours = true;
     this.start(t);
+    // Not for an umbrella that only stays open longer. With less motion, only the first of them has something to go with it.
+    if (t.act && t.act !== was && t.act.at === this.clock)
+      for (const [after, tap] of TRICK_FEELS[t.act.trick].slice(0, this.still ? 1 : undefined)) this.later(after, () => this.hooks.feel?.(tap));
     return "on";
   }
   /** It was tapped on somebody else's phone, and `use` answered with this there. `to` is what `landsOn` did. */
   follow(id: string, on: boolean, to?: string) {
     const t = this.tubs.get(id);
     this.play();
-    if (t && on) this.start(t, to);
+    if (!t || !on) return;
+    t.ours = false;
+    this.start(t, to);
   }
   private start(t: Tub, to?: string) {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
@@ -1035,8 +992,7 @@ export class Toss {
       if (this.tubs.get(t.id) !== t) return;
       if (trick === "flare") this.fire(t);
       if (trick === "fireworks") this.celebrate(t);
-      // Not in the middle of shaking itself, which the second of two quick taps on it does.
-      if (trick === "remote" && this.clock - t.shedAt > SHEDS) [this.paused, this.stale] = [t.id, true];
+      if (trick === "remote") [this.paused, this.stale] = [t.id, true];
       if (trick === "clap") this.cut(t);
       if (trick === "torch") this.flareUp(t);
       if (trick === "wave") this.wave(t);
@@ -1065,8 +1021,9 @@ export class Toss {
       const by = this.at(t, 114, 25);
       return this.light({ kind: "flare", from: by, to: by, takes: 0 });
     }
-    // It never goes off past the sides or the top, so it can be seen, and it always goes up.
-    this.light({ kind: "flare", from: [x, y], to: [clamp(x + (w / 2 - x) * 0.3, 60, w - 60), Math.min(y - 40, Math.max(58, y - 300))], takes: CLIMB });
+    // It leans in toward the middle, never the same way or as high twice. It never goes off past the sides or the top, so it can be seen, and it always goes up.
+    const across = x + (w / 2 - x) * 0.3 + this.between(-70, 70), high = Math.max(58 + this.between(0, 45), y - this.between(250, 345));
+    this.light({ kind: "flare", from: [x, y], to: [clamp(across, 60, w - 60), Math.min(y - 40, high)], takes: CLIMB });
     t.rockV -= 5;
     t.squashV += 7;
     for (let i = 0; i < 4; i++) this.hooks.smoke?.(x + this.between(-7, 7), y + this.between(-5, 5), 1.3);
@@ -1158,14 +1115,41 @@ export class Toss {
       if (!this.still) o.squashV += 5;
     }
     if (this.still) return void (this.bits = this.bits.filter((b) => b.held));
-    for (const b of this.bits) {
-      if (b.held || b.going || b.beak) continue;
-      const home = this.homeOf(b);
-      if (!home) continue;
-      const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
-      b.going = { id: home.id, at: this.clock + this.between(0, 0.22), x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
-      Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+    for (const b of this.bits) this.sendHome(b, this.between(0, 0.22));
+  }
+  /** One loose piece goes back where it came from, unless something has it. */
+  private sendHome(b: Bit, after: number) {
+    const home = b.held || b.going || b.beak ? undefined : this.homeOf(b);
+    if (!home) return;
+    const far = Math.hypot(b.x - home.spot.x, b.y - home.spot.y);
+    b.going = { id: home.id, at: this.clock + after, x: b.x, y: b.y, takes: 0.42 + far / 1900, up: this.between(40, 120) };
+    Object.assign(b, { on: null, to: null, of: null, aims: [], calm: 0, vx: 0, vy: 0, thrown: false, jolted: false, spin: this.between(-16, 16) });
+  }
+
+  /**
+   * Somebody has sneezed (idle.ts), and a few pieces jump out of their box. Nobody threw them, so none is ever a hit: they go past everyone else, lie about
+   * for a moment and then go home, or a page that's left open would slowly be covered in popcorn. One that somebody picks up or cuts isn't part of it anymore.
+   */
+  sneeze(person: string, side: -1 | 1) {
+    const t = this.tubs.get(person);
+    if (!t || t.mood !== "in") return;
+    this.hooks.word?.(...this.at(t, 60 + side * 30, this.headOf(t) + 4), "Achoo!", 1.6);
+    if (this.still) return;
+    t.squashV += 9;
+    t.rockV += side * 2;
+    t.hat.nudge(side * 2.6);
+    const out: Bit[] = [];
+    for (let i = 0; i < Math.min(SNEEZED, t.pile.pieces.length >> 1); i++) {
+      const p = t.pile.nearest(60 + (i - 1.5) * 14, 0), b = p && this.pluck(t, p.id);
+      if (!b) continue;
+      const far = i / (SNEEZED - 1);
+      Object.assign(b, { vx: side * (40 + 230 * far) + this.between(-40, 40), vy: -this.between(620, 760) + far * 160, spin: side * this.between(5, 14), jolted: true });
+      out.push(b);
     }
+    // Nobody is picking at it, so it doesn't hurt, and nothing grows back while they're still on their way.
+    t.ouchTill = 0;
+    t.growAt = this.clock + HOME + 2;
+    this.later(HOME, () => out.forEach((b, i) => this.bits.includes(b) && !b.thrown && !b.half && this.sendHome(b, i * 0.16)));
   }
   /** The box a loose piece goes back to: its own, or for one that was thrown from somewhere else, the nearest it can drop into. */
   private homeOf(b: Bit): Tub | undefined {
@@ -1658,20 +1642,20 @@ export class Toss {
     const over = (g: Gull) => g.left <= 0 && this.clock - g.born > TAKES.gull;
     if (this.gulls.some(over)) [this.gulls, this.stale] = [this.gulls.filter((g) => !over(g)), true];
   }
-  /** One that flies off through a flare catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
+  /** One that flies off through a flare or a firework catches fire. It would be gone before anybody saw, so it flies in circles first, and then it's off again. */
   private scorch(g: Gull, dt: number) {
     if (this.still) return;
     const { w } = this.room, size = FRANTIC * g.k, round = (Math.PI * 2 * CIRCLES) / PANICS;
     if (!g.fire) {
-      const l = this.lights.find((o) => o.kind === "flare" && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < (o.lit ? SCORCH[1] * o.scale : SCORCH[0]) + 16 * g.k);
+      const l = this.lights.find((o) => (o.kind === "flare" || o.kind === "firework") && o.left > 0.25 && Math.hypot(g.x - o.x, g.y - 18 * g.k - o.y) < scorches(o) + 16 * g.k);
       if (!l) return;
       // The circles go down from where it is and towards the middle, so all of them can be seen.
       g.face = g.x < w / 2 ? 1 : -1;
       g.fire = { at: this.clock, across: clamp((w / 2 - g.x - g.face * 0.7 * (size / round)) / PANICS, -140 * g.k, 140 * g.k), smoked: 0 };
       this.stale = true;
       this.hooks.feathers?.(g.x, g.y - 18 * g.k);
-      // Over the flare, which would cover it, and never off the top.
-      this.hooks.word?.(l.x, Math.max(34, l.y - 40), "SQUAWK!");
+      // Over what did it, which would cover it, and never off the top.
+      this.hooks.word?.(l.x, Math.max(34, l.y - scorches(l)), "SQUAWK!");
     }
     const { fire } = g, s = this.clock - fire.at, a = s * round;
     if (this.clock - fire.smoked > 0.04) [fire.smoked] = [this.clock, this.hooks.smoke?.(g.x - g.vx * 0.03 + this.between(-3, 3), g.y - 18 * g.k - g.vy * 0.03 + this.between(-3, 3), 1.2 * g.k)];
@@ -1732,6 +1716,7 @@ export class Toss {
     Object.assign(t.puff, { n: 0, size: 0, v: 0, gone: this.clock + 1.7 });
     this.light({ kind: "bang", from: [x, y], to: [0, 0], takes: 0.4 });
     this.hooks.word?.(x, y + 14, "BANG!");
+    if (t.ours) this.hooks.feel?.("heavy");
     this.hooks.scraps?.(x, y);
     for (const o of this.tubs.values()) {
       o.scareTill = this.clock + 1.1;
@@ -1740,7 +1725,7 @@ export class Toss {
         o.hopAt = this.clock;
         o.rockV += this.between(-4, 4);
         const { at, turn } = this.hatAt(o);
-        if (o.hat.knock(at, turn, o.spot.k, [this.between(-110, 110), -this.between(560, 760), this.between(-7, 7)])) this.stale = true;
+        if (o.hat.knock(at, turn, o.spot.k, [this.between(-110, 110), -this.between(560, 760), this.between(-7, 7)])) this.lost(o);
         for (let i = 0; i < 2 && o.mood === "in"; i++) this.hop(o.id);
       });
     }
@@ -1805,6 +1790,7 @@ export class Toss {
       });
     });
     if (!this.still) for (const b of BEATS) this.later(b, () => [...this.tubs.values()].forEach((o) => (o.squashV += 2.5)));
+    if (t.ours && !this.still) for (const b of BEATS) for (const [after, tap] of BEAT) this.later(b + after, () => this.hooks.feel?.(tap));
   }
   private moveHeart(p: Prop) {
     const s = this.clock - p.since, all = this.clock - p.born, [mx, my] = p.mid, go = (doing: Prop["doing"]) => ([p.doing, p.since, p.from] = [doing, this.clock, [p.x, p.y]]);
@@ -2067,7 +2053,8 @@ export class Toss {
       t.squashV += 9;
       t.rockV += way * 3.5;
       t.ouchTill = this.clock + 0.45;
-      if (t.hat.knock(at, turn, t.spot.k, [way * this.between(60, 150), -this.between(480, 620), way * this.between(5, 9)])) this.stale = true;
+      if (t.hat.knock(at, turn, t.spot.k, [way * this.between(60, 150), -this.between(480, 620), way * this.between(5, 9)])) this.lost(t);
+      else if (t.me) this.hooks.feel?.("medium");
       if (t.mood === "in") this.hop(t.id);
       this.hooks.crumbs?.(c.x, c.y, 3);
       this.hooks.word?.(c.x, c.y - 4, "Bonk!");
@@ -2098,7 +2085,7 @@ export class Toss {
     for (const o of this.tubs.values()) {
       if (again && (o.leap.y <= 0 || o.leap.twice)) continue;
       if (!again) o.squashV -= 7;
-      Object.assign(o.leap, { v: again ? LEAPS * 0.78 : LEAPS, twice: again, flip: again ? this.clock : -9 });
+      Object.assign(o.leap, { v: again ? LEAPS * 0.78 : LEAPS, twice: again, flip: again ? this.clock : -9, ours: o === t && t.ours });
       o.aweTill = this.clock + 0.42;
       if (o !== t && !this.busy(o) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
       if (again) this.dustUnder(o, o.leap.y);
@@ -2119,7 +2106,8 @@ export class Toss {
     l.y += l.v * dt;
     l.v -= FALLS * dt;
     if (l.y > 0) return l.y;
-    Object.assign(l, { y: 0, v: 0, twice: false, flip: -9 });
+    if (l.ours) this.hooks.feel?.("medium");
+    Object.assign(l, { y: 0, v: 0, twice: false, flip: -9, ours: false });
     this.dustUnder(t);
     return 0;
   }
@@ -2282,6 +2270,119 @@ export class Toss {
     this.stale = true;
   }
 
+  // ===== The scenery =====
+
+  /** How long ago something in the scenery was tapped, in seconds, or null when nothing is happening to it. */
+  stirredFor = (id: ThingId) => { const at = this.stirred.get(id); return at === undefined || this.still ? null : this.clock - at; };
+  /** How long the canoe has been going around. */
+  roundFor = () => (this.roundAt === null || this.still ? null : this.clock - this.roundAt);
+  /** Where a crab from the crab tree is, from its place on it. `held` is the one that's drawn in front of everything while somebody has it. */
+  crabPose(i: number, held = false): Stirred {
+    const c = this.caught, off = this.offTree.get(i);
+    if (c?.crab !== i) return crabAt(i, off && !this.still ? this.clock - off.at : 0, off?.from);
+    const at = this.onTree(i, c.x, c.y - c.lift);
+    return { ...caughtAt(at.x, at.y, this.still ? 0 : this.clock - c.at), shows: held ? 1 : 0 };
+  }
+  get stirring() { return this.caught !== null || this.roundAt !== null || this.stirred.size + this.offTree.size > 0; }
+  /**
+   * Something in the scenery was tapped, here or on somebody else's phone, where it may have been one crab that was pulled off. Answers with what to
+   * tell the others, or null when it did nothing: in the middle of it, another tap only starts everything again after a remote.
+   */
+  touch({ id, crab, round }: Touched): Touched | null {
+    const played = this.play();
+    if (crab !== undefined) return this.offTheTree(crab), { id, crab };
+    if (id === "canoe" && this.roundAt === null && (round || this.stirred.has(id))) return (this.roundAt = this.clock), { id, round: true };
+    if (this.stirred.has(id) || (id === "canoe" && this.roundAt !== null)) return played ? { id } : null;
+    this.stirred.set(id, this.clock);
+    if (id === "crab-tree") TREE_CRABS.forEach((_, i) => this.offTheTree(i, 0.1 + (i % 4) * 0.09));
+    if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp(i));
+    return { id };
+  }
+  private offTheTree(crab: number, wait = 0) {
+    if (!this.offTree.has(crab) && this.caught?.crab !== crab) this.offTree.set(crab, { at: this.clock + wait, from: null });
+  }
+  /** A place on the page, from a crab's own place on the tree. */
+  private onTree(i: number, x: number, y: number) {
+    const tree = this.standing("crab-tree"), [, , left, up] = TREE_CRABS[i];
+    return tree ? { x: ((x - tree.x) / tree.k) * tree.way - left, y: (y - tree.y) / tree.k - up } : { x: 0, y: 0 };
+  }
+  /** The crab closest to a finger, wherever it has got to, or null when there's none close enough to get hold of. */
+  crabNear(x: number, y: number): number | null {
+    const tree = this.standing("crab-tree");
+    if (!tree) return null;
+    const far = TREE_CRABS.map((_, i) => { const at = this.onTree(i, x, y), is = this.crabPose(i); return Math.hypot(at.x - is.x, at.y - is.y) * tree.k; });
+    const i = far.indexOf(Math.min(...far));
+    return far[i] < Math.max(20, 22 * tree.k) ? i : null;
+  }
+  /** Somebody pulls a crab off. */
+  pullCrab(crab: number, x: number, y: number, at: number, touch: boolean) {
+    this.play();
+    this.offTree.delete(crab);
+    this.caught = { crab, at: this.clock, x, y, touch, lift: 0, trail: [] };
+    this.moveCrab(x, y, at);
+  }
+  /** It never leaves the picture, or there would be nothing to see between the fingers. */
+  moveCrab(x: number, y: number, at: number) {
+    const c = this.caught, { scenery } = this.room;
+    if (!c || !scenery) return;
+    [c.x, c.y] = [clamp(x, scenery.x + 14 * scenery.k, scenery.x + (ACROSS - 14) * scenery.k), clamp(y, scenery.y - (TALL - 14) * scenery.k, scenery.y - 14 * scenery.k)];
+    c.trail = [...c.trail.filter(([, , t]) => at - t < 90), [x, y, at]];
+  }
+  /** It drops, or flies off if it was flung, and makes its own way back. On the other phones it drops straight off the tree. `gone` is when the phone took the finger away. */
+  dropCrab(at: number, gone = false): Touched | null {
+    const c = this.caught, tree = this.standing("crab-tree"), { scenery } = this.room;
+    this.caught = null;
+    if (!c || !tree || !scenery) return null;
+    const { crab } = c, from = this.onTree(crab, c.x, c.y - c.lift), [first, last] = [c.trail[0], c.trail.at(-1)!], t = (last[2] - first[2]) / 1000;
+    const speed = (d: number) => (gone || t < 0.02 || at - last[2] > 80 ? 0 : clamp(d / t / tree.k, -1400, 1400));
+    const vy = speed(last[1] - first[1]), falls = fallsFor(crab, { y: from.y, vy });
+    // It lands somewhere in the picture, too.
+    const here = tree.x + (TREE_CRABS[crab][2] + from.x) * tree.way * tree.k, lands = clamp(here + speed(last[0] - first[0]) * tree.k * falls, scenery.x + 24 * scenery.k, scenery.x + (ACROSS - 24) * scenery.k);
+    this.offTree.set(crab, { at: this.clock, from: { ...from, vx: falls ? ((lands - here) * tree.way) / tree.k / falls : 0, vy } });
+    return { id: "crab-tree", crab };
+  }
+  /** The campfire pops one. It goes up behind whoever is in the way, and on its way down it can land on anyone, as a handful does. */
+  private popUp(i: number) {
+    const fire = this.standing("campfire");
+    if (!fire) return;
+    Object.assign(this.add(true, "butter", fire.x + (i - 1.5) * 9 * fire.k, fire.y - 34 * fire.k), { vx: (i - 1.5) * 110 + this.between(-40, 40), vy: -this.between(640, 860), spin: this.between(-14, 14), scale: 0.5, jolted: true, rises: true });
+  }
+  /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
+  private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
+    const { scenery } = this.room, p = scenery?.things.find((t) => t.id === id);
+    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y), way: p.flip ? -1 : 1 } : null;
+  }
+  /** Popcorn knocks crabs off the crab tree on its way past. It isn't slowed down, or a throw would end differently on another phone. */
+  private meetTree(b: Bit) {
+    if (Math.hypot(b.vx, b.vy) < 200) return;
+    const tree = this.standing("crab-tree");
+    if (!tree || Math.abs(b.x - tree.x) > 190 * tree.k) return;
+    TREE_CRABS.forEach(([, , x, y, , size], i) => {
+      if (Math.hypot(b.x - tree.x - x * tree.way * tree.k, b.y - tree.y - y * tree.k) < this.radius(b) * 0.6 + 14 * size * tree.k) this.offTheTree(i);
+    });
+  }
+  /** It bounces off the lean-to's roof and over the side, so there's never any left lying on it. While that's lying on the ground, it goes past. */
+  private meetRoof(b: Bit) {
+    const hut = this.standing("lean-to"), r = this.radius(b);
+    if (!hut || b.vy < 0 || isFlat(this.stirredFor("lean-to"))) return;
+    const top = hut.y - ROOF.up * hut.k, over = b.x - hut.x;
+    if (Math.abs(over) > ROOF.half * hut.k || b.wasY + r > top + 3 || b.y + r <= top) return;
+    this.bump(b, 0, -1, b.y + r - top);
+    [b.vx, b.vy] = [b.vx + (Math.sign(over) || 1) * this.between(50, 120), Math.min(b.vy, -this.between(170, 250))];
+  }
+  /** A kernel that comes down in the campfire pops. */
+  private meetFire(b: Bit) {
+    const fire = ripe(b) && b.vy > 0 ? this.standing("campfire") : null;
+    if (!fire) return;
+    const hot = fire.y - 16 * fire.k;
+    if (Math.abs(b.x - fire.x) < 36 * fire.k + this.radius(b) && b.wasY <= hot && b.y > hot) this.pop(b);
+  }
+  private tidyScenery() {
+    for (const [id, at] of this.stirred) if (this.clock - at >= LASTS[id]) this.stirred.delete(id);
+    for (const [crab, { at, from }] of this.offTree) if (this.clock - at >= crabLasts(crab, from)) this.offTree.delete(crab);
+    if (this.roundAt !== null && this.clock - this.roundAt >= ROUND) this.roundAt = null;
+  }
+
   // ===== The hand vacuum =====
 
   /** It's running, with its mouth here. It starts everything again after a remote, or nothing would move. */
@@ -2430,7 +2531,7 @@ export class Toss {
     if (h.tub) {
       h.tub.tug = null;
       h.tub.stale = true;
-      if (!cut && !this.tap(h.tub.id, at)) this.hop(h.tub.id);
+      if (!cut) this.hop(h.tub.id);
       return;
     }
     const b = h.bit!;
@@ -2545,11 +2646,29 @@ export class Toss {
     this.struck(t, b);
     this.shake(t, b, vx, vy);
     b.to = null;
-    if (Math.hypot(vx, vy) > KNOCK && hard > KNOCK / 2 && t.hat.knock(at, turn, k, [vx * 0.4 + this.between(-90, 90), Math.min(0, vy * 0.2) - this.between(420, 560), (Math.sign(vx) || -side) * this.between(5, 11)])) this.crumbs(b, 3);
+    if (Math.hypot(vx, vy) > KNOCK && hard > KNOCK / 2 && t.hat.knock(at, turn, k, [vx * 0.4 + this.between(-90, 90), Math.min(0, vy * 0.2) - this.between(420, 560), (Math.sign(vx) || -side) * this.between(5, 11)])) {
+      this.crumbs(b, 3);
+      this.lost(t, b);
+    }
     return true;
+  }
+  /** A hat has come off, and `b` is the popcorn that did it, if it was popcorn. */
+  private lost(t: Tub, b?: Bit) {
+    this.stale = true;
+    if (t.me || b?.thrown) this.feel(THUMP, b);
+  }
+  /** The last piece that was felt. */
+  private felt: { piece: number | null; at: number; tap: Tap } = { piece: null, at: -9, tap: "soft" };
+  /** Popcorn is felt. One piece can hit a box a few times in a moment, on its way between two that are side by side, and that's still one tap. */
+  private feel(tap: Tap, b?: Bit) {
+    const { felt } = this;
+    if (b && felt.piece === b.id && this.clock - felt.at < 0.25 && !isStronger(tap, felt.tap)) return;
+    this.felt = { piece: b?.id ?? null, at: this.clock, tap };
+    this.hooks.feel?.(tap);
   }
 
   private struck(t: Tub, b: Bit) {
+    if (t.me) this.feel(hitTap(Math.hypot(b.came.vx, b.came.vy)), b);
     // One that bounces off their hat and then lands in their box is one hit.
     if (!b.thrown || this.clock - b.hitAt < (b.bounced === t.id ? 9 : 0.5)) return;
     b.hitAt = this.clock;
@@ -2596,6 +2715,7 @@ export class Toss {
       b.on = null;
       for (const t of this.tubs.values()) if (this.deflect(t, b)) break;
       if ([...this.tubs.values()].some((t) => this.snap(t, b))) continue;
+      if (!lying) this.meetTree(b);
       // Something on its way in starts outside the window, and comes past everyone else's box.
       const to = b.to !== null && this.tubs.get(b.to);
       if (to && b.aims.length) {
@@ -2623,6 +2743,7 @@ export class Toss {
         this.bump(b, 0, -1, b.y + r - shelf.y);
         b.on = "shelf";
       }
+      if (!lying) (this.meetRoof(b), this.meetFire(b));
       if (!lying && b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
     }
     this.jostle();
@@ -2787,6 +2908,7 @@ export class Toss {
   /** Moves everything on by `dt` seconds. */
   tick(dt: number) {
     if (!this.paused) this.clock += dt;
+    if (this.caught) this.caught.lift += ((this.caught.touch ? 26 : 0) - this.caught.lift) * Math.min(1, dt * 14);
     for (const [pointer, h] of this.hands) {
       const b = h.bit;
       h.quiet += dt;
@@ -2806,6 +2928,7 @@ export class Toss {
     this.due = this.due.filter((d) => d.at > this.clock);
     for (const d of now) d.go();
     if (this.paused) return;
+    this.tidyScenery();
     this.burn();
     this.homeward(dt);
     this.moveBirds(dt);
@@ -2833,11 +2956,11 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.stale;
-    if (this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>
-        !t.act && !t.lift && this.clock - t.shedAt > SHEDS && !t.stock.gone && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
+        !t.act && !t.lift && !t.stock.gone && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
         !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
     );
   }

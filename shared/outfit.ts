@@ -15,8 +15,8 @@ import type { Kind } from "./types.ts";
 // choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
 // the show's title in a file of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
 //
-// One thing in a set can be its `prize`. It's only for whoever got everything right on the question the group asked for it
-// (shared/questions.ts), which can be nobody. It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
+// One thing in a set can be its `prize`. It's only for whoever had the closest guess on the question the group asked for it
+// (shared/questions.ts). It's the only thing anyone has to win (the owner's choice, 27 December 2026). A show with no
 // set, or a set with no prize yet, can still be won: it's saved, and they have the prize once it's drawn. A prize is something to hold: that's
 // all that can be drawn by itself or in gray (`PrizeAlone`, web/src/asking.tsx; `gray`, web/src/parts.ts).
 //
@@ -42,7 +42,9 @@ export const showName = (id: ShowId) => showWith(id).name;
 /** Lower case, with nothing but letters and numbers in it, so a colon or a capital doesn't matter. */
 const plainName = (name: string) => name.normalize("NFKD").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** Which set goes with something they watch or play. One made in another country counts ("Love Is Blind: UK"), and a game with a show's name doesn't. */
-export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s) => s.kind === t.kind && `${plainName(t.name)} `.startsWith(`${plainName(s.name)} `))?.id ?? null;
+export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s) => s.kind === t.kind && startsAs(t.name, s.name))?.id ?? null;
+/** Whether a name is that one, or that one with more after it. */
+export const startsAs = (name: string, start: string) => `${plainName(name)} `.startsWith(`${plainName(start)} `);
 /** Which sets there are to pick from. `had` is what the group has on or has finished, and the day it was. */
 export const setsOut = (had: { kind: Kind; name: string; on: string }[]): ShowId[] =>
   SHOWS.filter(({ id }) => { const { waits } = showWith(id); return !waits || had.some((t) => showFor(t) === id && t.on >= waits); }).map((s) => s.id);
@@ -107,8 +109,9 @@ export const PARTS = {
     { id: "purple", name: "Purple" }, { id: "blue", name: "Blue" }, { id: "teal", name: "Teal" }, { id: "green", name: "Green" }, { id: "plum", name: "Plum" },
   ],
   clothes: [
-    { id: "none", name: "None" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
-    { id: "safari-vest", name: "Safari vest", from: "outlast" },
+    { id: "none", name: "None" }, { id: "t-shirt", name: "T-shirt" }, { id: "hoodie", name: "Hoodie" }, { id: "sweater", name: "Sweater" }, { id: "pajamas", name: "Pajamas" }, { id: "bathrobe", name: "Bathrobe" },
+    { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
+    { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
   ],
   shape: SHAPES,
   flavor: [
@@ -124,7 +127,6 @@ export const PARTS = {
   glasses: [
     { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
-    { id: "binoculars", name: "Binoculars", from: "outlast" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
@@ -240,7 +242,7 @@ export const MOST_SAVED = 24;
 export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.

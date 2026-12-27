@@ -93,6 +93,16 @@ describe("a flare gun", () => {
     const from = t.lights[0].from[1];
     expect(t.lights[0].to[1]).toBeLessThan(from);
   });
+  it("doesn't go off in the same place every time", () => {
+    const { t, run } = start(["flare-gun"]), ends: [number, number][] = [];
+    for (let i = 0; i < 6; i++) {
+      t.use("front/ana");
+      run(WHEN.flare + 0.05);
+      ends.push(t.lights[0].to);
+      run(5);
+    }
+    for (const axis of [0, 1]) expect(new Set(ends.map((e) => Math.round(e[axis]))).size).toBeGreaterThan(3);
+  });
   it("has everyone watch it", () => {
     const { t, run } = start(["flare-gun"]);
     t.use("front/ana");
@@ -1232,11 +1242,11 @@ describe("a bow", () => {
       expect(said.words).toContain("Thwop!");
     }
   });
-  it("sets it on fire when it flies off through a flare, and it goes around in circles before it's gone", () => {
+  it.each(["flare-gun", "gold-flare-gun"] as const)("sets it on fire when it flies off through what a %s fires, and it goes around in circles before it's gone", (gun) => {
     let burned = 0, all = 0;
     for (const to of ["front/ben", "front/cam", "front/dee"])
       for (const first of [0, 0.25, 0.5, 1.5, 2]) {
-        const { t, run, rest, said } = start([BOW, "none", "flare-gun", "flare-gun"]), had = heaps(t);
+        const { t, run, rest, said } = start([BOW, "none", gun, gun]), had = heaps(t);
         t.follow("front/ana", true, to);
         const [g] = t.gulls, seen: [number, number, number][] = [];
         const look = () => {
@@ -1260,12 +1270,12 @@ describe("a bow", () => {
         expect(Math.abs(circles[87][2] - circles[0][2])).toBeGreaterThan(Math.PI * 3);
         expect(g.y).toBeLessThan(0);
       }
-    // It takes some luck.
+    // It takes some luck, and less of it with fireworks, which are bigger and come one after another.
     expect(burned).toBeGreaterThan(0);
-    expect(burned).toBeLessThan(all / 2);
+    expect(burned).toBeLessThan(gun === "flare-gun" ? all / 2 : all);
   });
-  it("leaves one that's only sitting there alone when a flare goes by", () => {
-    const { t, run } = start([BOW, "none", "none", "flare-gun"]);
+  it.each(["flare-gun", "gold-flare-gun"] as const)("leaves one that's only sitting there alone when what a %s fires goes by", (gun) => {
+    const { t, run } = start([BOW, "none", "none", gun]);
     t.follow("front/ana", true, "front/cam");
     const [g] = t.gulls;
     t.use("front/dee");

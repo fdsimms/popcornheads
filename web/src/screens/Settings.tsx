@@ -46,9 +46,10 @@ export function Settings() {
         <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, with: beside })}>
           <h2 className="big">You</h2>
           <div className="item yours">
-            <Box of={me} size="6rem" lively />
+            <Box of={me} size="6rem" lively idles />
             <A href="/box" className="btn">Change your box</A>
           </div>
+          {s.wants.drawer && s.wants.list.length + s.wants.later.length > 0 && <A href="/box?wanted" className="link">See what people would like to wear</A>}
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
           <button className="btn main" disabled={busy}>Save</button>

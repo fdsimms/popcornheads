@@ -9,10 +9,14 @@ import { type IdOf, type Outfit, PARTS, PART_NAMES, type Part, type ShowId, type
 // of ROOM: a code from before it has nothing there, which reads as the first in its list. There's only enough left over for one with 4
 // choices, so after that a code has to be longer.
 
-export const NUMBERS: { [P in Part]: readonly IdOf<P>[] } = {
+/** What was taken out of the app for good (the owner's choice, 27 December 2026, over putting it away). Its number stays taken, and an old code with it puts on nothing there. */
+export const GONE = ["binoculars"] as const;
+const isGone = (id: string) => (GONE as readonly string[]).includes(id);
+
+export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[] } = {
   print: ["stripes", "plain", "thin", "dots", "checks", "zigzag", "stars", "hearts", "jungle", "vines", "crabs"],
   ink: ["white", "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "plum"],
-  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest"],
+  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest", "bikini-top", "t-shirt", "hoodie", "sweater", "pajamas", "bathrobe"],
   shape: ["mound", "big", "pigtails", "swoop", "tower", "flat", "slide", "buns", "long", "bangs", "ponytail", "mohawk"],
   flavor: ["butter", "cheddar", "caramel", "cheddar-caramel", "chocolate", "cotton-candy", "blue-raspberry", "sour-apple", "rainbow"],
   eyes: ["dots", "big", "wide", "lashes", "sleepy", "smiling", "wink", "side-eye", "brows", "starry", "love", "one", "laughing", "teary", "crying", "worried", "scared", "angry", "suspicious", "doubtful", "eye-roll", "dizzy"],
@@ -60,7 +64,8 @@ export function outfitIn(text: string): Outfit | "newer" | null {
   if (sent % CHECK || sent / CHECK >= PRIME || n < 0n) return null;
   const ids: Partial<Record<Part, string>> = {};
   for (const [part, most] of ROOM) {
-    ids[part] = NUMBERS[part][Number(n % BigInt(most))];
+    const id = NUMBERS[part][Number(n % BigInt(most))];
+    ids[part] = id && isGone(id) ? PARTS[part][0].id : id;
     n /= BigInt(most);
   }
   // Anything still left is a part that was added since.
@@ -70,7 +75,7 @@ export function outfitIn(text: string): Outfit | "newer" | null {
 const without = (outfit: Outfit, parts: readonly Part[]): Outfit => ({ ...outfit, ...Object.fromEntries(parts.map((part) => [part, PARTS[part][0].id])) });
 /**
  * What of an outfit goes in the code somebody sends, which is all of it but a prize. Nobody else could put one on, and whoever got the code would
- * learn that its sender had guessed right, maybe before they've looked at what happened. `kept` is what that was, to tell the sender.
+ * learn that its sender had won, maybe before they've looked at what happened. `kept` is what that was, to tell the sender.
  */
 export function sendable(outfit: Outfit): { outfit: Outfit; kept: Thing[] } {
   const kept = prizesOn(outfit).map(({ part, id }) => ({ part, id, name: nameOf(part, id) }));

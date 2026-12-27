@@ -404,6 +404,57 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX cards_group ON cards(group_id);
   `,
+  `
+  -- Things to wear that people would like drawn (wanted.ts), for whoever started the group. Nobody wrote down who that was before this, so it's taken to
+  -- be whoever has been in it the longest.
+  ALTER TABLE groups ADD COLUMN started_by TEXT REFERENCES people(id) ON DELETE SET NULL;
+  UPDATE groups SET started_by = (SELECT id FROM people WHERE group_id = groups.id AND guest = 0 ORDER BY seat LIMIT 1);
+  CREATE TABLE wanted (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    by_id TEXT REFERENCES people(id) ON DELETE SET NULL,
+    words TEXT NOT NULL,
+    place TEXT NOT NULL,                 -- where it goes: PLACES in shared/wanted.ts
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,  -- the show it's for, which was on
+    seen INTEGER NOT NULL,               -- how far whoever suggested it had got in that, so it can wait for everyone else
+    made_at TEXT NOT NULL
+  );
+  CREATE INDEX wanted_group ON wanted(group_id);
+  CREATE TABLE wanted_too (
+    wanted_id TEXT NOT NULL REFERENCES wanted(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    PRIMARY KEY (wanted_id, person_id)
+  );
+  `,
+  `
+  -- When the closest guesses for a prize tie, everyone votes on who gets it (questions.ts). tied is who it's between, as a JSON list, and stays
+  -- afterwards. vote_by is the last day to vote, and null once that's over.
+  ALTER TABLE questions ADD COLUMN tied TEXT;
+  ALTER TABLE questions ADD COLUMN vote_by TEXT;
+  ALTER TABLE guesses ADD COLUMN vote TEXT REFERENCES people(id) ON DELETE SET NULL;
+  -- opened is now 1 for someone who knows what happened and 2 for someone who knows who won too, which only a vote makes two different things.
+  UPDATE guesses SET opened = 2 WHERE opened = 1;
+  `,
+  `
+  -- Weekly questions (weekly.ts). A title's setup is JSON, and each question it asks says which of them it is.
+  ALTER TABLE titles ADD COLUMN weekly TEXT;
+  -- 1 once nobody wants to be reminded to have things drawn for it.
+  ALTER TABLE titles ADD COLUMN no_drawings INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE questions ADD COLUMN weekly TEXT;
+  ALTER TABLE questions ADD COLUMN yesno INTEGER NOT NULL DEFAULT 0;
+  -- 1 when whoever it turns out to be is off the show after.
+  ALTER TABLE questions ADD COLUMN leaves INTEGER NOT NULL DEFAULT 0;
+  CREATE UNIQUE INDEX questions_weekly ON questions(title_id, locks, weekly) WHERE weekly IS NOT NULL;
+  `,
+  `
+  -- What a group has around everyone's boxes on Now while a show is on (scenery.ts). There's no row until somebody changes it.
+  CREATE TABLE scenery (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    place TEXT NOT NULL,                 -- where the show is: PLACES in shared/scenery.ts
+    things TEXT NOT NULL,                -- a JSON list
+    PRIMARY KEY (group_id, place)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

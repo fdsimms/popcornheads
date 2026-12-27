@@ -175,8 +175,25 @@ export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1
 
 // ===== Faces =====
 
+/** What a face is doing by itself (moves.ts). With none of it, it's how it always is. */
+export interface Stir {
+  /** How far shut the eyes are, from 0 to 1, and for eyes with eyelids, how far those have come down. */
+  lid?: number;
+  droop?: number;
+  /** How far down the eyebrows have moved. Less than 0 is up. */
+  brow?: number;
+  /** For eyes that are something else: how big it is, and how far it has turned, in degrees. */
+  size?: number;
+  spin?: number;
+  /** How far around rolling eyes have gone, how far open a winking one is, and how far down a drop of sweat has run. */
+  roll?: number;
+  open?: number;
+  drop?: number;
+  /** How far one of the shut eyes of somebody who can't is open. */
+  peek?: number;
+}
 /** How a face is: their answer, and where it's looking, each way from -1 to 1. `skin` is the color of the box. */
-export interface Face { mood: Mood; x: number; y: number; skin: string }
+export interface Face extends Stir { mood: Mood; x: number; y: number; skin: string }
 /** How far down the eyes and the mouth are. */
 export const EY = 97, MY = 109;
 /** Something for each eye. `s` is -1 for the left one and 1 for the right. */
@@ -198,7 +215,7 @@ export const say = (now: () => string, still: (mood: Mood) => string = () => "")
 export const fist = (c: string) => solid(oval(100, 114, 6.4), c);
 
 /** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. `tip` is how much further that is while it wobbles. `wide` is how far the popcorn goes to each side there when none has been taken. */
-export interface Worn { tint: string; at: [x: number, y: number, turn: number]; tip: number; mood: Mood; wide: Sides; on: Under }
+export interface Worn { tint: string; at: [x: number, y: number, turn: number]; tip: number; mood: Mood; wide: Sides; on: Under; /** It has come off, so there's nothing under it. */ alone?: true }
 /**
  * Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it follows the popcorn or reaches down over the
  * box, and one that's also `behind` grows out from behind the popcorn. One with `tint` comes in colors.

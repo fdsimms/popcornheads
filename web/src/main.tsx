@@ -12,6 +12,7 @@ import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
+import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
 import { Dress } from "./screens/Dress.tsx";
@@ -33,6 +34,10 @@ import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
 import { Over, Try } from "./screens/Try.tsx";
 import { Vote } from "./screens/Vote.tsx";
+import { Drawings } from "./screens/Drawings.tsx";
+import { Week } from "./screens/Week.tsx";
+import { Weekly } from "./screens/Weekly.tsx";
+import { wantedPage } from "./wanted.tsx";
 
 function Screen() {
   const address = useAddress();
@@ -59,7 +64,7 @@ function Inside({ address }: { address: string }) {
     first === "together" ? <Together />
     : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
-    : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} />
+    : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />
     : null;
   // A guest has these and their night, and the server refuses them the rest.
   if (s.visit) return first === "" ? <Guest /> : (night ?? <Lost />);
@@ -79,6 +84,9 @@ function Inside({ address }: { address: string }) {
     : first === "ask" && second ? <Ask key={address} id={second} prize={searchParams.has("prize")} back={back ?? "/"} />
     : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
     : first === "questions" && second ? <Questions key={second} id={second} />
+    : first === "weekly" && second ? <Weekly key={second} id={second} />
+    : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
+    : first === "drawings" && second ? <Drawings key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />
@@ -91,4 +99,4 @@ function Lost() {
 
 registerWorker();
 openFromPhone();
-createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /><Welcome /></StrictMode>);

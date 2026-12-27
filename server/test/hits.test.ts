@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { MOST_THROWN, type Thrown, type Volley, readThrown, tapped } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, readThrown, tapped } from "../../shared/thrown.ts";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
-import { setup } from "./helpers.ts";
+import { onNow as open, setup } from "./helpers.ts";
 
 const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, half: false, flavor: "butter", piece: 1, hit: null, blocked: false, caught: false, ...more });
 const pieces = (to: string, n: number) => ({ thrown: Array.from({ length: n }, (_, i) => piece(to, { piece: i })) });
@@ -63,24 +63,6 @@ describe("popcorn thrown at someone", () => {
 });
 
 describe("popcorn thrown while others have the app open", () => {
-  /** Opens the connection a phone on Now has. `sent` is what has come since the last time. */
-  const open = async (d: Phone) => {
-    const res = await d.raw("GET", "/api/popcorn/live");
-    expect(res.headers.get("content-type")).toBe("text/event-stream");
-    const reader = res.body!.getReader();
-    let text = "";
-    void (async () => {
-      for (let r = await reader.read(); !r.done; r = await reader.read()) text += new TextDecoder().decode(r.value);
-    })();
-    const sent = async (): Promise<(Volley | null)[]> => {
-      await new Promise((done) => setTimeout(done, 5));
-      const all = text.split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6)) as Volley | null);
-      text = "";
-      return all;
-    };
-    return { sent, close: () => reader.cancel() };
-  };
-
   it("reaches them right away, and still waits for whoever it hit until they've seen it land", async () => {
     const a = await setup();
     const [ana, ben, cam] = [await open(a.Ana), await open(a.Ben), await open(a.Cam)];
@@ -158,18 +140,6 @@ describe("popcorn thrown while others have the app open", () => {
     for (const x of [{}, { ...on, of: 4 }, { ...on, row: "x".repeat(21) }, { ...on, on: "yes" }]) expect(await a.Cam.no("/api/popcorn/use", x)).toBe("Tap what somebody is holding.");
     expect(await ana.sent()).toEqual([]);
     expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
-    await Promise.all([ana.close(), ben.close()]);
-  });
-  it("sees a box that's tapped twice shake itself, but only ever its own person's", async () => {
-    const a = await setup();
-    const [ana, ben] = [await open(a.Ana), await open(a.Ben)];
-    await ana.sent(), await ben.sent();
-    expect(await a.Ben.post("/api/popcorn/shake", { row: "front", of: a.ids.Ana })).toEqual({ ok: true });
-    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], shook: { row: "front" }, saved: null }]);
-    expect(await ben.sent()).toEqual([]);
-    for (const x of [{}, { row: 4 }, { row: "x".repeat(21) }]) expect(await a.Ben.no("/api/popcorn/shake", x)).toBe("Tap your own box twice.");
-    expect(await ana.sent()).toEqual([]);
-    expect((await a.device().call("POST", "/api/popcorn/shake", { row: "front" })).status).toBe(401);
     await Promise.all([ana.close(), ben.close()]);
   });
   it("hears that somebody has something else in their hand, and nothing more", async () => {

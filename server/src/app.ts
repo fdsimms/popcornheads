@@ -24,13 +24,16 @@ import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as questions from "./questions.ts";
+import * as weekly from "./weekly.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { createTossing, shakeOff, tapHand, tellDressed, throwPopcorn } from "./tossing.ts";
+import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
+import { createTossing, tapHand, tellChanged, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
+import * as wanted from "./wanted.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
 
@@ -487,14 +490,17 @@ export function createApp(deps: Deps) {
     tossing.tell(ctx.group.id, by, (id): Volley | null => { const used = seen.get(id); return used ? { by, thrown: [], used, saved: null } : null; });
     return c.json({ ok: true });
   });
-  // Only ever their own box, so there's nobody to name.
-  me.post("/popcorn/shake", async (c) => {
+  me.post("/popcorn/touch", async (c) => {
     const b = await body(c);
     const ctx = c.get("ctx"), by = ctx.me!.id;
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
-    const seen = shakeOff(ctx, b);
-    tossing.tell(ctx.group.id, by, (id): Volley | null => (seen.there.includes(id) ? { by, thrown: [], shook: seen.shook, saved: null } : null));
+    const touched = touchScenery(ctx, b), there = touched ? whoKnows(ctx, touched) : [];
+    if (touched) tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], touched, saved: null } : null));
     return c.json({ ok: true });
+  });
+  change("/scenery", (ctx, b) => {
+    changeScenery(ctx, b);
+    tellChanged(ctx, tossing);
   });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
 
@@ -531,8 +537,17 @@ export function createApp(deps: Deps) {
   change("/titles/:id/caught-up", (ctx, b, id) => questions.caughtUp(ctx, id, b.episode));
   change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b.picks));
   change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
+  change("/questions/:id/vote", (ctx, b, id) => questions.voteFor(ctx, id, b.person));
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
+  change("/titles/:id/weekly", (ctx, b, id) => weekly.setUp(ctx, id, b));
+  change("/titles/:id/no-drawings", (ctx, _b, id) => weekly.noDrawings(ctx, id));
+
+  // Things to wear that people would like drawn
+  change("/wanted", (ctx, b) => wanted.suggestWear(ctx, b));
+  change("/wanted/:id/too", (ctx, b, id) => wanted.wantToo(ctx, id, b.want));
+  change("/wanted/:id/ready", (ctx, _b, id) => wanted.wantedReady(ctx, id));
+  change("/wanted/:id/remove", (ctx, _b, id) => wanted.removeWanted(ctx, id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
@@ -568,7 +583,7 @@ export function createApp(deps: Deps) {
   // Settings
   change("/me", (ctx, b) => {
     ctx.visit ? guests.dress(ctx, b) : members.editMe(db, ctx.me!, b);
-    if ("outfit" in b || "box" in b) tellDressed(ctx, tossing);
+    if ("outfit" in b || "box" in b) tellChanged(ctx, tossing);
   });
   change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
   change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));
