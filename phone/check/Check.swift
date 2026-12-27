@@ -9,8 +9,8 @@ struct Sent: Decodable {
   let card: CardAttributes.ContentState
   let at: Double
 
-  /// As if it had just come from the server.
-  var attributes: CardAttributes { CardAttributes(night: "night", server: "", key: "", ahead: at - Date().timeIntervalSince1970) }
+  /// As if it had just come from the server, or as if it were `early`, with that many more seconds to go.
+  func attributes(early: Double = 0) -> CardAttributes { CardAttributes(night: "night", server: "", key: "", ahead: at - Date().timeIntervalSince1970 - early) }
 }
 
 enum Fixtures {
@@ -66,7 +66,7 @@ struct Page: View {
     VStack(alignment: .leading, spacing: 6) {
       ForEach(Array(shown.dropFirst(number * 4).prefix(4).enumerated()), id: \.offset) { _, one in
         Text(one.0.name + (one.1 ? ", then" : "")).font(.caption)
-        FrontRow(attributes: one.0.attributes, state: one.0.card, stale: one.1)
+        FrontRow(attributes: one.0.attributes(), state: one.0.card, stale: one.1)
           .background(Color(hex: one.0.card.colors.page))
           .clipShape(RoundedRectangle(cornerRadius: 24))
           .frame(width: 366)
@@ -78,7 +78,7 @@ struct Page: View {
   }
 }
 
-/// Puts a real card up, and wakes the phone up for it a little later, once this app is in the background.
+/// Puts a real countdown up, wakes the phone up for it once this app is in the background, and then leaves it to change at 0 by itself.
 struct Live: View {
   let sent: Sent
   @State private var said = "Starting"
@@ -86,16 +86,21 @@ struct Live: View {
 
   var body: some View {
     Text(said).task(id: phase) {
-      guard phase == .active, Activity<CardAttributes>.activities.isEmpty else { return }
+      guard phase == .active, said == "Starting" else { return }
+      for old in Activity<CardAttributes>.activities { await old.takeDown() }
+      let attributes = sent.attributes(early: 50)
+      let zero = attributes.onThisPhone(sent.card.next!.at)
+      let content = ActivityContent(state: sent.card, staleDate: zero)
       do {
-        let card = try Activity.request(attributes: sent.attributes, content: ActivityContent(state: sent.card, staleDate: nil), pushType: nil)
+        let card = try Activity.request(attributes: attributes, content: content, pushType: nil)
+        try String(Int(zero.timeIntervalSince1970)).write(to: URL.documentsDirectory.appending(path: "zero.txt"), atomically: true, encoding: .utf8)
         said = "Up"
         let time = UIApplication.shared.beginBackgroundTask()
-        Task.detached {
-          try? await Task.sleep(for: .seconds(9))
-          await card.update(ActivityContent(state: sent.card, staleDate: nil), alertConfiguration: AlertConfiguration(title: "Press play at 0", body: "", sound: .default))
-          try? await Task.sleep(for: .seconds(8))
-          await UIApplication.shared.endBackgroundTask(time)
+        Task {
+          while UIApplication.shared.applicationState != .background { try? await Task.sleep(for: .seconds(0.5)) }
+          try? await Task.sleep(for: .seconds(6))
+          await card.update(content, alertConfiguration: AlertConfiguration(title: "Press play at 0", body: "", sound: .default))
+          UIApplication.shared.endBackgroundTask(time)
         }
       } catch {
         said = "Couldn't put it up: \(error)"
