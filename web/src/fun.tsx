@@ -1,4 +1,5 @@
 import { type ReactNode, memo, useEffect, useLayoutEffect, useReducer } from "react";
+import { Linked } from "./linked.tsx";
 import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
@@ -152,7 +153,7 @@ export function Words({ words, act }: { words: string; act: Act | null }): React
   }
   const long = act === "drawn" ? DRAWN.exec(words) : null;
   // The span is for measuring how wide it is (`place`, stage.tsx).
-  if (!long) return <p>{act === "shout" ? <span>{words}</span> : words}</p>;
+  if (!long) return <p>{act === "shout" ? <span>{words}</span> : <Linked words={words} />}</p>;
   // The letter that goes on and on swells and shrinks again. However many there are, only so many of them.
   const letters = [...long[0]], size = (i: number) => 1 + 0.75 * Math.sin((Math.PI * (i + 0.6)) / (letters.length + 0.2));
   return (

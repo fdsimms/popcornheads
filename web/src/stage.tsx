@@ -8,6 +8,8 @@ import { land } from "./landing.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { Picture } from "./pics.tsx";
+import { picName } from "../../shared/pics.ts";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { AGAIN, actOf, keptOff, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
@@ -272,7 +274,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     const still = calm();
     const late = (l: { at: number }) => l.at !== BEFORE && now.current - l.at > LATE;
     // With less motion, popcorn is in words. What somebody used is only ever seen.
-    const shown = fresh.filter((l) => l.words || (still && !first && l.pieces)).map((l): Puff => ({ id: l.id, late: late(l), fresh: !first }));
+    const shown = fresh.filter((l) => l.words || l.pic || (still && !first && l.pieces)).map((l): Puff => ({ id: l.id, late: late(l), fresh: !first }));
     const ups = loud.filter((u) => !over.current.has(u.id));
     for (const u of ups) over.current.add(u.id);
     setPuffs((old) => [...old.filter((p) => all.has(p.id)), ...shown]);
@@ -287,7 +289,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     for (const l of fresh) {
       if (late(l)) continue;
       // Once it's there to be said.
-      if (l.words) later(30, () => act(l));
+      if (l.words || l.pic) later(30, () => act(l));
       if (!l.pieces || l.by === me.id) continue;
       toss(l.by, l.to, l.pieces, { popped: true, flavor: (person(l.by) ?? NOBODY).outfit.flavor, blocked: keptOff(l, lines) }, 0, { id: l.id, from: 0 });
       fly(keysFrom(stuck, l.id));
@@ -431,13 +433,13 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
           <b className={yours ? "off" : undefined}>{name(l.by)}</b>
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
-        {l.words ? <Words words={l.words} act={actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
+        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? <Words words={l.words} act={actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>
     );
   };
-  /** Whether it can be reacted to: words that are with everyone else by now, of something that isn't over. */
-  const open = (l: Line & { state?: Unsent["state"] }) => !talk.done && !!l.words && !l.state;
+  /** Whether it can be reacted to: words or a picture that are with everyone else by now, of something that isn't over. */
+  const open = (l: Line & { state?: Unsent["state"] }) => !talk.done && !!(l.words || l.pic) && !l.state;
   const picked = picking ? puffs.findIndex((p) => p.id === picking.id) : -1;
   const to = picking && all.get(picking.id);
 
@@ -471,7 +473,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
                   {inside(p, i, l)}
                   {how === "love" && <Hearts />}
                   {(open(l) || on) && (
-                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
+                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : l.pic ? `React to the ${picName(l.pic)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
                       {on ? <Chips on={on} fresh={(by, what) => !!marked.current && !marked.current.has(markKey(l.id, by, what))} /> : <Icon d={ICONS.react} size={20} />}
                     </button>
                   )}

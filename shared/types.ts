@@ -416,6 +416,8 @@ export interface State {
   prizes: Prize[];
   wants: Wants;
   pushKey: string | null;
+  /** Whether there are GIFs to send in the chat. */
+  gifs: boolean;
   /** The night an iPhone with the app should have a card for on its Lock Screen (web/src/phone.ts). */
   card: string | null;
   /** When new seasons were last looked up, as an instant. */

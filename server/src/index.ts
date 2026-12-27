@@ -13,6 +13,9 @@ import { checkOut } from "./released.ts";
 import { liveIgdb } from "./igdb.ts";
 import { liveTmdb } from "./tmdb.ts";
 import { openDb } from "./db.ts";
+import { liveGifs } from "./klipy.ts";
+import { diskPhotos } from "./photos.ts";
+import { photoIds } from "./talk.ts";
 import { createDemos } from "./demo.ts";
 import { LogMailer, NoMailer, ResendMailer } from "./mail.ts";
 import { sweepLinks } from "./members.ts";
@@ -52,7 +55,10 @@ const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oo
 
 const cards = createCards(db, env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM_ID ? new AppleCards(env.APPLE_KEY, env.APPLE_KEY_ID, env.APPLE_TEAM_ID) : new NoCards(), now);
 
-const app = createApp({ db, sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, webUrl, now }) });
+const gifs = env.KLIPY_API_KEY ? liveGifs(env.KLIPY_API_KEY, fetch) : undefined;
+const photos = diskPhotos(join(dirname(path), "photos"));
+
+const app = createApp({ db, gifs, photos, sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
 
 // The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
 app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
@@ -97,6 +103,7 @@ function sweep() {
 function daily() {
   sweepLinks(db, now());
   sweepCodes(db, now());
+  photos.sweep(photoIds(db));
   db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
   try {
     backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP);

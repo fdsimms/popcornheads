@@ -6,6 +6,7 @@ import { keepTyping, typing } from "./keyboard.ts";
 import { FLECKS } from "./landing.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
+import { picName } from "../../shared/pics.ts";
 import { type Line, REACTIONS, type Reaction } from "../../shared/talk.ts";
 
 // Reacting to what someone said, as in iMessage: hold it or tap it twice, then pick one of six. With a mouse there's a button beside it. What
@@ -65,7 +66,7 @@ export const reactionsText = (on: On, name: (id: string) => string) => [...on].m
 /** How long a finger has to stay, how far it can slip meanwhile, and how soon a second tap makes it two. In milliseconds and pixels. */
 export const HOLD = 400, SLIP = 10;
 const TWICE = 350;
-const lineAt = (t: EventTarget) => ((t as Element).closest("button") ? undefined : (t as Element).closest<HTMLElement>("[data-line]")?.dataset.line);
+const lineAt = (t: EventTarget) => ((t as Element).closest("button, a") ? undefined : (t as Element).closest<HTMLElement>("[data-line]")?.dataset.line);
 /** For a finger on whatever has a `data-line`. `held` is when it's still down as this opens. */
 export function useHold(open: (id: string, held: boolean) => void) {
   const down = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -156,7 +157,7 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
   const mine = on.get(me.id);
   return (
     <div
-      ref={root} className="reacting" role="dialog" aria-label={`React to "${line.words}"`} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
+      ref={root} className="reacting" role="dialog" aria-label={line.pic ? `React to the ${picName(line.pic)}` : `React to "${line.words}"`} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
       onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && close()}
     >
       <div className={yours ? "card yours" : "card"}>

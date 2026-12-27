@@ -1,5 +1,6 @@
 import { addTitle, castVote, startRound, startWatching } from "./actions.ts";
 import { DEMO_COOKIE, createApp } from "./app.ts";
+import type { Gifs } from "./klipy.ts";
 import { NoCards } from "./apple.ts";
 import { createCards } from "./cards.ts";
 import { type Cast, type Phone, createCast } from "./cast.ts";
@@ -41,6 +42,7 @@ export interface Demos {
 type Real = Pick<GroupRow, "tz" | "own_countdown">;
 interface Deps {
   sources: Sources;
+  gifs?: Gifs;
   webUrl: string;
   now: () => Date;
 }
@@ -83,12 +85,12 @@ export function createDemos(deps: Deps): Demos {
   };
 }
 
-export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
+export function createDemo({ sources, gifs, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
   const db = openDb(":memory:");
   const { groupId, you, them, guest } = seed(db, who, tz, now());
   // Who counts down is your group's choice, and there's no Settings in here to make it.
   db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
-  const app = createApp({ db, sources, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
+  const app = createApp({ db, sources, gifs, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
   const cast = createCast({ db, app, groupId, you: you.id, them, guest, now });
   return {
     app,
