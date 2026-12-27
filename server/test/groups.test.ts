@@ -150,6 +150,19 @@ describe("deleting a group", () => {
     expect(left).toEqual({ groups: 1, people: 1, devices: 1 });
     expect((await a.device().call("GET", `/api/join/${a.code}`)).status).toBe(404);
   });
+  it("takes every table with it, a new one too", async () => {
+    const { db } = await setup();
+    // An email's code and a picture's colors aren't any one group's.
+    const shared = ["groups", "codes", "pictures"];
+    const names = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((t) => t.name);
+    const goes = new Set(["groups"]);
+    const goesWith = (t: string) => (db.prepare(`PRAGMA foreign_key_list(${t})`).all() as { table: string; on_delete: string }[]).some((k) => k.on_delete === "CASCADE" && goes.has(k.table));
+    for (let before = 0; before !== goes.size; ) {
+      before = goes.size;
+      for (const t of names) if (goesWith(t)) goes.add(t);
+    }
+    expect(names.filter((t) => !goes.has(t) && !shared.includes(t))).toEqual([]);
+  });
   it("signs you out when it was the only one you were in", async () => {
     const a = await setup();
     const x = a.device();
