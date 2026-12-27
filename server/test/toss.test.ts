@@ -533,6 +533,17 @@ describe("hats", () => {
       expect(inside(a)).toBeLessThan(2);
       expect(700 - l.y).toBeGreaterThan(15);
     });
+    it("stay out of the vacuum when it takes the popcorn from under them", () => {
+      const a = piled("tree-frog", 200, 42), l = a.drop({ x: 200, y: 560 });
+      a.run(0.5);
+      const { y } = l, pieces = a.t.bits.length;
+      let highest = y;
+      a.t.vacuum(l.x, y - 45);
+      for (let i = 0; i < 30; i++) (a.run(1 / 60), (highest = Math.min(highest, l.y)));
+      expect(a.t.bits.length).toBeLessThan(pieces);
+      expect(y - highest).toBeLessThan(8);
+      expect(l.y).toBeGreaterThan(y + 5);
+    });
     it("go along when it's bounced by the page moving, and aren't picked up by what flies past", () => {
       const a = piled("tree-frog", 200, 42), l = a.drop({ x: 200, y: 560 });
       a.run(0.7);

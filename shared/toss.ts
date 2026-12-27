@@ -205,6 +205,8 @@ export interface Bit {
   awake: number;
   /** The page moving bounced it up, or it has just been cut in half, so it goes past the ticket and the boxes until it has come to rest. */
   jolted: boolean;
+  /** That was up off the tabs, where it was lying (the page moved, a wave, a bang), so a hat that was on it goes up with it. A piece that's only falling or being pulled past carries nothing. */
+  up: boolean;
   /** The one box it's on its way to, for something thrown while they were away. */
   to: string | null;
   /** Whose box it came off, or null for one that came from off the screen. */
@@ -383,7 +385,7 @@ export class Toss {
       b.vx += this.between(-0.3, 0.3) * up;
       b.vy = -up * this.between(0.6, 1);
       b.spin += this.between(-0.02, 0.02) * up;
-      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: true });
+      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: true });
     }
   }
 
@@ -520,8 +522,7 @@ export class Toss {
   /** What a hat or a crab that's off can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
   private get ground(): Ground {
     const corn = this.bits.flatMap((b) => {
-      // What the page bounced up was lying there a moment ago. What a sword has cut is `jolted` as well, but it's still on its way down.
-      const bounced = b.jolted && (b.on !== null || b.cutBy === null), on = bounced ? "floor" : b.on;
+      const bounced = b.jolted && b.up, on = bounced ? "floor" : b.on;
       const lying = !b.held && !b.going && !b.beak && b.to === null && (bounced || Math.hypot(b.vx, b.vy) < 150);
       return lying && (on === "floor" || on === "shelf") ? [{ x: b.x, y: b.y, r: this.radius(b), on, air: bounced } as const] : [];
     });
@@ -598,7 +599,7 @@ export class Toss {
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
     const id = this.next++;
-    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, cutBy: null, fended: false, going: null };
+    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, cutBy: null, fended: false, going: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -908,7 +909,7 @@ export class Toss {
       this.later(later(Math.hypot(b.x - x, b.y - y)), () => {
         if (b.held || b.going || b.beak || b.on === null) return;
         // Only what's on the tabs goes behind the boxes on its way, as it does when the page is scrolled.
-        Object.assign(b, { vy: -this.between(330, 460), vx: b.vx + this.between(-30, 30), spin: this.between(-7, 7), jolted: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
+        Object.assign(b, { vy: -this.between(330, 460), vx: b.vx + this.between(-30, 30), spin: this.between(-7, 7), jolted: b.on === "floor", up: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
       });
   }
 
@@ -1000,7 +1001,7 @@ export class Toss {
       const h = halves[i], [over, down] = [Math.cos(turn) * half, Math.sin(turn) * half], out = this.between(150, 230);
       [h.x, h.y] = [midX + over * 6 * this.size, midY + down * 6 * this.size];
       [h.wasX, h.wasY, h.vx, h.vy] = [h.x, h.y, vx + over * out, vy + down * out - this.between(130, 210)];
-      Object.assign(h, { half, drawn: b.drawn, from: b.from, turn, spin: half * this.between(4, 11), aims: [], of: null, to: null, cutBy: t.id, past: null, since: this.clock, calm: 0, awake: 0, thrown: false, jolted: true, bounced: null });
+      Object.assign(h, { half, drawn: b.drawn, from: b.from, turn, spin: half * this.between(4, 11), aims: [], of: null, to: null, cutBy: t.id, past: null, since: this.clock, calm: 0, awake: 0, thrown: false, jolted: true, up: false, bounced: null });
     });
   }
 
@@ -1213,7 +1214,7 @@ export class Toss {
     if (this.still) return;
     for (const b of this.bits) {
       if (b.on === null || b.held || b.going || b.beak) continue;
-      Object.assign(b, { vx: b.vx + this.between(-80, 80), vy: -this.between(380, 560), spin: this.between(-8, 8), jolted: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
+      Object.assign(b, { vx: b.vx + this.between(-80, 80), vy: -this.between(380, 560), spin: this.between(-8, 8), jolted: b.on === "floor", up: b.on === "floor", on: null, calm: 0, awake: 0, thrown: false });
     }
   }
 
@@ -1251,7 +1252,7 @@ export class Toss {
       if (far > SUCKS * this.size) continue;
       const speed = 320 + 800 * (1 - far / (SUCKS * this.size));
       // Like one the page has bounced, it goes past the ticket and the boxes on its way.
-      Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true });
+      Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
     }
   }
   /** How small a piece has got on its way in. */
@@ -1547,7 +1548,7 @@ export class Toss {
       const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
       b.calm = resting ? b.calm + dt : 0;
       if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
-      if (b.calm > 0.5) b.thrown = b.jolted = false;
+      if (b.calm > 0.5) b.thrown = b.jolted = b.up = false;
       b.x = clamp(b.x, r, w - r);
       b.y = Math.min(b.y, floor - r);
     }
