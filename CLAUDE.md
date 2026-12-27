@@ -315,6 +315,12 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
   and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
   and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+- **Everyone in the scenery reacts to the rain** (`shared/wet.ts`, tested; faces in `web/src/wet.ts`; the owner's choice, 27 December 2026, all five of the ideas in a mock). A face takes it the way its eyes
+  say, or else its mouth (`takesRain`): it catches drops, enjoys it, glares or shivers. So new eyes or a new mouth that's cross or scared goes in the lists there, or it catches drops like any other. Popcorn goes limp, but
+  stays well over the rim, because how full a box is is somebody's answer. A coconut's umbrella opens by itself, and whoever is beside it leans in. Crabs dance, frogs ribbit, and when it's over they shake it off one after another. Water
+  is a `Prop`, so none of it is ever a hit. Everything new that's out in the rain has to be as it was once it's over (`server/test/rain.test.ts`).
+- **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
+  thing with a flame asks `burning`.
 - **With the canoe, there's a race down the river to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026), from a button on the scenery. It's there for whoever can have the canoe
   (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen that. Getting there first wins nothing, because the prize is the only thing anybody wins, and
   nobody gets a message: Now says who's waiting, while they wait. None of it is saved. Guests aren't in it. The demo's show has no scenery, so it isn't there either.

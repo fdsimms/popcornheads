@@ -29,24 +29,24 @@ export interface Moves extends Stir {
 
 const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2);
 /** What something is `t` seconds in: a time, what it is then, the next time, what it is by then, and so on. */
-const at = (t: number, ...keys: number[]) => {
+export const at = (t: number, ...keys: number[]) => {
   if (t <= keys[0]) return keys[1];
   for (let i = 2; i < keys.length; i += 2) if (t <= keys[i]) return keys[i - 1] + (keys[i + 1] - keys[i - 1]) * ease((t - keys[i - 2]) / (keys[i] - keys[i - 2]));
   return keys[keys.length - 1];
 };
 /** Back and forth, that many times a second. */
-const wave = (t: number, times: number) => Math.sin(t * Math.PI * 2 * times);
+export const wave = (t: number, times: number) => Math.sin(t * Math.PI * 2 * times);
 /** Shut for a moment. */
-const blink = (t: number, from: number) => at(t, from, 0, from + 0.07, 1, from + 0.12, 1, from + 0.2, 0);
+export const blink = (t: number, from: number) => at(t, from, 0, from + 0.07, 1, from + 0.12, 1, from + 0.2, 0);
 
-const smile = (w = 8) => pen(`M${60 - w} ${MY - 2.4}Q60 ${MY + 4} ${60 + w} ${MY - 2.4}`, 2.5);
-const chewing = (t: number) => {
+export const smile = (w = 8) => pen(`M${60 - w} ${MY - 2.4}Q60 ${MY + 4} ${60 + w} ${MY - 2.4}`, 2.5);
+export const chewing = (t: number) => {
   const w = 5.2 + wave(t, 3.2) * 1.3, h = 1.6 + wave(t, 3.2) * 1.5;
   return pen(`M${num(60 - w)} ${num(MY - h / 2)}Q60 ${num(MY + h * 1.4)} ${num(60 + w)} ${num(MY - h / 2)}`, 2.6);
 };
 const licking = (x: number) => solid(oval(x, MY + 1.6 + (1 - Math.abs(x - 60) / 7) * 1.6, 3.3, 2.8), ROSE, HAIR);
 /** An open mouth that's `w` and `h` across from its middle, with a tongue once there's room for one. */
-const agape = (w: number, h: number) => {
+export const agape = (w: number, h: number) => {
   const y = MY - 3 + h, up = h * 0.42;
   return bit(oval(60, num(y), num(w), num(h))) + (h > 5 ? bit(`M${num(60 - w * 0.68)} ${num(y + h * 0.66)}Q60 ${num(y + up * 0.2)} ${num(60 + w * 0.68)} ${num(y + h * 0.66)}Q60 ${num(y + h * 1.2)} ${num(60 - w * 0.68)} ${num(y + h * 0.66)}Z`, "#D9756F") : "");
 };

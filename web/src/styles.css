@@ -934,6 +934,16 @@ button.band { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
 }
+/* In the rain they dance, and so do the ones on the crab tree (camp.ts puts `pouring` on the scenery). */
+@media (prefers-reduced-motion: no-preference) {
+  .pouring .lively .climb { animation: jig 0.46s ease-in-out infinite; }
+  .pouring .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: jig 0.5s ease-in-out infinite; }
+  .pouring .jigs.other { animation-delay: -0.25s; }
+}
+@keyframes jig { 0%, 100% { transform: translateX(-2px) rotate(-13deg); } 25%, 75% { transform: translateY(-2.4px); } 50% { transform: translateX(2px) rotate(13deg); } }
+/* Rain on somebody's head (popcorn.tsx). */
+.patter { animation: patter 0.39s step-end infinite; }
+@keyframes patter { 0% { opacity: 1; } 33% { opacity: 0; } }
 @keyframes climb { 0%, 12%, 100% { transform: none; } 2%, 7% { transform: translateY(0.7px) rotate(-7deg); } 4.5%, 9.5% { transform: translateY(-0.7px) rotate(7deg); } }
 
 /* Water on the banana leaf (outlast.ts): each drop swells under the edge, hangs there a moment and falls. Only on a lively box, like the frog. */

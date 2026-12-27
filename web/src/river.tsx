@@ -71,7 +71,7 @@ const SAT = "-46 -78 212 226";
 async function faces(of: Dressed, dots: number): Promise<Faces> {
   // Both hands are on the paddle.
   const sits: Dressed = { box: of.box, outfit: { ...of.outfit, hand: "none" } }, [x, y, w, h] = SAT.split(" ").map(Number);
-  const look: Look = { heap: fullHeap(hairOf(of.outfit), "in", of.outfit.body), short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, x: 0, y: 0, doing: null };
+  const look: Look = { heap: fullHeap(hairOf(of.outfit), "in", of.outfit.body), short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, wets: false, x: 0, y: 0, doing: null };
   const one = async (doing: Doing): Promise<Pic> => ({
     of: await drawn(
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${w} ${h}`} width={w} height={h}>

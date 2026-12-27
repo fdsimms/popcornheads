@@ -6,7 +6,8 @@ import { BOW, TIP_AT } from "../../shared/tricks.ts";
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
 export const LEAF = "#6F9A44", FERN = "#4C763A", LIME = "#93B455", KHAKI = "#BFA36A", BARK = "#7A5232";
-const OLIVE = "#7E8250", MUD = "#7A5438", FLARE = "#E36A35", SKY = "#9BD3F0", TRIM = "#3F6FC4";
+export const FLARE = "#E36A35";
+const OLIVE = "#7E8250", MUD = "#7A5438", SKY = "#9BD3F0", TRIM = "#3F6FC4";
 /** A long leaf from its stem, pointing up. */
 export const leaf = (x: number, y: number, a: number, l: number, w: number, c = LEAF) =>
   turn(

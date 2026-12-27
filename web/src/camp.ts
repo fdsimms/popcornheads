@@ -1,11 +1,12 @@
 import { FROM, TO, across } from "./backdrop.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
-import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
+import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { FLOOR, ROOM, ROOM_BACK } from "./room.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
+import { DOUSES } from "../../shared/wet.ts";
 
 // The scenery from Outlast (shared/scenery.ts; what's there while nothing is on is room.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
 // tapped (shared/stir.ts says how), around its own 0, 0. The crab tree and the canoe are drawn from what the group said about them, not from a picture.
@@ -23,7 +24,7 @@ const crabTree = part(
     pen("M-8 -70Q-4 -100 -8 -130M8 -110Q11 -140 6 -176M-6 -168Q-8 -190 0 -216M2 -58V-76", 2, mix(TRUNK, DARK, 0.35)) + pen("M-13 -150Q-13 -186 -4 -230", 2.4, mix(TRUNK, "#ffffff", 0.22)),
 );
 /** Each crab on it is by itself, so it can be gone while it's off (shared/toss.ts). */
-const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead]) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", crabArt({ kind, pose, lead, k })))).join("");
+const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead], i) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", part(i % 2 ? "jigs other" : "jigs", crabArt({ kind, pose, lead, k }))))).join("");
 
 const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3])).join("");
 /** Its back, something to sleep on, two posts and a roof of leaves tied to them. */
@@ -40,7 +41,8 @@ const leanTo = part(
 export const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
 
 const campfire =
-  solid(oval(0, 0, 47, 10), "#5B4130", THIN) + strap("M-30 2L24 -14M30 2L-24 -14M0 4L4 -14", 9, BARK, THIN) + part("burns", part("flickers", flame(-15, -14, 1.35) + flame(17, -14, 1.2) + flame(0, -12, 2.1))) +
+  solid(oval(0, 0, 47, 10), "#5B4130", THIN) + strap("M-30 2L24 -14M30 2L-24 -14M0 4L4 -14", 9, BARK, THIN) + `<g class="embers" opacity="0">${bit(oval(-9, -7, 5, 1.8) + oval(10, -8, 4.4, 1.7) + oval(1, -3.4, 3.6, 1.5), FLARE) + bit(oval(-8, -7.2, 2.2, 0.8) + oval(9.4, -8.2, 1.9, 0.8), GOLD)}</g>` +
+  part("burns", part("flickers", flame(-15, -14, 1.35) + flame(17, -14, 1.2) + flame(0, -12, 2.1))) +
   [[-40, 2], [-24, 8], [-5, 11], [15, 10], [33, 6], [45, -1]].map(([x, y], i) => solid(oval(x, y, 10, 7.5), i % 2 ? "#A79C8F" : "#8C8279", HAIR)).join("");
 
 const frond = (a: number, l: number, c: string) => {
@@ -146,11 +148,16 @@ export function poseThing(thing: Element, id: ThingId, s: number | null) {
 /** Puts everything where it is now. `el` is all of the scenery, front row included, where anyone in the canoe says how far they are from its middle. */
 export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   pour(el, toss.stirredFor("rain"));
+  el.classList.toggle("pouring", pourAt(toss.stirredFor("rain")) > DOUSES);
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")), tip = (tips * Math.PI) / 180;
   for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {
-    const id = thing.dataset.thing as ThingId;
+    const id = thing.dataset.thing as ThingId, { burning } = toss;
     poseThing(thing, id, toss.stirredFor(id));
+    if (id === "campfire" && burning < 1) {
+      pose(thing.querySelectorAll(".burns"), { ...REST, wide: 0.35 + burning * 0.65, tall: burning, shows: burning ? 1 : 0 });
+      pose(thing.querySelectorAll(".embers"), { ...REST, shows: toss.embers });
+    }
     // Each is there twice, because everything has an outline.
     if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => it.setAttribute("opacity", toss.isOff(i % TREE_CRABS.length) ? "0" : "1"));
     if (id !== "canoe") continue;

@@ -422,7 +422,10 @@ describe("popcorn in the scenery", () => {
     expect(t.stirredFor("rain")! < 1.1).toBe(true);
     t.play();
     run(t, LASTS.rain);
-    expect([t.stirredFor("rain"), t.settled]).toEqual([null, true]);
+    expect(t.stirredFor("rain")).toBeNull();
+    // Everybody still has to dry off, and the fire to catch (rain.test.ts).
+    run(t, 4);
+    expect(t.settled).toBe(true);
   });
   it("lets a crab be pulled off by hand and taken anywhere on the page, and it falls from there", () => {
     const t = start([fresh("crab-tree")]), i = 9, [, , x, y] = TREE_CRABS[i], [px, py] = spot("crab-tree", x, -y);

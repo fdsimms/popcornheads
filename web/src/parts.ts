@@ -147,7 +147,7 @@ const TEAR = "#8ED4F7";
 /** A drop of sweat, `down` from where it starts (0) to where it's gone (1). */
 const sweat = (down: number, worn: boolean) => tear(num((worn ? 89 : 81.6) + down * 3), num(EY - (worn ? 12 : 9.4) + down * 15), num(2.2 * Math.min(1, Math.max(0.1, (1 - down) * 5))));
 /** A tear with its point up, `r` across from the middle. */
-const tear = (x: number, y: number, r: number) => solid(`M${x} ${num(y - r * 2)}Q${num(x + r * 1.3)} ${num(y - r * 0.3)} ${num(x + r)} ${num(y + r * 0.35)}A${r} ${r} 0 0 1 ${num(x - r)} ${num(y + r * 0.35)}Q${num(x - r * 1.3)} ${num(y - r * 0.3)} ${x} ${num(y - r * 2)}Z`, TEAR, 1.4);
+export const tear = (x: number, y: number, r: number) => solid(`M${x} ${num(y - r * 2)}Q${num(x + r * 1.3)} ${num(y - r * 0.3)} ${num(x + r)} ${num(y + r * 0.35)}A${r} ${r} 0 0 1 ${num(x - r)} ${num(y + r * 0.35)}Q${num(x - r * 1.3)} ${num(y - r * 0.3)} ${x} ${num(y - r * 2)}Z`, TEAR, 1.4);
 /** `worn` is whether there are glasses over them. */
 export const EYES: Record<IdOf<"eyes">, (f: Face, worn: boolean) => string> = {
   dots: eyes((f) => pair(dot(f))),

@@ -6,7 +6,8 @@ import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
-import { isFlat } from "./stir.ts";
+import { isFlat, pourAt } from "./stir.ts";
+import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
 import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
@@ -80,7 +81,9 @@ const OUT = 0.06, STUCK = 0.07, BACK = 0.17;
 export const WIDE = 124;
 /** The widest box, in pixels, that loose popcorn still grows with: one on Now in a wide window. */
 const GROWS_TO = 120;
-const EYES = [60, 97] as const, MOUTH = [60, 109] as const, LID = 45, RIM = 64;
+const EYES = [60, 97] as const, MOUTH = [60, 109] as const, RIM = 64;
+/** The top of a lid. */
+export const LID = 45;
 /** What it leans around and is squashed down to (`.tosser`, web/src/styles.css). */
 const FOOT = 141.8;
 /** Where on a seagull a plunger sticks, from its feet, in the units of its drawing: behind it. Nearer to level or to straight up than this, in degrees, it would go through the seagull. */
@@ -94,6 +97,8 @@ const scorches = (l: Light) => (!l.lit ? 16 * l.size : l.scale * (l.kind === "fi
 /** How far apart two on the same head are. */
 const ON_TOP = 30;
 
+/** How long popcorn that has just been shaken dry is fluffier than usual, in seconds. */
+const FLUFFS = 0.4;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 /** Where a box is: where its drawing's 0, 0 is, and how many pixels one of the drawing's units is. */
@@ -129,10 +134,12 @@ export interface Look {
   x: number;
   y: number;
   doing: Doing;
+  /** It's raining on them. */
+  wets: boolean;
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. `me` is the box of whoever is looking. */
-export interface Seated { me?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
+export interface Seated { me?: boolean; /** In the scenery, so it can rain on them. */ outside?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
 /** Something that has been knocked off a box: the hat, or one of the crabs. One from the crab tree has no `box`. */
 export interface Fallen { key: string; box: string; mood: Mood; crab: Pick<Crab, "kind" | "pose" | "lead" | "k"> | null; loose: Loose }
 /** A hat that's inside the vacuum: whose it is. */
@@ -222,7 +229,7 @@ export interface Shell { flavor: Flavor; v: number; popped: boolean }
 /** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, or a heart. Or a tool that was thrown on another phone. It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool";
+  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water";
   /** Sways the bills differently from each other, and says what color a heart is, and which of `TOOLS` a tool is. */
   v: number;
   x: number;
@@ -339,6 +346,10 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   /** It was emptied, so a whole new batch is popping. */
   emptied: boolean;
   moving: boolean;
+  /** How limp its popcorn is from the rain, from 0 to 1, when it began to shake that off, and when it was dry again. */
+  limp: number;
+  shakeAt: number;
+  dryAt: number;
   /** The heap has changed since it was last drawn. */
   stale: boolean;
   look: Look;
@@ -450,7 +461,7 @@ export interface Hooks {
   /** A tool thrown here has hit somebody. */
   bonked?: (person: string, tool: ToolId, hit: Omit<Hit, "row">) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
-  smoke?: (x: number, y: number, size: number) => void;
+  smoke?: (x: number, y: number, size: number, up?: number) => void;
   /** `lasts` is how much longer than usual it stays, for something nobody tapped. */
   word?: (x: number, y: number, text: string, lasts?: number) => void;
   scraps?: (x: number, y: number) => void;
@@ -486,6 +497,14 @@ export class Toss {
   private stirred = new Map<Stirs, number>();
   /** The crabs that are off the crab tree, by their place in `TREE_CRABS`. Each falls, lies there and jumps back just as one from a box does. */
   private offTree = new Map<number, Hat>();
+  /** When it began to rain, until everybody is dry again, and whether they've begun to shake it off. */
+  private rainAt: number | null = null;
+  private shaken = false;
+  /** How much of the campfire and of every torch still burns, when they can catch again, and when they last smoked. */
+  private flame = 1;
+  private fireAt = 0;
+  private outAt = -9;
+  private smokedAt = 0;
   /** When the canoe started going around. */
   private roundAt: number | null = null;
   /** The one of those that somebody here has between their fingers, since when, and where they are. */
@@ -532,7 +551,7 @@ export class Toss {
       this.spit(this.tubs.get(id)!);
       changed = this.tubs.delete(id);
     }
-    for (const { me = false, id, shape, flavor, hat, body, print, face, hand, mood } of people) {
+    for (const { me = false, outside = false, id, shape, flavor, hat, body, print, face, hand, mood } of people) {
       const old = this.tubs.get(id);
       const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face;
       if (same && old.hand === hand) continue;
@@ -544,8 +563,8 @@ export class Toss {
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
-        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null },
+        me, outside, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null, wets: false },
       };
       this.tubs.set(id, tub);
       for (const [k, h] of this.hands) if (h.tub === old) same ? (h.tub = tub) : this.hands.delete(k);
@@ -646,7 +665,7 @@ export class Toss {
   /** Where the middle of a hat's brim goes, and how far it's turned there. */
   private hatAt(t: Tub): { at: [number, number]; turn: number } {
     const [x, y, turn] = seatOf(t.shape, t.mood);
-    return { at: this.at(t, x, y + t.pile.hat), turn: (turn * Math.PI) / 180 };
+    return { at: this.at(t, x, sag(y + t.pile.hat, t.limp)), turn: (turn * Math.PI) / 180 };
   }
 
   /** One comes off a box and is loose. Null when it's already gone. */
@@ -706,6 +725,7 @@ export class Toss {
     if (this.still) t.rock = t.rockV = t.squash = t.squashV = 0;
     t.rockV += (-t.rock * 260 - t.rockV * 9) * dt;
     t.rock += t.rockV * dt;
+    this.getWet(t, dt);
     t.squashV += (-t.squash * 420 - t.squashV * 14) * dt;
     t.squash += t.squashV * dt;
     // Everyone watches what's in a hand, or else the fastest thing in the air.
@@ -842,12 +862,13 @@ export class Toss {
     const doing: Doing =
       clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
-    const same = !t.stale && !t.moving && !t.fresh.size;
+    const fluff = this.clock - t.dryAt, fluffs = fluff < FLUFFS ? 1 + 0.26 * Math.sin((Math.PI * fluff) / FLUFFS) : 1, wets = this.rainsOn(t);
+    const same = !t.stale && !t.moving && !t.fresh.size && fluff > FLUFFS + 0.1;
     const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose, licks = t.lick ? this.tongueOf(t)!.side : 0;
-    if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off && licks === t.look.licks) return;
-    const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: p.y + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) }));
+    if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off && licks === t.look.licks && wets === t.look.wets) return;
+    const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: sag(p.y, t.limp) + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) * fluffs }));
     const crabs = t.crabs.size ? crabsOn(t.covered, t.mood, heap).filter((c) => !t.crabs.has(c.id)) : null;
-    t.look = { heap, short: t.pile.short, hat: Math.round(t.pile.hat * 4) / 4, tip, off, crabs, licks, x, y, doing };
+    t.look = { heap, short: t.pile.short, hat: Math.round((t.pile.hat + sag(seatOf(t.shape, t.mood)[1] + t.pile.hat, t.limp) - seatOf(t.shape, t.mood)[1] - t.pile.hat) * 4) / 4, tip, off, crabs, licks, x, y, doing, wets };
     t.stale = false;
     this.stale = true;
   }
@@ -1033,6 +1054,8 @@ export class Toss {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
     if (t.bites > 2 && !t.stock.gone) return;
     if (t.stock.gone || this.walkers.some((w) => w.id === t.id)) return void (t.act = { trick: "raise", at: this.clock });
+    // A torch that the rain has put out is only held up.
+    if (t.hand === "torch" && t.outside && this.flame < 0.5) return void (t.act = { trick: "raise", at: this.clock });
     const trick = trickOf(t.hand), old = t.act?.trick === trick ? t.act : null;
     // An umbrella that's open stays open longer.
     const open = old && trick === "umbrella" && openOf(this.clock - old.at) >= 1;
@@ -1627,8 +1650,8 @@ export class Toss {
   private standOn(t: Tub): [x: number, y: number] {
     const shade = this.shadeOf(t), [x, y] = seatOf(t.shape, t.mood);
     if (shade.open > 0.6) return [shade.x, shade.y];
-    if (t.hat.on) return [x, y + t.pile.hat - t.hat.size![1] * 0.86];
-    return [x, t.mood === "out" ? LID : Math.min(...[-5, 0, 5].map((d) => crest(t.pile.pieces, x + d))) + 1.5];
+    if (t.hat.on) return [x, sag(y + t.pile.hat, t.limp) - t.hat.size![1] * 0.86];
+    return [x, t.mood === "out" ? LID : sag(Math.min(...[-5, 0, 5].map((d) => crest(t.pile.pieces, x + d))), t.limp) + 1.5];
   }
   /** Somebody else's head, beside them if there is one, and one without a seagull if there is one. By themselves, it's their own. */
   private headFor(t: Tub): Tub {
@@ -2328,6 +2351,7 @@ export class Toss {
     for (const p of this.props) {
       if (p.kind === "bill") this.moveBill(p, dt);
       else if (p.kind === "drop") this.moveDrop(p, dt);
+      else if (p.kind === "water") this.moveWater(p, dt);
       else if (p.kind === "crust") this.moveCrust(p, dt);
       else if (p.kind === "tool") this.moveTool(p, dt);
       else if (p.kind === "heart") this.moveHeart(p);
@@ -2353,7 +2377,7 @@ export class Toss {
   roundFor = () => (this.roundAt === null || this.still ? null : this.clock - this.roundAt);
   /** Whether a crab is off the crab tree, by its place in `TREE_CRABS`. */
   isOff = (crab: number) => this.offTree.has(crab);
-  get stirring() { return this.roundAt !== null || this.stirred.size + this.offTree.size > 0; }
+  get stirring() { return this.roundAt !== null || this.stirred.size + this.offTree.size > 0 || this.rainAt !== null || this.flame < 1; }
   /**
    * Something in the scenery was tapped, here or on somebody else's phone, where it may have been one crab that was pulled off. Answers with what to
    * tell the others, or null when it did nothing: in the middle of it, another tap only starts everything again after a remote.
@@ -2363,7 +2387,9 @@ export class Toss {
     if (crab !== undefined) return this.offTheTree(crab), { id, crab };
     if (id === "canoe" && this.roundAt === null && (round || this.stirred.has(id))) return (this.roundAt = this.clock), { id, round: true };
     if (this.stirred.has(id) || (id === "canoe" && this.roundAt !== null)) return played ? { id } : null;
+    if (id === "campfire" && this.flame < 0.5 && !this.still) return this.relight(), { id };
     this.stirred.set(id, this.clock);
+    if (id === "rain" && !this.still) this.pour();
     if (id === "crab-tree" && !this.still) TREE_CRABS.forEach((_, i) => this.later(0.1 + (i % 4) * 0.09, () => this.offTheTree(i)));
     if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp("campfire", i));
     if (id === "couch" && !this.still) for (let i = 0; i < 4; i++) this.later(0.2 + (i % 2) * 0.08, () => this.popUp("couch", i));
@@ -2469,11 +2495,106 @@ export class Toss {
   }
   /** A kernel that comes down in the campfire pops. */
   private meetFire(b: Bit) {
-    const fire = ripe(b) && b.vy > 0 ? this.standing("campfire") : null;
+    const fire = ripe(b) && b.vy > 0 && this.flame > 0.5 ? this.standing("campfire") : null;
     if (!fire) return;
     const hot = fire.y - 16 * fire.k;
     if (Math.abs(b.x - fire.x) < 36 * fire.k + this.radius(b) && b.wasY <= hot && b.y > hot) this.pop(b);
   }
+
+  // ----- Rain on everyone who's in the scenery (shared/wet.ts)
+
+  /** How long ago it began to rain on them, in seconds, until everybody is dry again. */
+  rainedFor = () => (this.rainAt === null || this.still ? null : this.clock - this.rainAt);
+  /** What's left of the campfire and of every torch, from 0 to 1. */
+  get burning() { return this.still ? 1 : flameOf(this.flame, this.clock); }
+  /** How much its logs still glow, or glow again, once there are no flames to speak of. */
+  get embers() { return this.flame ? clamp(1 - this.flame * 2, 0, 1) : clamp(Math.max(1 - (this.clock - this.outAt) / 0.9, 1 - (this.fireAt - this.clock) / 1.1), 0, 1); }
+  private get outside() { return [...this.tubs.values()].filter((t) => t.outside).sort((a, b) => a.spot.x - b.spot.x); }
+  private rainsOn = (t: Tub) => !!t.outside && pourAt(this.stirredFor("rain")) > DOUSES;
+  /** Nothing gets to the popcorn of somebody with a lid on, an umbrella up or a leaf over them. */
+  private sheltered = (t: Tub) => t.mood === "out" || (t.hat.on && t.worn === "banana-leaf") || trickOf(t.hand) === "umbrella";
+  private pour() {
+    this.rainAt = this.clock;
+    this.shaken = false;
+    // One tap keeps an umbrella up for less than it rains.
+    for (const t of this.outside) if (trickOf(t.hand) === "umbrella") for (const s of [0.5, 2.9]) this.later(s, () => this.tubs.get(t.id) === t && trickOf(t.hand) === "umbrella" && this.stirred.has("rain") && ((t.ours = false), this.start(t)));
+    // Frogs love it.
+    if (this.standing("ferns")) for (const s of [1.3, 4.5]) this.later(s, () => this.stirred.has("ferns") || this.stirred.set("ferns", this.clock));
+  }
+  /** It's tapped while it's out: it only hisses in the rain, and catches at once when that's over. */
+  private relight() {
+    const fire = this.standing("campfire");
+    if (fire) for (const i of [-1, 0, 1]) this.hooks.smoke?.(fire.x + i * 9 * fire.k, fire.y - 14 * fire.k, fire.k * 2, 34 * fire.k);
+    this.fireAt = Math.min(this.fireAt, this.clock);
+  }
+  private weather(dt: number) {
+    const hard = pourAt(this.stirredFor("rain")), was = this.flame, s = this.rainedFor();
+    if (hard > DOUSES) [this.flame, this.fireAt] = [Math.max(0, was - dt / GOES), this.clock + OUT_FOR];
+    else if (was < 1 && this.clock > this.fireAt) this.flame = Math.min(1, was + dt / LIGHTS);
+    const fire = this.standing("campfire"), torches = this.outside.filter((t) => t.hand === "torch");
+    const from = [...(fire ? [{ x: fire.x, y: fire.y - 12 * fire.k, k: fire.k * 1.5 }] : []), ...torches.map((t) => { const [x, y] = this.at(t, 107, 76); return { x, y, k: t.spot.k }; })];
+    if (was > 0 && !this.flame) {
+      this.outAt = this.clock;
+      if (fire) this.hooks.word?.(fire.x, fire.y - 34 * fire.k, "Tsss!");
+      for (const { x, y, k } of from) for (const i of [-1, 0, 1]) this.hooks.smoke?.(x + i * 8 * k, y, k * 1.7, 40 * k);
+    }
+    // It goes on smoking for as long as it's out.
+    if (!this.flame && this.clock - this.smokedAt > 0.26) {
+      this.smokedAt = this.clock;
+      for (const { x, y, k } of from) this.hooks.smoke?.(x + this.between(-7, 7) * k, y, k * this.between(0.9, 1.5), this.between(34, 56) * k);
+    }
+    if (s === null) return;
+    const wet = this.outside.filter((t) => !this.sheltered(t));
+    if (!this.shaken && s >= SHEDS) {
+      this.shaken = true;
+      wet.forEach((t, i) => (t.shakeAt = this.clock + i * shakeGap(wet.length)));
+    }
+    if (s > driedBy(wet.length)) [this.rainAt, this.stale] = [null, true];
+  }
+  /** How somebody in the rain is getting on: how long it has been, and how long ago they were done shaking it off, or less than 0 when they aren't. */
+  soaked(id: string): { s: number; done: number } | null {
+    const t = this.tubs.get(id), s = this.rainedFor();
+    return t?.outside && s !== null ? { s, done: this.shaken && t.shakeAt > 0 && !this.sheltered(t) ? this.clock - t.shakeAt - SHAKE : s - SHEDS - SHAKE } : null;
+  }
+  /** Limp while it rains, over toward an umbrella that's beside them, and then they shake it off. */
+  private getWet(t: Tub, dt: number) {
+    if (!t.outside) return;
+    const pours = this.rainsOn(t), was = t.limp, s = this.clock - t.shakeAt;
+    if (t.mood === "in") {
+      if (pours && !this.sheltered(t)) t.limp = Math.min(1, was + dt / 3.4);
+      else if (was && this.rainAt === null) t.limp = Math.max(0, was - dt * 2);
+      // Drawn again only as often as it can be seen.
+      if (Math.floor(was * 24) !== Math.floor(t.limp * 24)) t.stale = true;
+    }
+    if (this.still) return;
+    if (pours && !this.sheltered(t)) {
+      const near = this.outside.filter((o) => trickOf(o.hand) === "umbrella" && openOf(this.since(o.act)) > 0.6).map((o) => o.spot.x - t.spot.x).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+      if (near && Math.abs(near) < 1.8 * WIDE * t.spot.k) t.rockV += Math.sign(near) * 0.17 * 260 * dt;
+    }
+    if (s < 0 || s > SHAKE + 0.1) return;
+    if (s < SHAKE) {
+      [t.rock, t.rockV] = [shakeOf(s), 0];
+      t.ouchTill = Math.max(t.ouchTill, this.clock + 0.05);
+      const k = t.spot.k;
+      for (let i = Math.floor(dt * 95 + this.between(0, 1)); i > 0 && this.props.length < 150; i--) {
+        const side = this.between(-1, 1) < 0 ? -1 : 1, [x, y] = this.at(t, 60 + side * this.between(20, 44), this.between(this.headOf(t) + 6, 104));
+        this.prop({ kind: "water", x, y, size: k * this.between(0.75, 1.7), doing: "down", vx: side * this.between(90, 460) * (0.5 + k * 0.5), vy: -this.between(60, 420) * (0.5 + k * 0.5) });
+      }
+      // It gets whoever is beside them.
+      for (const o of this.outside) if (o !== t && s > 0.18 && Math.abs(o.spot.x - t.spot.x) < 1.5 * WIDE * k && !this.sheltered(o) && o.mood !== "out") o.ouchTill = Math.max(o.ouchTill, this.clock + 0.12);
+    } else if (t.dryAt < t.shakeAt) {
+      // Fluffy again.
+      [t.limp, t.dryAt, t.stale] = [0, this.clock, true];
+      t.squashV -= 6;
+    }
+  }
+  private moveWater(p: Prop, dt: number) {
+    p.vy += GRAVITY * 0.8 * dt;
+    [p.x, p.y] = [p.x + p.vx * dt, p.y + p.vy * dt];
+    [p.turn, p.flat] = [Math.atan2(p.vy, p.vx) - Math.PI / 2, 1 + Math.min(0.9, Math.hypot(p.vx, p.vy) / 900)];
+    p.left = clamp((0.72 - (this.clock - p.born)) / 0.2, 0, 1);
+  }
+
   private tidyScenery() {
     for (const [id, at] of this.stirred) if (this.clock - at >= LASTS[id]) this.stirred.delete(id);
     if (this.roundAt !== null && this.clock - this.roundAt >= ROUND) this.roundAt = null;
@@ -3319,6 +3440,7 @@ export class Toss {
     for (const d of now) d.go();
     if (this.paused) return;
     this.tidyScenery();
+    this.weather(dt);
     this.burn();
     this.homeward(dt);
     this.moveBirds(dt);

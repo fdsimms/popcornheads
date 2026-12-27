@@ -16,8 +16,8 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 /** What it's doing, and the side the fly comes from. */
 type Doing = { act: Act; side: 1 | -1 } | null;
 
-/** What the frog on a box is up to. It isn't there while it's `off`, and only a `lively` one does anything. While it `licks`, it's catching popcorn, and nothing else. */
-export function useFrog(lively: boolean, off: boolean, licks: boolean): Doing {
+/** What the frog on a box is up to. It isn't there while it's `off`, and only a `lively` one does anything. While it `licks`, it's catching popcorn, and nothing else, and while it `sings`, in the rain, it ribbits without a break. */
+export function useFrog(lively: boolean, off: boolean, licks: boolean, sings: boolean): Doing {
   const [doing, setDoing] = useState<Doing>(null);
   const wasOff = useRef(off), licked = useRef(licks);
   useLayoutEffect(() => {
@@ -31,16 +31,16 @@ export function useFrog(lively: boolean, off: boolean, licks: boolean): Doing {
       last = act;
       if (act === "fly") flies++;
       setDoing({ act, side: Math.random() < 0.5 ? 1 : -1 });
-      timer = window.setTimeout(() => (setDoing(null), wait(flies ? between(3500, 8000) : between(900, 2200))), TAKES[act]);
+      timer = window.setTimeout(() => (setDoing(null), wait(sings ? 40 : flies ? between(3500, 8000) : between(900, 2200))), TAKES[act]);
     };
     // It ribbits first, and the first fly comes right after. From then on it's never two flies in a row, and nothing while nobody is looking.
-    const next = (): Act => (last === "ribbit" && (!flies || Math.random() < 0.6) ? "fly" : "ribbit");
+    const next = (): Act => (sings ? "ribbit" : last === "ribbit" && (!flies || Math.random() < 0.6) ? "fly" : "ribbit");
     const wait = (ms: number) => void (timer = window.setTimeout(() => (document.hidden ? wait(3000) : start(next())), ms));
     if (back) start("down");
     else if (ate) start("gulp");
-    else wait(between(900, 2200));
+    else wait(sings ? between(150, 500) : between(900, 2200));
     return () => clearTimeout(timer);
-  }, [lively, off, licks]);
+  }, [lively, off, licks, sings]);
   return doing;
 }
 
