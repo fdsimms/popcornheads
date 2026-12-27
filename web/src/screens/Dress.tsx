@@ -159,7 +159,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
               ) : isShow(kind) ? (
                 sorted(kind).map(({ label, things }) => (
                   <div key={label} className="sort" role="group" aria-label={label}>
-                    <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ part, name }) => <span key={part}>{name}</span>)}</span></p>
+                    <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ name }) => name).join(", ")}</span></p>
                     <Grid>
                       {things.map(({ part, id, name }) => {
                         const worn = on.outfit[part] === id;
