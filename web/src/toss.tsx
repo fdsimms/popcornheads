@@ -5,6 +5,7 @@ import { LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { landed, saw, send, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
+import { HandVacuum, Vacuum } from "./vacuum.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { poseOf } from "../../shared/hat.ts";
 import { hairOf } from "../../shared/outfit.ts";
@@ -54,6 +55,7 @@ class Stage {
   bits = new Map<number, HTMLElement>();
   fallen = new Map<string, HTMLElement>();
   air: HTMLElement | null = null;
+  vacuum = new HandVacuum(this);
   dust: HTMLElement | null = null;
   lights = new Map<number, HTMLElement>();
   /** The whole page, in the light of a flare. */
@@ -66,7 +68,7 @@ class Stage {
   me = "";
   draw = () => {};
   /** How tall the window is. */
-  private tall = 0;
+  tall = 0;
   private frame = 0;
   private last = 0;
   private timers: number[] = [];
@@ -74,9 +76,11 @@ class Stage {
   /** Listens to the page. Answers how to stop. */
   open() {
     const move = (e: PointerEvent) => {
+      this.vacuum.move(e.pointerId, e.clientX, e.clientY);
       this.toss.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
     };
     const up = (e: PointerEvent) => {
+      this.vacuum.release(e.pointerId);
       this.toss.release(e.pointerId, e.clientX, e.clientY, e.timeStamp, e.type === "pointercancel");
     };
     const moved = () => {
@@ -112,7 +116,7 @@ class Stage {
     };
   }
 
-  private room(): Room {
+  room(): Room {
     const nav = document.querySelector<HTMLElement>(".nav");
     const tall = (this.tall = this.air?.clientHeight ?? innerHeight);
     const boxes: Room["boxes"] = new Map();
@@ -160,7 +164,9 @@ class Stage {
     const { toss } = this;
     const dt = Math.max(0.001, Math.min(0.034, (now - this.last) / 1000));
     this.last = now;
-    toss.place(this.room());
+    const room = this.room();
+    toss.place(room);
+    this.vacuum.run(dt, room);
     toss.tick(dt);
     // Straight away, so a piece is never gone from the air before it's drawn in the box, or the other way round.
     if (toss.stale) {
@@ -195,6 +201,7 @@ class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
+    this.vacuum.draw(room, this.tall);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
     this.frame = toss.settled ? 0 : requestAnimationFrame(this.next);
@@ -380,6 +387,7 @@ export function Tossing({ children }: { children: ReactNode }) {
         </div>,
         document.body,
       )}
+      {stage.toss.cluttered && createPortal(<Vacuum tool={stage.vacuum} inside={stage.toss.inside} />, document.body)}
     </Around.Provider>
   );
 }

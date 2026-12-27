@@ -18,6 +18,12 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
+/** With this many loose, the hand vacuum comes out. It stays until there are none. */
+export const CLUTTER = 10;
+/** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
+const SUCKS = 85, GULP = 20;
+/** How many of the pieces it has taken can be seen inside it. */
+const SEEN_INSIDE = 7;
 /** How far a piece is tugged before it comes off. */
 const TUG = 15;
 const FASTEST = 2600;
@@ -226,6 +232,12 @@ export class Toss {
   lights: Light[] = [];
   /** The box whose remote has stopped everything. */
   paused: string | null = null;
+  /** There's enough lying about for the hand vacuum to be out. */
+  cluttered = false;
+  /** The last few pieces it has taken. */
+  inside: { flavor: Flavor; popped: boolean }[] = [];
+  /** Where the vacuum's mouth is, while it's running. */
+  private mouth: { x: number; y: number } | null = null;
   /** Things that happen a little later, by the same clock as everything else. */
   private due: { at: number; go: () => void }[] = [];
   /** Something everyone looks at for a moment. */
@@ -803,6 +815,52 @@ export class Toss {
       });
   }
 
+  // ===== The hand vacuum =====
+
+  /** It's running, with its mouth here. It starts everything again after a remote, or nothing would move. */
+  vacuum(x: number, y: number) {
+    if (!this.mouth) this.play();
+    this.mouth = { x: clamp(x, 0, this.room.w), y: clamp(y, 0, this.room.floor - this.radius({ popped: true })) };
+  }
+  vacuumOff() {
+    this.mouth = null;
+  }
+  /** Everything at once, for a keyboard, which can't take it anywhere. */
+  vacuumAll() {
+    for (const b of this.bits.filter((o) => !o.held)) this.gulp(b);
+  }
+  private gulp(b: Bit) {
+    this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
+    this.remove(b);
+  }
+  /** Pulls what's near toward the mouth, harder the nearer it is. What another phone is still throwing has to get there first. */
+  private pull() {
+    const m = this.mouth;
+    if (!m) return;
+    for (const b of this.bits) {
+      if (b.held || b.going || b.to !== null) continue;
+      const dx = m.x - b.x, dy = m.y - b.y, far = Math.hypot(dx, dy) || 1;
+      if (far < GULP * this.size) {
+        this.gulp(b);
+        continue;
+      }
+      if (far > SUCKS * this.size) continue;
+      const speed = 320 + 800 * (1 - far / (SUCKS * this.size));
+      // Like one the page has bounced, it goes past the ticket and the boxes on its way.
+      Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true });
+    }
+  }
+  /** How small a piece has got on its way in. */
+  private shrunk(b: Bit) {
+    return this.mouth ? clamp(Math.hypot(this.mouth.x - b.x, this.mouth.y - b.y) / (SUCKS * this.size), 0.45, 1) : 1;
+  }
+  private tidy() {
+    const out = this.cluttered ? this.bits.length > 0 : this.bits.filter((b) => b.to === null).length >= CLUTTER;
+    if (out === this.cluttered) return;
+    [this.cluttered, this.stale] = [out, true];
+    if (!out) [this.mouth, this.inside] = [null, []];
+  }
+
   // ===== Hands =====
 
   /** A finger or the mouse goes down on a loose piece, or on somebody's heap. */
@@ -1228,6 +1286,7 @@ export class Toss {
     }
     // Popcorn can still be moved about by hand, and stays where it's put.
     if (this.paused) {
+      this.tidy();
       for (const t of this.tubs.values()) if (t.stale) this.draw(t);
       return;
     }
@@ -1237,9 +1296,13 @@ export class Toss {
     if (this.paused) return;
     this.burn();
     this.homeward(dt);
-    for (let i = 0; i < 4; i++) this.fly(dt / 4);
+    for (let i = 0; i < 4; i++) {
+      this.pull();
+      this.fly(dt / 4);
+    }
+    this.tidy();
     for (const b of this.bits) {
-      b.scale += ((b.held ? 1.18 : 1) - b.scale) * Math.min(1, dt * 14);
+      b.scale += ((b.held ? 1.18 : this.shrunk(b)) - b.scale) * Math.min(1, dt * 14);
       if (b.calm > 0.5 && !b.going && !this.propped(b)) b.calm = 0;
     }
     for (const t of this.tubs.values()) this.moveTub(t, dt);
@@ -1248,7 +1311,7 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.stale;
-    if (this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.mouth || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) => !t.act && !t.lift && !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
