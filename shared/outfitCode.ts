@@ -22,7 +22,7 @@ export const NUMBERS: { [P in Part]: readonly IdOf<P>[] } = {
   hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs"],
   tint: ["red", "yellow", "teal", "blue", "pink", "white", "plum"],
   body: ["box", "tub", "paper-bag", "microwave-bag"],
-  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key"],
+  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key", "bow-and-arrow"],
 };
 /** How many of each part a code has room for. There's the most for what every show brings more of. */
 export const ROOM: readonly (readonly [part: Part, most: number])[] = [

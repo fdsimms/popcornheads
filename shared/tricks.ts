@@ -5,22 +5,24 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink" };
+export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink" | "gull";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink", "bow-and-arrow": "gull" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5, gull: 2.5 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32, gull: 1.5 };
 
-/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, or how far the two goblets lean in, in degrees. `near` is how close a slice of pizza is to their mouth, from 0 to 1. */
+/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, how far the two goblets lean in, in degrees, or how far a bow's string is pulled, from 0 to 1. `near` is how close a slice of pizza is to their mouth, or how far a bow has been turned to what it's aimed at, from 0 to 1. */
 export interface Arm { turn: number; up: number; part: number; near?: number }
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const ramp = (s: number, a: number, b: number) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Up between the first two and down again between the last two. */
 const hold = (s: number, a: number, b: number, c: number, d: number) => ramp(s, a, b) * (1 - ramp(s, c, d));
+/** Which way an arrow points when nobody is using the bow it's on, in degrees from straight up. */
+export const BOW = 76;
 /** How far the stick of a clapperboard is turned when nobody is using it, in degrees. */
 export const AJAR = -14;
 
@@ -70,10 +72,21 @@ function moved(trick: Trick, s: number): Arm {
     const lean = s < 0.2 ? -15 * ramp(s, 0, 0.19) : since < 0 ? -15 + (MEET + 15) * ((s - 0.2) / (m - 0.2)) : MEET * Math.exp(-since * 14) - 8 * Math.sin(since * 21) * Math.exp(-since * 4.6);
     return { turn: 0, up: 17 * hold(s, 0, 0.2, 1, 1.45), part: lean };
   }
+  if (trick === "gull") {
+    // It's up before the seagull is down, and the string is let go all at once.
+    const since = s - WHEN.gull, pull = since < 0 ? ramp(s, 0.82, 1.28) : -0.3 * Math.exp(-since * 11) * Math.sin(since * 60);
+    return { turn: 0, up: AIMS * hold(s, 0.05, 0.42, 1.9, 2.3) - (since > 0 ? 44 * since * Math.exp(1 - since * 11) : 0), part: pull, near: hold(s, 0.05, 0.42, 1.9, 2.3) };
+  }
   if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
   return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
 }
 
+/** How long a seagull takes to come down on somebody's head, how long after that it starts to eat, and how long two bites take it, in seconds. */
+export const LANDS = 0.8, PECKS = 0.2, BITES = 0.42;
+/** How far down its head is, from 0 to 1, this long after it landed. */
+export const peckOf = (s: number) => Math.sin(clamp((s - PECKS) / BITES, 0, 1) * Math.PI * 2) ** 2;
+/** How far a bow is held up to shoot, how far its string is pulled, and how far from the hand the end of its arrow is, in the units of the drawing. */
+export const AIMS = 42, PULLS = 17, TIP_AT = 33;
 /** One that's new pops up past its own size and back down to it, `s` seconds in. */
 export const popIn = (s: number) => { const g = s / 0.26; return g >= 1 ? 1 : g < 0.6 ? 0.1 + (Math.max(0, g) / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25; };
 /** A jump, for the controller: how fast it starts and how fast it comes down, in the units of the drawing. */
