@@ -45,7 +45,7 @@ export function Settings() {
         <form className="stack" style={{ gap: "1.5rem" }} onSubmit={save("/me", { name, with: beside })}>
           <h2 className="big">You</h2>
           <div className="item yours">
-            <Box of={me} size="6rem" lively />
+            <Box of={me} size="6rem" lively idles />
             <A href="/box" className="btn">Change your box</A>
           </div>
           <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="off" />}</Field>

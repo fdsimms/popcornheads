@@ -1394,6 +1394,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
         else t.use(id);
       }
       else if (what < 0.92) t.shed(ids[Math.floor(random() * ids.length)]);
+      else if (what < 0.935) t.sneeze(ids[Math.floor(random() * ids.length)], random() < 0.5 ? 1 : -1);
       else {
         const one = () => ids[Math.floor(random() * ids.length)], from = one();
         for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null, ...((blocked) => ({ blocked, caught: blocked && random() < 0.5 }))(random() < 0.3) });
@@ -1625,5 +1626,52 @@ describe("the hand vacuum", () => {
     s.run(0.1);
     expect(s.t.bits).toHaveLength(0);
     expect(s.t.cluttered).toBe(false);
+  });
+});
+
+describe("a sneeze", () => {
+  it("sends a few pieces out of the box, says so, and hits nobody", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const said: string[] = [], hits: string[] = [];
+      const t = new Toss({ random: seeded(seed), word: (_x, _y, text) => said.push(text), hit: (who) => hits.push(who) });
+      const room = seed % 2 ? twoRows() : phone();
+      t.seat([...IDS, ...(seed % 2 ? FRONT : [])].map((id, i) => seated(id, i, MOODS[i % 4], i % 3 ? "cap" : "none")));
+      t.place(room);
+      const before = new Map([...t.tubs].map(([id, o]) => [id, o.pile.pieces.length]));
+      t.sneeze("ben", seed % 4 < 2 ? 1 : -1);
+      expect(said).toEqual(["Achoo!"]);
+      expect(t.bits.length).toBe(4);
+      expect(t.tubs.get("ben")!.pile.pieces.length).toBe(before.get("ben")! - 4);
+      let s = 0;
+      for (; s < 20 && !t.settled; s += 1 / 60) t.tick(1 / 60);
+      // It has all gone home by itself, and everyone has what they had.
+      expect(s).toBeLessThan(9);
+      expect(t.bits).toEqual([]);
+      expect(hits).toEqual([]);
+      for (const [id, o] of t.tubs) expect(o.pile.pieces.length, id).toBe(before.get(id));
+      expect([...t.tubs.values()].every((o) => o.pile.pieces.every((p) => !p.flavor) && !o.hat.loose)).toBe(true);
+    }
+  });
+  it("leaves alone a piece that somebody has picked up", () => {
+    const { t, run } = start();
+    t.sneeze("ana", 1);
+    run(2);
+    const b = t.bits[0];
+    t.press(1, b.x, b.y, 2000, false, { bit: b.id });
+    run(6);
+    expect(t.bits).toEqual([b]);
+    expect(b.held).toBe(true);
+    expect(t.tubs.get("ana")!.pile.short).toBe(false);
+  });
+  it("leaves nothing to shake off, because it's all their own", () => {
+    const { t, run } = start();
+    t.sneeze("ben", 1);
+    run(9);
+    expect([t.bits.length, t.extraOn("ben"), t.tubs.get("ben")!.pile.short]).toEqual([0, false, false]);
+  });
+  it("is only for somebody with popcorn to lose", () => {
+    const { t } = start();
+    for (const id of ["cam", "dee", "nobody"]) t.sneeze(id, 1);
+    expect(t.bits).toEqual([]);
   });
 });
