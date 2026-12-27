@@ -1,13 +1,13 @@
-import { newId, tx } from "./db.ts";
+import { newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, booked, getTitle, hitsOn, nightsIn, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, hitsOn, nightsIn, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
+  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText,
 } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
@@ -153,8 +153,7 @@ export function logProgress(ctx: Ctx, watched: unknown) {
     const n = count(watched, 0, t.episodes ?? 999);
     if (n === null) throw new HttpError(400, t.episodes ? `Pick a number from 0 to ${t.episodes}.` : "Pick a number.");
     db.prepare("UPDATE titles SET watched = ? WHERE id = ?").run(n, t.id);
-    // A night they did something else is asked about on its own.
-    for (const night of nightsIn(db, group.id, "set")) if (hasBegun(ctx, night) && !night.instead_id) db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(night.id);
+    endNights(ctx);
     if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx);
     if (n <= t.watched) return;
     if (halfway(pace(t), n)) {
@@ -174,13 +173,20 @@ export function logProgress(ctx: Ctx, watched: unknown) {
   });
 }
 
+/** Any night for it that has begun is done now. A night they did something else is asked about on its own. */
+function endNights(ctx: Ctx) {
+  for (const n of nightsIn(ctx.db, ctx.group.id, "set")) if (hasBegun(ctx, n) && !n.instead_id) ctx.db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(n.id);
+}
+
 /** Done with it (`quit` when they stopped partway). Whatever was picked next goes on, and everyone is asked about nights for it. */
 export function finish(ctx: Ctx, quit = false) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const t = current(ctx);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
+    endNights(ctx);
     // A night set aside for something else goes ahead whatever's on.
+    tellOfGuests(ctx, nightsIn(db, group.id, "set").filter((n) => !n.instead_id), OFF);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
     const next = titlesIn(db, group.id, "picked")[0];
     if (next) {
@@ -392,7 +398,26 @@ export const lastTime = (ctx: Ctx) =>
   (ctx.db.prepare("SELECT at_time FROM nights WHERE group_id = ? AND state <> 'asked' ORDER BY on_date DESC, at_time DESC LIMIT 1").get(ctx.group.id) as { at_time: string } | undefined)?.at_time ?? FIRST_TIME;
 const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
   ctx.db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET can = excluded.can").run(nightId, personId, can ? 1 : 0);
-const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
+export const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
+
+const OFF = "That night is off now";
+/** Guests get no messages, so when something happens to their night, everyone in the group is told to let them know. `news` is what happened, and `still` is for a night that goes ahead. */
+function tellOfGuests(ctx: Ctx, nights: NightRow[], news: string, { more = "", still = false } = {}) {
+  for (const n of nights) {
+    const guests = guestsOf(ctx.db, n.id);
+    if (!guests.length || hasBegun(ctx, n)) continue;
+    const names = listText(guests.map((g) => g.name));
+    const one = guests.length === 1;
+    tell(ctx, everyone(ctx), {
+      // One that goes ahead can change more than once, and each time is news.
+      about: `guests:${n.id}${still ? `:${ctx.now.getTime()}` : ""}`,
+      subject: `Let ${names} know`,
+      body: `${names} ${still ? (one ? "is" : "are") : one ? "was" : "were"} coming as ${one ? "a guest" : "guests"} on ${whenText(ctx, n)}. ${news}. Guests don't get messages from this app, so one of you has to tell them.${more}`,
+      button: "See it",
+      path: "/",
+    });
+  }
+}
 
 function tellNights(ctx: Ctx, t: TitleRow) {
   const ids = askedNights(ctx).map((n) => n.id).sort();
@@ -488,8 +513,10 @@ export function setNight(ctx: Ctx, id: string) {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "asked");
     // A night for something else stays, unless this is that same day.
+    const goes = nightsIn(db, group.id, "set").filter((x) => !x.instead_id || x.on_date === n.on_date);
+    tellOfGuests(ctx, goes, `The next night is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
     db.prepare("DELETE FROM nights WHERE group_id = ? AND id <> ? AND state <> 'done' AND (instead_id IS NULL OR on_date = ?)").run(group.id, id, n.on_date);
-    db.prepare("UPDATE nights SET state = 'set' WHERE id = ?").run(id);
+    db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
     const t = current(ctx);
     const what = whatOn(t, n);
     tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "See it", path: "/", nightId: id });
@@ -511,6 +538,7 @@ export function rsvp(ctx: Ctx, id: string, can: unknown) {
 export function cancelNight(ctx: Ctx, id: string) {
   return tx(ctx.db, () => {
     const n = nightById(ctx, id, "set");
+    tellOfGuests(ctx, [n], OFF);
     ctx.db.prepare("DELETE FROM nights WHERE id = ?").run(id);
     tell(ctx, others(ctx), { about: `off:${id}`, subject: `${dayText(n.on_date, ctx.today)} is off`, body: `${me(ctx).name} called off ${whenText(ctx, n)}.`, button: "Suggest a night", path: "/nights" });
   });
@@ -537,6 +565,7 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     // Changing it back and forth is news each time, so the time is part of what it's about.
     const about = `instead:${id}:${ctx.now.getTime()}`;
     const day = dayText(n.on_date, ctx.today);
+    tellOfGuests(ctx, [n], `You're doing ${(t ?? main!).name} that night now`, { still: true });
     if (!t) return tell(ctx, others(ctx), { about, subject: `Back to ${main!.name} on ${day}`, body: `You're doing ${fullName(naming(main!))} on ${whenText(ctx, n)} after all.`, button: "See it", path: "/", nightId: id });
     const waits = main ? ` ${main.name} waits until the next night.` : "";
     const where = t.where_on ? ` It's on ${t.where_on}.` : "";
@@ -588,10 +617,10 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
 
 // ===== Popcorn =====
 
-/** Who popcorn is thrown at, checked. */
-export function target(ctx: Ctx, id: unknown): string {
-  const p = everyone(ctx).find((x) => x.id === id);
-  if (!p) throw new HttpError(404, "That person isn't in the group anymore.");
+/** Who popcorn is thrown at, checked. `people` is who it can be. */
+export function target(ctx: Ctx, id: unknown, people: PersonRow[]): string {
+  const p = people.find((x) => x.id === id);
+  if (!p) throw new HttpError(404, "That person isn't here anymore.");
   if (p.id === me(ctx).id) throw new HttpError(409, "Throw it at someone else.");
   return p.id;
 }
@@ -601,7 +630,7 @@ export function target(ctx: Ctx, id: unknown): string {
  */
 export function throwAt(ctx: Ctx, id: string, pieces: unknown) {
   tx(ctx.db, () => {
-    target(ctx, id);
+    target(ctx, id, everyone(ctx));
     const n = count(pieces, 1, MOST_WAITING);
     if (n === null) throw new HttpError(400, `Throw between 1 and ${MOST_WAITING} pieces at once.`);
     const room = MOST_WAITING - hitsOn(ctx.db, id).reduce((sum, h) => sum + h.pieces, 0);

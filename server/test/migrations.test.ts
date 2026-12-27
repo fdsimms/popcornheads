@@ -8,7 +8,7 @@ import { MIGRATIONS, openDb } from "../src/db.ts";
 
 // A migration that has run on the real database can't change: the database wouldn't get the difference. Add yours at the end
 // of MIGRATIONS, and its hash at the end here (the failing test prints it).
-const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d"];
+const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d", "4f42e4b5ff4b8608"];
 
 it("never changes a migration that has shipped", () => {
   expect(MIGRATIONS.map((m) => createHash("sha256").update(m).digest("hex").slice(0, 16))).toEqual(SHIPPED);
@@ -26,6 +26,28 @@ it("keeps everyone who had joined, and drops names nobody took, when boxes arriv
   const db = openDb(path);
   // An address given before it was for signing in still works, however it was typed.
   expect(db.prepare("SELECT name, box, email, emails FROM people ORDER BY seat").all()).toEqual([{ name: "Ana", box: 0, email: "ana@example.com", emails: 1 }, { name: "Cam", box: 2, email: "", emails: 1 }]);
+  db.close();
+  rmSync(dir, { recursive: true });
+});
+
+it("gives a night that was already set a link for guests, and lets guests have the same box", () => {
+  const dir = mkdtempSync(join(tmpdir(), "popcornheads-"));
+  const path = join(dir, "old.db");
+  const old = new DatabaseSync(path);
+  for (const m of MIGRATIONS.slice(0, 16)) old.exec(m);
+  old.exec(`PRAGMA user_version = 16;
+    INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES ('g', 'G', 'America/Chicago', 'i', 'c', '');
+    INSERT INTO titles (id, group_id, kind, name, status, created_at) VALUES ('t', 'g', 'show', 'Heat', 'now', '');
+    INSERT INTO nights (id, group_id, title_id, on_date, at_time, state) VALUES ('a', 'g', 't', '2026-12-01', '20:00', 'done'), ('b', 'g', 't', '2026-12-08', '20:00', 'set'), ('c', 'g', 't', '2026-12-09', '20:00', 'set');`);
+  old.close();
+  const db = openDb(path);
+  const codes = (db.prepare("SELECT guest_code FROM nights ORDER BY id").all() as { guest_code: string | null }[]).map((n) => n.guest_code);
+  expect(codes).toEqual([null, expect.stringMatching(/^[0-9a-f]{36}$/), expect.stringMatching(/^[0-9a-f]{36}$/)]);
+  expect(codes[1]).not.toBe(codes[2]);
+  // Guests all have the same box, and the group's are still one each.
+  const add = db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, email, emails, joined_at, guest) VALUES (?, 'g', ?, 0, 0, ?, '', 0, '', ?)");
+  for (const [id, box, guest] of [["x", -1, 1], ["y", -1, 1], ["z", 2, 0]] as const) add.run(id, id, box, guest);
+  expect(() => add.run("w", "w", 2, 0)).toThrow("UNIQUE");
   db.close();
   rmSync(dir, { recursive: true });
 });

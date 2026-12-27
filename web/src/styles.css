@@ -205,6 +205,9 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .people > div { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; }
 .people .b { margin-top: 0.35rem; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; max-width: 100%; }
 .people .w { font-size: 0.9375rem; }
+/* Someone who's there for one night, or the show they're invited to. */
+.guest { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.guest > :nth-child(2) { flex: 1 1 7rem; overflow-wrap: break-word; }
 /* The popcorn on Now can be pulled off and thrown (toss.tsx). Only the popcorn itself stops a finger from scrolling the page. */
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tosser > :first-child { transform-origin: 50% 96%; }
@@ -313,6 +316,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .shouts::-webkit-scrollbar { display: none; }
 .shouts > .btn { flex: none; }
 .acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
+.acts > .rest > * { flex-shrink: 0; }
+.acts .guests { padding: 0.5rem 0; }
 /* On a phone it's one screen that never scrolls, like any chat: the TV's part at the top, what's said in the middle, and what you're typing at the
  * bottom, or on top of the keyboard (`--tall` and `--down`, keyboard.ts). Only what's said moves. */
 @media (max-width: 55.99rem) {
@@ -498,7 +503,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 @container mirror (max-width: 18rem) { .pill { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. */
 @container mirror (min-height: 22rem) { .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
-.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-template-columns: repeat(8, minmax(max-content, 1fr)); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
+.kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
 @media (max-width: 21rem) { .kinds > button { min-width: 3rem; } }

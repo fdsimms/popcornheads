@@ -1,21 +1,25 @@
 import type { Ctx } from "./context.ts";
-import { askedNights, hasBegun, everyone } from "./context.ts";
+import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
-import { type NightRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, getTitle, hitsOn, nightsIn, outfitsOf, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { invited } from "./guests.ts";
+import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, outfitsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
-import type { Live, Night, Past, Release, Round, State, Title } from "../../shared/types.ts";
+import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { addDays, countVotes, fullName, nextPicker } from "../../shared/rules.ts";
 import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
-// minute your TV hasn't got to.
+// minute your TV hasn't got to. A guest only sees the night they're here for (`guestState`).
+
+const personView = (p: PersonRow): Person => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email });
 
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
@@ -38,19 +42,30 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
 });
 
-function nightView(ctx: Ctx, n: NightRow): Night {
+/** For what a guest is sent too, so it says nothing about whose idea it was or who has what. */
+const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {} });
+
+function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
   const t = getTitle(ctx.db, ctx.group.id, n.title_id)!;
   const instead = getTitle(ctx.db, ctx.group.id, n.instead_id);
   return {
     id: n.id,
     on: n.on_date,
     at: n.at_time,
-    what: instead ? "" : whatOn(t, n),
+    // Once they've said how far they got, that has moved on to the next ones.
+    what: instead || n.state === "done" ? "" : whatOn(t, n),
     perNight: perNightOn(t, n),
     answers: answersTo(ctx.db, n.id),
     begun: hasBegun(ctx, n),
     instead: instead ? titleView(ctx, instead) : null,
+    guests: guestsOf(ctx.db, n.id).map(personView),
+    guestUrl: n.guest_code && `${webUrl}/guest/${n.guest_code}`,
   };
+}
+/** A night as a guest sees it, whether they've joined yet or not. */
+function visitView(ctx: Ctx, n: NightRow): Visit {
+  const t = getTitle(ctx.db, ctx.group.id, n.instead_id) ?? getTitle(ctx.db, ctx.group.id, n.title_id)!;
+  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), instead: null, guestUrl: null }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
 }
 
 function roundView(ctx: Ctx, r: RoundRow): Round {
@@ -113,10 +128,22 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
   };
 }
 
-/** The same for everyone in the group, whoever is asking. */
+/** The same for everyone who's there, whoever is asking. A guest whose night is another one gets nothing (`tonight`). */
 export function liveFor(ctx: Ctx, here: string[]): Live {
   const on = tonight(ctx);
-  return { sentAt: ctx.now.getTime(), together: on && { ...playOf(ctx, on), title: titleView(ctx, on.title), here, out: cantMakeIt(ctx, on.night), ownCountdown: !!ctx.group.own_countdown } };
+  const there = on && thereOn(ctx, on.night.id).map((p) => p.id);
+  return {
+    sentAt: ctx.now.getTime(),
+    together: on && {
+      ...playOf(ctx, on),
+      night: on.night.id,
+      title: plainTitle(ctx, on.title),
+      guests: guestsOf(ctx.db, on.night.id).map(personView),
+      here: here.filter((id) => there!.includes(id)),
+      out: cantMakeIt(ctx, on.night),
+      ownCountdown: !!ctx.group.own_countdown,
+    },
+  };
 }
 
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
@@ -131,7 +158,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const guesses = guessesIn(ctx, on);
   return {
     talk: {
-      title: titleView(ctx, on.title),
+      title: plainTitle(ctx, on.title),
       episode: on.episode,
       place: p && { position: p.position, startsAt: p.startsAt, alone: p.alone },
       lost: !!p && lostTrack(p, now),
@@ -147,7 +174,37 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   };
 }
 
+/** What a night's link shows whoever opens it. `who` is who their phone says they are, if it knows. */
+export function guestView(db: Ctx["db"], code: string, who: PersonRow | undefined, now: Date): GuestView {
+  const { ctx, night, state, back } = invited(db, code, who, now);
+  const group = ctx.group.name;
+  if (state !== "open") return { state, group };
+  const joined = (p: PersonRow) => {
+    const { id, name, household, box, outfit } = personView(p);
+    return { id, name, household, box, outfit };
+  };
+  return { state, group, today: ctx.today, visit: visitView(ctx, night), people: thereOn(ctx, night.id).map(joined), back: back && joined(back) };
+}
+
+/** All that a guest sees. It's every field, so that something new has to be thought about here before it reaches one. */
+function guestState(ctx: Ctx, here: string[]): State {
+  const n = ctx.visit!;
+  return {
+    ...liveFor(ctx, here),
+    me: { id: ctx.me!.id, email: "", emails: false, pushOn: false, outfits: [] },
+    visit: visitView(ctx, n),
+    group: { name: ctx.group.name, tz: ctx.group.tz, inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: ctx.group.night_minutes, ownCountdown: !!ctx.group.own_countdown },
+    // Whether somebody has given an email is only for the group, which can help them back in.
+    people: everyone(ctx).map((p) => ({ ...personView(p), hasEmail: true })),
+    guests: guestsOf(ctx.db, n.id).map(personView),
+    today: ctx.today,
+    talked: talked(ctx),
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, checkedAt: null,
+  };
+}
+
 export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[]): State {
+  if (ctx.visit) return guestState(ctx, here);
   const { db, group } = ctx;
   const me = ctx.me!;
   const now = getNow(db, group.id);
@@ -159,10 +216,11 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
   const since = addDays(ctx.today, -60);
   const unrated = past.find((p) => p.finishedOn && p.finishedOn >= since && !p.quit && !p.missed.includes(me.id) && !(me.id in p.ratings));
   const releases = db.prepare("SELECT * FROM releases WHERE group_id = ? AND hidden = 0").all(group.id) as unknown as ReleaseRow[];
-  const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n));
+  const set = nightsIn(db, group.id, "set").map((n) => nightView(ctx, n, webUrl));
   return {
     ...liveFor(ctx, here),
     me: { id: me.id, email: me.email, emails: !!me.emails, pushOn: devicesOf(db, me.id).length > 0, outfits: outfitsOf(db, me) },
+    visit: null,
     group: {
       name: group.name,
       tz: group.tz,
@@ -173,12 +231,13 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
       nightMinutes: group.night_minutes,
       ownCountdown: !!group.own_countdown,
     },
-    people: getPeople(db, group.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email })),
+    people: everyone(ctx).map(personView),
+    guests: pastGuests(db, group.id).map(personView),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
     night: set[0] ?? null,
     after: set[1] ?? null,
-    nights: asked.map((n) => nightView(ctx, n)),
+    nights: asked.map((n) => nightView(ctx, n, webUrl)),
     nightTime: lastTime(ctx),
     answered: asked.length ? everyone(ctx).filter((p) => answers.every((a) => p.id in a)).map((p) => p.id) : [],
     shelf: titlesIn(db, group.id, "shelf").map((t) => titleView(ctx, t)),
