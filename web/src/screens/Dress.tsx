@@ -32,6 +32,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
 ];
 const MOODS: [Mood, string][] = [["in", "In"], ["wait", "Not yet"], ["out", "Can't"]];
 const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO = "M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3";
+const HANGER = TABS[0].icon;
 
 /** The part of the drawing a choice is in, up close. */
 const CLOSE: Record<Exclude<Part, "tint" | "ink">, string> = {
@@ -63,6 +64,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const [made, setMade] = useState(false);
   const spinning = useRef(0);
   useEffect(() => () => clearTimeout(spinning.current), []);
+  const saved = useSavedToggle(on.outfit);
 
   /** Moves it once, the way `how` says (styles.css). */
   const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
@@ -123,6 +125,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           <h1 className="off">Make your box</h1>
           <div className="helpers">
             <button type="button" className="pill" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
+            <button type="button" className="pill" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} />{saved.kept ? "Saved" : "Save outfit"}</button>
             <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} />Surprise me</button>
           </div>
           <Plate name={me.name} />
@@ -159,7 +162,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
               ) : isShow(kind) ? (
                 sorted(kind).map(({ label, things }) => (
                   <div key={label} className="sort" role="group" aria-label={label}>
-                    <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ part, name }) => <span key={part}>{name}</span>)}</span></p>
+                    <p><b>{label}</b><span>{things.filter(({ part, id }) => on.outfit[part] === id).map(({ name }) => name).join(", ")}</span></p>
                     <Grid>
                       {things.map(({ part, id, name }) => {
                         const worn = on.outfit[part] === id;
@@ -206,17 +209,25 @@ function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dre
   return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id } }} size="100%" view={view} />;
 }
 /**
- * The outfits you've saved, and the one button for the outfit that's on: it adds it, or takes it back out. Both are done right away, so
- * leaving without saving the box keeps them. Taking one out leaves it on, and adding it again brings it back.
+ * Whether the outfit that's on is one of the saved ones, and the toggle that adds it or takes it back out. Both the stage's button and the
+ * Saved tab use it, so they can't disagree. Both are done right away, so leaving without saving the box keeps them. Taking one out leaves it
+ * on, and adding it again brings it back.
  */
-function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: Outfit) => void }) {
+function useSavedToggle(outfit: Outfit) {
   const { s, act, busy } = useApp();
+  const kept = s.me.outfits.find((o) => sameOutfit(o.outfit, outfit));
+  const toggle = () => act(kept ? `/me/outfits/${kept.id}/remove` : "/me/outfits", { outfit });
+  return { kept, busy, toggle };
+}
+/** The outfits you've saved, and the one button for the outfit that's on (`useSavedToggle`). */
+function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: Outfit) => void }) {
+  const { s } = useApp();
   const { outfits } = s.me;
-  const kept = outfits.find((o) => sameOutfit(o.outfit, outfit));
+  const { kept, busy, toggle } = useSavedToggle(outfit);
   return (
     <>
       {!outfits.length && <p>When you like an outfit, add it here. You can put it back on any time.</p>}
-      <button type="button" className="btn" disabled={busy} onClick={() => act(kept ? `/me/outfits/${kept.id}/remove` : "/me/outfits", { outfit })}>{kept ? "Remove from saved outfits" : "Add to saved outfits"}</button>
+      <button type="button" className="btn" disabled={busy} onClick={toggle}>{kept ? "Remove from saved outfits" : "Add to saved outfits"}</button>
       {outfits.length > 0 && (
         <div className="grid whole">
           {outfits.map((o, i) => <Cell key={o.id} name={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} on={o === kept} onPick={() => onPick(o.outfit)}><Box of={{ box, outfit: o.outfit }} size="100%" view="-42 -50 206 206" /></Cell>)}
