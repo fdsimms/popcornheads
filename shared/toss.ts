@@ -2303,7 +2303,8 @@ export class Toss {
     if (this.stirred.has(id) || (id === "canoe" && this.roundAt !== null)) return played ? { id } : null;
     this.stirred.set(id, this.clock);
     if (id === "crab-tree" && !this.still) TREE_CRABS.forEach((_, i) => this.later(0.1 + (i % 4) * 0.09, () => this.offTheTree(i)));
-    if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp(i));
+    if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp("campfire", i));
+    if (id === "couch" && !this.still) for (let i = 0; i < 4; i++) this.later(0.2 + (i % 2) * 0.08, () => this.popUp("couch", i));
     return { id };
   }
   /** One of the crabs lets go of the crab tree, if it's still on it. `vx` is how fast what hit it was going to the side. */
@@ -2375,11 +2376,11 @@ export class Toss {
       this.stale = true;
     }
   }
-  /** The campfire pops one. It goes up behind whoever is in the way, and on its way down it can land on anyone, as a handful does. */
-  private popUp(i: number) {
-    const fire = this.standing("campfire");
-    if (!fire) return;
-    Object.assign(this.add(true, "butter", fire.x + (i - 1.5) * 9 * fire.k, fire.y - 34 * fire.k), { vx: (i - 1.5) * 110 + this.between(-40, 40), vy: -this.between(640, 860), spin: this.between(-14, 14), scale: 0.5, jolted: true, rises: true });
+  /** The campfire pops one, or one that was down between the cushions comes out of the couch. It goes up behind whoever is in the way, and on its way down it can land on anyone, as a handful does. */
+  private popUp(id: "campfire" | "couch", i: number) {
+    const from = this.standing(id), [apart, up] = id === "couch" ? [62, 92] : [9, 34];
+    if (!from) return;
+    Object.assign(this.add(true, "butter", from.x + (i - 1.5) * apart * from.k, from.y - up * from.k), { vx: (i - 1.5) * 110 + this.between(-40, 40), vy: -this.between(640, 860), spin: this.between(-14, 14), scale: 0.5, jolted: true, rises: true });
   }
   /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
   private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {

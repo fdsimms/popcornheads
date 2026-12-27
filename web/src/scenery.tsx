@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
@@ -12,7 +12,7 @@ import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WI
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
 
-const FRAME = `0 ${-TALL} ${WIDE} ${TALL}`;
+export const FRAME = `0 ${-TALL} ${WIDE} ${TALL}`;
 /** How long after the last key or letter something is saved, in milliseconds. */
 const SOON = 500;
 /** What's there, with anything that's still being changed here, or null when there's nothing that goes with what's on. */
@@ -45,10 +45,11 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  const place = s.now && placeOf(s.now);
+  const place = placeOf(s.now);
   const screen = useFull();
   if (!s.scenery || !place) return null;
-  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
+  // What's on may have changed since, and taken what was being moved with it.
+  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))];
   return { ...screen, place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
@@ -104,15 +105,9 @@ export const Drawing = ({ id, words }: Pick<Placed, "id" | "words">) => (id === 
 
 /** Where the boxes are on this screen, in the units of the picture. Null until they've been measured. */
 type Measured = Row & { k: number };
-/**
- * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
- * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
- */
-export function InScenery({ of: { place, things, editing, picked, pick, change, edit, full, fill }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
-  const { s } = useApp(), stage = useStage();
-  const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
-  const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
-  const people = s.people.length;
+/** Measures the front row inside `ref`, again whenever its size or how many `people` are in it changes. */
+export function useRow(ref: RefObject<HTMLElement | null>, people: number): Measured | null {
+  const [row, setRow] = useState<Measured | null>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
     const look = () => {
@@ -125,8 +120,19 @@ export function InScenery({ of: { place, things, editing, picked, pick, change, 
     const watch = new ResizeObserver(look);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [people]);
+  }, [people, ref]);
+  return row;
+}
 
+/**
+ * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
+ * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
+ */
+export function InScenery({ of: { place, things, editing, picked, pick, change, edit, full, fill }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+  const { s } = useApp(), stage = useStage();
+  const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
+  const [dragging, setDragging] = useState<ThingId | null>(null);
+  const row = useRow(ref, s.people.length);
   const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
   // It follows the finger, and only stops between two people once it's let go.
   const canoe = near && moored && { ...near, x: dragging === "canoe" ? near.x : moored.x };
