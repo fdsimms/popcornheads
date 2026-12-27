@@ -43,11 +43,12 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   person (`hearing.ts`), separate from Start together's. A reaction is a clue as well, so it's kept at the minute and heard the same way. Changing one or taking
   it back adds a row to `reactions` instead of changing one, because someone who's behind still has the one from before. Anything new that shows, counts or sends a message about what was said gets a case in
   `server/test/talk.test.ts`.
-- **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the
-  owner's choice, 26 December 2026, over a plain list of messages). Apart from that it's used like any other chat, which the owner asked for: on a phone the
-  screen never scrolls, only what's said does. What you're typing is at the very bottom or on top of the keyboard, which stays up when you send, and the TV's
-  part is at the top. Your own words are on the right, there the moment you send them, and say so when they couldn't be sent. Something new that's tapped while
-  typing gets `onMouseDown={keepTyping}` (`web/src/keyboard.ts`), or it puts the keyboard away.
+- **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the owner's choice,
+  26 December 2026, over a plain list of messages). Apart from that it's used like any other chat, which the owner asked for: on a phone the screen never
+  scrolls, only what's said does. What you're typing is at the very bottom or on top of the keyboard, which stays up when you send and when you scroll back
+  (the owner's choice, 27 December 2026, over putting it away for more room to read), and the TV's part is at the top. Your own words are on the right, there
+  the moment you send them, and say so when they couldn't be sent. Something new that's tapped while typing gets `onMouseDown={keepTyping}`
+  (`web/src/keyboard.ts`), or it puts the keyboard away.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner.

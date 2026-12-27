@@ -1,6 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
-import { keepTyping, stopTyping } from "./keyboard.ts";
+import { keepTyping } from "./keyboard.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import type { Talk, Unsent } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
@@ -205,8 +205,6 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     const up = reading(list.current);
     setBack(up);
     if (!up) setMissed(0);
-    // There's more room to read back in without the keyboard.
-    else if (matchMedia("(pointer: coarse)").matches) stopTyping();
   };
 
   // A tap is a piece in the air right away, and quick taps at the same box go to everyone else as one handful.
@@ -290,7 +288,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
         </div>
         {!talk.live && <p className="wait lost" role="status">Connecting. More may have been said.</p>}
         {back && (
-          <button type="button" className="btn small newest" aria-label={missed ? `Go to the ${missed} new` : "Go to the newest"} onClick={() => toEnd(list.current)}>
+          <button type="button" className="btn small newest" aria-label={missed ? `Go to the ${missed} new` : "Go to the newest"} onMouseDown={keepTyping} onClick={() => toEnd(list.current)}>
             {missed > 0 && <span>{missed} new</span>}
             <Icon d={ICONS.down} size={20} />
           </button>
