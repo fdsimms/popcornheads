@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK,  GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Scene, type ShowTitle, THIN, bit, cheek, cheeks, inkOf, mix, num, oval,  pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK,  GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval,  pen, say, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -230,6 +230,34 @@ export const CATCH =
       bit(oval(-2.2, 0.6, 1.5) + oval(2.2, 0.6, 1.5), RED),
   );
 
+/** How far a net stays off the popcorn, which is past the outline around that, and how near it comes where it would go over the brim. */
+const CLEAR = 8, NEAR = 3;
+/**
+ * The bug net's edge. It hangs from a brim in the middle of `x` at `top`, goes out around the rim, and comes back in under the chin at `low`. Any popcorn
+ * that's further out than that pushes it out, so none is ever left outside of it, whatever shape it's in and whatever lands on it.
+ */
+function netAround(pieces: readonly Round[], x: number, top: number, low: number): Point[] {
+  const wide = 0.52, out = 49;
+  const side = (s: number, q: number) => (q < wide ? 60 + s * out + (x + s * 27 - 60 - s * out) * (1 - q / wide) ** 2 : 60 + s * (out - (out - 37) * ((q - wide) / (1 - wide)) ** 2));
+  const hangs = Array.from({ length: 25 }, (_, i) => i / 24).flatMap((q) => [-1, 1].map((s): Point => [side(s, q), top + (low - top) * q]));
+  const chin = [-0.5, 0, 0.5].map((k): Point => [60 + 37 * k, low + 3 * (1 - k * k)]);
+  const past = pieces.flatMap((p) =>
+    Array.from({ length: 20 }, (_, i) => (i * Math.PI) / 10).map((a): Point => {
+      const y = p.y + Math.sin(a) * (p.r + CLEAR);
+      return [p.x + Math.cos(a) * (p.r + CLEAR), y < top ? Math.min(top, p.y + Math.sin(a) * (p.r + NEAR)) : y];
+    }),
+  );
+  return wrapOf([...hangs, ...chin, ...past]);
+}
+/** How far it goes to each side at `y`. */
+const acrossAt = (net: readonly Point[], y: number): Sides => {
+  const xs = net.flatMap(([ax, ay], i) => {
+    const [bx, by] = net[(i + 1) % net.length];
+    return Math.min(ay, by) <= y && y <= Math.max(ay, by) ? (ay === by ? [ax, bx] : [ax + ((bx - ax) * (y - ay)) / (by - ay)]) : [];
+  });
+  return [Math.min(...xs), Math.max(...xs)];
+};
+
 export const HATS = {
   "bush-hat": {
     draw: () =>
@@ -244,21 +272,13 @@ export const HATS = {
     draw: ({ at: [x, y], tip, mood: m, on }) => {
       const top = y + 3,
         low = m === "out" ? 119 : 121,
-        [left, right] = on.reach;
-      // It hangs from the brim, goes out around the popcorn and the rim, and comes back in under the chin.
-      const wide = 0.52,
-        edge = (s: number, q: number) => {
-          const out = 60 + s * Math.max(48, Math.min(56, (s < 0 ? 60 - left : right - 60) + 4));
-          return q < wide ? out + (x + s * 27 - out) * (1 - q / wide) ** 2 : out + (60 + s * 37 - out) * ((q - wide) / (1 - wide)) ** 2;
-        },
-        at = (k: number, q: number) => `${num(edge(-1, q) + ((edge(1, q) - edge(-1, q)) * (k + 1)) / 2)} ${num(top + (low - top) * q)}`;
-      const n = Math.round((low - top) / 7),
-        steps = Array.from({ length: n + 1 }, (_, i) => i / n),
-        down = (k: number) => steps.map((q) => at(k, q)).join("L");
-      const net = `M${down(-1)}Q60 ${low + 6} ${[...steps].reverse().map((q) => at(1, q)).join("L")}Z`;
+        net = netAround(on.pieces, x, top, low),
+        n = Math.round((low - top) / 7),
+        rows = Array.from({ length: n + 1 }, (_, i) => top + ((low - top) * i) / n).map((h) => ({ h, sides: acrossAt(net, h) }));
+      const at = (k: number, { h, sides: [l, r] }: (typeof rows)[number]) => `${num(l + ((r - l) * (k + 1)) / 2)} ${num(h)}`;
       return (
-        `<path d="${net}" fill="${CREAM}" fill-opacity=".1" stroke="${CREAM}" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>` +
-        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${down(k)}`).join("")}${steps.slice(1, -1).map((q) => `M${at(-1, q)}Q60 ${num(top + (low - top) * q + 5)} ${at(1, q)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
+        `<path d="M${net.map(([nx, ny]) => `${num(nx)} ${num(ny)}`).join("L")}Z" fill="${CREAM}" fill-opacity=".1" stroke="${CREAM}" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>` +
+        `<path d="${[-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75].map((k) => `M${rows.map((row) => at(k, row)).join("L")}`).join("")}${rows.slice(1, -1).map((row) => `M${at(-1, row)}Q${num((row.sides[0] + row.sides[1]) / 2)} ${num(row.h + 5)} ${at(1, row)}`).join("")}" fill="none" stroke="${CREAM}" stroke-opacity=".34" stroke-width=".7"/>` +
         gnat(m === "in" ? 88 : 86, 84, 40) +
         gnat(33, 109, -30) +
         turn(
