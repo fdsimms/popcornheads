@@ -65,11 +65,18 @@ come up at every finale: what's next, and when.
 - **Popcorn**: on Now, pull a piece off anyone's popcornhead and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
-  it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them. When 10 or more pieces are lying about, a hand vacuum
-  comes out: drag it over them to take them off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
+  it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
+- **Tools**: the tab at the bottom right of Now opens a tray of them. Drag one off it to use it. The one you used last waits in the corner, and when
+  10 or more pieces are lying about, that's the vacuum.
+  The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
+  The scoop fills up as you push it along, or in somebody's popcornhead. Flick it to throw what's in it, or hold it still over one and let go to tip it in.
+  The duster brushes popcorn off a popcornhead, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
+  Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
+  tool stays on the pointer until you click. Esc puts it back.
+  Everyone else with the app open sees who gets hit and who sneezes, but not your cleaning up.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the
-  bottom, and throw it. Only you see it, and the same hand vacuum comes out.
+  bottom, and throw it. Only you see it, and the vacuum comes to the corner to clean up with.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
   what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their popcornhead. It's only on Now, by your popcornhead in
   Settings and where you make it, and there's none of it if your phone is set to reduce motion.

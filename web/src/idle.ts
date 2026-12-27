@@ -14,8 +14,8 @@ const less = matchMedia("(prefers-reduced-motion: reduce)");
 const AGAIN = 2.5, FIRST = 4;
 const now = () => performance.now() / 1000;
 
-/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, and what a sneeze does to it. */
-interface Real { calm: () => boolean; sneeze: (side: Side) => void }
+/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, what a sneeze does to it, and whose face it has, for a duster that tickles it. */
+export interface Real { calm: () => boolean; sneeze: (side: Side) => void; actor?: Actor }
 export const RealPopcorn = createContext<Real | null>(null);
 
 /** One box on the page, and what its face is doing. */
@@ -24,7 +24,7 @@ export class Actor {
   mood!: Mood;
   el: SVGSVGElement | null = null;
   real: Real | null = null;
-  private doing: (Doing & { at: number; out: boolean }) | null = null;
+  private doing: (Doing & { at: number; out: boolean; tickled?: boolean }) | null = null;
   private shutAt: number[] = [];
   private timer = 0;
   constructor(readonly id: string, private show: (moves: Moves | null) => void) {}
@@ -41,6 +41,11 @@ export class Actor {
   }
   play(doing: Doing, after = 0) {
     this.doing = { ...doing, at: now() + after, out: false };
+    faces.move(this);
+  }
+  /** Tickled into a sneeze, whatever else is going on. */
+  tickled(side: Side) {
+    this.doing = { who: this.id, act: "sneeze", side, at: now(), out: false, tickled: true };
     faces.move(this);
   }
   blinking() {
@@ -68,7 +73,7 @@ export class Actor {
   step(): boolean {
     const t = now(), { doing } = this;
     // Something has started going on, and what's going on comes first. What came out of a sneeze is the exception, because it's their own.
-    if (!doing?.out && !(this.real?.calm() ?? true)) return this.stop(), false;
+    if (!doing?.out && !doing?.tickled && !(this.real?.calm() ?? true)) return this.stop(), false;
     if (doing && !doing.out && doing.act === "sneeze" && t - doing.at >= ACHOO) {
       doing.out = true;
       this.real?.sneeze(doing.side);
@@ -143,6 +148,7 @@ export function useIdle(idles: boolean, outfit: Dressed["outfit"], mood: Mood) {
     // What they were doing may not go with what they've just put on.
     if (a.outfit && (a.mood !== mood || !sameOutfit(a.outfit, outfit))) a.stop();
     Object.assign(a, { outfit, mood, real, el: ref.current });
+    if (real) real.actor = a;
   });
   return { moves, ref };
 }

@@ -1,6 +1,7 @@
 import { type Outfit, PARTS } from "./outfit.ts";
 import type { Flavor } from "./pile.ts";
 import type { Touched } from "./scenery.ts";
+import { TOOLS, type ToolId } from "./tools.ts";
 
 // Popcorn that somebody threw, or something they're holding that was tapped, as everyone else who has Now or Start together open is told about it. Whoever threw it is the only one who
 // says whether it hit: every other phone plays the same throw again from box to box, because no two screens are the same size.
@@ -52,12 +53,24 @@ export interface Used {
   to?: string;
 }
 
+/** What somebody did to somebody with a tool out of the tray (tools.ts). Cleaning up is only seen by whoever does it. */
+export interface Tooled {
+  /** Who it was done to, and which of their boxes. */
+  to: string;
+  row: string;
+  tool: ToolId;
+  /** A tool that was thrown hit them like this. Null is the duster, which tickled them until they sneezed. */
+  hit: Omit<Hit, "row"> | null;
+}
+
 /** What a phone is sent. */
 export interface Volley {
   by: string;
   thrown: Thrown[];
   /** What somebody was holding has been tapped, and nothing was thrown. */
   used?: Used;
+  /** No popcorn was thrown: somebody was hit by a tool, or tickled with one. */
+  tooled?: Tooled;
   /** Nothing was thrown: something around the boxes was tapped, or a crab was pulled off its tree (scenery.ts). */
   touched?: Touched;
   /** Nothing was thrown: `by` has something else on, or has moved something around the boxes, so ask for everything again. */
@@ -74,6 +87,12 @@ const isFlavor = (x: unknown): x is Flavor => PARTS.flavor.some((f) => f.id === 
 const obj = (x: unknown): Record<string, unknown> | null => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 const within = (x: unknown, most: number): number | null => (typeof x === "number" && Number.isFinite(x) ? Math.round(Math.max(-most, Math.min(most, x))) : null);
 
+const isRow = (x: unknown): x is string => typeof x === "string" && x.length <= 20;
+function readHit(h: Record<string, unknown> | null): Omit<Hit, "row"> | null {
+  const [x, y, vx, vy] = [within(h?.x, HOW_FAR), within(h?.y, HOW_FAR), within(h?.vx, HOW_FAST), within(h?.vy, HOW_FAST)];
+  return x === null || y === null || vx === null || vy === null ? null : { x, y, vx, vy };
+}
+
 /** One piece out of what a phone sent, or null when it makes no sense. Whether the people in it are there is for the server to say. */
 export function readThrown(value: unknown): Thrown | null {
   const t = obj(value);
@@ -83,15 +102,21 @@ export function readThrown(value: unknown): Thrown | null {
   const { to, from, popped, half = false, flavor, piece, blocked = false, caught = false } = t as unknown as Thrown;
   if (typeof half !== "boolean" || typeof blocked !== "boolean" || typeof caught !== "boolean" || (blocked && !t.hit) || (caught && !blocked)) return null;
   if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked, caught };
-  const h = obj(t.hit);
-  if (!h || to === null || typeof h.row !== "string" || h.row.length > 20) return null;
-  const [x, y, vx, vy] = [within(h.x, HOW_FAR), within(h.y, HOW_FAR), within(h.vx, HOW_FAST), within(h.vy, HOW_FAST)];
-  if (x === null || y === null || vx === null || vy === null) return null;
-  return { to, from, popped, half, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked, caught };
+  const h = obj(t.hit), hit = readHit(h);
+  if (!h || !hit || to === null || !isRow(h.row)) return null;
+  return { to, from, popped, half, flavor, piece, hit: { row: h.row, ...hit }, blocked, caught };
+}
+/** What a phone says a tool did, or null when it makes no sense. */
+export function readTooled(value: unknown): Tooled | null {
+  const t = obj(value), tool = TOOLS.find((x) => x === t?.tool);
+  if (!t || !tool || typeof t.to !== "string" || !isRow(t.row)) return null;
+  if (t.hit === null) return tool === "duster" ? { to: t.to, row: t.row, tool, hit: null } : null;
+  const hit = readHit(obj(t.hit));
+  return hit && { to: t.to, row: t.row, tool, hit };
 }
 /** What a phone says was tapped, or null when it makes no sense. What they're holding is for the server to say. */
 export function readUsed(value: unknown): Omit<Used, "hand"> | null {
   const u = obj(value);
-  if (!u || typeof u.of !== "string" || typeof u.row !== "string" || u.row.length > 20 || typeof u.on !== "boolean") return null;
+  if (!u || typeof u.of !== "string" || !isRow(u.row) || typeof u.on !== "boolean") return null;
   return { of: u.of, row: u.row, on: u.on, ...(u.left === true && { left: true as const }), ...(typeof u.to === "string" && { to: u.to }) };
 }

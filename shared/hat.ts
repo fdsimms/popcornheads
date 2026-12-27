@@ -2,7 +2,7 @@
 // jumps back on. It knows of nothing but itself. shared/toss.ts says when it's hit, and what's there for it to land on. Which hats do
 // this is `sits` in shared/outfit.ts. One that's an animal (`hops`) goes back on its own legs: a hop or two along the ground until it's
 // under its place, and then one big one. The hand vacuum takes a hat in, and spits it out again when it's let go of. An animal catches hold of
-// the rim just in time and hangs on. Places are in pixels, as in toss.ts, and turns are in radians.
+// the rim just in time and hangs on. A tool that's let go of (web/src/tools.tsx) falls and jumps back the same way. Places are in pixels, as in toss.ts, and turns are in radians.
 
 export const GRAVITY = 1650;
 /** How fast something has to be going to knock a hat off, in pixels a second. Popcorn that only falls on one from the top of a phone isn't. */

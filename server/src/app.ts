@@ -32,7 +32,7 @@ import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
-import { createTossing, tapHand, tellChanged, throwPopcorn } from "./tossing.ts";
+import { createTossing, tapHand, tellChanged, throwPopcorn, useTool } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import * as wanted from "./wanted.ts";
 import type { Volley } from "../../shared/thrown.ts";
@@ -498,6 +498,14 @@ export function createApp(deps: Deps) {
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
     const seen = tapHand(ctx, b);
     tossing.tell(ctx.group.id, by, (id): Volley | null => { const used = seen.get(id); return used ? { by, thrown: [], used, saved: null } : null; });
+    return c.json({ ok: true });
+  });
+  me.post("/popcorn/tool", async (c) => {
+    const b = await body(c);
+    const ctx = c.get("ctx"), by = ctx.me!.id;
+    guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
+    const tooled = useTool(ctx, b), there = getPeople(db, ctx.group.id).map((p) => p.id);
+    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], tooled, saved: null } : null));
     return c.json({ ok: true });
   });
   me.post("/popcorn/touch", async (c) => {

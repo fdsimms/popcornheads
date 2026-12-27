@@ -11,7 +11,7 @@ import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
-import { type Volley, tapped } from "../../shared/thrown.ts";
+import { type Tooled, type Volley, tapped } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -71,6 +71,18 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   const open = new Map<string, () => void>();
   /** Who has Start together open, as the server last told them. */
   let here: string[] = [];
+  /** What you last did to each of them with a tool on Now. It isn't saved, so they only know because one of them has it open. */
+  const tooled = new Map<string, Tooled>();
+  /** They do the same back to you. */
+  async function toolBack() {
+    if (!open.has("tools")) open.set("tools", await connect<Volley | null>(them[0], "/popcorn/live", (x) => void (x?.tooled && x.by === you && tooled.set(x.tooled.to, x.tooled))));
+    for (const p of them) {
+      const t = tooled.get(p.id);
+      if (!t || !held(`tool:${p.id}`, DUCKS)) continue;
+      tooled.delete(p.id);
+      await post(p, "/popcorn/tool", { ...t, to: you, hit: t.hit && { x: 60, y: 50, vx: 900, vy: -100 } });
+    }
+  }
   /** Opens Start together, and leaves it open. */
   async function look(p: Phone) {
     const ends = [await connect<Live>(p, "/together/live", (x) => (here = x.together?.here ?? []))];
@@ -285,6 +297,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         await rate();
         await guess();
         await throwBack(ctx);
+        await toolBack();
         await watch(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);
         last = at;

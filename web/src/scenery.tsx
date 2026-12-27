@@ -280,7 +280,7 @@ export function InScenery({ of: { place, things, editing, picked, pick, change, 
 const EDGES = { left: "xMinYMax meet", right: "xMaxYMax meet" } as const;
 /** What the scenery is in front of. The show's own picture is with how far everyone is (the owner's choice, 27 December 2026), or the scenery would cover it. */
 export const Backdrop = ({ of }: { of: PlaceId }) => (
-  <span className="backdrop" aria-hidden="true">
+  <span className="backdrop" aria-hidden="true" style={{ "--ground": BEHIND[of].ground } as CSSProperties}>
     <svg viewBox={FRAME} preserveAspectRatio="xMidYMax meet"><Art svg={BEHIND[of].far} /></svg>
     {(["left", "right"] as const).map((side) => (
       <svg key={side} viewBox={FRAME} preserveAspectRatio={EDGES[side]}><g transform={side === "right" ? `translate(${WIDE} 0) scale(-1 1)` : undefined}><Art svg={BEHIND[of].near} /></g></svg>

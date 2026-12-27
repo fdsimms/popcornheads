@@ -328,6 +328,20 @@ describe("the pretend people", () => {
     // Gus has a machete, and swings it at whatever else you throw.
     expect(got.filter((v) => v)).toMatchObject([{ by: a.id("Gus"), thrown: [], used: { of: a.id("Gus"), hand: "machete", on: true } }, { by: a.id("Gus"), thrown: [{ popped: true }, { popped: true }, { popped: true }], saved: (await a.state()).hits[0].id }]);
   });
+  it("throw a tool back at you, and tickle you when you've tickled them", async () => {
+    const a = await demo();
+    const got = await a.listen<Volley | null>("/popcorn/live"), you = (await a.state()).me.id;
+    await a.wait(1);
+    await a.post("/popcorn/tool", { to: a.id("Gus"), row: "front", tool: "paddle", hit: { x: 10, y: 80, vx: 1400, vy: -60 } });
+    await a.post("/popcorn/tool", { to: a.id("Pearl"), row: "front", tool: "duster", hit: null });
+    await a.wait(3);
+    const back = got.filter((v) => v);
+    expect(back).toHaveLength(2);
+    expect(back).toEqual(expect.arrayContaining([
+      expect.objectContaining({ by: a.id("Gus"), tooled: { to: you, row: "front", tool: "paddle", hit: { x: 60, y: 50, vx: 900, vy: -100 } } }),
+      expect.objectContaining({ by: a.id("Pearl"), tooled: { to: you, row: "front", tool: "duster", hit: null } }),
+    ]));
+  });
   it("throw it back while everyone gets ready, kernels until they are", async () => {
     const a = await demo();
     const got = await a.listen<Volley | null>("/popcorn/live");

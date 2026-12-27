@@ -2,7 +2,7 @@ import { FROM, TO, across } from "./backdrop.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
-import { ROOM, ROOM_BACK } from "./room.ts";
+import { FLOOR, ROOM, ROOM_BACK } from "./room.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
@@ -96,8 +96,8 @@ const JUNGLE =
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
 const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
-/** What's behind everything in each place, and what's at the edges of the picture, on the left. */
-export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR }, "living-room": { far: ROOM_BACK, near: "" } };
+/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. */
+export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string }> = { jungle: { far: JUNGLE, near: NEAR, ground: GROUND }, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR } };
 
 // A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
 // it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.

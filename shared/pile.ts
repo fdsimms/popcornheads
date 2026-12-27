@@ -64,6 +64,10 @@ export class Pile {
   get pieces(): Piece[] {
     return [...this.landed, ...this.own.filter((p) => !this.gone.has(p.id)).map((p) => (this.filled.has(p.id) ? { ...p, flavor: this.filled.get(p.id) } : p))];
   }
+  /** What a duster takes off it: what has landed on top, and anybody else's popcorn that has filled a gap. */
+  get extra(): Piece[] {
+    return this.pieces.filter((p) => p.id >= LANDED || this.filled.has(p.id));
+  }
   /** Some of its own are missing. */
   get short() {
     return this.gone.size > 0;

@@ -4,6 +4,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, PARTS, type Outfit, SHAPES, halfOf, sitsOf } from "../../shared/outfit.ts";
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
+import { HEAPED, TOOLS, type ToolId } from "../../shared/tools.ts";
 import { ARMS, KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
 import { type Seated, type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
@@ -1251,6 +1252,20 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n), body(n)) })));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
+    // Now and then somebody has a tool out as well.
+    const tooling = seeded(700 + run), some = (from: number, to: number) => from + tooling() * (to - from);
+    const useTool = () => {
+      const [x, y, vx, vy] = [some(0, 390), some(0, room.floor), some(-2400, 2400), some(-2400, 2400)], [wasX, wasY] = [x - vx / 60, y - vy / 60], what = tooling();
+      if (what < 0.25) t.scoop(x, y, wasX, wasY);
+      else if (what < 0.35) t.fling(x, y, vx, vy);
+      else if (what < 0.45) t.tip(x, y);
+      else if (what < 0.55) t.load.length && t.leaves({ i: Math.floor(tooling() * t.load.length), x, y, vx, vy });
+      else if (what < 0.7) t.brush(x, y, vx / 4, vy / 4, 1 / 60);
+      else if (what < 0.8) t.bat(x, y, wasX, wasY, vx, vy);
+      else if (what < 0.9) t.strike("paddle", x, y, 20, vx, vy, new Set());
+      else if (what < 0.95) t.bring(TOOLS[Math.floor(tooling() * 4)], tooling() < 0.7 ? ids[0] : null, ids[Math.floor(tooling() * ids.length)], { x: some(0, 120), y: some(0, 143), vx, vy });
+      else t.tickle(ids[Math.floor(tooling() * ids.length)]);
+    };
     let at = 0;
     for (let i = 0; i < 40; i++) {
       const what = random(), pointer = 1 + Math.floor(random() * 2);
@@ -1285,6 +1300,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       }
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
+        if (run % 2 === 0 && tooling() < 0.3 && !t.paused) useTool();
         // While a remote has everything stopped, the page can still be scrolled past what's in the air, and the tabs can move.
         if (t.paused) continue;
         // Nothing going fast is ever in the middle of a box it isn't meant to pass. Somebody else's throw can be, just as it gets there, because the
@@ -1298,6 +1314,7 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       }
     }
     for (const p of [1, 2]) t.release(p, any(0, 390), any(0, 700), at + 1000);
+    while (t.tip(some(0, 390), some(0, 600)));
     t.play();
     let took = a.rest();
     // A remote pressed right at the end stops it all once more.
@@ -1510,6 +1527,304 @@ describe("the hand vacuum", () => {
     s.run(0.1);
     expect(s.t.bits).toHaveLength(0);
     expect(s.t.cluttered).toBe(false);
+  });
+});
+
+describe("the tools in the tray", () => {
+  type Did = [string, ToolId | "sneezed"];
+  /** Four people, whose moods are these, with what the tools here did to them. */
+  function tray(moods: Mood[] = ["in", "in", "in", "in"], hats: Outfit["hat"][] = [], hands: Outfit["hand"][] = []) {
+    const hits: string[] = [], did: Did[] = [], achoo: string[] = [], words: string[] = [], caught: Bit[] = [];
+    const t = new Toss({ random: seeded(6), hit: (who, b) => (hits.push(who), caught.push(b)), tickled: (who) => did.push([who, "sneezed"]), bonked: (who, tool) => did.push([who, tool]), achoo: (who) => achoo.push(who), word: (_x, _y, text) => words.push(text) }), room = phone();
+    t.catches = 0;
+    t.seat(IDS.map((id, i) => ({ ...seated(id, i, moods[i], hats[i], false, hands[i]), me: id === "ana" })));
+    t.place(room);
+    const run = (seconds: number) => { for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60); };
+    const rest = () => { for (let i = 0; i < 2400 && !t.settled; i++) t.tick(1 / 60); return t.settled; };
+    const at = (id: string, x: number, y: number): [number, number] => { const b = room.boxes.get(id)!; return [b.x + x * b.k, b.y + y * b.k]; };
+    /** Lying on the floor, this many. */
+    const litter = (many: number) => {
+      for (let i = 0; i < many; i++) {
+        const b = t.hop(IDS[i % 4])!;
+        Object.assign(b, { x: 60 + i * 24, y: room.floor - 60, vx: 0, vy: 0, past: null });
+      }
+      rest();
+      expect(t.bits).toHaveLength(many);
+    };
+    return { t, room, hits, did, achoo, words, caught, run, rest, at, litter };
+  }
+  const calm = (a: ReturnType<typeof tray>) => {
+    expect(a.rest()).toBe(true);
+    expect(hanging(a.t, a.room)).toEqual([]);
+    for (const o of a.t.tubs.values()) expect(floating(o.pile.pieces)).toEqual([]);
+  };
+
+  describe("the scoop", () => {
+    it("takes what it's pushed along to, and no more than it holds", () => {
+      const a = tray();
+      a.litter(12);
+      a.t.scoop(200, 690, 40, 690);
+      expect(a.t.load.length).toBeGreaterThan(3);
+      const few = a.t.load.length;
+      expect(a.t.bits).toHaveLength(12 - few);
+      a.t.scoop(389, 690, 200, 690);
+      expect(a.t.load).toHaveLength(12);
+      a.litter(3);
+      a.t.scoop(389, 690, 10, 690);
+      expect([a.t.load.length, a.t.bits.length]).toEqual([HEAPED.length, 3]);
+      calm(a);
+    });
+    it("gets some out of a box when it's empty, a few at a time, and none out of one with a lid on", () => {
+      const a = tray(["in", "in", "out", "in"]), full = a.t.tubs.get("ben")!.pile.pieces.length;
+      for (let i = 0; i < 90; i++) (a.t.scoop(...a.at("cam", 60, 30), ...a.at("cam", 60, 30)), a.run(1 / 60));
+      expect(a.t.load).toEqual([]);
+      for (let i = 0; i < 90; i++) (a.t.scoop(...a.at("ben", 60, 40), ...a.at("ben", 60, 40)), a.run(1 / 60));
+      const got = a.t.load.length;
+      expect(got).toBeGreaterThan(2);
+      expect(got).toBeLessThanOrEqual(6);
+      expect(a.t.load.every((p) => p.from === "ben")).toBe(true);
+      expect(full - got).toBeGreaterThan(0);
+      a.t.fling(200, 300, 0, -300);
+      calm(a);
+      a.run(12);
+      expect(a.t.tubs.get("ben")!.pile.short).toBe(false);
+    });
+    it("throws all of it at whoever it's swung at, and it's a throw like any other", () => {
+      const a = tray();
+      a.litter(8);
+      a.t.scoop(300, 690, 40, 690);
+      const many = a.t.load.length, [x, y] = a.at("cam", 60, 90);
+      expect(many).toBeGreaterThan(5);
+      a.t.fling(x - 40, y - 10, 1300, 0);
+      expect([a.t.load, a.t.bits.length >= many]).toEqual([[], true]);
+      a.run(1);
+      expect(a.hits).toContain("cam");
+      expect(a.hits).not.toContain("ana");
+      calm(a);
+    });
+    it("lets one go by itself, from where it was, and it can hit somebody too", () => {
+      const a = tray();
+      a.litter(4);
+      a.t.scoop(200, 690, 40, 690);
+      const many = a.t.load.length, [x, y] = a.at("dee", -60, 60);
+      a.t.leaves({ i: 1, x, y, vx: 1300, vy: -60 });
+      expect(a.t.load).toHaveLength(many - 1);
+      expect(a.t.bits.at(-1)).toMatchObject({ x, y, thrown: true });
+      a.run(0.5);
+      expect(a.hits).toEqual(["dee"]);
+      calm(a);
+    });
+    it("tips it out one at a time, into a box that it's held over", () => {
+      const a = tray(["in", "in", "in", "in"]);
+      a.litter(5);
+      a.t.scoop(200, 690, 40, 690);
+      const many = a.t.load.length, tipped = [...Array(many)].map(() => (a.run(0.06), a.t.tip(...a.at("ben", 60, -70))));
+      expect(tipped).toEqual([...Array(many - 1).fill(true), false]);
+      expect([a.t.load, a.t.tip(100, 100)]).toEqual([[], false]);
+      a.run(1.2);
+      expect(a.t.tubs.get("ben")!.pile.extra.length + a.hits.filter((x) => x === "ben").length).toBeGreaterThan(0);
+      calm(a);
+    });
+    it("doesn't pick up what just left it", () => {
+      const a = tray();
+      a.litter(4);
+      a.t.scoop(200, 690, 40, 690);
+      a.t.fling(200, 640, 0, 0);
+      a.run(0.1);
+      a.t.scoop(210, 650, 190, 650);
+      expect(a.t.load).toEqual([]);
+    });
+    it("only empties it when nothing moves", () => {
+      const a = tray();
+      a.litter(4);
+      a.t.scoop(200, 690, 40, 690);
+      const left = a.t.bits.length;
+      a.t.still = true;
+      a.t.fling(200, 400, 1500, 0);
+      expect([a.t.load, a.t.bits.length]).toEqual([[], left]);
+    });
+  });
+
+  describe("the duster", () => {
+    /** Back and forth over a place for this long. */
+    const dust = (a: ReturnType<typeof tray>, x: number, y: number, seconds: number, wide = 16) => {
+      for (let i = 0; i < seconds * 60; i++) {
+        const w = (i / 60) * 14;
+        a.t.brush(x + Math.sin(w) * wide, y, Math.cos(w) * wide * 14, 0, 1 / 60);
+        a.t.tick(1 / 60);
+      }
+    };
+    it("pushes along what's lying about, the way it's going, and hits nobody with it", () => {
+      const a = tray();
+      a.litter(6);
+      const was = new Map(a.t.bits.map((b) => [b.id, b.x]));
+      for (let x = 40; x < 260; x += 8) (a.t.brush(x, 688, 480, 0, 1 / 60), a.run(1 / 60));
+      a.run(0.3);
+      expect(a.t.bits.filter((b) => b.x > was.get(b.id)! + 30).length).toBeGreaterThan(2);
+      calm(a);
+      expect(a.hits).toEqual([]);
+    });
+    it("takes what has landed off a box, and leaves its own popcorn", () => {
+      const a = tray(), pile = () => a.t.tubs.get("ben")!.pile;
+      for (let i = 0; i < 3; i++) pile().land(40 + i * 20, "caramel");
+      a.rest();
+      const own = pile().pieces.length - 3;
+      expect(pile().extra).toHaveLength(3);
+      dust(a, ...a.at("ben", 60, -10), 1.5, 26);
+      expect(pile().extra).toEqual([]);
+      expect(pile().pieces).toHaveLength(own);
+      expect(a.t.bits.length).toBeGreaterThan(0);
+      calm(a);
+    });
+    it("makes somebody sneeze when it stays on their face, and then leaves them alone for a while", () => {
+      const a = tray(["in", "out", "in", "wait"]);
+      dust(a, ...a.at("cam", 60, 102), 0.5);
+      expect(a.did).toEqual([]);
+      dust(a, ...a.at("cam", 60, 102), 2.5);
+      // Their face does it, and the popcorn comes out of it then (`sneeze`).
+      expect([a.did, a.achoo]).toEqual([[["cam", "sneezed"]], ["cam"]]);
+      dust(a, ...a.at("cam", 60, 102), 3);
+      expect(a.did).toHaveLength(2);
+    });
+    it("makes somebody sneeze whose box is shut or full of kernels as well, with nothing coming out", () => {
+      for (const [who, i] of [["ben", 1], ["dee", 3]] as const) {
+        const a = tray(["in", "out", "in", "wait"]), had = a.t.tubs.get(who)!.pile.pieces.length;
+        dust(a, ...a.at(who, 60, 102), 1.4);
+        expect([a.did, a.achoo, a.words], `${i}`).toEqual([[[who, "sneezed"]], [], ["Achoo!"]]);
+        expect([a.t.tubs.get(who)!.pile.pieces.length, a.t.bits.length]).toEqual([had, 0]);
+        calm(a);
+      }
+    });
+    it("does nothing while it's held still", () => {
+      const a = tray();
+      for (let i = 0; i < 180; i++) (a.t.brush(...a.at("cam", 60, 102), 0, 0, 1 / 60), a.t.tick(1 / 60));
+      expect(a.did).toEqual([]);
+    });
+  });
+
+  describe("the paddle", () => {
+    /** One that Ben threw, right here and going this way. */
+    const from = (a: ReturnType<typeof tray>, x: number, y: number, vx: number, vy: number, more: Partial<Bit> = {}) => Object.assign(a.t.hop("ben")!, { x, y, vx, vy, thrown: true, past: null, ...more });
+    it("hits back what comes at it, the way it's swung, as a throw from here", () => {
+      const a = tray(), b = from(a, 200, 220, 0, 500);
+      expect(a.t.bat(200, 250, 190, 260, 700, -900)).toBe(true);
+      expect([b.vx > 200, b.vy < -500, b.thrown, b.from]).toEqual([true, true, true, "ben"]);
+      calm(a);
+    });
+    it("can hit somebody with it", () => {
+      const a = tray(), [x, y] = a.at("dee", -70, 80);
+      from(a, x, y, -200, 0);
+      expect(a.t.bat(x - 20, y, x - 60, y, 1500, 0)).toBe(true);
+      a.run(0.5);
+      expect(a.hits).toEqual(["dee"]);
+      calm(a);
+    });
+    it("goes through nothing it's swung at, however fast", () => {
+      const a = tray(), b = from(a, 200, 200, 0, 0);
+      expect(a.t.bat(380, 200, 20, 200, 2400, 0)).toBe(true);
+      expect(b.vx).toBeGreaterThan(600);
+    });
+    it("knocks away what's on its way to whoever is looking, so it never hit them, but not what's on its way to somebody else", () => {
+      const a = tray(), hit = { x: 60, y: 80, vx: -900, vy: 0 };
+      for (const [n, to] of [[1, "ana"], [2, "cam"]] as const) {
+        a.t.replay({ of: `dee ${n}`, by: "dee", from: "dee", to, popped: true, flavor: "butter", hit });
+        const b = a.t.bits.at(-1)!;
+        a.run(0.05);
+        expect(a.t.bat(b.x + 10, b.y, b.x - 30, b.y, 900, 0), to).toBe(to === "ana");
+        expect([b.fended, b.to, b.of !== null], to).toEqual(to === "ana" ? [true, null, false] : [false, "cam", true]);
+      }
+      calm(a);
+    });
+    it("leaves alone what lies there while it's only carried past", () => {
+      const a = tray();
+      a.litter(4);
+      expect(a.t.bat(200, 690, 180, 690, 90, 0)).toBe(false);
+    });
+  });
+
+  describe("one that's thrown", () => {
+    it("hits whoever is in the way once, and bounces off them", () => {
+      const a = tray(), had = new Set<string>(), [x, y] = a.at("ben", -2, 80);
+      const on = a.t.strike("paddle", x, y, 20, 900, 0, had)!;
+      expect(on[0]).toBeLessThan(0);
+      expect(a.t.strike("paddle", x, y, 20, 900, 0, had)).toBeNull();
+      expect([a.did, a.words]).toEqual([[["ben", "paddle"]], ["Bonk!"]]);
+      calm(a);
+    });
+    it("knocks off a hat when it's thrown hard, and not when it's only dropped", () => {
+      for (const [fast, off] of [[500, false], [1200, true]] as const) {
+        const a = tray(["in", "in", "in", "in"], ["none", "cap"]), t = a.t.tubs.get("ben")!;
+        a.t.strike("scoop", ...a.at("ben", -2, 80), 20, fast, 0, new Set());
+        a.run(0.1);
+        expect(t.look.off, `${fast}`).toBe(off);
+        calm(a);
+        expect(t.look.off).toBe(false);
+      }
+      const a = tray();
+      expect(a.t.strike("scoop", ...a.at("ben", -2, 80), 20, 150, 0, new Set())).toBeNull();
+      expect(a.did).toEqual([]);
+    });
+    it("is kept off whoever has a blade or an umbrella up, and nobody else hears of it", () => {
+      for (const hand of ["machete", "coconut"] as const) {
+        const a = tray(["in", "in", "in", "in"], [], ["none", hand]);
+        a.t.use("ben");
+        a.run(0.4);
+        expect(a.t.strike("duster", ...a.at("ben", -2, 80), 20, 900, 0, new Set()), hand).not.toBeNull();
+        expect([a.did, a.words], hand).toEqual([[], []]);
+      }
+    });
+    it("pushes what's loose out of its way, and none of that hits anybody", () => {
+      const a = tray();
+      a.litter(5);
+      expect(a.t.strike("vacuum", 100, 688, 20, 700, 0, new Set())).toBeNull();
+      a.run(0.05);
+      expect(a.t.bits.some((b) => Math.hypot(b.vx, b.vy) > 60)).toBe(true);
+      calm(a);
+      expect(a.hits).toEqual([]);
+    });
+  });
+
+  describe("one that's thrown on another phone", () => {
+    const hit = { x: 10, y: 80, vx: 900, vy: -60 };
+    it("flies out of the box of whoever threw it, hits the same person, falls, and goes back", () => {
+      for (const by of ["ana", null]) for (const tool of TOOLS) {
+        const a = tray(["in", "in", "in", "in"], ["none", "none", "none", "cap"]);
+        a.t.bring(tool, by, "dee", hit);
+        expect(a.t.props).toMatchObject([{ kind: "tool", v: TOOLS.indexOf(tool) }]);
+        a.run(1);
+        expect([a.words, a.t.tubs.get("dee")!.look.off]).toEqual([["Bonk!"], true]);
+        a.run(1);
+        expect(a.t.props[0].doing).toBe("lies");
+        calm(a);
+        // It was never thrown here, so nobody is told about it again.
+        expect([a.t.props, a.did, a.hits]).toEqual([[], [], []]);
+      }
+    });
+    it("goes on to the next one it hit", () => {
+      const a = tray();
+      a.t.bring("paddle", "ana", "cam", hit);
+      a.t.bring("paddle", "ana", "ben", hit);
+      expect(a.t.props).toHaveLength(1);
+      a.run(2);
+      expect(a.words).toEqual(["Bonk!", "Bonk!"]);
+      calm(a);
+    });
+    it("isn't there with less motion, or for somebody who isn't here", () => {
+      const a = tray();
+      a.t.bring("paddle", "ana", "nobody", hit);
+      a.t.still = true;
+      a.t.bring("paddle", "ana", "ben", hit);
+      expect(a.t.props).toEqual([]);
+    });
+    it("comes down when whoever it was going to hit has left", () => {
+      const a = tray();
+      a.t.bring("scoop", "ana", "dee", hit);
+      a.run(0.05);
+      a.t.seat(IDS.slice(0, 3).map((id, i) => seated(id, i, "in")));
+      a.run(0.5);
+      calm(a);
+      expect([a.t.props, a.words]).toEqual([[], []]);
+    });
   });
 });
 

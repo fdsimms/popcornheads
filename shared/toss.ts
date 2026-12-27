@@ -1,13 +1,14 @@
 import type { Mood } from "./boxes.ts";
 import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
-import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
+import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
 import { isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
+import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 
 // Pulling popcorn off people's boxes and throwing it about: what moves, what it bounces off, and what happens when it reaches a
@@ -23,7 +24,7 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 const MOST_LOOSE = 44;
 /** How many pieces a sneeze sends out of a box. */
 const SNEEZED = 4;
-/** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
+/** With this many loose there's a mess, and the hand vacuum is the tool to have out. That's so until there are none, or it has been used and there are fewer. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
 const SUCKS = 85, GULP = 20;
@@ -31,6 +32,12 @@ const SUCKS = 85, GULP = 20;
 const SNATCHES = 0.6, HOLDS_ON = 0.35;
 /** How hard the vacuum tips a hat that's holding on, and how hard it shakes it. */
 const TIPS = 46, RATTLES = 2.2;
+/** How many pieces the scoop gets out of a box at once, and how long a face is tickled before it sneezes and left alone after, in seconds. */
+const DIPS = 6, TICKLED = 0.8, LEFT_ALONE = 3.2;
+/** How hard a thrown tool has to hit to say so, and to knock a hat off, in pixels a second. */
+const BONKS = 380, KNOCKS = 700;
+/** How long a tool somebody else threw lies there before it goes back to their box, and how long that takes, in seconds. */
+const TOOL_LIES = 1.1, TOOL_GOES = 0.6;
 /** How far the vacuum is tipped, in degrees, and where along its rim an animal gets hold of it, in pixels from the middle. The first one there gets the middle. */
 export const TIPPED = 38, GRIPS = [0, -9, 9] as const;
 /** How many of the pieces it has taken can be seen inside it. */
@@ -200,11 +207,11 @@ export interface Gull {
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
-/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, or a heart. It's never popcorn, so nobody can pick it up. */
+/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, or a heart. Or a tool that was thrown on another phone. It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell" | "heart";
-  /** Sways the bills differently from each other, and says what color a heart is. */
+  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool";
+  /** Sways the bills differently from each other, and says what color a heart is, and which of `TOOLS` a tool is. */
   v: number;
   x: number;
   y: number;
@@ -224,12 +231,14 @@ export interface Prop {
   takes: number;
   /** The piece a drop is aimed at. */
   bit: number;
-  /** The box a bill has come down on, which it does once, or the one a heart came from. */
+  /** The box a bill has come down on, which it does once, the one a heart came from, or the one of whoever threw a tool. */
   on: string | null;
   /** Who a crust still has to bounce off, in order, or who a heart is for. */
   path: string[];
   /** The middle of the big heart that this one is part of. */
   mid: [x: number, y: number];
+  /** Who a tool still has to hit, in order. */
+  aims: Aim[];
 }
 /** A hermit crab that's out looking for a shell. */
 export interface Walker {
@@ -422,6 +431,12 @@ export interface Hooks {
   blocked?: (person: string, b: Bit, came: Came) => void;
   /** Something thrown here was caught by the frog on somebody's box. */
   caught?: (person: string, b: Bit, came: Came) => void;
+  /** The duster here has tickled somebody until they sneeze. */
+  tickled?: (person: string) => void;
+  /** Somebody who's in has to sneeze, to this side. The page does that with their face, and popcorn comes out of it (`sneeze`). */
+  achoo?: (person: string, side: -1 | 1) => void;
+  /** A tool thrown here has hit somebody. */
+  bonked?: (person: string, tool: ToolId, hit: Omit<Hit, "row">) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
   smoke?: (x: number, y: number, size: number) => void;
   /** `lasts` is how much longer than usual it stays, for something nobody tapped. */
@@ -443,8 +458,10 @@ export class Toss {
   gulls: Gull[] = [];
   /** The box whose remote has stopped everything. */
   paused: string | null = null;
-  /** There's enough lying about for the hand vacuum to be out. */
+  /** There's enough lying about to want the hand vacuum. */
   cluttered = false;
+  /** It has been used on this mess. */
+  private used = false;
   /** The last few pieces it has taken. */
   inside: { flavor: Flavor; popped: boolean }[] = [];
   /** Where the vacuum's mouth is, while it's running. */
@@ -684,7 +701,8 @@ export class Toss {
     const flare = this.lights.findLast((l) => l.kind === "flare" || l.kind === "firework");
     const bird = this.birds[0];
     const thing = this.watched(t);
-    if (fastest < 1e6 && bird && bird.id !== t.id) seen = bird;
+    if (fastest < 1e6 && this.tool) seen = this.tool;
+    else if (fastest < 1e6 && bird && bird.id !== t.id) seen = bird;
     else if (fastest < 1e6 && thing) seen = thing;
     else if (fastest < 1e6 && flare) seen = flare;
     else if (fastest < 1e6 && this.gaze && this.clock < this.gaze.till) seen = this.gaze;
@@ -725,8 +743,8 @@ export class Toss {
     ]);
     return [...fromBoxes, ...fromTree];
   }
-  /** What a hat or a crab that's off can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
-  private get ground(): Ground {
+  /** What a hat, a crab or a tool can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
+  get ground(): Ground {
     const corn = this.bits.flatMap((b) => {
       const bounced = b.jolted && b.up, on = bounced ? "floor" : b.on;
       const lying = !b.held && !b.going && !b.beak && b.to === null && (bounced || Math.hypot(b.vx, b.vy) < 150);
@@ -1765,7 +1783,7 @@ export class Toss {
     return this.walkers.find((w) => w.doing !== "wait") ?? null;
   }
   private prop(p: Pick<Prop, "kind" | "x" | "y"> & Partial<Prop>): Prop {
-    const made: Prop = { id: this.next++, v: 0, vx: 0, vy: 0, turn: 0, spin: 0, size: 1, flat: 1, left: 1, born: this.clock, doing: "up", since: this.clock, from: [p.x, p.y], to: [p.x, p.y], takes: 0, bit: -1, on: null, path: [], mid: [0, 0], ...p };
+    const made: Prop = { id: this.next++, v: 0, vx: 0, vy: 0, turn: 0, spin: 0, size: 1, flat: 1, left: 1, born: this.clock, doing: "up", since: this.clock, from: [p.x, p.y], to: [p.x, p.y], takes: 0, bit: -1, on: null, path: [], mid: [0, 0], aims: [], ...p };
     this.props = [...this.props, made];
     this.stale = true;
     return made;
@@ -2268,6 +2286,7 @@ export class Toss {
       if (p.kind === "bill") this.moveBill(p, dt);
       else if (p.kind === "drop") this.moveDrop(p, dt);
       else if (p.kind === "crust") this.moveCrust(p, dt);
+      else if (p.kind === "tool") this.moveTool(p, dt);
       else if (p.kind === "heart") this.moveHeart(p);
       else {
         // An old shell rolls a little way, and is gone.
@@ -2476,8 +2495,302 @@ export class Toss {
   private shrunk(b: Bit) {
     return this.mouth ? clamp(Math.hypot(this.mouth.x - b.x, this.mouth.y - b.y) / (SUCKS * this.size), 0.45, 1) : 1;
   }
+  // ===== The other tools (tools.ts) =====
+
+  /** Whatever tool is in a hand or in the air, which everyone watches. */
+  tool: { x: number; y: number } | null = null;
+  /** What's in the scoop, from the first one in. */
+  load: Pick<Bit, "popped" | "half" | "flavor" | "drawn" | "from">[] = [];
+  /** When something last left the scoop, so it doesn't pick that straight up again, and when it was last dipped into a box. */
+  private emptied = -9;
+  private dipped = -9;
+  /** For each box, when the duster last took something off it, how long it has tickled its face, and when that last made it sneeze. */
+  private dusted = new Map<string, { off: number; tickle: number; sneezed: number }>();
+  /** When the paddle last hit each piece. */
+  private batted = new Map<number, number>();
+  /** Loose, and not on its way to anybody from another phone. */
+  private free = (b: Bit) => !b.held && !b.going && !b.beak && b.to === null;
+  /** Whose boxes are here, or within `r` pixels of it. */
+  under(x: number, y: number, r: number): string[] {
+    return [...this.tubs.values()].filter((t) => {
+      const [u, v] = this.on(t, x, y), near = r / (t.spot.k || 1);
+      return !!t.spot.k && Math.abs(u - 60) < halfOf(t.body) + near && v > -near && v < 143 + near;
+    }).map((t) => t.id);
+  }
+
+  // ----- The scoop
+
+  private take(b: Bit) {
+    this.load = [...this.load, { popped: b.popped, half: b.half, flavor: b.flavor, drawn: b.drawn, from: b.from }];
+    this.crumbs(b, 1);
+    this.remove(b);
+  }
+  /** The scoop goes from one place to another, and takes what it comes to. An empty one can be dipped into a box. */
+  scoop(x: number, y: number, wasX: number, wasY: number) {
+    this.tool = { x, y };
+    if (this.clock - this.emptied < 0.45) return;
+    const steps = Math.max(1, Math.ceil(Math.hypot(x - wasX, y - wasY) / 12));
+    for (const b of this.bits.filter(this.free)) {
+      if (this.load.length >= HEAPED.length) break;
+      for (let i = 1; i <= steps; i++) {
+        const dx = b.x - (wasX + ((x - wasX) * i) / steps), dy = b.y - (wasY + ((y - wasY) * i) / steps);
+        if (Math.abs(dx) > 34 || dy < -26 || dy > 24) continue;
+        this.take(b);
+        break;
+      }
+    }
+    if ((this.load.length && this.clock - this.dipped > 0.6) || this.load.length >= DIPS || this.clock - this.emptied < 0.9) return;
+    for (const t of this.tubs.values()) {
+      if (!t.spot.k || t.mood === "out") continue;
+      const [u, v] = this.on(t, x, y);
+      if (Math.abs(u - 60) > 36 || v > 72 || v < t.pile.rest(u, 6) + 4) continue;
+      if (!this.load.length) this.dipped = this.clock;
+      if (this.clock - this.dipped < this.load.length * 0.05) return;
+      const p = t.pile.nearest(u, v - 20), b = p && this.pluck(t, p.id);
+      if (!b) return;
+      t.squashV += 2.5;
+      return this.take(b);
+    }
+  }
+  /** One that was in the scoop is loose again, here. */
+  private outOf(p: Toss["load"][number], x: number, y: number): Bit {
+    return Object.assign(this.add(p.popped, p.flavor, x, y), { half: p.half, drawn: p.drawn, from: p.from });
+  }
+  /** Everything in it at once, as fast as it was swung. */
+  fling(x: number, y: number, vx: number, vy: number) {
+    const { load } = this;
+    [this.emptied, this.load, this.stale] = [this.clock, [], true];
+    if (this.still) return;
+    // A hand that swings is past who it was meant for by the time it lets go, so that's who it hits.
+    const near = this.tubs.get(this.under(x, y, 0)[0]);
+    load.forEach((p, i) => {
+      const b = this.outOf(p, x + this.between(-20, 20), y - 4 - i * 2.5), k = this.between(0.72, 1.12);
+      this.launch(b, vx * k + this.between(-110, 110), vy * k + this.between(-130, 60));
+      if (!near) return;
+      this.mark(near, b);
+      this.front(near, b, b.vx, b.vy);
+    });
+  }
+  /** One piece leaves the scoop by itself, because that stopped and the piece didn't (`Scoopful`). */
+  leaves({ i, x, y, vx, vy }: Out) {
+    const p = this.load[i];
+    [this.emptied, this.load, this.stale] = [this.clock, this.load.filter((_, j) => j !== i), true];
+    if (this.still) return;
+    const b = this.outOf(p, x, y), f = Math.min(1, FASTEST / (Math.hypot(vx, vy) || 1));
+    this.launch(b, vx * f + this.between(-60, 60), vy * f + this.between(-60, 30));
+    // The scoop is in front of everyone, so whoever it's in front of is behind the piece as well.
+    b.past = this.under(x, y, 0)[0] ?? null;
+  }
+  /** Tips one piece out. Answers whether there are more. */
+  tip(x: number, y: number): boolean {
+    const [p, ...rest] = this.load;
+    if (!p) return false;
+    [this.emptied, this.load, this.stale] = [this.clock, rest, true];
+    if (this.still) return rest.length > 0;
+    const b = this.outOf(p, x + this.between(-9, 9), y + this.between(4, 14));
+    this.launch(b, this.between(-35, 35), this.between(60, 150));
+    // In front of a box it falls past that, and above one it falls in.
+    b.past = this.under(b.x, b.y, 0).find((id) => this.on(this.tubs.get(id)!, b.x, b.y)[1] > 50) ?? null;
+    return rest.length > 0;
+  }
+
+  // ----- The duster
+
+  /** It's here, going this fast: it brushes along what's loose, takes what has landed off a box, and tickles a face. */
+  brush(x: number, y: number, vx: number, vy: number, dt: number) {
+    this.tool = { x, y };
+    const fast = Math.hypot(vx, vy), way = Math.sign(vx) || 1;
+    if (fast > 110) for (const b of this.bits.filter(this.free)) {
+      if (Math.hypot(b.x - x, b.y - y) > 30 * this.size + this.radius(b) || b.thrown) continue;
+      const along = clamp(vx * 0.6, -520, 520);
+      if (Math.abs(b.vx) < Math.abs(along) || Math.sign(b.vx) !== way) b.vx = along + this.between(-40, 40);
+      Object.assign(b, { vy: Math.min(b.vy, -this.between(50, 190)), spin: way * this.between(3, 10), on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
+    }
+    for (const t of this.tubs.values()) {
+      if (!t.spot.k) continue;
+      const [u, v] = this.on(t, x, y), d = this.dusted.get(t.id) ?? { off: -9, tickle: 0, sneezed: -9 }, far = (p: Piece) => Math.hypot(p.x - u, p.y - v);
+      this.dusted.set(t.id, d);
+      const extra = fast > 90 && this.clock - d.off > 0.07 && t.pile.extra.filter((p) => far(p) < 46).sort((a, b) => far(a) - far(b))[0], b = extra && this.pluck(t, extra.id);
+      if (b) {
+        [b.x, b.y] = this.drawnAt(t, extra.x, extra.y);
+        Object.assign(b, { vx: way * this.between(130, 330) + vx * 0.15, vy: -this.between(200, 380), spin: way * this.between(6, 14), jolted: true, since: this.clock });
+        [d.off, t.ouchTill, t.growAt] = [this.clock, 0, this.clock + 1.1];
+        this.crumbs(b, 2);
+      }
+      if (Math.hypot(u - 60, (v - 102) * 0.9) > 34 || this.clock - d.sneezed < LEFT_ALONE || fast < 60) {
+        d.tickle = Math.max(0, d.tickle - dt * 0.7);
+        continue;
+      }
+      d.tickle += dt;
+      if (!this.still) t.rockV += Math.sin(this.clock * 34) * 60 * dt;
+      if (d.tickle > 0.18) t.aweTill = this.clock + 0.12;
+      if (d.tickle < TICKLED) continue;
+      [d.tickle, d.sneezed] = [0, this.clock];
+      this.tickle(t.id, u > 60 ? -1 : 1);
+      this.hooks.tickled?.(t.id);
+    }
+  }
+  /** They sneeze, because of a duster here or on another phone. Only somebody who's in has popcorn to sneeze out. */
+  tickle(id: string, side: -1 | 1 = this.between(0, 1) < 0.5 ? -1 : 1) {
+    const t = this.tubs.get(id);
+    if (!t) return;
+    t.aweTill = 0;
+    if (t.mood === "in" && !this.still) return this.hooks.achoo?.(id, side);
+    this.hooks.word?.(...this.at(t, 60 + side * 30, 40), "Achoo!", 1.6);
+    if (this.still) return;
+    [t.squashV, t.rockV, t.ouchTill] = [t.squashV + 9, t.rockV + side * 3, this.clock + 0.5];
+    t.hat.nudge(side * 2.6);
+  }
+
+  // ----- The paddle
+
+  /** It goes from one place to another: what it meets is hit, whoever threw it, and it's a throw of yours from then on. Answers whether it hit anything. */
+  bat(x: number, y: number, wasX: number, wasY: number, vx: number, vy: number): boolean {
+    this.tool = { x, y };
+    const swing = Math.hypot(vx, vy), steps = Math.max(1, Math.ceil(Math.hypot(x - wasX, y - wasY) / 10));
+    for (const id of this.batted.keys()) if (!this.bits.some((b) => b.id === id)) this.batted.delete(id);
+    let any = false;
+    for (const b of this.bits) {
+      // Like a blade, it leaves alone what's on its way to somebody else, because that's where it went on the phone it was thrown on.
+      const mine = b.to === null || !!this.tubs.get(b.to)?.me;
+      if (b.held || b.going || b.beak || !mine || (swing < 150 && Math.hypot(b.vx, b.vy) < 150) || this.clock - (this.batted.get(b.id) ?? -9) < 0.14) continue;
+      const need = 27 + this.radius(b);
+      for (let i = 0; i <= steps; i++) {
+        const px = wasX + ((x - wasX) * i) / steps, py = wasY + ((y - wasY) * i) / steps;
+        const dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy) || 1;
+        if (d > need) continue;
+        // Off its edge as anything would bounce, but mostly the way it was swung, or nobody could aim.
+        const s = Math.min(1, swing / 500), [ux, uy] = swing ? [vx / swing, vy / swing] : [0, 0];
+        let [nx, ny] = [(dx / d) * (1 - s * 0.7) + ux * s * 0.7, (dy / d) * (1 - s * 0.7) + uy * s * 0.7];
+        const n = Math.hypot(nx, ny) || 1;
+        [nx, ny] = [nx / n, ny / n];
+        const into = -((b.vx - vx) * nx + (b.vy - vy) * ny);
+        if (into <= 0) break;
+        [b.vx, b.vy] = [b.vx + nx * into * 1.75, b.vy + ny * into * 1.75 - 60];
+        const f = Math.min(1, FASTEST / (Math.hypot(b.vx, b.vy) || 1));
+        [b.x, b.y] = [px + (dx / d) * need, py + (dy / d) * need];
+        // Kept off whoever is looking, so it never hit them (`fended`).
+        Object.assign(b, { fended: b.fended || b.to !== null, vx: b.vx * f, vy: b.vy * f, spin: clamp(b.vx * 0.02, -22, 22), to: null, of: null, aims: [], on: null, past: null, bounced: null, tried: [], cutBy: null, calm: 0, awake: 0, thrown: true, jolted: false, up: false, since: this.clock, hitAt: -9, wasX: b.x, wasY: b.y });
+        if (ripe(b) && into > 700) this.pop(b);
+        else this.crumbs(b, into > 500 ? 3 : 1);
+        this.batted.set(b.id, this.clock);
+        any = true;
+        break;
+      }
+    }
+    return any;
+  }
+
+  // ----- Throwing one
+
+  /**
+   * A tool that was thrown here has got to this place, going this fast. It pushes loose popcorn out of its way, and bounces off each box once, which
+   * `had` keeps. Answers how fast it goes on from a box it hit.
+   */
+  strike(tool: ToolId, x: number, y: number, r: number, vx: number, vy: number, had: Set<string>): [vx: number, vy: number] | null {
+    const fast = Math.hypot(vx, vy);
+    if (fast > 160) for (const b of this.bits.filter(this.free)) {
+      const dx = b.x - x, dy = b.y - y;
+      if (Math.hypot(dx, dy) > r + this.radius(b) || dx * vx + dy * vy < 0 || b.thrown) continue;
+      Object.assign(b, { vx: clamp(vx * 0.5, -700, 700) + this.between(-90, 90), vy: -this.between(90, 160 + fast * 0.25), spin: this.between(-12, 12), on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
+    }
+    if (fast < BONKS) return null;
+    for (const t of this.tubs.values()) {
+      if (!t.spot.k || had.has(t.id)) continue;
+      const [u, v] = this.on(t, x, y), half = halfOf(t.body), top = t.mood === "out" ? LID : Math.min(RIM, t.pile.rest(60, 8));
+      const dx = u - clamp(u, 60 - half, 60 + half), dy = v - clamp(v, top, 143), d = Math.hypot(dx, dy), hat = t.hat.touch(x, y, r, this.hatAt(t).at, t.spot.k);
+      if (!hat && d > r / t.spot.k) continue;
+      had.add(t.id);
+      const [nx, ny] = hat ? [hat.nx, hat.ny] : d ? [dx / d, dy / d] : [-vx / fast, -vy / fast];
+      if (this.bonk(t, x, y, vx, vy, true)) this.hooks.bonked?.(t.id, tool, { x: u, y: v, vx, vy });
+      const into = Math.max(0, -(vx * nx + vy * ny));
+      return [vx + nx * into * 1.45, vy + ny * into * 1.45 - 90];
+    }
+    return null;
+  }
+  /** A tool hits somebody, unless a blade or an umbrella that's up keeps it off them. `here` is when it was thrown on this phone. Answers whether it did. */
+  private bonk(t: Tub, x: number, y: number, vx: number, vy: number, here: boolean): boolean {
+    if (t.act?.trick === "umbrella") return ([t.shade.dent, t.squashV] = [0.8, t.squashV + 3]), false;
+    if (t.act?.trick === "sword") return this.slash(t, this.on(t, x, y), 0), false;
+    const fast = Math.hypot(vx, vy), way = Math.sign(vx) || 1, { at, turn } = this.hatAt(t);
+    t.squashV += 3 + Math.min(6, fast * 0.005);
+    t.rockV += clamp(vx * 0.01, -8, 8);
+    t.ouchTill = this.clock + 0.5;
+    const off = fast > KNOCKS && t.hat.knock(at, turn, t.spot.k, [vx * 0.25 + way * this.between(20, 90), -this.between(440, 600), way * this.between(5, 10)]);
+    if (off) this.stale = true;
+    if (off && (here || t.me)) this.feel(THUMP);
+    else if (t.me) this.feel(hitTap(fast));
+    if (fast > KNOCKS && t.mood === "in") this.hop(t.id);
+    this.hooks.crumbs?.(x, y, 3);
+    this.hooks.word?.(x, y - 10, "Bonk!");
+    return true;
+  }
+  /**
+   * A tool that was thrown on another phone and hit somebody there. It flies out of the box of whoever threw it, `by`, or in from the side when that isn't
+   * on this screen. Afterwards it goes back there. One that's still on its way to somebody goes on from them.
+   */
+  bring(tool: ToolId, by: string | null, to: string, hit: Omit<Hit, "row">) {
+    const t = this.tubs.get(to), v = TOOLS.indexOf(tool), from = by === null ? undefined : this.tubs.get(by), aim: Aim = { to, hit, blocked: false, caught: false, left: 0 };
+    if (!t || this.still) return;
+    const had = this.props.find((p) => p.kind === "tool" && p.v === v && p.on === by && p.doing !== "goes");
+    if (had?.aims.length) return void had.aims.push(aim);
+    const [over, top] = this.at(t, 60, -40), [x, y] = from ? this.at(from, 60, 60) : [over < this.room.w / 2 ? this.room.w + 60 : -60, top];
+    if (from && !had) from.squashV += 4;
+    this.toNext(Object.assign(had ?? this.prop({ kind: "tool", v, x, y, on: by }), { aims: [aim] }));
+  }
+  private toNext(p: Prop) {
+    const [{ to, hit }] = p.aims, t = this.tubs.get(to);
+    if (!t) return void Object.assign(p, { aims: [], doing: "down" });
+    [p.doing, p.since, p.from, p.to] = ["up", this.clock, [p.x, p.y], this.at(t, hit.x, hit.y)];
+    p.takes = clamp(Math.hypot(p.to[0] - p.x, p.to[1] - p.y) / (Math.hypot(hit.vx, hit.vy) || 1), 0.34, 0.75);
+    p.spin = (Math.sign(p.to[0] - p.x) || 1) * 11;
+  }
+  private moveTool(p: Prop, dt: number) {
+    const s = this.clock - p.since, { floor, w } = this.room, { size, rest } = SHAPES[TOOLS[p.v]], flat = (rest * Math.PI) / 180;
+    if (p.doing === "up") {
+      const q = clamp(s / p.takes, 0, 1), far = Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1]);
+      p.turn += p.spin * dt;
+      [p.x, p.y] = [p.from[0] + (p.to[0] - p.from[0]) * q, p.from[1] + (p.to[1] - p.from[1]) * q - (20 + far * 0.16) * 4 * q * (1 - q)];
+      if (q < 1) return;
+      const [{ to, hit }, ...more] = p.aims, t = this.tubs.get(to), way = Math.sign(p.to[0] - p.from[0]) || 1, vx = Math.abs(hit.vx) * way;
+      if (t) this.bonk(t, p.x, p.y, vx, hit.vy, false);
+      Object.assign(p, { aims: more, doing: "down", vx: -vx * 0.35, vy: Math.min(-180, -Math.abs(hit.vy) * 0.3), spin: -p.spin * 0.8 });
+      if (more.length) this.toNext(p);
+      return;
+    }
+    if (p.doing === "down") {
+      const half = Math.min(w / 2, size[0]), low = floor - (size[1] + BELOW) / 2;
+      p.vy += GRAVITY * dt;
+      [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
+      if (p.x < half || p.x > w - half) [p.x, p.vx] = [clamp(p.x, half, w - half), -p.vx * 0.6];
+      if (p.y < low) return;
+      p.y = low;
+      if (p.vy > 190) return void Object.assign(p, { vy: -p.vy * 0.38, vx: p.vx * 0.6, spin: p.spin * 0.5 });
+      return void Object.assign(p, { doing: "lies", since: this.clock });
+    }
+    if (p.doing === "lies") {
+      const turns = Math.round((p.turn - flat) / (Math.PI * 2)) * Math.PI * 2 + flat;
+      p.turn += (turns - p.turn) * Math.min(1, dt * 12);
+      if (s > TOOL_LIES) [p.doing, p.since, p.from] = ["goes", this.clock, [p.x, p.y]];
+      return;
+    }
+    // Back to whoever threw it, as it goes back to the tray on their phone. Without their box here, it's only gone.
+    const by = p.on === null ? undefined : this.tubs.get(p.on), q = clamp(s / TOOL_GOES, 0, 1);
+    if (by) {
+      const [x, y] = this.at(by, 60, 60);
+      [p.x, p.y] = [p.from[0] + (x - p.from[0]) * q, p.from[1] + (y - p.from[1]) * q - 90 * 4 * q * (1 - q)];
+      p.turn += dt * 10;
+      p.size = 1 - q * 0.6;
+    }
+    p.left = 1 - q;
+  }
+
   private tidy() {
-    const out = this.cluttered ? this.bits.length > 0 || this.mouth !== null : this.bits.filter((b) => b.to === null).length >= CLUTTER;
+    const many = this.bits.filter((b) => b.to === null).length;
+    // Once it's been used, that's over unless there's still a mess.
+    const out = this.mouth !== null || (this.cluttered && !this.used ? this.bits.length > 0 : many >= CLUTTER);
+    if (this.mouth) this.used = true;
+    else if (!out) this.used = false;
     if (out === this.cluttered) return;
     [this.cluttered, this.stale] = [out, true];
     if (!out) this.inside = [];

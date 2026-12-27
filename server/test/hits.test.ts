@@ -142,6 +142,27 @@ describe("popcorn thrown while others have the app open", () => {
     expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
     await Promise.all([ana.close(), ben.close()]);
   });
+  it("sees what a tool does to somebody everywhere, and it's never saved as a hit", async () => {
+    const a = await setup();
+    const [ana, ben, cam] = [await open(a.Ana), await open(a.Ben), await open(a.Cam)];
+    for (const x of [ana, ben, cam]) await x.sent();
+    const thrown = { to: a.ids.Ben, row: "front", tool: "paddle", hit: { x: 10, y: 80, vx: 1400, vy: -60 } }, tickled = { to: a.ids.Ben, row: "night", tool: "duster", hit: null };
+    for (const tooled of [thrown, tickled]) {
+      expect(await a.Ana.post("/api/popcorn/tool", tooled)).toEqual({ ok: true });
+      for (const x of [ben, cam]) expect(await x.sent()).toEqual([{ by: a.ids.Ana, thrown: [], tooled, saved: null }]);
+      expect(await ana.sent()).toEqual([]);
+    }
+    expect((await a.Ben.state()).hits).toEqual([]);
+    expect(await a.Ana.no("/api/popcorn/tool", { ...thrown, to: "nobody" })).toBe("That person isn't here anymore.");
+    // Only the duster tickles anybody, and what a phone says is held to what can happen.
+    const { hit } = thrown;
+    for (const x of [{}, { ...thrown, to: 4 }, { ...thrown, tool: "hammer" }, { ...thrown, row: "x".repeat(21) }, { ...thrown, hit: null }, { ...thrown, hit: "hard" }, { ...thrown, hit: { ...hit, vx: "fast" } }, { ...thrown, hit: { ...hit, y: null } }]) {
+      expect(await a.Ana.no("/api/popcorn/tool", x)).toBe("Throw a tool at somebody.");
+    }
+    for (const x of [ben, cam]) expect(await x.sent()).toEqual([]);
+    expect((await a.device().call("POST", "/api/popcorn/tool", thrown)).status).toBe(401);
+    await Promise.all([ana.close(), ben.close(), cam.close()]);
+  });
   it("hears that somebody has something else in their hand, and nothing more", async () => {
     const a = await setup(), [ana, ben] = [await open(a.Ana), await open(a.Ben)];
     await ana.sent(), await ben.sent();

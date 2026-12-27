@@ -67,7 +67,8 @@ export const ROOM: Record<Extract<ThingId, "couch" | "tv" | "floor-lamp" | "hous
   houseplant: { svg: houseplant, view: "-108 -224 216 236" },
 };
 
-const WALL = "#6FA9A4", STRIPE = "#7AB3AC", FLOOR = "#B98252", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
+export const FLOOR = "#B98252";
+const WALL = "#6FA9A4", STRIPE = "#7AB3AC", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
 /** A picture on the wall, with its middle at 0, 0. */
 const framed = (x: number, y: number, w: number, h: number, c: string, svg: string) => turn(`translate(${x} ${y})`, solid(tile(-w / 2, -h / 2, w, h, 4), FRAME, THIN) + bit(tile(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 2), c) + svg);
 const POPCORN = solid("M-13 -8H13L10 20H-10Z", CREAM, HAIR) + bit(oval(-9, -11, 7) + oval(9, -11, 7) + oval(0, -15, 10), "#FFF3CF"), HEART = bit(heartD(0, 0, 13), CREAM), STAR = bit(starD(0, 0, 16), CREAM);
