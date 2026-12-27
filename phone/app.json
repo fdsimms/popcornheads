@@ -16,7 +16,8 @@
       "entitlements": { "aps-environment": "development" },
       "infoPlist": {
         "NSSupportsLiveActivities": true,
-        "NSSupportsLiveActivitiesFrequentUpdates": true
+        "NSSupportsLiveActivitiesFrequentUpdates": true,
+        "NSCameraUsageDescription": "Popcornheads uses the camera when you take a photo to send in the chat."
       }
     },
     "plugins": [
