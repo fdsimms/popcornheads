@@ -11,6 +11,12 @@ import { type Flavor, crest } from "../../shared/pile.ts";
 export const DARK = "#2B1020", CREAM = "#FFF9E8", RED = "#E23D4E", GOLD = "#F9C22E", CYAN = "#3FB4DE", ROSE = "#F78CBB";
 /** What goes on somebody's own color, in cream, which wouldn't show on a guest's white one. */
 export const creamOn = (box: number) => (box === GUEST_BOX ? "#C9D3DC" : CREAM);
+/** Something cream on cloth. On white cloth it wouldn't show, so there it's a darker shade of that. */
+export const creamOver = (cloth: string, cream = CREAM) => (cloth === CREAM || cloth === creamOn(GUEST_BOX) ? mix(cloth, DARK, 0.3) : cream);
+/** A gold button or clasp, which wouldn't show on cloth that's yellow. */
+export const goldOver = (cloth: string) => (cloth === GOLD ? CREAM : GOLD);
+/** Something to wear. `own` is its colors until another is picked, the main one first, and `draw` is given them in that order, or the same shades of another. `back` is what hangs behind the box. */
+export interface Cloth { own: readonly string[]; draw: (...colors: string[]) => string; back?: (...colors: string[]) => string }
 export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

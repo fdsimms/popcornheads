@@ -12,6 +12,7 @@ import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
+import { FireDrawn, ashIn, sparksIn } from "./fire.ts";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
@@ -23,9 +24,10 @@ import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
+import { type PlaceId, type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
 import type { Thrown, Tooled, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { toolsIn } from "../../shared/tools.ts";
 import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
@@ -98,6 +100,8 @@ export class Stage {
     achoo: (key, side) => this.faces.get(key)?.actor?.tickled(side),
     tickled: (key) => this.did({ to: personOf(key), row: rowOf(key), tool: "duster", hit: null }),
     bonked: (key, tool, hit) => this.did({ to: personOf(key), row: rowOf(key), tool, hit }),
+    sparks: (...a) => sparksIn(this.dust, ...a),
+    ash: (x, y) => ashIn(this.dust, x, y),
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -107,7 +111,7 @@ export class Stage {
   bits = new Map<number, HTMLElement>();
   fallen = new Map<string, HTMLElement>();
   air: HTMLElement | null = null;
-  tools = new Tools(this);
+  tools = new Tools(this, toolsIn(null));
   /** Everyone's face, for the duster. */
   faces = new Map<string, Real>();
   dust: HTMLElement | null = null;
@@ -122,6 +126,11 @@ export class Stage {
   tint: HTMLElement | null = null;
   /** The scenery around the front row (scenery.tsx): the element it's all in, and what's there. */
   camp: { el: HTMLElement; things: readonly Placed[] } | null = null;
+  /** Whoever is on their way to the island or back, which moves them before anything else in a frame (ride.ts). */
+  ride: { draw: () => void } | null = null;
+  /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
+  scroll: (() => void) | null = null;
+  private fire = new FireDrawn();
   /** Something in it isn't as it rests. */
   private stirred = false;
   /** Whose arm isn't where it rests. */
@@ -135,7 +144,7 @@ export class Stage {
   /** Tells everyone else where something thrown here got to. */
   protected tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
     const to = personOf(key);
-    if (to !== this.me && !this.local) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught }]);
+    if (to !== this.me && !this.local) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught, ...(this.toss.flames.has(b) && { lit: true }) }]);
   }
   protected feel(tap: Tap) {
     buzz(tap);
@@ -249,6 +258,7 @@ export class Stage {
     const { toss } = this;
     const dt = Math.max(0.001, Math.min(0.034, (now - this.last) / 1000));
     this.last = now;
+    this.ride?.draw();
     const room = this.room();
     toss.place(room);
     this.tools.run(dt, room);
@@ -302,9 +312,11 @@ export class Stage {
       for (const l of el.querySelectorAll(".wearing")) l.setAttribute("transform", g === 1 ? "" : `translate(1 -14) scale(${g}) translate(-1 14)`);
     }
     drawGulls(toss, this.gulls, this.tall);
-    if (this.camp && room.scenery && (toss.stirring || this.stirred)) moveCamp(toss, this.camp.el, room.scenery.k);
-    this.stirred = toss.stirring;
-    let glow = 0;
+    const stirred = toss.stirring || toss.wind.blowing;
+    if (this.camp && room.scenery && (stirred || this.stirred)) moveCamp(toss, this.camp.el, room.scenery.k);
+    this.stirred = stirred;
+    this.fire.draw(toss, this.air, this.tall);
+    let glow = toss.flames.glow;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
       if ((l.kind === "flare" || l.kind === "firework") && l.lit) glow = Math.max(glow, l.left);
@@ -312,7 +324,7 @@ export class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
-    const moving = this.tools.draw(dt, room, this.tall);
+    const moving = this.tools.draw(dt, room, this.tall) || (this.ride && !toss.paused);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
     this.frame = toss.settled && !moving && !toss.stale ? 0 : requestAnimationFrame(this.next);
@@ -441,6 +453,12 @@ export class Stage {
     const moves = less.matches ? [up(-100, 1), up(-100, 1, 0.8), up(-100, 0)] : [up(-20, 0, 0, 0.3), up(-104, 1, 0.18, 1.14), up(-100, 1, 0.28), up(-100, 1, 0.78), up(-116, 0)];
     c.animate(moves, { duration: 900 * lasts, easing: "ease-out" }).onfinish = () => c.remove();
   }
+  /** Says something over somebody. */
+  shout(el: Element, text: string, lasts: number) {
+    const r = el.getBoundingClientRect();
+    // Not over the top of a phone's screen, where it says what time it is.
+    this.word(r.x + r.width / 2, Math.max(150, r.y + 6), text, lasts);
+  }
   /** What a seagull leaves behind. They rock from side to side on the way down. */
   private feathers(x: number, y: number) {
     if (less.matches) return;
@@ -503,7 +521,7 @@ export class Stage {
   }
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
   get calm() {
-    return !this.toss.paused && this.toss.settled && !this.tools.busy;
+    return !this.toss.paused && this.toss.settled && !this.tools.busy && !this.ride;
   }
   sneeze(key: string, side: Side) {
     this.toss.place(this.room());
@@ -512,6 +530,7 @@ export class Stage {
   }
   /** A tap on the item that gets passed around, in their other hand. */
   useLeft(key: string, item: ItemId) {
+    if (item === "scroll" && this.scroll && personOf(key) === this.me) return this.scroll();
     const did = this.strike(key, item);
     if (!did) return;
     play(ITEM_FEELS[item]);
@@ -625,14 +644,15 @@ const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 export const useStage = () => useContext(Around)!.stage;
 
 /** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are.
- * A `local` one is only on this phone: nothing is sent from it or played on it. */
-export function Tossing({ children, local = false }: { children: ReactNode; local?: boolean }) {
+ * A `local` one is only on this phone: nothing is sent from it or played on it. `place` is what's around everyone, which some of the tools go by. */
+export function Tossing({ children, place, local = false }: { children: ReactNode; place: PlaceId | null; local?: boolean }) {
   const { s, say, name, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
   const around = useMemo(() => ({ stage, drawn }), [stage, drawn]);
   stage.me = s.me.id;
   stage.local = local;
+  stage.tools.offers(toolsIn(place));
   stage.draw = draw;
   useEffect(() => stage.open(), [stage]);
 
@@ -745,7 +765,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
   useLayoutEffect(() => stage.sit(key, { me: mine, outside: row === "front", shape, flavor, hat, body, print, face, hand, mood }), [stage, key, row, mine, shape, flavor, hat, body, print, face, hand, mood]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
-  const { left } = p;
+  const { left, spent } = p;
   useLayoutEffect(() => {
     if (!left) return;
     stage.lefts.set(key, left);
@@ -775,7 +795,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
         ))}
       {(mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
       {left && mood !== "out" && (mine && row !== "night"
-        ? <button type="button" className="use-left" aria-label={useLabel(left)} onClick={() => stage.useLeft(key, left)} />
+        ? <button type="button" className="use-left" aria-label={useLabel(left, left === "scroll" && !spent && !stage.local)} onClick={() => stage.useLeft(key, left)} />
         : <div className="use-left" onClick={() => stage.useLeft(key, left)} />)}
       {swap}
       {stage.toss.paused === key && <PauseSign />}
