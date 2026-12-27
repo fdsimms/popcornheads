@@ -322,12 +322,14 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
   thing with a flame asks `burning`.
 - **With the canoe, there's a race from the beach out to sea, to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026, and for the ocean as on the show, over the river it was
-  on at first), from a button on the scenery. It's there for whoever can have the canoe (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen that.
+  on at first), from a button on the scenery. It's there for whoever can have the canoe (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen
+  that. It's episode 4, which is when the race was (the owner said so, 27 December 2026). Nothing on its beach is from a later one (the crab tree is from 3), and anything new there that is has to wait by itself.
   Getting there first wins nothing, because the prize is the only thing anybody wins, and nobody gets a message: Now says who's waiting, while they wait. None of it is saved. Guests aren't in it. The demo's show has
   no scenery, so it isn't there either.
-- **One person has the canoe, and everyone else is on a raft** (the owner's choice, 27 December 2026, as it is on the show, over everyone having a canoe). The canoe is faster, starts on the beach, and has a paddle tied
-  together from scraps, which gets loose and comes apart (`loose` and `apart`, `Craft`) until it's tapped back together. The rafts are slow, start `AHEAD` of it, and have real paddles. Somebody else has the canoe each
-  time (`whoseTurn`). Two who paddle as well as each other should both be able to win, which `server/test/race.test.ts` checks, so change how one goes only with the other in mind.
+- **One person has the canoe, and everyone else is on a raft** (the owner's choice, 27 December 2026, as it is on the show, over everyone having a canoe). The canoe is faster, starts on the beach, and has a paddle
+  tied together from scraps, which gets loose and comes apart (`loose` and `apart`, `Craft`) until it's tapped back together. Tapping fast hardly wears it out, and it says how many taps are left: when
+  tapping fast wore it out sooner, the owner thought it was broken all the time (27 December 2026). The rafts are slow, start `AHEAD` of it, and have real paddles. Somebody else has the canoe each time
+  (`whoseTurn`). Two who paddle as well as each other should both be able to win, which `server/test/race.test.ts` checks, so change how one goes only with the other in mind.
 - **In a race, only somebody's own phone moves them** (`Run`), and says where they are a few times a second, as only the phone popcorn was thrown on decides whether it hit. The others smooth that out, so two phones
   are never quite the same, and whoever the server hears from first was first. Every phone makes the same sea from the race's number (`seaOf`), waves included, and the same crabs, who race whoever is there alone.
   Pretend popcornheads in it would look as if somebody was there.

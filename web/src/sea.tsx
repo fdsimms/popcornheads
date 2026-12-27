@@ -10,7 +10,7 @@ import { drawRaft } from "./raft.ts";
 import { drawn } from "./raster.tsx";
 import { fullHeap } from "../../shared/pile.ts";
 import { hairOf } from "../../shared/outfit.ts";
-import { CRABS, FAR, HALF, type Kind, type Sea, STROKE, blockAt, over, waveAt, wavesIn, whiteAt } from "../../shared/race.ts";
+import { CRABS, FAR, HALF, type Kind, type Sea, STROKE, TIES, blockAt, over, waveAt, wavesIn, whiteAt } from "../../shared/race.ts";
 import type { Look } from "../../shared/toss.ts";
 
 // The sea that's raced over (shared/race.ts), as it's seen from up behind somebody's canoe or raft, with the beach behind them. It's drawn on a canvas, because all of it moves in every frame. What floats in
@@ -29,6 +29,8 @@ const SEEN = 560;
 /** How high a wave is, one that isn't white and one that is. */
 const SWELL = 1.7, BREAKS = 6.4;
 /** Where the sand ends, how far from there the water is shallow, and where it's deep. */
+/** How loose the canoe's paddle is once it shows. Before that it looks as good as it is, or it would seem broken all the time. */
+const WOBBLES = 0.65;
 const SAND = -10, SHALLOW = 62, DEEP = 190;
 /** How high up the drop hangs under its parachute before the start, when there's room for that above it. */
 const HANGS = 175;
@@ -121,8 +123,8 @@ export const facesOf = (of: Dressed, wide: number, high: number) => faces(of, do
 
 // ===== Drawing it =====
 
-/** Somebody as they are right now. `lag` is how long ago the last stroke was, in seconds, and `side` which side that was on. A paddle that's `loose` (from 0 to 1) wobbles, and one that's `apart` is in two pieces. */
-export interface Boat { kind: Kind; loose: number; apart: boolean; key: string; name: string | null; color: string; x: number; y: number; turn: number; speed: number; side: -1 | 0 | 1; lag: number; doing: Doing; faces: Faces | null }
+/** Somebody as they are right now. `lag` is how long ago the last stroke was, in seconds, and `side` which side that was on. A paddle that's `loose` (from 0 to 1) wobbles before long, and one that's in two pieces needs `apart` more taps. */
+export interface Boat { kind: Kind; loose: number; apart: number; key: string; name: string | null; color: string; x: number; y: number; turn: number; speed: number; side: -1 | 0 | 1; lag: number; doing: Doing; faces: Faces | null }
 /** Something small in the air or on the water: popcorn, or a drop of water. `z` is how high it is. */
 interface Speck { x: number; y: number; z: number; vx: number; vy: number; vz: number; v: number; wet: boolean; until: number }
 /** What's drawn in one frame. `s` is the time, in seconds, `at` who it's seen from behind, and `foot` how far down the page they are (`footOf`). The race has gone on for `raced` seconds, which is less than 0
@@ -409,7 +411,7 @@ export class Scene {
     c.save();
     c.translate(top.x, top.y);
     c.rotate(a);
-    if (b.kind === "canoe") { this.stick(c, long); this.board(c, long, this.calm ? b.loose * 0.35 : b.loose * 0.55 * Math.sin(s * 13), b.loose); } else {
+    if (b.kind === "canoe") { this.stick(c, long); const wobbles = Math.max(0, b.loose - WOBBLES) / (1 - WOBBLES); this.board(c, long, this.calm ? wobbles * 0.35 : wobbles * 0.55 * Math.sin(s * 13), wobbles); } else {
       const shape = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(long - 26, 0); }, blade = () => { c.beginPath(); c.roundRect(long - 30, -13, 50, 26, 12); };
       for (const [color, wide] of [[CREAM, 15], [PADDLE_INK, 9.5], [PADDLE, 5.5]] as const) {
         c.strokeStyle = color; c.lineWidth = wide; shape(); c.stroke();
@@ -440,22 +442,25 @@ export class Scene {
     c.restore();
     c.strokeStyle = KHAKI; c.lineWidth = 4.5;
     c.beginPath(); c.moveTo(long - 32, -14); c.lineTo(long - 18, 13); c.moveTo(long - 18, -14); c.lineTo(long - 32, 13);
-    if (loose > 0.55) { c.moveTo(long - 25, 13); c.quadraticCurveTo(long - 30, 22, long - 20, 30); }
+    if (loose > 0) { c.moveTo(long - 25, 13); c.quadraticCurveTo(long - 30, 22, long - 20, 30); }
     c.stroke();
   }
-  /** In two: they hold the branch across in front of them, and the piece of crate hangs off it by the rope. */
+  /** In two: they hold the branch across in front of them, and the piece of crate hangs off it by the rope. Each tap pulls it closer and puts another turn of rope around it. */
   private pieces(c: CanvasRenderingContext2D, b: Boat, s: number) {
-    const swings = this.calm ? 0.3 : Math.sin(s * 7) * 0.45, long = 128;
+    const tied = 1 - b.apart / TIES, hangs = 26 * (1 - tied), swings = (this.calm ? 0.3 : Math.sin(s * 7) * 0.45) * (1 - tied), long = 128, off = Math.sin(swings) * 22;
     c.save();
     c.translate(-52, -46);
     c.rotate(0.05);
     this.stick(c, long);
-    c.strokeStyle = KHAKI; c.lineWidth = 4.5; c.beginPath(); c.moveTo(long - 22, 0); c.quadraticCurveTo(long - 10, 12, long - 22 - Math.sin(swings) * 22, 26); c.stroke();
+    c.strokeStyle = KHAKI; c.lineWidth = 4.5; c.beginPath(); c.moveTo(long - 22, 0); c.quadraticCurveTo(long - 22 + 12 * (1 - tied), hangs / 2, long - 22 - off, hangs); c.stroke();
     c.save();
-    c.translate(long - 22 - Math.sin(swings) * 22, 26);
-    c.rotate(Math.PI / 2 + swings);
+    c.translate(long - 22 - off, hangs);
+    c.rotate((Math.PI / 2) * (1 - tied) + swings);
     this.board(c, 26, 0, 0);
     c.restore();
+    c.strokeStyle = KHAKI; c.lineWidth = 4.5; c.beginPath();
+    for (let i = 0; i < TIES - b.apart; i++) { const x = long - 38 + i * 7; c.moveTo(x, -15); c.lineTo(x + 5, 16); }
+    c.stroke();
     this.hands(c, b, long);
     c.restore();
   }

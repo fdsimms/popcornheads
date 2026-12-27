@@ -116,16 +116,19 @@ export function raftAt(i: number, of: number): Craft {
 /** How long a paddle takes to come back around, in seconds. A stroke before that has less behind it, so an even rhythm beats tapping as fast as you can. */
 export const STROKE = 0.3;
 /** How far one stroke pushes each and turns it, how quickly each slows down by itself, and how much of its speed it keeps when it runs into something. */
-const GOES: Record<Kind, { push: number; turns: number; slows: number; keeps: number }> = { canoe: { push: 8.9, turns: 1.15, slows: 0.8, keeps: 0.35 }, raft: { push: 6.2, turns: 1, slows: 1.4, keeps: 0.25 } };
-/** How many taps it takes to tie the canoe's paddle back together, and how much looser it gets with each stroke, with one that's too soon, and with a bump. */
+const GOES: Record<Kind, { push: number; turns: number; slows: number; keeps: number }> = { canoe: { push: 8.4, turns: 1.15, slows: 0.8, keeps: 0.35 }, raft: { push: 6.2, turns: 1, slows: 1.4, keeps: 0.25 } };
+/**
+ * How many taps it takes to tie the canoe's paddle back together, and how much looser it gets with a whole stroke and with a bump. Tapping fast hardly loosens it, because that's how it's
+ * fixed: whoever went on tapping like that had it come apart again right away, and it felt broken all the time.
+ */
 export const TIES = 5;
-const LOOSENS = 0.035, SOONER = 0.03, JOLT = 0.2;
+const LOOSENS = 0.022, JOLT = 0.06;
 /** One stroke on the left (-1) or the right (1). It pushes them on, and around to the other side. With a paddle that's in pieces, it ties that back together instead, and the faster the better. */
 export function paddle(c: Craft, side: -1 | 1, s: number): Craft {
   // The next time it holds for longer or not as long, which nobody can tell beforehand.
-  if (c.apart) return { ...c, apart: c.apart - 1, loose: c.apart > 1 ? 1 : 0.4 * Math.abs(Math.sin(s * 91)), side: 0, paddled: s };
+  if (c.apart) return { ...c, apart: c.apart - 1, loose: c.apart > 1 ? 1 : 0.25 * Math.abs(Math.sin(s * 91)), side: 0, paddled: s };
   const { push, turns } = GOES[c.kind], ready = clamp((s - c.paddled) / STROKE, 0.12, 1), hard = ready ** 2;
-  const loose = c.kind === "raft" ? 0 : Math.min(1, c.loose + LOOSENS + SOONER * (1 - ready)), apart = loose === 1 ? TIES : 0;
+  const loose = c.kind === "raft" ? 0 : Math.min(1, c.loose + LOOSENS * hard), apart = loose === 1 ? TIES : 0;
   return { ...c, speed: c.speed + push * hard, spin: c.spin - side * turns * hard, side, paddled: s, hard, loose, apart };
 }
 

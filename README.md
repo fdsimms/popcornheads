@@ -48,7 +48,7 @@ come up at every finale: what's next, and when.
 - **What to get drawn**: whoever has been in the group longest gets a checklist for each show, with what's drawn already and what there still is to ask for before a season starts. It's on Now once the show is picked, and under
   Change it on the Shelf before that.
 - **Race to the supply drop**: with the canoe in the scenery comes a button that takes you to the beach, while a crate comes down on a parachute out at sea. As on the show, one of you gets the canoe, which is
-  faster but starts on the beach, with a paddle tied together from scraps. It comes apart now and then, and you tap to fix it. Everyone else starts closer to the crate, on slow rafts with real paddles. Tap left and
+  faster but starts on the beach, with a paddle tied together from scraps. It comes apart now and then, and five taps fix it. Everyone else starts closer to the crate, on slow rafts with real paddles. Tap left and
   right to paddle, go around the rocks and logs, go straight at the white waves, use the water that runs out to sea, and be the first to get to the crate. Somebody else gets the canoe each time. Everyone who's there
   when somebody taps Start races each other, and by yourself you race three crabs. Now says when somebody is waiting for others to race.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
