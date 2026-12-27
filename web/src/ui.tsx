@@ -71,7 +71,7 @@ export function useBack(back: string) {
 }
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
-export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out" }) {
+export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
@@ -102,10 +102,18 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
         </nav>
       )}
       <div className={`page ${lay}`}>{children}</div>
-      {!l && <Floor />}
+      {!l && !bare && <Floor />}
     </div>
   );
 }
+
+/** A screen that's still loading. It has no popcorn along the bottom, which would flash up by itself before the page arrives. `children` is what's known already. */
+export const Loading = ({ children }: { children?: ReactNode }) => (
+  <Page bare>
+    {children}
+    <main><p className="wait">Loading</p></main>
+  </Page>
+);
 
 /** A screen reached from another: its name, and the way back. */
 export function Back({ title, to = "/", label = "Back" }: { title: string; to?: string; label?: string }) {

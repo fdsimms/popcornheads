@@ -6,11 +6,12 @@ import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
 import { useBringPush } from "./groups.tsx";
+import { useIcon } from "./homeScreen.tsx";
 import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
-import { Page } from "./ui.tsx";
+import { Loading } from "./ui.tsx";
 import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
@@ -48,7 +49,7 @@ function Screen() {
   if (first === "sign-in") return <SignIn />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
-    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
+    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Loading />}>
       <Inside address={address} />
     </AppState>
   );
@@ -56,6 +57,7 @@ function Screen() {
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
   useBringPush();
+  useIcon();
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second, third] = pathname.split("/");
   const night =

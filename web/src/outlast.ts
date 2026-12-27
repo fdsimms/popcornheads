@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK,  GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval,  pen, say, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, GOLD, HAIR, type Hat, type Held, LINE, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval, pen, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -135,22 +135,6 @@ export const CLOTHES = {
           bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
-};
-const grub = (list: [x: number, y: number][], r = 3.4) =>
-  list.map(([x, y], i) => solid(oval(x, y, num(r - i * 0.18)), i % 2 ? "#E9D8A8" : "#F3E7C2", HAIR)).join("");
-export const MOUTHS = {
-  grub: say(
-    () =>
-      bit(OPEN) +
-      grub([[62.5, MY + 2.4], [66, MY + 5], [70, MY + 6.4], [74, MY + 5.4]]) +
-      bit(oval(77, MY + 2.8, 2.7), "#8A5439") +
-      pen(`M78.5 ${MY + 1}l2 -1.8M79.3 ${MY + 2.4}l2.6 -.4`, 0.9),
-    () =>
-      grub(
-        [[67, MY + 4.4], [70, MY + 5.6]],
-        2.7,
-      ) + bit(oval(73, MY + 4.6, 2.2), "#8A5439"),
-  ),
 };
 export const FACES = {
   mud: () =>
