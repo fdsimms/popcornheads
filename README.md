@@ -37,7 +37,7 @@ come up at every finale: what's next, and when.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
 - **Your popcorn box**: pick its color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
-  drawn for a show, like the jungle things for Outlast. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
+  drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color, and anything that's put away stays off.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
@@ -48,8 +48,10 @@ come up at every finale: what's next, and when.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big box or out of what's spilled along the
   bottom, and throw it. Only you see it, and the same hand vacuum comes out.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, and a torch
-  pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees
-  all of it as it happens.
+  pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
+  rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
+  bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Everyone who has Now open sees all
+  of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 
