@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -51,11 +52,15 @@ for (const box of [GUEST_BOX, ...BOXES.keys()]) {
   }
 }
 const icons = emptied(`${phone}/icons`);
+const drawn = createHash("sha256");
 for (const of of ICONS) {
   const svg = renderToStaticMarkup(h(HomeIcon, { of }));
+  drawn.update(svg);
   // An icon is 60 points wide.
   for (const scale of [2, 3]) writeFileSync(`${icons}/${iconName(of)}@${scale}x.png`, small(svg, 60 * scale));
 }
+// So a test can say when the drawings have changed since (server/test/appIcons.test.ts).
+writeFileSync(`${phone}/icons.sha256`, `${drawn.digest("hex")}\n`);
 // The usual one, the same as on the site's Home Screen icons. The site's favicon.svg won't do: it has no background, and Expo would make it white.
 writeFileSync(`${phone}/assets/icon.png`, png(readFileSync(`${phone}/assets/icon.svg`, "utf8"), 1024));
 await vite.close();

@@ -1,5 +1,8 @@
-import { readdirSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import { ICONS, iconName, iconOf } from "../../web/src/appIcons.ts";
 import { BOXES } from "../../shared/boxes.ts";
 import { type Outfit, PARTS, SHOWS, choicesOf, offered, plainOutfit, surpriseOutfit } from "../../shared/outfit.ts";
@@ -11,6 +14,17 @@ describe("the iPhone app's icons", () => {
   it("are all drawn, at both sizes, and nothing else is", () => {
     // If this fails, run `npm run draw` in phone/. The new ones are on phones once there's a new build.
     expect(readdirSync(new URL("../../phone/icons", import.meta.url)).sort()).toEqual(names.flatMap((name) => [`${name}@2x.png`, `${name}@3x.png`]).sort());
+  });
+  it("are drawn from how everything looks now", async () => {
+    // If this fails, a box or a hat looks different than when they were drawn. Run `npm run draw` in phone/.
+    globalThis.matchMedia ??= (() => ({ matches: false, addEventListener() {} })) as unknown as typeof matchMedia;
+    // React warns about every box that its effects don't run here.
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { HomeIcon } = await import("../../web/src/icon.tsx");
+    const now = createHash("sha256");
+    for (const of of ICONS) now.update(renderToStaticMarkup(createElement(HomeIcon, { of })));
+    vi.restoreAllMocks();
+    expect(now.digest("hex")).toBe(readFileSync(new URL("../../phone/icons.sha256", import.meta.url), "utf8").trim());
   });
   it("have a name each, which Xcode and iOS take", () => {
     expect(new Set(names).size).toBe(names.length);

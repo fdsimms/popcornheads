@@ -89,7 +89,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   background and a widget). Added from Safari it's the box with everything on it (`useIcon`, `web/src/homeScreen.tsx`), and an iPhone never changes it after that. It's put on the
   page as the picture itself (`data:`), a PNG, because an iPhone doesn't take a drawing there.
 - **The iPhone app's icons are all built into it**, because Apple allows nothing else: one for each color with each hat that isn't put away (`web/src/appIcons.ts`, drawn into `phone/icons`).
-  After a new hat, or a change to how a box looks, run `npm run draw` in `phone/`; `server/test/appIcons.test.ts` says so when one is missing. They're on phones after the next build, so the app
+  After a new hat, or a change to how a box looks, run `npm run draw` in `phone/`; `server/test/appIcons.test.ts` says so when one is missing or looks different now. They're on phones after the next build, so the app
   tells the site which it has (`popcornheadsIcon`, `web/src/phone.ts`), and the site offers nothing else. An icon's name never changes, because it's saved on people's phones.
 - **Everything drawn is flat and bright, with a line around it in a darker shade of its own color** (`web/src/draw.ts`, the owner's choice, 26 December 2026).
   Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
