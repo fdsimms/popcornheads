@@ -3,6 +3,7 @@ import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CREAM, GOLD, RED, TINTS, bit, creamOn, heartD, oval, solid, strap, tile, turn } from "./draw.ts";
 import { keepTyping, typing } from "./keyboard.ts";
+import { FLECKS } from "./landing.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
 import { picName } from "../../shared/pics.ts";
@@ -29,28 +30,33 @@ const DRAWN: Record<Reaction, (c: string) => string> = {
 };
 
 /** One reaction, in the color of the box of whoever put it there. */
-function Chip({ of, what, pop }: { of: number; what: Reaction; pop: boolean }) {
-  // It only pops as it arrives.
-  const [popped] = useState(pop);
+const Chip = ({ of, what }: { of: number; what: Reaction }) => (
+  <svg viewBox="0 0 36 36" className="chip" aria-hidden="true">
+    <Art svg={solid(oval(18, 18, 15.8), boxColor(of), 2.2) + turn("translate(6 6)", DRAWN[what](creamOn(of)))} />
+  </svg>
+);
+/** One on something that was said. When it has just been put there, the small ones that fly off as it lands are in it too (landing.ts). */
+function Mark({ by, of, what, fresh }: { by: string; of: number; what: Reaction; fresh: boolean }) {
+  const [landing] = useState(fresh);
   return (
-    <svg viewBox="0 0 36 36" className={popped ? "chip pop" : "chip"} aria-hidden="true">
-      <Art svg={solid(oval(18, 18, 15.8), boxColor(of), 2.2) + turn("translate(6 6)", DRAWN[what](creamOn(of)))} />
-    </svg>
+    <span className="put-on" data-mark={by}>
+      {landing && Array.from({ length: FLECKS }, (_, i) => <svg key={i} viewBox="0 0 24 24" className="fleck" aria-hidden="true"><Art svg={DRAWN[what](boxColor(of))} /></svg>)}
+      <Chip of={of} what={what} />
+    </span>
   );
 }
 /** More than this many cover the words, so the first ones are only counted. */
 const MOST = 4;
 /** What's on something, by person. */
 export type On = ReadonlyMap<string, Reaction>;
-export function Chips({ on }: { on: On }) {
+/** `fresh` says which have just been put there, where that shows. */
+export function Chips({ on, fresh }: { on: On; fresh?: (by: string, what: Reaction) => boolean }) {
   const { person } = useApp();
-  const born = useRef(true);
-  useEffect(() => void (born.current = false), []);
   const all = [...on], more = all.length > MOST ? all.length - MOST + 1 : 0;
   return (
     <>
       {more > 0 && <b>+{more}</b>}
-      {all.slice(more).map(([id, what]) => <Chip key={`${id}:${what}`} of={(person(id) ?? NOBODY).box} what={what} pop={!born.current} />)}
+      {all.slice(more).map(([id, what]) => <Mark key={`${id}:${what}`} by={id} of={(person(id) ?? NOBODY).box} what={what} fresh={!!fresh?.(id, what)} />)}
     </>
   );
 }
@@ -98,8 +104,8 @@ export function useHold(open: (id: string, held: boolean) => void) {
   };
 }
 
-/** The six to pick from, over everything else, with the words they're for where they already are. `children` is those words. */
-export function Picker({ line, on, held, yours, pick, close, children }: { line: Line; on: On; held: boolean; yours: boolean; pick: (what: Reaction | null) => void; close: () => void; children: ReactNode }) {
+/** The six to pick from, over everything else, with the words they're for where they already are. `children` is those words, and `pick` is told where on the screen it was. */
+export function Picker({ line, on, held, yours, pick, close, children }: { line: Line; on: On; held: boolean; yours: boolean; pick: (what: Reaction | null, from: DOMRect) => void; close: () => void; children: ReactNode }) {
   const { me, name, person } = useApp();
   const root = useRef<HTMLDivElement>(null);
   const shut = useRef(close);
@@ -157,8 +163,8 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
       <div className={yours ? "card yours" : "card"}>
         <div className="six" role="group" aria-label="Reactions">
           {REACTIONS.map((what) => (
-            <button key={what} type="button" aria-label={NAMES[what]} aria-pressed={mine === what} onClick={() => pick(mine === what ? null : what)}>
-              {mine === what ? <Chip of={me.box} what={what} pop={false} /> : <svg viewBox="-6 -6 36 36" className="chip" aria-hidden="true"><Art svg={turn("translate(-1.8 -1.8) scale(1.15)", DRAWN[what](COLORS[what]))} /></svg>}
+            <button key={what} type="button" aria-label={NAMES[what]} aria-pressed={mine === what} onClick={(e) => pick(mine === what ? null : what, e.currentTarget.querySelector("svg")!.getBoundingClientRect())}>
+              {mine === what ? <Chip of={me.box} what={what} /> : <svg viewBox="-6 -6 36 36" className="chip" aria-hidden="true"><Art svg={turn("translate(-1.8 -1.8) scale(1.15)", DRAWN[what](COLORS[what]))} /></svg>}
             </button>
           ))}
         </div>
@@ -172,7 +178,7 @@ export function Picker({ line, on, held, yours, pick, close, children }: { line:
               <li key={id}>
                 <Box of={person(id) ?? NOBODY} size="1.5rem" />
                 <b>{name(id)}</b>
-                <Chip of={(person(id) ?? NOBODY).box} what={what} pop={false} />
+                <Chip of={(person(id) ?? NOBODY).box} what={what} />
                 <span className="off">{NAMES[what]}</span>
               </li>
             ))}
