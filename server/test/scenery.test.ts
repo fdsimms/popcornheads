@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
-import { HOME, LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { HOME, LASTS, MOST_WORDS, PLACES, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, layIn, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { Heard } from "../../shared/race.ts";
@@ -258,9 +258,27 @@ describe("where things go", () => {
     expect(boat(at("canoe", 300, -30), { mids: [384], foot: 9, size: 1 }).riders).toEqual([0]);
   });
   it("fits in any picture, on its bottom edge", () => {
-    expect(sceneIn({ x: 10, bottom: 300, width: 384, height: 236 }, [])).toEqual({ x: 10, y: 300, k: 0.5, things: [] });
+    expect(sceneIn({ x: 10, bottom: 300, width: 384, height: 236 }, [])).toEqual({ x: 10, y: 300, k: 0.5, lay: { wide: 768, up: 0 }, things: [] });
     const wide = sceneIn({ x: 0, bottom: 210, width: 1000, height: 210 }, []);
     expect([wide.k, wide.x]).toEqual([0.5, 308]);
+  });
+  it("goes further back on a phone that's held upright, with everything in the same order", () => {
+    const things = startWith(JUNGLE), wide = sceneIn({ x: 0, bottom: 236, width: 393, height: 236 }, things), phone = sceneIn({ x: 0, bottom: 723, width: 393, height: 723 }, things);
+    // On a wide picture it's all where it was put.
+    expect(wide.things).toEqual(things.map((p) => ({ ...p, size: sizeAt(p.y) })));
+    // It's closer, and still in the middle.
+    expect(phone.k).toBeGreaterThan(wide.k * 1.3);
+    expect(phone.x + 384 * phone.k).toBeCloseTo(393 / 2);
+    const order = (all: readonly Placed[]) => [...all].sort((a, b) => a.y - b.y).map((p) => p.id);
+    expect(order(phone.things)).toEqual(order(things));
+    for (const [i, p] of phone.things.entries()) {
+      // The canoe stays in front, with whoever is in it.
+      if (inFront(things[i])) expect(p.y).toBe(things[i].y);
+      else expect(p.y).toBeLessThan(things[i].y);
+      expect(phone.y + p.y * phone.k).toBeGreaterThan(200);
+    }
+    // Turning it around never jumps.
+    for (let h = 200; h < 900; h++) expect(Math.abs(layIn({ width: 393, height: h + 1 }).up - layIn({ width: 393, height: h }).up)).toBeLessThan(6);
   });
   it("writes a sign in one line or two", () => {
     expect(["Camp", "Camp Snacks", "Oh no a crab", "Nomansland", ""].map(signLines)).toEqual([["Camp"], ["Camp", "Snacks"], ["Oh no", "a crab"], ["Nomansland"], [""]]);

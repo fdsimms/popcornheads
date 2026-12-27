@@ -5,7 +5,7 @@ import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
-import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
+import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched } from "./scenery.ts";
 import { isFlat, pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
@@ -2473,7 +2473,7 @@ export class Toss {
   /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
   private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
     const { scenery } = this.room, p = scenery?.things.find((t) => t.id === id);
-    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y), way: p.flip ? -1 : 1 } : null;
+    return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * p.size, way: p.flip ? -1 : 1 } : null;
   }
   /** Popcorn knocks crabs off the crab tree on its way past. It isn't slowed down, or a throw would end differently on another phone. */
   private meetTree(b: Bit) {

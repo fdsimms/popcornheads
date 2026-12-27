@@ -228,11 +228,13 @@ body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
 .poster:has(> .scenery.full) { --ledge: calc(36px + var(--below)); }
 .scenery.full { bottom: var(--ledge); }
-.poster:has(> .scenery.full) > .backdrop { position: absolute; inset: 0; background: var(--ground); }
+/* The top of the picture is behind the clock as well, where a phone picks the color from what's at the top. */
+.poster:has(> .scenery.full) > .backdrop { position: absolute; inset: 0; background: linear-gradient(transparent 50%, var(--ground) 0) var(--sky); }
 .poster:has(> .scenery.full) > .backdrop > svg { height: calc(100% - var(--ledge)); }
 /* The boxes grow with the camp. */
 .scenery.full { container-type: size; }
 .scenery.full .seats > span { flex-basis: max(4.5rem, min(16cqw, 29cqh)); }
+@container (max-aspect-ratio: 1) { .scenery.full .seats > span { flex-basis: max(4.5rem, 30cqw); } }
 /* While it's being changed, the boxes are out of the way, and the picture stays in view over what there is to add. */
 .scenery.editing { touch-action: none; }
 .scenery.editing .seats > span > * { pointer-events: none; }

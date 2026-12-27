@@ -1,5 +1,5 @@
 import { FROM, TO, across } from "./backdrop.ts";
-import { CREAM, CYAN, DARK, GOLD, HAIR, RED, ROSE, THIN, bit, heartD, mix, oval, pen, ring, solid, starD, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, GOLD, HAIR, RED, ROSE, THIN, bit, heartD, mix, num, oval, pen, ring, solid, starD, strap, tile, turn } from "./draw.ts";
 import { BARK, FERN, LEAF, LIME, part, split } from "./outlast.ts";
 import type { HOME, PlaceId, ThingId } from "../../shared/scenery.ts";
 
@@ -68,7 +68,8 @@ export const ROOM: Record<Extract<ThingId, "couch" | "tv" | "floor-lamp" | "hous
 };
 
 export const FLOOR = "#B98252";
-const WALL = "#6FA9A4", STRIPE = "#7AB3AC", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
+export const WALL = "#6FA9A4";
+const STRIPE = "#7AB3AC", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
 /** A picture on the wall, with its middle at 0, 0. */
 const framed = (x: number, y: number, w: number, h: number, c: string, svg: string) => turn(`translate(${x} ${y})`, solid(tile(-w / 2, -h / 2, w, h, 4), FRAME, THIN) + bit(tile(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 2), c) + svg);
 const POPCORN = solid("M-13 -8H13L10 20H-10Z", CREAM, HAIR) + bit(oval(-9, -11, 7) + oval(9, -11, 7) + oval(0, -15, 10), "#FFF3CF"), HEART = bit(heartD(0, 0, 13), CREAM), STAR = bit(starD(0, 0, 16), CREAM);
@@ -87,6 +88,18 @@ export const ROOM_BACK =
   strap("M214 -470H554", 8, BARK, THIN) + solid(oval(212, -470, 9) + oval(556, -470, 9), BARK, THIN) +
   framed(56, -398, 68, 78, RED, POPCORN) + framed(148, -406, 62, 62, ROSE, HEART) +
   [-200, -520, 968, 1290].map((x, i) => framed(x, -400, 110, 84, [CYAN, GOLD, ROSE, CYAN][i], i % 2 ? STAR : HEART)).join("") +
-  solid(`M${FROM} -204H${TO}V-184H${FROM}Z`, FRAME, THIN) + solid(`M${FROM} 80V-186H${TO}V80Z`, FLOOR) +
-  pen(`M${FROM} -158H${TO}M${FROM} -124H${TO}M${FROM} -82H${TO}M${FROM} -30H${TO}`, 2.4, mix(FLOOR, DARK, 0.28)) + across(230, (x) => pen(`M${x + 40} -186V-158M${x + 150} -158V-124M${x + 80} -124V-82M${x + 200} -82V-30M${x + 20} -30V80`, 2.4, mix(FLOOR, DARK, 0.28))) +
-  solid("M150 -126H618L704 6H64Z", "#C8506A", THIN) + bit("M166 -116H602L676 -2H92Z", "#F2B5A6") + bit("M182 -106H586L648 -12H120Z", "#C8506A");
+  solid(`M${FROM} -204H${TO}V-184H${FROM}Z`, FRAME, THIN);
+/** The floor, from `up` further back than on a wide picture, and the rug, which is as long as that leaves room for. */
+export const roomFloor = (up: number) => {
+  const lines = mix(FLOOR, DARK, 0.28), rows = [-30, -82, -124, -158];
+  // Closer together the further back they are.
+  for (let y = -158, apart = 34; y > -186 - up + 30; ) rows.push((y -= apart = Math.max(24, apart - 1)));
+  const ends = [80, ...rows, -186 - up], far = -126 - up * 0.62, gone = Math.min(1, up / 280);
+  const at = (x: number, t: number) => num(384 + (x - 384) * t);
+  const rug = (l: number, r: number, bl: number, br: number, top: number, foot: number) => { const t = 1 - 0.22 * gone; return `M${at(l, t)} ${num(top)}H${at(r, t)}L${at(br, 1 - 0.2 * gone)} ${foot}H${at(bl, 1 - 0.2 * gone)}Z`; };
+  return (
+    solid(`M${FROM} 80V${-186 - up}H${TO}V80Z`, FLOOR) + pen(rows.map((y) => `M${FROM} ${y}H${TO}`).join(""), 2.4, lines) +
+    pen(across(230, (x) => ends.slice(1).map((y, i) => `M${x + [20, 200, 80, 150, 40][i % 5]} ${y}V${ends[i]}`).join("")), 2.4, lines) +
+    solid(rug(150, 618, 64, 704, far, 6), "#C8506A", THIN) + bit(rug(166, 602, 92, 676, far + 10, -2), "#F2B5A6") + bit(rug(182, 586, 120, 648, far + 20, -12), "#C8506A")
+  );
+};
