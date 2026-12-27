@@ -15,6 +15,7 @@ come up at every finale: what's next, and when.
   episodes it's for.
 - **Start together**: on the night, everyone opens the episode, pauses it at the start and taps I'm ready. When every home is ready, every phone
   shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
+  If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
 - **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping your box throws popcorn in the air, and
   tapping someone else's throws it at them. It reaches each person when their own TV gets to that minute, so a home that's behind because
