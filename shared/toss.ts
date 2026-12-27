@@ -654,7 +654,7 @@ export class Toss {
     const rim = this.rimFor(t), has = () => !!t.hat.loose?.cling || !!t.hat.loose?.kept, had = has();
     this.snatch(t, rim, at, turn, dt);
     // Out of its mouth, which is on the left, and up over what's lying about.
-    if (!rim) t.hat.spit([-this.between(90, 420), -this.between(520, 760), -this.between(5, 11)]);
+    if (!rim && t.hat.loose?.kept) t.hat.spit([-this.between(90, 420), -this.between(520, 760), -this.between(5, 11)]);
     const back = t.hat.tick(dt, ground, at, turn, rim), got = has();
     if (got !== had) this.stale = true;
     // Beside it, or under it when there's no room for that on the left.

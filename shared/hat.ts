@@ -146,7 +146,7 @@ export class Hat {
   }
   /** The vacuum it's inside lets it out, at a speed. */
   spit([vx, vy, spin]: [vx: number, vy: number, spin: number]) {
-    if (this.loose?.kept) Object.assign(this.loose, { vx, vy, spin, kept: false });
+    if (this.loose) Object.assign(this.loose, { vx, vy, spin, kept: false });
   }
   /** Straight back where it goes. */
   putBack() {
