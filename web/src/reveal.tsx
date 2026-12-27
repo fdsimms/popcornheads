@@ -170,13 +170,17 @@ export function Reveal({ q, t, onDone }: { q: Question; t: Title; onDone: () => 
 }
 /** Under a flashback: what they're up to, and what they guessed. */
 function Caption({ who, did, picked }: { who: string; did: string; picked: string[] }) {
-  const some = picked.length > 4 ? picked.slice(0, 3) : picked;
+  // Three lines at most, or it covers the question on a small phone.
+  const some = picked.length > 3 ? picked.slice(0, 2) : picked;
   return (
     <div className="placard caption">
       <Name as="span" most={1.9}>{`${who} ${did}`}</Name>
-      <span className="b">Guessed</span>
-      {some.map((x) => <span key={x}>{x}</span>)}
-      {some.length < picked.length && <span>and {picked.length - some.length} more</span>}
+      {/* Apart from that, and with their name again, or the two read as one sentence. */}
+      <div className="theyguessed">
+        <span className="b">{who} guessed</span>
+        {some.map((x) => <span key={x}>{x}</span>)}
+        {some.length < picked.length && <span>and {picked.length - some.length} more</span>}
+      </div>
     </div>
   );
 }

@@ -944,7 +944,7 @@ button.band { cursor: pointer; }
 .cloud > path { fill: #fff9e8; stroke: #e9b9cf; stroke-width: 5; transform-origin: 50% 50%; animation: drift 2.6s ease-in-out infinite alternate; }
 .memory > .told { z-index: 5; }
 .caption { gap: 0.1rem; line-height: 1.25; }
-.caption > .b { margin-top: 0.3rem; }
+.theyguessed { display: grid; justify-items: center; gap: 0.1rem; width: min(100%, 15rem); margin-top: min(0.55rem, 1.2dvh); padding-top: min(0.5rem, 1.1dvh); border-top: 2px solid color-mix(in srgb, currentColor 22%, transparent); font-size: min(1rem, 2.5dvh); overflow-wrap: anywhere; }
 .caption .name > * { font-size: min(var(--most), 4.1dvh, calc(100cqi / var(--letters))); }
 .blind .placard .alone { height: min(11rem, 17dvh); }
 .set .layer :is(.rise, .breathes, .scribble, .sways, .tips, .spreads, .twinkles) { transform-box: fill-box; transform-origin: 50% 50%; }
