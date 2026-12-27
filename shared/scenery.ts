@@ -62,7 +62,8 @@ interface Thing {
 export const THINGS = [
   { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 5, half: 170, tall: 320, at: [142, -132], first: true },
   { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [566, -150], first: true },
-  { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 5, half: 176, tall: 70, at: [312, -30], first: true },
+  // From the race in that episode, so the one here goes with it (shared/race.ts).
+  { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 4, half: 176, tall: 70, at: [312, -30], first: true },
   { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [428, -172], first: true },
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },

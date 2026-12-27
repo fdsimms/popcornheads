@@ -57,11 +57,13 @@ describe("unveiling what's on", () => {
     expect((await a.Ana.state()).unveil!.fresh).toEqual([]);
   });
   it("never tells of something from an episode somebody hasn't seen", async () => {
-    const a = await on({ watched: 4 });
+    const a = await on({ watched: 3 });
     // Even a phone that says it was there doesn't have it kept as seen.
     const s = await a.Ana.post("/api/unveiled", { title: a.title, things: [...EARLY, "crab-tree", "canoe", "anvil"] });
     expect(s.unveil).toEqual({ covered: false, fresh: [] });
     expect(JSON.stringify(s)).not.toContain("canoe");
+    await a.Ana.post("/api/progress", { watched: 4 });
+    expect((await a.Ana.state()).unveil!.fresh).toEqual(["canoe"]);
     await a.Ana.post("/api/progress", { watched: 5 });
     expect((await a.Ana.state()).unveil!.fresh).toEqual(["crab-tree", "canoe"]);
     expect((await a.saw(a.Ana)).unveil!.fresh).toEqual([]);

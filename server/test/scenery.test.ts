@@ -15,8 +15,8 @@ const JUNGLE = { kind: "show", name: "Outlast: The Jungle", season: 1 } as const
 /** What there is for the jungle, and for when nothing is on. */
 const CAMPING = thingsFor(JUNGLE).map((t) => t.id), INDOORS = thingsFor(null).map((t) => t.id);
 const SHOW = { ...JUNGLE, episodes: 8, to: "now", watched: 5 };
-/** What's there before episode 5. */
-const EARLY: ThingId[] = ["lean-to", "campfire", "palm", "ferns", "camp-sign"];
+/** What's there from the start, and once they've seen episode 4. The crab tree comes with episode 5. */
+const EARLY: ThingId[] = ["lean-to", "campfire", "palm", "ferns", "camp-sign"], AFTER_4 = CAMPING.filter((id) => id !== "crab-tree");
 
 describe("what's around everyone on Now", () => {
   const on = async () => {
@@ -115,44 +115,47 @@ describe("what's around everyone on Now", () => {
     expect((await last(put({ id: "camp-sign", words: "🦀".repeat(20) }))).words).toBe("🦀".repeat(MOST_WORDS));
     expect((await a.device().call("POST", "/api/scenery", put())).status).toBe(401);
   });
-  /** The night of episode 5, which the crab tree and the canoe wait for. Ben and Cam are there, and Ana and Dee aren't. */
-  const missed = async () => {
+  /** The night of an episode that something waits for: 4 for the canoe, 5 for the crab tree. Ben and Cam are there, and Ana and Dee aren't. */
+  const missed = async (episode: number) => {
     const a = await setup();
-    await a.Ana.post("/api/titles", { ...SHOW, watched: 4 });
+    await a.Ana.post("/api/titles", { ...SHOW, watched: episode - 1 });
     await a.agree();
     const night = (await a.Ana.state()).night!.id;
     for (const p of [a.Ana, a.Dee]) await p.post(`/api/nights/${night}/rsvp`, { can: false });
     a.go("2026-12-04T01:40:00Z");
-    for (const p of [a.Ben, a.Cam]) await p.post("/api/together/ready", { ready: true, episode: 5, position: 0 });
+    for (const p of [a.Ben, a.Cam]) await p.post("/api/together/ready", { ready: true, episode, position: 0 });
     if ((await a.Ben.state()).together!.startsAt === null) await a.Ben.post("/api/together/start");
     return a;
   };
   const idsIn = async (p: { state: () => Promise<State> }) => (await p.state()).scenery!.things.map((x) => x.id);
   it("keeps what's from an episode until the group has seen it", async () => {
     const a = await setup();
-    await a.Ana.post("/api/titles", { ...SHOW, watched: 4 });
+    await a.Ana.post("/api/titles", { ...SHOW, watched: 3 });
     const s = await a.Ana.state();
     // Nobody is told that there's more to come, either.
     expect(s.scenery).toEqual({ things: EARLY.map(fresh), offered: EARLY, later: null });
     for (const word of ["crab-tree", "canoe"]) expect(JSON.stringify(s)).not.toContain(word);
     for (const x of [put({ id: "canoe" }), { take: "crab-tree" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
+    const four = await a.Ana.post("/api/progress", { watched: 4 });
+    expect(four.scenery).toEqual({ things: AFTER_4.map(fresh), offered: AFTER_4, later: null });
+    expect(JSON.stringify(four)).not.toContain("crab-tree");
     await a.Ana.post("/api/progress", { watched: 5 });
     expect((await a.Ana.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
   });
   it("keeps it from someone who missed that one, until they say they've caught up", async () => {
-    const a = await missed();
+    const a = await missed(4);
     // While it's on, it's nobody's yet.
     for (const p of a.everyone) expect(await idsIn(p)).toEqual(EARLY);
     a.go("2026-12-04T03:20:00Z");
-    await a.Ben.post("/api/progress", { watched: 5 });
-    for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: startWith(JUNGLE), offered: CAMPING, later: null });
+    await a.Ben.post("/api/progress", { watched: 4 });
+    for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: AFTER_4.map(fresh), offered: AFTER_4, later: null });
     const { now, scenery } = await a.Dee.state();
-    expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([EARLY, EARLY, 5]);
+    expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([EARLY, EARLY, 4]);
     // What Dee changes leaves what Dee can't see where it was.
     await a.Dee.post("/api/scenery", put());
     await a.Dee.post("/api/scenery", { take: "campfire" });
     expect(await idsIn(a.Dee)).toEqual(["lean-to", "ferns", "camp-sign", "palm"]);
-    expect(await idsIn(a.Cam)).toEqual(["crab-tree", "lean-to", "canoe", "ferns", "camp-sign", "palm"]);
+    expect(await idsIn(a.Cam)).toEqual(["lean-to", "canoe", "ferns", "camp-sign", "palm"]);
     // Dee's phone isn't told that somebody rocked a canoe, and can't rock one.
     const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
     await cam.sent(), await dee.sent();
@@ -163,15 +166,29 @@ describe("what's around everyone on Now", () => {
     await a.Ben.post("/api/popcorn/touch", { id: "palm" });
     expect([(await cam.sent()).length, (await dee.sent()).length]).toEqual([1, 1]);
     await Promise.all([cam.close(), dee.close()]);
-    const s = await a.Dee.post(`/api/titles/${now!.id}/caught-up`, { episode: 5 });
-    expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: CAMPING, later: null });
+    const s = await a.Dee.post(`/api/titles/${now!.id}/caught-up`, { episode: 4 });
+    expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: AFTER_4, later: null });
     // Ana missed it too, and hasn't said anything.
-    expect((await a.Ana.state()).scenery!.later).toBe(5);
+    expect((await a.Ana.state()).scenery!.later).toBe(4);
   });
-  it("keeps the race in the canoes from someone who hasn't seen that one, as it does the canoe", async () => {
-    const a = await missed();
+  it("keeps the crab tree from someone who has only seen the canoe's episode", async () => {
+    const a = await missed(5);
     a.go("2026-12-04T03:20:00Z");
     await a.Ben.post("/api/progress", { watched: 5 });
+    const s = await a.Dee.state();
+    expect([s.scenery!.offered, s.scenery!.later]).toEqual([AFTER_4, 5]);
+    // They can race, and the screen for it goes by this too: there's no crab tree on their beach.
+    const [ben, dee] = [await listen<Heard>(a.Ben, "/api/race/live"), await listen<Heard>(a.Dee, "/api/race/live")];
+    expect((await a.Dee.state()).atRiver.sort()).toEqual([a.ids.Ben, a.ids.Dee].sort());
+    expect(JSON.stringify([await a.Dee.state(), await dee.sent()])).not.toContain("crab-tree");
+    await a.Dee.post(`/api/titles/${s.now!.id}/caught-up`, { episode: 5 });
+    expect((await a.Dee.state()).scenery!.offered).toEqual(CAMPING);
+    await Promise.all([ben.close(), dee.close()]);
+  });
+  it("keeps the race from someone who hasn't seen that one, as it does the canoe", async () => {
+    const a = await missed(4);
+    a.go("2026-12-04T03:20:00Z");
+    await a.Ben.post("/api/progress", { watched: 4 });
     const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
     await cam.sent(), await dee.sent();
     const ben = await listen<Heard>(a.Ben, "/api/race/live");
@@ -180,7 +197,7 @@ describe("what's around everyone on Now", () => {
     expect([(await cam.sent()).length, await dee.sent()]).toEqual([1, []]);
     expect((await a.Dee.call("GET", "/api/race/live")).body.error).toBe("There's nothing to race to right now.");
     for (const what of ["again", "start", "move", "got"]) expect(await a.Dee.no(`/api/race/${what}`)).toBe("There's nothing to race to right now.");
-    await a.Dee.post(`/api/titles/${(await a.Dee.state()).now!.id}/caught-up`, { episode: 5 });
+    await a.Dee.post(`/api/titles/${(await a.Dee.state()).now!.id}/caught-up`, { episode: 4 });
     expect((await a.Dee.state()).atRiver).toEqual([a.ids.Ben]);
     await Promise.all([ben.close(), cam.close(), dee.close()]);
   });

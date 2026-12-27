@@ -21,13 +21,14 @@ const SORE = 0.7;
 const LEAVES = -3.4, ARRIVES = -0.8;
 
 export function Race() {
-  const { s } = useApp(), can = !!s.scenery?.offered.includes("canoe");
+  const { s } = useApp(), offered = s.scenery?.offered ?? [], can = offered.includes("canoe");
   // It goes with the show and the episode the canoe is from.
   useEffect(() => { if (!can) go("/", true); }, [can]);
-  return can ? <AtBeach /> : null;
+  return can ? <AtBeach tree={offered.includes("crab-tree")} /> : null;
 }
 
-function AtBeach() {
+/** `tree` is whether I can know about the crab tree. */
+function AtBeach({ tree }: { tree: boolean }) {
   const offset = useOffset(), [race, setRace] = useState<Going | null>(null);
   const run = useRef<Run | null>(null);
   const on = useStream("/race/live", useCallback((data: unknown) => {
@@ -39,7 +40,7 @@ function AtBeach() {
   useBack(SKY);
   return (
     <div className="racing">
-      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} /> : <><Leave /><p className="wait">Loading</p></>}
+      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} tree={tree} /> : <><Leave /><p className="wait">Loading</p></>}
     </div>
   );
 }
@@ -51,7 +52,7 @@ function tellGot(id: string, crab: number | null, still: () => boolean) {
   send();
 }
 
-function Racing({ race, offset, run, on }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean }) {
+function Racing({ race, offset, run, on, tree }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean; tree: boolean }) {
   const { me, person } = useApp();
   // Who got there first is news about the same race, and so is a better idea of the server's clock.
   const crew = race.crew.join(), it = useMemo(() => new Run(race, me.id), [race.id, race.startsAt, crew, me.id]);
@@ -73,7 +74,7 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
     const el = canvas.current!, c = el.getContext("2d")!, faces = new Map<string, Faces | "coming">();
     let art: Pictures | null = null, scene: Scene | null = null, frame = 0, over = false, was = "", opened = false;
     const eye = { x: 0, y: 0, foot: 0, for: null as Run | null }, bumps = new Map<string, number>(), strokes = new Map<string, number>();
-    void artFor(innerWidth, innerHeight).then((made) => { if (!over) scene = new Scene((art = made), calm()); });
+    void artFor(innerWidth, innerHeight).then((made) => { if (!over) scene = new Scene((art = made), calm(), tree); });
     const faceOf = (id: string): Faces | null => {
       const got = faces.get(id), of = latest.current.person(id);
       if (!got && of) {

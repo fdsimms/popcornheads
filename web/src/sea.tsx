@@ -150,10 +150,12 @@ export class Scene {
   private last = 0;
   private art: Pictures;
   private calm: boolean;
+  /** The crab tree is on the beach. It's from a later episode than the race, so it's only there for somebody who has seen that one too. */
+  private tree: boolean;
   /** The last white wave each canoe went over, and whether the drop has come down. */
   private met = new Map<string, number>();
   private down = true;
-  constructor(art: Pictures, calm: boolean) { this.art = art; this.calm = calm; }
+  constructor(art: Pictures, calm: boolean, tree: boolean) { this.art = art; this.calm = calm; this.tree = tree; }
 
   /** Popcorn that's knocked out of somebody's box. */
   spill(x: number, y: number, many: number) { this.throwUp(x, y, 9, many, 16, false); }
@@ -274,7 +276,7 @@ export class Scene {
     };
     // On the sand, and big rocks further to the side than anybody can go.
     for (let i = 0; from < SAND && i < 14; i++) for (const w of [-1, 1]) {
-      const n = i * 2 + (w + 1) / 2, p = n % 5 === 4 ? this.art.tree : n % 3 === 1 ? this.art.ferns : this.art.palm;
+      const n = i * 2 + (w + 1) / 2, p = n % 5 === 4 && this.tree ? this.art.tree : n % 3 === 1 ? this.art.ferns : this.art.palm;
       add(w * (37 + i * 14 + chance(n) * 7), SAND - 4 - chance(n + 0.4) * 24, (px, py, k) => stamp(p, px, py, k * (p === this.art.ferns ? 0.8 : 1.05 + chance(n + 0.7) * 0.35)));
     }
     for (let i = Math.max(2, Math.floor((from - 20) / 46)); i * 46 < at.y + SEEN; i++) for (const w of [-1, 1]) {
