@@ -20,6 +20,13 @@ function along(stops: readonly Stop[], s: number): Pose {
 /** From side to side, a little less each time. */
 const shake = (takes: number, turns: number[]): Stop[] => [0, ...turns, 0].map((turn, i, all) => [(i / (all.length - 1)) * takes, { turn }]);
 
+/** How hard it's raining `s` seconds after somebody made it pour, from 0 to 1: it comes on fast, and eases off. */
+export function pourAt(s: number | null): number {
+  if (s === null || s <= 0 || s >= LASTS.rain) return 0;
+  const u = Math.min(1, s / 0.7, (LASTS.rain - s) / 1.8);
+  return u * u * (3 - 2 * u);
+}
+
 /** How far down behind the ferns their frog sits. It would show under them, so it only does once it's on its way up. */
 export const HIDES = 70;
 /** A TV that's off is only a line of light on its screen, and that can't be seen. */

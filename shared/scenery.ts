@@ -157,16 +157,21 @@ export const TREE_CRABS: readonly Spot[] = [
 ];
 /** Where the lean-to's roof is over its foot, and how far it goes to each side. */
 export const ROOF = { up: 146, half: 118 } as const;
+/** The places where somebody can make it pour. The rain isn't a thing: it isn't put anywhere, moved or taken away. */
+const WET: readonly PlaceId[] = ["jungle"];
+export const rains = (place: PlaceId) => WET.includes(place);
+/** What a tap can set going: something that's there, or the rain. */
+export type Stirs = ThingId | "rain";
 /** What somebody did to something there, as it's told to the other phones. */
 export interface Touched {
-  id: ThingId;
+  id: Stirs;
   /** The one crab they pulled off the tree, by its place in `TREE_CRABS`. Without it, they shook the whole tree. */
   crab?: number;
   /** The canoe goes all the way around, because it was tapped while it was still rocking. */
   round?: true;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<ThingId, number> = { "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
+export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

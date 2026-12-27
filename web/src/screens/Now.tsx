@@ -38,7 +38,8 @@ export function Now() {
             {scenery ? <InScenery of={scenery}>{(aboard) => <FrontRow aboard={aboard} />}</InScenery> : <FrontRow />}
           </Poster>
         )}
-        <main>
+        {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
+        {!scenery?.full && <main>
           {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
           {scenery?.editing ? <Arranging of={scenery} /> : (
             <div className="rest">
@@ -47,7 +48,7 @@ export function Now() {
               <Prompts />
             </div>
           )}
-        </main>
+        </main>}
       </Page>
     </Tossing>
   );

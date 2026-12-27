@@ -5,7 +5,7 @@ import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
-import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type ThingId, type Touched, sizeAt } from "./scenery.ts";
+import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
 import { isFlat } from "./stir.ts";
 import type { Hit } from "./thrown.ts";
 import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
@@ -454,7 +454,7 @@ export class Toss {
   /** Something everyone looks at for a moment. */
   private gaze: { x: number; y: number; till: number } | null = null;
   /** When each thing in the scenery was last tapped, while that's still going on. */
-  private stirred = new Map<ThingId, number>();
+  private stirred = new Map<Stirs, number>();
   /** The crabs that are off the crab tree, by their place in `TREE_CRABS`. Each falls, lies there and jumps back just as one from a box does. */
   private offTree = new Map<number, Hat>();
   /** When the canoe started going around. */
@@ -2286,7 +2286,7 @@ export class Toss {
   // ===== The scenery =====
 
   /** How long ago something in the scenery was tapped, in seconds, or null when nothing is happening to it. */
-  stirredFor = (id: ThingId) => { const at = this.stirred.get(id); return at === undefined || this.still ? null : this.clock - at; };
+  stirredFor = (id: Stirs) => { const at = this.stirred.get(id); return at === undefined || this.still ? null : this.clock - at; };
   /** How long the canoe has been going around. */
   roundFor = () => (this.roundAt === null || this.still ? null : this.clock - this.roundAt);
   /** Whether a crab is off the crab tree, by its place in `TREE_CRABS`. */

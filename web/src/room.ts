@@ -70,15 +70,22 @@ export const ROOM: Record<Extract<ThingId, "couch" | "tv" | "floor-lamp" | "hous
 const WALL = "#6FA9A4", STRIPE = "#7AB3AC", FLOOR = "#B98252", NIGHT = "#2F3B73", FRAME = "#F3E3BC", DRAPE = "#F2C063";
 /** A picture on the wall, with its middle at 0, 0. */
 const framed = (x: number, y: number, w: number, h: number, c: string, svg: string) => turn(`translate(${x} ${y})`, solid(tile(-w / 2, -h / 2, w, h, 4), FRAME, THIN) + bit(tile(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 2), c) + svg);
+const POPCORN = solid("M-13 -8H13L10 20H-10Z", CREAM, HAIR) + bit(oval(-9, -11, 7) + oval(9, -11, 7) + oval(0, -15, 10), "#FFF3CF"), HEART = bit(heartD(0, 0, 13), CREAM), STAR = bit(starD(0, 0, 16), CREAM);
+const MOON = bit(oval(0, 0, 16), "#FFF3CF") + bit(oval(-7, -5, 14), NIGHT), SPRIG = turn("translate(0 18)", split(0, 0, 0, 26, LEAF));
+/** Lights on a string, and pictures all the way up. Only a phone that's showing the room over its whole screen sees that far up the wall. */
+const HIGH =
+  across(192, (x) => pen(`M${x} -560Q${x + 96} -500 ${x + 192} -560`, 3, BARK) + [32, 96, 160].map((at, i) => bit(oval(x + at, i === 1 ? -518 : -533, 9, 11), [GOLD, ROSE, CREAM][i])).join("")) +
+  ([[150, -680, 96, 112, RED, POPCORN], [384, -700, 150, 104, NIGHT, MOON], [622, -676, 92, 92, GOLD, STAR], [262, -872, 104, 124, CYAN, SPRIG], [506, -864, 120, 96, ROSE, HEART], [128, -1050, 116, 92, GOLD, HEART], [388, -1062, 100, 116, CREAM, SPRIG], [636, -1044, 104, 104, CYAN, STAR],
+    [264, -1244, 130, 98, ROSE, STAR], [512, -1252, 96, 118, RED, POPCORN], [140, -1430, 100, 118, NIGHT, MOON], [386, -1440, 124, 94, CYAN, HEART], [630, -1426, 96, 112, GOLD, POPCORN]] as const).map(([x, y, w, h, c, svg]) => framed(x, y, w, h, c, turn("scale(1.5)", svg))).join("");
 /** Everything on the wall comes back on a wide window, past where the things are, but for the window. */
 export const ROOM_BACK =
-  bit(`M${FROM} -180V-2400H${TO}V-180Z`, WALL) + across(96, (x) => bit(`M${x} -180V-2400H${x + 48}V-180Z`, STRIPE)) +
+  bit(`M${FROM} -180V-2400H${TO}V-180Z`, WALL) + across(96, (x) => bit(`M${x} -180V-2400H${x + 48}V-180Z`, STRIPE)) + HIGH +
   solid(tile(262, -452, 244, 210, 6), FRAME) + bit(tile(276, -438, 216, 182, 3), NIGHT) + bit(oval(446, -398, 21), "#FFF3CF") + bit(oval(437, -404, 18), NIGHT) +
   bit(starD(312, -410, 6) + starD(356, -384, 4.5) + starD(330, -368, 4) + starD(402, -418, 5) + starD(412, -368, 4) + starD(474, -364, 5) + starD(304, -318, 5), "#FFF3CF") + solid("M379 -438H389V-256H379Z", FRAME, HAIR) + pen("M278 -346H490", 9, FRAME) +
   [1, -1].map((s) => turn(`translate(384 0) scale(${s} 1)`, solid("M92 -470H152Q150 -370 160 -236H112Q128 -350 92 -470Z", DRAPE, THIN) + pen("M116 -462Q138 -360 130 -244M136 -462Q144 -360 146 -244", 2.4, mix(DRAPE, DARK, 0.28)))).join("") +
   strap("M214 -470H554", 8, BARK, THIN) + solid(oval(212, -470, 9) + oval(556, -470, 9), BARK, THIN) +
-  framed(56, -398, 68, 78, RED, solid("M-13 -8H13L10 20H-10Z", CREAM, HAIR) + bit(oval(-9, -11, 7) + oval(9, -11, 7) + oval(0, -16, 8), "#FFF3CF")) + framed(148, -406, 62, 62, ROSE, bit(heartD(0, 0, 13), CREAM)) +
-  [-200, -520, 968, 1290].map((x, i) => framed(x, -400, 110, 84, [CYAN, GOLD, ROSE, CYAN][i], bit(i % 2 ? starD(0, 0, 20) : heartD(0, 0, 18), CREAM))).join("") +
+  framed(56, -398, 68, 78, RED, POPCORN) + framed(148, -406, 62, 62, ROSE, HEART) +
+  [-200, -520, 968, 1290].map((x, i) => framed(x, -400, 110, 84, [CYAN, GOLD, ROSE, CYAN][i], i % 2 ? STAR : HEART)).join("") +
   solid(`M${FROM} -204H${TO}V-184H${FROM}Z`, FRAME, THIN) + solid(`M${FROM} 80V-186H${TO}V80Z`, FLOOR) +
   pen(`M${FROM} -158H${TO}M${FROM} -124H${TO}M${FROM} -82H${TO}M${FROM} -30H${TO}`, 2.4, mix(FLOOR, DARK, 0.28)) + across(230, (x) => pen(`M${x + 40} -186V-158M${x + 150} -158V-124M${x + 80} -124V-82M${x + 200} -82V-30M${x + 20} -30V80`, 2.4, mix(FLOOR, DARK, 0.28))) +
   solid("M150 -126H618L704 6H64Z", "#C8506A", THIN) + bit("M166 -116H602L676 -2H92Z", "#F2B5A6") + bit("M182 -106H586L648 -12H120Z", "#C8506A");

@@ -2,12 +2,12 @@ import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, typ
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, BEHIND, PAINT, WATER } from "./camp.ts";
+import { BOARD, CAMP, BEHIND, PAINT, RAIN, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -46,18 +46,51 @@ export function useScenery() {
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
   const place = placeOf(s.now);
+  const screen = useFull();
   if (!s.scenery || !place) return null;
-  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
-  return { place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  // What's on may have changed since, and taken what was being moved with it.
+  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))];
+  return { ...screen, place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-type Shown = Pick<Scenery, "things" | "editing" | "picked" | "pick" | "change" | "edit">;
+type Shown = Pick<Scenery, "place" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill">;
+
+/**
+ * The scenery over the whole window, and the whole screen where a browser allows that, which an iPhone's doesn't. It's the page that's
+ * asked to fill the screen, not the scenery, because popcorn and everything else that's loose is drawn outside it (toss.tsx).
+ */
+function useFull() {
+  const [full, setFull] = useState(false);
+  const fill = (on: boolean) => {
+    setFull(on);
+    // Refused or not there, it still fills the window.
+    if (on) void document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (!full) return;
+    const at = scrollY;
+    const key = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setFull(false);
+    // Left the whole screen with the browser's own way out.
+    const changed = () => !document.fullscreenElement && setFull(false);
+    addEventListener("keydown", key);
+    document.addEventListener("fullscreenchange", changed);
+    return () => {
+      removeEventListener("keydown", key);
+      document.removeEventListener("fullscreenchange", changed);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      // The page was shorter without the rest of it.
+      requestAnimationFrame(() => scrollTo(0, at));
+    };
+  }, [full]);
+  return { full, fill };
+}
 /** One from History, to visit. Things in it can be moved just for fun: nothing is saved, and it's back as it was the next time (the owner's choice, 27 December 2026, over saving it for everyone). */
 export function useVisiting(saved: readonly Placed[]) {
   const [editing, setEditing] = useState(false), [picked, pick] = useState<ThingId | null>(null);
   const [moved, setMoved] = useState<ReadonlyMap<ThingId, Placed>>(new Map());
   const change: Scenery["change"] = (id, to) => to && setMoved((old) => new Map(old).set(id, to));
-  return { things: saved.map((p) => moved.get(p.id) ?? p), editing, picked, pick, change, edit: (on: boolean) => (pick(null), setEditing(on)) };
+  const screen = useFull();
+  return { ...screen, things: saved.map((p) => moved.get(p.id) ?? p), editing, picked, pick, change, edit: (on: boolean) => (pick(null), setEditing(on)) };
 }
 
 /** What a sign says, over its board. The outline is only around the board. */
@@ -76,7 +109,7 @@ type Measured = Row & { k: number };
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { things, editing, picked, pick, change, edit }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, things, editing, picked, pick, change, edit, full, fill }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
@@ -105,6 +138,10 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
     stage.camp = { el: ref.current!, things: shown };
   });
   useLayoutEffect(() => () => void (stage.camp = null), [stage]);
+  // What's on changed and took the scenery with it.
+  const leave = useRef(fill);
+  leave.current = fill;
+  useEffect(() => () => leave.current(false), []);
 
   // A thing that goes from behind the boxes to in front of them is drawn somewhere else, and a keyboard would be left with nothing.
   const at = useRef<ThingId | null>(null);
@@ -221,13 +258,16 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
   const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
-      <div className={["scenery", editing && "editing", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px` } as CSSProperties}>
+      <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px` } as CSSProperties}>
         {layer(shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), "all")}
         {canoe && layer([canoe], "back")}
         {children(aboard)}
         {canoe && layer([canoe], "front")}
+        {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={RAIN} /></svg>}
       </div>
-      {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
+      {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
+      {!editing && !full && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
+      {!editing && <button type="button" className="arrange expand" onClick={() => fill(!full)} aria-label={full ? "Leave full screen" : "Full screen"}><Icon d={full ? ICONS.shrink : ICONS.expand} size={20} /></button>}
     </>
   );
 }
