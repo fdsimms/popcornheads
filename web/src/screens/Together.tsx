@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "../app.tsx";
 import { useCountBuzz } from "../buzz.ts";
+import { RollCredits, creditsPath } from "../credits.tsx";
 import { OpenDemo } from "../demo.tsx";
 import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
@@ -178,14 +179,11 @@ function Spot({ t, asking }: { t: Going; asking: boolean }) {
   );
 }
 
-/** For reading it back as soon as it ends, without waiting for somebody to say how far the group got. */
+/** For ending it, without waiting for somebody to say how far the group got. */
 function Over({ t, talk }: { t: Going; talk: Talk }) {
-  const { act } = useApp();
-  const path = talkPath(t.title, t.episode);
-  if (talk.done) return <A href={path} className="link">See what everyone said</A>;
+  if (talk.done) return <A href={talkPath(t.title, t.episode)} className="link">See what everyone said</A>;
   if (!talk.place || (!talk.place.position && talk.place.startsAt === null)) return null;
-  const show = async () => (await act("/talk/seen", { title: t.title.id, episode: t.episode })) && go(path);
-  return <Sure ask="It's over, show me everything" warn={`This opens the guesses, and shows everything anyone said during ${thing(t.title, t.episode)}. Wait until your TV gets to the end.`} yes="Show me everything" no="Not yet" onYes={() => void show()} />;
+  return <RollCredits t={t.title} episode={t.episode} />;
 }
 
 /** The countdown, when the app does it, then everyone talking while it's on. */
@@ -210,7 +208,8 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
     return (
       <Plain t={t} live={live}>
         {talk.done ? <p>You've seen this one, so you can read it all back.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
-        {talk.done && <A href={talkPath(t.title, t.episode)} className="btn main">What everyone said</A>}
+        {talk.done && <A href={creditsPath(t.title, t.episode)} className="btn main">Roll credits</A>}
+        {talk.done && <A href={talkPath(t.title, t.episode)} className="btn">What everyone said</A>}
         {onward}
       </Plain>
     );
@@ -234,7 +233,6 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       more={
         <>
           {onward}
-          <Over t={t} talk={talk} />
           <Tonights t={t} />
           {s.pushKey && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings">turn on notifications</A>.</p>}
         </>
@@ -242,6 +240,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
     >
       <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "It's back on" : "Ads are on"}</button>
       <button className="btn" disabled={busy} aria-label="Pause everyone. Pause your TV first, then tap this so the others know to." onClick={() => void act("/together/pause")}>Pause everyone</button>
+      <Over t={t} talk={talk} />
     </Playing>
   );
 }

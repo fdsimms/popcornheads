@@ -299,9 +299,25 @@ describe("a night", () => {
     expect(await a.Ana.no("/api/talk/guess", { ...a.ep, words: "Too late" })).toContain("guesses are closed");
     await a.Ana.post("/api/talk/seen", a.ep);
     expect((await a.open(a.Ana)).guesses).toEqual({ [a.ids.Ben]: "It's the seagull", [a.ids.Cam]: "A second door" });
-    expect(Object.keys((await a.open(a.Ben)).guesses)).toEqual([a.ids.Ben]);
+    // Ben is on the same TV as Ana, so it's over for Ben too, and not for the other home.
+    expect(Object.keys((await a.open(a.Ben)).guesses)).toHaveLength(2);
+    expect(Object.keys((await a.open(a.Cam)).guesses)).toEqual([a.ids.Cam]);
     // A guess alone isn't something to read back.
     expect((await a.Ana.post("/api/progress", { watched: 5 })).talked).toEqual([]);
+  });
+
+  it("ends for the whole home when one of them rolls the credits, and for nobody else", async () => {
+    const a = await night();
+    await a.begin(8 * MIN);
+    const home = a.everyone.filter((p) => p !== a.Ana);
+    await a.Ana.post("/api/talk/seen", a.ep);
+    const households = (await a.Ana.state()).people;
+    const mine = households.find((p) => p.id === a.ids.Ana)!.household;
+    for (const p of home) {
+      const s = await p.state();
+      const theirs = s.people.find((x) => x.id === s.me.id)!.household;
+      expect((await a.open(p)).done).toBe(theirs === mine);
+    }
   });
 
   it("opens once the group has finished it, but not for a home that dropped out", async () => {

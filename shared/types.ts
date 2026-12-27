@@ -298,6 +298,8 @@ export interface Wanted {
   at: WornAt;
   /** The id of the show it's for. */
   title: string;
+  /** Which episode it's from, when it was suggested after one. */
+  episode: number | null;
   /** The day it was suggested. */
   on: string;
   /** Who else wants it, in the order they said so. */

@@ -62,7 +62,7 @@ function Suggest({ t, title, at, back }: { t: Title; title: string; at: WornAt |
       <Back title={title} to={back} label={back === LIST ? "Back to suggestions" : "Back to your box"} />
       <main>
         <span className="b">For {called(t)}</span>
-        <p>{s.wants.drawer !== me.id && `${name(s.wants.drawer)} draws everything by hand. `}Everyone can see what you suggest once they've seen as far as you have.</p>
+        <p>{s.wants.drawer !== me.id && `${name(s.wants.drawer)} adds them. `}Everyone can see what you suggest once they've seen as far as you have.</p>
         <Field label="What should it be?">{(id) => <textarea id={id} rows={3} maxLength={MOST_WANTED_WORDS} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. The captain's hat" />}</Field>
         <Choice small label="Where does it go?" value={place} options={PLACES.map(([id, label]) => [id, label])} onPick={setPlace} />
         <button type="button" className="btn main tall" disabled={busy || !words.trim() || !place} onClick={() => void save()}>Suggest it</button>
@@ -91,7 +91,7 @@ function List() {
     <Page>
       <Back title="Suggested so far" to="/box" label="Back to your box" />
       <main className="wanted">
-        <p>{mine ? "Things to wear that your group would like you to draw." : `Things to wear that people would like ${name(drawer)} to draw.`}</p>
+        <p>{mine ? "What your group would like to see added." : `What people would like ${name(drawer)} to add.`}</p>
         {!mine && show && <A className="btn main" href="/box?suggest">Suggest something</A>}
         {mine && all.length > 0 && <button type="button" className="btn" onClick={() => void copy()}>Copy them all</button>}
         {!all.length && !later.length && <p>{mine ? "There aren't any yet. You'll get a message when somebody suggests something." : "Nobody has suggested anything yet."}</p>}
@@ -117,6 +117,7 @@ function One({ x, from, mine }: { x: Wanted; from: string; mine: boolean }) {
           <span className="what">{x.words}</span>
           <span>{placeName(x.at)}</span>
           <span>From {from}</span>
+          {x.episode && <span>Episode {x.episode}</span>}
           <span>{name(x.by)} suggested it {x.on === s.today ? "today" : `on ${dayText(x.on, s.today)}`}</span>
         </div>
       </div>

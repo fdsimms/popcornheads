@@ -178,7 +178,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
         <div className="acts">
           <div className="row">
             {children}
-            <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>
+            {more && <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>}
           </div>
           {/* A new one each time, so it never opens on a question from before. */}
           <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
