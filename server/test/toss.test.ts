@@ -1309,6 +1309,16 @@ describe("what's lying about", () => {
       if (many < 3) for (const b of a.t.bits) expect([b.on, b.x + a.t.radius(b) < left], about).toEqual(["floor", true]);
     }
   });
+  it("rolls off the toolbox in front of whoever stands beside that, and never gets stuck between the two", () => {
+    // Two of them as big as they are with the scenery over a whole phone.
+    const k = 0.92, boxes: Room["boxes"] = new Map([[IDS[0], { x: 76, y: 465, k }], [IDS[1], { x: 207, y: 465, k }]]);
+    for (let n = 1; n < 6; n++) {
+      const room: Room = { ...phone(), shelf: null, boxes, tray: toolbox(390) }, a = start(seeded(n), MOODS, room);
+      drop(a, 2, 330, 380);
+      for (const b of a.t.bits) expect([b.on, room.floor - b.y < 40, b.x < 276], `${n}`).toEqual(["floor", true, true]);
+      expect(a.hits).toEqual([]);
+    }
+  });
   it("can lie where a tool was, and is pushed out of there when that comes back", () => {
     const room = { ...phone(), tray: standing(390, null) }, a = start(seeded(6), MOODS, room), back = { ...room, tray: standing(390, "vacuum") };
     drop(a, 1, 345, 370);

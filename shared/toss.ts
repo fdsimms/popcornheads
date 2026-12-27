@@ -3366,6 +3366,8 @@ export class Toss {
     // One that's let go of behind it, or that a tool comes back to, is pushed up a little at a time.
     this.bump(b, at.nx, at.ny, Math.min(at.deep, 4));
     if (at.ny > -0.3) return false;
+    // It's in front of everyone there, as what lies on the floor is, or it could get stuck between it and somebody's box.
+    b.jolted = true;
     b.vx = Math.min(b.vx, -ROLLS);
     if (b.awake < HELD_UP) return true;
     b.on = "floor";
