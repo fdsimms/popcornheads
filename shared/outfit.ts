@@ -47,9 +47,10 @@ export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => D
 /**
  * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
  * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
- * tall it is. One that's `tied` too never comes off. Without `sits`, a hat is part of the popcorn or strapped on, and nothing hits it.
+ * tall it is. One that's `tied` too never comes off, and one that `hops` is an animal, and goes back on its own legs. Without `sits`, a
+ * hat is part of the popcorn or strapped on, and nothing hits it.
  */
-interface Choice { id: string; name: string; from?: ShowId; over?: true; sits?: HatSize; tied?: true }
+interface Choice { id: string; name: string; from?: ShowId; over?: true; sits?: HatSize; tied?: true; hops?: true }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   print: [
@@ -87,7 +88,7 @@ export const PARTS = {
     { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true, sits: [36, 33] }, { id: "top-hat", name: "Top hat", over: true, sits: [29, 43] }, { id: "wizard", name: "Wizard", over: true, sits: [31, 46] },
     { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" }, { id: "propeller", name: "Propeller", over: true, sits: [26, 38] },
     { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
-    { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25] }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25], hops: true }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [
@@ -109,7 +110,7 @@ export const PART_NAMES = Object.keys(PARTS) as Part[];
 /** What a part offers, as a plain list. */
 export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
-export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied }; };
+export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
 const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
 /** Everything made for a show. */

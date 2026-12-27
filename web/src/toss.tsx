@@ -5,6 +5,7 @@ import { useApp } from "./app.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { poseOf } from "../../shared/hat.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { MOST_WAITING, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
@@ -149,7 +150,10 @@ class Stage {
     }
     for (const { key, loose } of toss.fallen) {
       const el = this.fallen.get(key);
-      if (el) el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad)`;
+      if (!el) continue;
+      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad)`;
+      // Only an animal is drawn differently for it (styles.css).
+      el.dataset.pose = poseOf(loose);
     }
     for (const [id, el] of this.rocks) {
       const t = toss.tubs.get(id);
@@ -284,7 +288,7 @@ export function TossBox({ row, p, mood, size }: { row: "front" | "group" | "nigh
   return (
     <div className="tosser" style={{ width: size }} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <div ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
-        <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
+        <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
       </div>
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}
       {mood !== "out" &&
