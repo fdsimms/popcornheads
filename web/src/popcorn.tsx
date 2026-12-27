@@ -4,7 +4,7 @@ import { BODIES, inside } from "./bodies.ts";
 import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, pen, solid, turn } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
 import { useIdle } from "./idle.ts";
-import type { Moves } from "./moves.ts";
+import { type Moves, agape } from "./moves.ts";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
@@ -43,18 +43,19 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean }) {
-  const { box, outfit, gray, left, spent } = of;
+  const { box, outfit, gray, left, spent, asleep } = of;
   const parts = useMemo(() => dress({ box, outfit, gray, left, spent }, mood), [box, outfit, mood, gray, left, spent]);
-  const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
-  const { moves, ref } = useIdle(idles, outfit, mood);
+  const { x, y, hat, tip, off, licks, short, ...rest } = look ?? (mood === "wait" ? AWAY : AHEAD), doing = asleep ? undefined : rest.doing;
+  const { moves, ref } = useIdle(idles && !asleep, outfit, mood);
   // What's happening to somebody goes before what they'd do by themselves.
   const does: Moves = (doing ? null : moves) ?? {}, squeezes = doing === "ouch" || doing === "laugh" || !!does.squeezed;
   const { mx = 0, my = 0, mouthSize = 1, down = 0, lean = 0 } = does;
   const hair = hairOf(outfit), behind = behindOf(hair), jumped = does.popped?.length ?? 0;
   const heap = look?.heap ?? without(fullHeap(hair, mood, outfit.body), jumped);
   // As far as an eye can go is 1.
-  const face = { ...does, mood, x: does.x ?? x / 3.2, y: does.y ?? y / 3.2, skin: parts.skin };
-  const mouth = doing && doing !== "love" ? DOING[doing]() : (does.mouth ?? MOUTHS[outfit.mouth](mood));
+  // Asleep, their eyes are shut as they are when somebody can't make it. What's over their head still says whether they can.
+  const face = { ...does, mood: asleep ? ("out" as const) : mood, x: does.x ?? x / 3.2, y: does.y ?? y / 3.2, skin: parts.skin };
+  const mouth = asleep ? agape(4.6, 3.8) : doing && doing !== "love" ? DOING[doing]() : (does.mouth ?? MOUTHS[outfit.mouth](mood));
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
   // On a lively box each crab wiggles now and then, at its own moment (the owner's choice, 27 December 2026, over wiggling without stopping,
   // and over holding still on Now). How long between wiggles is in styles.css.

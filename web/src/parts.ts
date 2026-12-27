@@ -705,7 +705,7 @@ export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love
 // ===== All of it =====
 
 /** Someone's box, or anything else that says what color it is and what it's wearing. */
-export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean; /** What's been passed to them, for their other hand. */ left?: ItemId; /** They've used it, which only the scroll can be. */ spent?: true }
+export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean; /** What's been passed to them, for their other hand. */ left?: ItemId; /** They've used it, which only the scroll can be. */ spent?: true; /** They're having a nap (hut.tsx). */ asleep?: true }
 
 /** A hat that has come off, by itself with the middle of it at 0, 0. `lean` is how far it's turned when it's on, which the cap's brim goes by. */
 export function hatAlone({ hat, tint }: Outfit, lean: number) {

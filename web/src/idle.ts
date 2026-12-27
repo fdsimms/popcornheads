@@ -16,8 +16,8 @@ const less = matchMedia("(prefers-reduced-motion: reduce)");
 const AGAIN = 2.5, FIRST = 4;
 const now = () => performance.now() / 1000;
 
-/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, what a sneeze does to it, how the rain on it is going, or null when there is none, and whose face it has, for a duster that tickles it. */
-export interface Real { calm: () => boolean; sneeze: (side: Side) => void; soaked: () => { s: number; done: number } | null; actor?: Actor }
+/** For a box whose popcorn is real (toss.tsx): whether nothing is going on around it, what a sneeze does to it, how the rain on it is going, with whether they're under something, or null when there is none, and whose face it has, for a duster that tickles it. */
+export interface Real { calm: () => boolean; sneeze: (side: Side) => void; soaked: () => { s: number; done: number; dry: boolean } | null; actor?: Actor }
 export const RealPopcorn = createContext<Real | null>(null);
 
 /** One box on the page, and what its face is doing. */
@@ -83,7 +83,7 @@ export class Actor {
       // Everybody at once is a lot to draw, so it's 30 times a second, and once when a remote has stopped it.
       if (t - this.drawn < 0.03 || wet.s === this.wetAt) return true;
       [this.drawn, this.wetAt, this.doing] = [t, wet.s, null];
-      return this.show(wetMoves(takesRain(this), wet.s, wet.done, this.wetSide, this.lag, this.outfit)), true;
+      return this.show(wetMoves(wet.dry && this.mood === "in" ? "dry" : takesRain(this), wet.s, wet.done, this.wetSide, this.lag, this.outfit)), true;
     }
     // Something has started going on, and what's going on comes first. What came out of a sneeze is the exception, because it's their own.
     if (!doing?.out && !doing?.tickled && !(this.real?.calm() ?? true)) return this.stop(), false;

@@ -5,6 +5,8 @@ import { CaughtUp, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, PAINT, behindIn, rain, thingIn } from "./camp.ts";
 import { Dawning, LightButton, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
+import { Snores, isAsleep, useHut } from "./hut.tsx";
+import type { Stay } from "./lodger.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { A } from "./route.tsx";
 import { tinted } from "./tint.ts";
@@ -69,12 +71,12 @@ export function useScenery() {
     for (const id of fresh) met.add(`${t} ${id}`);
     void act("/unveiled", { title: t, things: fresh });
   };
-  return { ...screen, ...lights, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { ...screen, ...lights, naps: t, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 /** What has come up on this phone since the page was opened. */
 const met = new Set<string>();
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
-type Shown = Pick<Scenery, "place" | "background" | "light" | "setLight" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
+type Shown = Pick<Scenery, "place" | "background" | "light" | "setLight" | "things" | "editing" | "picked" | "pick" | "change" | "edit" | "full" | "fill"> & Partial<Pick<Scenery, "fresh" | "saw" | "naps">> & { /** There's a race to go to (screens/Race.tsx), for whoever can have the canoe. */ races?: boolean };
 
 /**
  * The scenery over the whole window, and the whole screen where a browser allows that, which an iPhone's doesn't. It's the page that's
@@ -171,9 +173,9 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number, whole
 
 /**
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
- * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
+ * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row, and whoever is in the lean-to.
  */
-export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, naps, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>, stay: Stay | null) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
@@ -192,6 +194,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   useLayoutEffect(() => () => void (stage.camp = null), [stage]);
   // Something that has been put there since they last looked comes up in front of them (shared/unveil.ts), and does what it does when it's tapped, only here.
   const coming = editing ? "" : fresh.join(" "), seen = useRef(saw);
+  const stay = useHut({ naps, coming, editing });
   seen.current = saw;
   useEffect(() => {
     if (!coming) return;
@@ -297,11 +300,21 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
     change(p.id, p === canoe && dx ? settled({ ...p, x: gap ?? p.x }) : stepped(p, dx, dy), "soon");
   };
 
-  const layer = (which: Placed[], what: "all" | "back" | "front") => (
-    <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
+  const placed = (p: Placed) => {
+    const size = p === canoe ? moored!.k : sizeAt(p.y);
+    return { size, place: { transform: `translate(${p.x} ${inFront(p) ? p.y : p.y - up}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" } };
+  };
+  const layer = (which: Placed[], what: "far" | "near" | "back" | "front") => (
+    <svg className={`layer-of ${what}`} viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
+      {/* The leaves that hang down in front of whoever is in the lean-to. */}
+      {what === "near" && hut && stay && (
+        <>
+          <g {...placed(hut).place}><Dawning light={light}>{(it) => <Art svg={thingIn("lean-to", it).front!} />}</Dawning></g>
+          {isAsleep(stay) && <g transform={`translate(${hut.x} ${hut.y - up}) scale(${num(sizeAt(hut.y))})`}><Snores /></g>}
+        </>
+      )}
       {which.map((p) => {
-        const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id);
-        const place = { transform: `translate(${p.x} ${inFront(p) ? p.y : p.y - up}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
+        const { size, place } = placed(p), { name, half, tall } = thingFor(p.id);
         if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><CanoeBack background={background} light={light} /></g></g>;
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
@@ -309,7 +322,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
         const top = what === "front" ? -42 : -high;
         return (
           <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
-            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
+            {p.id === "canoe" && what !== "front" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
             <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
             <g {...comes(p.id)}><Standing p={p} light={light} /></g>
@@ -319,13 +332,16 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
     </svg>
   );
   const downpour = useMemo(() => (rains(place) ? rain(up) : ""), [place, up]);
+  // Behind the front row, in two halves: somebody can be between the lean-to and what's in front of it.
+  const behind = shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), hut = behind.find((p) => p.id === "lean-to"), split = hut ? behind.indexOf(hut) + 1 : behind.length;
   const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
       <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped", bare && !editing && "bare"].filter(Boolean).join(" ")} ref={ref} onClick={(e) => e.target === e.currentTarget && setBare(false)} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
-        {layer(shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), "all")}
+        {layer(behind.slice(0, split), "far")}
+        {layer(behind.slice(split), "near")}
         {canoe && layer([canoe], "back")}
-        {children(aboard)}
+        {children(aboard, stay)}
         {canoe && layer([canoe], "front")}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>

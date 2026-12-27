@@ -530,6 +530,8 @@ export class Toss {
   wind = new Wind(this);
   /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
   farOff: string | null = null;
+  /** Whoever is in the lean-to (hut.ts), where the rain doesn't get to them. */
+  indoors: string | null = null;
   room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
   private hands = new Map<number, Hand>();
   clock = 0;
@@ -1679,7 +1681,7 @@ export class Toss {
   }
   /** Somebody else's head, beside them if there is one, and one without a seagull if there is one. By themselves, it's their own. */
   private headFor(t: Tub): Tub {
-    const others = [...this.tubs.values()].filter((o) => o !== t && this.inView(o)), beside = others.filter((o) => Math.abs(o.spot.y - t.spot.y) < 60 * t.spot.k);
+    const others = [...this.tubs.values()].filter((o) => o !== t && o.id !== this.indoors && this.inView(o)), beside = others.filter((o) => Math.abs(o.spot.y - t.spot.y) < 60 * t.spot.k);
     const all = beside.length ? beside : others, free = all.filter((o) => !this.gulls.some((g) => g.on === o.id && g.doing !== "goes")), some = free.length ? free : all;
     return some[Math.floor(this.between(0, some.length))] ?? t;
   }
@@ -2558,9 +2560,9 @@ export class Toss {
   /** How much its logs still glow, or glow again, once there are no flames to speak of. */
   get embers() { return this.flame ? clamp(1 - this.flame * 2, 0, 1) : clamp(Math.max(1 - (this.clock - this.outAt) / 0.9, 1 - (this.fireAt - this.clock) / 1.1), 0, 1); }
   private get outside() { return [...this.tubs.values()].filter((t) => t.outside).sort((a, b) => a.spot.x - b.spot.x); }
-  private rainsOn = (t: Tub) => !!t.outside && pourAt(this.stirredFor("rain")) > DOUSES;
-  /** Nothing gets to the popcorn of somebody with a lid on, an umbrella up or a leaf over them. */
-  private sheltered = (t: Tub) => t.mood === "out" || (t.hat.on && t.worn === "banana-leaf") || trickOf(t.hand) === "umbrella";
+  private rainsOn = (t: Tub) => !!t.outside && t.id !== this.indoors && pourAt(this.stirredFor("rain")) > DOUSES;
+  /** Nothing gets to the popcorn of somebody with a lid on, an umbrella up, a leaf over them or a roof. */
+  sheltered = (t: Tub) => t.mood === "out" || t.id === this.indoors || (t.hat.on && t.worn === "banana-leaf") || trickOf(t.hand) === "umbrella";
   private pour() {
     this.rainAt = this.clock;
     this.shaken = false;

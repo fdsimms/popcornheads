@@ -355,6 +355,11 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   say, or else its mouth (`takesRain`): it catches drops, enjoys it, glares or shivers. So new eyes or a new mouth that's cross or scared goes in the lists there, or it catches drops like any other. Popcorn goes limp, but
   stays well over the rim, because how full a box is is somebody's answer. A coconut's umbrella opens by itself, and whoever is beside it leans in. Crabs dance, frogs ribbit, and when it's over they shake it off one after another. Water
   is a `Prop`, so none of it is ever a hit. Everything new that's out in the rain has to be as it was once it's over (`server/test/rain.test.ts`).
+- **One popcornhead has a nap in the lean-to now and then, and one goes under it when it rains** (`shared/hut.ts`, tested; `web/src/lodger.ts`, `hut.tsx`; the owner's idea, 27 December 2026). There's room for one. Who naps goes by the clock,
+  the group and what's on (`napAt`), so it's the same person on every phone, nothing is sent for it, and it never shows who has the app open. A tap on them or on the lean-to wakes them for everyone (`out`, `Touched`), and so does anything that hits
+  them. Who gets out of the rain is up to the phone it was tapped on (`under`). Nobody goes when they'd be mostly behind the others (`seenIn`), and nobody else's place changes. Asleep, their eyes are shut, which otherwise means that they can't make
+  it, so what's over their head stays in view, there are Zs, and nobody may be drawn asleep without them. Behind the front row there are layers for this (`.layer-of`, `styles.css`), and only the lean-to's hanging leaves are in front of whoever is in it.
+  What moves somebody away from their place first asks `clear`, as the helicopter does.
 - **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
   thing with a flame asks `burning`.
 - **With the canoe, there's a race from the beach out to sea, to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026, and for the ocean as on the show, over the river it was

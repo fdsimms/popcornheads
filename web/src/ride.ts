@@ -119,7 +119,7 @@ export class Ride {
     const at = this.look();
     this.put(at, ...at.spot(...standsAt(this.way)), at.far);
     // Behind everything in the camp.
-    this.el.style.zIndex = "-1";
+    this.el.style.zIndex = "-4";
     this.sea(tide("away", 0));
     this.poster.dataset.exiled = "";
   }
@@ -147,7 +147,7 @@ export class Ride {
     this.put(at, px, py, z, -w, sobs * squash);
     const clear = !f.far && seat.y - hung[1] > 34 * K;
     // Behind everything in the camp while they're far away, and in front of it once they're over the others' heads.
-    el.style.zIndex = f.far ? "-1" : f.held && clear ? "5" : "";
+    el.style.zIndex = f.far ? "-4" : f.held && clear ? "5" : "";
     // The trees on the right are in front of them out there (`Passing`, exile.tsx, where they aren't seen through a clearing). Where a place in the picture is for them goes by where they are, how small, and how they've turned.
     el.style.clipPath = f.far && way.clearing ? openFor((u, v) => {
       const [p, q] = [(spot(u, v)[0] - px) / (z / K), (spot(u, v)[1] - py) / (z / K)];
@@ -177,7 +177,7 @@ export class Ride {
   private copter(f: Flight, { r, seat, spot }: ReturnType<Ride["look"]>, s: number, down: number[], clear: boolean) {
     const { svg } = this, K = seat.k, distant = f.far || f.k < K * 0.5, t = this.last, u = f.k;
     svg.style.display = s < SEEN && this.leg === "leaves" ? "none" : "block";
-    svg.style.zIndex = distant ? "-1" : f.k < K * 0.98 || (f.held && clear) ? "4" : "";
+    svg.style.zIndex = distant ? "-4" : f.k < K * 0.98 || (f.held && clear) ? "4" : "";
     svg.style.clipPath = distant && this.way.clearing ? openFor((a, b) => [spot(a, b)[0] - r.x, spot(a, b)[1] - r.y]) : "";
     // The ladder, from the top down. What hasn't been let out yet is rolled up at its end.
     const gap = f.far ? SMALL : GAP, all = (f.far ? SHORT : HIGH) + 2 * gap, length = Math.max(0, all * f.out), loose = 1 - f.hangs;
