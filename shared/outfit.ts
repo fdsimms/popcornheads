@@ -160,14 +160,31 @@ export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a
 /** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
 export const MOST_SAVED = 24;
 
-/** How often a surprise has one of these. Everything else is always something. */
+/** How often an outfit made up here has one of these. Everything else is always something. */
 const OFTEN: Partial<Record<Part, number>> = { glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
-/** One made up at random. A good share of them are plain butter, so a row of boxes still looks like popcorn. */
-export function surpriseOutfit(random: () => number = Math.random): Outfit {
+/**
+ * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
+ * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.
+ */
+export function firstOutfit(random: () => number = Math.random): Outfit {
   return make((part) => {
-    const all = offered(part, []), often = OFTEN[part];
+    const all = offered(part, []).filter((c) => !c.from), often = OFTEN[part];
     if ((often !== undefined && random() >= often) || (part === "flavor" && random() < 0.35)) return all[0].id;
     const from = often === undefined ? 0 : 1;
     return all[from + Math.floor(random() * (all.length - from))].id;
   });
+}
+/** How often Surprise me puts on something from a show: seldom, so it's still something special (the owner's choice, 27 December 2026). */
+const FROM_A_SHOW = 0.25;
+/** What Surprise me comes up with: everyday things, and once in a while up to three from one show with them. */
+export function surpriseOutfit(random: () => number = Math.random): Outfit {
+  const outfit = firstOutfit(random), one = <T>(all: readonly T[]) => all[Math.floor(random() * all.length)];
+  if (random() >= FROM_A_SHOW) return outfit;
+  const set = setFor(one(SHOWS).id), on: Partial<Record<Part, string>> = {};
+  // Two for the same part leave only one of them on.
+  for (let n = one([1, 2, 3]); n; n--) {
+    const { part, id } = one(set);
+    on[part] = id;
+  }
+  return make((part) => on[part] ?? outfit[part]);
 }

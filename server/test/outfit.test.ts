@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOXES } from "../../shared/boxes.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, hairOf, offered, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, choicesOf, firstOutfit, hairOf, offered, plainOutfit, readAnswer, savedOutfit, setFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { CREAM, front, halfArt, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
@@ -215,12 +215,11 @@ describe("what's put away until a show suits it", () => {
     for (const { part, id, from } of away) expect([from, id === PARTS[part][0].id], id).toEqual([undefined, false]);
     for (const show of SHOWS) for (const { part, id } of setFor(show.id)) expect(offered(part, []).map((c) => c.id)).toContain(id);
   });
-  it("isn't in a surprise, so nobody who joins gets any of it", () => {
+  it("isn't in anything made up for someone", () => {
     let seed = 3;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 500; i++) {
-      const outfit = surpriseOutfit(random);
-      expect(away.filter(({ part, id }) => outfit[part] === id)).toEqual([]);
+      for (const outfit of [firstOutfit(random), surpriseOutfit(random)]) expect(away.filter(({ part, id }) => outfit[part] === id)).toEqual([]);
     }
   });
   it("stays on whoever has it on, and in their saved outfits", async () => {
@@ -234,6 +233,27 @@ describe("what's put away until a show suits it", () => {
 });
 
 describe("a show's things", () => {
+  const fromShows = (outfit: Outfit) => parts.filter((part) => choicesOf(part).find((c) => c.id === outfit[part])!.from);
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  it("are never part of what someone starts with", async () => {
+    for (let i = 0; i < 1000; i++) expect(fromShows(firstOutfit(random))).toEqual([]);
+    const a = await setup();
+    const outfits = a.db.prepare("SELECT outfit, box FROM people").all() as { outfit: string; box: number }[];
+    expect(outfits.length).toBeGreaterThan(3);
+    for (const { outfit, box } of outfits) expect(fromShows(savedOutfit(outfit, box))).toEqual([]);
+  });
+  it("are in about one in four of what Surprise me comes up with, and never more than three at once", () => {
+    const some = Array.from({ length: 4000 }, () => fromShows(surpriseOutfit(random)).length), share = some.filter((n) => n > 0).length / some.length;
+    expect(share).toBeGreaterThan(0.21);
+    expect(share).toBeLessThan(0.29);
+    expect([...new Set(some)].sort()).toEqual([0, 1, 2, 3]);
+  });
+  it("can all come up in a surprise", () => {
+    const left = new Set(SHOWS.flatMap((show) => setFor(show.id)).map(({ part, id }) => `${part} ${id}`));
+    for (let i = 0; i < 4000; i++) for (const [part, id] of Object.entries(surpriseOutfit(random))) left.delete(`${part} ${id}`);
+    expect([...left]).toEqual([]);
+  });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<string, object> = { print: outlast.PRINTS, glasses: outlast.GLASSES, mouth: outlast.MOUTHS, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS };
     const ids = Object.entries(drawn).flatMap(([part, art]) => Object.keys(art).map((id) => `${part}: ${id}`));
