@@ -11,6 +11,7 @@ import { HELD } from "../../shared/buzz.ts";
 import { type Outfit, nameOf, offeredBySet, sameOutfit, wornIn } from "../../shared/outfit.ts";
 import { type Trick, trickOf } from "../../shared/tricks.ts";
 import type { Person } from "../../shared/types.ts";
+import { NOTHING } from "./ui.tsx";
 
 // Changing what's in your hand on Now, or putting on a saved outfit, without going to Settings: hold your own box, slide to something else and let go. Letting go first and then
 // tapping one does the same, and so does a tap when there's nothing in your hand (the owner's choice, 27 December 2026, over a button under the
@@ -107,9 +108,9 @@ export function Holding({ children }: { children: ReactNode }) {
 }
 
 /** Somebody as they are, or you with what you're trying on. */
-export function useTried(p: Person): Person {
+export function useTried(p: Person & { /** They're on their way to the island (exile.tsx), and what they look like then isn't up to them. */ rides?: true }): Person {
   const { s } = useApp(), { has, tried } = useContext(Yours)!;
-  const outfit = p.id === s.me.id ? (tried ?? has) : p.outfit;
+  const outfit = p.id === s.me.id && !p.rides ? (tried ?? has) : p.outfit;
   // What's tried on is made new each time, so it's compared by what's in it.
   const worn = useRef(outfit);
   if (!sameOutfit(worn.current, outfit)) worn.current = outfit;
@@ -300,4 +301,3 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
 }
 
 /** An empty hand. */
-const NOTHING = <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;

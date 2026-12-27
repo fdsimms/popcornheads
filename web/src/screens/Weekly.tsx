@@ -6,7 +6,7 @@ import { go } from "../route.tsx";
 import { Back, Choice, Field, Page, title } from "../ui.tsx";
 import { showFor } from "../../../shared/outfit.ts";
 import { MOST_ASK, linesOf } from "../../../shared/questions.ts";
-import { HOME, MOST_OWN, MOST_PEOPLE, PROPOSE, itemFor, itemName } from "../../../shared/weekly.ts";
+import { HOME, MOST_OWN, MOST_PEOPLE, PROPOSE, itemName, itemOn } from "../../../shared/weekly.ts";
 
 /** `/weekly/:title`: sets up the questions that ask themselves before every episode. */
 export function Weekly({ id, back }: { id: string; back: string }) {
@@ -30,7 +30,7 @@ export function Weekly({ id, back }: { id: string; back: string }) {
   const needs = home || asked.some((o) => !o.yesno), worded = !home || !!ask.trim(), any = home || propose || asked.length > 0;
   const ready = worded && (!needs || (names.length >= 2 && names.length <= MOST_PEOPLE));
   const running = !!was && (was.home || was.propose || was.own.length > 0);
-  const show = showFor(t), item = itemName(itemFor(show));
+  const show = showFor(t), item = itemOn(t), called = itemName(item);
   // Only a dating show has proposals. One that's already asking keeps the switch, so it can be turned off.
   const proposals = show === "love-is-blind" || !!was?.propose;
   const save = async (body: object) => { if (await act(`/titles/${id}/weekly`, body)) go(back); };
@@ -46,8 +46,8 @@ export function Weekly({ id, back }: { id: string; back: string }) {
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: itemFor(show) }} size="8rem" label={`You holding the ${item}`} style={{ alignSelf: "center" }} />
-        {flip(home, setHome, `Win the ${item}`, `Bragging rights. Get this question right and everyone sees you holding ${show === "outlast" ? "a ferro rod, a fire starter you can tap to throw sparks" : `the ${item}`}. It's yours until someone else gets it right`)}
+        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
+        {flip(home, setHome, `Win the ${called}`, `${item === "scroll" ? "Get this question right and you can vote someone off the island with it, until the next night starts" : `Bragging rights. Get this question right and everyone sees you holding ${item === "outlast" ? "a ferro rod, a fire starter you can tap to throw sparks" : `the ${called}`}`}. It's yours until someone else gets it right`)}
         {home && (
           <div className="stack">
             <Field label="The question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>

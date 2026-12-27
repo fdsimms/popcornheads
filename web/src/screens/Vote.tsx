@@ -119,7 +119,7 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
       <Back title="You've voted" />
       <main>
         {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. Then {picker ? "it's your turn to pick" : `it's ${name(r.pickerId)}'s turn to pick`}.</p>}
-        <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not yet")} size="4.5rem" />
+        <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not voted")} size="4.5rem" />
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
         <button className="link" onClick={change}>Change my votes</button>
         {picker && waiting.length > 0 && (

@@ -49,6 +49,12 @@ export function lchToHex({ l, c, h }: Lch): string {
   }
 }
 
+/** The same shades in another color: `to` takes the place of the first, and the rest are as much lighter, darker or duller than it as they were, but never brighter. */
+export function shadesIn(to: string, [main, ...rest]: readonly string[]): string[] {
+  const [was, is] = [hexToLch(main), hexToLch(to)];
+  return [to, ...rest.map((hex) => { const { l, c } = hexToLch(hex); return lchToHex({ l: is.l + l - was.l, c: is.c * Math.min(1, c / was.c), h: is.h }); })];
+}
+
 /** How different two colors look: about 0.02 is just noticeable, 0.15 is plainly another color. */
 export const distance = (a: Lab, b: Lab) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** Degrees between two hues, the short way round. */
