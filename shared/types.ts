@@ -200,8 +200,11 @@ export interface State {
   sentAt: number;
   /** Null when there's nothing to start together today. */
   together: Together | null;
-  /** `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. */
-  me: { id: string; email: string; emails: boolean; pushOn: boolean };
+  /**
+   * `email` is what you sign in with, empty until you've added it. `emails` is whether messages can go there. `outfits` are the ones
+   * you've saved to put back on, newest first. Nobody else is told about them.
+   */
+  me: { id: string; email: string; emails: boolean; pushOn: boolean; outfits: { id: string; outfit: Outfit }[] };
   group: Group;
   people: Person[];
   /** Today in the group's time zone. */

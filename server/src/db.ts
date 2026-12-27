@@ -293,6 +293,15 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX reactions_on ON reactions(said_id, person_id, at);
   `,
+  `
+  -- Outfits someone has saved for their popcorn box, as JSON like people.outfit.
+  CREATE TABLE outfits (
+    id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    outfit TEXT NOT NULL
+  );
+  CREATE INDEX outfits_of ON outfits(person_id);
+  `,
 ];
 
 export function openDb(path: string): DB {
