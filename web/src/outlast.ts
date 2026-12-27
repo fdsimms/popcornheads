@@ -5,7 +5,7 @@ import { BOW, TIP_AT } from "../../shared/tricks.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
 
-const LEAF = "#6F9A44", FERN = "#4C763A", LIME = "#93B455", OLIVE = "#7E8250", KHAKI = "#BFA36A", BARK = "#7A5232", MUD = "#7A5438", FLARE = "#E36A35";
+const LEAF = "#6F9A44", FERN = "#4C763A", LIME = "#93B455", OLIVE = "#7E8250", KHAKI = "#BFA36A", BARK = "#7A5232", MUD = "#7A5438", FLARE = "#E36A35", SKY = "#9BD3F0", TRIM = "#3F6FC4";
 /** A long leaf from its stem, pointing up. */
 const leaf = (x: number, y: number, a: number, l: number, w: number, c = LEAF) =>
   turn(
@@ -106,7 +106,24 @@ export const PRINTS = {
     ),
   crabs: CLIMBING,
 };
+/** One side of the bikini top: `x` is where it is across, and `s` is which way is out. It's narrow enough to be whole on a paper bag. */
+const cup = (x: number, s: number) => {
+  const at = (d: number) => num(x + d * s);
+  return (
+    solid(`M${at(0)} 115L${at(-12)} 134.6Q${at(1)} 139.6 ${at(13)} 135.6Z`, SKY, THIN) +
+    // The ribs in the cloth.
+    pen(`M${at(-6)} 128.6V135.2M${at(-1.5)} 122V135.8M${at(3)} 124V135.6M${at(7.5)} 130V135`, 1.1, mix(SKY, CREAM, 0.55)) +
+    pen(`M${at(0)} 115L${at(-12)} 134.6`, 2.8, TRIM)
+  );
+};
 export const CLOTHES = {
+  // Low, with strings up to the edges, so that face paint shows.
+  "bikini-top": () =>
+    strap("M45 115L27 101L3 74M75 115L93 101L117 74", 1.8, TRIM, 0) +
+    strap("M14 133Q22 136.4 32 135.6M106 133Q98 136.4 88 135.6", 2, SKY, HAIR) +
+    pen("M57 134.8Q60 135.6 63 134.8", 2.2, TRIM) +
+    cup(45, -1) +
+    cup(75, 1),
   "safari-vest": () =>
     bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
     solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", KHAKI) +
