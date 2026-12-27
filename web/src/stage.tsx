@@ -4,6 +4,7 @@ import { Behind, CanoeFront, useAround } from "./behind.tsx";
 import { buzz } from "./buzz.ts";
 import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
 import { keepTyping } from "./keyboard.ts";
+import { land } from "./landing.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
@@ -73,6 +74,7 @@ export const HOW = "Say something, or tap a popcornhead to throw popcorn.";
 
 /** What the face of whoever said something does about a reaction to it. */
 const FEELS: Record<Reaction, Doing> = { heart: "love", haha: "laugh", wow: "bare", down: "ouch", up: "open", what: "bare" };
+const markKey = (line: string, by: string, what: Reaction) => `${line} ${by} ${what}`;
 const NOWHERE: ReadonlySet<string> = new Set();
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -314,17 +316,10 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     if (v.saved) saw([v.saved]);
   });
 
-  // Whoever reacts hops too.
+  /** The reactions this has shown already. Null until it has been drawn once. */
   const marked = useRef<Set<string> | null>(null);
-  useEffect(() => {
-    const each = [...talk.on].flatMap(([id, on]) => [...on].map(([by, what]) => ({ id, by, what, key: `${id} ${by} ${what}` })));
-    const fresh = each.filter((x) => marked.current && !marked.current.has(x.key));
-    marked.current = new Set(each.map((x) => x.key));
-    if (!fresh.length) return;
-    hop(fresh.map((x) => x.by));
-    // Whoever said it feels it.
-    if (!calm()) for (const { id, what } of fresh) if (all.has(id)) face(all.get(id)!.by, FEELS[what], what === "heart" ? 2200 : 1300);
-  }, [talk.on]);
+  /** Where on the screen you've just picked one. */
+  const reached = useRef<DOMRect | null>(null);
   /** What's being reacted to. */
   const [picking, setPicking] = useState<{ id: string; held: boolean } | null>(null);
   const hold = useHold((id, held) => {
@@ -344,6 +339,26 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     if (reading(list.current)) list.current!.scrollTop -= more;
     else if (!calm()) said.animate([{ transform: `translateY(${more}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.3, 1.45, 0.6, 1)" });
   }, [puffs, all, talk.on]);
+  // Whoever reacts hops too. This is after `place`, which says where the corner is.
+  useLayoutEffect(() => {
+    const each = [...talk.on].flatMap(([id, on]) => [...on].map(([by, what]) => ({ id, by, what, key: markKey(id, by, what) })));
+    const fresh = each.filter((x) => marked.current && !marked.current.has(x.key));
+    marked.current = new Set(each.map((x) => x.key));
+    if (!fresh.length) return;
+    hop(fresh.map((x) => x.by));
+    if (calm()) return;
+    for (const { id, by, what } of fresh) {
+      const from = by === me.id ? reached.current : null;
+      // After the phone was locked for a while, the ones from before are just there.
+      const at = from ? BEFORE : talk.reactions.findLast((r) => r.line === id && r.by === by)?.at ?? BEFORE;
+      if (!all.has(id) || (at !== BEFORE && now.current - at > LATE)) continue;
+      const puff = puffOf(root.current, id), mark = puff?.querySelector<HTMLElement>(`[data-mark="${CSS.escape(by)}"]`);
+      const lands = puff && mark ? land(puff, mark, what, from) : 0;
+      // Whoever said it feels it.
+      later(lands, () => face(all.get(id)!.by, FEELS[what], what === "heart" ? 2200 : 1300));
+    }
+    reached.current = null;
+  }, [talk.on]);
   useLayoutEffect(() => {
     const watch = new ResizeObserver(() => {
       place(root.current!);
@@ -448,7 +463,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
                   {how === "love" && <Hearts />}
                   {(open(l) || on) && (
                     <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
-                      {on ? <Chips on={on} /> : <Icon d={ICONS.react} size={20} />}
+                      {on ? <Chips on={on} fresh={(by, what) => !!marked.current && !marked.current.has(markKey(l.id, by, what))} /> : <Icon d={ICONS.react} size={20} />}
                     </button>
                   )}
                 </li>
@@ -489,7 +504,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
       </div>
       {around && <CanoeFront things={things!} at={around} />}
       {picking && to && picked >= 0 && open(to) && (
-        <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what) => talk.react(to.id, what)} close={() => setPicking(null)}>
+        <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what, from) => { reached.current = what && from; talk.react(to.id, what); }} close={() => setPicking(null)}>
           {inside(puffs[picked], picked, to)}
         </Picker>
       )}
