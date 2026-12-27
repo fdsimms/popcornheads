@@ -19,6 +19,7 @@
   "dependencies": {
     "@hono/node-server": "^1.19.20",
     "hono": "^4.13.28",
+    "ical.js": "^2.2.1",
     "jpeg-js": "^0.4.4",
     "web-push": "^4.0.0"
   },

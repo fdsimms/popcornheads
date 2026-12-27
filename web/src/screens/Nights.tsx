@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
+import { BusyOthers, Clashes, ConnectCalendar } from "../conflicts.tsx";
 import { Guests, untold } from "../guests.tsx";
 import { A } from "../route.tsx";
 import { Back, Field, Page, People, Send, Stepper, Sure, Ticket, title } from "../ui.tsx";
@@ -46,6 +47,8 @@ function Set({ n }: { n: Night }) {
           <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
           <span className="b">{what}</span>
           {n.what && <span>{n.what}</span>}
+          <Clashes on={n.on} at={n.at} />
+          <BusyOthers ids={n.busy} />
         </div>
       }
     >
@@ -84,6 +87,8 @@ function Answer() {
                   <h2>{dayText(n.on, s.today)}</h2>
                   <span>{timeText(n.at)}</span>
                   {n.what && <span>{n.what}</span>}
+                  <Clashes on={n.on} at={n.at} />
+                  <BusyOthers ids={n.busy} />
                 </div>
                 {open && (
                   <button className="btn can" aria-pressed={!!yes[n.id]} onClick={() => setYes({ ...yes, [n.id]: !yes[n.id] })} aria-label={`I can make ${when(n, s.today)}`}>
@@ -129,6 +134,7 @@ function Another() {
   return (
     <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act("/nights", { nights: [{ on, at, episodes }] })) && setOpen(false))}>
       <Pickers on={on} at={at} setOn={setOn} setAt={setAt} />
+      <Clashes on={on} at={at} />
       <Episodes value={episodes} onChange={setEpisodes} />
       <button className="btn main" disabled={busy}>Suggest it</button>
     </form>
@@ -175,10 +181,13 @@ function Suggest() {
         {comingDays(s.today, 1).filter((on) => on !== s.night?.on).map((on) => (
           <button key={on} type="button" className="btn" aria-pressed={days.includes(on)} onClick={() => setDays(days.includes(on) ? days.filter((d) => d !== on) : [...days, on])}>
             {dayText(on, s.today)}
+            <Clashes on={on} at={at} />
           </button>
         ))}
       </div>
+      <ConnectCalendar />
       <Field label="A later night" optional>{(id) => <input id={id} type="date" value={later} min={s.today} max={addDays(s.today, 180)} onChange={(e) => setLater(e.target.value)} />}</Field>
+      {later && <Clashes on={later} at={at} />}
       <Field label="Time">{(id) => <input id={id} type="time" value={at} onChange={(e) => setAt(e.target.value)} required />}</Field>
       <Episodes value={episodes} onChange={setEpisodes} />
       <div className="stack">
