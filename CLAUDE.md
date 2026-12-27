@@ -76,10 +76,11 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   Two looks were turned down: a heavy black line around everything, which looked like an old Flash cartoon, and cut paper, with shadows and a texture. So use
   `solid`, `strap` and `bit`, which pick the line, and add no black outlines, shadows, textures or gradients. A drawing never uses a `style` attribute,
   which the pages don't allow (`Content-Security-Policy`, `app.ts`).
-- **The boxes in front of the picture on Now have a cream outline, which each device can turn off in Settings while the owner tries it** (`web/src/outline.tsx`,
-  the owner's choice, 27 December 2026, over a raised edge for them to sit on, a picture in one color, and movie seats). It's nowhere else, and it's the one line that
-  isn't a darker shade. It's made from the drawing itself (`outlineOf`, `web/src/draw.ts`), so something new gets one without drawing it. It also means every named
-  part of a box is on the page twice, so what moves one moves both (`querySelectorAll`, as `arm` in `toss.tsx` does).
+- **Every box has a cream outline around it, wherever it is** (`web/src/outline.tsx`, the owner's choice, 27 December 2026, after trying it only in front of the
+  picture on Now, where it was picked over a raised edge for them to sit on, a picture in one color, and movie seats). So does what comes off a box: a hat, a crab,
+  the toucan, prize money and thrown popcorn (`outlined`, `Corn`). Popcorn that's a rating or only decoration has none. It's the one line that isn't a darker shade. It's made
+  from the drawing itself (`outlineOf`, `web/src/draw.ts`), so something new gets one without drawing it. It also means every named part of a box is on the page
+  twice, so what moves one moves both (`querySelectorAll`, as `arm` in `toss.tsx` does), and a page with many boxes has twice as much to draw.
 - **A show gets a set of things to wear when the owner asks for one**, usually as a new show starts, and it's drawn by hand (the owner's choice, 26 December
   2026, over the app making or unlocking them). The top of `shared/outfit.ts` says how. Draw at least a few for the box, face, hat and hand, show them to the
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
