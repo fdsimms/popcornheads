@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
-import { contrast } from "../../shared/color.ts";
+import { contrast, hexToLch, shadesIn } from "../../shared/color.ts";
 import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
-import { BOX, underOf, CREAM, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
+import { BOX, underOf, CREAM, DARK, halfArt, inkOf, looseArt, mix, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
-import { EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, TITLES, dress, hatAlone, inkOn } from "../../web/src/parts.ts";
+import { CLOTHES, EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, TITLES, dress, dyeOn, hatAlone, inkOn } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
@@ -156,7 +156,41 @@ describe("drawing it", () => {
   it("shows the pattern under what's worn over it", () => {
     const { front } = dress({ box: 1, outfit: { ...plainOutfit(1), print: "dots", ink: "red", clothes: "safari-vest" } }, "in");
     expect(front.indexOf(inkOn("red", 1))).toBeGreaterThan(-1);
-    expect(front.indexOf(inkOn("red", 1))).toBeLessThan(front.indexOf(outlast.CLOTHES["safari-vest"]().slice(0, 40)));
+    const { draw, own } = CLOTHES["safari-vest"];
+    expect(front.indexOf(inkOn("red", 1))).toBeLessThan(front.indexOf(draw(...own).slice(0, 40)));
+  });
+  it("shows everything there is to wear in every color, on every box", () => {
+    for (const box of [GUEST_BOX, ...BOXES.keys()])
+      for (const { id: clothes } of PARTS.clothes.filter(({ id }) => id !== "none"))
+        for (const { id: dye } of PARTS.dye) {
+          const what = `${dye} ${clothes} on ${box}`, color = dyeOn(dye, clothes, box), { front, back } = dress({ box, outfit: { ...plainOutfit(0), print: "plain", clothes, dye } }, "in");
+          okay(front + back, what);
+          expect(front, what).toContain(color);
+          expect(color.toLowerCase(), what).not.toBe(boxColor(box).toLowerCase());
+        }
+  });
+  it("leaves clothes as they were until a color is picked", () => {
+    const { front } = dress({ box: 1, outfit: { ...plainOutfit(1), clothes: "pajamas" } }, "in");
+    for (const color of ["#8FB8E8", "#B9D4F2", "#3F5F93"]) expect(front).toContain(color);
+    // What's saved from before there were colors has none in it.
+    const { dye, ...before } = { ...plainOutfit(1), clothes: "pajamas" };
+    expect(savedOutfit(JSON.stringify(before), 1)).toEqual({ ...before, dye: "own" });
+  });
+  it("keeps a collar lighter and a belt darker than the rest, in any color", () => {
+    const { own } = CLOTHES.bathrobe, light = (hex: string) => hexToLch(hex).l;
+    for (const { color } of BOXES) {
+      const [cloth, collar, belt] = shadesIn(color, own);
+      expect(cloth).toBe(color);
+      expect(light(collar)).toBeGreaterThan(light(cloth));
+      expect(light(belt)).toBeLessThan(light(cloth));
+    }
+  });
+  it("keeps what's drawn on cloth in sight, whatever color it is", () => {
+    for (const clothes of ["hoodie", "sweater", "pajamas", "striped-shirt"] as const)
+      for (const box of [GUEST_BOX, 1]) {
+        const cloth = dyeOn("white", clothes, box), { front } = dress({ box, outfit: { ...plainOutfit(1), print: "plain", clothes, dye: "white" } }, "in");
+        expect(front, `${clothes} on ${box}`).toContain(mix(cloth, DARK, 0.3));
+      }
   });
   it("goes as far past everything in its outline, whatever size it's drawn at", () => {
     const wide = (svg: string) => [...outlineOf(svg, 3).matchAll(/stroke-width="([^"]*)"/g)].map(([, w]) => Number(w));

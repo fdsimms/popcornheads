@@ -1,6 +1,7 @@
 import type { ItemId } from "../../shared/weekly.ts";
 import { PASSED } from "./passed.ts";
 import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
+import { shadesIn } from "../../shared/color.ts";
 import { middleOf } from "../../shared/hat.ts";
 import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf, tuckOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
@@ -8,7 +9,7 @@ import { BODIES, type Body, front } from "./bodies.ts";
 import * as loveisblind from "./loveisblind.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
-import { BOX, CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { BOX, CREAM, CYAN, type Cloth, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, creamOver, fist, goldOver, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -48,65 +49,93 @@ export const PRINTS: Record<IdOf<"print">, (ink: string, body: Body) => string> 
 };
 /** The patterns that come in colors. The rest have their own. */
 export const INKED = new Set<IdOf<"print">>(["stripes", "thin", "dots", "checks", "zigzag", "stars", "hearts"]);
-const INKS: Record<IdOf<"ink">, string> = {
-  white: CREAM, yellow: BOXES[0].color, orange: BOXES[4].color, red: BOXES[7].color, pink: BOXES[2].color, purple: BOXES[6].color, blue: BOXES[3].color, teal: BOXES[1].color, green: BOXES[5].color, plum: TINTS.plum,
+const INKS: Record<Exclude<IdOf<"dye">, "own">, string> = {
+  white: CREAM, yellow: BOXES[0].color, orange: BOXES[4].color, red: BOXES[7].color, pink: BOXES[2].color, purple: BOXES[6].color, blue: BOXES[3].color, teal: BOXES[1].color, green: BOXES[5].color, plum: TINTS.plum, black: "#4B4350",
 };
-/** A pattern's color on somebody's box. One that's the same as the box wouldn't show, so it's a darker shade there. */
-export const inkOn = (ink: IdOf<"ink">, box: number) => (ink === "white" ? creamOn(box) : INKS[ink] === boxColor(box) ? mix(INKS[ink], DARK, 0.3) : INKS[ink]);
+/** The color of a pattern, or of what's worn over it, on somebody's box. One that's the same as the box wouldn't show, so it's a darker shade there. */
+export const inkOn = (ink: keyof typeof INKS, box: number) => (ink === "white" ? creamOn(box) : INKS[ink] === boxColor(box) ? mix(INKS[ink], DARK, 0.3) : INKS[ink]);
 
-/** What's worn over the pattern, and over what's painted on a face, so mud and the like go behind it (the owner's choice, 27 December 2026). */
-export const CLOTHES: Record<IdOf<"clothes">, () => string> = {
-  none: () => "",
+/**
+ * What's worn over the pattern, and over what's painted on a face, so mud and the like go behind it (the owner's choice, 27 December 2026). All of it
+ * comes in colors, so a drawing takes them in the order of its `own`, and says `creamOver` for anything cream that's on the cloth itself.
+ */
+export const CLOTHES: Record<IdOf<"clothes">, Cloth> = {
+  none: { own: [], draw: () => "" },
   // The everyday ones start low and are open at the neck, so that a mouth and most of what's painted on a face still show.
-  "t-shirt": () =>
-    solid("M14 118L40 116Q60 136 80 116L106 118V152H14Z", "#3F8F6B") +
-    pen("M40 116.5Q60 136 80 116.5", 3.4, "#2F6E52"),
-  hoodie: () =>
-    solid("M14 116Q30 112 42 115Q60 134 78 115Q90 112 106 116V152H14Z", "#8D8794") +
-    solid("M36 112Q42 112 45 117Q60 132 75 117Q78 112 84 112Q82 128 60 135Q38 128 36 112Z", "#A7A1AE", THIN) +
-    [52, 68].map((x) => pen(`M${x} 131V140`, 2, CREAM) + bit(oval(x, 141, 1.8), CREAM)).join(""),
-  sweater: () =>
-    solid("M14 118L40 115Q60 137 80 115L106 118V152H14Z", "#B8483E") +
-    pen("M40 116Q60 136 80 116", 4, "#8F332C") +
-    pen("M20 134L26 129L32 134L38 129L44 134L50 139L55 136L60 141L65 136L70 139L76 134L82 129L88 134L94 129L100 134", 2.2, CREAM),
-  pajamas: () =>
-    solid("M14 117L42 115L60 134L78 115L106 117V152H14Z", "#8FB8E8") +
-    [24, 34, 86, 96].map((x) => pen(`M${x} 121V148`, 1.6, "#FFFFFF", 0.7)).join("") +
-    solid("M41 112L60 134L48 135L37 118Z", "#B9D4F2", THIN) +
-    solid("M79 112L60 134L72 135L83 118Z", "#B9D4F2", THIN) +
-    bit(oval(60, 139, 2.4), "#3F5F93"),
-  bathrobe: () =>
-    solid("M14 114L38 112L60 139L82 112L106 114V152H14Z", "#D8A7C4") +
-    strap("M39 113L63 142M81 113L68 128", 6, "#EBCBDD", THIN) +
-    solid(tile(14, 133, 92, 6.5, 2), "#B97FA0", THIN) +
-    strap("M58 138L54 148M63 138L67 147", 3, "#B97FA0", 1.7) +
-    solid(oval(60.5, 136.5, 4.8, 4.2), "#B97FA0", THIN),
-  "striped-shirt": () =>
-    solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
-    [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
+  "t-shirt": {
+    own: ["#3F8F6B", "#2F6E52"],
+    draw: (c, neck) =>
+      solid("M14 118L40 116Q60 136 80 116L106 118V152H14Z", c) +
+      pen("M40 116.5Q60 136 80 116.5", 3.4, neck),
+  },
+  hoodie: {
+    own: ["#8D8794", "#A7A1AE"],
+    draw: (c, hood) =>
+      solid("M14 116Q30 112 42 115Q60 134 78 115Q90 112 106 116V152H14Z", c) +
+      solid("M36 112Q42 112 45 117Q60 132 75 117Q78 112 84 112Q82 128 60 135Q38 128 36 112Z", hood, THIN) +
+      [52, 68].map((x) => pen(`M${x} 131V140`, 2, creamOver(c)) + bit(oval(x, 141, 1.8), creamOver(c))).join(""),
+  },
+  sweater: {
+    own: ["#B8483E", "#8F332C"],
+    draw: (c, neck) =>
+      solid("M14 118L40 115Q60 137 80 115L106 118V152H14Z", c) +
+      pen("M40 116Q60 136 80 116", 4, neck) +
+      pen("M20 134L26 129L32 134L38 129L44 134L50 139L55 136L60 141L65 136L70 139L76 134L82 129L88 134L94 129L100 134", 2.2, creamOver(c)),
+  },
+  pajamas: {
+    own: ["#8FB8E8", "#B9D4F2", "#3F5F93"],
+    draw: (c, collar, button) =>
+      solid("M14 117L42 115L60 134L78 115L106 117V152H14Z", c) +
+      [24, 34, 86, 96].map((x) => pen(`M${x} 121V148`, 1.6, creamOver(c, "#FFFFFF"), 0.7)).join("") +
+      solid("M41 112L60 134L48 135L37 118Z", collar, THIN) +
+      solid("M79 112L60 134L72 135L83 118Z", collar, THIN) +
+      bit(oval(60, 139, 2.4), button),
+  },
+  bathrobe: {
+    own: ["#D8A7C4", "#EBCBDD", "#B97FA0"],
+    draw: (c, collar, belt) =>
+      solid("M14 114L38 112L60 139L82 112L106 114V152H14Z", c) +
+      strap("M39 113L63 142M81 113L68 128", 6, collar, THIN) +
+      solid(tile(14, 133, 92, 6.5, 2), belt, THIN) +
+      strap("M58 138L54 148M63 138L67 147", 3, belt, 1.7) +
+      solid(oval(60.5, 136.5, 4.8, 4.2), belt, THIN),
+  },
+  "striped-shirt": {
+    own: [RED],
+    draw: (c) =>
+      solid("M18 119Q60 129 102 119V150H18Z", creamOver(c)) +
+      [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, c)).join(""),
+  },
   // Low on purpose, with straps that go up the very edges, so that face paint shows.
-  overalls: () =>
-    strap("M39.5 123L23 103L3 72M80.5 123L97 103L117 72", 5.5, "#4F78B8", THIN) +
-    solid("M16 124Q28 122 41 123H79Q92 122 104 124L106 150H14Z", "#4F78B8") +
-    pen("M41.5 126.5H78.5", 1.2, "#C5D3E6") +
-    bit("M52 130H68V134Q68 139 60 139Q52 139 52 134Z", "#6A90CE") +
-    [39.5, 80.5].map((x) => bit(oval(x, 123, 3), GOLD)).join(""),
-  tuxedo: () =>
-    bit("M46 117H74L60 146Z", CREAM) +
-    solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#43304F") +
-    bit("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED) +
-    bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
-  // Only what ties it on. The rest hangs behind the box (BACKS).
-  cape: () => strap("M14 112Q34 128 60 129Q86 128 106 112", 4.5, RED, THIN) + solid(oval(60, 129, 6), GOLD, THIN),
+  overalls: {
+    own: ["#4F78B8", "#6A90CE", "#C5D3E6"],
+    draw: (c, pocket, stitch) =>
+      strap("M39.5 123L23 103L3 72M80.5 123L97 103L117 72", 5.5, c, THIN) +
+      solid("M16 124Q28 122 41 123H79Q92 122 104 124L106 150H14Z", c) +
+      pen("M41.5 126.5H78.5", 1.2, stitch) +
+      bit("M52 130H68V134Q68 139 60 139Q52 139 52 134Z", pocket) +
+      [39.5, 80.5].map((x) => bit(oval(x, 123, 3), goldOver(c))).join(""),
+  },
+  tuxedo: {
+    own: ["#43304F"],
+    draw: (c) =>
+      bit("M46 117H74L60 146Z", CREAM) +
+      solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", c) +
+      bit("M60 124L49 118.5V130Z M60 124L71 118.5V130Z", RED) +
+      bit(tile(57, 121, 6, 6.4, 2), mix(RED, DARK, 0.25)),
+  },
+  cape: {
+    own: [RED, mix(RED, DARK, 0.3)],
+    // Only what ties it on. The rest hangs behind the box.
+    draw: (c) => strap("M14 112Q34 128 60 129Q86 128 106 112", 4.5, c, THIN) + solid(oval(60, 129, 6), goldOver(c), THIN),
+    back: (c, fold) =>
+      solid("M24 90Q10 116 0 140Q11 135 18 144Q28 136 38 145H82Q92 136 102 144Q109 135 120 140Q110 116 96 90Z", c) +
+      pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, fold),
+  },
   ...outlast.CLOTHES,
 };
-
-/** What some clothes have behind the box, where it covers nothing on the front. */
-const BACKS: Partial<Record<IdOf<"clothes">, () => string>> = {
-  cape: () =>
-    solid("M24 90Q10 116 0 140Q11 135 18 144Q28 136 38 145H82Q92 136 102 144Q109 135 120 140Q110 116 96 90Z", RED) +
-    pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, mix(RED, DARK, 0.3)),
-};
+/** What color something to wear is on somebody's box: what they picked, or its own. */
+export const dyeOn = (dye: IdOf<"dye">, clothes: IdOf<"clothes">, box: number) => (dye === "own" ? CLOTHES[clothes].own[0] : inkOn(dye, box));
 
 // ===== Eyes. Everyone's look up while they haven't said, and shut when they can't. What makes them theirs stays. =====
 
@@ -692,10 +721,11 @@ export function dress({ box, outfit, gray, left }: Dressed, mood: Mood) {
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood, outfit.body), wide = mood === "in" ? sidesOf(full, y, x) : sides;
   const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;
   const covered = !under && outfit.clothes !== "none";
+  const cloth = CLOTHES[outfit.clothes], colors = outfit.dye === "own" || outfit.clothes === "none" ? cloth.own : shadesIn(dyeOn(outfit.dye, outfit.clothes, box), cloth.own);
   return {
     skin,
-    back: BACKS[outfit.clothes]?.() ?? "",
-    front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box), outfit.body) + folds + (covered ? face : "") + CLOTHES[outfit.clothes]().replaceAll(CREAM, creamOn(box)), outfit.body) + (mood === "out" ? lid(skin) : (rim?.(skin) ?? "")),
+    back: cloth.back?.(...colors) ?? "",
+    front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box), outfit.body) + folds + (covered ? face : "") + cloth.draw(...colors).replaceAll(CREAM, creamOn(box)), outfit.body) + (mood === "out" ? lid(skin) : (rim?.(skin) ?? "")),
     /** Under the mouth, and over it. */
     beard: under ? face : "",
     face: under || covered ? "" : face,
