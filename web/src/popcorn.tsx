@@ -15,16 +15,16 @@ import { type Look, WIDE } from "../../shared/toss.ts";
 // The drawings: everyone's popcorn box, the single pieces and kernels that ratings are made of, and the edges and heaps made of them.
 // How they're drawn is draw.ts, the box itself is bodies.ts, and what it can wear is parts.ts.
 
-/** What every drawing shares: the front of each kind of box, which a pattern on it is cut to. Once, before anything that's drawn. */
-export const Shared = () => (
-  <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
-    <defs>
-      {Object.entries(BODIES).map(([body, { front }]) => <clipPath key={body} id={`front-${body}`}><path d={front} /></clipPath>)}
-      <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
-      <clipPath id="tongue">{OUT_OF_MOUTH.map((d) => <path key={d} d={d} />)}</clipPath>
-    </defs>
-  </svg>
+/** What every drawing shares: the front of each kind of box, which a pattern on it is cut to. */
+export const Fronts = () => (
+  <defs>
+    {Object.entries(BODIES).map(([body, { front }]) => <clipPath key={body} id={`front-${body}`}><path d={front} /></clipPath>)}
+    <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
+    <clipPath id="tongue">{OUT_OF_MOUTH.map((d) => <path key={d} d={d} />)}</clipPath>
+  </defs>
 );
+/** The same for a whole page, once, before anything that's drawn. */
+export const Shared = () => <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><Fronts /></svg>;
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
 const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0 as const, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };

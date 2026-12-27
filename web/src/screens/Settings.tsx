@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
-import { app } from "../phone.ts";
+import { app, installed } from "../phone.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
 import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
+import { OnHomeScreen } from "../homeScreen.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
@@ -52,6 +53,7 @@ export function Settings() {
           <PickWith value={beside === undefined ? (others.find((p) => p.household === me.household)?.id ?? null) : beside} others={others} onPick={setBeside} />
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        <OnHomeScreen />
         {s.me.email && <Email />}
         <Notifications />
         <section className="stack">
@@ -122,9 +124,6 @@ export function Settings() {
     </Page>
   );
 }
-
-/** Opened from the Home Screen or in the iPhone app, where there's no reload button and coming back to it doesn't load the page again. */
-const installed = () => !!app || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});

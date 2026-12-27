@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { PhoneCard } from "./modules/card";
+import { PhoneIcon } from "./modules/icon";
 
-// The site, full screen, and the card it hands over for the Lock Screen (web/src/phone.ts). Everything else is the site's.
+// The site, full screen, the card it hands over for the Lock Screen, and the icon it asks for (web/src/phone.ts). Everything else is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -15,14 +16,20 @@ const pathOf = (url: string | null | undefined) => (url?.startsWith("popcornhead
 /** The site's own page colors, light and dark. */
 const PAGE = { light: "#ffe9a8", dark: "#1f0c18" }, INK = { light: "#2b1020", dark: "#fff7e0" };
 
+/** Tells the site which icons there are, and which one is on. */
+const iconsAre = async () => `window.popcornheadsIcon = ${JSON.stringify(await PhoneIcon.have())};`;
+
 void SplashScreen.preventAutoHideAsync();
 
 export function App() {
   const web = useRef<WebView<object>>(null);
   const [first, setFirst] = useState<string | null>(null);
+  const [icons, setIcons] = useState<string | null>(null);
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
 
   useEffect(() => {
+    // Without an answer the site only leaves its part about the icon out.
+    void iconsAre().then(setIcons, () => setIcons(""));
     void Linking.getInitialURL().then((url) => setFirst(pathOf(url) ?? "/"), () => setFirst("/"));
     const heard = Linking.addEventListener("url", ({ url }) => {
       const path = pathOf(url);
@@ -33,24 +40,32 @@ export function App() {
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
+    const asked = JSON.parse(data) as { card: object | null } | { icon: string | null };
     try {
-      const { card } = JSON.parse(data) as { card: object | null };
-      await (card ? PhoneCard.put(WEB, JSON.stringify(card)) : PhoneCard.takeDown());
+      if ("icon" in asked) {
+        await PhoneIcon.put(asked.icon);
+        const now = await iconsAre();
+        setIcons(now);
+        web.current?.injectJavaScript(`${now} dispatchEvent(new Event("popcornheads-icon")); true;`);
+      } else await (asked.card ? PhoneCard.put(WEB, JSON.stringify(asked.card)) : PhoneCard.takeDown());
     } catch (e) {
-      Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.\n\n(${e instanceof Error ? e.message : String(e)})`);
+      const why = `\n\n(${e instanceof Error ? e.message : String(e)})`;
+      if ("icon" in asked) Alert.alert("Couldn't change the icon", `Try again in a moment.${why}`);
+      else Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.${why}`);
     }
   };
 
   const shown = () => void SplashScreen.hideAsync();
   return (
     <View style={[styles.all, { backgroundColor: PAGE[scheme] }]}>
-      {first !== null && (
+      {first !== null && icons !== null && (
         // Without the <object>, its types refuse every prop.
         <WebView<object>
           ref={web}
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
+          injectedJavaScriptBeforeContentLoaded={icons}
           onLoadEnd={shown}
           // The site leaves room for the notch and the home bar itself.
           contentInsetAdjustmentBehavior="never"

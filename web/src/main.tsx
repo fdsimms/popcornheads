@@ -6,6 +6,7 @@ import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
 import { useBringPush } from "./groups.tsx";
+import { useIcon } from "./homeScreen.tsx";
 import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
@@ -51,6 +52,7 @@ function Screen() {
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
   useBringPush();
+  useIcon();
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second, third] = pathname.split("/");
   const night =
