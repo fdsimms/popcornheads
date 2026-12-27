@@ -69,7 +69,7 @@ export function readColors(bytes: Uint8Array): Colors | null {
 
 /** Reads any pictures that haven't been, or only the ones given. One that can't be fetched is tried again another time. */
 export async function readPictures(db: DB, sources: Sources, now: () => Date, only?: string[]) {
-  const urls = only ?? (db.prepare("SELECT art FROM titles WHERE art IS NOT NULL UNION SELECT art FROM releases WHERE art IS NOT NULL").all() as { art: string }[]).map((x) => x.art);
+  const urls = only ?? (db.prepare("SELECT art FROM titles WHERE art IS NOT NULL UNION SELECT art FROM releases WHERE art IS NOT NULL UNION SELECT art FROM suggestions WHERE art IS NOT NULL").all() as { art: string }[]).map((x) => x.art);
   for (const url of urls) {
     if (db.prepare("SELECT 1 FROM pictures WHERE url = ?").get(url)) continue;
     let bytes: Uint8Array | null;

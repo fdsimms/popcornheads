@@ -4,7 +4,7 @@ import { openDb } from "../src/db.ts";
 import { LogMailer } from "../src/mail.ts";
 import { remind, sendNotices } from "../src/notices.ts";
 import type { Device, Push, PushSender } from "../src/push.ts";
-import { type GameFacts, type ShowFacts, type Sources, gameFacts, showFacts } from "../src/sources.ts";
+import { type GameFacts, type ShowFacts, type Similar, type Sources, gameFacts, showFacts } from "../src/sources.ts";
 import { lookUp } from "../src/track.ts";
 import type { State } from "../../shared/types.ts";
 
@@ -28,6 +28,17 @@ export class FakeSources implements Sources {
   async picture(url: string) {
     this.up();
     return this.pictures.get(url) ?? null;
+  }
+  /** What's like each thing, by its id, and what each of those turns out to be. */
+  likes = new Map<string, string[]>();
+  similar = new Map<string, Similar>();
+  async like(_kind: string, sourceId: string) {
+    this.up();
+    return [...(this.likes.get(sourceId) ?? [])];
+  }
+  async lookLike(_kind: string, ref: string) {
+    this.up();
+    return this.similar.get(ref) ?? null;
   }
   async findShows() {
     return [];

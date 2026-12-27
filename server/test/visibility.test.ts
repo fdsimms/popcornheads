@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NAMES, setup } from "./helpers.ts";
+import { suggest } from "../src/suggest.ts";
 
 const add = (name: string) => ({ kind: "show", name, season: 1, episodes: 8 });
 
@@ -87,6 +88,25 @@ describe("ratings wait for yours", () => {
     await a.lookUp();
     expect((await a.Ana.state()).releases[0].liked).toBeNull();
     expect((await a.Ben.state()).releases[0].liked).toEqual([3, 3]);
+  });
+});
+
+describe("suggestions", () => {
+  it("say what they're after and nothing about how it was rated, and another group can't touch them", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    const s = await a.Ana.post("/api/titles", { ...add("Moss"), source: "tvmaze", sourceId: "1", to: "past" });
+    await a.Ben.post(`/api/titles/${s.history[0].title.id}/rate`, { stars: 5 });
+    a.sources.likes.set("1", ["a"]);
+    a.sources.similar.set("a", { sourceId: "2", name: "Fern", art: null, wide: null, whereOn: "", hours: null });
+    const { group_id } = a.db.prepare("SELECT group_id FROM people LIMIT 1").get() as { group_id: string };
+    await suggest(a.db, a.sources, group_id, a.now);
+    const [x] = (await a.Ana.state()).suggestions;
+    expect(Object.keys(x).sort()).toEqual(["art", "because", "colors", "hours", "id", "kind", "name", "nights", "whereOn", "wide"]);
+    const other = a.device();
+    await other.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(other, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
+    expect((await other.state()).suggestions).toEqual([]);
+    expect((await other.call("POST", `/api/suggestions/${x.id}/shelve`, {})).status).toBe(404);
+    expect((await other.call("POST", `/api/suggestions/${x.id}/hide`, {})).status).toBe(404);
   });
 });
 

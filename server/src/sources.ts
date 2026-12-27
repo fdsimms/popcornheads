@@ -2,7 +2,7 @@ import { HttpError } from "./errors.ts";
 import type { Igdb } from "./igdb.ts";
 import type { Tmdb } from "./tmdb.ts";
 import type { Found, FoundSeason } from "../../shared/types.ts";
-import { type SeasonFacts, episodeCount, hasCome, seasonDates } from "../../shared/rules.ts";
+import { type SeasonFacts, episodeCount, hasCome, runtimeText, seasonDates } from "../../shared/rules.ts";
 import { nameKey } from "../../shared/paste.ts";
 
 // Where new seasons and sequels come from. Shows are from TVmaze (https://www.tvmaze.com/api) and games from Wikidata
@@ -16,6 +16,8 @@ export interface ShowFacts {
   wide: string | null;
   whereOn: string;
   ended: boolean;
+  /** Its IMDb number, which is how TMDB knows it. */
+  imdb: string | null;
   /** What it's about, to read before watching. Empty when TVmaze doesn't say. */
   about: string;
   seasons: (SeasonFacts & { about: string })[];
@@ -36,7 +38,21 @@ export interface Detail {
   /** To beat a game, or to watch a movie. */
   hours: number | null;
 }
+/** A show, a game or a movie like another, as it would be added. */
+export interface Similar {
+  sourceId: string;
+  name: string;
+  art: string | null;
+  wide: string | null;
+  whereOn: string;
+  /** How long a game takes to beat, or a movie to watch. */
+  hours: number | null;
+}
 export interface Sources {
+  /** Things like one, the best match first, as numbers for `lookLike`. Shows and movies are TMDB's and games are IGDB's, so none without their keys. */
+  like(kind: "show" | "game" | "movie", sourceId: string): Promise<string[]>;
+  /** One of those, found where it's added from. Null when it isn't there, or isn't out. */
+  lookLike(kind: "show" | "game" | "movie", ref: string, today: string): Promise<Similar | null>;
   findShows(q: string): Promise<Found[]>;
   findGames(q: string): Promise<Found[]>;
   findMovies(q: string): Promise<Found[]>;
@@ -136,6 +152,7 @@ export function showFacts(s: any): ShowFacts {
     wide: wideOf(s),
     whereOn: whereOf(s),
     ended: s.status === "Ended",
+    imdb: s.externals?.imdb ?? null,
     about: blurb(s.summary),
     seasons: ((s._embedded?.seasons ?? []) as any[])
       .filter((x) => Number.isInteger(x.number) && x.number > 0)
@@ -291,11 +308,58 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
     }
     return out;
   };
-  const runtime = (hours: number) => {
-    const m = Math.round(hours * 60);
-    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}`;
+  /** The Wikidata item that has a value, like its number at TMDB or its name at IGDB. */
+  const itemWith = async (property: string, value: string): Promise<any | null> => {
+    const r = await wiki({ action: "query", list: "search", srsearch: `haswbstatement:${property}=${value}`, srlimit: "1", srnamespace: "0" }, LATER);
+    const id = r?.query?.search?.[0]?.title;
+    return id ? ((await entities([id], LATER))[0] ?? null) : null;
+  };
+  const textOf = (e: any, p: string): string | null => {
+    const v = claims(e, p)[0]?.mainsnak?.datavalue?.value;
+    return typeof v === "string" ? v : null;
+  };
+  const showById = async (id: string): Promise<ShowFacts | null> => {
+    if (!/^\d{1,9}$/.test(id)) return null;
+    for (const [k, v] of kept) if (Date.now() - v.at > KEEP) kept.delete(k);
+    const had = kept.get(id);
+    if (had) return had.show;
+    const s = await tv(`${TV}/shows/${id}?embed[]=seasons&embed[]=episodes&embed[]=images`, LATER);
+    if (!s) return null;
+    const show = showFacts(s);
+    kept.set(id, { at: Date.now(), show });
+    return show;
   };
   return {
+    async like(kind, sourceId) {
+      if (kind === "show") {
+        const imdb = also.tmdb && (await showById(sourceId))?.imdb;
+        const id = imdb ? await also.tmdb!.showByImdb(imdb) : null;
+        return id ? also.tmdb!.like("tv", id) : [];
+      }
+      if (kind === "movie" ? !also.tmdb : !also.igdb) return [];
+      const item = isId(sourceId) ? (await entities([sourceId], LATER))[0] : null;
+      const ref = item && textOf(item, kind === "movie" ? "P4947" : "P5794");
+      if (!ref) return [];
+      return kind === "movie" ? also.tmdb!.like("movie", ref) : also.igdb!.like(ref);
+    },
+    async lookLike(kind, ref, today) {
+      if (kind === "show") {
+        const imdb = await also.tmdb?.imdbOfShow(ref);
+        // TVmaze sends this on to the show itself.
+        const found = imdb ? await tv(`${TV}/lookup/shows?imdb=${imdb}`, LATER) : null;
+        const s = found && (await showById(String(found.id)));
+        const first = s && seasonChoices(s, today)[0];
+        return s && first?.out ? { sourceId: s.id, name: s.name, art: s.art, wide: s.wide, whereOn: s.whereOn, hours: null } : null;
+      }
+      if (kind === "movie" ? !/^\d{1,9}$/.test(ref) : !/^[a-z0-9-]+$/.test(ref)) return null;
+      const item = await itemWith(kind === "movie" ? "P4947" : "P5794", ref);
+      if (!item || !label(item)) return null;
+      // Movies are on Wikidata with their dates, the same as games.
+      const { full, early } = gameFacts(item);
+      if (!hasCome(full, today) && !hasCome(early, today)) return null;
+      const d = (await detailsOf(kind, [item])).get(item.id);
+      return { sourceId: item.id, name: label(item), art: d?.art ?? null, wide: null, whereOn: "", hours: d?.hours ?? null };
+    },
     async findMovies(q) {
       const items = (await search(q, FILMS)).sort((a, b) => exactFirst(q)({ name: label(a) }, { name: label(b) })).slice(0, 6);
       const more = await detailsOf("movie", items);
@@ -304,7 +368,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
         const d = more.get(e.id);
         // Wikidata's few words ("2019 film by Rian Johnson") tell two with one name apart.
         const words = e.descriptions?.en?.value ?? ["Movie", year].filter(Boolean).join(", ");
-        return { source: "wikidata" as const, sourceId: e.id, kind: "movie" as const, name: label(e), about: d?.hours ? `${words}, ${runtime(d.hours)}` : words, year, weight: 0, art: d?.art ?? null, whereOn: "" };
+        return { source: "wikidata" as const, sourceId: e.id, kind: "movie" as const, name: label(e), about: d?.hours ? `${words}, ${runtimeText(d.hours)}` : words, year, weight: 0, art: d?.art ?? null, whereOn: "" };
       });
     },
     details: async (kind, ids) => detailsOf(kind, await entities(ids, LATER)),
@@ -354,17 +418,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
         return { source: "wikidata" as const, sourceId: e.id, kind: "game" as const, name: f.name, about: ["Game", year].filter(Boolean).join(", "), year, weight: 0, art: d?.art ?? null, hours: d?.hours ?? null, whereOn: "" };
       });
     },
-    async show(id) {
-      if (!/^\d{1,9}$/.test(id)) return null;
-      for (const [k, v] of kept) if (Date.now() - v.at > KEEP) kept.delete(k);
-      const had = kept.get(id);
-      if (had) return had.show;
-      const s = await tv(`${TV}/shows/${id}?embed[]=seasons&embed[]=episodes&embed[]=images`, LATER);
-      if (!s) return null;
-      const show = showFacts(s);
-      kept.set(id, { at: Date.now(), show });
-      return show;
-    },
+    show: showById,
     games: async (ids) => (await entities(ids, LATER)).filter((e) => label(e) && !linked(e, "P31").some((x) => EXTRAS.includes(x))).map(gameFacts),
     async inSeries(series) {
       const out: string[] = [];

@@ -327,6 +327,27 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE titles ADD COLUMN out_set INTEGER NOT NULL DEFAULT 0;    -- someone in the group said whether it's out
   ALTER TABLE titles ADD COLUMN out_looked_at TEXT;
   `,
+  `
+  -- Things like what they've finished (suggest.ts), found once a day. One they've put on the shelf or turned down stays, hidden, so it isn't suggested again.
+  CREATE TABLE suggestions (
+    id TEXT PRIMARY KEY,
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    after_id TEXT REFERENCES titles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    art TEXT,
+    wide TEXT,
+    where_on TEXT NOT NULL DEFAULT '',
+    hours REAL,
+    place INTEGER NOT NULL,
+    hidden INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE UNIQUE INDEX suggestions_one ON suggestions(group_id, source, source_id);
+  -- The group's day they were last looked for.
+  ALTER TABLE groups ADD COLUMN suggested_on TEXT;
+  `,
 ];
 
 export function openDb(path: string): DB {
