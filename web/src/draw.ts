@@ -111,6 +111,19 @@ export function looseArt(flavor: Flavor, v: number): string {
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
+/** Half a loose piece, after a sword: the left (-1) or the right (1) of it, cut straight, and lighter along the cut. It goes a little past the middle, or it's a sliver. */
+export function halfArt(popped: boolean, flavor: Flavor, v: number, half: -1 | 1): string {
+  const { colors } = FLAVORS[flavor], c = popped ? colors[v % colors.length] : "#EDB84C", x = half * -2.5;
+  // How far up and down the piece goes there.
+  const ends = LOOSE[v % 2].filter(([at, , r]) => Math.abs(x - at) < r).map(([at, y, r]) => [y, Math.sqrt(r * r - (x - at) ** 2)]);
+  const [top, bottom] = popped ? [Math.min(...ends.map(([y, h]) => y - h)), Math.max(...ends.map(([y, h]) => y + h))] : [-8.4, 9.2];
+  const inside = bit(`M${x} ${num(top)}Q${num(x + half * 5.4)} 0 ${x} ${num(bottom)}Z`, mix(c, CREAM, 0.75));
+  const left = half < 0 ? -13 : x;
+  return turn(
+    `translate(${half * -4.5} 0)`,
+    `<svg x="${left}" y="-13" width="15.5" height="26" viewBox="${left} -13 15.5 26">${popped ? looseArt(flavor, v) : KERNEL}${inside}</svg>` + pen(`M${x} ${num(top)}V${num(bottom)}`, 2.6, inkOf(c)),
+  );
+}
 
 // ===== The box =====
 

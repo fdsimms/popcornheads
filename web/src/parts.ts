@@ -553,16 +553,15 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   balloon: {
     floats: true,
     draw: () =>
-      pen("M0 0Q15 -30 12 -62", 1.5, "#775843") +
-      solid("M12 -65L7.5 -58.5H16.5Z", mix(RED, DARK, 0.2), THIN) +
-      solid(oval(12, -83, 16, 19), RED) +
-      bit("M2 -87Q3 -94 9 -97Q7 -92 5.5 -86Z", "#F39A97"),
+      `<g class="string">${pen("M0 0Q15 -30 12 -62", 1.5, "#775843")}</g>` +
+      `<g class="skin">${solid("M12 -65L7.5 -58.5H16.5Z", mix(RED, DARK, 0.2), THIN) + solid(oval(12, -83, 16, 19), RED) + bit("M2 -87Q3 -94 9 -97Q7 -92 5.5 -86Z", "#F39A97")}</g>`,
   },
   wand: { draw: () => strap("M-4 11L9 -26", 3.6, CREAM) + solid(starD(11, -33, 13), GOLD) },
   sword: {
     draw: () =>
       turn(
         "rotate(10)",
+        `<g class="swish" opacity="0">${bit("M0 -56A56 56 0 0 1 54 -14Q40 -30 0 -22Z", CREAM, 0.9) + bit("M0 -44A44 44 0 0 1 40 -16Q26 -27 0 -27Z", "#C9D3DC", 0.8)}</g>` +
         solid("M-5 -11V-43L0 -52L5 -43V-11Z", "#C9D3DC") +
           bit("M0 -51L5 -43V-11H0Z", "#A9B7C4") +
           solid(tile(-3.2, -9, 6.4, 20, 2), "#7A4A2C", THIN) +
@@ -603,6 +602,8 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
       const worn = { tint: TINTS[outfit.tint], at: [x, y + down, lean] as [number, number, number], tip, mood, wide, on: underOf(heap, full, mood) };
       return hat.whole ? { svg: hat.draw(worn) } : { svg: hat.draw(worn), at: `translate(${x} ${num(y + down)}) rotate(${lean})${tip ? ` rotate(${tip} 0 12)` : ""}` };
     },
+    /** What opens over it: what goes behind the popcorn, and what goes in front. */
+    shade: outfit.hand === "coconut" ? [outlast.STICK, outlast.UMBRELLA] : null,
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,
     floating: held.floats ? holding : "",

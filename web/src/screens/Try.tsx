@@ -29,7 +29,7 @@ export function Try() {
           {seen && <Prompt href={talk(seen)} left={<Mark d={ICONS.history} />} head="Read back what everyone said" text="And find out whose guess was right" />}
           {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head="Rate something you finished" text="Then see what everyone else thought" />}
           {(s.round?.state === "voting" || s.round?.state === "picking") && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head="Vote on what's next" text={s.round.pickerId === s.me.id ? "It's your turn to pick, too" : undefined} />}
-          <Prompt href="/" left={<Mark d={ICONS.now} />} head="Throw popcorn on Now" text="They throw it back" />
+          <Prompt href="/" left={<Mark d={ICONS.now} />} head="Throw popcorn on Now" text="They throw it back, and use what they're holding" />
         </section>
         <div className="stack">
           <p>Start over to get everything back the way it was.</p>

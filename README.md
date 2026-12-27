@@ -44,7 +44,8 @@ come up at every finale: what's next, and when.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a box that's covered in them.
 - **What they're holding**: on Now, tap it, or the front of their box. A flare gun fires a flare, a remote pauses everything, a clapperboard puts all the
-  popcorn and hats back, a torch pops popcorn, and a foam hand starts a wave.
+  popcorn and hats back, a torch pops popcorn, and a foam hand starts a wave. A toucan flies off to eat some popcorn, and a balloon gets bigger until it bursts.
+  A sword cuts popcorn in half, and a coconut's umbrella keeps it off. Everyone who has Now open sees all of it as it happens.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote and rate by themselves. Nobody in the real group sees any of it.
 

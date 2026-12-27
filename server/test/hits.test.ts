@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MOST_THROWN, type Thrown, type Volley, readThrown, tapped } from "../../shared/thrown.ts";
+import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import { setup } from "./helpers.ts";
 
-const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, flavor: "butter", piece: 1, hit: null, ...more });
+const piece = (to: string | null, more: Partial<Record<keyof Thrown, unknown>> = {}) => ({ to, from: null, popped: true, half: false, flavor: "butter", piece: 1, hit: null, blocked: false, ...more });
 const pieces = (to: string, n: number) => ({ thrown: Array.from({ length: n }, (_, i) => piece(to, { piece: i })) });
 type Phone = Awaited<ReturnType<typeof setup>>["Ana"];
 const hit = (d: Phone, to: string, n: number) => d.post("/api/popcorn/throw", pieces(to, n));
@@ -111,6 +112,44 @@ describe("popcorn thrown while others have the app open", () => {
     expect(from((await a.Ben.state()).hits)).toEqual([[a.ids.Ana, MOST_WAITING]]);
     await Promise.all([cam.close(), ben.close()]);
   });
+  it("isn't a hit when it was kept off them, and everyone sees that it was", async () => {
+    const a = await setup();
+    const [ben, cam] = [await open(a.Ben), await open(a.Cam)];
+    await ben.sent(), await cam.sent();
+    const how = { row: "front", x: 20, y: 90, vx: 1500, vy: -40 };
+    const thrown = [piece(a.ids.Ben, { hit: how, blocked: true }), piece(a.ids.Ben, { piece: 2, hit: how })];
+    await a.Ana.post("/api/popcorn/throw", { thrown: thrown.slice(0, 1) });
+    expect((await a.Ben.state()).hits).toEqual([]);
+    for (const x of [ben, cam]) expect(await x.sent()).toEqual([{ by: a.ids.Ana, thrown: thrown.slice(0, 1), saved: null }]);
+    await a.Ana.post("/api/popcorn/throw", { thrown });
+    expect(from((await a.Ben.state()).hits)).toEqual([[a.ids.Ana, 1]]);
+    expect(await a.Ana.no("/api/popcorn/throw", { thrown: [piece(a.ids.Ana, { hit: how, blocked: true })] })).toContain("someone else");
+    await Promise.all([ben.close(), cam.close()]);
+  });
+  it("sees what somebody is holding do the same everywhere, whoever taps it", async () => {
+    const a = await setup();
+    const [ana, ben] = [await open(a.Ana), await open(a.Ben)];
+    await ana.sent(), await ben.sent();
+    const hold = (hand: Outfit["hand"]) => a.Ben.post("/api/me", { outfit: { ...plainOutfit(1), hand } });
+    const on = { of: a.ids.Ben, row: "front", on: true };
+    for (const hand of ["flare-gun", "sword", "torch"] as const) {
+      await hold(hand);
+      expect(await a.Ben.post("/api/popcorn/use", on)).toEqual({ ok: true });
+      expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], used: { ...on, hand }, saved: null }]);
+      expect(await ben.sent()).toEqual([]);
+    }
+    // Cam taps what Ben is holding, and says it's something else.
+    await a.Cam.post("/api/popcorn/use", { ...on, row: "night", on: false, hand: "remote" });
+    for (const x of [ana, ben]) expect(await x.sent()).toEqual([{ by: a.ids.Cam, thrown: [], used: { of: a.ids.Ben, row: "night", on: false, hand: "torch" }, saved: null }]);
+    expect((await a.Ben.state()).hits).toEqual([]);
+    await hold("none");
+    expect(await a.Cam.no("/api/popcorn/use", on)).toBe("Ben isn't holding anything.");
+    expect(await a.Cam.no("/api/popcorn/use", { ...on, of: "nobody" })).toBe("That person isn't here anymore.");
+    for (const x of [{}, { ...on, of: 4 }, { ...on, row: "x".repeat(21) }, { ...on, on: "yes" }]) expect(await a.Cam.no("/api/popcorn/use", x)).toBe("Tap what somebody is holding.");
+    expect(await ana.sent()).toEqual([]);
+    expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
+    await Promise.all([ana.close(), ben.close()]);
+  });
   it("stays in the group, and goes to nobody who isn't signed in", async () => {
     const a = await setup();
     const x = a.device();
@@ -126,8 +165,12 @@ describe("popcorn thrown while others have the app open", () => {
     const good = { ...piece("ben"), hit: { row: "front", x: 20.4, y: 90, vx: 1500, vy: 0 } };
     expect(readThrown({ ...good, words: "hello", hit: { ...good.hit, words: "hello" } })).toEqual({ ...good, hit: { ...good.hit, x: 20 } });
     expect(readThrown({ ...good, hit: { ...good.hit, x: 1e9, vy: -1e9 } })!.hit).toMatchObject({ x: 400, vy: -6000 });
-    expect(readThrown(tapped({ id: "ana", flavor: "butter" }, null, false, 4))).toEqual({ to: null, from: "ana", popped: false, flavor: "butter", piece: 4, hit: null });
-    for (const bad of [null, 3, [], { ...good, to: 3 }, { ...good, from: undefined }, { ...good, popped: 1 }, { ...good, flavor: "soap" }, { ...good, piece: 1.5 }, { ...good, hit: undefined }, { ...good, to: null }, { ...good, hit: { ...good.hit, vx: NaN } }, { ...good, hit: { ...good.hit, row: 3 } }]) expect(readThrown(bad)).toBeNull();
+    expect(readThrown(tapped({ id: "ana", flavor: "butter" }, null, false, 4))).toEqual({ to: null, from: "ana", popped: false, half: false, flavor: "butter", piece: 4, hit: null, blocked: false });
+    // An app that was opened before anything could be cut or blocked doesn't say.
+    expect(readThrown({ ...good, half: undefined, blocked: undefined })).toMatchObject({ half: false, blocked: false });
+    expect(readThrown({ ...good, half: true })).toMatchObject({ half: true });
+    expect(readThrown({ ...good, blocked: true })).toMatchObject({ blocked: true });
+    for (const bad of [null, 3, [], { ...good, to: 3 }, { ...good, from: undefined }, { ...good, popped: 1 }, { ...good, half: 1 }, { ...good, flavor: "soap" }, { ...good, piece: 1.5 }, { ...good, hit: undefined }, { ...good, to: null }, { ...good, hit: { ...good.hit, vx: NaN } }, { ...good, hit: { ...good.hit, row: 3 } }, { ...good, blocked: 1 }, { ...piece("ben"), blocked: true }]) expect(readThrown(bad)).toBeNull();
   });
   it("can't come from someone who isn't here, and is held back when there's far too much of it", async () => {
     const a = await setup();
