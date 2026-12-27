@@ -536,7 +536,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .mirror .pill[aria-pressed="true"] { background: #2b1020; color: #fff7e0; }
 .helpers { position: absolute; z-index: 3; top: calc(0.75rem + env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; display: flex; gap: 0.5rem; }
 .pill:last-child { margin-left: auto; }
-.pill { border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 1rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; cursor: pointer; }
+.pill { flex: none; border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 0.9rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; cursor: pointer; }
 .pill:disabled { opacity: 0.45; cursor: default; }
 /* What it stands on, with their name. */
 .plate { position: absolute; left: 50%; bottom: 0; width: min(13.25rem, 54%); height: var(--plate); padding: 0.45rem 0.75rem 0; transform: translateX(-50%); text-align: center; white-space: nowrap; border-radius: 12px 12px 0 0; background: #fff7e0; }
@@ -570,6 +570,24 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .choices > section { display: grid; gap: 0.6rem; }
 .choices > section > p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; }
 .choices > section > p > b { font-weight: 800; }
+/* A show's title, drawn (titles.tsx): by itself over its things, on a wall of them to pick from, or over what it has for one part, which folds up. The
+ * everyday things have a plain one. */
+.band { position: relative; display: block; width: 100%; padding: 0.45rem 0.6rem; border: 3px solid var(--edge, var(--line)); border-radius: 20px; background: var(--board, var(--soft)); text-align: center; }
+button.band { cursor: pointer; }
+.title { width: 100%; height: 4.4rem; overflow: visible; }
+.titles { display: grid; justify-items: start; margin-bottom: -0.6rem; }
+.titles > .link { margin-top: -0.75rem; }
+.wall { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 45%), 1fr)); gap: 0.75rem; }
+.wall > .band { padding: 0.35rem 0.3rem; overflow: hidden; }
+.wall .title { height: auto; }
+.fold { display: grid; gap: 0.6rem; }
+.fold + .fold { margin-top: 0.3rem; }
+.fold > .band { min-height: 3rem; padding: 0.1rem 2.6rem; border-radius: 16px; }
+.fold .title { height: 2.6rem; }
+.fold .h { font-size: 1.3rem; }
+.fold > .band > i { position: absolute; right: 0.6rem; top: 50%; translate: 0 -50%; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--edge, var(--line)); color: #fff7e0; transition: rotate 0.2s; }
+.fold > .band:not([style]) > i { color: inherit; }
+.fold > .band[aria-expanded="true"] > i { rotate: 180deg; }
 /* A show's things, sorted. */
 .sort { display: grid; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
@@ -713,11 +731,11 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fold > .band > i { transition: none; } .vacuum > button > svg { animation: none !important; } .vacuum.resting, .vacuum .body { transition: none; } .vacuum.running .wind, .vacuum.running .body { animation: none; } .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
-  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose):hover { filter: brightness(0.94); }
+  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose):hover, button.band:hover { filter: brightness(0.94); }
   .link:not(:disabled):hover { text-decoration-thickness: 3px; }
   .six > button:hover { background: var(--paper-soft); }
 }
@@ -783,6 +801,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
   .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
+  .wall { grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 45%), 1fr)); gap: 1rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
   .dress .under { padding: 1rem 0; }
   .page.dress > .made { display: flex; width: 100%; max-width: 46rem; margin: 0 auto; }

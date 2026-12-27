@@ -5,18 +5,18 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
+export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05 };
 
-/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. */
-export interface Arm { turn: number; up: number; part: number }
+/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. `near` is how close a slice of pizza is to their mouth, from 0 to 1. */
+export interface Arm { turn: number; up: number; part: number; near?: number }
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const ramp = (s: number, a: number, b: number) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Up between the first two and down again between the last two. */
@@ -27,7 +27,7 @@ export const AJAR = -14;
 /** Where the arm is `s` seconds in. With less motion (`still`) it stays put, and only the piece moves. */
 export function armOf(trick: Trick, s: number, still: boolean): Arm {
   const arm = moved(trick, s);
-  return still ? { ...arm, turn: 0, up: 0 } : arm;
+  return still ? { ...arm, turn: 0, up: 0, near: 0 } : arm;
 }
 function moved(trick: Trick, s: number): Arm {
   if (trick === "flare") {
@@ -47,10 +47,25 @@ function moved(trick: Trick, s: number): Arm {
   if (trick === "umbrella") return { turn: 0, up: 9 * hold(s, 0, 0.14, 4.2, 4.6), part: 0 };
   if (trick === "toucan") return { turn: 0, up: 10 * Math.sin(Math.PI * 2 * clamp(s / 0.45, 0, 1) + Math.PI) * (s < 0.22 ? 0.6 : 1), part: 0 };
   if (trick === "balloon") return { turn: 0, up: 7 * Math.sin(Math.PI * clamp(s / 0.4, 0, 1)), part: 0 };
+  if (trick === "cash") return { turn: (8 - Math.cos(Math.max(0, s - 0.04) * 37) * 20) * hold(s, 0, 0.08, 0.58, 0.8), up: 15 * hold(s, 0, 0.12, 0.62, 0.95), part: 0 };
+  if (trick === "crab") return { turn: 0, up: 9 * Math.sin(Math.PI * 2 * clamp(s / 0.45, 0, 1) + Math.PI) * (s < 0.22 ? 0.6 : 1), part: 0 };
+  if (trick === "soda") {
+    // It's shaken, and then it goes off and pushes the hand down.
+    const shaking = hold(s, 0, 0.08, 0.42, 0.5), going = hold(s, 0.5, 0.56, 1.35, 1.6);
+    return { turn: Math.sin(s * 62) * 13 * shaking + Math.sin(s * 47) * 2.5 * going, up: 9 * shaking + (2 + Math.sin(s * 71) * 1.4) * going, part: 0.35 * ramp(s, 0.12, 0.48) + 0.65 * ramp(s, 0.48, 0.58) - ramp(s, 1.7, 2.05) };
+  }
+  if (trick === "handful") return { turn: -7 * hold(s, 0.08, 0.17, 0.3, 0.6), up: -5 * hold(s, 0, 0.08, 0.09, 0.2) + 18 * hold(s, 0.1, 0.22, 0.28, 0.65), part: 0 };
+  if (trick === "pizza") { const at = hold(s, 0, 0.19, 0.34, 0.64); return { turn: -87 * at, up: 0, near: at, part: 0 }; }
+  if (trick === "fling") return { turn: 42 * hold(s, 0, 0.12, 0.13, 0.18) - 40 * hold(s, 0.13, 0.2, 0.26, 0.55), up: 12 * hold(s, 0.02, 0.17, 0.26, 0.55), part: 0 };
+  if (trick === "jump") return { turn: 0, up: -4 * hold(s, 0, 0.05, 0.08, 0.3), part: hold(s, 0, 0.04, 0.14, 0.3) };
   if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
   return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
 }
 
+/** One that's new pops up past its own size and back down to it, `s` seconds in. */
+export const popIn = (s: number) => { const g = s / 0.26; return g >= 1 ? 1 : g < 0.6 ? 0.1 + (Math.max(0, g) / 0.6) * 1.15 : 1.25 - ((g - 0.6) / 0.4) * 0.25; };
+/** A jump, for the controller: how fast it starts and how fast it comes down, in the units of the drawing. */
+export const LEAPS = 385, FALLS = 1480, FLIPS = 0.44;
 /** A box's hop: how long it's off the ground, and how high, in the units of the drawing. */
 export const HOPS = 0.42, HIGH = 30;
 export const liftOf = (s: number) => (s < 0 || s > HOPS ? 0 : (HIGH * 4 * s * (HOPS - s)) / HOPS ** 2);
