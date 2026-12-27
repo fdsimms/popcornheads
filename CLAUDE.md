@@ -85,6 +85,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
   screen lists what `offered` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
+- **An outfit code is the outfit itself, written as 12 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
+  wear also goes at the end of its list in `NUMBERS` there, whose order never changes, and `server/test/outfitCode.test.ts` says so when it's missing. A code
+  never has the color in it, and what's put away stays off for whoever uses one (`wearable`).
 - **What someone starts with is everyday things only** (`firstOutfit`), so putting on a show's things is up to them. Surprise me has something from a show about
   one time in four (`surpriseOutfit`). Both are the owner's choice, 27 December 2026, over picking evenly from all of it, which put it on most of them.
 - **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody

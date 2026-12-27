@@ -1,8 +1,8 @@
 import type { HatSize } from "./hat.ts";
 
 // What a popcorn box can be dressed in: the names of everything, and which of it goes with one show. The drawings are web/src/parts.ts,
-// which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new part goes
-// anywhere in its list.
+// which has to have one for every id here. An id is what's saved, so it never changes and none is ever taken out. A new one goes
+// anywhere in its list, and at the end of the one in shared/outfitCode.ts, which gives it its number in a code.
 //
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
 // the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
@@ -148,6 +148,8 @@ export const readAnswer = (json: string): unknown =>
   JSON.parse(json, function (this: { box?: unknown }, key, value: unknown) {
     return key === "outfit" && value && typeof value === "object" ? drawable(value as Record<string, unknown>, typeof this.box === "number" ? this.box : 0) : value;
   });
+/** For part of an outfit that a newer version has. */
+export const NOT_HERE_YET = "Part of that box isn't in this version of the app. Close the app, open it again, and try once more.";
 /** An outfit somebody sent, or null when any of it isn't something there is. */
 export function outfitFrom(value: unknown): Outfit | null {
   if (!value || typeof value !== "object") return null;
