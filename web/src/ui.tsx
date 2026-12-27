@@ -356,3 +356,6 @@ export function Send({ text, path, label = "Send this to the group chat", copied
     </button>
   );
 }
+
+/** A circle with a line through it, where a choice is to have nothing. */
+export const NOTHING = <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M11 0A11 11 0 1 1 -11 0A11 11 0 1 1 11 0ZM-7.8 7.8L7.8 -7.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>;

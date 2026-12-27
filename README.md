@@ -179,7 +179,7 @@ Dynamic Island, with everyone's popcornhead in a row. It says who you're waiting
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
 It also buzzes, which a website can't do on an iPhone: when popcorn hits your popcornhead, when a hat is knocked off, for the last three seconds before pressing play, when
-you tap what a popcornhead is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 What it doesn't have yet:
 

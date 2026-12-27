@@ -10,7 +10,7 @@ import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
-import { ICONS, Icon, Page } from "../ui.tsx";
+import { ICONS, Icon, NOTHING, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, plainOutfit, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -32,7 +32,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
   { id: "box", label: "Body", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["dye", "Clothes color"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
-  { id: "mouth", label: "Mouth", icon: "M4 9h16q0 10-8 10T4 9zM8 9v3h8V9", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
+  { id: "mouth", label: "Face", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9.5h.01M15 9.5h.01M8 14q4 4 8 0", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
   { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },
   { id: "hand", label: "Hand", icon: "M7 9h10l-1.5 12h-7zM5.5 9h13M12 9l1.5-6H17", sets: [["hand", "In your hand"]] },
 ];
@@ -243,7 +243,12 @@ const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean
 /** One thing to wear, which comes off again when it's tapped again: back to the first of its part, which is nothing for a hat or clothes. */
 function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const worn = on.outfit[part] === id;
-  return <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}><Up part={part} id={id} on={on} /></Cell>;
+  return (
+    <Cell name={name} on={worn} onPick={() => onPick(part, worn ? PARTS[part][0].id : id)}>
+      {/* Not your box without it, which looks like one more thing to put on. */}
+      {id === "none" ? <span className="nothing">{NOTHING}{name}</span> : <Up part={part} id={id} on={on} />}
+    </Cell>
+  );
 }
 /** A show's prize, at the top of its things: in gray, and only there to look at, until you've won it. */
 function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: Part, id: string) => void }) {

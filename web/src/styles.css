@@ -503,8 +503,10 @@ body { --below: env(safe-area-inset-bottom, 0px); }
 .reacts::after { content: ""; position: absolute; inset: -0.5rem; }
 .reacts > b, .reacted > b { background: var(--paper); color: var(--on-paper); border-radius: 999px; padding: 0.1rem 0.5rem; margin-right: -0.2rem; font-size: 0.8125rem; line-height: 1.4; }
 .chip { flex: none; width: 1.7rem; height: 1.7rem; overflow: visible; }
-.chip.pop { transform-origin: 50% 50%; }
-.chip + .chip { margin-left: -0.4rem; }
+.put-on { flex: none; position: relative; display: flex; }
+.put-on + .put-on { margin-left: -0.4rem; }
+/* What flies off one as it lands (landing.ts). There's nothing to see of them before or after. */
+.fleck { position: absolute; left: calc(50% - 0.7rem); top: calc(50% - 0.7rem); width: 1.4rem; height: 1.4rem; overflow: visible; opacity: 0; pointer-events: none; }
 .reacts.none { width: 2rem; height: 2rem; justify-content: center; border-radius: 50%; background: var(--paper); color: var(--on-paper); border: 2px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); opacity: 0; }
 .reacts.none:focus-visible, .puff:hover > .reacts.none { opacity: 1; }
 .reacted { display: flex; align-items: center; margin-top: 0.25rem; }
@@ -913,6 +915,8 @@ button.band { cursor: pointer; }
 .cell.whole > .box, .cell.whose > .box { overflow: visible; height: auto; }
 .cell.whose { background: none; cursor: default; align-content: start; gap: 0.3rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .cell.locked { cursor: default; }
+.nothing { display: grid; justify-items: center; gap: 0.25rem; font-weight: 700; font-size: 0.875rem; line-height: 1.15; text-align: center; }
+.nothing > svg { width: 2.25rem; height: 2.25rem; }
 .padlock { position: absolute; right: 0.4rem; bottom: 0.4rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; }
 /* A code to send. It fits on one line on a small phone. With large text it takes two, and only breaks between its parts. */
 .outfit-code { font-size: min(1.5rem, 6.4vw); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
