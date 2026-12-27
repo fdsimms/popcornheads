@@ -5,12 +5,12 @@ import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
-import { type Bit, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Bit, CLUTTER, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "sword", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -733,7 +733,7 @@ describe("popcorn that's kept off somebody", () => {
   };
 
   it("never hits them on anyone's phone", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up, toss, rest } = three(hand);
       up(1);
       run(0.5);
@@ -747,7 +747,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("stops while it's still in a hand that swings it at them", () => {
-    for (const hand of ["sword", "coconut", "none"] as const) for (const [x, y, vx, vy] of [[25, 20, 1500, 1200], [60, 0, 0, 1800], [90, 0, -600, 1700]]) {
+    for (const hand of ["machete", "coconut", "none"] as const) for (const [x, y, vx, vy] of [[25, 20, 1500, 1200], [60, 0, 0, 1800], [90, 0, -600, 1700]]) {
       const told: string[] = [], a = start(seeded(4), ["in", "in", "in", "in"], phone(), [], () => told.push("hit"), () => told.push("blocked"));
       a.t.seat(IDS.map((id, i) => ({ ...seated(id, i, "in", "none", false, id === "cam" ? hand : "none"), me: id === "ana" })));
       a.t.follow("cam", true);
@@ -758,7 +758,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("is still seen to be when it gets to a phone after they've put it away", () => {
-    for (const hand of ["sword", "coconut", "none"] as const) {
+    for (const hand of ["machete", "coconut", "none"] as const) {
       const { phones, run } = three(hand);
       phones[2].t.replay({ of: "ana 9", by: "ana", from: "ana", to: "ben", popped: true, flavor: "butter", hit: { x: 20, y: 40, vx: 900, vy: 300 }, blocked: true });
       run(1.5);
@@ -766,7 +766,7 @@ describe("popcorn that's kept off somebody", () => {
     }
   });
   it("is up to their own phone when whoever threw it hadn't heard yet", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up, tap, rest } = three(hand);
       up(1);
       run(0.3);
@@ -829,7 +829,7 @@ describe("popcorn that's kept off somebody", () => {
     expect(rest()).toEqual([true, true, true]);
   });
   it("keeps off what was waiting for them as well", () => {
-    for (const hand of ["sword", "coconut"] as const) {
+    for (const hand of ["machete", "coconut"] as const) {
       const { phones, sent, run, up } = three(hand);
       up(1);
       run(0.4);
@@ -930,3 +930,77 @@ it("always comes to rest with nothing in the air and nothing outside the window,
   }
   // A few seconds of work, which a busy CI runner can stretch past the usual 5.
 }, 30_000);
+
+describe("the hand vacuum", () => {
+  /** Pulls pieces off the boxes that are in until this many are lying about. Some drop straight back into a box. */
+  function mess(many: number) {
+    const s = start(seeded(3), ["in", "in", "in", "in"]);
+    for (let i = 0; i < 300 && s.t.bits.length < many; i++) {
+      s.t.hop(IDS[i % 4]);
+      s.rest();
+    }
+    expect(s.t.bits).toHaveLength(many);
+    return s;
+  }
+  /** Goes to each piece in turn until there's nothing left to go to. */
+  const clean = (s: ReturnType<typeof mess>) => {
+    for (let i = 0; i < 200 && s.t.bits.length; i++) {
+      const b = s.t.bits[0];
+      s.t.vacuum(b.x, b.y - 20);
+      s.run(0.3);
+    }
+    s.t.vacuumOff();
+    s.rest();
+  };
+
+  it("comes out when there's a lot lying about, and not before", () => {
+    expect(mess(CLUTTER - 1).t.cluttered).toBe(false);
+    expect(mess(CLUTTER).t.cluttered).toBe(true);
+  });
+  it("takes what it's brought near and leaves the rest", () => {
+    const s = mess(20), first = s.t.bits[0], far = s.t.bits.filter((b) => Math.hypot(b.x - first.x, b.y - first.y) > 250);
+    expect(far.length).toBeGreaterThan(0);
+    s.t.vacuum(first.x, first.y - 10);
+    s.run(0.5);
+    expect(s.t.bits).not.toContain(first);
+    for (const b of far) expect(s.t.bits).toContain(b);
+  });
+  it("goes away once everything is picked up, and the boxes fill up again", () => {
+    const s = mess(20);
+    clean(s);
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(false);
+    expect(s.t.inside).toHaveLength(0);
+    expect(s.t.settled).toBe(true);
+    for (const t of s.t.tubs.values()) expect(t.pile.short).toBe(false);
+  });
+  it("stays in the hand after the last piece, until it's let go", () => {
+    const s = mess(CLUTTER);
+    for (let i = 0; i < 200 && s.t.bits.length; i++) {
+      s.t.vacuum(s.t.bits[0].x, s.t.bits[0].y - 20);
+      s.run(0.3);
+    }
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(true);
+    s.t.vacuumOff();
+    s.run(0.1);
+    expect(s.t.cluttered).toBe(false);
+  });
+  it("leaves what's lying still where it can settle again, when it's let go part way", () => {
+    const s = mess(20), b = s.t.bits[0];
+    s.t.vacuum(b.x + 60, b.y - 40);
+    s.run(0.05);
+    s.t.vacuumOff();
+    s.rest();
+    expect(s.t.settled).toBe(true);
+    expect(hanging(s.t, phone())).toEqual([]);
+    for (const o of s.t.bits) expect(o.scale).toBeCloseTo(1, 1);
+  });
+  it("can take everything at once", () => {
+    const s = mess(15);
+    s.t.vacuumAll();
+    s.run(0.1);
+    expect(s.t.bits).toHaveLength(0);
+    expect(s.t.cluttered).toBe(false);
+  });
+});

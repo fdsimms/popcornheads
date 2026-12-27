@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
@@ -356,8 +356,9 @@ export const HANDS = {
   machete: {
     draw: () =>
       turn(
-        "rotate(12)",
-        solid("M-4.5 -8L-7.5 -42Q-7 -54 4 -55Q10 -54 9 -46L4.5 -8Z", "#C9D3DC") +
+        "rotate(10)",
+        swish() +
+          solid("M-4.5 -8L-7.5 -42Q-7 -54 4 -55Q10 -54 9 -46L4.5 -8Z", "#C9D3DC") +
           bit("M4 -55Q10 -54 9 -46L4.5 -8H1.5L5 -46Q5 -52 1.5 -54.6Z", "#A9B7C4") +
           solid("M-5.5 -9H5.5L4.5 11Q0 14 -5 11Z", BARK) +
           [-4, 2].map((y) => bit(oval(0, y, 1.2), GOLD)).join(""),

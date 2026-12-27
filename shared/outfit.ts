@@ -7,9 +7,17 @@ import type { HatSize } from "./hat.ts";
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand: nothing is made or given out by
 // the app (the owner's choice, 26 December 2026). To add one, put the show in SHOWS, give each new part `from`, and draw them in a file
 // of their own beside web/src/outlast.ts. Everyone can wear it, and it stays when the show is over.
+//
+// Everything else is what somebody might really have on or be holding at home on a normal night. That's kept short, so a show's set is
+// something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
+// things there were are `away`: nobody new can pick one, and each says what kind of show it would suit. When there's a show like that, one can come
+// back as part of its set: give it `from` instead of `away`, and move its drawing to that show's file. Whoever has one on keeps it until they
+// take it off, and it stays in any outfit they've saved.
 
 export const SHOWS = [{ id: "outlast", name: "Outlast" }] as const;
 export type ShowId = (typeof SHOWS)[number]["id"];
+/** The kind of show that something put away would suit. */
+type Suits = "movies" | "fantasy" | "spooky" | "superheroes" | "space" | "western" | "costume drama" | "pirates" | "dating" | "talent" | "sports" | "cartoon";
 
 /** Pieces of popcorn, back to front: x, y and size in the drawing. */
 export type Pieces = [x: number, y: number, r: number][];
@@ -48,14 +56,14 @@ export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => D
  * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
  * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
  * tall it is. One that's `tied` too never comes off, and one that `hops` is an animal, and goes back on its own legs. Without `sits`, a
- * hat is part of the popcorn or strapped on, and nothing hits it.
+ * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it.
  */
-interface Choice { id: string; name: string; from?: ShowId; over?: true; sits?: HatSize; tied?: true; hops?: true }
+interface Choice { id: string; name: string; from?: ShowId; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
-    { id: "stars", name: "Stars" }, { id: "hearts", name: "Hearts" }, { id: "striped-shirt", name: "Striped shirt" }, { id: "overalls", name: "Overalls" }, { id: "tuxedo", name: "Tuxedo" }, { id: "cape", name: "Cape" },
+    { id: "stars", name: "Stars", away: "talent" }, { id: "hearts", name: "Hearts", away: "dating" }, { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
     { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   shape: SHAPES,
@@ -65,32 +73,32 @@ export const PARTS = {
   ],
   eyes: [
     { id: "dots", name: "Dots" }, { id: "big", name: "Big" }, { id: "wide", name: "Wide" }, { id: "lashes", name: "Lashes" }, { id: "sleepy", name: "Sleepy" }, { id: "smiling", name: "Smiling" },
-    { id: "wink", name: "Wink" }, { id: "side-eye", name: "Side-eye" }, { id: "brows", name: "Eyebrows" }, { id: "starry", name: "Starry" }, { id: "love", name: "In love" }, { id: "one", name: "One eye" },
+    { id: "wink", name: "Wink" }, { id: "side-eye", name: "Side-eye" }, { id: "brows", name: "Eyebrows" }, { id: "starry", name: "Starry" }, { id: "love", name: "In love" }, { id: "one", name: "One eye", away: "space" },
     { id: "laughing", name: "Laughing" }, { id: "teary", name: "Teary" }, { id: "crying", name: "Crying" }, { id: "worried", name: "Worried" }, { id: "scared", name: "Scared" },
     { id: "angry", name: "Angry" }, { id: "suspicious", name: "Suspicious" }, { id: "doubtful", name: "Doubtful" }, { id: "eye-roll", name: "Eye roll" }, { id: "dizzy", name: "Dizzy" },
   ],
   glasses: [
-    { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts" },
-    { id: "stars", name: "Stars" }, { id: "visor", name: "Visor" }, { id: "mask", name: "Mask" }, { id: "monocle", name: "Monocle" }, { id: "eye-patch", name: "Eye patch" },
+    { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
+    { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
     { id: "binoculars", name: "Binoculars", from: "outlast" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
-    { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
+    { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs", away: "spooky" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
     { id: "laughing", name: "Laughing" }, { id: "kiss", name: "Kiss" }, { id: "gasp", name: "Gasp" }, { id: "serious", name: "Serious" }, { id: "wobbly", name: "Wobbly" }, { id: "gritted", name: "Gritted teeth" }, { id: "frown", name: "Frown" },
     { id: "pout", name: "Pout" }, { id: "wailing", name: "Wailing" },
     { id: "grub", name: "Grub", from: "outlast" },
   ],
   face: [
-    { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers" }, { id: "bandage", name: "Bandage" },
-    { id: "game-face", name: "Game face" }, { id: "stars", name: "Stars" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Beard" },
+    { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers", away: "cartoon" }, { id: "bandage", name: "Bandage", away: "sports" },
+    { id: "game-face", name: "Game face", away: "sports" }, { id: "stars", name: "Stars", away: "talent" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache", away: "costume drama" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Beard" },
     { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
   hat: [
-    { id: "none", name: "No hat" }, { id: "usher", name: "Usher", over: true, sits: [23, 26] }, { id: "cap", name: "Cap", over: true, sits: [27, 29] }, { id: "beanie", name: "Beanie", over: true, sits: [27, 40] },
-    { id: "party", name: "Party", over: true, sits: [18, 50] }, { id: "crown", name: "Crown", over: true, sits: [27, 29] }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower" },
-    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", over: true, sits: [36, 33] }, { id: "top-hat", name: "Top hat", over: true, sits: [29, 43] }, { id: "wizard", name: "Wizard", over: true, sits: [31, 46] },
-    { id: "cat-ears", name: "Cat ears", over: true }, { id: "horns", name: "Horns", over: true }, { id: "halo", name: "Halo" }, { id: "propeller", name: "Propeller", over: true, sits: [26, 38] },
+    { id: "none", name: "No hat" }, { id: "usher", name: "Usher", away: "movies", over: true, sits: [23, 26] }, { id: "cap", name: "Cap", over: true, sits: [27, 29] }, { id: "beanie", name: "Beanie", over: true, sits: [27, 40] },
+    { id: "party", name: "Party", away: "cartoon", over: true, sits: [18, 50] }, { id: "crown", name: "Crown", away: "fantasy", over: true, sits: [27, 29] }, { id: "bow", name: "Bow" }, { id: "flower", name: "Flower", away: "dating" },
+    { id: "headphones", name: "Headphones" }, { id: "cowboy", name: "Cowboy", away: "western", over: true, sits: [36, 33] }, { id: "top-hat", name: "Top hat", away: "costume drama", over: true, sits: [29, 43] }, { id: "wizard", name: "Wizard", away: "fantasy", over: true, sits: [31, 46] },
+    { id: "cat-ears", name: "Cat ears", away: "cartoon", over: true }, { id: "horns", name: "Horns", away: "spooky", over: true }, { id: "halo", name: "Halo", away: "spooky" }, { id: "propeller", name: "Propeller", away: "cartoon", over: true, sits: [26, 38] },
     { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
     { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25], hops: true }, { id: "crabs", name: "Crabs", from: "outlast" },
   ],
@@ -99,8 +107,8 @@ export const PARTS = {
     { id: "red", name: "Red" }, { id: "yellow", name: "Yellow" }, { id: "teal", name: "Teal" }, { id: "blue", name: "Blue" }, { id: "pink", name: "Pink" }, { id: "white", name: "White" }, { id: "plum", name: "Plum" },
   ],
   hand: [
-    { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
-    { id: "clapperboard", name: "Clapperboard" }, { id: "foam-finger", name: "Foam hand" }, { id: "balloon", name: "Balloon" }, { id: "wand", name: "Wand" }, { id: "sword", name: "Sword" },
+    { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket", away: "movies" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
+    { id: "clapperboard", name: "Clapperboard", away: "movies" }, { id: "foam-finger", name: "Foam hand", away: "sports" }, { id: "balloon", name: "Balloon", away: "cartoon" }, { id: "wand", name: "Wand", away: "fantasy" }, { id: "sword", name: "Sword", away: "fantasy" },
     { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" },
   ],
 } as const satisfies Record<string, readonly Choice[]>;
@@ -111,8 +119,10 @@ export type IdOf<P extends Part> = (typeof PARTS)[P][number]["id"];
 export type Outfit = { [P in Part]: IdOf<P> };
 export const PART_NAMES = Object.keys(PARTS) as Part[];
 
-/** What a part offers, as a plain list. */
+/** Everything there is for a part, put away or not: all of it can be drawn and saved. */
 export const choicesOf = (part: Part): readonly Choice[] => PARTS[part];
+/** What someone can pick for a part. Something that's put away is only there for whoever has it on (`worn`). */
+export const offered = (part: Part, worn: readonly string[]) => choicesOf(part).filter((c) => !c.away || worn.includes(c.id));
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
 export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
@@ -155,7 +165,7 @@ const OFTEN: Partial<Record<Part, number>> = { glasses: 0.35, face: 0.4, hat: 0.
 /** One made up at random. A good share of them are plain butter, so a row of boxes still looks like popcorn. */
 export function surpriseOutfit(random: () => number = Math.random): Outfit {
   return make((part) => {
-    const all = choicesOf(part), often = OFTEN[part];
+    const all = offered(part, []), often = OFTEN[part];
     if ((often !== undefined && random() >= often) || (part === "flavor" && random() < 0.35)) return all[0].id;
     const from = often === undefined ? 0 : 1;
     return all[from + Math.floor(random() * (all.length - from))].id;

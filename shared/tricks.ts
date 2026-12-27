@@ -6,7 +6,7 @@ import type { Outfit } from "./outfit.ts";
 
 /** `raise` is only holding it up. */
 export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
@@ -66,13 +66,13 @@ export function burning(s: number): { scale: number; left: number; down: number;
 }
 
 /**
- * One swing of a sword. `aim` is which way the blade points when it meets what it's for, in degrees from straight up, and `side` is which side of
+ * One swing of a sword or a machete. `aim` is which way the blade points when it meets what it's for, in degrees from straight up, and `side` is which side of
  * that it comes from. The hand goes `x` and `y` from where it rests.
  */
 export interface Cut { at: number; aim: number; side: 1 | -1; x: number; y: number }
 /** How long a swing takes, and when in it the blade is where it's aimed, in seconds. */
 export const SLASH = 0.36, MEETS = 0.066;
-/** How the drawing of a sword is turned by itself. */
+/** How the drawing of a sword or a machete is turned by itself. */
 const TILT = 10;
 /** Where the sword is, so many seconds into a swing, and how much there is to see of the swish behind it. */
 export function slashOf(c: Cut, s: number): { turn: number; x: number; y: number; swish: number } {
