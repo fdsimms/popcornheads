@@ -427,6 +427,15 @@ export const MIGRATIONS: string[] = [
   );
   `,
   `
+  -- When the closest guesses for a prize tie, everyone votes on who gets it (questions.ts). tied is who it's between, as a JSON list, and stays
+  -- afterwards. vote_by is the last day to vote, and null once that's over.
+  ALTER TABLE questions ADD COLUMN tied TEXT;
+  ALTER TABLE questions ADD COLUMN vote_by TEXT;
+  ALTER TABLE guesses ADD COLUMN vote TEXT REFERENCES people(id) ON DELETE SET NULL;
+  -- opened is now 1 for someone who knows what happened and 2 for someone who knows who won too, which only a vote makes two different things.
+  UPDATE guesses SET opened = 2 WHERE opened = 1;
+  `,
+  `
   -- Weekly questions (weekly.ts). A title's setup is JSON, and each question it asks says which of them it is.
   ALTER TABLE titles ADD COLUMN weekly TEXT;
   -- 1 once nobody wants to be reminded to have things drawn for it.

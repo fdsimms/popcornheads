@@ -11,7 +11,7 @@ import { daysBetween } from "../../shared/rules.ts";
 import { itemFor, itemName } from "../../shared/weekly.ts";
 import type { Person, Question, State, Title } from "../../shared/types.ts";
 
-// Questions about what's on, and what guessing right wins (shared/questions.ts): the pieces the screens for them share, and where the rest of the
+// Questions about what's on, and what the closest guess wins (shared/questions.ts): the pieces the screens for them share, and where the rest of the
 // app sends someone to them. The screens are screens/Question.tsx and screens/Ask.tsx.
 
 /** What a question is about, wherever it is now. */
@@ -104,7 +104,7 @@ export function Tally({ q, guesses, happened }: { q: Question; guesses: Record<s
 export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "rest" }) {
   const { s } = useApp();
   const over = (id: string) => { const past = s.history.find((p) => p.title.id === id); return past ? (past.finishedOn ? daysBetween(past.finishedOn, s.today) : Infinity) : null; };
-  const about = s.questions.filter((q) => (!of || q.title === of.id) && (!only || (q.prize && q.title === s.now?.id) === (only === "lead"))), due = (what: ReturnType<typeof dueOn>) => about.filter((q) => dueOn(q, titleIn(s, q.title)?.watched ?? 0, over(q.title)) === what);
+  const about = s.questions.filter((q) => (!of || q.title === of.id) && (!only || (q.prize && q.title === s.now?.id) === (only === "lead"))), due = (what: ReturnType<typeof dueOn>) => about.filter((q) => dueOn(q, s.me.id, titleIn(s, q.title)?.watched ?? 0, over(q.title)) === what);
   const small = due("guess").filter((q) => !q.prize && !q.weekly);
   // Each episode's weekly ones are answered together.
   const weeks = [...new Set(due("guess").filter((q) => q.weekly).map((q) => `${q.title}/${q.locks}`))];
@@ -122,7 +122,9 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
         const [title, locks] = key.split("/"), n = due("guess").filter((q) => q.weekly && `${q.title}/${q.locks}` === key).length;
         return <Prompt key={key} href={`/week/${key}`} left={<Mark d={ICONS.ask} />} head={`Episode ${locks}: ${n === 1 ? "1 question" : `${n} questions`}`} text={`Locks before episode ${locks}`} />;
       })}
-      {due("guess").filter((q) => q.prize).map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.words} text={["Guess right and win a prize", `Locks ${locksText(kind(q), q.locks)}`]} />)}
+      {due("vote").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Vote on who gets the prize" text={q.words} />)}
+      {due("won").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="See who won the prize" text={q.words} />)}
+      {due("guess").filter((q) => q.prize).map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head={q.words} text={["The closest guess wins a prize", `Locks ${locksText(kind(q), q.locks)}`]} />)}
       {[...new Set(small.map((q) => q.title))].map((title) => {
         const [q, ...more] = small.filter((x) => x.title === title).sort((a, b) => a.locks - b.locks), locks = locksText(kind(q), q.locks);
         if (!more.length) return <Prompt key={title} href={questionPath(q, back)} left={left(q)} head={q.words} text={`Locks ${locks}`} />;

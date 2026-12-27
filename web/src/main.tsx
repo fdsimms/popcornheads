@@ -11,6 +11,7 @@ import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
+import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
 import { Dress } from "./screens/Dress.tsx";
@@ -96,4 +97,4 @@ function Lost() {
 
 registerWorker();
 openFromPhone();
-createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /><Welcome /></StrictMode>);

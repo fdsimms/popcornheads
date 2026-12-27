@@ -28,12 +28,13 @@ come up at every finale: what's next, and when.
 - **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
-- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever had it wrong until only the
+- **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
 - **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
   word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
-- **Prizes**: one question for each show is for its prize, something for your box to hold that only people who guessed right can have, like a gold
-  flare gun for Outlast. You have to get all of it right. If nobody does, nobody wins it. If a show has no prize yet, whoever wins gets it once there is one.
+- **Prizes**: one question for each show is for its prize, something for your box to hold that only whoever wins it can have, like a gold
+  flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
+  gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcorn box
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is

@@ -1,11 +1,28 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { mailButton } from "../../shared/mail.ts";
 import { api, messageOf } from "./api.ts";
+import { app, appOpensApps } from "./phone.ts";
 import { Field } from "./ui.tsx";
 
 /** An email, and the code that was sent to it. The server wants both again with whatever they're for. */
 export interface Checked {
   email: string;
   emailCode: string;
+}
+
+/** An iPad says it's a Mac, and only its touch screen gives it away. */
+const iphone = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** Opens the email the code went to, when the address says where that is. An older iPhone app can't, so it has no button. */
+function OpenMail({ to }: { to: string }) {
+  const button = app && !appOpensApps ? null : mailButton(to, iphone());
+  if (!button) return null;
+  // A website opens beside this page, never in place of it, or the box for the code is gone.
+  return (
+    <a className="btn" href={button.href} {...(button.href.startsWith("https:") && { target: "_blank", rel: "noreferrer" })}>
+      {button.label}
+    </a>
+  );
 }
 
 /** The address a code is on its way to, for this page, until the code runs out. */
@@ -79,6 +96,7 @@ export function EmailCode({ ask = {}, label = "Your email", hint, first, remembe
   return (
     <form className="stack" onSubmit={(e) => (e.preventDefault(), void check(code))}>
       <p style={{ overflowWrap: "anywhere" }}>We emailed a code to <b>{sentTo}</b>.</p>
+      <OpenMail to={sentTo} />
       <Field label="Code" hint="6 digits. If it isn't there in a minute, check your spam folder.">
         {(id) => (
           <input

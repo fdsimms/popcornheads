@@ -98,7 +98,7 @@ function remap(ctx: Ctx, q: QuestionRow, people: string[]) {
 
 /** The questions that pass the item, of one show whose answers I've looked at, oldest first. */
 function seen(ctx: Ctx, rows: QuestionRow[]) {
-  const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened = 1");
+  const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened > 0");
   return rows.filter((q) => q.weekly === "home" && q.answer !== null && mine.get(q.id, ctx.me!.id)).sort((a, b) => a.locks - b.locks);
 }
 /** Who had it right, of the people still in the group. */
