@@ -333,7 +333,7 @@ export class Toss {
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
-      this.birds = this.birds.filter((b) => b.id !== id);
+      for (const b of this.birds) if (b.id === id) this.shoo(b);
       changed = true;
     }
     if (!changed) return;
@@ -547,7 +547,7 @@ export class Toss {
     const back = t.hat.tick(dt, ground, at, turn, rim), holds = !!t.hat.loose?.cling;
     if (holds !== held) this.stale = true;
     // Beside it, or under it when there's no room for that on the left.
-    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Eep!");
+    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Whee!");
     if (!back) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
@@ -1077,6 +1077,14 @@ export class Toss {
 
   // ----- A toucan
 
+  /** Takes a toucan off the page before it's done, and drops what's in its beak, or that would hang there for good. */
+  private shoo(bird: Bird) {
+    this.birds = this.birds.filter((o) => o !== bird);
+    const b = this.bits.find((o) => o.id === bird.bit);
+    if (b) b.beak = false;
+    this.stale = true;
+  }
+
   private perch = (t: Tub) => this.at(t, 104, 95);
   private takeOff(t: Tub) {
     const bird = this.birds.find((b) => b.id === t.id);
@@ -1110,8 +1118,7 @@ export class Toss {
     for (const bird of this.birds) {
       const t = this.tubs.get(bird.id);
       if (!t) {
-        this.birds = this.birds.filter((o) => o !== bird);
-        this.stale = true;
+        this.shoo(bird);
         continue;
       }
       const s = this.clock - bird.since, big = t.spot.k, beak = () => [bird.x + bird.face * 38 * big, bird.y + 2 * big] as const;

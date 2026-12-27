@@ -5,11 +5,12 @@ import { GRIPPING } from "./outlast.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 
-// The hand vacuum on Now (toss.tsx), which comes out when there's a lot of popcorn lying about. It's held by the handle, from above, and its
-// mouth is below the finger and to the left, pointing down at the popcorn, so what it's taking can be seen. What it does to the popcorn is in shared/toss.ts.
+// The hand vacuum on Now (toss.tsx), which comes out when there's a lot of popcorn lying about. While it waits it lies flat on the floor, among
+// what it's there for (the owner's choice, 27 December 2026, over waiting tipped above it, poking in from the edge, or sitting in a round button).
+// Taken hold of, it tips: its mouth is below the finger and to the left, pointing down at the popcorn, so what it's taking can be seen. What it does to the popcorn is in shared/toss.ts.
 
 /** Where the mouth goes from the finger, and where it waits from the bottom right corner of the room. */
-const AHEAD = [-48, 56] as const, WAITS = [-96, -14] as const;
+const AHEAD = [-48, 56] as const, WAITS = [-96, -17] as const;
 /** Where the mouth is in the button, from its top left corner (styles.css). */
 const GRIP = [14, 80] as const;
 
@@ -70,7 +71,7 @@ export class HandVacuum {
   }
 }
 
-// Drawn lying flat with the mouth at 0, 0, then tipped so it points down and to the left.
+// Drawn lying flat with the mouth at 0, 0, then tipped so it points down and to the left. While it waits, the styles turn it back.
 const WIND = ["M-8 -9q-5 -2 -9 -6", "M-10 0q-6 0 -11 0", "M-8 9q-5 2 -9 6"].map((d) => pen(d, 2.6, CREAM));
 const HANDLE = strap("M54 -15C54 -35 85 -33 82 -8", 7, "#6A3F86", THIN);
 const NOZZLE = solid("M0 -13Q-3 0 0 13L27 9V-9Z", "#6A3F86", THIN) + pen("M5 -8V8", 2, "#2B1020", 0.45);
@@ -96,7 +97,10 @@ export function Vacuum({ tool, out, inside, clinging }: { tool: HandVacuum; out:
       // Left to React, so it mustn't change the classes `draw` puts here.
       data-leaving={out ? undefined : ""}
       className="vacuum"
-      ref={(el) => void (tool.el = el)}
+      ref={(el) => {
+        tool.el = el;
+        el?.style.setProperty("--tipped", `${TIPPED}deg`);
+      }}
       onAnimationEnd={(e) => e.animationName === "vacuum-out" && setHere(false)}
     >
       <button

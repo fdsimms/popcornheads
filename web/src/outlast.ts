@@ -91,6 +91,9 @@ export const PRINTS = {
   vines: () =>
     strap("M27 60Q38 74 30 88Q24 102 35 114Q45 126 36 148M94 58Q83 74 91 90Q96 104 85 115Q74 126 85 148M33 118Q60 142 87 117", 2.6, FERN, THIN) +
     [[32, 74, 100, 12], [29, 92, -60, 11], [31, 108, 96, 12], [41, 126, 60, 12], [36, 140, -70, 11], [88, 75, -100, 12], [92, 94, 60, 11], [88, 110, -100, 12], [79, 126, -60, 12], [85, 140, 70, 11], [60, 131, 0, 10], [54, 130, 150, 11], [67, 130, 200, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.6, i % 2 ? LEAF : LIME)).join(""),
+  crabs: CLIMBING,
+};
+export const CLOTHES = {
   "safari-vest": () =>
     bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
     solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", KHAKI) +
@@ -101,7 +104,6 @@ export const PRINTS = {
           bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
-  crabs: CLIMBING,
 };
 export const GLASSES = {
   binoculars: ({ mood: m, x: gx, y: gy }: Face) =>
@@ -165,8 +167,8 @@ const ARM = strap("M12 -5Q20 -5 23.5 -12", 4.4, FROG.green, THIN) + toe(20.4, -1
 /** An arm that's holding on to something up above, all stretched out (`ARMS`, shared/hat.ts), and both hands, which go in front of what that is: the rim of a vacuum that lies on its side, with its mouth on the left (vacuum.tsx). */
 const HOLD = strap("M12 -5Q21 -25 6 -46", 4.4, FROG.green, THIN);
 export const GRIPPING = [-6, 6].map((y) => turn(`translate(0 ${y})`, strap("M-3 0H2", 4.4, FROG.green, THIN) + toe(3.4, -3.6) + toe(6.4, 0) + toe(3.4, 3.6))).join("");
-/** Eyes like saucers. */
-const WIDE = [-1, 1].map((s) => solid(oval(s * 11.5, -21.5, 8.6), FROG.green) + bit(oval(s * 11.7, -22, 6.8), CREAM) + `<g class="stare">${bit(oval(s * 11.7, -22, 2.9), "#DF5B34") + bit(oval(s * 11.7, -22, 1.4))}</g>`).join("");
+/** The grin it has while it hangs there, with its tongue in it. */
+const GRIN = bit("M-10 -10.4Q0 -6.4 10 -10.4Q9.4 .6 0 .6Q-9.4 .6 -10 -10.4Z") + bit("M-5.6 -1.4Q0 -6.2 5.6 -1.4Q3.4 .6 0 .6Q-3.4 .6 -5.6 -1.4Z", "#F2718E");
 /** Where the line around its throat can be seen (`Shared`, popcorn.tsx): outside its body, and over its toes. */
 export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5 -1.5H-14.5Z";
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
@@ -255,7 +257,7 @@ export const HATS = {
   },
   "tree-frog": {
     // What has a class moves (frog.tsx, and styles.css), and what's see-through is only there some of the time. It's `sat` on its legs, and
-    // `sprung` when it's in the air. When it hangs from the vacuum it has other arms, `cling`, and its eyes are `wide`.
+    // `sprung` when it's in the air. When it hangs from the vacuum it has other arms, `cling`, and a `grin`.
     draw: () =>
       hidden("cling", both(HOLD)) +
       hidden("sprung", both(part("kick", LEG) + part("reach", ARM))) +
@@ -268,8 +270,7 @@ export const HATS = {
             "eyes",
             [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
               hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
-          ) +
-          hidden("wide", WIDE),
+          ),
       ) +
       part("sat", [-1, 1].flatMap((s) => [-5, 0, 5].map((k) => toe(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6))).join("")) +
       // Its throat is its belly swelling up over its toes. The line around it stops at the body, so there's one line around all of the frog.
@@ -278,7 +279,8 @@ export const HATS = {
         `<g clip-path="url(#frog)">${hidden("throat", solid(THROAT, FROG.green, LINE * 2))}</g>` +
           hidden("throat", BELLY) +
           part("smile", pen("M-9 -9Q0 -4.5 9 -9", 1.7)) +
-          hidden("gape", bit(oval(0, -7.4, 6.4, 4))),
+          hidden("gape", bit(oval(0, -7.4, 6.4, 4))) +
+          hidden("grin", GRIN),
       ),
   },
   crabs: { draw: CLIMBING },

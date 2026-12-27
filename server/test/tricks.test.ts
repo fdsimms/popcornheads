@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
+import { fullHeap } from "../../shared/pile.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import { AJAR, PUFFS, STAYS, TAKES, type Trick, WHEN, armOf, burning, liftOf, trickOf } from "../../shared/tricks.ts";
 
@@ -188,7 +189,7 @@ describe("a clapperboard", () => {
     t.use("front/ana");
     run(3);
     expect(t.bits).toEqual([]);
-    expect(t.tubs.get("front/ben")!.pile.pieces.every((p) => p.flavor === undefined && p.id < 6)).toBe(true);
+    expect(t.tubs.get("front/ben")!.pile.pieces).toEqual(fullHeap("mound", "wait"));
   });
   it("leaves alone what somebody is holding", () => {
     const { t, run } = start(["clapperboard"]);
@@ -407,6 +408,20 @@ describe("a toucan", () => {
     t.seat(ids.slice(1).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
     run(0.1);
     expect(t.birds).toEqual([]);
+  });
+  it("drops what's in its beak when its box goes, or is a new one because they changed their answer", () => {
+    for (const change of ["leaves", "answers"]) {
+      const { t, ids, run, rest, seat } = start(["toucan"]);
+      t.use("front/ana");
+      for (let i = 0; i < 300 && !t.bits.some((b) => b.beak); i++) t.tick(1 / 60);
+      expect(t.bits.some((b) => b.beak), change).toBe(true);
+      if (change === "answers") seat(["out", "in", "in", "in"]);
+      else t.seat(ids.filter((id) => !id.endsWith("ana")).map((id): Seated => ({ id, hand: "none", mood: "in", hat: "none", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
+      run(0.1);
+      expect(t.birds, change).toEqual([]);
+      expect(t.bits.filter((b) => b.beak), change).toEqual([]);
+      expect(rest(), change).toBeLessThan(39);
+    }
   });
   it("only squawks with less motion", () => {
     const { t, run, said } = start(["toucan"], undefined, true);
