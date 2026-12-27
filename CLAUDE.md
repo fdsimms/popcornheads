@@ -160,7 +160,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
 - **Holding your own box on Now opens everything you could hold instead** (`web/src/holding.tsx`; the owner's choice, 27 December 2026, over a button under the
   boxes and a row along the bottom that stays open). Slide to one and let go, or let go and then tap one. Your boxes try on what the finger is over, and a pick
   is saved right away. A plain tap still uses what's in your hand, and opens this when that's nothing. Each device is told about it once. A new trick needs a few words in `TAP`
-  there, short enough to fit beside its name. It lists what Settings does, so ask `offeredBySet` with what they've won (`wonBy`).
+  there, short enough to fit beside its name. Saved outfits are a row at the top, tried on and picked the same way. It lists what Settings does, so ask `offeredBySet` with what they've won (`wonBy`).
 - **Something else in a hand never changes the rest of the box** (`seat`, `shared/toss.ts`), because trying things on would fill it up again and put its hat back. What it was
   doing with the last thing is over, so a trick that does something later checks that it's still being held. What somebody puts on is told to the
   group's other phones at once (`tellDressed`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.

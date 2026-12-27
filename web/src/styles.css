@@ -240,7 +240,20 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .holding[role="dialog"] { container: holding / inline-size; }
 @container holding (max-width: 17rem) { .holding > p > * { flex: 1 0 100%; min-height: 1lh; } }
 /* They grow less than the words with large text, so everything there is still fits. */
-.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(2.75rem, 56px), 1fr)); gap: 2px 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(2.75rem, 56px), 1fr)); gap: 2px 0; }
+/* What scrolls: saved outfits in one row, which is swiped for the rest, and the things under it. */
+.wardrobe { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.outfits { display: grid; grid-auto-flow: column; grid-auto-columns: min(4.25rem, 84px); gap: 0 2px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 0.3rem; margin-bottom: 0.3rem; border-bottom: 2px solid var(--paper-soft); }
+/* It stays put while the things scroll, unless that would leave no room for them: a short screen, or large text. */
+@media (min-height: 500px) {
+  @container holding (min-width: 17rem) {
+    .outfits { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+    .wardrobe:has(.outfits) { scroll-padding-top: 5rem; }
+  }
+}
+.outfits > button { border: 0; background: none; padding: 0; height: min(4.25rem, 84px); border-radius: 15px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.outfits > button[aria-pressed="true"] { background: var(--paper-soft); box-shadow: inset 0 0 0 3px var(--on-paper); }
+.outfits > button:focus-visible { outline: 3px solid transparent; outline-offset: -2px; }
 .things > button { border: 0; background: none; padding: 0; height: min(3.0625rem, 60px); display: grid; place-items: center; border-radius: 15px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .things > button[aria-pressed="true"] { background: var(--paper-soft); box-shadow: inset 0 0 0 3px var(--on-paper); }
 /* The one a keyboard is on is always the pressed one, so a ring of its own would only stay behind when a finger moves on. This one shows with forced colors. */

@@ -5,11 +5,12 @@ import { Alone } from "./art.tsx";
 import { wonBy } from "./asking.tsx";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
-import { type Outfit, nameOf, offeredBySet } from "../../shared/outfit.ts";
+import { Box } from "./popcorn.tsx";
+import { type Outfit, nameOf, offeredBySet, sameOutfit, wornIn } from "../../shared/outfit.ts";
 import { type Trick, trickOf } from "../../shared/tricks.ts";
 import type { Person } from "../../shared/types.ts";
 
-// Changing what's in your hand on Now, without going to Settings: hold your own box, slide to something else and let go. Letting go first and then
+// Changing what's in your hand on Now, or putting on a saved outfit, without going to Settings: hold your own box, slide to something else and let go. Letting go first and then
 // tapping one does the same, and so does a tap when there's nothing in your hand (the owner's choice, 27 December 2026, over a button under the
 // boxes and a row along the bottom that stays open). Your box tries on whatever the finger is over, so both of yours do. A pick is saved right
 // away, and there's nothing to press after it. A plain tap still uses what you're holding.
@@ -40,13 +41,18 @@ const TAP: Record<Trick, string> = {
 };
 const tapText = (hand: Thing) => (hand === "none" ? "" : TAP[trickOf(hand)]);
 
+/** One thing in the menu: something for your hand, or a saved outfit, which is put on whole. */
+type Choice = `hand:${Thing}` | `outfit:${string}`;
+
 interface Hand {
-  /** What's in it, saved or about to be. */
-  has: Thing;
-  /** What the box has on instead while a finger is over it. */
-  tried: Thing | null;
-  tryOn: (hand: Thing | null) => void;
-  pick: (hand: Thing) => void;
+  /** What you have on, saved or about to be. */
+  has: Outfit;
+  /** What the box has on instead while a finger is over something. */
+  tried: Outfit | null;
+  /** Which thing in the menu that finger is over. */
+  over: Choice | null;
+  tryOn: (choice: Choice | null) => void;
+  pick: (choice: Choice) => void;
   /** Whether this device has been told that a box can be held. */
   told: boolean;
   tell: () => void;
@@ -66,20 +72,26 @@ const wasTold = () => {
 
 /** Goes around a screen with your own box on it. */
 export function Holding({ children }: { children: ReactNode }) {
-  const { me, act } = useApp();
-  const [tried, tryOn] = useState<Thing | null>(null);
+  const { me, s, act } = useApp();
+  const [over, tryOn] = useState<Choice | null>(null);
   // Only until it's saved. If that doesn't work, `act` says why and the old one is back.
-  const [picked, setPicked] = useState<Thing | null>(null);
+  const [picked, setPicked] = useState<Outfit | null>(null);
   const [told, setTold] = useState(wasTold);
-  const has = picked ?? me.outfit.hand;
-  const now = useRef({ outfit: me.outfit, has }), picks = useRef(0);
-  now.current = { outfit: me.outfit, has };
-  const pick = useCallback((hand: Thing) => {
+  const has = picked ?? me.outfit;
+  /** What you'd have on with one thing from the menu. Null for a saved outfit that has been removed since. */
+  const wear = (choice: Choice): Outfit | null => {
+    const [kind, id] = choice.split(":");
+    return kind === "hand" ? { ...has, hand: id as Thing } : (s.me.outfits.find((o) => o.id === id)?.outfit ?? null);
+  };
+  const now = useRef({ has, wear }), picks = useRef(0);
+  now.current = { has, wear };
+  const pick = useCallback((choice: Choice) => {
     tryOn(null);
-    if (hand === now.current.has) return;
+    const next = now.current.wear(choice);
+    if (!next || sameOutfit(next, now.current.has)) return;
     const n = ++picks.current;
-    setPicked(hand);
-    void act("/me", { outfit: { ...now.current.outfit, hand } }).then(() => n === picks.current && setPicked(null));
+    setPicked(next);
+    void act("/me", { outfit: next }).then(() => n === picks.current && setPicked(null));
   }, [act]);
   const tell = useCallback(() => {
     setTold(true);
@@ -87,19 +99,23 @@ export function Holding({ children }: { children: ReactNode }) {
       localStorage.setItem(TOLD, "1");
     } catch {}
   }, []);
-  const hand = useMemo(() => ({ has, tried, tryOn, pick, told, tell }), [has, tried, pick, told, tell]);
-  return <Yours.Provider value={hand}>{children}</Yours.Provider>;
+  const tried = over && wear(over);
+  return <Yours.Provider value={{ has, tried, over, tryOn, pick, told, tell }}>{children}</Yours.Provider>;
 }
 
 /** Somebody as they are, or you with what you're trying on. */
 export function useTried(p: Person): Person {
   const { s } = useApp(), { has, tried } = useContext(Yours)!;
-  const hand = p.id === s.me.id ? (tried ?? has) : p.outfit.hand;
-  return useMemo(() => (hand === p.outfit.hand ? p : { ...p, outfit: { ...p.outfit, hand } }), [p, hand]);
+  const outfit = p.id === s.me.id ? (tried ?? has) : p.outfit;
+  // What's tried on is made new each time, so it's compared by what's in it.
+  const worn = useRef(outfit);
+  if (!sameOutfit(worn.current, outfit)) worn.current = outfit;
+  const on = worn.current;
+  return useMemo(() => (sameOutfit(on, p.outfit) ? p : { ...p, outfit: on }), [p, on]);
 }
 
 /** What the finger is over, however the press began. */
-const thingAt = ({ clientX: x, clientY: y }: PointerEvent) => (document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-thing]")?.dataset.thing as Thing | undefined) ?? null;
+const choiceAt = ({ clientX: x, clientY: y }: PointerEvent) => (document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-choice]")?.dataset.choice as Choice | undefined) ?? null;
 
 /**
  * Holding one of your own boxes on Now. `hold` goes on its element and `swap` in it. `menu` goes beside it, because a press on something React has inside
@@ -108,6 +124,7 @@ const thingAt = ({ clientX: x, clientY: y }: PointerEvent) => (document.elementF
  */
 export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; stop: boolean; box: () => HTMLElement | undefined; floor: () => number; drop: (pointer: number) => void }) {
   const { has, tryOn, pick, told, tell } = useContext(Yours)!;
+  const outfits = useApp().s.me.outfits.length > 0;
   const [open, setOpen] = useState(false);
   const [el, setEl] = useState<HTMLElement>();
   useLayoutEffect(() => setEl(mine ? box() : undefined), [mine]);
@@ -143,14 +160,14 @@ export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; st
       all.signal.addEventListener("abort", () => (clearTimeout(timer), (held.current = false)));
       const on = (name: "pointermove" | "pointerup" | "pointercancel", what: (e: PointerEvent) => void) => addEventListener(name, (e) => e.pointerId === pointerId && what(e), { signal: all.signal });
       on("pointermove", (e) => {
-        if (held.current) tryOn(thingAt(e));
+        if (held.current) tryOn(choiceAt(e));
         else if (Math.hypot(e.clientX - x, e.clientY - y) > SLIP) all.abort();
       });
       on("pointerup", (e) => {
-        const thing = held.current ? thingAt(e) : null;
+        const choice = held.current ? choiceAt(e) : null;
         all.abort();
         // Let go anywhere else, it stays open to tap one.
-        if (thing) (pick(thing), setOpen(false));
+        if (choice) (pick(choice), setOpen(false));
       });
       on("pointercancel", () => (all.abort(), tryOn(null)));
     },
@@ -172,8 +189,8 @@ export function useHolding({ mine, stop, box, floor, drop }: { mine: boolean; st
     hold: mine ? hold : {},
     open: show,
     // Nobody can hold a box with a keyboard or a screen reader. With nothing in their hand, the box itself opens the menu.
-    swap: stop && has !== "none" && <button type="button" className="swap" aria-label="Change what's in your hand" aria-haspopup="dialog" onClick={show} />,
-    menu: el && sheet && createPortal(open ? <Menu box={el} floor={floor} close={() => setOpen(false)} /> : !told && stop && <Tip box={el} floor={floor} close={tell} />, sheet),
+    swap: stop && has.hand !== "none" && <button type="button" className="swap" aria-label={outfits ? "Change your outfit or what's in your hand" : "Change what's in your hand"} aria-haspopup="dialog" onClick={show} />,
+    menu: el && sheet && createPortal(open ? <Menu box={el} floor={floor} close={() => setOpen(false)} /> : !told && stop && <Tip outfits={outfits} box={el} floor={floor} close={tell} />, sheet),
   };
 }
 
@@ -211,17 +228,18 @@ function Bubble({ box, floor, children, ...rest }: { box: HTMLElement; floor: ()
   return <div ref={root} className="holding" {...rest}>{children}</div>;
 }
 
-const Tip = ({ close, ...at }: { box: HTMLElement; floor: () => number; close: () => void }) => (
+const Tip = ({ outfits, close, ...at }: { outfits: boolean; box: HTMLElement; floor: () => number; close: () => void }) => (
   <Bubble {...at} role="note" className="holding tip">
-    <span>Hold your box to change what's in your hand.</span>
+    <span>Hold your box to change {outfits ? "your outfit or what's in your hand" : "what's in your hand"}.</span>
     <button type="button" className="btn small" onClick={close}>OK</button>
   </Bubble>
 );
 
 function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; close: () => void }) {
-  const { me, s } = useApp(), { has, tried, tryOn, pick } = useContext(Yours)!;
+  const { me, s } = useApp(), { has, tried, over, tryOn, pick } = useContext(Yours)!;
+  const { outfits } = s.me;
   // Something that's been put away can still be gone back to until this closes.
-  const [things] = useState(() => offeredBySet("hand", [has, ...wonBy(s, "hand")], s.sets).flatMap((set) => set.things));
+  const [things] = useState(() => offeredBySet("hand", [has.hand, ...wonBy(s, "hand")], s.sets).flatMap((set) => set.things));
   const all = useRef<HTMLDivElement>(null), shut = useRef(close);
   shut.current = close;
   const before = useRef(document.activeElement as HTMLElement | null);
@@ -240,21 +258,37 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
   }, [tryOn]);
   // The press that opened it began on the box, so what comes of that isn't a tap beside the menu.
   const beside = useRef(false);
-  const on = tried ?? has;
+  const on = (tried ?? has).hand;
+  // Only one thing is marked: the outfit that's being tried, or else what's in your hand.
+  const outfit = over?.startsWith("outfit:") ? outfits.findIndex((o) => `outfit:${o.id}` === over) : -1;
+  /** What a button for one thing does. */
+  const chooses = (choice: Choice) => ({
+    type: "button" as const, "data-choice": choice,
+    onPointerEnter: () => tryOn(choice), onFocus: () => tryOn(choice), onClick: () => (pick(choice), close()),
+  });
+  const away = { onPointerLeave: (e: Press) => e.pointerType === "mouse" && tryOn(null), onPointerCancel: () => tryOn(null) };
   return (
     <>
       <div className="beside" onPointerDown={() => (beside.current = true)} onClick={() => beside.current && close()} onContextMenu={(e) => e.preventDefault()} />
-      <Bubble box={box} floor={floor} role="dialog" aria-label="In your hand" onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()} onContextMenu={(e) => e.preventDefault()}>
-        <p aria-hidden="true"><b>{nameOf("hand", on)}</b><span>{tapText(on)}</span></p>
-        <div ref={all} className="things" onPointerLeave={(e) => e.pointerType === "mouse" && tryOn(null)} onPointerCancel={() => tryOn(null)}>
-          {things.map(({ id, name }) => (
-            <button
-              key={id} type="button" data-thing={id} aria-label={[name, tapText(id as Thing)].filter(Boolean).join(". ")} aria-pressed={id === on}
-              onPointerEnter={() => tryOn(id as Thing)} onFocus={() => tryOn(id as Thing)} onClick={() => (pick(id as Thing), close())}
-            >
-              {id === "none" ? NOTHING : <Alone svg={HANDS[id as Thing].draw(me.outfit.flavor, "in")} />}
-            </button>
-          ))}
+      <Bubble box={box} floor={floor} role="dialog" aria-label={outfits.length ? "In your hand, and saved outfits" : "In your hand"} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()} onContextMenu={(e) => e.preventDefault()}>
+        <p aria-hidden="true">{outfit < 0 ? <><b>{nameOf("hand", on)}</b><span>{tapText(on)}</span></> : <><b>Outfit {outfit + 1}</b><span>Saved outfit</span></>}</p>
+        <div ref={all} className="wardrobe" {...away}>
+          {outfits.length > 0 && (
+            <div className="outfits">
+              {outfits.map((o, i) => (
+                <button key={o.id} {...chooses(`outfit:${o.id}`)} aria-label={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} aria-pressed={i === outfit}>
+                  <Box of={{ box: me.box, outfit: o.outfit }} size="100%" view="-42 -50 206 206" />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="things">
+            {things.map(({ id, name }) => (
+              <button key={id} {...chooses(`hand:${id as Thing}`)} aria-label={[name, tapText(id as Thing)].filter(Boolean).join(". ")} aria-pressed={outfit < 0 && id === on}>
+                {id === "none" ? NOTHING : <Alone svg={HANDS[id as Thing].draw(has.flavor, "in")} />}
+              </button>
+            ))}
+          </div>
         </div>
       </Bubble>
     </>
