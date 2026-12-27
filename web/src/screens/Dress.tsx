@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 import { useApp } from "../app.tsx";
 import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
+import { OnlyButton } from "../only.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
@@ -9,7 +10,7 @@ import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -75,6 +76,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const spinning = useRef(0);
   useEffect(() => () => clearTimeout(spinning.current), []);
   const saved = useSavedToggle(on.outfit);
+  // Whether only what's being picked is shown, so a hat or a lot of crabs isn't in the way. It stays that way from one tab to the next.
+  // The owner's choice, 27 December 2026, over every tab always doing it.
+  const [only, setOnly] = useState(false);
   // How tall the row of tabs is, which changes with the size of the text. The headings under it pin right below (styles.css).
   const kinds = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -138,6 +142,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
     go(home);
   };
 
+  // Outfits and Shows are about the whole look, and a show's things go all over it, so nothing is put away there.
+  const canHide = tab.id !== "outfits" && tab.id !== "shows";
+  const shown = only && canHide ? { ...on, outfit: justPicking(on.outfit, tab.sets.map(([kind]) => kind)) } : on;
   if (made) return <Made me={me} others={others} />;
   const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : !guest || (kind !== "color" && kind !== "saved")));
   const keep = fresh ? "Done" : "Save";
@@ -153,9 +160,10 @@ export function Dress({ fresh }: { fresh: boolean }) {
           </div>
           <Plate name={me.name} />
           <button key={move.n} type="button" className={`star ${move.how}`} aria-label="Your box. Tap to make it jump." onClick={hop}>
-            <span><Box of={on} mood={mood} size="100%" alive /></span>
+            <span><Box of={shown} mood={mood} size="100%" alive /></span>
           </button>
           {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" outlined /></span>)}
+          {canHide && <OnlyButton only={only} onToggle={() => setOnly(!only)} />}
           <div className="moods" role="group" aria-label="How it looks for each answer">
             {MOODS.map(([m, word]) => <button key={m} type="button" aria-pressed={m === mood} onClick={() => setMood(m)}><Box of={on} mood={m} size="1.45rem" />{word}</button>)}
           </div>
@@ -198,7 +206,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
                 </>
               ) : (
                 offeredBySet(kind, theirs(kind), s.sets).map(({ show, things }, i, all) => {
-                  const grid = <Grid key={show ?? ""}>{things.map((x) => <OnOff key={x.id} thing={{ part: kind, ...x }} on={on} onPick={pick} />)}</Grid>;
+                  const grid = <Grid key={show ?? ""}>{things.map((x) => <OnOff key={x.id} thing={{ part: kind, ...x }} on={shown} onPick={pick} />)}</Grid>;
                   if (all.length < 2) return grid;
                   const at = `${kind} ${show}`, open = folds[at] ?? (i < 2 || things.some(({ id }) => id === me.outfit[kind]));
                   return <Fold key={at} show={show} open={open} onFold={() => setFolds((old) => ({ ...old, [at]: !open }))}>{grid}</Fold>;

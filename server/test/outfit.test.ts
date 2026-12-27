@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
 import { contrast } from "../../shared/color.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
@@ -349,6 +349,17 @@ describe("which shows there are things from", () => {
   it("goes by the name, however it's written", () => {
     for (const name of ["Love Is Blind", "love is blind", "Love Is Blind: UK", "LOVE IS BLIND, Habibi"]) expect(showFor({ kind: "show", name }), name).toBe("love-is-blind");
     for (const name of ["Love Is Blinding", "Is Love Is Blind", "Love", ""]) expect(showFor({ kind: "show", name }), name).toBeNull();
+  });
+});
+
+describe("seeing only what's being picked", () => {
+  const all = { ...plainOutfit(0), print: "crabs", face: "crabs", hat: "crabs", hand: "money", shape: "tower" } as Outfit;
+  it("puts away what would cover it, and leaves the popcorn and who it is", () => {
+    expect(justPicking(all, ["shape", "flavor"])).toEqual({ ...all, print: "stripes", face: "none", hat: "none", hand: "none" });
+  });
+  it("leaves on what's being picked", () => {
+    expect(justPicking(all, ["tint", "hat"])).toMatchObject({ hat: "crabs", print: "stripes", hand: "none" });
+    expect(justPicking(all, ["body", "color", "ink", "print", "clothes"])).toMatchObject({ print: "crabs", hat: "none" });
   });
 });
 
