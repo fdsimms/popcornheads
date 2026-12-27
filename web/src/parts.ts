@@ -35,11 +35,13 @@ export const PRINTS: Record<IdOf<"print">, () => string> = {
   "striped-shirt": () =>
     solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
+  // Low on purpose, with straps that go up the very edges, so that face paint shows.
   overalls: () =>
-    solid("M23 60L33 60L41 119H79L87 60H97L104 150H16Z", "#4F78B8") +
-    pen("M41.5 122.5H78.5", 1.2, "#C5D3E6") +
-    bit("M52 127H68V133Q68 138 60 138Q52 138 52 133Z", "#6A90CE") +
-    [39.5, 80.5].map((x) => bit(oval(x, 118, 3), GOLD)).join(""),
+    strap("M39.5 123L23 103L16 92M80.5 123L97 103L104 92", 5.5, "#4F78B8", THIN) +
+    solid("M16 124Q28 122 41 123H79Q92 122 104 124L106 150H14Z", "#4F78B8") +
+    pen("M41.5 126.5H78.5", 1.2, "#C5D3E6") +
+    bit("M52 130H68V134Q68 139 60 139Q52 139 52 134Z", "#6A90CE") +
+    [39.5, 80.5].map((x) => bit(oval(x, 123, 3), GOLD)).join(""),
   tuxedo: () =>
     bit("M46 117H74L60 146Z", CREAM) +
     solid("M18 113Q34 121 46 116L60 146L74 116Q86 121 102 113V152H18Z", "#43304F") +
