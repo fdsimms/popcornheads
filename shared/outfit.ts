@@ -229,6 +229,11 @@ export function outfitFrom(value: unknown): Outfit | null {
 
 /** Every part is the same, so there's no need to save it twice. */
 export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a[part] === b[part]);
+/** What can cover up something else. The rest is the popcorn and who it is, which are always there to see. */
+const COVERS: Part[] = ["print", "clothes", "face", "glasses", "hat", "hand"];
+/** An outfit with only what's being picked left on it, for seeing that by itself. Nothing comes off for real. */
+export const justPicking = (outfit: Outfit, picking: readonly string[]): Outfit =>
+  ({ ...outfit, ...Object.fromEntries(COVERS.filter((part) => !picking.includes(part)).map((part) => [part, PARTS[part][0].id])) });
 /** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
 export const MOST_SAVED = 24;
 /** What there is to see of an outfit, in words. */
