@@ -161,7 +161,7 @@ export function BigBox() {
   return (
     <svg className="bigbox" viewBox="0 0 390 272" aria-hidden="true">
       <rect width="390" height="214" fill="var(--page)" />
-      <svg width="390" height="214" overflow="hidden">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</svg>
+      <svg width="390" height="214" overflow="hidden" data-grab="">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</svg>
       <Art svg={solid(rimOf(-6, 396, 206, 34), CHERRY, 5)} />
     </svg>
   );
@@ -176,7 +176,7 @@ const SPILL: [x: number, y: number, size: number, turn: number][] = [
 export function Floor() {
   const wide = 360;
   return (
-    <svg className="floor" width="100%" height="96" aria-hidden="true">
+    <svg className="floor" width="100%" height="96" aria-hidden="true" data-grab="">
       <defs>
         <pattern id="spill" width={wide} height="96" patternUnits="userSpaceOnUse">
           {SPILL.flatMap(([x, y, size, turn], i) => [-wide, 0, wide].map((by) => <Loose key={`${i}${by}`} at={[x + by, y, size, turn]} v={i} />))}
@@ -195,7 +195,7 @@ export function Tub() {
   const stripe = (n: number) => `M${at(n, "top")} ${top}H${at(n + 1, "top")}L${at(n + 1, "bottom")} ${bottom - 5}H${at(n, "bottom")}Z`;
   return (
     <svg className="whole" viewBox="0 0 540 724" aria-hidden="true">
-      <g transform="translate(66 -6) scale(1.045)">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</g>
+      <g transform="translate(66 -6) scale(1.045)" data-grab="">{TOP.map(([x, y, size, turn, v], i) => <Loose key={i} at={[x, y, size, turn]} v={v + i} />)}</g>
       <Art svg={bit(body, WHITE) + [0, 2, 4, 6, 8].map((n) => bit(stripe(n), CHERRY)).join("") + `<path d="${body}" fill="none" stroke="${inkOf(CHERRY)}" stroke-width="7" stroke-linejoin="round"/>` + solid(rimOf(left - 14, right + 14, top - 6, 40), CHERRY, 7)} />
     </svg>
   );

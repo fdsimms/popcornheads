@@ -48,6 +48,18 @@ const DOES: Record<Trick, string> = {
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
 
+export function crumbsIn(dust: HTMLElement | null, x: number, y: number, howMany: number) {
+  for (let i = 0; i < howMany; i++) {
+    const c = document.createElement("i"), size = 4 + Math.random() * 3, dx = Math.random() * 68 - 34, dy = Math.random() * -34;
+    c.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+    dust?.append(c);
+    c.animate(
+      [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.4 }, { transform: `translate(${dx * 1.4}px, ${dy + 60}px)`, opacity: 0 }],
+      { duration: 520, easing: "ease-out" },
+    ).onfinish = () => c.remove();
+  }
+}
+
 class Stage {
   toss = new Toss({
     hit: (key, b, came) => this.tell(key, b, came, false),
@@ -318,15 +330,7 @@ class Stage {
     }
   }
   private crumbs(x: number, y: number, howMany: number) {
-    for (let i = 0; i < howMany; i++) {
-      const c = document.createElement("i"), size = 4 + Math.random() * 3, dx = Math.random() * 68 - 34, dy = Math.random() * -34;
-      c.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
-      this.dust?.append(c);
-      c.animate(
-        [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px)`, offset: 0.4 }, { transform: `translate(${dx * 1.4}px, ${dy + 60}px)`, opacity: 0 }],
-        { duration: 520, easing: "ease-out" },
-      ).onfinish = () => c.remove();
-    }
+    crumbsIn(this.dust, x, y, howMany);
   }
 
   // ===== Hands =====
@@ -531,7 +535,7 @@ export const TossPeople = ({ row, size = "4rem", ...rest }: { row: "group" | "ni
 const Drawn = memo(Box);
 
 /** A piece that's been pulled off. A tap eats it, and that tap doesn't also press whatever it was lying on. */
-const Loose = memo(function Loose({ id, v, popped, half, flavor, held, size, stage }: { id: number; v: number; popped: boolean; half: Bit["half"]; flavor: Flavor; held: boolean; size: number; stage: Stage }) {
+export const Loose = memo(function Loose({ id, v, popped, half, flavor, held, size, stage }: { id: number; v: number; popped: boolean; half: Bit["half"]; flavor: Flavor; held: boolean; size: number; stage: Pick<Stage, "bits" | "press"> }) {
   return (
     <div className={held ? "bit held" : "bit"} ref={(el) => void (el ? stage.bits.set(id, el) : stage.bits.delete(id))} onPointerDown={(e) => stage.press(e, { bit: id })} onTouchEnd={(e) => e.preventDefault()}>
       <Corn popped={popped} half={half} v={v} flavor={flavor} size={`${(popped ? 31 : 21) * size}px`} />
