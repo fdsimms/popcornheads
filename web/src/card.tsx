@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from "react";
 import { TitleAbout } from "./about.tsx";
 import { useApp } from "./app.tsx";
-import { Fix, Where } from "./have.tsx";
+import { Fix, useMissing, useNamed } from "./have.tsx";
 import { Box, Sticker } from "./popcorn.tsx";
-import { Name, Poster, Thumb, inLook, kindText, lengthText, lookOf, useByText } from "./ui.tsx";
+import { Facts, Name, Poster, Thumb, inLook, kindText, lengthText, lookOf } from "./ui.tsx";
 import type { Release, Title } from "../../shared/types.ts";
-import { dayText, nightFor } from "../../shared/rules.ts";
+import { copiesText, dayText, nightFor } from "../../shared/rules.ts";
 
 // A show or a game in its own colors: on the shelf and among the new seasons.
 
@@ -32,8 +32,10 @@ export function Card({ t, first, on, wide, children, under }: { t: Pick<Title | 
 
 /** An idea, with whoever added it sitting on top. What can be done with it opens underneath. */
 export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
-  const { s, act, busy, person } = useApp();
-  const by = useByText()(t);
+  const { s, act, busy, person, name } = useApp();
+  const missing = useMissing()(t);
+  const people = useNamed();
+  const copies = t.kind === "game" ? copiesText(t.copies, people) : [];
   const [open, setOpen] = useState(false);
   const adder = person(t.addedBy);
   const night = nightFor([s.night, s.after], t.id);
@@ -53,10 +55,16 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
         </>
       )}
     >
-      {lengthText(t) && <span>{lengthText(t)}</span>}
-      <Where t={t} />
-      {night && <span className="b">Set for {dayText(night.on, s.today)}</span>}
-      {by && !t.fromApp && <span>{by}</span>}
+      <Facts
+        rows={[
+          ["Length", lengthText(t)],
+          ["On", t.whereOn],
+          ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)],
+          ["Set for", night && <span className="b">{dayText(night.on, s.today)}</span>],
+          ["From", !t.fromApp && (t.addedBy === s.me.id ? "You" : t.addedBy && name(t.addedBy))],
+          ["", missing && <span className="b">{missing}</span>],
+        ]}
+      />
       <button className="link" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? "Close" : start ? "Start or change" : "Change"} ${t.name}`}>{open ? "Close" : start ? "Start or change it" : "Change it"}</button>
     </Card>
   );
