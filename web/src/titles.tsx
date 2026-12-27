@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useRef } from "react";
 import { flushSync } from "react-dom";
 import { Art } from "./art.tsx";
-import { type ShowTitle, inkOf } from "./draw.ts";
+import { CREAM, type ShowTitle, inkOf, num } from "./draw.ts";
 import { TITLES } from "./parts.ts";
 import { ICONS, Icon, wideness } from "./ui.tsx";
 import { type ShowId, showName } from "../../shared/outfit.ts";
@@ -14,21 +14,44 @@ const LEAN = [-5, 4, -3, 5, -4, 3, -5, 4, -2, 5, -4, 3], DOWN = [0, -3, 3, -2, 2
 const nth = (all: number[], i: number) => all[i % all.length];
 /** How wide a line of the name is, in ems. */
 const across = (line: string) => line.split(" ").reduce((n, word) => n + wideness(word) + 0.26, -0.26);
+/** How line `i` of something leans and goes up and down, for a `text`. */
+const crooked = (line: string, i: number, bob: number, size: number) => {
+  const down = [...line].map((_, j) => (nth(DOWN, j + i * 5) * bob * size) / 46);
+  return {
+    // Each is from where the letter before it is.
+    dy: down.map((d, j) => (d - (down[j - 1] ?? 0)).toFixed(2)).join(" "),
+    rotate: [...line].map((_, j) => (nth(LEAN, j + i * 3) * bob).toFixed(1)).join(" "),
+  };
+};
 /** The name around `x` and `y`, as big as fits in `room` by `tall`. All of its lines go under all of its letters, so none is drawn over a letter. */
 function Letters({ of: { lines, ink, bob }, x, y, room, tall }: { of: ShowTitle; x: number; y: number; room: number; tall: number }) {
   const size = Math.min(tall / (lines.length * 0.86), room / Math.max(...lines.map(across)));
-  const set = lines.map((line, i) => {
-    const down = [...line].map((_, j) => (nth(DOWN, j + i * 5) * bob * size) / 46);
-    return {
-      line,
-      y: y + size * (0.34 + (i - (lines.length - 1) / 2) * 0.9),
-      // Each is from where the letter before it is.
-      dy: down.map((d, j) => (d - (down[j - 1] ?? 0)).toFixed(2)).join(" "),
-      rotate: [...line].map((_, j) => (nth(LEAN, j + i * 3) * bob).toFixed(1)).join(" "),
-    };
-  });
+  const set = lines.map((line, i) => ({ line, y: y + size * (0.34 + (i - (lines.length - 1) / 2) * 0.9), ...crooked(line, i, bob, size) }));
   const each = (how: object) => set.map(({ line, ...at }, i) => <text key={i} x={x} {...at} textAnchor="middle" fontSize={size} fontFamily="Bagel Fat One" {...how}>{line}</text>);
   return <>{each({ fill: "none", stroke: inkOf(ink), strokeWidth: 6.4, strokeLinejoin: "round" })}{each({ fill: ink })}</>;
+}
+/** A long name on two lines, as even as they can be, so it doesn't have to be tiny. */
+function inTwo(text: string): string[] {
+  if (across(text) < 6) return [text];
+  const words = text.split(" ");
+  // A last initial stays beside the name.
+  const ways = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]).filter((lines) => lines.every((l) => l.length > 2));
+  if (!ways.length) return [text];
+  const widest = (lines: string[]) => Math.max(...lines.map(across));
+  return ways.reduce((a, b) => (widest(b) < widest(a) ? b : a));
+}
+/**
+ * Somebody's name, or a few words, in the same crooked letters, with the cream outline that boxes have. So it can be read on a page of any color, in a
+ * color that's never changed to suit the page. Like a title's, that has to be a light one. `size` is how big the letters are, as a CSS length, when there's room.
+ */
+export function Sticker({ children: text, color, size, lines = inTwo(text) }: { children: string; color: string; size: string; lines?: string[] }) {
+  const each = (how: object) => lines.map((line, i) => <text key={i} x="0" y={50 * i} {...crooked(line, i, 1, 50)} textAnchor="middle" fontSize="50" fontFamily="Bagel Fat One" strokeLinejoin="round" {...how}>{line}</text>);
+  const wide = num(Math.max(...lines.map(across)) * 50 + 24);
+  return (
+    <svg className="nameplate" viewBox={`${-wide / 2} -50 ${wide} ${50 * lines.length + 18}`} style={{ width: `min(100%, ${num(wide / 50)} * ${size})` }} role="img" aria-label={text}>
+      {each({ fill: CREAM, stroke: CREAM, strokeWidth: 15 })}{each({ fill: "none", stroke: inkOf(color), strokeWidth: 7 })}{each({ fill: color })}
+    </svg>
+  );
 }
 /** One show's title: along a band, or on a card with the name over what's from the show. */
 export function Title({ show, card }: { show: ShowId; card?: boolean }) {

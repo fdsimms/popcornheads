@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cast, credits } from "../../shared/credits.ts";
+import { cast, credits, roomEach, seats } from "../../shared/credits.ts";
 import type { Line } from "../../shared/talk.ts";
 
 const line = (id: string, by: string, at: number, pieces = 0, to: string | null = null): Line => ({ id, by, at, words: pieces ? "" : id, pieces, to });
@@ -21,5 +21,19 @@ describe("credits", () => {
   });
   it("stars whoever is watching first, then anyone who did or caught something", () => {
     expect(cast([line("a", "ben", 0, 1, "cam")], "ana")).toEqual(["ana", "ben", "cam"]);
+  });
+  // Eight in the group and four guests.
+  it.each([1, 2, 3, 4, 5, 8, 12])("puts %i people down the sides without anyone over somebody else, on the way down to Skip, or late for their name", (n) => {
+    const all = seats(n);
+    expect(all).toHaveLength(n);
+    expect(all.at(-1)!.right).toBe(false);
+    for (const side of [true, false]) {
+      const tops = all.filter((s) => s.right === side).map((s) => s.top);
+      tops.slice(1).forEach((top, i) => expect(top - tops[i]).toBeGreaterThanOrEqual(roomEach(n) - 1e-9));
+    }
+    for (const { top, after } of all) {
+      expect(top).toBeLessThan(75.01);
+      expect(after).toBeLessThan(3.61);
+    }
   });
 });

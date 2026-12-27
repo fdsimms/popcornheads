@@ -34,5 +34,16 @@ export function credits(lines: Line[], at: (ms: number) => string): Credit[] {
     ...(loudest ? [{ head: "The loudest minute", who: [], detail: at(loudest.from) }] : []),
   ];
 }
+/** How much of the screen's height people are spread over, in hundredths of it. */
+const SPREAD = 66;
+/**
+ * Where each of `n` people is down the sides: how far down, in hundredths of the screen, and how many seconds in they start to show. They take turns
+ * left and right, and the last is on the left, because Skip is under the right. They're spread over the same height however many there are, and
+ * everyone has started to show before a name gets to the middle.
+ */
+export const seats = (n: number): { right: boolean; top: number; after: number }[] =>
+  Array.from({ length: n }, (_, i) => ({ right: (n - 1 - i) % 2 === 1, top: 9 + (i * SPREAD) / Math.max(1, n - 1), after: 0.4 + i * Math.min(1.6, 3.2 / Math.max(1, n - 1)) }));
+/** The room each has, down to the next one on the same side. */
+export const roomEach = (n: number): number => (2 * SPREAD) / Math.max(2, n - 1);
 /** Everyone who's in them: whoever is watching, and anyone who said or threw something or was thrown at. `me` goes first. */
 export const cast = (lines: Line[], me: string): string[] => [...new Set([me, ...lines.flatMap((l) => (l.to ? [l.by, l.to] : [l.by]))])];
