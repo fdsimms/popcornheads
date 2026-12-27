@@ -26,7 +26,7 @@ type Kind = Part | "color" | "saved" | "code" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
   { id: "outfits", label: "Outfits", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["code", "Outfit code"], ["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
-  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
+  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
   { id: "mouth", label: "Mouth", icon: "M4 9h16q0 10-8 10T4 9zM8 9v3h8V9", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
@@ -41,11 +41,11 @@ const HANGER = TABS[0].icon;
 
 /** The part of the drawing a choice is in, up close. */
 const CLOSE: Record<Exclude<Part, "tint" | "ink">, string> = {
-  print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
+  body: "-8 34 136 118", print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
 };
 /** What's left off, up close, so nothing covers what's being picked. */
 const BARE: Partial<Record<Part, Partial<Outfit>>> = {
-  print: { clothes: "none", hat: "none", hand: "none", face: "none" }, clothes: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
+  body: { hat: "none", hand: "none" }, print: { clothes: "none", hat: "none", hand: "none", face: "none" }, clothes: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
   mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" },
 };
 
@@ -207,7 +207,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
 /** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
-const SORT: Record<Part, string> = { print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
+const SORT: Record<Part, string> = { body: "Box", print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
 const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
