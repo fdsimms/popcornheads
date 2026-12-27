@@ -3,11 +3,13 @@ import { ApiError, api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { useAwake, useOffset, useStream } from "../live.ts";
 import { calm } from "../reveal.tsx";
-import { type Boat, type Faces, type Pictures, SKY, Scene, along, artFor, facesOf, footOf } from "../sea.tsx";
+import { COAST } from "../beach.ts";
+import { type Boat, type Faces, type Pictures, Scene, along, artFor, facesOf, footOf } from "../sea.tsx";
 import { A, go } from "../route.tsx";
 import { ICONS, Icon, useBack } from "../ui.tsx";
 import { boxColor } from "../../../shared/boxes.ts";
 import { COUNT, CRABS, type Heard, type Race as Going, TIES, isOver, nth } from "../../../shared/race.ts";
+import type { Light } from "../../../shared/daylight.ts";
 import { listText } from "../../../shared/rules.ts";
 import { type InIt, Run } from "../../../shared/run.ts";
 
@@ -30,6 +32,8 @@ export function Race() {
 }
 
 function AtBeach() {
+  // The light there is when they get here, for as long as they stay, or the sea would be drawn again in the middle of a race.
+  const [light] = useState(useApp().s.light);
   const offset = useOffset(), [race, setRace] = useState<Going | null>(null);
   const run = useRef<Run | null>(null);
   const on = useStream("/race/live", useCallback((data: unknown) => {
@@ -38,10 +42,10 @@ function AtBeach() {
     else run.current?.hear(heard.by, heard.spot);
   }, []));
   useAwake(true);
-  useBack(SKY);
+  useBack(COAST[light].sky);
   return (
-    <div className="racing">
-      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} /> : <><Leave /><p className="wait">Loading</p></>}
+    <div className={light === "night" ? "racing at-night" : "racing"} style={{ background: COAST[light].sky }}>
+      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} light={light} /> : <><Leave /><p className="wait">Loading</p></>}
     </div>
   );
 }
@@ -53,7 +57,7 @@ function tellGot(id: string, crab: number | null, still: () => boolean) {
   send();
 }
 
-function Racing({ race, offset, run, on }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean }) {
+function Racing({ race, offset, run, on, light }: { race: Going; offset: number; run: MutableRefObject<Run | null>; on: boolean; light: Light }) {
   const { me, person } = useApp();
   // Who got there first is news about the same race, and so is a better idea of the server's clock.
   const crew = race.crew.join(), it = useMemo(() => new Run(race, me.id), [race.id, race.startsAt, crew, me.id]);
@@ -75,7 +79,7 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
     const el = canvas.current!, c = el.getContext("2d")!, faces = new Map<string, Faces | "coming">();
     let art: Pictures | null = null, scene: Scene | null = null, frame = 0, over = false, was = "", opened = false, broke = false, fixed = -9;
     const eye = { x: 0, y: 0, foot: 0, for: null as Run | null }, bumps = new Map<string, number>(), strokes = new Map<string, number>();
-    void artFor(innerWidth, innerHeight).then((made) => { if (!over) scene = new Scene((art = made), calm()); });
+    void artFor(innerWidth, innerHeight, light).then((made) => { if (!over) scene = new Scene((art = made), calm()); });
     const faceOf = (id: string): Faces | null => {
       const got = faces.get(id), of = latest.current.person(id);
       if (!got && of) {

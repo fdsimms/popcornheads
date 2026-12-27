@@ -19,7 +19,7 @@ export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[
   dye: ["own", "white", "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "plum", "black"],
   clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest", "bikini-top", "t-shirt", "hoodie", "sweater", "pajamas", "bathrobe"],
   shape: ["mound", "big", "pigtails", "swoop", "tower", "flat", "slide", "buns", "long", "bangs", "ponytail", "mohawk"],
-  flavor: ["butter", "cheddar", "caramel", "cheddar-caramel", "chocolate", "cotton-candy", "blue-raspberry", "sour-apple", "rainbow"],
+  flavor: ["butter", "cheddar", "caramel", "cheddar-caramel", "chocolate", "cotton-candy", "blue-raspberry", "sour-apple", "rainbow", "burnt"],
   eyes: ["dots", "big", "wide", "lashes", "sleepy", "smiling", "wink", "side-eye", "brows", "starry", "love", "one", "laughing", "teary", "crying", "worried", "scared", "angry", "suspicious", "doubtful", "eye-roll", "dizzy"],
   glasses: ["none", "round", "square", "cat-eye", "3d", "shades", "hearts", "stars", "visor", "mask", "monocle", "eye-patch", "binoculars"],
   mouth: ["happy", "smile", "toothy", "buck-teeth", "tongue", "smirk", "cat", "fangs", "braces", "lipstick", "ooh", "gum", "laughing", "kiss", "gasp", "serious", "wobbly", "gritted", "frown", "pout", "wailing", "grub"],

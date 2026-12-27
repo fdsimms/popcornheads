@@ -122,7 +122,7 @@ export const PARTS = {
   shape: SHAPES,
   flavor: [
     { id: "butter", name: "Butter" }, { id: "cheddar", name: "Cheddar" }, { id: "caramel", name: "Caramel" }, { id: "cheddar-caramel", name: "Cheddar and caramel" }, { id: "chocolate", name: "Chocolate" },
-    { id: "cotton-candy", name: "Cotton candy" }, { id: "blue-raspberry", name: "Blue raspberry" }, { id: "sour-apple", name: "Sour apple" }, { id: "rainbow", name: "Rainbow" },
+    { id: "cotton-candy", name: "Cotton candy" }, { id: "blue-raspberry", name: "Blue raspberry" }, { id: "sour-apple", name: "Sour apple" }, { id: "rainbow", name: "Rainbow" }, { id: "burnt", name: "Burnt" },
   ],
   eyes: [
     { id: "dots", name: "Dots" }, { id: "big", name: "Big" }, { id: "wide", name: "Wide" }, { id: "lashes", name: "Lashes" }, { id: "sleepy", name: "Sleepy" }, { id: "smiling", name: "Smiling" },

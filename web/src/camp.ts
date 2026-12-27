@@ -1,11 +1,14 @@
-import { FROM, TO, across } from "./backdrop.ts";
+import { FROM, TO, across, again, frondD } from "./backdrop.ts";
+import { beach, stars } from "./beach.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { CLEARING, VIEW } from "./exileArt.ts";
+import { heaven, named, tint, tinted } from "./tint.ts";
 import { gust, leans } from "./wind.ts";
-import { FLOOR, ROOM, ROOM_BACK, WALL, roomFloor } from "./room.ts";
-import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
+import { FLOOR, ROOM, WALL, roomBack, roomFloor } from "./room.ts";
+import type { Light } from "../../shared/daylight.ts";
+import { type BackgroundId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 import { DOUSES } from "../../shared/wet.ts";
@@ -40,17 +43,14 @@ const leanTo = part(
 );
 
 /** The river it's on. It has no outline, because it isn't a thing. */
-export const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
+const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -10 -140 -4M150 -4Q168 -10 190 -4M-60 12Q-30 7 0 12", 2.6, "#8CC4BE");
 
 const campfire =
   solid(oval(0, 0, 47, 10), "#5B4130", THIN) + strap("M-30 2L24 -14M30 2L-24 -14M0 4L4 -14", 9, BARK, THIN) + `<g class="embers" opacity="0">${bit(oval(-9, -7, 5, 1.8) + oval(10, -8, 4.4, 1.7) + oval(1, -3.4, 3.6, 1.5), FLARE) + bit(oval(-8, -7.2, 2.2, 0.8) + oval(9.4, -8.2, 1.9, 0.8), GOLD)}</g>` +
   part("burns", part("flickers", leans(flame(-15, -14, 1.35), -15, -14, 46) + leans(flame(17, -14, 1.2), 17, -14, 46) + leans(flame(0, -12, 2.1), 0, -12, 40))) +
   [[-40, 2], [-24, 8], [-5, 11], [15, 10], [33, 6], [45, -1]].map(([x, y], i) => solid(oval(x, y, 10, 7.5), i % 2 ? "#A79C8F" : "#8C8279", HAIR)).join("");
 
-const frond = (a: number, l: number, c: string) => {
-  const at = (x: number, y: number) => `${num(x * l)} ${num(y * l)}`;
-  return gust(turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN)), 0, 0, 15);
-};
+const frond = (a: number, l: number, c: string) => gust(turn(`rotate(${a})`, solid(frondD(l), c, THIN)), 0, 0, 15);
 const nut = solid(oval(0, 0, 12.5, 13.5), "#6E4630", THIN) + bit(oval(-4, -3, 1.8) + oval(3, -4, 1.8) + oval(0, 2, 1.8), DARK);
 const palm =
   part(
@@ -82,43 +82,78 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }>
   ...ROOM,
 };
 
+/** One of them as it is in some light. Nothing in the living room changes, where there's a lamp, and a fire doesn't either. */
+export function thingIn(id: ThingId, light: Light): { svg: string; back?: string } {
+  const { svg, back } = CAMP[id];
+  return id in ROOM || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light) };
+}
+
 // What's behind everything.
-const SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5A6", TRUNKS = "#5C7F4E", BUSH = "#5A8649", BUSH2 = "#74A057", GROUND = "#A07B50", VINE = "#4C763A";
+/** The jungle's colors in one light. `light` is what's past the clearing. */
+interface Colors { sky: string; trees: string; light: string; trunks: string; bush: string; bush2: string; ground: string; vine: string; near: readonly [string, string, string] }
+const JUNGLE: Record<Light, Colors> = {
+  day: { sky: "#6E9A5B", trees: "#86AF69", light: "#D9E5A6", trunks: "#5C7F4E", bush: "#5A8649", bush2: "#74A057", ground: "#A07B50", vine: "#4C763A", near: [FERN, LEAF, LIME] },
+  sunset: { sky: "#7C5A55", trees: "#A9715A", light: "#FBC07F", trunks: "#5D4550", bush: "#564A50", bush2: "#6E5A56", ground: "#98684F", vine: "#463B44", near: ["#3D4A40", "#526148", "#6E7650"] },
+  night: { sky: "#1C3244", trees: "#234256", light: "#3D5F8C", trunks: "#182B3C", bush: "#1B3B42", bush2: "#244C50", ground: "#54505E", vine: "#14293A", near: ["#1F3F3C", "#2A5145", "#3A654C"] },
+};
 /** A row of round shapes from one side to the other, over or under a line. */
 const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   let d = `M${from} 80V${y}`, x = from;
   for (let i = 0; x < TO; i++) { const w = sizes[i % sizes.length]; d += `q${w / 2} ${num(-w * 0.62 * up)} ${w} 0`; x += w; }
   return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -2400V")}V-2400Z`;
 };
-/** `view` is what's out past the clearing. */
-const jungle = (view = "") =>
-  bit(`M${FROM} 80V-2400H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
-  bit(CLEARING, LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) + view +
-  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
-  across(620, (x) => turn(`translate(${x + 130} 0)`, ["M118 -2400V-420Q120 -380 128 -372", "M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400", "M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400"].map((d) => gust(pen(d, 4, VINE), 300, -2400, -0.5)).join("") + gust(pen("M664 -492V-380", 4, VINE), 664, -492, -24))) +
-  leans(bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH), 380, -170, 22) + leans(bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2), 380, -160, 18);
-/** The ground, whose far end is `up` further back than in a wide picture. */
-const ground = (up: number) =>
-  solid(`M${FROM} 80V${-178 - up}${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
-  Array.from({ length: Math.floor(up / 130) + 1 }, (_, i) => across(340, (x) => turn(`translate(${x - i * 97} ${i * 130 - up})`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))))).join("");
-/** What hangs down over an upright screen, from the middle of its top edge. */
-const CANOPY = [1, -1]
-  .map((s) =>
-    turn(`scale(${s} 1)`,
-      gust(split(268, -34, 214, 104, FERN), 268, -34, -14) + gust(split(196, -52, 190, 96, LEAF), 196, -52, 16) + gust(leaf(120, -30, 170, 92, 26, FERN), 120, -30, -20) +
-      gust(leaf(84, -34, 196, 74, 22, LIME), 84, -34, 22) + gust(split(262, 70, 250, 74, LIME), 262, 70, -16) + gust(leaf(40, -40, 186, 70, 22, LEAF), 40, -40, 20)))
-  .join("");
-/** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
-const NEAR = gust(split(-6, -430, 118, 84, FERN), -6, -430, -20) + gust(split(70, -480, 168, 74, LEAF), 70, -480, -22) + gust(leaf(-14, -178, 34, 92, 24, LEAF), -14, -178, 24) + gust(leaf(-10, -168, 62, 84, 22, LIME), -10, -168, 28);
-/**
- * What's behind everything in each place, the ground or floor, and what's at the edges of the picture, on the left. `ground` is the color of the ground, which goes on below
- * it in full screen. `high` hangs down over an upright one, and `sky` is the color at the top of it. `sea` is the same as `far` with the way out to the island in it, which
- * is only for Now (exileArt.ts).
- */
-export const BEHIND: Record<PlaceId, { far: string; floor: (up: number) => string; near: string; high: string; sky: string; ground: string; sea?: string }> = {
-  jungle: { far: jungle(), sea: jungle(VIEW), floor: ground, near: NEAR, high: CANOPY, sky: TREES, ground: GROUND },
-  "living-room": { far: ROOM_BACK, floor: roomFloor, near: "", high: "", sky: WALL, ground: FLOOR },
+/** The sun going down past the clearing, or the moon. By day there's only its light. */
+const PAST: Record<Light, string> = {
+  day: "",
+  sunset: heaven(bit(oval(384, -338, 96), "#FDD59B") + bit(oval(384, -338, 44), "#FFF0B8"), "sets"),
+  night: stars(224, 566, -286, 110) + heaven(bit(oval(404, -384, 66), "#55789F") + bit(oval(404, -384, 27), "#FBF3D2") + bit(oval(395, -390, 5) + oval(412, -375, 6.5) + oval(414, -394, 3.4), "#E1DECB"), "rises"),
 };
+/** `view` is what's out past the clearing. */
+const jungle = ({ sky, trees, light: open, trunks, bush, bush2, ground, vine }: Colors, light: Light, view: string) =>
+  bit(`M${FROM} 80V-2400H${TO}V80Z`, sky) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), trees) +
+  bit(CLEARING, open) + (PAST[light] && `<clipPath id="past"><path d="${CLEARING}"/></clipPath><g clip-path="url(#past)">${PAST[light]}</g>`) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", light === "day" ? 0.2 : 0.07) + view +
+  [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, trunks); }).join("") +
+  across(620, (x) => turn(`translate(${x + 130} 0)`, ["M118 -2400V-420Q120 -380 128 -372", "M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400", "M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400"].map((d) => gust(pen(d, 4, vine), 300, -2400, -0.5)).join("") + gust(pen("M664 -492V-380", 4, vine), 664, -492, -24))) +
+  leans(bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), bush), 380, -170, 22) + leans(bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), bush2), 380, -160, 18);
+/** The ground, whose far end is `up` further back than in a wide picture. */
+const groundOf = ({ ground }: Colors) => (up: number) =>
+  solid(`M${FROM} 80V${-178 - up}${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, ground) +
+  again(up, (dx, y) => across(340, (x) => turn(`translate(${x + dx} ${y})`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(ground, DARK, 0.35)))));
+/** What hangs down over an upright screen, from the middle of its top edge. */
+const canopyOf = ({ near: [a, b, c] }: Colors) =>
+  [1, -1]
+    .map((s) =>
+      turn(`scale(${s} 1)`,
+        gust(split(268, -34, 214, 104, a), 268, -34, -14) + gust(split(196, -52, 190, 96, b), 196, -52, 16) + gust(leaf(120, -30, 170, 92, 26, a), 120, -30, -20) +
+        gust(leaf(84, -34, 196, 74, 22, c), 84, -34, 22) + gust(split(262, 70, 250, 74, c), 262, 70, -16) + gust(leaf(40, -40, 186, 70, 22, b), 40, -40, 20)))
+    .join("");
+/** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
+const nearOf = ({ near: [a, b, c] }: Colors) => gust(split(-6, -430, 118, 84, a), -6, -430, -20) + gust(split(70, -480, 168, 74, b), 70, -480, -22) + gust(leaf(-14, -178, 34, 92, 24, b), -14, -178, 24) + gust(leaf(-10, -168, 62, 84, 22, c), -10, -168, 28);
+/**
+ * What's behind everything, the ground or floor, what's at the edges of the picture, on the left, the color of the ground, which goes on below it in full screen, and the
+ * water the canoe is in there. `high` hangs down over an upright screen, and `sky` is the color at the top of it. `sea` is the same as `far` with the way out to the island in it, which is only for Now (exileArt.ts), and `over` is the trees that whoever
+ * flies there goes behind, drawn once more, where nothing cuts them off instead (`WAYS_OUT`, shared/exile.ts).
+ */
+export interface Behind { far: string; floor: (up: number) => string; near: string; high: string; sky: string; ground: string; water: string; sea?: string; over?: string }
+const BEHIND: Record<BackgroundId, (light: Light) => Behind> = {
+  jungle: (light) => {
+    const of = JUNGLE[light];
+    return { far: jungle(of, light, ""), sea: jungle(of, light, tint(VIEW, light)), floor: groundOf(of), near: nearOf(of), high: canopyOf(of), sky: of.trees, ground: of.ground, water: tint(WATER, light) };
+  },
+  beach,
+  "living-room": (light) => ({ far: roomBack(light), floor: roomFloor, near: "", high: "", sky: WALL, ground: FLOOR, water: "" }),
+};
+/** A screen asks for the same one each time it's drawn again. */
+const lastOf = (floor: (up: number) => string) => { let was: number | null = null, last = ""; return (up: number) => (up === was ? last : (last = floor((was = up)))); };
+const drawn = new Map<string, Behind>();
+/** One of them in some light, drawn the first time it's asked for. */
+export function behindIn(id: BackgroundId, light: Light): Behind {
+  const key = `${id} ${light}`, was = drawn.get(key);
+  if (was) return was;
+  const { far, sea, floor, ...rest } = BEHIND[id](light), now = { ...rest, floor: lastOf(floor), far: named(far, light), sea: sea && named(sea, light) };
+  drawn.set(key, now);
+  return now;
+}
 
 // A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
 // it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { HOME, SCROLL } from "../../shared/weekly.ts";
 import type { State } from "../../shared/types.ts";
-import { onNow, setup } from "./helpers.ts";
+import type { Live } from "../../shared/types.ts";
+import { listen, onNow, setup } from "./helpers.ts";
 
 /** Made-up people, on the season the scroll is from. */
 const PEOPLE = ["Bo", "Juniper", "Marlo", "Priya", "Sol"];
@@ -51,6 +52,24 @@ describe("the scroll", () => {
       expect(await a.held(a.Ana)).toEqual({ Dee: "outlast" });
       expect(await a.cant(a.Dee, "Ben")).toBe("You don't have the scroll anymore.");
     }
+  });
+});
+
+describe("Start together, with the scroll's show on", () => {
+  it("still goes to every phone, and says nothing about the scroll", async () => {
+    const a = await jungle();
+    await a.win(FROM + 1, [a.Dee]);
+    const { on } = (await a.agree()).night!;
+    a.go(`${on}T20:31:00-05:00`);
+    const phone = await listen<Live>(a.Ben, "/api/together/live"), episode = FROM + 2;
+    // Everyone gets the same, so it's worked out for nobody, who hasn't seen anything.
+    await a.Ana.post("/api/together/ready", { ready: true, episode, position: 0 });
+    const last = (await phone.sent()).at(-1)!;
+    expect(last.together).toMatchObject({ episode, ready: [a.ids.Ana], title: { name: "Outlast: The Jungle" } });
+    expect(JSON.stringify(last)).not.toContain("scroll");
+    for (const d of [a.Ben, a.Cam, a.Dee]) await d.post("/api/together/ready", { ready: true, episode, position: 0 });
+    expect((await phone.sent()).at(-1)!.together!.startsAt).not.toBeNull();
+    await phone.close();
   });
 });
 

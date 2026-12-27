@@ -8,9 +8,12 @@ import { Outline } from "./outline.tsx";
 import { Ride, beginsWith } from "./ride.ts";
 import { BASE } from "./route.tsx";
 import { useStage } from "./toss.tsx";
+import { behindIn } from "./camp.ts";
+import { Dawning } from "./dawn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
-import { type Has, ISLAND, type Leg, dueNext } from "../../shared/exile.ts";
-import { TALL, WIDE } from "../../shared/scenery.ts";
+import type { Light } from "../../shared/daylight.ts";
+import { type Has, type Leg, WAYS_OUT, dueNext } from "../../shared/exile.ts";
+import { type BackgroundId, TALL, WIDE } from "../../shared/scenery.ts";
 import type { Exile, Person } from "../../shared/types.ts";
 import { hasScroll } from "../../shared/weekly.ts";
 
@@ -109,16 +112,23 @@ export function Spot({ p, rides: { now }, children }: { p: Person; rides: Rides;
 }
 
 /** The helicopter with its ladder, and what moves it, whoever it's for, and the sea. It goes before the front row. */
-export function Chopper({ rides: { now, went } }: { rides: Rides }) {
-  const stage = useStage(), ref = useRef<SVGSVGElement>(null), latest = useRef(went);
-  latest.current = went;
+export function Chopper({ rides: { now, went }, background, light }: { rides: Rides; background: BackgroundId; light: Light }) {
+  const stage = useStage(), ref = useRef<SVGSVGElement>(null), ride = useRef<Ride | null>(null), way = WAYS_OUT[background], latest = useRef({ went, way });
+  latest.current = { went, way };
   const { who, leg, vote, since } = now ?? {};
   useLayoutEffect(() => {
     const svg = ref.current, el = svg?.closest(".scenery")?.querySelector<HTMLElement>(`.rides[data-person="${who}"]`);
-    if (!svg || !el || !leg) return;
-    const ride = new Ride(stage, svg, el, { key: `front/${who}`, leg, since: since! }, (has, done) => latest.current(has, done));
-    return () => ride.end();
+    if (!svg || !el || !leg || !latest.current.way) return;
+    const mine = (ride.current = new Ride(stage, svg, el, { key: `front/${who}`, leg, since: since!, way: latest.current.way }, (has, done) => latest.current.went(has, done)));
+    return () => {
+      mine.end();
+      ride.current = null;
+    };
   }, [stage, who, leg, vote, since]);
+  // Another background or light in the middle of one doesn't begin it again.
+  useLayoutEffect(() => {
+    if (way) ride.current?.into(way);
+  }, [way, light]);
   return now && (
     <svg ref={ref} className="ride" aria-hidden="true">
       <g className="ladder" fill="none" strokeLinecap="round" strokeLinejoin="round"><path stroke={CREAM} /><path stroke={mix(ROPE, DARK, 0.62)} /><path stroke={ROPE} /><path stroke={mix(RUNG, DARK, 0.62)} /><path stroke={RUNG} /></g>
@@ -127,8 +137,25 @@ export function Chopper({ rides: { now, went } }: { rides: Rides }) {
   );
 }
 
-/** The shark, while it's on this side of the island. It goes after the front row, so it's in front of whoever is out there. */
-export const Shark = () => <svg className="shark" viewBox={`0 ${-TALL} ${WIDE} ${TALL}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform={`translate(${ISLAND.x} ${ISLAND.y})`}><Art svg={fin("front")} /></g></svg>;
+const PICTURE = `0 ${-TALL} ${WIDE} ${TALL}`;
+/**
+ * What's in front of whoever is out there, so it goes after the front row: the shark, while it's on this side of the island, and the trees on the right that
+ * they fly out from behind, where they aren't cut off at the edge of a clearing instead. Those are the same as in the background, in the same places.
+ */
+export function Passing({ rides: { now }, background, light }: { rides: Rides; background: BackgroundId; light: Light }) {
+  const way = WAYS_OUT[background], over = !!behindIn(background, light).over;
+  return way && (
+    <>
+      <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g transform={`translate(${way.x} ${way.y})`}><Art svg={fin("front")} /></g></svg>
+      {over && now && now.leg !== "away" && (
+        <>
+          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).over!} />}</Dawning></svg>
+          <svg className="passing" viewBox={PICTURE} preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><g transform={`translate(${WIDE} 0) scale(-1 1)`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g></svg>
+        </>
+      )}
+    </>
+  );
+}
 
 /** What the card about the show says about it. */
 export function VotedOff() {

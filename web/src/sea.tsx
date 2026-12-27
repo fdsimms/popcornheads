@@ -1,4 +1,5 @@
 import { Art } from "./art.tsx";
+import { COAST } from "./beach.ts";
 import { CAMP } from "./camp.ts";
 import { HULL, INSIDE, canoeAt } from "./canoe.ts";
 import { CREAM, DARK, HAIR, LINE, RED, THIN, bit, inkOf, looseArt, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
@@ -8,8 +9,10 @@ import type { Dressed } from "./parts.ts";
 import { Box, Fronts } from "./popcorn.tsx";
 import { drawRaft } from "./raft.ts";
 import { drawn } from "./raster.tsx";
+import { tint } from "./tint.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { hairOf } from "../../shared/outfit.ts";
+import type { Light } from "../../shared/daylight.ts";
 import { CRABS, FAR, HALF, type Kind, type Sea, STROKE, TIES, blockAt, over, waveAt, wavesIn, whiteAt } from "../../shared/race.ts";
 import type { Look } from "../../shared/toss.ts";
 
@@ -35,11 +38,11 @@ const SAND = -10, SHALLOW = 62, DEEP = 190;
 /** How high up the drop hangs under its parachute before the start, when there's room for that above it. */
 const HANGS = 175;
 
-export const SKY = "#A9DDE8";
-const WATER = "#2F8797", MIDDLE = "#3F9DA8", LIGHT = "#63B9B8", SHINE = "#8FD0CB", FOAM = "#EAF7F8", QUICK = "#5DB4BA", BEACH = "#EBCF96", WET = "#CFAE76", WOOD = "#C98B4B", STONE = "#8C8279", PALE = "#A79C8F", MOSS = "#7FA052";
+const WOOD = "#C98B4B", STONE = "#8C8279", PALE = "#A79C8F", MOSS = "#7FA052";
 
 // ===== What's in it =====
 
+const { shine: SHINE } = COAST.day;
 const RIPPLES = (half: number, y: number) => pen(`M${-half - 14} ${y}Q${num(-half * 0.5)} ${y + 15} 0 ${y + 15}Q${num(half * 0.5)} ${y + 15} ${half + 14} ${y}`, 5, SHINE);
 /** Each is around its own middle, where the water is, with its foot closer than that. */
 const ROCKS = [
@@ -102,22 +105,24 @@ async function faces(of: Dressed, dots: number): Promise<Faces> {
   return { goes: await one("goes"), ouch: await one("ouch"), laugh: await one("laugh") };
 }
 
-export interface Pictures { rocks: Pic[]; boulder: Pic; log: Pic; crate: Pic; opened: Pic; canopy: Pic; palm: Pic; ferns: Pic; tree: Pic; corn: Pic[]; islands: Pic; cloud: Pic; crabs: Faces[] }
+export interface Pictures { rocks: Pic[]; boulder: Pic; log: Pic; crate: Pic; opened: Pic; canopy: Pic; palm: Pic; ferns: Pic; tree: Pic; corn: Pic[]; islands: Pic; cloud: Pic; crabs: Faces[]; colors: ReturnType<typeof colorsIn> }
+/** The colors of the sea and the sand, and of what's only here. */
+const colorsIn = (light: Light) => ({ ...COAST[light], quick: tint("#5DB4BA", light), surf: tint("#BFE6E2", light), track: tint("#BE9C64", light), wave: tint("#4FA9AD", light), swell: tint("#267685", light) });
 /** How sharp the pictures have to be on this screen, in dots for each unit of a drawing. */
 const dotsFor = (wide: number, high: number) => Math.min(3, Math.max(1, unitOf(wide, high) * K * Math.min(2, devicePixelRatio) * 1.4));
 const unitOf = (wide: number, high: number) => Math.min(wide / ACROSS, high / DOWN);
-/** Everything in the sea and by it. What nobody runs into has no outline, so what they can is easy to see. */
-export async function artFor(wide: number, high: number): Promise<Pictures> {
-  const dots = dotsFor(wide, high), one = (svg: string, view: string, outline = 0, by = 1) => pic(svg, view, dots * by, outline);
-  const crab = async (kind: (typeof CRABS)[number]): Promise<Faces> => { const at = await one(turn("translate(0 -52)", crabArt({ kind, pose: "proud", lead: 1, k: 3.6 })), "-90 -150 180 160", 3); return { goes: at, ouch: at, laugh: at }; };
+/** Everything in the sea and by it, in the light there is. Whoever is racing is as bright as ever, crabs too, and so is popcorn. What nobody runs into has no outline, so what they can is easy to see. */
+export async function artFor(wide: number, high: number, light: Light): Promise<Pictures> {
+  const dots = dotsFor(wide, high), bright = (svg: string, view: string, outline = 0, by = 1) => pic(svg, view, dots * by, outline), one: typeof bright = (svg, ...rest) => bright(tint(svg, light), ...rest);
+  const crab = async (kind: (typeof CRABS)[number]): Promise<Faces> => { const at = await bright(turn("translate(0 -52)", crabArt({ kind, pose: "proud", lead: 1, k: 3.6 })), "-90 -150 180 160", 3); return { goes: at, ouch: at, laugh: at }; };
   const crabs = Promise.all(CRABS.map(crab));
   const [r1, r2, boulder, log, shut, opened, canopy, palm, ferns, tree, c1, c2, islands, cloud] = await Promise.all([
     ...ROCKS.map((r) => one(r, "-92 -92 184 142", 4)), one(BOULDER, "-290 -230 580 350", 5), one(LOG, "-150 -120 300 170", 4), one(crate(false), "-120 -110 240 170", 4), one(crate(true), "-150 -180 300 240", 4), one(CANOPY, "-216 -420 432 350", 4),
-    one(CAMP.palm.svg, CAMP.palm.view), one(CAMP.ferns.svg, CAMP.ferns.view), one(CAMP["crab-tree"].svg, CAMP["crab-tree"].view), one(looseArt("butter", 0), "-16 -16 32 32", 2.5, 2), one(looseArt("butter", 1), "-16 -16 32 32", 2.5, 2),
+    one(CAMP.palm.svg, CAMP.palm.view), one(CAMP.ferns.svg, CAMP.ferns.view), one(CAMP["crab-tree"].svg, CAMP["crab-tree"].view), bright(looseArt("butter", 0), "-16 -16 32 32", 2.5, 2), bright(looseArt("butter", 1), "-16 -16 32 32", 2.5, 2),
     // They're far away, and about the same size on any screen.
-    pic(ISLANDS, "-910 -160 1820 162", 1.2), pic(CLOUD, "-120 -90 240 94", 1.6),
+    pic(tint(ISLANDS, light), "-910 -160 1820 162", 1.2), pic(CLOUD.replace(COAST.day.cloud, COAST[light].cloud), "-120 -90 240 94", 1.6),
   ]);
-  return { rocks: [r1, r2], boulder, log, crate: shut, opened, canopy, palm, ferns, tree, corn: [c1, c2], islands, cloud, crabs: await crabs };
+  return { rocks: [r1, r2], boulder, log, crate: shut, opened, canopy, palm, ferns, tree, corn: [c1, c2], islands, cloud, crabs: await crabs, colors: colorsIn(light) };
 }
 export const facesOf = (of: Dressed, wide: number, high: number) => faces(of, dotsFor(wide, high));
 
@@ -203,16 +208,16 @@ export class Scene {
     c.lineCap = c.lineJoin = "round";
 
     // The sky, with the sun, some clouds and islands far away, which all but stay where they are.
-    const { islands, cloud } = this.art, by = Math.max(0.42, Math.min(1, wide / 900)), slides = wide / 2 - at.x * u * 0.1;
-    c.fillStyle = SKY; c.fillRect(0, 0, wide, sky + 2);
-    c.fillStyle = "#FFF3C9"; c.beginPath(); c.arc(slides - wide * 0.24, sky - 8 * by, 74 * by, 0, Math.PI * 2); c.fill();
+    const { islands, cloud, colors: of } = this.art, by = Math.max(0.42, Math.min(1, wide / 900)), slides = wide / 2 - at.x * u * 0.1;
+    c.fillStyle = of.sky; c.fillRect(0, 0, wide, sky + 2);
+    c.fillStyle = of.sun; c.beginPath(); c.arc(slides - wide * 0.24, sky - 8 * by, 74 * by, 0, Math.PI * 2); c.fill();
     const drift = this.calm ? 0 : s * 1.5;
     for (const [x, y, k] of [[0.1, 0.62, 0.62], [0.36, 0.3, 0.44], [0.62, 0.5, 0.7], [0.9, 0.24, 0.5]] as const) stamp(cloud, ((((x * (wide + 260) + drift * k - at.x * 0.6) % (wide + 260)) + wide + 260) % (wide + 260)) - 130, sky - sky * y, by * k * 1.15);
     stamp(islands, slides, sky + 2, by * 0.8);
 
     // The water, lighter where it's shallow.
-    c.fillStyle = WATER; c.fillRect(0, sky, wide, high - sky);
-    for (const [y, color, off] of [[DEEP, MIDDLE, 0], [SHALLOW, LIGHT, 2]] as const) if (y + 8 > from) { closer(y, (x) => 5 * Math.sin(x / 21 + off) + 3 * Math.sin(x / 9 + off)); c.fillStyle = color; c.fill(); }
+    c.fillStyle = of.water; c.fillRect(0, sky, wide, high - sky);
+    for (const [y, color, off] of [[DEEP, of.middle, 0], [SHALLOW, of.light, 2]] as const) if (y + 8 > from) { closer(y, (x) => 5 * Math.sin(x / 21 + off) + 3 * Math.sin(x / 9 + off)); c.fillStyle = color; c.fill(); }
 
     // Where the water runs out to sea, with arrows that go the way it does.
     for (const r of sea.rips) {
@@ -221,19 +226,19 @@ export class Scene {
       c.beginPath();
       line([...steps.map((y, i) => place(r.x - half(i), Math.max(from, y))), ...steps.map((y, i) => place(r.x + half(i), Math.max(from, y))).reverse()]);
       c.closePath();
-      c.fillStyle = QUICK; c.fill();
+      c.fillStyle = of.quick; c.fill();
       for (let i = 0; i < 5; i++) {
         const far = ((s * 33) / 70 + i / 5) % 1, y = r.from + 4 + far * (r.to - r.from - 14);
         if (y < from) continue;
         const [a, b, d] = [place(r.x - 6, y), place(r.x, y + 7), place(r.x + 6, y)];
         c.globalAlpha = Math.min(1, 6 * far, 6 * (1 - far));
         c.beginPath(); line([a, b, d]);
-        c.strokeStyle = FOAM; c.lineWidth = 1.6 * b.k; c.stroke();
+        c.strokeStyle = of.foam; c.lineWidth = 1.6 * b.k; c.stroke();
       }
       c.globalAlpha = 1;
     }
     // Marks on the water, which goes out by itself.
-    c.strokeStyle = SHINE;
+    c.strokeStyle = of.shine;
     const gone = s * 9;
     for (let i = Math.floor((Math.max(from, SAND + 6) - gone) / 15); i * 15 + gone < at.y + 330; i++) {
       const row = i * 15 + gone, all = Math.min(300, side(row));
@@ -248,19 +253,19 @@ export class Scene {
     // The beach, where the last of each wave runs up the sand and back.
     if (from < SAND + 8) {
       const runs = this.calm ? 0 : 2.4 * Math.sin(s * 1.1), shore = (x: number) => 2.6 * Math.sin(x / 17 + 1) + 1.4 * Math.sin(x / 7);
-      for (const [off, color] of [[4.4 + runs, FOAM], [2.8 + runs, "#BFE6E2"], [2.2, WET], [-3.4, BEACH]] as const) { closer(SAND + off, shore); c.fillStyle = color; c.fill(); }
+      for (const [off, color] of [[4.4 + runs, of.foam], [2.8 + runs, of.surf], [2.2, of.wet], [-3.4, of.sand]] as const) { closer(SAND + off, shore); c.fillStyle = color; c.fill(); }
       // Where the canoe was pushed down to the water.
       const top = Math.max(from, SAND - 40), wavy = (y: number) => 1.2 * Math.sin(y / 9);
-      if (top < SAND - 6) for (const [half, color] of [[3.4, WET], [1.3, "#BE9C64"]] as const) {
+      if (top < SAND - 6) for (const [half, color] of [[3.4, of.wet], [1.3, of.track]] as const) {
         const ys = Array.from({ length: 9 }, (_, i) => top + ((SAND - 4 - top) * i) / 8);
         c.beginPath(); line([...ys.map((y) => place(wavy(y) - half, y)), ...ys.map((y) => place(wavy(y) + half, y)).reverse()]); c.closePath();
         c.fillStyle = color; c.fill();
       }
-      c.fillStyle = WET;
+      c.fillStyle = of.wet;
       for (let i = 0; i < 90; i++) { const p = place((chance(i) - 0.5) * 190, SAND - 7 - chance(i + 0.5) * 44); c.beginPath(); c.ellipse(p.x, p.y, 0.5 * p.k, 0.26 * p.k, 0, 0, Math.PI * 2); c.fill(); }
     }
     // What a canoe leaves behind it, longer when it's going faster.
-    c.strokeStyle = FOAM;
+    c.strokeStyle = of.foam;
     for (const b of boats) for (const w of [-1, 1]) {
       const long = Math.min(17, b.speed * 0.5), back = (far: number, out: number) => place(b.x - Math.sin(b.turn) * far + w * out, b.y - far), [p, q, r] = [back(5, 7.4), back(5 + long / 2, 8.6), back(5 + long, 11.5)];
       if (long < 3 || b.y - 24 < Math.max(from, SAND)) continue;
@@ -297,8 +302,8 @@ export class Scene {
           foot.push(place(x, waveAt(w, x, raced) - 3.5 - white * 2));
         }
         c.beginPath(); line([...top, ...foot.reverse()]); c.closePath();
-        c.fillStyle = y < SHALLOW ? "#4FA9AD" : "#267685"; c.fill();
-        c.strokeStyle = SHINE; c.lineWidth = 0.5 * top[0].k; c.beginPath(); line(top); c.stroke();
+        c.fillStyle = y < SHALLOW ? of.wave : of.swell; c.fill();
+        c.strokeStyle = of.shine; c.lineWidth = 0.5 * top[0].k; c.beginPath(); line(top); c.stroke();
         // Foam, with a ragged edge that keeps moving.
         for (let i = 0; i <= n; i++) if (top[i].white) i = this.foam(c, top, i, n, w.n, this.calm ? 0 : s);
       });
@@ -329,7 +334,7 @@ export class Scene {
     for (const p of this.specks) add(p.x, p.y, (x, y, k) => {
       const up = y - (p.z / K) * k, corn = this.art.corn[p.v % 2];
       if (!p.wet) return stamp(corn, x, up, k * 1.5);
-      c.fillStyle = FOAM; c.beginPath(); c.arc(x, up, Math.max(1.2, (4 + (p.v % 4) * 1.6) * k), 0, Math.PI * 2); c.fill();
+      c.fillStyle = of.foam; c.beginPath(); c.arc(x, up, Math.max(1.2, (4 + (p.v % 4) * 1.6) * k), 0, Math.PI * 2); c.fill();
     });
     all.sort((a, b) => b.y - a.y).forEach((it) => it.draw());
 
@@ -355,7 +360,7 @@ export class Scene {
     let j = i;
     while (j < n && top[j + 1].white) j++;
     const part = top.slice(i, j + 1);
-    c.fillStyle = FOAM;
+    c.fillStyle = this.art.colors.foam;
     c.beginPath();
     part.forEach((p, a) => { const y = p.y - 0.7 * p.k * p.white; if (a) c.lineTo(p.x, y); else c.moveTo(p.x, y); });
     // Down the front of it, in drips.
@@ -380,7 +385,7 @@ export class Scene {
     c.translate(x, y);
     c.scale(k, k);
     // The water around it.
-    c.strokeStyle = SHINE; c.lineWidth = 5; c.beginPath(); c.ellipse(0, b.kind === "raft" ? 14 : 6, b.kind === "raft" ? 108 : 92, 34, 0, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
+    c.strokeStyle = this.art.colors.shine; c.lineWidth = 5; c.beginPath(); c.ellipse(0, b.kind === "raft" ? 14 : 6, b.kind === "raft" ? 108 : 92, 34, 0, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke();
     c.translate(0, bob);
     if (b.kind === "raft") {
       // It never lies quite flat.

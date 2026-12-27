@@ -18,17 +18,17 @@ export function Scene({ id }: { id: string }) {
   const p = s.history.find((x) => x.title.id === id), place = p && placeOf(p.title);
   // It may have just been taken out of History.
   const gone = !p?.scene || !place;
-  const visiting = useVisiting(p?.scene?.things ?? []);
+  const visiting = useVisiting(p?.scene?.things ?? [], p?.scene?.light ?? "day");
   useEffect(() => {
     if (gone) go("/history", true);
   }, [gone]);
   if (!p?.scene || !place) return null;
-  const { later } = p.scene;
+  const { later, background } = p.scene;
   return (
     <Tossing local place={place} key={id}>
       <Page tab="/history" lay="scene" of={p.title}>
-        <Poster t={p.title} back={<Backdrop of={place} whole={visiting.full} />}>
-          <InScenery of={{ ...visiting, place }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
+        <Poster t={p.title} back={<Backdrop of={background} light={visiting.light} whole={visiting.full} />}>
+          <InScenery of={{ ...visiting, place, background }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
         </Poster>
         <main>
           <A href="/history" className="link">Back to History</A>

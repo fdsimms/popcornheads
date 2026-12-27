@@ -66,6 +66,10 @@ export interface TitleRow {
   finished_on: string | null;
   /** How the scenery was when it was finished, as a JSON list (scenery.ts). */
   scene: string | null;
+  /** What was behind it then. Null when nobody had picked it. */
+  scene_background: string | null;
+  /** What light it was in then (shared/daylight.ts). Null when it was finished before there was any but day. */
+  scene_light: string | null;
   created_at: string;
   not_out: number;
   out_on: string | null;

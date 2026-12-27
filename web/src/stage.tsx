@@ -17,7 +17,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { placeOf } from "../../shared/scenery.ts";
+import { backgroundIn, placeOf } from "../../shared/scenery.ts";
 import type { Person } from "../../shared/types.ts";
 import { BEFORE, type Line, MOST_PIECES, type Reaction, threwText } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
@@ -455,7 +455,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
   const around = useAround(root, things, seats.length);
   return (
     <section className={`show${puffs.length ? " talking" : ""}${around ? " scene" : ""}`} ref={root} style={around ? ({ "--lift": `${around.lift}px` } as CSSProperties) : undefined} aria-label="What people are saying">
-      {where && around && <Behind place={where} things={things!} at={around} />}
+      {where && around && <Behind background={s.scenery?.background ?? backgroundIn(where, null)} light={s.light} things={things!} at={around} />}
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
@@ -513,7 +513,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
           );
         })}
       </div>
-      {around && <CanoeFront things={things!} at={around} />}
+      {around && <CanoeFront light={s.light} things={things!} at={around} />}
       {picking && to && picked >= 0 && open(to) && (
         <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what, from) => { reached.current = what && from; talk.react(to.id, what); }} close={() => setPicking(null)}>
           {inside(puffs[picked], picked, to)}

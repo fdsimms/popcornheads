@@ -1,3 +1,4 @@
+import type { BackgroundId } from "./scenery.ts";
 import type { Exile } from "./types.ts";
 
 // The ride to the island, for whoever was voted off with the scroll: they fire a flare gun, and a helicopter comes over the trees, lets down a rope ladder
@@ -13,8 +14,20 @@ export interface Has { sad: boolean; gun: boolean; held: boolean; far: boolean }
 export const NOTHING: Has = { sad: false, gun: false, held: false, far: false };
 export const PARTS_OF_IT = Object.keys(NOTHING) as (keyof Has)[];
 
-/** Where the island is in the picture (scenery.ts), where somebody stands on it, and how wide they are there. */
-export const ISLAND = { x: 400, y: -270 }, STANDS = { x: 426, y: -267 }, WIDE_THERE = 62;
+/**
+ * Where the island is in the picture (scenery.ts), and how far to the right whoever flies there and back is out of sight behind the trees. In a `clearing`
+ * they're cut off at its edge (`openFor`, web/src/exileArt.ts). Everywhere else those trees are drawn once more, in front of them.
+ */
+export interface WayOut { x: number; y: number; hides: number; clearing: boolean }
+/** With each background. The shark swims behind the island too, so all of it has to be well below where the sea ends. Nobody is voted off where there's null. */
+export const WAYS_OUT = {
+  jungle: { x: 400, y: -270, hides: 690, clearing: true },
+  beach: { x: 400, y: -246, hides: 835, clearing: false },
+  "living-room": null,
+} satisfies Record<BackgroundId, WayOut | null>;
+/** Where somebody stands on it, from its middle, and how wide they are there. */
+const STANDS = { x: 26, y: 3 };
+export const standsAt = ({ x, y }: WayOut) => [x + STANDS.x, y + STANDS.y] as const, WIDE_THERE = 62;
 
 /** What comes next on a phone that has shown `shown` so far, or null when that's how it is. An earlier one always comes back before the next one goes. */
 export function dueNext(shown: Exile | null, now: Exile | null): { leg: Leg; of: Exile } | null {
@@ -70,7 +83,7 @@ interface At { x: number; y: number; k: number }
  * Where it all is on this screen: their place in the front row, where a place in the picture is, how big they are out there, and the sides of the
  * scenery. `reach` is from their feet to the rung, in the units of their drawing.
  */
-export interface Where { seat: At; spot: (x: number, y: number) => [number, number]; far: number; left: number; right: number; reach: number }
+export interface Where { way: WayOut; seat: At; spot: (x: number, y: number) => [number, number]; far: number; left: number; right: number; reach: number }
 /**
  * Where the top of the ladder is and how big it is there, how much of the ladder is out, which way the nose points (1 is left), how much they hang from it
  * instead of standing there, and how hard it blows: `near` in the camp, and `wide` out at the island.
@@ -85,8 +98,8 @@ const SOON = 0.9;
 /** When they fire the flare gun. */
 export const FIRES = 1.7;
 
-export function flight(leg: Exclude<Leg, "away">, since: number, { seat, spot, far, left, right, reach }: Where): Flight {
-  const K = seat.k, there = spot(STANDS.x, STANDS.y), side = spot(690, 0)[0], over = seat.y - (reach + HIGH) * K, up = 430 * K, unit = spot(1, 0)[0] - spot(0, 0)[0];
+export function flight(leg: Exclude<Leg, "away">, since: number, { way, seat, spot, far, left, right, reach }: Where): Flight {
+  const K = seat.k, there = spot(...standsAt(way)), side = spot(way.hides, 0)[0], over = seat.y - (reach + HIGH) * K, up = 430 * K, unit = spot(1, 0)[0] - spot(0, 0)[0];
   const bobs = (k: number, much = 1) => [Math.sin(since * 1.7) * 3.5 * k * much, Math.sin(since * 2.6) * 3 * k * much];
   /** Over the island. `u` is how far along from behind the trees, and `high` how far off the ground. */
   const out = (u: number, high: number): At => {
@@ -100,8 +113,8 @@ export function flight(leg: Exclude<Leg, "away">, since: number, { seat, spot, f
     if (s < 6.35) {
       // It turns up small, over the trees in the distance, crosses the clearing, and then gets bigger as it comes. Where it is on the screen goes with how
       // big it is, as with anything that flies toward you.
-      const come = ramp(since, SEEN + 0.9, SEEN + 3.8), small = far * 0.5, z = 1 / (1 / small + (1 / K - 1 / small) * come), w = (z - small) / (K - small || 1);
-      const [dx, dy] = spot(660 - 235 * (1 - (1 - clamp((since - SEEN) / 2.4)) ** 1.5), -338), go = clamp((s - 4.4) / 1.85), [bx, by] = bobs(z, 1 - go);
+      const seen = way.hides - 30, come = ramp(since, SEEN + 0.9, SEEN + 3.8), small = far * 0.5, z = 1 / (1 / small + (1 / K - 1 / small) * come), w = (z - small) / (K - small || 1);
+      const [dx, dy] = spot(seen + (way.x + 25 - seen) * (1 - (1 - clamp((since - SEEN) / 2.4)) ** 1.5), -338), go = clamp((s - 4.4) / 1.85), [bx, by] = bobs(z, 1 - go);
       return {
         k: z, near, wide, done: false, face: Math.cos(ramp(since, 6.3, 6.9) * Math.PI), sad: since > 0.25, gun: since > 1.4 && s < 4.1, held: s >= 4.1, far: false,
         x: dx + (seat.x - dx) * w + (right + 220 * K - seat.x) * go ** 2.3 + bx,

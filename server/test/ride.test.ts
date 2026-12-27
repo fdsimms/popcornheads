@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { type Flight, GAP, PARTS_OF_IT, STANDS, Swing, type Where, WIDE_THERE, dueNext, flight, tide, unrolls } from "../../shared/exile.ts";
+import { behindIn } from "../../web/src/camp.ts";
+import { backgroundsOf } from "../../shared/scenery.ts";
+import { type Flight, GAP, PARTS_OF_IT, Swing, WAYS_OUT, type WayOut, type Where, WIDE_THERE, dueNext, flight, standsAt, tide, unrolls } from "../../shared/exile.ts";
 
 // The ride out to the island and back (shared/exile.ts), a frame at a time, as a phone and a laptop draw it.
 
 /** The scenery on a screen: the picture's scale, and where in the row they are. */
-const screen = (k: number, seat: number, K: number): Where => ({
-  seat: { x: seat, y: 300, k: K }, far: (WIDE_THERE * k) / 124, left: 0, right: 768 * k, reach: 170,
+const screen = (k: number, seat: number, K: number, way: WayOut = WAYS_OUT.jungle): Where => ({
+  way, seat: { x: seat, y: 300, k: K }, far: (WIDE_THERE * k) / 124, left: 0, right: 768 * k, reach: 170,
   spot: (x, y) => [x * k, 304 + y * k],
 });
-const SCREENS = { phone: screen(0.51, 150, 0.6), "the last one on a phone": screen(0.51, 340, 0.6), laptop: screen(0.81, 200, 1), "full screen": screen(1.9, 1200, 1.6) };
+const SCREENS = { phone: screen(0.51, 150, 0.6), "the last one on a phone": screen(0.51, 340, 0.6), laptop: screen(0.81, 200, 1), "full screen": screen(1.9, 1200, 1.6), "a phone at the beach": screen(0.51, 150, 0.6, WAYS_OUT.beach), "full screen at the beach": screen(1.9, 1200, 1.6, WAYS_OUT.beach) };
 const LEGS = ["leaves", "returns"] as const;
 const film = (leg: (typeof LEGS)[number], w: Where, fps = 60) => {
   const out: Flight[] = [];
@@ -22,6 +24,15 @@ const film = (leg: (typeof LEGS)[number], w: Where, fps = 60) => {
 const stretches = (all: Flight[]) => [all.filter((f) => !f.far), all.filter((f) => f.far)];
 
 describe("the ride", () => {
+  it("has an island in every background of The Jungle, and trees for them to come out from behind", () => {
+    for (const { id } of backgroundsOf("jungle")) {
+      const way = WAYS_OUT[id], { sea, over } = behindIn(id, "day");
+      expect(way, id).not.toBeNull();
+      expect(sea, id).toContain('class="isle"');
+      // Either they're cut off at the edge of a clearing, or the trees are drawn once more in front of them.
+      expect(!!over, id).toBe(!way!.clearing);
+    }
+  });
   it("is played for whatever this phone hasn't shown yet", () => {
     const [ben, cam] = [{ who: "ben", by: "ana", vote: "1" }, { who: "cam", by: "dee", vote: "2" }];
     expect(dueNext(null, null)).toBeNull();
@@ -52,7 +63,7 @@ describe("the ride", () => {
   });
   it("is out of sight when it changes places", () => {
     for (const w of Object.values(SCREENS)) for (const leg of LEGS) {
-      const all = film(leg, w), i = all.findIndex((f, n) => n && f.far !== all[n - 1].far), behind = w.spot(640, 0)[0];
+      const all = film(leg, w), i = all.findIndex((f, n) => n && f.far !== all[n - 1].far), behind = w.spot(w.way.hides - 50, 0)[0];
       for (const f of [all[i - 1], all[i]]) {
         // Off the side of the picture or over the top of it in the camp, and behind the trees on the right out there.
         if (f.far) expect(f.x).toBeGreaterThan(behind);
@@ -62,7 +73,7 @@ describe("the ride", () => {
   });
   it("picks them up where they are, and drops them where somebody stands on the island", () => {
     for (const w of Object.values(SCREENS)) {
-      const all = film("leaves", w), last = all.findLast((f) => f.held)!, on = w.spot(STANDS.x, STANDS.y);
+      const all = film("leaves", w), last = all.findLast((f) => f.held)!, on = w.spot(...standsAt(w.way));
       // It drifts a little while it hangs there.
       expect(Math.abs(all.find((f) => f.held)!.x - w.seat.x)).toBeLessThan(5 * w.seat.k);
       expect(Math.abs(last.x - on[0])).toBeLessThan(5 * w.far);
