@@ -97,32 +97,39 @@ function Watching({ t }: { t: Title }) {
         <span className="b">{game ? "Playing now" : t.kind === "other" ? "On now" : "Watching now"}</span>
         <Name most={2.2} first>{t.name}</Name>
       </div>
-      <div className="lines">
-        <span className="b">{kindText(t)}</span>
-        <Where t={t} />
-      </div>
-      <Fix t={t} />
-      {!once && <div className="stack" style={{ gap: "0.5rem" }}>
-        {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
-        <span>
-          {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
-        </span>
-      </div>}
+      {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
+      <section className="going stack">
+        <div className="split">
+          <h3>{kindText(t)}</h3>
+          <div className="lines">
+            <Where t={t} />
+          </div>
+        </div>
+        <Fix t={t} />
+        <div className="far stack">
+          {!once && <div className="stack" style={{ gap: "0.5rem" }}>
+            <span className="b">
+              {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
+            </span>
+            {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
+          </div>}
+          {asking || open ? (
+            once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
+          ) : (
+            <button className="btn" onClick={() => setOpen(true)} disabled={busy}>
+              {once ? "Finish or stop it" : "Update how far you are"}
+            </button>
+          )}
+          {open && !asking && (
+            <>
+              {t.kind === "show" && <Details t={t} />}
+              <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
+            </>
+          )}
+        </div>
+      </section>
       {s.together?.title.id === t.id && <Tonight />}
       {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
-      {asking || open ? (
-        once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
-      ) : (
-        <button className="link" onClick={() => setOpen(true)} disabled={busy}>
-          {once ? "Finish or stop it" : "Update how far you are"}
-        </button>
-      )}
-      {open && !asking && (
-        <>
-          {t.kind === "show" && <Details t={t} />}
-          <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
-        </>
-      )}
     </div>
   );
 }
