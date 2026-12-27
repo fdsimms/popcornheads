@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { A } from "./route.tsx";
 import { ICONS, Icon } from "./ui.tsx";
 
-/** Something that's waiting for you, as a way to it. `text` can be a few facts, each on a line of its own. */
-export function Prompt({ href, left, head, text }: { href: string; left: ReactNode; head: string; text?: string | string[] }) {
+/** A way to something that has a card of its own, mostly what's waiting for you. `text` can be a few facts, each on a line of its own. */
+export function Prompt({ href, left, head, text }: { href: string; left?: ReactNode; head: string; text?: string | string[] }) {
   return (
     <A href={href} className="prompt">
       {left}
