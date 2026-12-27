@@ -64,6 +64,8 @@ export interface TitleRow {
   status: "shelf" | "picked" | "now" | "done" | "quit";
   watched: number;
   finished_on: string | null;
+  /** How the scenery was when it was finished, as a JSON list (scenery.ts). */
+  scene: string | null;
   created_at: string;
   not_out: number;
   out_on: string | null;

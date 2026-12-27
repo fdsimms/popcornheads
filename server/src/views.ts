@@ -10,7 +10,7 @@ import type { ItemId } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
-import { sceneryOn } from "./scenery.ts";
+import { sceneOf, sceneryOn } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
@@ -119,7 +119,7 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
 function pastView(ctx: Ctx, t: TitleRow): Past {
   const all = ratingsOf(ctx, t.id);
   const mine = ctx.me && ctx.me.id in all;
-  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t) };
+  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t), scene: sceneOf(ctx, t) };
 }
 
 function releaseView(ctx: Ctx, r: ReleaseRow): Release {

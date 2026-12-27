@@ -1,0 +1,45 @@
+import { FrontRow } from "./Now.tsx";
+import { useApp } from "../app.tsx";
+import { CaughtUp, waitingFor } from "../asking.tsx";
+import { A, go } from "../route.tsx";
+import { Backdrop, InScenery, still } from "../scenery.tsx";
+import { Tossing } from "../toss.tsx";
+import { Page, Poster, kindText } from "../ui.tsx";
+import { useEffect } from "react";
+import { placeOf } from "../../../shared/scenery.ts";
+
+/**
+ * The scenery something was left with, from History, with everyone in front of it (the owner's choice, 27 December 2026, over a section of them at the top
+ * of History). It can be tapped and thrown about in, all on this phone only, and nothing in it can be moved. It's called a scene, because not every
+ * show's is a camp (the owner's choice, 27 December 2026).
+ */
+export function Scene({ id }: { id: string }) {
+  const { s } = useApp();
+  const p = s.history.find((x) => x.title.id === id), place = p && placeOf(p.title);
+  // It may have just been taken out of History.
+  const gone = !p?.scene || !place;
+  useEffect(() => {
+    if (gone) go("/history", true);
+  }, [gone]);
+  if (!p?.scene || !place) return null;
+  const { things, later } = p.scene;
+  return (
+    <Tossing local key={id}>
+      <Page tab="/history" lay="scene" of={p.title}>
+        <Poster t={p.title} back={<Backdrop of={place} />}>
+          <InScenery of={still(things)}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
+        </Poster>
+        <main>
+          <A href="/history" className="link">Back to History</A>
+          <div className="tight">
+            <h1>The scene</h1>
+            <p>{p.title.name}</p>
+            <p>{kindText(p.title)}</p>
+          </div>
+          <p>Tap anything to see it move.</p>
+          {later !== null && <CaughtUp t={p.title} to={later} text={waitingFor(p.title, later)} />}
+        </main>
+      </Page>
+    </Tossing>
+  );
+}

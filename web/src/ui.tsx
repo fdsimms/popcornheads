@@ -70,8 +70,8 @@ export function useBack(back: string) {
   }, [back]);
 }
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
- * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
-export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out"; bare?: boolean }) {
+ * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, a scene from History's, the Join page's and Make your box's own. */
+export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "scene" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;

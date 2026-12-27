@@ -455,6 +455,13 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (group_id, place)
   );
   `,
+  `
+  -- How the scenery was when something was finished, to visit from History (scenery.ts). Null when there was none.
+  ALTER TABLE titles ADD COLUMN scene TEXT;
+  -- What was finished before this gets it as it is now.
+  UPDATE titles SET scene = (SELECT things FROM scenery s WHERE s.group_id = titles.group_id AND s.place = 'jungle')
+    WHERE kind = 'show' AND status IN ('done', 'quit') AND lower(name) LIKE 'outlast%jungle%';
+  `,
 ];
 
 export function openDb(path: string): DB {

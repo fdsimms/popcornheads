@@ -51,6 +51,9 @@ export function useScenery() {
   return { place, things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
+/** One from History, to visit: it can be tapped, and never changed. */
+export const still = (things: Placed[]) => ({ things, fixed: true, editing: false, picked: null, pick: () => {}, change: () => {}, edit: () => {} });
+type Shown = Pick<Scenery, "things" | "editing" | "picked" | "pick" | "change" | "edit"> & { fixed?: boolean };
 
 /** What a sign says, over its board. The outline is only around the board. */
 function Words({ children }: { children: string }) {
@@ -68,7 +71,7 @@ type Measured = Row & { k: number };
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { things, editing, picked, pick, change, edit }, children }: { of: Scenery; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { things, editing, picked, pick, change, edit, fixed }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [row, setRow] = useState<Measured | null>(null), [dragging, setDragging] = useState<ThingId | null>(null);
@@ -219,7 +222,7 @@ export function InScenery({ of: { things, editing, picked, pick, change, edit },
         {children(aboard)}
         {canoe && layer([canoe], "front")}
       </div>
-      {!editing && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
+      {!editing && !fixed && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
     </>
   );
 }

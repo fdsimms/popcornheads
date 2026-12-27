@@ -514,3 +514,37 @@ describe("popcorn in the scenery", () => {
     expect(t.settled).toBe(true);
   });
 });
+
+describe("a scene in History", () => {
+  const moved = { id: "palm", x: 500, y: -150, flip: false, words: "" };
+  const finished = async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", SHOW);
+    await a.Ana.post("/api/scenery", { put: moved });
+    await a.Ana.post("/api/finish");
+    return a;
+  };
+  const past = async (d: { state(): Promise<State> }, season = 1) => (await d.state()).history.find((p) => p.title.season === season)!;
+
+  it("is kept as it was when it was finished, whatever a later season there does", async () => {
+    const a = await finished();
+    const was = (await past(a.Ben)).scene!;
+    expect(was.things.map((p) => p.id)).toEqual([...startWith(JUNGLE).map((p) => p.id), "palm"]);
+    await a.Ana.post("/api/titles", { ...SHOW, season: 2, watched: 0 });
+    await a.Ana.post("/api/scenery", { take: "palm" });
+    expect((await past(a.Ben)).scene).toEqual(was);
+  });
+  it("is kept for one they stopped, without what's from further than they got", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...SHOW, watched: 3 });
+    await a.Ana.post("/api/finish", { quit: true });
+    expect((await past(a.Ana)).scene!.things.map((p) => p.id)).toEqual(["lean-to", "campfire"]);
+  });
+  it("isn't there for what never had any", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...SHOW, name: "Low Tide" });
+    await a.Ana.post("/api/finish");
+    await a.Ana.post("/api/titles", { ...SHOW, season: 2, to: "past" });
+    expect((await a.Ana.state()).history.map((p) => p.scene)).toEqual([null, null]);
+  });
+});
