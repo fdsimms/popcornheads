@@ -265,11 +265,12 @@ export interface Under {
   top: (x: number) => number;
   /** How far it goes to each side at `y`, for something tied around it there. */
   around: (y: number, x: number) => Sides;
-  /** As far as any of it goes to each side. */
-  reach: Sides;
+  /** Every piece of it, for something that goes around them all. With a lid on there are none. */
+  pieces: readonly Round[];
 }
 export type Sides = [left: number, right: number];
-type Round = { x: number; y: number; r: number };
+export type Point = [x: number, y: number];
+export type Round = { x: number; y: number; r: number };
 export const BOX: Sides = [15, 105];
 /** The pieces that a line across a heap at `y` goes through, from one edge of each to the other. */
 const cross = (heap: readonly Round[], y: number) =>
@@ -286,16 +287,29 @@ export function sidesOf(heap: readonly Round[], y: number, x: number): Sides {
   const away = ([l, r]: Sides) => Math.max(l - x, x - r, 0);
   return runs.sort((a, b) => away(a) - away(b))[0] ?? [x - 16, x + 16];
 }
+/** What's pulled tight around all of these: its corners, in order around it. */
+export function wrapOf(points: readonly Point[]): Point[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (from: Point[]) => {
+    const kept: Point[] = [];
+    for (const [x, y] of from) {
+      for (let [a, b] = kept.slice(-2); b && (b[0] - a[0]) * (y - a[1]) <= (b[1] - a[1]) * (x - a[0]); [a, b] = kept.slice(-2)) kept.pop();
+      kept.push([x, y]);
+    }
+    return kept.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.reverse())];
+}
 /** `heap` is what's there now, `full` is all of it, and `box` is how far the box goes to each side without popcorn. */
 export function underOf(heap: readonly Round[], full: readonly Round[], mood: Mood, box: Sides): Under {
   // Kernels don't come out past the box, and with a lid on there's only that.
-  if (mood !== "in") return { top: (x) => (mood === "wait" ? crest(heap, x) : 47), around: () => box, reach: box };
+  if (mood !== "in") return { top: (x) => (mood === "wait" ? crest(heap, x) : 47), around: () => box, pieces: heap };
   return {
     top: (x) => crest(heap, x),
     around: (y, x) => {
       const [l, r] = sidesOf(full, y, x), left = cross(heap, y).filter((s) => s[1] > l && s[0] < r);
       return y >= 58 || !left.length ? [l, r] : [Math.min(...left.map((s) => s[0])), Math.max(...left.map((s) => s[1]))];
     },
-    reach: [Math.min(BOX[0], ...heap.map((p) => p.x - p.r)), Math.max(BOX[1], ...heap.map((p) => p.x + p.r))],
+    pieces: heap,
   };
 }
