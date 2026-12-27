@@ -66,6 +66,8 @@ export const PARTS = {
   eyes: [
     { id: "dots", name: "Dots" }, { id: "big", name: "Big" }, { id: "wide", name: "Wide" }, { id: "lashes", name: "Lashes" }, { id: "sleepy", name: "Sleepy" }, { id: "smiling", name: "Smiling" },
     { id: "wink", name: "Wink" }, { id: "side-eye", name: "Side-eye" }, { id: "brows", name: "Eyebrows" }, { id: "starry", name: "Starry" }, { id: "love", name: "In love" }, { id: "one", name: "One eye" },
+    { id: "laughing", name: "Laughing" }, { id: "teary", name: "Teary" }, { id: "crying", name: "Crying" }, { id: "worried", name: "Worried" }, { id: "scared", name: "Scared" },
+    { id: "angry", name: "Angry" }, { id: "suspicious", name: "Suspicious" }, { id: "doubtful", name: "Doubtful" }, { id: "eye-roll", name: "Eye roll" }, { id: "dizzy", name: "Dizzy" },
   ],
   glasses: [
     { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts" },
@@ -75,6 +77,8 @@ export const PARTS = {
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
     { id: "cat", name: "Cat" }, { id: "fangs", name: "Fangs" }, { id: "braces", name: "Braces" }, { id: "lipstick", name: "Lipstick" }, { id: "ooh", name: "Ooh" }, { id: "gum", name: "Bubble gum" },
+    { id: "laughing", name: "Laughing" }, { id: "kiss", name: "Kiss" }, { id: "gasp", name: "Gasp" }, { id: "serious", name: "Serious" }, { id: "wobbly", name: "Wobbly" }, { id: "gritted", name: "Gritted teeth" }, { id: "frown", name: "Frown" },
+    { id: "pout", name: "Pout" }, { id: "wailing", name: "Wailing" },
     { id: "grub", name: "Grub", from: "outlast" },
   ],
   face: [
