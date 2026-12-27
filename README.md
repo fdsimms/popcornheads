@@ -5,6 +5,8 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time, and new seasons and sequels of what you've finished.
+- **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
+  out. Early access counts as out. If the date is missing or wrong, anyone can say It's out or It isn't out yet under Change it.
 - **What it's about**: a show's, game's or movie's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.

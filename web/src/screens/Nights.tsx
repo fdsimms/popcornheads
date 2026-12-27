@@ -15,7 +15,7 @@ export function Nights() {
         <Back title="Pick nights" />
         <main>
           <p>Pick something to watch or play first.</p>
-          <A href={s.shelf.length ? "/vote" : "/add?to=shelf"} className="btn main">{s.shelf.length ? "Vote on what's next" : "Add an idea"}</A>
+          <A href={s.shelf.some((t) => !t.notOut) ? "/vote" : "/add?to=shelf"} className="btn main">{s.shelf.some((t) => !t.notOut) ? "Vote on what's next" : "Add an idea"}</A>
         </main>
       </Page>
     );

@@ -3,7 +3,7 @@ import { A } from "../route.tsx";
 import { Choice, Page, Sure, title } from "../ui.tsx";
 import { Card, Idea } from "../card.tsx";
 import { useMissing } from "../have.tsx";
-import type { Release } from "../../../shared/types.ts";
+import type { Release, Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
 
 export function Head({ on }: { on: "/shelf" | "/new" }) {
@@ -20,6 +20,10 @@ export function Head({ on }: { on: "/shelf" | "/new" }) {
 
 export function Shelf() {
   const { s, act } = useApp();
+  const idea = (t: Title) => <Idea key={t.id} t={t} start={!s.now && !t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />} />;
+  const out = s.shelf.filter((t) => !t.notOut);
+  // Soonest first, and the ones with no date last.
+  const coming = s.shelf.filter((t) => t.notOut).sort((a, b) => (a.notOut!.on ?? "9").localeCompare(b.notOut!.on ?? "9"));
   return (
     <Page tab="/shelf" lay="cards">
       <Head on="/shelf" />
@@ -27,14 +31,13 @@ export function Shelf() {
         <A href="/add?to=shelf" className="btn main add">
           Add an idea
         </A>
-        {s.shelf.length ? (
-          <div className="shelf">
-            {s.shelf.map((t) => (
-              <Idea key={t.id} t={t} start={!s.now && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />} />
-            ))}
-          </div>
-        ) : (
-          <p>Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>
+        {out.length > 0 && <div className="shelf">{out.map(idea)}</div>}
+        {!s.shelf.length && <p>Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>}
+        {coming.length > 0 && (
+          <section className="stack">
+            <h2 className="big">Not out yet</h2>
+            <div className="shelf">{coming.map(idea)}</div>
+          </section>
         )}
       </main>
     </Page>

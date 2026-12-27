@@ -4,7 +4,7 @@ import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { devicesOf } from "./push.ts";
 import { invited } from "./guests.ts";
-import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, nightsIn, outfitsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
@@ -38,6 +38,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
   hasAbout: t.source !== null,
+  notOut: t.status === "shelf" && !isOut(t, ctx.today) ? { on: t.out_on } : null,
   // Who has a game stops mattering once it's finished.
   copies: t.kind === "game" && !t.finished_on ? copiesOf(ctx.db, t.id) : {},
 });
