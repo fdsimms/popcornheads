@@ -3,7 +3,7 @@ import { Art } from "./art.tsx";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
 import { Frog } from "./frog.tsx";
 import { crabArt } from "./outlast.ts";
-import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, squeezed } from "./parts.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
 import { type Outfit, hairOf, plainOutfit } from "../../shared/outfit.ts";
@@ -56,7 +56,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
       <Art svg={parts.front} />
       {climbing("print")}
       <Art svg={parts.beard} />
-      <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" ? "blink" : undefined} />
+      <Art svg={doing === "ouch" ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : EYES[outfit.eyes](face, outfit.glasses !== "none")} className={alive && mood === "in" && !SHUT.has(outfit.eyes) ? "blink" : undefined} />
       <Art svg={doing ? DOING[doing]() : MOUTHS[outfit.mouth](mood)} />
       <Art svg={parts.face} />
       {climbing("face")}
