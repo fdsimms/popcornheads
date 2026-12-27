@@ -1,8 +1,8 @@
 // What a hat does when popcorn hits it: it wobbles, and when it's hit hard enough it comes off, tumbles away, lies there a moment and
 // jumps back on. It knows of nothing but itself. shared/toss.ts says when it's hit, and what's there for it to land on. Which hats do
 // this is `sits` in shared/outfit.ts. One that's an animal (`hops`) goes back on its own legs: a hop or two along the ground until it's
-// under its place, and then one big one. When the hand vacuum gets one, it catches hold of the rim and hangs on. Places are in pixels, as in
-// toss.ts, and turns are in radians.
+// under its place, and then one big one. The hand vacuum takes a hat in, and spits it out again when it's let go of. An animal catches hold of
+// the rim just in time and hangs on. Places are in pixels, as in toss.ts, and turns are in radians.
 
 export const GRAVITY = 1650;
 /** How fast something has to be going to knock a hat off, in pixels a second. Popcorn that only falls on one from the top of a phone isn't. */
@@ -25,10 +25,13 @@ const LIFTS = 700, SLIDES = 700;
 const STOPS = 0.7;
 /** How far the middle of an animal hangs below its hands, in the units of the drawing (`cling`, web/src/outlast.ts). */
 export const ARMS = 36;
-/** How fast the vacuum pulls an animal in from as far as it reaches, and how much faster right in front of it, in pixels a second. */
+/** How fast the vacuum pulls a hat or an animal in from as far as it reaches, and how much faster right in front of it, in pixels a second. */
 const PULLS = 260, HARDER = 520;
 /** How fast the vacuum has to be swung to shake one off, how long that takes at least, and how long it's left alone then, so it can fall clear. */
 const SHAKEN = 1500, HOLDS = 0.5, LET_BE = 0.9;
+
+/** How near the mouth a hat has to come to go in, in the units of the drawing, how small it has got by then, and how much longer. */
+const GOES_IN = 40, SMALLEST = 0.35, LONGER = 0.45;
 
 /** How it swings while the vacuum is still: how fast, and how far each way. */
 const SWAYS = 4.2, SWAY = 0.2;
@@ -44,7 +47,7 @@ export const middleOf = ([, tall]: HatSize) => (tall - BELOW) / 2;
 export interface Ground { w: number; floor: number; shelf: { y: number; left: number; right: number } | null; corn: Corn[] }
 /** A loose piece of popcorn that's lying on the floor or the shelf, or on others that are. One that's in the `air` was bounced up from there, and takes along only what was on it. */
 export interface Corn { x: number; y: number; r: number; on: "floor" | "shelf"; air: boolean }
-/** The rim of a vacuum that's running, where an animal gets hold of it, and how far away it pulls one from. */
+/** Where a vacuum that's running takes a hat in, or where on its rim an animal gets hold of it, and how far away it pulls one from. */
 export interface Rim { x: number; y: number; reach: number }
 /** What's under a hat: how high, and what that goes with. On popcorn, `r` is the size of the piece, and `side` how far over its side the hat is: 0 when it's right on top, and -1 or 1 at its edge. */
 interface Under { y: number; on: "floor" | "shelf"; base: number; r: number; side: number }
@@ -72,8 +75,12 @@ export interface Loose {
   cling: { held: number; turn: number; spin: number; x: number; y: number; vx: number; vy: number; grow: number } | null;
   /** How long the vacuum still leaves it alone. */
   alone: number;
-  /** How far it's stretched, from its hands to its toes: 1 is not at all. */
+  /** How far it's stretched, from its hands to its toes, or from a hat's brim to its top: 1 is not at all. */
   stretch: number;
+  /** How small a hat has got on its way into the vacuum: 1 is not at all. */
+  small: number;
+  /** It's inside the vacuum, so it isn't drawn where it is. */
+  kept: boolean;
 }
 interface Jump { x: number; y: number; vy: number; turn: number; far: number; lean: number; at: number; takes: number }
 
@@ -129,13 +136,17 @@ export class Hat {
   knock(at: [x: number, y: number], turn: number, k: number, [vx, vy, spin]: [vx: number, vy: number, spin: number]): boolean {
     if (!this.size || this.loose || this.tied) return false;
     const up = middleOf(this.size) * k, a = turn + this.tip;
-    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0, cling: null, alone: 0, stretch: 1 };
+    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0, cling: null, alone: 0, stretch: 1, small: 1, kept: false };
     this.tip = this.speed = 0;
     return true;
   }
   /** It sets off back now, wherever it is. */
   comeBack() {
     if (this.loose && !this.loose.back) this.loose.gone = AWAY + 1;
+  }
+  /** The vacuum it's inside lets it out, at a speed. */
+  spit([vx, vy, spin]: [vx: number, vy: number, spin: number]) {
+    if (this.loose?.kept) Object.assign(this.loose, { vx, vy, spin, kept: false });
   }
   /** Straight back where it goes. */
   putBack() {
@@ -149,7 +160,7 @@ export class Hat {
     return (Math.abs(Math.cos(turn)) * (tall + BELOW) * 0.5 + Math.abs(Math.sin(turn)) * half) * k;
   }
 
-  /** Moves it on by `dt` seconds. `at` is where the middle of its brim goes, and `turn` how far it's turned there. `rim` is where an animal can hang on to the vacuum. Answers whether it has just landed back on. */
+  /** Moves it on by `dt` seconds. `at` is where the middle of its brim goes, and `turn` how far it's turned there. `rim` is where the vacuum takes it in, or where an animal can hang on to it. Answers whether it has just landed back on. */
   tick(dt: number, ground: Ground, at: [x: number, y: number], turn: number, rim: Rim | null): boolean {
     const l = this.loose;
     if (!l) {
@@ -161,6 +172,7 @@ export class Hat {
     l.gone += dt;
     if (this.sucked(l, dt, ground.floor, rim)) return false;
     l.stretch += (1 - l.stretch) * Math.min(1, dt * 14);
+    l.small += (1 - l.small) * Math.min(1, dt * 14);
     if (l.back) return this.jump(l, dt, at, turn);
     if (l.hop) return this.along(l, l.hop, dt);
     for (let i = 0; i < 4; i++) this.tumble(l, dt / 4, ground);
@@ -177,11 +189,16 @@ export class Hat {
     }
     return false;
   }
-  /** The vacuum pulls an animal in, and it gets hold of the rim just in time. Answers whether it has it. */
+  /** The vacuum pulls it in. A hat goes all the way, and an animal gets hold of the rim just in time. Answers whether the vacuum has it. */
   private sucked(l: Loose, dt: number, floor: number, rim: Rim | null): boolean {
     l.alone = Math.max(0, l.alone - dt);
     if (l.cling) return this.hang(l, l.cling, dt, floor, rim);
-    if (!rim || !this.hops || l.alone) return false;
+    if (l.kept) {
+      // It goes wherever the vacuum does, until it's let out (`spit`).
+      Object.assign(l, { ...(rim && { x: rim.x, y: rim.y }), gone: 0 });
+      return true;
+    }
+    if (!rim || l.alone) return false;
     const away = () => [rim.x - l.x, rim.y - l.y] as const, [dx, dy] = away(), far = Math.hypot(dx, dy) || 1;
     if (far > rim.reach) return false;
     const speed = PULLS + HARDER * (1 - far / rim.reach), gain = Math.min(1, dt * 10);
@@ -189,14 +206,23 @@ export class Hat {
     l.vy += ((dy / far) * speed - l.vy) * gain;
     l.x += l.vx * dt;
     l.y += l.vy * dt;
-    // Arms first.
+    // Arms first, or a hat's top.
     l.turn += near(Math.atan2(dx, -dy) - l.turn) * Math.min(1, dt * 14);
     // Whatever it was doing, it starts that over once it's down again.
     Object.assign(l, { on: null, back: null, hop: null, hops: 0, gone: 0, lain: 0 });
+    if (!this.hops) return this.goIn(l, Math.hypot(...away()), rim);
     const [x, y] = away(), left = Math.hypot(x, y) / (ARMS * l.k);
     if (left > 1) return true;
     l.stretch = Math.max(0.5, left);
     l.cling = { held: 0, turn: Math.atan2(x, -y), spin: l.vx * -0.02, x: rim.x, y: rim.y, vx: 0, vy: 0, grow: 5 };
+    return true;
+  }
+  /** A hat gets smaller and longer the nearer it is, and then it's in. */
+  private goIn(l: Loose, far: number, rim: Rim): true {
+    const near = GOES_IN * l.k, s = clamp((far - near) / (rim.reach - near), 0, 1);
+    l.small = SMALLEST + (1 - SMALLEST) * Math.sqrt(s);
+    l.stretch = 1 + LONGER * (1 - s);
+    if (far < near) Object.assign(l, { kept: true, x: rim.x, y: rim.y, vx: 0, vy: 0, spin: 0 });
     return true;
   }
   /** It hangs from the rim by its hands, and swings there. It's enjoying itself, so it never trembles, and is only stretched a little. It comes off when there's no vacuum any more, or when that's swung hard. */
