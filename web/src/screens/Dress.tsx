@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
+import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
 import { TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
@@ -8,7 +9,7 @@ import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { ICONS, Icon, Name, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -87,9 +88,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const pick = (part: Part, id: string) => wear({ ...on, outfit: { ...on.outfit, [part]: id } });
   /** What's been on since this opened. Something that's put away stays here until they leave without it, in case taking it off was a slip. */
   const worn = (part: Part) => [on, ...past].map((d) => d.outfit[part]);
-  /** The prizes that are yours, which go with everything else once you have them. */
-  const won = (part: Part) => s.prizes.flatMap((z) => { const prize = z.person === me.id && prizeOf(showFor(z)); return prize && prize.part === part ? [prize.id] : []; });
-  const theirs = (part: Part) => [...worn(part), ...won(part)];
+  const theirs = (part: Part) => [...worn(part), ...wonBy(s, part)];
   const undo = () => {
     if (spinning.current) return;
     setOn(past[past.length - 1]);
@@ -282,8 +281,6 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
     </>
   );
 }
-/** What there is to see of an outfit, in words. */
-const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */

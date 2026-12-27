@@ -53,6 +53,8 @@ export interface Volley {
   thrown: Thrown[];
   /** What somebody was holding has been tapped, and nothing was thrown. */
   used?: Used;
+  /** Nothing was thrown: `by` has something else on, so ask for everyone again. */
+  dressed?: true;
   /** What the ones that hit this phone's own person are saved as (`State.hits`) until they've landed. Null when none did. */
   saved: string | null;
 }
