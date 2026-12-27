@@ -394,6 +394,8 @@ export interface State {
   scenery: Around | null;
   /** What I haven't seen yet of what's on (shared/unveil.ts). Null when nothing is. */
   unveil: Unveil | null;
+  /** Who's waiting at the river for a race to start (race.ts), when it's something I can know about. */
+  atRiver: string[];
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;

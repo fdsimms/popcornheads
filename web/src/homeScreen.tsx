@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
 import { useApp } from "./app.tsx";
 import { iconName, iconOf } from "./appIcons.ts";
 import { HomeIcon } from "./icon.tsx";
 import type { Dressed } from "./parts.ts";
 import { app, installed, putIcon, useAppIcon } from "./phone.ts";
 import { needsHomeScreen } from "./push.ts";
+import { drawn } from "./raster.tsx";
 import { DEMO } from "./route.tsx";
 import { codeOf } from "../../shared/outfitCode.ts";
 
@@ -15,22 +14,7 @@ import { codeOf } from "../../shared/outfitCode.ts";
 /** The size an iPhone takes, in pixels. */
 const SIZE = 180;
 /** The icon as a PNG, because an iPhone won't take a drawing. */
-async function pictureOf(of: Dressed): Promise<string> {
-  const page = document.createElement("div"), root = createRoot(page);
-  flushSync(() => root.render(<HomeIcon of={of} />));
-  const drawing = new XMLSerializer().serializeToString(page.firstChild!);
-  root.unmount();
-  const img = new Image();
-  await new Promise((done, no) => {
-    img.onload = done;
-    img.onerror = no;
-    img.src = `data:image/svg+xml,${encodeURIComponent(drawing)}`;
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = SIZE;
-  canvas.getContext("2d")!.drawImage(img, 0, 0, SIZE, SIZE);
-  return canvas.toDataURL("image/png");
-}
+const pictureOf = async (of: Dressed) => (await drawn(<HomeIcon of={of} />, SIZE, SIZE)).toDataURL("image/png");
 /** The picture once it's drawn, and again when the box changes. */
 function usePicture(of: Dressed | null): string | null {
   const [png, setPng] = useState<string | null>(null);
@@ -38,8 +22,8 @@ function usePicture(of: Dressed | null): string | null {
   useEffect(() => {
     if (!of) return;
     let wanted = true;
-    // Not worth a message: without it there's only the usual icon. It waits a moment, because React can't draw something else in the middle of this.
-    void Promise.resolve(of).then(pictureOf).then((x) => { if (wanted) setPng(x); }, () => {});
+    // Not worth a message: without it there's only the usual icon.
+    void pictureOf(of).then((x) => { if (wanted) setPng(x); }, () => {});
     return () => { wanted = false; };
   }, [is]);
   return png;

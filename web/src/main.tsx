@@ -26,6 +26,7 @@ import { Now } from "./screens/Now.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
+import { Race } from "./screens/Race.tsx";
 import { Question, Questions } from "./screens/Question.tsx";
 import { Services } from "./screens/Services.tsx";
 import { Devices } from "./screens/Devices.tsx";
@@ -79,6 +80,7 @@ function Inside({ address }: { address: string }) {
     : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />
+    : first === "race" ? <Race />
     : first === "services" ? <Services />
     : first === "devices" ? <Devices />
     : first === "vote" ? <Vote />

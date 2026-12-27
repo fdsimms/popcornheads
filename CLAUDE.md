@@ -32,7 +32,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts` or `busy.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts` or `race.ts`**, not in the app.
 - **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy
   (`Night.busy`) and never what or when, only for nights that are put to the group or set, because trying times on the page where you suggest them would work
   out somebody's hours. Guests get none of it. A link is as good as a password: it's never logged or sent back, and only calendar hosts are fetched
@@ -196,8 +196,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
   same size, and what they play never counts as a hit. A blade or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
   instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
-  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, or tapping what somebody is
-  holding, shows it.
+  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, tapping what somebody is
+  holding, or waiting at the river for a race, shows it.
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
@@ -315,6 +315,16 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
   and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
   and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+- **With the canoe, there's a race down the river to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026), from a button on the scenery. It's there for whoever can have the canoe
+  (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen that. Getting there first wins nothing, because the prize is the only thing anybody wins, and
+  nobody gets a message: Now says who's waiting, while they wait. None of it is saved. Guests aren't in it. The demo's show has no scenery, so it isn't there either.
+- **In a race, only somebody's own phone moves their canoe** (`Run`), and says where it is a few times a second, as only the phone popcorn was thrown on decides whether it hit. The others smooth that out, so two phones
+  are never quite the same, and whoever the server hears from first was first. Every phone makes the same river from the race's number (`riverOf`), and the same crabs, who race whoever is there alone. Pretend
+  popcornheads in those canoes would look as if somebody was there.
+- **Everybody can finish every river, however they paddle**, not at all included, and an even rhythm is faster than tapping as fast as you can. `server/test/race.test.ts` paddles down 40 of them in
+  several ways, so run it after any change to how a canoe goes or what's in the water. Something new in the river needs room to get past it or a way around it, or somebody is stuck there.
+- **The river is a canvas** (`web/src/river.tsx`), the one thing here that isn't drawn by the page, because all of it moves in every frame. It's made of the same drawings as the rest (`drawn`, `web/src/raster.tsx`, turns one into a
+  picture), so a new body, hat or color is right in a canoe by itself. With less motion turned on, nothing flies out and the water holds still, and the race is the same.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.

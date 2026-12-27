@@ -11,6 +11,7 @@ import type { ItemId } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
+import { canRace } from "./race.ts";
 import { sceneOf, sceneryOn } from "./scenery.ts";
 import { unveilOn } from "./unveil.ts";
 import { dayIn, instantOf } from "./time.ts";
@@ -230,11 +231,11 @@ function guestState(ctx: Ctx, here: string[]): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, card: null, checkedAt: null, drawings: [], keeper: false,
+    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), scenery: null, unveil: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], pushKey: null, card: null, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
-export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null): State {
+export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here: string[], card: string | null, atRiver: string[]): State {
   if (ctx.visit) return guestState(ctx, here);
   const { db, group } = ctx;
   const me = ctx.me!;
@@ -295,6 +296,7 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     sets: setsFor(ctx),
     scenery: sceneryOn(ctx),
     unveil: unveilOn(ctx),
+    atRiver: canRace(ctx) ? atRiver : [],
     prizes: prizesFor(ctx),
     wants: wantsFor(ctx),
     pushKey,

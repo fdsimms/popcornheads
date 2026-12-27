@@ -47,6 +47,8 @@ come up at every finale: what's next, and when.
   curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.
 - **What to get drawn**: whoever has been in the group longest gets a checklist for each show, with what's drawn already and what there still is to ask for before a season starts. It's on Now once the show is picked, and under
   Change it on the Shelf before that.
+- **Race to the supply drop**: with the canoe in the scenery comes a button that takes you to the river. Tap left and right to paddle, go around the rocks and logs, use the fast water, and be the first to get to the crate
+  under the parachute. Everyone who's there when somebody taps Start races each other, and by yourself you race three crabs. Now says when somebody is waiting for others to race.
 - **Guests**: anyone in the group can invite somebody to a night without adding them to the group. Invite a guest, on the night's ticket, makes a link to
   send them. They type a name, and see that night and nothing else: when it is, the countdown, and talking and throwing popcorn during it. Their popcornhead
   is white. The link works through the day after, and removing a guest makes a new one. They get no messages, so if a night is
