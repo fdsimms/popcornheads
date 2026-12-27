@@ -174,23 +174,42 @@ export const Hearts = () => (
 
 // ===== Popcorn that sticks =====
 
-// It's few, small, and tucked behind the top edge of what they said, clear of the corner where reactions go, because on top of it, it took away
-// from those (the owner, 27 December 2026).
+// It's few, small, and tucked behind the edge of what they said, all the way round it (the owner's choice, 27 December 2026, over only along the
+// top, and over the top and sides). It stays clear of the corner where reactions go, because on top of it, it took away from those.
 
-/** Where each goes, in parts of the room there is. */
-const ACROSS = [0.5, 0.12, 0.8, 0.31, 0.66];
-/** In how far across there is room for, and how far down, in rem. */
-export const spotOf = (i: number): [across: number, down: number] => [ACROSS[i % MOST_STUCK], 0.02 + 0.1 * Math.sin(i * 5)];
+/**
+ * Where one goes across or down what was said: this `part` of the way, and then so many pixels, rem and `clears` (how far it stays from the
+ * reactions, `--clear`). `min` is in rem from the top.
+ */
+interface Along { part: number; px?: number; rem?: number; clears?: number; min?: number }
+/** Along the top there's less room, between half a rem from one end and clear of the reactions at the other. */
+const top = (at: number): [Along, Along] => [{ part: at, rem: 0.5 * (1 - at), clears: -at }, { part: 0, px: 1 }];
+const bottom = (at: number): [Along, Along] => [{ part: at }, { part: 1, px: -1 }];
+/** For what somebody else said, whose reactions are on the right, in the order they fill up. */
+const SPOTS = [top(0.45), [{ part: 1, px: -1 }, { part: 0.62, min: 1.75 }], bottom(0.28), [{ part: 0, px: 1 }, { part: 0.5 }], bottom(0.74)] satisfies [Along, Along][];
+/** Yours have their reactions on the left, so it's the other way round. */
+export const spotOf = (i: number, yours: boolean): [across: Along, down: Along] => {
+  const [x, y] = SPOTS[i % MOST_STUCK];
+  return yours ? [{ part: 1 - x.part, px: -(x.px ?? 0), rem: -(x.rem ?? 0), clears: -(x.clears ?? 0) }, y] : [x, y];
+};
+/** In pixels, on something this long. */
+export const along = ({ part, px = 0, rem = 0, clears = 0, min }: Along, length: number, oneRem: number, clear: number) =>
+  Math.max(part * length + px + rem * oneRem + clears * clear, (min ?? -Infinity) * oneRem);
+/** The same, for the style of what it's on. */
+const css = ({ part, px = 0, rem = 0, clears = 0, min }: Along) => {
+  const at = `calc(${part * 100}% + ${px}px + ${rem}rem + var(--clear, 2rem) * ${clears})`;
+  return min === undefined ? at : `max(${at}, ${min}rem)`;
+};
 /** Which piece of popcorn it looks like, the same in the air as when it's stuck. */
 export const lookOf = (key: string) => [...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 /** `flying` are still on their way there. */
-export function StuckOn({ all, flying }: { all: readonly Stuck[]; flying: ReadonlySet<string> }) {
+export function StuckOn({ all, flying, yours }: { all: readonly Stuck[]; flying: ReadonlySet<string>; yours: boolean }) {
   const { person } = useApp();
   return (
     <span className="stuck" aria-hidden="true">
       {all.map((s, i) => {
-        const [x, y] = spotOf(i), v = lookOf(s.key);
-        return !flying.has(s.key) && <span key={s.key} style={{ left: `${x * 100}%`, top: `${y}rem`, rotate: `${(v * 67) % 360}deg` }}><Corn popped v={v} flavor={(person(s.by) ?? NOBODY).outfit.flavor} size="1.45rem" /></span>;
+        const [x, y] = spotOf(i, yours), v = lookOf(s.key);
+        return !flying.has(s.key) && <span key={s.key} style={{ left: css(x), top: css(y), rotate: `${(v * 67) % 360}deg` }}><Corn popped v={v} flavor={(person(s.by) ?? NOBODY).outfit.flavor} size="1.45rem" /></span>;
       })}
     </span>
   );

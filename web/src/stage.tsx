@@ -2,7 +2,7 @@ import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEff
 import { useApp } from "./app.tsx";
 import { Behind, CanoeFront, castsAround, useAround } from "./behind.tsx";
 import { buzz, play } from "./buzz.ts";
-import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
+import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, along, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
 import { keepTyping } from "./keyboard.ts";
 import { land } from "./landing.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
@@ -469,7 +469,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
               const on = talk.on.get(l.id), how = actOf(l.words);
               return (
                 <li key={p.id} className={`puff${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
-                  {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} />}
+                  {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} yours={yours} />}
                   <svg aria-hidden="true"><path /></svg>
                   {inside(p, i, l)}
                   {how === "love" && <Hearts />}
@@ -611,10 +611,10 @@ function Piece({ f, hit, spot, lands, done }: { f: Flight; hit: () => void; spot
     const sticks = (): [x: number, y: number] | null => {
       const [id, i] = now.current.spot() ?? [], r = id && puffOf(show, id)?.getBoundingClientRect(), view = show.querySelector(".stage")!.getBoundingClientRect();
       if (!r || r.top < view.top || r.top > view.bottom - 6) return null;
-      // The room there is between its ends, as in styles.css.
+      // The same place as when it's stuck there (fun.tsx).
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), li = puffOf(show, id)!, clear = parseFloat(li.style.getPropertyValue("--clear")) || 2 * rem, yours = li.classList.contains("yours");
-      const [across, down] = spotOf(i!), from = r.left + (yours ? clear : 0.5 * rem), room = r.width - clear - 0.5 * rem;
-      return [from - sky.left + across * room - size / 2, r.top - sky.top + down * rem - size / 2];
+      const [x, y] = spotOf(i!, yours);
+      return [r.left - sky.left + along(x, r.width, rem, clear) - size / 2, r.top - sky.top + along(y, r.height, rem, clear) - size / 2];
     };
     if (f.rains) {
       const to = sticks();

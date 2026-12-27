@@ -9,5 +9,6 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: "../dist", emptyOutDir: true },
   server: { port: 5173, proxy: { "/api": api, "/calendar": api } },
-  test: { root: ".", include: ["server/test/**/*.test.ts"], environment: "node" },
+  // The usual 5 seconds is too little on a busy CI runner for a test that takes 2 here, and one that ran out has stopped a deploy.
+  test: { root: ".", include: ["server/test/**/*.test.ts"], environment: "node", testTimeout: 30_000 },
 });
