@@ -15,19 +15,24 @@ describe("who it waits for", () => {
     expect(homesWith(PEOPLE, ["d"]).map((p) => p.id)).toEqual(["c", "d"]);
   });
   it("starts the countdown once every home is ready, and not before", () => {
-    let p = sayReady(fresh(5), "a", true, PEOPLE, ["e"], T);
+    let p = sayReady(fresh(5), "a", true, PEOPLE, ["e"], false, T);
     expect(p).toMatchObject({ startsAt: null, ready: ["a"] });
-    p = sayReady(p, "d", true, PEOPLE, ["e"], T);
+    p = sayReady(p, "d", true, PEOPLE, ["e"], false, T);
     expect(p).toMatchObject({ startsAt: T + COUNTDOWN, ready: [], episode: 5 });
   });
+  it("starts nothing by itself when someone counts down out loud", () => {
+    const p = sayReady(sayReady(fresh(5), "a", true, PEOPLE, ["e"], true, T), "d", true, PEOPLE, ["e"], true, T);
+    expect(p).toMatchObject({ startsAt: null, ready: ["a", "d"] });
+    expect(begin(p, true, T).startsAt).toBe(T);
+  });
   it("takes a whole home's back at once", () => {
-    const p = sayReady(sayReady(sayReady(fresh(5), "a", true, PEOPLE, [], T), "b", true, PEOPLE, [], T), "c", true, PEOPLE, [], T);
-    expect(sayReady(p, "b", false, PEOPLE, [], T).ready).toEqual(["c"]);
+    const p = sayReady(sayReady(sayReady(fresh(5), "a", true, PEOPLE, [], false, T), "b", true, PEOPLE, [], false, T), "c", true, PEOPLE, [], false, T);
+    expect(sayReady(p, "b", false, PEOPLE, [], false, T).ready).toEqual(["c"]);
   });
 });
 
 describe("where everyone is", () => {
-  const playing = begin({ ...fresh(5), position: 10 * MIN }, T);
+  const playing = begin({ ...fresh(5), position: 10 * MIN }, false, T);
   it("stays put until the countdown is over", () => {
     expect(positionAt(playing, T + 3000)).toBe(10 * MIN);
     expect(positionAt(playing, T + COUNTDOWN + 1500)).toBe(10 * MIN + 1500);
@@ -143,6 +148,17 @@ describe("the night itself", () => {
     await a.Ben.post("/api/together/ready", { ready: true, ...at(fixed) });
     expect((await a.Cam.post("/api/together/ready", { ready: true, ...at(fixed) })).together).toMatchObject({ position: 12 * MIN + 33_000, startsAt: a.now().getTime() + COUNTDOWN, by: null });
     expect(await a.Cam.no("/api/together/time", { position: 0 })).toContain("already playing");
+  });
+  it("waits for someone to say they pressed play, when they count down themselves", async () => {
+    const a = await night();
+    await a.Ana.post("/api/group", { ownCountdown: true });
+    // Saving something else leaves it as it is.
+    expect((await a.Ana.post("/api/group", { name: "Fridays" })).group.ownCountdown).toBe(true);
+    const start = { ready: true, episode: 5, position: 0 };
+    await a.Ana.post("/api/together/ready", start);
+    expect((await a.Cam.post("/api/together/ready", start)).together).toMatchObject({ startsAt: null, ownCountdown: true });
+    const going = (await a.Ben.post("/api/together/start")).together!;
+    expect(going).toMatchObject({ startsAt: a.now().getTime(), ready: [] });
   });
   it("doesn't wait for a home that can't make it, or for one they start without", async () => {
     const a = await night();

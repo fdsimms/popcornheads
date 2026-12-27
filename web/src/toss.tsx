@@ -54,11 +54,19 @@ class Stage {
     const moved = () => {
       if (this.toss.bits.length) this.wake();
     };
+    let scrolledTo = scrollY;
+    const scrolled = () => {
+      const by = scrollY - scrolledTo;
+      scrolledTo = scrollY;
+      this.toss.still = less.matches;
+      this.toss.jolt(by);
+      moved();
+    };
     const leave = () => document.visibilityState === "hidden" && this.tell(true);
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
     addEventListener("pointercancel", up);
-    addEventListener("scroll", moved, { passive: true });
+    addEventListener("scroll", scrolled, { passive: true });
     addEventListener("resize", moved);
     document.addEventListener("visibilitychange", leave);
     // Something above the boxes opening or loading moves them too.
@@ -68,7 +76,7 @@ class Stage {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
       removeEventListener("pointercancel", up);
-      removeEventListener("scroll", moved);
+      removeEventListener("scroll", scrolled);
       removeEventListener("resize", moved);
       document.removeEventListener("visibilitychange", leave);
       size.disconnect();
@@ -80,7 +88,7 @@ class Stage {
   }
 
   private room(): Room {
-    const nav = document.querySelector(".nav")?.getBoundingClientRect();
+    const nav = document.querySelector<HTMLElement>(".nav");
     const tall = (this.tall = this.air?.clientHeight ?? innerHeight);
     const boxes: Room["boxes"] = new Map();
     let ticket: DOMRect | undefined;
@@ -92,8 +100,9 @@ class Stage {
     }
     return {
       w: this.air?.clientWidth ?? innerWidth,
-      // The tabs are along the bottom of a phone, and along the top of a wide window.
-      floor: nav && nav.top > tall / 2 ? nav.top : tall,
+      // The tabs are fixed along the bottom of a phone, and along the top of a wide window. Only their height is asked, never where they are,
+      // which a phone can answer wrongly while the page is pulled past one of its ends.
+      floor: nav && getComputedStyle(nav).position === "fixed" ? tall - nav.offsetHeight : tall,
       shelf: ticket ? { y: ticket.top, left: ticket.left + 6, right: ticket.right - 6 } : null,
       boxes,
     };
