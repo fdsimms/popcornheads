@@ -79,7 +79,7 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
 - **Popcorn is live between phones** (`shared/thrown.ts`; `web/src/thrown.ts`, `server/src/tossing.ts`). Only the phone it was thrown on decides whether it hit,
   and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the same size, and
-  what they play never counts as a hit. A hit is always saved as well, and stays until it has landed on that person's own screen, so nothing is lost when they're away or
+  what they play never counts as a hit. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's own screen, so nothing is lost when they're away or
   their box is out of view. Nothing says who has the app open: only throwing shows it.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test

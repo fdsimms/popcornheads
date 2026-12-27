@@ -20,7 +20,8 @@ come up at every finale: what's next, and when.
 - **Talking during it**: a chat, where what you say pops out of your popcorn box on everyone's phone. Tapping your box throws popcorn in the air, and
   tapping someone else's throws it at them. Hold what someone said, or tap it twice, to put a heart, a thumbs up or one of four other reactions on it, as in
   iMessage. With a mouse there's a button beside it. All of it reaches each person when their own TV gets to that minute, so a home that's behind because
-  of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which opens once you've seen it. Whoever missed the night can
+  of ads isn't told what's coming. Before it starts you can throw popcorn at each other too, and seal a guess, which
+  opens once you've seen it. Whoever missed the night can
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
 - **One night**: movies and anything else that's one night are ideas too, voted on with the rest, and so are games said to take one.
   When someone can't make it, the others can do one of these instead, and what you're watching waits.
