@@ -29,6 +29,8 @@ export function pourAt(s: number | null): number {
 
 /** How far down behind the ferns their frog sits. It would show under them, so it only does once it's on its way up. */
 export const HIDES = 70;
+/** A TV that's off is only a line of light on its screen, and that can't be seen. */
+const OFF = { wide: 0.06, tall: 0.03 } as const;
 const DOWN = { lean: 28, tall: 0.2 } as const;
 /** What each part does. The names are the classes in the drawings. The canoe (`rockAt`, `spinAt`) is further down. The crabs on the tree are hats once they're off it (shared/toss.ts). */
 const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
@@ -51,6 +53,30 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
     shut: [[0, { shows: 0 }], [1.8, { shows: 0 }], [1.83, {}], [1.93, {}], [1.96, { shows: 0 }], [LASTS.ferns, { shows: 0 }]],
   },
   "camp-sign": { hangs: [[0, {}, "in"], [0.38, { turn: 74 }], [0.6, { turn: 40 }], [0.83, { turn: 64 }], [1, { turn: 52 }], [1.75, { turn: 54 }], [2.05, { turn: -4 }], [LASTS["camp-sign"], {}]] },
+  couch: {
+    bounces: [[0, {}, "out"], [0.12, { tall: 0.6 }], [0.3, { tall: 1.25 }], [0.48, { tall: 0.86 }], [0.66, { tall: 1.08 }], [0.84, {}], [LASTS.couch, {}]],
+    tosses: [[0, {}], [0.1, {}, "out"], [0.42, { y: -84, turn: -38 }, "in"], [0.76, { turn: 9 }], [0.9, { turn: -5 }], [1.04, {}], [LASTS.couch, {}]],
+    // The cat jumps, looks at whoever that was, and goes back to sleep.
+    jumps: [[0, {}], [0.1, {}, "out"], [0.3, { y: -34, tall: 1.12 }, "in"], [0.52, { tall: 0.9 }], [0.66, {}], [LASTS.couch, {}]],
+    stares: [[0, { tall: 0.1, shows: 0 }], [0.1, { tall: 0.1, shows: 0 }], [0.16, {}], [1.6, {}], [1.68, { tall: 0.1 }], [1.78, {}], [2.7, {}], [3.1, { tall: 0.1 }], [LASTS.couch, { tall: 0.1, shows: 0 }]],
+    sleeps: [[0, {}], [0.1, {}], [0.14, { shows: 0 }], [3.1, { shows: 0 }], [3.16, {}], [LASTS.couch, {}]],
+    swishes: [[0, {}], [0.7, {}], [1, { turn: 26 }], [1.35, { turn: -8 }], [1.7, { turn: 24 }], [2.1, { turn: -6 }], [2.5, { turn: 12 }], [LASTS.couch, {}]],
+  },
+  // It comes on, somebody changes the channel, and it goes off as an old one does.
+  tv: {
+    tunes: [[0, { ...OFF, shows: 0 }], [0.06, OFF], [0.2, { tall: OFF.tall }, "out"], [0.38, {}], [3.5, {}, "in"], [3.66, { tall: OFF.tall }], [3.84, OFF], [LASTS.tv, { ...OFF, shows: 0 }]],
+    flips: [[0, {}], [1.5, {}], [1.52, { shows: 0 }], [LASTS.tv, { shows: 0 }]],
+    waves: [[0, {}], [1.5, {}], ...[1.8, 2.1, 2.4, 2.7, 3, 3.3].map((at, i): Stop => [at, { turn: i % 2 ? 11 : -11, y: i % 2 ? 0 : -3 }]), [3.6, {}], [LASTS.tv, {}]],
+  },
+  "floor-lamp": {
+    pulls: [[0, {}], [0.12, { y: 12 }, "out"], [0.3, {}], [1.3, {}], [1.42, { y: 12 }, "out"], [1.6, {}], [LASTS["floor-lamp"], {}]],
+    shines: [[0, {}], [0.12, {}], [0.16, { shows: 0 }], [1.42, { shows: 0 }], [1.46, {}], [LASTS["floor-lamp"], {}]],
+  },
+  houseplant: {
+    rustles: shake(0.8, [-5, 5, -4, 3, -1]),
+    // One leaf lets go, floats down from side to side, and grows back.
+    floats: [[0, {}], [0.3, { y: 6, turn: 8 }], [0.8, { x: 26, y: 40, turn: 60 }], [1.3, { x: -8, y: 84, turn: -10 }], [1.8, { x: 20, y: 128, turn: 50 }], [2.3, { x: 20, y: 128, turn: 50 }], [2.5, { x: 20, y: 128, turn: 50, shows: 0 }], [2.501, { wide: 0, tall: 0 }, "out"], [LASTS.houseplant, {}]],
+  },
 };
 /** The parts of a thing that move, and how each is `s` seconds after it was tapped. Null is when nothing has happened to it. */
 export const posesOf = (id: ThingId, s: number | null): [part: string, pose: Pose][] => Object.entries(MOVES[id] ?? {}).map(([part, stops]) => [part, s === null || s >= LASTS[id] ? { ...REST, ...stops[0][1] } : along(stops, s)]);
