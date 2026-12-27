@@ -193,6 +193,18 @@ export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
 const THROAT = "M-9.5 -8Q0 -3.6 9.5 -8C17 -4 16 13 0 13C-16 13 -17 -4 -9.5 -8Z";
 const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0 10Q-8 10 -12.4 4Z", "#F3E3BC");
+/** All of it that never bends, but not its throat. */
+const TORSO =
+  solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
+  turn("translate(0 -3.3) scale(.62 .45)", BELLY) +
+  part(
+    "eyes",
+    [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
+      hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
+  );
+const SMILE = pen("M-9 -9Q0 -4.5 9 -9", 1.7);
+/** One that looks out from behind something: what goes behind that, and its right arm, which goes over the front of it, from its shoulder at 0, 0. */
+export const PEEKING = { frog: TORSO + SMILE, arm: strap("M-1 0Q3 -3 8 0.6", 4.4, FROG.green, THIN) + toe(11, -3.4) + toe(13.2, 1) + toe(11.4, 5.4) };
 // Its mouth while the tongue is out: wider than it is otherwise, so there's dark all around where the tongue starts.
 const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
 /** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
@@ -314,23 +326,14 @@ export const HATS = {
       hidden("cling", both(HOLD)) +
       hidden("sprung", both(part("kick", LEG) + part("reach", ARM))) +
       part("sat", solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", FROG.dark, THIN)) +
-      part(
-        "torso",
-        solid("M-17 -4Q-18 -21 0 -21Q18 -21 17 -4Q10 3 0 3Q-10 3 -17 -4Z", FROG.green) +
-          turn("translate(0 -3.3) scale(.62 .45)", BELLY) +
-          part(
-            "eyes",
-            [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
-              hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
-          ),
-      ) +
+      part("torso", TORSO) +
       part("sat", [-1, 1].flatMap((s) => [-5, 0, 5].map((k) => toe(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6))).join("")) +
       // Its throat is its belly swelling up over its toes. The line around it stops at the body, so there's one line around all of the frog.
       part(
         "torso",
         `<g clip-path="url(#frog)">${hidden("throat", solid(THROAT, FROG.green, LINE * 2))}</g>` +
           hidden("throat", BELLY) +
-          part("smile", pen("M-9 -9Q0 -4.5 9 -9", 1.7)) +
+          part("smile", SMILE) +
           hidden("gape", bit(oval(0, -7.4, 6.4, 4))) +
           hidden("grin", GRIN),
       ),
