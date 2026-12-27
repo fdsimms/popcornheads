@@ -1,12 +1,13 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { api, messageOf } from "../api.ts";
+import { GroupButton } from "../groups.tsx";
 import { A, go, inside } from "../route.tsx";
-import { BigBox, Box, Tub } from "../popcorn.tsx";
+import { BigBox, Tub } from "../popcorn.tsx";
 import { Throwing } from "../throwing.tsx";
 import { Back, Field, Name, Page } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
 import { type Checked, EmailCode } from "../email.tsx";
-import type { JoinView, SignedIn, State } from "../../../shared/types.ts";
+import type { JoinView, Membership, SignedIn, State } from "../../../shared/types.ts";
 import { BOXES } from "../../../shared/boxes.ts";
 
 // Getting in: with an email and the code sent to it, whether that's to sign in, to join from an invite, or to start a group.
@@ -31,32 +32,23 @@ export function Carton({ name, sub = "Decide together what to watch or play next
   );
 }
 
-type Who = Extract<SignedIn, { which: unknown }>["which"];
-
 /** Email, then code. The same for signing in and for joining: whether they're in the group already decides what comes next. */
 function Door({ invite, hint, onIn, onJoin }: { invite?: string; hint: string; onIn: () => unknown; onJoin?: (c: Checked) => void }) {
   // Only when one email is in more than one group.
-  const [which, setWhich] = useState<{ checked: Checked; people: Who } | null>(null);
+  const [which, setWhich] = useState<{ checked: Checked; groups: Membership[] } | null>(null);
   const [error, setError] = useState("");
   const enter = async (checked: Checked, person?: string) => {
     const r = await api<SignedIn>("POST", "/sign-in", { ...checked, invite, person });
     if ("ok" in r) await onIn();
     else if ("join" in r) onJoin?.(checked);
-    else setWhich({ checked, people: r.which });
+    else setWhich({ checked, groups: r.which });
   };
   if (!which) return <EmailCode ask={{ invite }} hint={hint} remember onCode={enter} />;
   return (
     <div className="stack">
-      <h2>Which one are you?</h2>
-      {which.people.map((p) => (
-        <button key={p.id} className="btn tall" style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={() => enter(which.checked, p.id).catch((e) => setError(messageOf(e)))}>
-          <Box of={p} size="2.2rem" />
-          <span className="lines" style={{ textAlign: "left", overflowWrap: "anywhere" }}>
-            <span>{p.name}</span>
-            <span style={{ fontWeight: 400 }}>{p.group}</span>
-          </span>
-        </button>
-      ))}
+      <h2>Which group?</h2>
+      <p>You can switch to the others in Settings.</p>
+      {which.groups.map((g) => <GroupButton key={g.id} of={g} onClick={() => void enter(which.checked, g.id).catch((e) => setError(messageOf(e)))} />)}
       {error && <p className="bad" role="alert">{error}</p>}
     </div>
   );
@@ -120,14 +112,21 @@ export function Join({ code }: { code: string }) {
   );
 }
 
-/** A link that signs you in, from a message by email or from someone in the group. It waits for a tap, since some email apps open links by themselves to check them. */
-export function In({ token, to }: { token: string; to: string | null }) {
+/** A link that signs you in, from a message by email or from someone in the group. It waits for a tap, since some email apps open links by themselves to check them. `as` is who it's for, in a message. */
+export function In({ token, as, to }: { token: string; as: string | null; to: string | null }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // Already in on this device, which is usual for a link in an email: straight to what it's about. A guest isn't in the group, so they still have to.
+  // Already in on this device, which is usual for a link in an email: straight to what it's about, in the group it's from. A guest isn't in the group, so
+  // they still have to, and so does somebody who isn't signed in to that one here.
   useEffect(() => {
-    api<State>("GET", "/state").then((s) => !s.visit && go(inside(to), true), () => {});
-  }, [to]);
+    const straight = async () => {
+      const s = await api<State>("GET", "/state");
+      if (s.visit) return;
+      if (as && s.me.id !== as) await api("POST", "/switch", { person: as });
+      go(inside(to), true);
+    };
+    straight().catch(() => {});
+  }, [as, to]);
   const enter = async () => {
     setBusy(true);
     setError("");
@@ -158,30 +157,34 @@ export function In({ token, to }: { token: string; to: string | null }) {
 }
 
 /** Someone the server doesn't know: signed out, or on a new device. The Home Screen app on an iPhone starts out here even when Safari is signed in. */
-export function Out({ onIn }: { onIn: () => unknown }) {
+export function Out({ onIn, more }: { onIn: () => unknown; /** For someone who's in a group here already, and is getting into another. */ more?: boolean }) {
   return (
     <Carton name="Popcornheads">
-      <h2>Sign in</h2>
-      <Door hint="Use the email you joined with." onIn={onIn} />
+      <h2>{more ? "Sign in to another group" : "Sign in"}</h2>
+      <Door hint={more ? "Use the email you joined that group with." : "Use the email you joined with."} onIn={onIn} />
       <div className="stack">
         <p>New here? Open the invite link your group sent you.</p>
         <A href="/start" className="btn">
           Start a new group
         </A>
+        {more && <A href="/settings" className="link" style={{ alignSelf: "center" }}>Cancel</A>}
       </div>
     </Carton>
   );
 }
+/** `/sign-in`, from Settings. */
+export const SignIn = () => <Out more onIn={() => go("/", true)} />;
 
 export function Start() {
   const [needsCode, setNeedsCode] = useState(false);
   const [setup, setSetup] = useState("");
   const [name, setName] = useState("");
+  const [group, setGroup] = useState("");
   useEffect(() => {
     api<{ needsCode: boolean }>("GET", "/start").then((r) => setNeedsCode(r.needsCode), () => {});
   }, []);
   // Whoever starts it is usually in the time zone the nights are in, and Settings can change it.
-  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/box?new", true));
+  const start = async (c: Checked) => (await api("POST", "/groups", { ...c, setup, name, group, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }), go("/box?new", true));
   return (
     <Page>
       <Back title="Start a group" />
@@ -194,6 +197,7 @@ export function Start() {
           first={
             <>
               <Field label="Your name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" maxLength={30} autoComplete="given-name" required />}</Field>
+              <Field label="What the group is called" optional hint="You can change it later in Settings.">{(id) => <input id={id} value={group} onChange={(e) => setGroup(e.target.value)} placeholder="e.g. Movie night" maxLength={40} autoComplete="off" />}</Field>
               {needsCode && <Field label="Setup code" hint="The one you set on the server.">{(id) => <input id={id} type="password" value={setup} onChange={(e) => setSetup(e.target.value)} required autoComplete="off" />}</Field>}
             </>
           }

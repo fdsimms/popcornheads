@@ -4,7 +4,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { AJAR, PUFFS, STAYS, TAKES, type Trick, WHEN, armOf, burning, liftOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, APART, CLIMB, HEARTS, MEET, PUFFS, REACH, SHELLS, SHOWS, SPLITS, STAYS, TAKES, type Trick, WHEN, WHOLE, armOf, burning, bursting, liftOf, popIn, trickOf } from "../../shared/tricks.ts";
 
 // What happens on Now when what someone's holding is tapped.
 
@@ -112,6 +112,80 @@ describe("a flare gun", () => {
   it("burns smaller and smaller at the end, and to nothing", () => {
     expect(burning(1).left).toBe(1);
     expect(burning(9).left).toBe(0);
+  });
+});
+
+describe("a gold flare gun", () => {
+  const GOLD = "gold-flare-gun";
+  it("sets off fireworks one after another, all of them on the page, and none of them stays", () => {
+    for (const w of [320, 390, 1440])
+      for (const id of ["front/ana", "front/dee", "night/dee"]) {
+        const { t, run } = start([GOLD, "none", "none", GOLD]);
+        t.place({ w, floor: 770, shelf: null, boxes: new Map([...t.tubs.keys()].map((id, i) => [id, { x: 12 + (i % 4) * ((w - 90) / 3.2), y: i < 4 ? 240 : 560, k: 64 / WIDE }])) });
+        t.use(id);
+        const burst = new Map<number, { x: number; y: number; r: number }>();
+        run(WHEN.fireworks + (SHELLS - 1) * APART + CLIMB + 0.1, () => {
+          for (const l of t.lights) if (l.lit && !burst.has(l.id)) burst.set(l.id, { x: l.x, y: l.y, r: l.size * REACH });
+        });
+        const all = [...burst.values()].sort((a, b) => a.x - b.x);
+        expect(all, `${id} at ${w}`).toHaveLength(SHELLS);
+        // Room for all of each one, and between them.
+        for (const [i, { x, y, r }] of all.entries()) {
+          expect(Math.min(x, w - x, y)).toBeGreaterThanOrEqual(r);
+          if (i) expect(x - all[i - 1].x).toBeGreaterThanOrEqual(r * 1.7);
+        }
+        run(SHOWS);
+        expect(t.lights).toEqual([]);
+      }
+  });
+  it("has everyone hop at each one, whatever they've answered, and nothing in their boxes changes", () => {
+    const { t, run } = start([GOLD], ["in", "wait", "out", "in"]), had = JSON.stringify([...t.tubs.values()].map((o) => o.look.heap));
+    t.use("front/ana");
+    let hops = 0, was = 0;
+    run(5, () => {
+      const up = [...t.tubs.values()].map((o) => o.lift);
+      expect(new Set(up).size).toBe(1);
+      if (up[0] && !was) hops++;
+      was = up[0];
+    });
+    expect(hops).toBe(SHELLS);
+    expect(t.bits).toEqual([]);
+    expect(JSON.stringify([...t.tubs.values()].map((o) => o.look.heap))).toBe(had);
+  });
+  it("does the same when it was tapped on another phone", () => {
+    const { t, run } = start([GOLD]);
+    t.follow("front/ana", true);
+    run(WHEN.fireworks + 0.05);
+    expect(t.lights.map((l) => l.kind)).toEqual(["firework"]);
+  });
+  it("waits while a remote has everything stopped", () => {
+    const { t, run, where } = start([GOLD, "remote"]);
+    t.use("front/ana");
+    run(0.4);
+    t.use("front/ben");
+    run(0.3);
+    const was = where();
+    run(3);
+    expect([where(), t.lights.length]).toEqual([was, 1]);
+    t.use("front/ben");
+    run(0.7);
+    expect(t.lights).toHaveLength(SHELLS);
+  });
+  it("is one by the gun with less motion, and nobody hops", () => {
+    const { t, run, said, box } = start([GOLD], undefined, true);
+    t.use("front/ana");
+    run(0.3);
+    const { spot } = box("front/ana"), [one] = t.lights;
+    expect([t.lights.length, one.lit, one.scale < 0.6, said.smoke, box("front/ben").lift]).toEqual([1, true, true, 0, 0]);
+    expect(Math.hypot(one.x - (spot.x + 114 * spot.k), one.y - (spot.y + 25 * spot.k))).toBeLessThan(1);
+    run(3);
+    expect(t.lights).toEqual([]);
+  });
+  it("opens out, falls, and fades to nothing", () => {
+    expect(bursting(0).scale).toBeLessThan(0.2);
+    expect(bursting(0.5).scale).toBeGreaterThan(0.95);
+    expect(bursting(1).down).toBeGreaterThan(bursting(0.5).down);
+    expect([bursting(0.5).left, bursting(SHOWS).left]).toEqual([1, 0]);
   });
 });
 
@@ -542,5 +616,414 @@ describe("popcorn somebody else is throwing", () => {
     at(t, false);
     run(1.5, () => (hit ||= box("front/ana").look.doing === "ouch"));
     expect(hit).toBe(true);
+  });
+});
+
+/** One lying on the tabs, a way off to the side, where only a hermit crab goes. */
+const lying = (t: Toss, x: number, from = "front/dee") => {
+  const b = t.hop(from)!;
+  Object.assign(b, { x, y: 740, wasX: x, wasY: 740, vx: 0, vy: 0, past: null });
+  return b;
+};
+
+describe("prize money", () => {
+  it("rains on everyone, all the way across, and then it's gone", () => {
+    const { t, run, rest, box, ids } = start(["money"]);
+    t.use("front/ana");
+    run(1.2);
+    expect(t.props.map((p) => p.kind)).toEqual(Array(21).fill("bill"));
+    // Every quarter of the window gets some, and everyone's mouth is open.
+    for (const n of [0, 1, 2, 3]) expect(t.props.filter((p) => Math.floor(p.x / 97.6) === n).length, `${n}`).toBeGreaterThan(1);
+    for (const id of ids) expect(box(id).look.doing, id).toBe("open");
+    let on = 0;
+    run(4, () => {
+      on = Math.max(on, t.props.filter((p) => p.on && p.doing === "lies").length);
+      for (const p of t.props) expect(p.x > 0 && p.x < 390 && p.y < 770, `${p.x}, ${p.y}`).toBe(true);
+    });
+    expect(on).toBeGreaterThan(0);
+    rest();
+    expect(t.props).toEqual([]);
+  });
+  it("doesn't stay in the air when the popcorn under it goes", () => {
+    const { t, run, seat, box } = start(["money"]);
+    t.use("front/ana");
+    let lay = 0;
+    run(5, () => {
+      const p = t.props.find((o) => o.doing === "lies" && o.on);
+      if (!p || lay++) return;
+      const top = p.y;
+      seat(["out", "out", "out", "out"]);
+      t.tick(1 / 60);
+      expect([p.doing, p.y - top < 5, box("front/ana").mood]).toEqual(["down", true, "out"]);
+    });
+    expect(lay).toBeGreaterThan(0);
+  });
+  it("isn't thrown on top of itself forever", () => {
+    const { t, run } = start(["money", "money", "money", "money"]);
+    for (let i = 0; i < 8; i++) for (const p of ["ana", "ben", "cam", "dee"]) (t.use(`front/${p}`), run(0.1));
+    run(1);
+    expect(t.props.length).toBeLessThan(90);
+  });
+});
+
+describe("a hermit crab", () => {
+  it("leaves its shell for a piece of popcorn, and trades that for another next time", () => {
+    const { t, run, rest, box } = start(["hermit-crab"]);
+    const b = lying(t, 330);
+    run(1.5);
+    t.use("front/ana");
+    run(0.5);
+    expect([t.walkers.length, box("front/ana").away]).toEqual([1, true]);
+    let shells = 0;
+    run(3, () => (shells = Math.max(shells, t.props.filter((p) => p.kind === "shell").length)));
+    expect(rest()).toBeLessThan(20);
+    expect(shells).toBe(1);
+    expect([t.walkers, t.bits.includes(b), box("front/ana").away]).toEqual([[], false, false]);
+    expect(box("front/ana").shell).toEqual({ flavor: "butter", v: b.drawn, popped: true });
+    const next = lying(t, 60);
+    next.flavor = "caramel";
+    run(1.5);
+    t.use("front/ana");
+    run(0.3), rest();
+    expect(box("front/ana").shell).toEqual({ flavor: "caramel", v: next.drawn, popped: true });
+    // The one it had on is there for somebody to throw.
+    expect(t.bits.map((o) => [o.drawn, o.on])).toEqual([[b.drawn, "floor"]]);
+  });
+  it("takes one from its own box when nothing is lying about", () => {
+    const { t, run, rest, box } = start(["hermit-crab"]);
+    t.use("front/ana");
+    // It's off after that as soon as it has fallen past it.
+    run(1);
+    expect(box("front/ana").away).toBe(true);
+    expect(rest()).toBeLessThan(10);
+    expect(box("front/ana").shell).not.toBeNull();
+    expect(t.bits).toEqual([]);
+  });
+  it("goes for another when somebody takes what it wanted, and home when there's nothing", () => {
+    for (const another of [true, false]) {
+      const { t, run, rest, box } = start(["hermit-crab"]);
+      const b = lying(t, 340), other = another ? lying(t, 200) : null;
+      if (other) Object.assign(b, { x: 170 });
+      run(1.5);
+      t.use("front/ana");
+      run(0.7);
+      t.press(1, b.x, b.y, 0, false, { bit: b.id });
+      t.release(1, b.x, b.y, 50);
+      expect(t.bits.includes(b)).toBe(false);
+      rest();
+      expect(box("front/ana").shell?.v, `${another}`).toBe(other?.drawn);
+      expect([t.walkers, box("front/ana").away]).toEqual([[], false]);
+    }
+  });
+  it("never puts on half a piece, and can't be sent twice", () => {
+    const { t, run, rest, box } = start(["hermit-crab"], ["out", "in", "in", "in"]);
+    lying(t, 300).half = 1;
+    run(1.5);
+    t.use("front/ana");
+    run(0.2);
+    t.use("front/ana");
+    run(0.5);
+    expect(t.walkers.length).toBeLessThan(2);
+    rest();
+    expect(box("front/ana").shell).toBeNull();
+  });
+  it("goes with its box", () => {
+    const { t, run, seat, ids, box } = start(["hermit-crab"]);
+    lying(t, 330);
+    run(1.5);
+    t.use("front/ana");
+    run(0.8);
+    expect(t.walkers.length).toBe(1);
+    seat(["out", "in", "in", "in"]);
+    expect([t.walkers, box(ids[0]).away]).toEqual([[], false]);
+  });
+});
+
+describe("a soda", () => {
+  it("shoots what's lying about up over everyone's heads, and it can land in a box", () => {
+    let landed = 0;
+    for (const x of [70, 130, 200, 260, 330]) {
+      const { t, run, rest, said } = start(["none", "none", "soda"]);
+      const b = lying(t, x), more = [lying(t, x + 40), lying(t, x - 40)];
+      run(1.5);
+      t.use("front/cam");
+      let high = 770;
+      run(3, () => (high = Math.min(high, b.y)));
+      expect(said.words).toEqual(["Fizz!"]);
+      expect(high, `${x}`).toBeLessThan(240);
+      expect(rest()).toBeLessThan(39);
+      expect([t.props, said.hits]).toEqual([[], 0]);
+      landed += [b, ...more].filter((o) => !t.bits.includes(o)).length;
+    }
+    expect(landed).toBeGreaterThan(0);
+  });
+  it("takes some of its own popcorn along when nothing is lying about", () => {
+    const { t, run } = start(["soda"]);
+    t.use("front/ana");
+    run(1.5);
+    expect(t.bits.length).toBeGreaterThan(1);
+  });
+  it("gives whoever is beside them a fright", () => {
+    const { t, run, box } = start(["soda"]);
+    t.use("front/ana");
+    run(1);
+    expect(["front/ben", "front/cam", "front/dee"].map((id) => box(id).look.doing)).toEqual(["bare", "bare", null]);
+  });
+  it("never sprays more than a phone can draw", () => {
+    const { t, run } = start(["soda", "soda", "soda", "soda"]);
+    for (const p of ["ana", "ben", "cam", "dee"]) t.use(`front/${p}`), t.use(`night/${p}`);
+    run(4, () => expect(t.props.length).toBeLessThan(330));
+  });
+});
+
+describe("popcorn that's held", () => {
+  it("is thrown up all at once, comes down as popcorn anyone can throw, and there's more of it soon", () => {
+    const { t, run, rest, box, said } = start(["popcorn"], ["out", "out", "out", "out"]);
+    t.use("front/ana");
+    run(0.5);
+    expect(t.bits.length).toBe(8);
+    expect(t.bits.every((b) => b.popped && b.from === "front/ana")).toBe(true);
+    expect(box("front/ana").stock.gone).toBeGreaterThan(0);
+    // An empty one is only held up.
+    t.use("front/ana");
+    expect(box("front/ana").act?.trick).toBe("raise");
+    run(3);
+    expect(box("front/ana").stock.gone).toBe(0);
+    rest();
+    expect([t.bits.length, said.hits]).toEqual([8, 0]);
+    t.use("front/ana");
+    run(0.5);
+    expect(t.bits.length).toBe(16);
+  });
+  it("goes up past everyone, and some of it comes down on them", () => {
+    let top = 770, inside = 0;
+    for (const id of ["front/ana", "front/ben", "night/ben", "night/dee"]) {
+      const { t, run, rest, box } = start(["popcorn", "popcorn", "none", "popcorn"]);
+      const from = box(id).spot.y;
+      t.use(id);
+      run(0.7, () => (top = Math.min(top, ...t.bits.map((b) => b.y - from))));
+      rest();
+      inside += 8 - t.bits.length;
+    }
+    expect(top).toBeLessThan(-150);
+    expect(inside).toBeGreaterThan(0);
+  });
+  it("never leaves popcorn in a box that hasn't said", () => {
+    const { t, run, rest } = start(["popcorn", "popcorn", "popcorn", "popcorn"], ["wait", "wait", "wait", "wait"]);
+    for (let i = 0; i < 4; i++) for (const p of ["ana", "ben", "cam", "dee"]) (t.use(`front/${p}`), run(0.8));
+    rest();
+    for (const o of t.tubs.values()) expect(o.pile.pieces.every((p) => p.flavor === undefined), o.id).toBe(true);
+  });
+});
+
+describe("a slice of pizza", () => {
+  it("is gone in three bites, and then the crust bounces off everyone beside them once", () => {
+    const { t, run, rest, box, said } = start(["none", "pizza"]);
+    for (const n of [1, 2]) {
+      t.use("front/ben");
+      run(0.7);
+      expect([box("front/ben").bites, t.props]).toEqual([n, []]);
+    }
+    t.use("front/ben");
+    run(0.8);
+    // It's about to be thrown, so another tap changes nothing.
+    t.use("front/ben");
+    run(0.4);
+    expect(t.props.map((p) => p.kind)).toEqual(["crust"]);
+    const hats = new Set<string>();
+    run(3, () => t.fallen.forEach((f) => hats.add(f.box)));
+    expect(said.words).toEqual(["Bonk!", "Bonk!", "Bonk!"]);
+    // Of those three, only one has a hat to lose.
+    expect([...hats]).toEqual(["front/dee"]);
+    run(2);
+    expect([box("front/ben").bites, box("front/ben").stock.gone]).toEqual([0, 0]);
+    expect(rest()).toBeLessThan(39);
+    expect([t.props, said.hits]).toEqual([[], 0]);
+  });
+  it("only goes to boxes that are in view", () => {
+    const { t, run, said, ids } = start(["pizza"]);
+    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: i < 4 ? -200 : i < 6 ? 300 : 900, k: 0.6 }])) });
+    for (let i = 0; i < 3; i++) (t.use("night/ana"), run(0.7));
+    run(2);
+    expect(said.words).toEqual(["Bonk!"]);
+  });
+  it("bounces off a blade and an umbrella without hurting anyone", () => {
+    for (const hand of ["machete", "coconut"] as const) {
+      const { t, run, box, said } = start(["pizza", hand, hand, hand]);
+      let ouch = false;
+      for (let i = 0; i < 3; i++) (t.use("front/ana"), run(0.7));
+      for (const p of ["ben", "cam", "dee"]) t.use(`front/${p}`);
+      run(2, () => (ouch ||= ["ben", "cam", "dee"].some((p) => box(`front/${p}`).look.doing === "ouch")));
+      expect([ouch, said.words], hand).toEqual([false, []]);
+    }
+  });
+});
+
+describe("a controller", () => {
+  it("has everyone jump at once, and all the popcorn with them", () => {
+    const { t, run, rest, box, ids, said } = start(["controller"]);
+    const loose = [lying(t, 60), lying(t, 200), lying(t, 330)];
+    run(2);
+    t.use("front/ana");
+    const top = new Map<string, number>(), high = [770, 770, 770];
+    run(0.8, () => {
+      for (const id of ids) top.set(id, Math.max(top.get(id) ?? 0, box(id).lift));
+      loose.forEach((b, i) => (high[i] = Math.min(high[i], b.y)));
+    });
+    for (const id of ids) expect(top.get(id), id).toBeGreaterThan(40);
+    expect(new Set([...top.values()].map((x) => x.toFixed(3))).size).toBe(1);
+    expect(said.smoke).toBeGreaterThan(0);
+    for (const y of high) expect(y).toBeLessThan(700);
+    for (const id of ids) expect([box(id).lift, t.flipOf(box(id))], id).toEqual([0, 0]);
+    expect(rest()).toBeLessThan(39);
+    expect(t.bits.length).toBe(3);
+  });
+  it("turns them all over once when it's tapped again in the air, and never a third time", () => {
+    const { t, run, box, ids } = start(["controller"]);
+    t.use("front/ana");
+    run(0.3);
+    expect(t.use("front/ana")).toBe("on");
+    let most = 0, most3 = 0;
+    run(0.2, () => (most = Math.max(most, t.flipOf(box("night/dee")))));
+    expect(most).toBeGreaterThan(1);
+    const { v } = box("front/ben").leap;
+    t.use("front/ana");
+    run(0.06, () => (most3 = Math.max(most3, box("front/ben").leap.v)));
+    expect(most3).toBeLessThan(v);
+    run(1);
+    for (const id of ids) expect([box(id).lift, box(id).leap.twice, t.flipOf(box(id))], id).toEqual([0, false, 0]);
+  });
+  it("leaves no dust under boxes that are behind the tabs", () => {
+    const { t, run, said, ids } = start(["controller"]);
+    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: 720, k: 0.6 }])) });
+    t.use("front/ana");
+    run(1);
+    expect(said.smoke).toBe(0);
+  });
+  it("leaves up what's keeping popcorn off somebody", () => {
+    const { t, run, box } = start(["controller", "coconut"]);
+    t.use("front/ben");
+    run(0.5);
+    t.use("front/ana");
+    run(0.3);
+    expect(box("front/ben").act?.trick).toBe("umbrella");
+  });
+});
+
+it("with less motion, nothing that's tapped sends anything anywhere", () => {
+  for (const hand of ["money", "hermit-crab", "soda", "popcorn", "pizza", "controller"] as const) {
+    const { t, run, rest, box, said } = start([hand], undefined, true);
+    for (let i = 0; i < 3; i++) (t.use("front/ana"), run(0.8, () => expect([t.props, t.walkers, t.bits, box("front/ana").lift], hand).toEqual([[], [], [], 0])));
+    expect(said.words, hand).toEqual([]);
+    expect(rest(), hand).toBeLessThan(6);
+    // It still has its new shell, and it still ate its pizza.
+    if (hand === "hermit-crab") expect(box("front/ana").shell).not.toBeNull();
+  }
+});
+
+it("something new grows past its own size and back to it", () => {
+  expect([popIn(0) < 0.2, popIn(0.15) > 1.1, popIn(0.3), popIn(1e6)]).toEqual([true, true, 1, 1]);
+});
+
+describe("the Just-married goblets", () => {
+  const MARRIED = "just-married";
+  /** Everything there is of the big heart. */
+  const hearts = (t: Toss) => t.props.filter((p) => p.kind === "heart");
+  it("lean apart, touch once, and stand up again", () => {
+    const at = (s: number) => armOf("clink", s, false).part;
+    expect(at(WHEN.clink - 0.13)).toBeLessThan(-10);
+    expect(at(WHEN.clink)).toBeCloseTo(MEET, 1);
+    for (let s = WHEN.clink + 0.02; s < TAKES.clink; s += 0.01) expect(at(s), `${s}`).toBeLessThan(MEET);
+  });
+  it("make a big heart with room for all of it on the page, over everybody beside them", () => {
+    for (const w of [320, 390, 1440])
+      for (const [id, y] of [["front/ana", 240], ["front/dee", 240], ["night/dee", 560], ["front/ana", 10]] as const) {
+        const { t, run, said } = start([MARRIED, "none", "none", MARRIED]), k = w > 1000 ? 1.4 : 64 / WIDE;
+        const x = (i: number) => 12 + (i % 4) * ((w > 1000 ? 600 : w - 90) / 3.2);
+        t.place({ w, floor: 900, shelf: null, boxes: new Map([...t.tubs.keys()].map((o, i) => [o, { x: x(i), y: i < 4 ? Math.min(y, 240) : 560, k }])) });
+        t.use(id);
+        run(WHEN.clink + WHOLE + 0.03);
+        expect(said.words).toEqual(["Clink!"]);
+        const all = hearts(t);
+        expect(all, `${id} at ${w}`).toHaveLength(HEARTS);
+        expect(all.every((p) => p.doing === "lies")).toBe(true);
+        run(SPLITS - WHOLE - 0.1, () => {
+          for (const p of hearts(t)) {
+            const r = 10 * p.size * p.flat;
+            expect(Math.min(p.x - r, w - p.x - r, p.y - r), `${id} at ${w}`).toBeGreaterThanOrEqual(0);
+          }
+        });
+        // The same on both sides, with the middle of the row in the middle.
+        const xs = hearts(t).map((p) => p.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+        expect(mid).toBeCloseTo((x(0) + x(3)) / 2 + 60 * k, 0);
+      }
+  });
+  it("give everybody heart eyes, whatever they've answered, and nothing in their boxes changes", () => {
+    const { t, run, rest } = start([MARRIED], ["in", "wait", "out", "in"]), all = [...t.tubs.values()], had = JSON.stringify(all.map((o) => o.look.heap));
+    t.use("front/ana");
+    const smitten = new Set<string>(), hopped = new Set<string>();
+    run(WHEN.clink + SPLITS + 1.1, () => {
+      for (const o of all) (o.look.doing === "love" && smitten.add(o.id), o.lift > 1 && hopped.add(o.id));
+      // Not before it gets to them.
+      if (hearts(t).some((p) => p.doing === "lies")) expect(smitten.size).toBe(0);
+    });
+    expect([smitten.size, hopped.size]).toEqual([8, 8]);
+    rest();
+    expect(all.map((o) => o.look.doing)).toEqual(all.map(() => null));
+    expect([t.props, t.bits]).toEqual([[], []]);
+    expect(JSON.stringify(all.map((o) => o.look.heap))).toBe(had);
+  });
+  it("make only one big heart when they're tapped again while it's there", () => {
+    const { t, run, said } = start([MARRIED]);
+    t.use("front/ana");
+    run(1);
+    t.use("front/ana");
+    run(0.6);
+    expect(said.words).toHaveLength(2);
+    expect(hearts(t)).toHaveLength(HEARTS);
+  });
+  it("have whoever has a gold goblet hold it up, and nobody else", () => {
+    const { t, run, box } = start([MARRIED, "goblet", "soda", "goblet"]);
+    t.use("front/ana");
+    run(WHEN.clink + 0.05);
+    expect(["ben", "cam", "dee"].map((p) => box(`front/${p}`).act?.trick)).toEqual(["raise", undefined, "raise"]);
+  });
+  it("do the same when they were tapped on another phone, and wait while a remote has everything stopped", () => {
+    const { t, run } = start([MARRIED, "remote"]);
+    t.follow("front/ana", true);
+    run(1);
+    t.use("front/ben");
+    run(0.3);
+    const was = JSON.stringify(hearts(t).map((p) => [p.x, p.y, p.flat]));
+    expect(hearts(t).length).toBeGreaterThan(5);
+    run(3);
+    expect(JSON.stringify(hearts(t).map((p) => [p.x, p.y, p.flat]))).toBe(was);
+    t.use("front/ben");
+    run(1);
+    expect(hearts(t)).toHaveLength(HEARTS);
+  });
+  it("don't leave a heart behind for somebody who isn't there anymore", () => {
+    const { t, run, rest } = start([MARRIED]);
+    t.use("front/ana");
+    run(WHEN.clink + SPLITS + 0.2);
+    t.seat([...t.tubs.values()].slice(0, 2).map(({ id, hand, mood, shape, flavor }): Seated => ({ id, hand, mood, hat: "none", shape, flavor, print: "plain", face: "none" })));
+    expect(rest()).toBeLessThan(8);
+    expect(t.props).toEqual([]);
+  });
+  it("show the big heart where it is with less motion, and nothing moves", () => {
+    const { t, run, rest, box } = start([MARRIED], undefined, true);
+    t.use("front/ana");
+    run(WHEN.clink + 0.1);
+    const was = hearts(t).map((p) => [p.x, p.y]);
+    expect(was).toHaveLength(HEARTS);
+    let love = 0;
+    run(SPLITS, () => {
+      if (hearts(t).length) expect(hearts(t).map((p) => [p.x, p.y])).toEqual(was);
+      for (const o of t.tubs.values()) expect(o.lift).toBe(0);
+      if (box("night/dee").look.doing === "love") love++;
+    });
+    expect(love).toBeGreaterThan(30);
+    rest();
+    expect(t.props).toEqual([]);
   });
 });

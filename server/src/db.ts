@@ -349,6 +349,47 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE groups ADD COLUMN suggested_on TEXT;
   `,
   `
+  -- Questions about what's on, with answers to pick from (questions.ts). asked_after and answered_after are how far whoever asked, and whoever said what
+  -- happened, had got: nobody is shown anything from past where they are.
+  CREATE TABLE questions (
+    id TEXT PRIMARY KEY,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    by_id TEXT REFERENCES people(id) ON DELETE SET NULL,
+    words TEXT NOT NULL,
+    choices TEXT NOT NULL,                  -- a JSON list
+    one INTEGER NOT NULL,                   -- 1 when only one of them can be picked
+    asked_after INTEGER NOT NULL,
+    locks INTEGER NOT NULL,                 -- guesses lock before this episode, or this night of a game. 1 for a movie.
+    prize INTEGER NOT NULL DEFAULT 0,
+    answer TEXT,                            -- which of them happened, as a JSON list, or null until somebody says
+    answered_after INTEGER,
+    asked_at TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX questions_prize ON questions(title_id) WHERE prize = 1;
+  CREATE INDEX questions_of ON questions(title_id);
+  CREATE TABLE guesses (
+    question_id TEXT NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    picks TEXT,                             -- null for someone who only looked at what happened
+    opened INTEGER NOT NULL DEFAULT 0,      -- 1 once they've looked
+    PRIMARY KEY (question_id, person_id)
+  );
+  -- What someone has won, by what it was about, so it's there for a prize that's drawn later. It stays when that's removed from History.
+  CREATE TABLE prizes (
+    id TEXT PRIMARY KEY,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    question_id TEXT REFERENCES questions(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    words TEXT NOT NULL,
+    picked TEXT NOT NULL,                   -- a JSON list of what they'd guessed, in words
+    won_on TEXT NOT NULL
+  );
+  CREATE UNIQUE INDEX prizes_one ON prizes(person_id, question_id);
+  -- What someone had on where they're wearing a prize now, as JSON, for whoever hasn't seen what happened yet.
+  ALTER TABLE people ADD COLUMN had_on TEXT NOT NULL DEFAULT '{}';
+  `,
+  `
   -- Cards on the Lock Screens of iPhones that have the app (cards.ts), one for each night. A card stays here when its night, person or device is
   -- gone, until its phone has been told to take it down.
   CREATE TABLE cards (

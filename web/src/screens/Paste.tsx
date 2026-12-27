@@ -27,32 +27,34 @@ interface Kept {
   rows: Row[] | null;
 }
 
-// Kept on this device until it's added, since a phone can close the app partway through a long list.
-const KEY = `popcornheads-list${BASE}`;
-const kept = (): Kept => {
+// Kept on this device until it's added, since a phone can close the app partway through a long list. For whoever is open here, so it's never added to
+// another of their groups.
+const keyOf = (me: string) => `popcornheads-list${BASE}-${me}`;
+const kept = (me: string): Kept => {
   try {
-    const k = JSON.parse(localStorage.getItem(KEY) ?? "null") as Kept | null;
+    const k = JSON.parse(localStorage.getItem(keyOf(me)) ?? "null") as Kept | null;
     if (k && typeof k.text === "string") return k;
   } catch {
     // Not readable: start over.
   }
   return { kind: "show", text: "", rows: null };
 };
-const keep = (k: Kept | null) => {
+const keep = (me: string, k: Kept | null) => {
   try {
-    if (k) localStorage.setItem(KEY, JSON.stringify(k));
-    else localStorage.removeItem(KEY);
+    if (k) localStorage.setItem(keyOf(me), JSON.stringify(k));
+    else localStorage.removeItem(keyOf(me));
   } catch {
     // No room, or not allowed. It still works while the app is open.
   }
 };
 
 export function Paste() {
-  const [first] = useState(kept);
+  const { me } = useApp();
+  const [first] = useState(() => kept(me.id));
   const [kind, setKind] = useState<Kind>(first.kind);
   const [text, setText] = useState(first.text);
   const [rows, setRows] = useState<Row[] | null>(first.rows);
-  useEffect(() => keep(text || rows ? { kind, text, rows } : null), [kind, text, rows]);
+  useEffect(() => keep(me.id, text || rows ? { kind, text, rows } : null), [me.id, kind, text, rows]);
   if (rows) return <Review kind={kind} rows={rows} setRows={setRows} over={() => (setRows(null), setText(""))} back={() => setRows(null)} />;
   const lines = readList(text);
   const many = lines.length > MOST_LINES;
@@ -142,7 +144,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
     say([added ? `Added ${added} to History.` : "", already ? `${added ? already : already === 1 ? "That" : `All ${already}`} ${already === 1 ? "was" : "were"} already there.` : ""].filter(Boolean).join(" "));
     const left = rows.filter((r) => r.state !== "ready");
     if (left.length) return setRows(() => left);
-    keep(null);
+    keep(s.me.id, null);
     over();
     go("/history");
   };

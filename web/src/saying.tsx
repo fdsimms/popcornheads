@@ -160,7 +160,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
       {/* What's open at the top is over what's said, so a tap on anything else closes it. */}
       <main onClick={(e) => !(e.target as Element).closest(".on, .aside, .acts") && setOpen(null)}>
         <header className="on" onMouseDown={keepTyping}>
-          <A href={back} className="gear" aria-label="Back"><Icon d={ICONS.back} size={26} /></A>
+          <A href={back} className="corner" aria-label="Back"><Icon d={ICONS.back} size={26} /></A>
           <div className="tight">
             <Name as="h1" most={1.5}>{t.name}</Name>
             {episode && <span className="b">Episode {episode}</span>}

@@ -2,7 +2,9 @@ import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
 import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
+import { prizesFor, seenOn, setsFor } from "./prizes.ts";
 import { devicesOf } from "./push.ts";
+import { questionsFor } from "./questions.ts";
 import { invited } from "./guests.ts";
 import { type NightRow, type PersonRow, type ReleaseRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getRound, getTitle, guestsOf, hitsOn, isOut, nightsIn, outfitsOf, suggestionsOf, pastGuests, perNightOn, playsOnOf, servicesOf, titlesIn, whatOn } from "./rows.ts";
 import { instantOf } from "./time.ts";
@@ -11,15 +13,15 @@ import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
 import { doneWith, guessesIn, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
-import { savedOutfit } from "../../shared/outfit.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
 import { heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
-// minute your TV hasn't got to. A guest only sees the night they're here for (`guestState`).
+// minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
+// `seenOn` (prizes.ts). A guest only sees the night they're here for (`guestState`).
 
-const personView = (p: PersonRow): Person => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box), hasEmail: !!p.email });
+const personView = (ctx: Ctx, p: PersonRow): Person => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email });
 
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   id: t.id,
@@ -59,7 +61,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
     answers: answersTo(ctx.db, n.id),
     begun: hasBegun(ctx, n),
     instead: instead ? titleView(ctx, instead) : null,
-    guests: guestsOf(ctx.db, n.id).map(personView),
+    guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     guestUrl: n.guest_code && `${webUrl}/guest/${n.guest_code}`,
   };
 }
@@ -139,7 +141,7 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
       ...playOf(ctx, on),
       night: on.night.id,
       title: plainTitle(ctx, on.title),
-      guests: guestsOf(ctx.db, on.night.id).map(personView),
+      guests: guestsOf(ctx.db, on.night.id).map((p) => personView(ctx, p)),
       here: here.filter((id) => there!.includes(id)),
       out: cantMakeIt(ctx, on.night),
       ownCountdown: !!ctx.group.own_countdown,
@@ -181,7 +183,7 @@ export function guestView(db: Ctx["db"], code: string, who: PersonRow | undefine
   const group = ctx.group.name;
   if (state !== "open") return { state, group };
   const joined = (p: PersonRow) => {
-    const { id, name, household, box, outfit } = personView(p);
+    const { id, name, household, box, outfit } = personView(ctx, p);
     return { id, name, household, box, outfit };
   };
   return { state, group, today: ctx.today, visit: visitView(ctx, night), people: thereOn(ctx, night.id).map(joined), back: back && joined(back) };
@@ -196,11 +198,11 @@ function guestState(ctx: Ctx, here: string[]): State {
     visit: visitView(ctx, n),
     group: { name: ctx.group.name, tz: ctx.group.tz, inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: ctx.group.night_minutes, ownCountdown: !!ctx.group.own_countdown },
     // Whether somebody has given an email is only for the group, which can help them back in.
-    people: everyone(ctx).map((p) => ({ ...personView(p), hasEmail: true })),
-    guests: guestsOf(ctx.db, n.id).map(personView),
+    people: everyone(ctx).map((p) => ({ ...personView(ctx, p), hasEmail: true })),
+    guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], pushKey: null, card: null, checkedAt: null,
+    now: null, night: null, after: null, nights: [], nightTime: "", answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], questions: [], later: [], sets: setsFor(ctx), prizes: [], pushKey: null, card: null, checkedAt: null,
   };
 }
 
@@ -232,8 +234,8 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
       nightMinutes: group.night_minutes,
       ownCountdown: !!group.own_countdown,
     },
-    people: everyone(ctx).map(personView),
-    guests: pastGuests(db, group.id).map(personView),
+    people: everyone(ctx).map((p) => personView(ctx, p)),
+    guests: pastGuests(db, group.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
     night: set[0] ?? null,
@@ -255,6 +257,9 @@ export function stateFor(ctx: Ctx, webUrl: string, pushKey: string | null, here:
     hits: hitsOn(db, me.id).map((h) => ({ id: h.id, from: h.from_id, pieces: h.pieces })),
     history: past,
     talked: talked(ctx),
+    ...questionsFor(ctx),
+    sets: setsFor(ctx),
+    prizes: prizesFor(ctx),
     pushKey,
     card,
     checkedAt: group.checked_at,

@@ -5,8 +5,8 @@ import { app } from "../phone.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
+import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
-import { isOutlined, setOutlined } from "../outline.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
 import { Back, Field, Page, Send, Sure } from "../ui.tsx";
@@ -22,6 +22,7 @@ export function Settings() {
   const others = s.people.filter((p) => p.id !== me.id);
   const has = s.group.services[me.household];
   const home = useHome();
+  const groups = useGroups();
   const playsOn = s.group.playsOn[me.household];
   const Home = home[0].toUpperCase() + home.slice(1);
   const [name, setName] = useState(me.name);
@@ -53,7 +54,6 @@ export function Settings() {
         </form>
         {s.me.email && <Email />}
         <Notifications />
-        <OutlineSwitch />
         <section className="stack">
           <h2 className="big">Calendar</h2>
           <p>Add the calendar once, and every night you set shows up on it.</p>
@@ -103,8 +103,16 @@ export function Settings() {
           <Field label="Who counts down before pressing play?" hint="For starting a show or movie together.">{(id) => <select id={id} value={own ? "us" : "app"} onChange={(e) => setOwn(e.target.value === "us")}><option value="app">The app</option><option value="us">One of us, out loud</option></select>}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        <Groups groups={groups} />
+        {installed() && (
+          <section className="stack">
+            <h2 className="big">Reload the app</h2>
+            <p>If something looks wrong or out of date, this loads the newest version.</p>
+            <button className="btn" onClick={() => location.reload()}>Reload</button>
+          </section>
+        )}
         <section className="stack">
-          <Sure ask="Sign out on this device" warn={s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in."} yes="Sign out" no="Stay in" onYes={async () => {
+          <Sure ask="Sign out on this device" warn={(groups.length ? "You'll be signed out of all your groups here. " : "") + (s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in.")} yes="Sign out" no="Stay in" onYes={async () => {
             await turnOffPushQuietly();
             await api("POST", "/sign-out").then(() => location.assign("/"), (e) => say(messageOf(e)));
           }} />
@@ -114,6 +122,9 @@ export function Settings() {
     </Page>
   );
 }
+
+/** Opened from the Home Screen or in the iPhone app, where there's no reload button and coming back to it doesn't load the page again. */
+const installed = () => !!app || matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});
@@ -163,24 +174,6 @@ function LinkFor({ p }: { p: Person }) {
       <span>{p.name} hasn't added an email yet, so this link signs them in. It works once, for two days.</span>
       <Send text={`${p.name}, use this link to sign in:`} path={link} label="Send the link" main />
     </div>
-  );
-}
-
-/** Only for this device, while the owner tries it out (outline.tsx). */
-function OutlineSwitch() {
-  const { say } = useApp();
-  const [on, setOn] = useState(isOutlined);
-  const flip = () => {
-    setOutlined(!on);
-    if (isOutlined() === on) say("Couldn't change that. This browser isn't letting the app save anything.");
-    else setOn(!on);
-  };
-  return (
-    <section className="stack">
-      <h2 className="big">Outline around boxes</h2>
-      <p>At the top of Now, everyone's box can have a cream outline, so it stands out from the picture.</p>
-      <button className="btn" onClick={flip}>{on ? "Turn off for this device" : "Turn on for this device"}</button>
-    </section>
   );
 }
 

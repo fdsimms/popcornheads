@@ -222,6 +222,22 @@ describe("a card's key", () => {
 });
 
 describe("keeping cards up to date", () => {
+  it("is for the group that's open on a phone that's in two, and goes when it's signed out of both", async () => {
+    const a = await night();
+    const c = await a.put(a.Ana);
+    await a.Ana.post("/api/groups", { setup: "letmein", email: "ana@example.com", emailCode: await a.codeFor(a.Ana, "ana@example.com", { setup: "letmein" }), name: "Ana", tz: "Europe/London", group: "Test" });
+    expect((await a.Ana.state()).card).toBeNull();
+    expect((await a.Ana.call("POST", "/api/cards", {})).status).toBe(409);
+    // The one that's up already still works, because it goes by its own key.
+    expect(moods(((await a.tap(c, c.card)) as Card).face)).toContain("0 in");
+    await a.Ana.post("/api/switch", { person: a.ids.Ana });
+    const again = await a.put(a.Ana);
+    expect(again.night).toBe(c.night);
+    await a.Ana.post("/api/switch", { person: ((await a.Ana.call("GET", "/api/groups")).body as { id: string }[])[0].id });
+    await a.Ana.post("/api/sign-out");
+    await settle();
+    for (const x of [c, again]) expect(a.told(x).at(-1)).toMatchObject({ event: "end" });
+  });
   it("sends each change once, every one newer than the last, even in the same second", async () => {
     const a = await night();
     const c = await a.put(a.Ana);

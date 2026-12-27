@@ -11,8 +11,8 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const phone = `${root}/phone`;
 // As wide as a box ever is on the card, for a screen with three pixels to a point. iOS may not show a card with bigger pictures than it needs.
 const WIDE = 62 * 3;
-/** All of the tallest popcorn, which the site lets stick out of the picture. BoxPicture (targets/card/TonightsCard.swift) has the same shape. */
-const VIEW = "-2 -14 124 162";
+/** All of the tallest popcorn and its outline, which the site lets stick out of the picture. BoxPicture (targets/card/TonightsCard.swift) has the same shape. */
+const VIEW = "-2 -18 124 168";
 const png = (svg, width) => new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng();
 
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });

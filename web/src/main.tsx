@@ -5,22 +5,25 @@ import "@fontsource/bagel-fat-one/latin-400.css";
 import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
-import { DEMO, go, useAddress } from "./route.tsx";
+import { useBringPush } from "./groups.tsx";
+import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker } from "./push.ts";
 import { Page } from "./ui.tsx";
 import { Add } from "./screens/Add.tsx";
+import { Ask } from "./screens/Ask.tsx";
 import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { Guest, Invited, NoNight } from "./screens/Guest.tsx";
 import { History } from "./screens/History.tsx";
-import { In, Join, Out, Start } from "./screens/Join.tsx";
+import { In, Join, Out, SignIn, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
+import { Question, Questions } from "./screens/Question.tsx";
 import { Services } from "./screens/Services.tsx";
 import { Devices } from "./screens/Devices.tsx";
 import { Shelf } from "./screens/Shelf.tsx";
@@ -35,8 +38,9 @@ function Screen() {
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second] = pathname.split("/");
   if (first === "join" && second) return <Join code={second} />;
-  if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
+  if (first === "in" && second) return <In token={second} as={searchParams.get("as")} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
+  if (first === "sign-in") return <SignIn />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
     <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
@@ -46,6 +50,7 @@ function Screen() {
 }
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
+  useBringPush();
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second, third] = pathname.split("/");
   const night =
@@ -57,6 +62,7 @@ function Inside({ address }: { address: string }) {
   // A guest has these and their night, and the server refuses them the rest.
   if (s.visit) return first === "" ? <Guest /> : (night ?? <Lost />);
   if (night) return night;
+  const back = searchParams.has("back") ? inside(searchParams.get("back")) : null;
   return first === "" ? <Now />
     : first === "shelf" ? <Shelf />
     : first === "new" ? <Suggestions />
@@ -68,6 +74,9 @@ function Inside({ address }: { address: string }) {
     : first === "vote" ? <Vote />
     : first === "finale" ? <Finale key={address} of={second} />
     : first === "nights" ? <Nights />
+    : first === "ask" && second ? <Ask key={address} id={second} prize={searchParams.has("prize")} back={back ?? "/"} />
+    : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
+    : first === "questions" && second ? <Questions key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />

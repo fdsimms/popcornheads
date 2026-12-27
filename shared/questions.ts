@@ -1,0 +1,52 @@
+import type { Kind, Question, Title } from "./types.ts";
+
+// Questions about what's on ("Which couples get married?"): someone asks one with its answers to pick from, everyone guesses, and later somebody
+// says what happened. This is what counts as right, and how it's said. Who's told what, and when it locks, is server/src/questions.ts.
+//
+// One of them for each show can be for its prize (shared/outfit.ts), and only getting all of it right wins it. So it can happen that nobody does
+// (the owner's choice, 27 December 2026).
+
+export const FEWEST_CHOICES = 2, MOST_CHOICES = 20, MOST_ASK = 100, MOST_CHOICE = 60;
+/** How many can be waiting for an answer about one thing, so Now doesn't fill up with them. */
+export const MOST_OPEN = 8;
+
+/** The answers someone has typed, one on each line. */
+export const linesOf = (text: string) => text.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+/** Two of them say the same thing. */
+export const twice = (choices: string[]) => choices.find((c, i) => choices.findIndex((x) => x.toLowerCase() === c.toLowerCase()) < i) ?? null;
+
+/** Which answers somebody picked, in order, or null when that isn't something they could have. Picking none is an answer too: nothing has to happen. */
+export function picksFrom(value: unknown, choices: number, one: boolean): number[] | null {
+  if (!Array.isArray(value) || value.length > (one ? 1 : choices) || new Set(value).size !== value.length) return null;
+  return value.every((n) => Number.isInteger(n) && n >= 0 && n < choices) ? [...(value as number[])].sort((a, b) => a - b) : null;
+}
+/** All of it, exactly: everything that happened, and nothing that didn't. */
+export const isRight = (picks: number[], answer: number[]) => picks.length === answer.length && picks.every((n) => answer.includes(n));
+/** How many of the answers they got right, whether by picking one that happened or by leaving out one that didn't. */
+export const rightOf = (picks: number[], answer: number[], choices: number) => Array.from({ length: choices }, (_, n) => picks.includes(n) === answer.includes(n)).filter(Boolean).length;
+
+/** What something is counted in when a question says when it locks. A movie or something else only has a start. */
+const unitOf = (kind: Kind) => (kind === "show" ? "episode" : kind === "game" ? "night" : null);
+/** "before episode 10". */
+export const locksText = (kind: Kind, locks: number) => (unitOf(kind) ? `before ${unitOf(kind)} ${locks}` : "before it starts");
+/** "Episode 10 has started." */
+export const startedText = (kind: Kind, locks: number) => (unitOf(kind) ? `${unitOf(kind) === "night" ? "Night" : "Episode"} ${locks} has started.` : "It has started.");
+/** The last thing a question can lock before, or null when nobody knows how many there are. */
+export const lastLock = (t: Pick<Title, "kind" | "episodes" | "nights">) => (t.kind === "show" ? t.episodes : t.kind === "game" ? null : 1);
+/** What was picked, as a list of names. */
+export const pickedText = (picks: number[], choices: string[]) => (picks.length ? picks.map((n) => choices[n]) : ["None of these"]);
+
+/** How many days after it's over somebody is still told about a small question. */
+const DAYS = 14;
+/**
+ * What somebody can do about a question now, or null when that's nothing: look at what happened, guess, or say what happened. `watched` is how far
+ * the group is, and `over` is how many days ago they finished it, or null while it's on.
+ */
+export function dueOn(q: Question, watched: number, over: number | null): "look" | "guess" | "answer" | null {
+  const old = over !== null && over > DAYS;
+  if (q.answered) return q.answer === null && (q.prize || (q.mine !== null && !old)) ? "look" : null;
+  if (!q.locked) return q.mine === null ? "guess" : null;
+  // What's for the prize is mostly how it all turns out, so nobody is asked before the end. Someone who's behind can't say.
+  const known = over !== null || (!q.prize && watched >= q.locks);
+  return q.locked === "all" && known && !old && q.behind === null && q.guessed.length > 0 ? "answer" : null;
+}

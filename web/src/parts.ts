@@ -1,9 +1,11 @@
 import { BOXES, type Mood, boxColor } from "../../shared/boxes.ts";
 import { middleOf } from "../../shared/hat.ts";
-import { type IdOf, type Outfit, hairOf, sitsOf } from "../../shared/outfit.ts";
+import { type IdOf, type Outfit, type ShowId, hairOf, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, fullHeap, seatOf } from "../../shared/pile.ts";
+import * as loveisblind from "./loveisblind.ts";
+import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, fist, front, grayOf, heartD, inkOf, lid, mix, num, oval, pair, pen, rim, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -191,6 +193,11 @@ export const squeezed = (eye: IdOf<"eyes">) =>
   pen(eye === "one" ? `M53 ${EY - 8}L68 ${EY - 2}L53 ${EY + 4}` : `M45 ${EY - 4.5}L53 ${EY}L45 ${EY + 4.5}M75 ${EY - 4.5}L67 ${EY}L75 ${EY + 4.5}`, 2.6);
 /** Somebody whose popcorn is all gone. */
 export const shocked = (eye: IdOf<"eyes">, f: Face) => (eye === "one" ? EYES.one(f, false) : pair((x) => ball(x, EY, 7.4, f.x * 3, f.y * 3, 2.3)));
+const blushing = () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84"));
+/** Somebody who has just had a heart fly to them. Blushing, too. */
+export const smitten = (eye: IdOf<"eyes">) =>
+  (eye === "one" ? solid(heartD(60, EY - 1, 10), RED, THIN) + bit(oval(55.6, EY - 5, 2), "#FFDCE9") : pair((x) => solid(heartD(x, EY + 0.4, 7), RED, HAIR) + bit(oval(x - 3, EY - 2.6, 1.4), "#FFDCE9"))) +
+  blushing();
 
 const frame = (d: string, c: string) => ring(d, c, 0.9);
 const glint = (x: number, y: number) => bit(`M${x} ${y}l3 -6h2.2l-3 6Z`, "#8B7484");
@@ -315,7 +322,7 @@ export const DOING = {
 
 export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
   none: () => "",
-  blush: () => cheeks((s) => bit(oval(cheek(s, 20), 107, 4.6, 3.6), "#EE8C84")),
+  blush: blushing,
   freckles: () =>
     cheeks((s) =>
       [[17, 105], [20.5, 107.5], [16.5, 109.5]].map(([x, y]) => bit(oval(cheek(s, x), y, 1.1), "#8A4A30")).join(""),
@@ -488,6 +495,15 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
 
 // ===== In their hand =====
 
+/** A slice of pizza, held by its crust, with none, one and two bites out of it: the cheese, and what's on it. */
+const SLICES: readonly (readonly [string, readonly (readonly [number, number, number])[]])[] = [
+  ["M2 -42L19 -6Q1 1 -15 -6Z", [[2.2, -26, 3.2], [-4.5, -13, 3.5], [8.5, -14, 3.2]]],
+  ["M-4.6 -28Q-2.4 -21 1.4 -23.4Q5.6 -20 8.6 -28L19 -6Q1 1 -15 -6Z", [[-4.5, -13, 3.5], [8.5, -14, 3.2]]],
+  ["M-10.4 -16Q-8.4 -8.6 -3.6 -11.4Q1.2 -6.6 5.4 -11.6Q11 -8 14.4 -16L19 -6Q1 1 -15 -6Z", []],
+];
+/** All that's left after the third bite. */
+export const CRUST = solid("M-17.5 -8Q1 4 21 -8Q24.5 -3 19.5 1.2Q1 12 -15.6 1.2Q-21 -3 -17.5 -8Z", "#C98A4C") + pen("M-11 0.6Q-7 2.6 -3 3.4M9.6 2.4Q12.6 1.4 14.6 .2", 1.8, "#E3AE72");
+
 export const HANDS: Record<IdOf<"hand">, Held> = {
   none: { draw: () => "" },
   soda: {
@@ -495,11 +511,13 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       strap("M3 -24L8 -41L15 -43", 2.8, ROSE) +
       solid("M-10 -24H14L10.5 10H-6.5Z", CREAM) +
       bit("M-4 -23H1.5L1 9.5H-2.5Z M8 -23H12.5L9.3 9.5H6.3Z", RED) +
-      solid(tile(-12.5, -28.5, 29, 6, 2.4), CREAM),
+      solid(tile(-12.5, -28.5, 29, 6, 2.4), CREAM) +
+      `<g class="foam" opacity="0">${solid("M-13 -24Q-20 -27 -16.5 -32.5Q-17 -39 -9.5 -38.5Q-6 -45 1 -42Q7 -46.5 12 -40.5Q19.5 -41 19 -34Q24 -29.5 18 -24.5Q18.5 -15 14.5 -15Q11.5 -15.5 11.8 -22.5Q8.5 -20.5 5 -23Q5.5 -9.5 .5 -9.5Q-3.5 -10 -3 -22Q-6 -20.5 -8.5 -23Q-8.5 -17.5 -11.5 -17.5Q-14 -18 -13 -24Z", "#FFDCE9", THIN)}${bit(oval(-6, -33, 2.6) + oval(5, -36, 3.2) + oval(12, -31, 2), ROSE)}</g>`,
   },
   popcorn: {
     draw: (f) =>
-      clump([[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]], f) +
+      solid(oval(2, -16.5, 13.4, 5.6), "#4A2233", THIN) +
+      `<g class="handful">${clump([[-6, -20, 6.5], [10, -20, 6.5], [2, -26, 7], [2, -18, 7]], f)}</g>` +
       solid("M-12 -16a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0a3.5 3.5 0 0 1 7 0L11.5 10H-7.5Z", RED) +
       bit("M-6 -17H-1.5L-.5 9.5H-3.5Z M10 -17H5.5L4.5 9.5H7.5Z", CREAM),
   },
@@ -507,9 +525,9 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
     draw: () =>
       turn(
         "rotate(8)",
-        solid("M-15 -29Q0 -36 17 -29L1 9Z", "#FFC94A") +
-          solid("M-17.5 -28Q0 -41 19.5 -28Q18 -23 14 -24.5Q0 -31 -12.5 -24.5Q-16.5 -23 -17.5 -28Z", "#C98A4C") +
-          [[-3, -18, 3.5], [6.5, -20, 3], [1.5, -8, 2.8]].map(([x, y, r]) => bit(oval(x, y, r), RED)).join(""),
+        `<g class="slice">` +
+          SLICES.map(([cheese, on], i) => `<g class="left${i}" opacity="${i ? 0 : 1}">${solid(cheese, "#FFC94A")}${on.map(([x, y, r]) => bit(oval(x, y, r), RED)).join("")}</g>`).join("") +
+          `${CRUST}</g>`,
       ),
   },
   ticket: {
@@ -536,7 +554,7 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
         "translate(-1 -8) rotate(-8)",
         solid("M-13 -11H15Q22 -10 24 4Q24 13 17 11L11 4H-9L-15 11Q-22 13 -22 4Q-20 -10 -13 -11Z", CREAM) +
           pen("M-11 -3H-5M-8 -6V0", 2.4) +
-          bit(oval(9, -5, 2.2), RED) +
+          `<g class="jump">${bit(oval(9, -5, 2.4), RED)}</g>` +
           bit(oval(14, -1, 2.2), "#5B7DFF"),
       ),
   },
@@ -580,12 +598,18 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       ),
   },
   ...outlast.HANDS,
+  ...loveisblind.HANDS,
+  ...magnolia.HANDS,
 };
+
+// ===== The title of each show =====
+
+export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love-is-blind": loveisblind.TITLE, "magnolia-motel": magnolia.TITLE };
 
 // ===== All of it =====
 
 /** Someone's box, or anything else that says what color it is and what it's wearing. */
-export interface Dressed { box: number; outfit: Outfit }
+export interface Dressed { box: number; outfit: Outfit; /** What it's holding is in gray, because it hasn't been won. */ gray?: boolean }
 
 /** A hat that has come off, by itself with the middle of it at 0, 0. `lean` is how far it's turned when it's on, which the cap's brim goes by. */
 export function hatAlone({ hat, tint }: Outfit, lean: number) {
@@ -594,11 +618,11 @@ export function hatAlone({ hat, tint }: Outfit, lean: number) {
   return turn(`translate(0 ${num(middleOf(size))})`, HATS[hat].draw({ tint: TINTS[tint], at: [0, 0, lean], tip: 0, mood: "in", wide: [0, 0], on: underOf([], [], "in") }));
 }
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
-export function dress({ box, outfit }: Dressed, mood: Mood) {
+export function dress({ box, outfit, gray }: Dressed, mood: Mood) {
   const skin = boxColor(box);
   const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood), wide = mood === "in" ? sidesOf(full, y, x) : ([15, 105] as Sides);
-  const holding = turn("translate(101 113)", held.draw(outfit.flavor, mood));
+  const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;
   const covered = !under && outfit.clothes !== "none";
   return {
     skin,

@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, swish, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
@@ -174,9 +174,24 @@ export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
 const THROAT = "M-9.5 -8Q0 -3.6 9.5 -8C17 -4 16 13 0 13C-16 13 -17 -4 -9.5 -8Z";
 const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0 10Q-8 10 -12.4 4Z", "#F3E3BC");
-/** A fly, and the tongue that gets it: up and to the right of it, from its mouth. */
+// Its mouth while the tongue is out: wider than it is otherwise, so there's dark all around where the tongue starts.
+const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
+/** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
+export const OUT_OF_MOUTH = [MOUTH, "M-6 -70H70V20H4V-11.4H-6Z"];
+const PINK = "#F2718E", STICKY = 4.4;
+/** How long the strip of its tongue is. */
+export const STRIP = 41;
+const strip = strap(`M0 9V-${STRIP}`, 4.4, PINK, THIN);
+/** Its open mouth, and its tongue starting inside it. */
+const tongue = (svg: string, lip: (svg: string) => string) => lip(bit(MOUTH) + pen(LIP, 2.2, inkOf(FROG.green))) + `<g clip-path="url(#tongue)">${svg}</g>` + lip(pen(BACK, 2.2, inkOf(FROG.green)));
+/** The one that catches popcorn. Where it goes and how long it is comes from shared/toss.ts, and toss.tsx moves it. */
+export const SNAP = part("snap", tongue(turn("translate(0 -7)", part("aim", part("strip", strip) + part("tip", solid(oval(0, 0, STICKY), PINK, THIN)))), (svg) => svg));
+/** A fly, and the tongue that gets it: up and to the right of it, from its mouth. The tongue lies over the far side of its bottom lip and behind the near side, and both lunge with the frog. */
 export const CATCH =
-  turn("translate(0 -7) rotate(64)", hidden("tongue", strap("M0 0V-41", 4.4, "#F2718E", THIN) + solid(oval(0, -42.5, 4.4), "#F2718E", THIN))) +
+  part(
+    "torso",
+    tongue(turn("translate(0 -7) rotate(64)", hidden("tongue", strip + solid(oval(0, -42.5, STICKY), PINK, THIN))), (svg) => hidden("lip", svg)),
+  ) +
   hidden(
     "bug",
     part("wings", solid(`${oval(-5, -5.6, 5.6, 3.5)}${oval(5, -5.6, 5.6, 3.5)}`, "#EAF4F7", HAIR)) +
@@ -319,41 +334,69 @@ export const FLYING = (() => {
     wing("#54404F")
   );
 })();
-export const HANDS = {
-  "flare-gun": {
-    draw: (_, m) =>
-      (m === "out"
-        ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
-          pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
-          bit(oval(13, -88, 23), "#F08A4B", 0.26) +
-          turn(
-            "translate(13 -88)",
-            bit(
-              "M" +
-                Array.from({ length: 24 }, (_, i) => {
-                  const a = (Math.PI * i) / 12,
-                    r = i % 2 ? 9 : i % 4 ? 15 : 19;
-                  return `${num(r * Math.sin(a))} ${num(-r * Math.cos(a))}`;
-                }).join("L") +
-                "Z",
-              FLARE,
-            ) +
-              bit(starD(0, 0, 10, 0.6), GOLD) +
-              bit(oval(0, 0, 3.4), CREAM),
-          )
-        : "") +
+/** One bill by itself, in the air. */
+export const BILL = turn("rotate(90) translate(-0.5 17)", bill(0, 0));
+const SHELL =
+  solid("M-14 -13Q-18 -30 -5 -35Q1 -37.5 5 -43Q9 -47.5 11.5 -43Q12.5 -39.5 10.5 -36.5Q20 -27 16 -13Q1 -5 -14 -13Z", "#F6DDB4") +
+  pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A");
+/** Its shell once it has been left somewhere. */
+export const OLD_SHELL = turn("translate(0 26)", SHELL);
+/** What it's wearing: its own shell, somebody's popcorn (which the page fills in), or nothing. It stands on 0, 0. */
+export function hermit(on: "shell" | "nothing" | string = "shell"): string {
+  const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
+  const step = (s: number, up: number) => strap(`M${s * 6} -9Q${s * 14} ${-13 - up * 2} ${s * (16.5 - up)} ${-5 - up * 4}M${s * 5} -7Q${s * 11} ${-8 + up} ${s * (12 + up * 2)} ${1 - up * 0.6}`, 2.2, legs, 1.4);
+  return (
+    `<g class="shell" opacity="${on === "shell" ? 1 : 0}">${SHELL}</g><g class="wearing">${on === "shell" || on === "nothing" ? "" : on}</g>` +
+    // What's under the shell: soft, and shy about it.
+    `<g class="bare" opacity="${on === "nothing" ? 1 : 0}">${solid("M-7 -13Q-8 -24 1 -26Q6 -31 10 -27Q8 -25 9 -21Q9 -16 7 -13Z", "#F9B7A4", THIN) + pen("M-4.6 -18.5Q1 -20.5 7 -18.5M-1 -23.5Q3 -25 7 -23", 1.4, "#D97F6C")}</g>` +
+    `<g class="legs0">${both((s) => step(s, s > 0 ? 0 : 1))}</g><g class="legs1" opacity="0">${both((s) => step(s, s > 0 ? 1 : 0))}</g>` +
+    solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
+    both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
+    pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
+    // One claw is always bigger than the other.
+    turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
+    turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
+  );
+}
+
+const gun = ({ metal, grip, trigger, body, end, shine }: Record<"metal" | "grip" | "trigger" | "body" | "end" | "shine", string>) =>
+  turn(
+    "rotate(-42)",
+    solid("M-11 -12H5L2.5 9Q-4 13 -11 9Z", metal) +
+      pen("M-6 1H-1M-6.4 5H-1.4", 1.1, grip) +
+      pen("M5 -9Q14 -9 12.5 -3Q10 1 4 0", 2.2, trigger) +
+      solid("M-14 -23L-9 -28L-6 -22Z", metal, HAIR) +
+      solid("M-13 -23H24V-9H-9Q-13 -10 -13 -14Z", body) +
+      solid(tile(20, -25.5, 11, 19, 2.6), end) +
+      bit(tile(28.5, -22.5, 2.5, 13, 1.2)) +
+      pen("M-6 -18H14", 1.6, shine),
+  );
+/** What comes out of it when they can't make it. */
+const fired = (m: string) =>
+  (m === "out"
+    ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
+      pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
+      bit(oval(13, -88, 23), "#F08A4B", 0.26) +
       turn(
-        "rotate(-42)",
-        solid("M-11 -12H5L2.5 9Q-4 13 -11 9Z", "#54424F") +
-          pen("M-6 1H-1M-6.4 5H-1.4", 1.1, "#8B7484") +
-          pen("M5 -9Q14 -9 12.5 -3Q10 1 4 0", 2.2, "#54424F") +
-          solid("M-14 -23L-9 -28L-6 -22Z", "#54424F", HAIR) +
-          solid("M-13 -23H24V-9H-9Q-13 -10 -13 -14Z", FLARE) +
-          solid(tile(20, -25.5, 11, 19, 2.6), mix(FLARE, DARK, 0.28)) +
-          bit(tile(28.5, -22.5, 2.5, 13, 1.2)) +
-          pen("M-6 -18H14", 1.6, "#F7C29F"),
-      ),
-  },
+        "translate(13 -88)",
+        bit(
+          "M" +
+            Array.from({ length: 24 }, (_, i) => {
+              const a = (Math.PI * i) / 12,
+                r = i % 2 ? 9 : i % 4 ? 15 : 19;
+              return `${num(r * Math.sin(a))} ${num(-r * Math.cos(a))}`;
+            }).join("L") +
+            "Z",
+          FLARE,
+        ) +
+          bit(starD(0, 0, 10, 0.6), GOLD) +
+          bit(oval(0, 0, 3.4), CREAM),
+      )
+    : "");
+export const HANDS = {
+  "flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#54424F", grip: "#8B7484", trigger: "#54424F", body: FLARE, end: mix(FLARE, DARK, 0.28), shine: "#F7C29F" }) },
+  /** The prize. It fires the same, so it still says who can't make it. */
+  "gold-flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#FFF3CF", grip: "#D9B36A", trigger: "#B27A16", body: GOLD, end: "#D99A1C", shine: "#FFE9A6" }) },
   torch: {
     draw: () =>
       `<g class="flicker">${flame(6, -31, 1.05)}</g>` +
@@ -401,21 +444,18 @@ export const HANDS = {
       bit(oval(1, -14.6, 12.4, 3.2), "#E6D9BD") +
       strap("M4.2 -15L6 -24", 2.8, ROSE, 0),
   },
-  money: { draw: () => bill(-16, -4) + bill(6, 0) + bill(28, 4) },
-  "hermit-crab": {
-    draw: () => {
-      const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
-      return (
-        solid("M-14 -13Q-18 -30 -5 -35Q1 -37.5 5 -43Q9 -47.5 11.5 -43Q12.5 -39.5 10.5 -36.5Q20 -27 16 -13Q1 -5 -14 -13Z", "#F6DDB4") +
-        pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A") +
-        both((s) => strap(`M${s * 6} -9Q${s * 14} -13 ${s * 16.5} -5M${s * 5} -7Q${s * 11} -8 ${s * 12} 1`, 2.2, legs, 1.4)) +
-        solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
-        both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
-        pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
-        // One claw is always bigger than the other.
-        turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
-        turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
-      );
-    },
-  },
+  money: { draw: () => `<g class="cash">${bill(-16, -4)}${bill(6, 0)}${bill(28, 4)}</g>` },
+  "hermit-crab": { draw: () => `<g class="crab">${hermit()}</g>` },
 } satisfies Record<string, Held>;
+
+/** The leaves at one end of the title: `s` is -1 on the left. */
+const LEAVES = (s: number) => split(s * 20, 26, s * 34, 24, FERN) + split(s * -12, 35, s * -25, 16.5, LEAF);
+/** A crab on its way up the leaves on one side, and the tree frog sitting in them on the other. */
+export const TITLE: ShowTitle = {
+  lines: ["Outlast"],
+  ground: "#2C5B3A",
+  ink: "#FF9B4A",
+  bob: 1,
+  left: LEAVES(-1) + leaf(-20, 8, -62, 24, 7, LIME) + leaf(-6, 34, 8, 34, 8, LIME) + turn("translate(-16 -14) rotate(-18)", crabArt({ kind: "rusty", pose: "climb", lead: 1, k: 1.05 })),
+  right: LEAVES(1) + leaf(21, 8, 62, 24, 7, LIME) + turn("translate(0 14) rotate(8) scale(1.12)", HATS["tree-frog"].draw()),
+};

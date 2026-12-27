@@ -52,6 +52,13 @@ export const starD = (x: number, y: number, r: number, k = 0.48) =>
 export const heartD = (x: number, y: number, r: number) =>
   `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
 
+/** The same drawing in grays, for a prize that hasn't been won (screens/Dress.tsx). */
+export const grayOf = (svg: string) =>
+  svg.replace(/#[0-9a-f]{6}/gi, (c) => {
+    const [r, g, b] = rgb(c);
+    return mix("#5E4A55", "#D8CCCB", Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - 40) / 190)));
+  });
+
 // ===== An outline =====
 
 /** How much bigger or smaller a `transform` makes something. */
@@ -140,9 +147,13 @@ const LOOSE = [
 /** One loose piece, about 10 across from the middle. `v` picks which. */
 export function looseArt(flavor: Flavor, v: number): string {
   // Each loose piece of rainbow is one color.
-  const { colors, crease } = FLAVORS[flavor], c = colors[v % colors.length];
+  const { colors, crease } = FLAVORS[flavor];
+  return looseIn(colors[v % colors.length], creaseOf(crease, v), v);
+}
+/** One in any color, with `crease` for the mark on it. */
+export function looseIn(c: string, crease: string, v: number): string {
   const lobes = LOOSE[v % 2].map(([x, y, r]) => oval(x, y, r)).join("");
-  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, creaseOf(crease, v));
+  return `<path d="${lobes}" fill="${inkOf(c)}" stroke="${inkOf(c)}" stroke-width="3" stroke-linejoin="round"/>` + bit(lobes + oval(0, 0, 5), c) + pen("M-3.4 .8q3.4 -5 6.6 -.8", 2.2, crease);
 }
 /** One that hasn't popped. */
 export const KERNEL = solid("M0 -10C7 -6 9 2 7 7Q0 13 -7 7C-9 2 -7 -6 0 -10Z", "#EDB84C", 2.6) + pen("M-3 -2q1 -3 3 -4", 2.2, BUTTER);
@@ -205,6 +216,12 @@ export interface Hat { tint?: true; whole?: true; behind?: true; draw: (w: Worn)
 /** Drawn with the hand at 0, 0. One that `floats` is up beside the popcorn, in front of it. */
 /** `worn` is for something that goes over the hand instead of in it. */
 export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood: Mood) => string }
+
+/**
+ * A show's title, over its things (titles.tsx): its name a line at a time, what's drawn at each end, around 0, 0 and about 60 high, and how crooked the
+ * letters are, which is 1 for most. `ink` is their color. It has to be light: the line around them is a darker shade of it, and closes up dark ones.
+ */
+export interface ShowTitle { lines: string[]; ground: string; ink: string; bob: number; left: string; right: string }
 
 /** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {

@@ -28,8 +28,8 @@ export const useApp = () => useContext(Ctx)!;
 /** The same, or null on a page for someone who isn't in yet. */
 export const useAppIfIn = () => useContext(Ctx);
 
-/** An answer can be passed on its way by something the server sent after it, so whichever left last is what's shown. */
-const latest = (old: State | null, next: State): State => (old && old.sentAt > next.sentAt ? { ...next, sentAt: old.sentAt, together: old.together } : next);
+/** An answer can be passed on its way by something the server sent after it, so whichever left last is what's shown. Unless it's from another group, opened in another tab. */
+const latest = (old: State | null, next: State): State => (old && old.me.id === next.me.id && old.sentAt > next.sentAt ? { ...next, sentAt: old.sentAt, together: old.together } : next);
 
 export function AppState({ children, out, loading }: { children: ReactNode; /** For someone the server doesn't know, or a guest with no night (`noNight`). */ out: (retry: () => Promise<void>, noNight: boolean) => ReactNode; loading: ReactNode }) {
   const [s, setS] = useState<State | null>(null);
@@ -108,7 +108,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
 
   return (
     <>
-      {gone ? out(refresh, gone === 410) : app ? <Ctx.Provider value={app}>{children}</Ctx.Provider> : loading}
+      {gone ? out(refresh, gone === 410) : app ? <Ctx.Provider key={app.s.me.id} value={app}>{children}</Ctx.Provider> : loading}
       {note && <Toast key={note.n} text={note.text} close={() => setNote(null)} retry={!s && !gone ? refresh : undefined} />}
     </>
   );

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
-import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
+import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
 import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
 import { type Volley, tapped } from "../../shared/thrown.ts";
@@ -250,6 +250,35 @@ describe("the pretend people", () => {
     await a.wait(20);
     s = await a.state();
     expect(s.round).toMatchObject({ state: "picked", pickerId: a.id("Olive") });
+  });
+
+  it("guess on what's been asked, say what happened, and leave the prize for you to win", async () => {
+    const a = await demo();
+    const find = async (words: string) => (await a.state()).questions.find((q) => q.words === words)!;
+    const [prize, old, small] = ASKED;
+    expect((await a.state()).questions.map((q) => [q.mine, q.locked, q.answered])).toEqual([[null, null, false], [old.guesses[3], "all", true], [null, null, false]]);
+    await a.post(`/questions/${(await find(old.words)).id}/look`);
+    expect(await find(old.words)).toMatchObject({ answer: old.happened, mine: old.happened });
+    await a.post(`/questions/${(await find(prize.words)).id}/guess`, { picks: prize.happened });
+    // One of yours, for all of them to guess on.
+    await a.post(`/titles/${a.title}/ask`, { words: "Does the dog keep the tie on?", choices: ["Yes", "No"], one: true, locks: 8, prize: false });
+    await a.wait(8);
+    expect((await a.state()).questions.map((q) => q.guessed.length)).toEqual([4, 4, 3, 3]);
+    await a.post("/progress", { watched: 7 });
+    await a.wait(5);
+    expect(await find(small.words)).toMatchObject({ answered: true, answer: null });
+    // How the show turns out isn't known until it's over.
+    expect(await find(prize.words)).toMatchObject({ locked: "all", answered: false });
+    await a.post("/progress", { watched: 8 });
+    await a.wait(5);
+    // You missed an episode, so it says so before you look.
+    expect(await find(prize.words)).toMatchObject({ answered: true, answer: null, behind: MISSED });
+    expect(await find("Does the dog keep the tie on?")).toMatchObject({ locked: "all", answered: false });
+    await a.post(`/questions/${(await find(prize.words)).id}/look`);
+    const s = await a.state();
+    expect(s.prizes).toMatchObject([{ person: s.me.id, name: "Magnolia Motel", picked: ["The clerk", "The dog"] }]);
+    const { outfit } = s.people.find((p) => p.id === s.me.id)!;
+    await a.post("/me", { outfit: { ...outfit, hand: "gold-key" } });
   });
 
   it("throw popcorn back at you on Now, while you're there to see it", async () => {

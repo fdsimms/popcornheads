@@ -3,12 +3,13 @@ import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
+import { before, checkWon } from "./prizes.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { MOST_SAVED, NOT_HERE_YET, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, NOT_HERE_YET, type Outfit, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
-import type { JoinView, SignedIn } from "../../shared/types.ts";
+import type { JoinView, Membership, SignedIn } from "../../shared/types.ts";
 
 // Who's in the group and how their devices know them. There are no passwords: someone opens the group's invite link, gives the
 // code emailed to them and adds themselves, and that device keeps a key. Any other device gets one the same way, with a code
@@ -49,10 +50,12 @@ const boxFrom = (value: unknown, taken: number[]): number => {
   if (taken.includes(box)) throw new HttpError(409, BOX_TAKEN);
   return box;
 };
-export const outfitJson = (value: unknown): string => {
+/** `me` is whose it is: a prize is only for someone who has won it. */
+export const outfitFor = (db: DB, me: PersonRow, value: unknown): Outfit => {
   const outfit = outfitFrom(value);
   if (!outfit) throw new HttpError(400, NOT_HERE_YET);
-  return JSON.stringify(outfit);
+  checkWon(db, me, outfit);
+  return outfit;
 };
 export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
@@ -108,16 +111,17 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
   return id;
 }
 
-/** What a group is called until somebody changes it in Settings. */
+/** What a group is called when whoever starts it doesn't say. */
 const FIRST_NAME = "Popcornheads";
 /** Starts a group with only whoever is starting it in it. Everyone else adds themselves. Answers their device's key. */
 export function createGroup(db: DB, b: Record<string, unknown>, now: Date): string {
   if (!isZone(b.tz)) throw new HttpError(400, "Pick a time zone.");
   const email = emailOf(b.email);
   checkCode(db, email, b.emailCode, now);
+  const name = typeof b.group === "string" && b.group.trim() ? words(b.group, "a name for the group", 40) : FIRST_NAME;
   return tx(db, () => {
     const id = newId();
-    db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, FIRST_NAME, b.tz as string, newKey(), newKey(), now.toISOString());
+    db.prepare("INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES (?, ?, ?, ?, ?, ?)").run(id, name, b.tz as string, newKey(), newKey(), now.toISOString());
     return addDevice(db, addPerson(db, id, email, b, now), now);
   });
 }
@@ -133,6 +137,9 @@ export function joinView(db: DB, code: string): JoinView {
   return { group: g.name, people: getPeople(db, g.id).map((p) => ({ id: p.id, name: p.name, household: p.household, box: p.box, outfit: savedOutfit(p.outfit, p.box) })) };
 }
 
+/** Someone, and the group they're in, for a person to pick which of theirs to open. */
+export const membership = (db: DB, p: PersonRow): Membership => ({ id: p.id, name: p.name, box: p.box, outfit: savedOutfit(p.outfit, p.box), group: getGroup(db, p.group_id).name });
+
 const withEmail = (db: DB, email: string) => db.prepare("SELECT * FROM people WHERE email = ? ORDER BY joined_at").all(email) as unknown as PersonRow[];
 
 /** Whether a code can go to an address nobody has signed in with: only when it came with an invite to a group that has room. */
@@ -144,23 +151,25 @@ export function mayGetCode(db: DB, email: string, invite: unknown) {
 
 /**
  * Signs in whoever has that email, once they've given its code. With an invite, somebody who isn't in that group yet is told to
- * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say.
+ * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say. The device
+ * is signed in to all of them, because the code is for the email, and the first key is for the one they said.
  */
-export function signIn(db: DB, b: Record<string, unknown>, now: Date): { key: string } | Exclude<SignedIn, { ok: true }> {
+export function signIn(db: DB, b: Record<string, unknown>, now: Date): { keys: string[] } | Exclude<SignedIn, { ok: true }> {
   const email = emailOf(b.email);
   checkCode(db, email, b.emailCode, now);
   const invited = typeof b.invite === "string" ? groupWith(db, b.invite).id : null;
-  const who = withEmail(db, email).filter((p) => !invited || p.group_id === invited);
+  const all = withEmail(db, email);
+  const who = all.filter((p) => !invited || p.group_id === invited);
   if (!who.length) {
     if (!invited) throw new HttpError(404, "You aren't in a group anymore. Ask for a new invite link.");
     keepForJoining(db, email, now);
     return { join: true };
   }
   const p = who.length === 1 ? who[0] : who.find((x) => x.id === b.person);
-  if (!p) return { which: who.map((x) => ({ id: x.id, name: x.name, box: x.box, outfit: savedOutfit(x.outfit, x.box), group: getGroup(db, x.group_id).name })) };
+  if (!p) return { which: who.map((x) => membership(db, x)) };
   return tx(db, () => {
     useUp(db, email);
-    return { key: addDevice(db, p.id, now) };
+    return { keys: [p, ...all.filter((x) => x.id !== p.id)].map((x) => addDevice(db, x.id, now)) };
   });
 }
 
@@ -201,6 +210,17 @@ export function removePerson(ctx: Ctx, id: string) {
   });
 }
 
+/**
+ * Deletes a group and everything in it. Only whoever is the last one in it can, so nobody loses years of History to somebody else's tap: the others
+ * have to be removed first, and each removal is told to everyone (the owner's request, 27 December 2026, for getting rid of a group made to test things).
+ */
+export function deleteGroup(ctx: Ctx) {
+  tx(ctx.db, () => {
+    if (everyone(ctx).length > 1) throw new HttpError(409, "Other people are still in this group. Remove everyone else first, then delete it.");
+    ctx.db.prepare("DELETE FROM groups WHERE id = ?").run(ctx.group.id);
+  });
+}
+
 export function editGroup(db: DB, group: GroupRow, b: Record<string, unknown>) {
   const name = "name" in b ? words(b.name, "a name for the group", 40) : group.name;
   const tz = "tz" in b ? b.tz : group.tz;
@@ -235,20 +255,21 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
     const name = "name" in b ? words(b.name, "your name", 30) : me.name;
     const emails = "emails" in b ? (b.emails === true ? 1 : 0) : me.emails;
     const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
-    const outfit = "outfit" in b ? outfitJson(b.outfit) : me.outfit;
+    const next = "outfit" in b ? outfitFor(db, me, b.outfit) : null;
     if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
-    db.prepare("UPDATE people SET name = ?, emails = ?, box = ?, outfit = ? WHERE id = ?").run(name, emails, box, outfit, me.id);
+    db.prepare("UPDATE people SET name = ?, emails = ?, box = ? WHERE id = ?").run(name, emails, box, me.id);
+    if (next) db.prepare("UPDATE people SET outfit = ?, had_on = ? WHERE id = ?").run(JSON.stringify(next), before(me, next), me.id);
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
   });
 }
 /** Keeps an outfit to put back on. One they've saved already is left where it is. */
 export function saveOutfit(db: DB, me: PersonRow, value: unknown) {
-  const json = outfitJson(value);
+  const outfit = outfitFor(db, me, value);
   tx(db, () => {
     const saved = outfitsOf(db, me);
-    if (saved.some((x) => sameOutfit(x.outfit, savedOutfit(json, me.box)))) return;
+    if (saved.some((x) => sameOutfit(x.outfit, outfit))) return;
     if (saved.length >= MOST_SAVED) throw new HttpError(409, `You have ${MOST_SAVED} saved outfits, which is the most. Remove one, then add this one.`);
-    db.prepare("INSERT INTO outfits (id, person_id, outfit) VALUES (?, ?, ?)").run(newId(), me.id, json);
+    db.prepare("INSERT INTO outfits (id, person_id, outfit) VALUES (?, ?, ?)").run(newId(), me.id, JSON.stringify(outfit));
   });
 }
 export const removeOutfit = (db: DB, me: PersonRow, id: string) => db.prepare("DELETE FROM outfits WHERE id = ? AND person_id = ?").run(id, me.id);

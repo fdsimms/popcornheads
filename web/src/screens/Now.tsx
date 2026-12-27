@@ -1,15 +1,17 @@
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
+import { MyFace } from "../face.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
-import { isOutlined } from "../outline.tsx";
 import { togetherText } from "./Together.tsx";
 import { talkPath } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { Mark, Prompt } from "../prompt.tsx";
+import { QuestionPrompts, askPath, canAsk, titleIn } from "../asking.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Person, Release, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../../../shared/rules.ts";
@@ -21,12 +23,12 @@ import { dayText, daysBetween, halfway, listText, nightFor, timeText } from "../
 export function Now() {
   const { s } = useApp();
   return (
-    <Tossing outlined={!!s.now && isOutlined()}>
+    <Tossing>
       <Page tab="/" lay="now" of={s.now ?? undefined}>
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
           <Name as="h1" most={1.9}>{s.group.name}</Name>
-          {!DEMO && <A href="/settings" className="gear" aria-label="Settings"><Icon d={ICONS.gear} size={26} /></A>}
+          {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {s.now && (
           <Poster t={s.now}>
@@ -98,6 +100,7 @@ function Watching({ t }: { t: Title }) {
         <span className="b">{game ? "Playing now" : t.kind === "other" ? "On now" : "Watching now"}</span>
         <Name most={2.2} first>{t.name}</Name>
       </div>
+      <QuestionPrompts only="lead" />
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
       <section className="going stack">
         <div className="split">
@@ -130,7 +133,10 @@ function Watching({ t }: { t: Title }) {
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}
-      {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
+      <div className="lines">
+        {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
+        {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <A href={`/questions/${t.id}`} className="link">Questions and guesses</A> : canAsk(s, t) && <A href={askPath(t, { prize: "" })} className="link">Ask everyone a question</A>}
+      </div>
     </div>
   );
 }
@@ -252,28 +258,11 @@ function NextNight() {
 /** How someone's box looks for an answer about a night. */
 export const moodFor = (can: boolean | undefined): Mood => (can === undefined ? "wait" : can ? "in" : "out");
 
-export function Prompt({ href, left, head, text }: { href: string; left: ReactNode; head: string; text?: string }) {
-  return (
-    <A href={href} className="prompt">
-      {left}
-      <span className="tight">
-        <span className="b">{head}</span>
-        {text && <span>{text}</span>}
-      </span>
-      <Icon d={ICONS.next} size={20} />
-    </A>
-  );
-}
 /** Over everything else about what it's for, since it's what people open this for when a night begins. */
 function Tonight() {
   const { s, name } = useApp();
   return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
 }
-export const Mark = ({ d }: { d: string }) => (
-  <span className="mark">
-    <Icon d={d} size={22} />
-  </span>
-);
 /** The boxes of whoever a prompt is about. Past three there's no room, and the words say the rest. */
 const Who = ({ people, mood = "in" }: { people: Person[]; mood?: Mood }) => (
   <span className="who">{people.slice(0, 3).map((p) => <Box key={p.id} of={p} mood={mood} size={people.length > 1 ? "2rem" : "2.6rem"} />)}</span>
@@ -289,7 +278,7 @@ function isNews(r: Release, today: string): boolean {
 function CatchUp() {
   const { s } = useApp();
   const x = s.talked.find((x) => !x.done && daysBetween(x.on, s.today) <= 14);
-  const t = x && [s.now, ...s.history.map((p) => p.title), ...s.shelf].find((t) => t?.id === x.title);
+  const t = x && titleIn(s, x.title);
   return t && <Prompt href={talkPath(t, x.episode)} left={<Mark d={ICONS.talk} />} head={x.episode ? `Catch up on episode ${x.episode}` : `Catch up on ${t.name}`} text="What everyone said shows up at the right minute" />;
 }
 
@@ -314,6 +303,7 @@ function Prompts() {
       {!s.me.email && <Prompt href="/settings" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       <CatchUp />
+      <QuestionPrompts only="rest" />
       {s.nights.length > 0 && (
         <Prompt
           href="/nights"

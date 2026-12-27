@@ -163,7 +163,7 @@ struct CardButton: View {
 
 /// Somebody's popcorn box, drawn by the site's own code (scripts/draw.mjs).
 struct BoxPicture: View {
-  static let tall: CGFloat = 162 / 124
+  static let tall: CGFloat = 168 / 124
   let person: CardAttributes.Person?
   let width: CGFloat
 

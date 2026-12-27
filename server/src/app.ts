@@ -12,6 +12,7 @@ import { type Cards, oops } from "./cards.ts";
 import type { Demos } from "./demo.ts";
 import * as guests from "./guests.ts";
 import { createHearing } from "./hearing.ts";
+import * as keys from "./keys.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
 import { type Mailer, codeEmail } from "./mail.ts";
@@ -22,6 +23,7 @@ import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
+import * as questions from "./questions.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
@@ -30,7 +32,7 @@ import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createTossing, tapHand, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
-import type { About, FoundShow, Kind, SignedIn } from "../../shared/types.ts";
+import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -78,7 +80,7 @@ export function createApp(deps: Deps) {
   // Enough codes for a full group joining from one home, with a few tries each. One caller only gets some of what an address can
   // be sent, so they can't use up the codes of whoever it belongs to.
   const codes = { caller: createLimiter(40, deps.now), pair: createLimiter(5, deps.now), address: createLimiter(30, deps.now, DAY) };
-  const live = createLive((groupId) => liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)));
+  const live = createLive((groupId) => (getGroup(db, groupId) ? liveFor(contextFor(db, groupId, null, deps.now()), live.here(groupId)) : { sentAt: deps.now().getTime(), together: null }));
   const tossing = createTossing();
   const hearing = createHearing((who) => {
     const p = db.prepare("SELECT * FROM people WHERE id = ?").get(who.personId) as unknown as PersonRow | undefined;
@@ -127,9 +129,10 @@ export function createApp(deps: Deps) {
     await next();
   });
 
-  const keepIn = (c: Context, key: string) =>
-    setCookie(c, COOKIE, key, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
-  const known = (c: Context) => members.personWith(db, getCookie(c, COOKIE));
+  const keep = (c: Context, cookie: string) =>
+    setCookie(c, COOKIE, cookie, { httpOnly: true, sameSite: "Lax", secure, path: "/", maxAge: members.DEVICE_DAYS * 86_400 });
+  const keepIn = (c: Context, ...added: string[]) => keep(c, keys.withKeys(db, getCookie(c, COOKIE), added));
+  const known = (c: Context) => keys.openOn(db, getCookie(c, COOKIE))?.person;
   /** Whoever is asking, when they're in the group. */
   const member = (c: Context): PersonRow => {
     const p = known(c);
@@ -174,8 +177,8 @@ export function createApp(deps: Deps) {
   });
   app.post("/api/sign-in", async (c) => {
     const r = members.signIn(db, await body(c), deps.now());
-    if (!("key" in r)) return c.json(r satisfies SignedIn);
-    keepIn(c, r.key);
+    if (!("keys" in r)) return c.json(r satisfies SignedIn);
+    keepIn(c, ...r.keys);
     return c.json({ ok: true } satisfies SignedIn);
   });
   app.post("/api/groups", async (c) => {
@@ -430,7 +433,8 @@ export function createApp(deps: Deps) {
   };
   /** A connection that stays open. `join` starts sending and answers with what stops it. */
   const stream = (c: Context<Env>, join: (send: (data: string) => void) => () => void) => {
-    const key = getCookie(c, COOKIE);
+    // Only the one it was opened with, so somebody who's removed isn't kept on because they're in another group.
+    const key = keys.openOn(db, getCookie(c, COOKIE))?.key;
     return streamSSE(c, async (s) => {
       const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
@@ -446,8 +450,9 @@ export function createApp(deps: Deps) {
     const { group, me: p } = c.get("ctx");
     if (!p!.guest) return stream(c, (send) => live.join(group.id, p!.id, send));
     // What everyone is sent is about tonight, which a guest can only have when it's their night.
+    const key = keys.openOn(db, getCookie(c, COOKIE))?.key;
     const theirs = () => {
-      const ctx = still(getCookie(c, COOKIE));
+      const ctx = still(key);
       return JSON.stringify(ctx ? liveFor(ctx, live.here(group.id)) : { sentAt: deps.now().getTime(), together: null });
     };
     return stream(c, (send) => live.join(group.id, p!.id, () => send(theirs())));
@@ -458,7 +463,7 @@ export function createApp(deps: Deps) {
   change("/together/time", (ctx, b) => together.setTime(ctx, b.position));
   change("/together/episode", (ctx, b) => together.setEpisode(ctx, b.episode));
   // For the iPhone app, which puts it up (web/src/phone.ts).
-  me.post("/cards", (c) => c.json(deps.cards.start(c.get("ctx"), hash(getCookie(c, COOKIE)!))));
+  me.post("/cards", (c) => c.json(deps.cards.start(c.get("ctx"), hash(keys.openOn(db, getCookie(c, COOKIE))!.key))));
 
   // Popcorn
   me.get("/popcorn/live", (c) => {
@@ -478,8 +483,8 @@ export function createApp(deps: Deps) {
     const b = await body(c);
     const ctx = c.get("ctx"), by = ctx.me!.id;
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
-    const { used, there } = tapHand(ctx, b);
-    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], used, saved: null } : null));
+    const seen = tapHand(ctx, b);
+    tossing.tell(ctx.group.id, by, (id): Volley | null => { const used = seen.get(id); return used ? { by, thrown: [], used, saved: null } : null; });
     return c.json({ ok: true });
   });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
@@ -511,6 +516,14 @@ export function createApp(deps: Deps) {
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
   change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
   change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id));
+
+  // Questions about it
+  change("/titles/:id/ask", (ctx, b, id) => questions.ask(ctx, id, b));
+  change("/titles/:id/caught-up", (ctx, b, id) => questions.caughtUp(ctx, id, b.episode));
+  change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b.picks));
+  change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
+  change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
+  change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {
@@ -571,9 +584,23 @@ export function createApp(deps: Deps) {
     tellAll(ctx.group.id);
     return c.json({ ok: true });
   });
+  // The other groups this device is signed in to, and opening one of them.
+  me.get("/groups", (c) => c.json(keys.signedInAs(db, getCookie(c, COOKIE)).slice(1).map(({ person }) => members.membership(db, person)) satisfies Membership[]));
+  me.post("/switch", async (c) => {
+    const cookie = keys.opening(db, getCookie(c, COOKIE), (await body(c)).person);
+    if (!cookie) throw new HttpError(404, "This device isn't signed in to that group anymore. Sign in to it again.");
+    keep(c, cookie);
+    return c.json({ ok: true });
+  });
+  me.post("/group/delete", (c) => {
+    members.deleteGroup(c.get("ctx"));
+    return c.json({ ok: true });
+  });
   me.post("/sign-out", (c) => {
-    db.prepare("DELETE FROM devices WHERE key_hash = ?").run(hash(getCookie(c, COOKIE) ?? ""));
-    void deps.cards.tell(c.get("ctx").group.id).catch(oops);
+    // Out of every group, so a card that's up for any of them goes.
+    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person.group_id);
+    keys.signOut(db, getCookie(c, COOKIE));
+    for (const id of new Set(were)) void deps.cards.tell(id).catch(oops);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });
