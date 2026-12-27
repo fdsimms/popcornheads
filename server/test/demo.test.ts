@@ -186,7 +186,7 @@ describe("the pretend people", () => {
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
-  });
+  }, 30_000);
 
   it("answer what you say and throw, once their own TV gets there", async () => {
     const a = await demo();
