@@ -6,6 +6,7 @@ import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
+import type { WornAt } from "./wanted.ts";
 
 /** A movie or something else takes one night. */
 export type Kind = "show" | "game" | "movie" | "other";
@@ -279,6 +280,30 @@ export interface Prize {
   on: string;
 }
 
+/** Something to wear that somebody would like drawn (shared/wanted.ts). */
+export interface Wanted {
+  id: string;
+  /** Null when they've left the group. */
+  by: string | null;
+  words: string;
+  at: WornAt;
+  /** The id of the show it's for. */
+  title: string;
+  /** The day it was suggested. */
+  on: string;
+  /** Who else wants it, in the order they said so. */
+  too: string[];
+}
+export interface Wants {
+  /** Who draws them. Null when they've left, and then nothing can be suggested. */
+  drawer: string | null;
+  /** The id of the show that something can be suggested for: the one that's on. Null when there isn't one, or nobody to draw it. */
+  show: string | null;
+  /** Every one I can be shown, the most wanted first. `later` is where there's one that waits until I've seen as far as that episode. */
+  list: Wanted[];
+  later: { title: string; episode: number }[];
+}
+
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
   drawings: { title: string; name: string; missing: Missing[] }[];
@@ -328,6 +353,7 @@ export interface State {
   sets: ShowId[];
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
+  wants: Wants;
   pushKey: string | null;
   /** The night an iPhone with the app should have a card for on its Lock Screen (web/src/phone.ts). */
   card: string | null;

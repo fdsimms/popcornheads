@@ -32,7 +32,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts` or `guests.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts` or `guests.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **Start together** (`shared/together.ts` has its rules) shows everyone the same thing: `liveFor` (`views.ts`) sends one answer to every open phone,
@@ -136,6 +136,14 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender guessed right.
+- **Anyone in the group can suggest something to wear from the show that's on** (`shared/wanted.ts`, `server/src/wanted.ts`, `web/src/wanted.tsx`), and everyone sees it and can say they
+  want it too (the owner's choice, 27 December 2026, over only the owner seeing them). It's only ever for that show's set, never an everyday thing, so with no show on there's no way to
+  suggest anything (the owner's choice, 27 December 2026). What was suggested stays on the list after the show is over. In code it's "wanted", because "suggestions" are shows and games
+  like ones they've finished. They go to whoever started the group (`started_by`), who is the owner, since starting one takes the setup code. Groups from before that was saved have
+  whoever has been in them the longest.
+- **A suggestion can give away what happens in the show**, so each is held back as a question is (`waits`, `questions.ts`) until you've seen as far as whoever made it, from the owner
+  too, and the message about it only says there's one. `wantsFor` is the only place that answers with them, and anything new that shows, counts or sends a message about one gets a case
+  in `server/test/wanted.test.ts`. The pages for it go over Make your box without closing it (`over`, `Dress.tsx`), so an outfit somebody is in the middle of is never lost.
 - **What someone starts with is everyday things only** (`firstOutfit`), so putting on a show's things is up to them. Surprise me has something from a show about
   one time in four (`surpriseOutfit`). Both are the owner's choice, 27 December 2026, over picking evenly from all of it, which put it on most of them.
 - **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody
@@ -185,8 +193,8 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   owner asked for it, 27 December 2026). It's never on the head of whoever has the bow, unless they're by themselves. The phone it was tapped on says whose head it is (`to`, `Used`), so it's
   the same one on every phone. It stands on whatever is highest there (`standOn`): an umbrella, a hat, the popcorn or the lid. It always faces away from the bow, so it's hit from
   behind, and flies off with the plunger stuck to it. It gets none of the popcorn, and nobody is hit by anything.
-  One that flies off through a flare catches fire (`scorch`; the owner asked for it, 27 December 2026). It goes around in circles first, or it would be off the page before anybody
-  saw. It's only luck, about one time in eight when both are tapped together, and each phone decides for itself, as with the toucan.
+  One that flies off through a flare or a firework catches fire (`scorch`; the owner asked for both, 27 December 2026). It goes around in circles first, or it would be off the page before anybody
+  saw. It's only luck, about one time in eight with a flare and one in two with fireworks when both are tapped together, and each phone decides for itself, as with the toucan.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
   crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
@@ -208,6 +216,16 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The tree frog catches about one in three of the throws that come near it, only on Now** (`snap`, `shared/toss.ts`), before they hit whoever is wearing it. It has one
   chance at each throw. The phone it was thrown on decides, and sends it as `caught`, which is also `blocked`, so it's never a hit and every other phone shows the frog eating it. A blade or an
   umbrella that's up gets it first. Tests about something else that's thrown at a frog set `catches` to 0.
+- **Faces do small things by themselves when nothing is going on** (the owner's choice, 27 December 2026, over scrunching up, a wider grin and whistling as well): they
+  blink, glance about, munch, yawn, catch each other's eye, and do whatever goes with the eyes or mouth they picked. Who does what and when is `shared/idle.ts`, how it
+  looks is `web/src/moves.ts`, and what runs it is `web/src/idle.ts`. It's one thing at a time for the whole page, every 5 to 10 seconds, and only on a box that `idles`: on
+  Now, your own in Settings and the one being dressed. It gives way to anything that's really happening, and with less motion turned on there's none of it. Each phone
+  works it out for itself and nothing is sent, so it never shows who has the app open. Shut eyes are how a box says it can't make it, and eyes up and to one side that it
+  hasn't said, so neither lasts, and a mouth that's munching never turns down. Everything ends the way a face always is, or it jumps (`server/test/idle.test.ts`). New
+  eyes, glasses or a new mouth go in the lists at the top of `shared/idle.ts`, or only what suits any face happens on them.
+- **A sneeze sends real popcorn out of the box on Now** (`sneeze`, `shared/toss.ts`; the owner asked for the popcorn and an "Achoo!", 27 December 2026). Nobody threw it, so it goes
+  past everyone, is never a hit and isn't sent to anyone, and it goes home by itself, or a page that's left open would fill up with popcorn. Everywhere else it's drawn (`OUT`,
+  `web/src/moves.ts`). A kiss lets go of the heart it already has, so there are never two of them.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.

@@ -35,6 +35,7 @@ import { Vote } from "./screens/Vote.tsx";
 import { Drawings } from "./screens/Drawings.tsx";
 import { Week } from "./screens/Week.tsx";
 import { Weekly } from "./screens/Weekly.tsx";
+import { wantedPage } from "./wanted.tsx";
 
 function Screen() {
   const address = useAddress();
@@ -60,7 +61,7 @@ function Inside({ address }: { address: string }) {
     first === "together" ? <Together />
     : first === "talk" && second ? <Talk key={pathname} id={second} episode={third} />
     // Nothing changed in the demo is kept, so it has neither this nor Settings.
-    : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} />
+    : first === "box" && !DEMO ? <Dress fresh={searchParams.has("new")} over={wantedPage(s, searchParams)} />
     : null;
   // A guest has these and their night, and the server refuses them the rest.
   if (s.visit) return first === "" ? <Guest /> : (night ?? <Lost />);

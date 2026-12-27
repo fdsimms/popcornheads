@@ -8,7 +8,7 @@ import { MIGRATIONS, openDb } from "../src/db.ts";
 
 // A migration that has run on the real database can't change: the database wouldn't get the difference. Add yours at the end
 // of MIGRATIONS, and its hash at the end here (the failing test prints it).
-const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d", "4f42e4b5ff4b8608", "ef88377b4968a498", "db2dbefe9f1f778e", "b0661fe90781527d", "15994d169edf224f", "66a4dcd82120576a"];
+const SHIPPED: string[] = ["16e2528766d9f181", "4e1da17685cbbb8c", "af5d3c5534c282d3", "1561674d9bb42172", "338506ad14c98e55", "595e7b933eb96637", "96ea2f215eaa8e62", "dd4543da765f0269", "89473c74eba172f7", "57793553eee7c41b", "6f6aa9f1543d9219", "8a17366cbd031099", "8304683ce45b368f", "8cb76ab4d885c555", "1547086b2aa8ae24", "2fcfb5eebf9b515d", "4f42e4b5ff4b8608", "ef88377b4968a498", "db2dbefe9f1f778e", "b0661fe90781527d", "15994d169edf224f", "f420342a14208b60", "66a4dcd82120576a"];
 
 it("never changes a migration that has shipped", () => {
   expect(MIGRATIONS.map((m) => createHash("sha256").update(m).digest("hex").slice(0, 16))).toEqual(SHIPPED);
@@ -48,6 +48,23 @@ it("gives a night that was already set a link for guests, and lets guests have t
   const add = db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, email, emails, joined_at, guest) VALUES (?, 'g', ?, 0, 0, ?, '', 0, '', ?)");
   for (const [id, box, guest] of [["x", -1, 1], ["y", -1, 1], ["z", 2, 0]] as const) add.run(id, id, box, guest);
   expect(() => add.run("w", "w", 2, 0)).toThrow("UNIQUE");
+  db.close();
+  rmSync(dir, { recursive: true });
+});
+
+it("takes whoever has been in a group the longest to have started it, and never a guest", () => {
+  const dir = mkdtempSync(join(tmpdir(), "popcornheads-"));
+  const path = join(dir, "old.db");
+  const old = new DatabaseSync(path);
+  const before = MIGRATIONS.findIndex((m) => m.includes("started_by"));
+  for (const m of MIGRATIONS.slice(0, before)) old.exec(m);
+  old.exec(`PRAGMA user_version = ${before};
+    INSERT INTO groups (id, name, tz, invite_code, calendar_key, created_at) VALUES ('g', 'G', 'America/Chicago', 'i', 'c', ''), ('h', 'H', 'America/Chicago', 'j', 'd', '');`);
+  const add = old.prepare("INSERT INTO people (id, group_id, name, household, seat, box, email, emails, joined_at, guest) VALUES (?, ?, ?, 0, ?, ?, '', 0, '', ?)");
+  for (const [id, group, seat, box, guest] of [["ben", "g", 2, 1, 0], ["ana", "g", 1, 0, 0], ["riley", "g", 0, -1, 1]] as const) add.run(id, group, id, seat, box, guest);
+  old.close();
+  const db = openDb(path);
+  expect(db.prepare("SELECT id, started_by FROM groups ORDER BY id").all()).toEqual([{ id: "g", started_by: "ana" }, { id: "h", started_by: null }]);
   db.close();
   rmSync(dir, { recursive: true });
 });
