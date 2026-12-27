@@ -181,10 +181,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
   screen lists what `offered` or `offeredBySet` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
-- **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. Something new to
-  wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
+- **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. It's 20 when there's no
+  room for it in 15, which is mostly when a color for clothes has been picked (`SIZES`). Something new to wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
   `server/test/outfitCode.test.ts` says so when something is missing. A code
-  never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
+  never has their popcornhead's own color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender won.
 - **An episode ends with Roll credits** (`web/src/credits.tsx`, `shared/credits.ts`; the owner's choice, 27 December 2026, over a bow from each box and dumping your popcorn).
   One tap speaks for a home, as I'm ready does (`sawIt`), and ends its chat. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type Outfit, PARTS, PART_NAMES, type Part, SHOWS, choicesOf, plainOutfit, prizeOf, setsOut, surpriseOutfit } from "../../shared/outfit.ts";
-import { GONE, NUMBERS, PRIME, ROOM, codeOf, outfitIn, sendable, wearable } from "../../shared/outfitCode.ts";
+import { GONE, NUMBERS, ROOM, SIZES, codeOf, outfitIn, sendable, wearable } from "../../shared/outfitCode.ts";
 
 // Codes are in messages from long ago, so what's in NUMBERS never changes place. This is how many of each part there were the last time
 // something was added, and a hash of their ids in order. Add yours at the end of its list in NUMBERS. If the failing test says that what's there
@@ -9,6 +9,7 @@ import { GONE, NUMBERS, PRIME, ROOM, codeOf, outfitIn, sendable, wearable } from
 const SHIPPED: Record<Part, [count: number, hash: string]> = {
   print: [11, "bec7b2c844a1"],
   ink: [10, "fb7c86ef4075"],
+  dye: [12, "2bca9d0adafe"],
   clothes: [12, "3e36cddce91b"],
   shape: [12, "ebc173724cc5"],
   flavor: [9, "e914dbc2022a"],
@@ -32,14 +33,21 @@ describe("an outfit's code", () => {
     const some = Array.from({ length: 2000 }, () => surpriseOutfit(sets, random));
     for (const outfit of [plain, ...PART_NAMES.flatMap((part) => choicesOf(part).map(({ id }) => ({ ...plain, [part]: id }) as Outfit)), ...some]) {
       const code = codeOf(outfit);
-      expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
+      expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}(-[0-9A-HJKMNP-TV-Z]{5}){2,3}$/);
       expect(outfitIn(code)).toEqual(outfit);
     }
   });
+  it("is only longer when a color for clothes has been picked", () => {
+    const length = (outfit: Outfit) => codeOf(outfit).replaceAll("-", "").length;
+    expect(length({ ...plain, clothes: "pajamas" })).toBe(15);
+    expect(length({ ...plain, clothes: "pajamas", dye: "black" })).toBe(20);
+  });
   it("is read however it's typed, and out of the message it came in", () => {
-    const outfit: Outfit = { ...plain, hat: "tree-frog", hand: "torch", print: "vines" }, code = codeOf(outfit);
-    for (const text of [code.toLowerCase(), ` ${code} `, code.replaceAll("-", ""), code.replaceAll("-", " "), code.replaceAll("-", "–"), `To dress your popcorn box like mine, use this code: ${code}`, `${code}.\nSee you at 8:30!`])
-      expect(outfitIn(text), text).toEqual(outfit);
+    for (const dye of ["own", "purple"] as const) {
+      const outfit: Outfit = { ...plain, hat: "tree-frog", hand: "torch", print: "vines", dye }, code = codeOf(outfit);
+      for (const text of [code.toLowerCase(), ` ${code} `, code.replaceAll("-", ""), code.replaceAll("-", " "), code.replaceAll("-", "–"), `To dress your popcorn box like mine, use this code: ${code}`, `${code}.\nSee you at 8:30!`])
+        expect(outfitIn(text), text).toEqual(outfit);
+    }
     // Letters that aren't in any code are read as what they look like.
     for (const [is, looks] of ["0O", "0o", "1I", "1l", "VU"]) {
       const other = Array.from({ length: 200 }, () => surpriseOutfit(sets, random)).find((o) => codeOf(o).includes(is))!;
@@ -47,7 +55,7 @@ describe("an outfit's code", () => {
     }
   });
   it("is refused with one letter wrong, or two side by side swapped", () => {
-    for (const outfit of [plain, surpriseOutfit(sets, random), surpriseOutfit(sets, random)]) {
+    for (const outfit of [plain, { ...plain, dye: "black" } as Outfit, surpriseOutfit(sets, random), surpriseOutfit(sets, random)]) {
       const code = codeOf(outfit).replaceAll("-", "");
       for (let i = 0; i < code.length; i++) {
         for (const x of "0123456789ABCDEFGHJKMNPQRSTVWXYZ") if (x !== code[i]) expect(outfitIn(code.slice(0, i) + x + code.slice(i + 1))).toBeNull();
@@ -86,7 +94,8 @@ describe("the numbers in a code", () => {
       expect(NUMBERS[part].filter((id) => !(GONE as readonly string[]).includes(id)).sort(), part).toEqual(choicesOf(part).map((c) => c.id).sort());
       expect(NUMBERS[part].length, part).toBeLessThanOrEqual(most);
     }
-    expect(ROOM.reduce((n, [, most]) => n * BigInt(most), 1n)).toBeLessThan(PRIME);
+    expect(ROOM.reduce((n, [, most]) => n * BigInt(most), 1n)).toBeLessThan(SIZES[SIZES.length - 1].prime);
+    for (const { prime, mix, back } of SIZES) expect((mix * back) % prime).toBe(1n);
   });
   it("never change once they've shipped", () => {
     for (const part of PART_NAMES) expect(hash(NUMBERS[part].slice(0, SHIPPED[part][0]).join()), `${part}: what was there already has moved`).toBe(SHIPPED[part][1]);

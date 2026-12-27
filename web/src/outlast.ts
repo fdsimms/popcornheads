@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, GOLD, HAIR, type Hat, type Held, LINE, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval, pen, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
+import { CREAM, CYAN, type Cloth, DARK, GOLD, HAIR, type Hat, type Held, LINE, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval, pen, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -109,34 +109,40 @@ export const PRINTS = {
   crabs: CLIMBING,
 };
 /** One side of the bikini top: `x` is where it is across, and `s` is which way is out. It's narrow enough to be whole on a paper bag. */
-const cup = (x: number, s: number) => {
+const cup = (x: number, s: number, c: string, ribs: string, trim: string) => {
   const at = (d: number) => num(x + d * s);
   return (
-    solid(`M${at(0)} 115L${at(-12)} 134.6Q${at(1)} 139.6 ${at(13)} 135.6Z`, SKY, THIN) +
+    solid(`M${at(0)} 115L${at(-12)} 134.6Q${at(1)} 139.6 ${at(13)} 135.6Z`, c, THIN) +
     // The ribs in the cloth.
-    pen(`M${at(-6)} 128.6V135.2M${at(-1.5)} 122V135.8M${at(3)} 124V135.6M${at(7.5)} 130V135`, 1.1, mix(SKY, CREAM, 0.55)) +
-    pen(`M${at(0)} 115L${at(-12)} 134.6`, 2.8, TRIM)
+    pen(`M${at(-6)} 128.6V135.2M${at(-1.5)} 122V135.8M${at(3)} 124V135.6M${at(7.5)} 130V135`, 1.1, ribs) +
+    pen(`M${at(0)} 115L${at(-12)} 134.6`, 2.8, trim)
   );
 };
 export const CLOTHES = {
   // Low, with strings up to the edges, so that face paint shows.
-  "bikini-top": () =>
-    strap("M45 115L27 101L3 74M75 115L93 101L117 74", 1.8, TRIM, 0) +
-    strap("M14 133Q22 136.4 32 135.6M106 133Q98 136.4 88 135.6", 2, SKY, HAIR) +
-    pen("M57 134.8Q60 135.6 63 134.8", 2.2, TRIM) +
-    cup(45, -1) +
-    cup(75, 1),
-  "safari-vest": () =>
-    bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
-    solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", KHAKI) +
-    solid("M106 115L90 112Q85 111 82 114L72 124L70 150H106Z", KHAKI) +
-    [[34, 127], [74, 127]].map(
+  "bikini-top": {
+    own: [SKY, mix(SKY, CREAM, 0.55), TRIM],
+    draw: (c, ribs, trim) =>
+      strap("M45 115L27 101L3 74M75 115L93 101L117 74", 1.8, trim, 0) +
+      strap("M14 133Q22 136.4 32 135.6M106 133Q98 136.4 88 135.6", 2, c, HAIR) +
+      pen("M57 134.8Q60 135.6 63 134.8", 2.2, trim) +
+      cup(45, -1, c, ribs, trim) +
+      cup(75, 1, c, ribs, trim),
+  },
+  "safari-vest": {
+    own: [KHAKI, mix(KHAKI, CREAM, 0.2), mix(KHAKI, DARK, 0.18)],
+    draw: (c, pocket, flap) =>
+      bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
+      solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", c) +
+      solid("M106 115L90 112Q85 111 82 114L72 124L70 150H106Z", c) +
+      [[34, 127], [74, 127]].map(
         ([x, y]) =>
-          solid(tile(x, y, 12, 11, 2), mix(KHAKI, CREAM, 0.2), HAIR) +
-          bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
+          solid(tile(x, y, 12, 11, 2), pocket, HAIR) +
+          bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, flap) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
-};
+  },
+} satisfies Record<string, Cloth>;
 export const FACES = {
   mud: () =>
     solid(
