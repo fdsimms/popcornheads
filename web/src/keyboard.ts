@@ -31,7 +31,7 @@ export function useKeyboard() {
 }
 
 /** What's being typed in to say something, if it is. */
-const typing = () => (document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest(".say") ? document.activeElement : null);
+export const typing = () => (document.activeElement instanceof HTMLTextAreaElement && document.activeElement.closest(".say") ? document.activeElement : null);
 /** For what's tapped while typing. The keyboard would otherwise go away, and the page would move from under the tap. */
 export const keepTyping = (e: MouseEvent) => {
   if (typing() && e.target !== typing()) e.preventDefault();

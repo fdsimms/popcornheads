@@ -29,6 +29,20 @@ export interface Line {
   to: string | null;
 }
 
+/** What can be put on something that was said, the same six as in iMessage. These are what's saved, so one is never renamed or removed. */
+export const REACTIONS = ["heart", "up", "down", "haha", "wow", "what"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+/** Someone reacting to something that was said, or taking that back. Like a line, it's heard once a TV gets to `at`, because it's as much of a clue. */
+export interface Reacted {
+  id: string;
+  /** What it's on, by id. */
+  line: string;
+  by: string;
+  at: number;
+  /** Null when they took it back. */
+  what: Reaction | null;
+}
+
 /** Said while everyone was getting ready. Nothing had happened yet, so there's nothing in it to give away. */
 export const BEFORE = -1;
 
@@ -73,15 +87,26 @@ export function finished(p: Place | null, past: boolean, end: number | null, now
 }
 
 /** What someone can be shown: their own words, everyone else's up to where their TV is, and what was said before it started. */
-export const heard = <T extends Line>(lines: T[], me: string, p: Place | null, done: boolean, now: number): T[] =>
+export const heard = <T extends Pick<Line, "by" | "at">>(lines: T[], me: string, p: Place | null, done: boolean, now: number): T[] =>
   lines.filter((l) => done || l.by === me || l.at === BEFORE || (p !== null && l.at <= tvAt(p, now)));
 
 /** How long until the next thing they haven't heard, in milliseconds. Null when nothing's coming, or their TV is stopped. */
-export function nextIn(lines: Line[], me: string, p: Place | null, done: boolean, now: number): number | null {
+export function nextIn(lines: Pick<Line, "by" | "at">[], me: string, p: Place | null, done: boolean, now: number): number | null {
   if (!p || done || p.startsAt === null || lostTrack(p, now)) return null;
   const at = tvAt(p, now);
   const next = Math.min(...lines.filter((l) => l.by !== me && l.at > at).map((l) => l.at));
   return next === Infinity ? null : next - at + Math.max(0, p.startsAt - now);
+}
+
+/** What's on each thing now, as far as these go: by line, then by person. Everyone has one at most. */
+export function reactionsOn(all: Reacted[]): Map<string, Map<string, Reaction>> {
+  const on = new Map<string, Map<string, Reaction>>();
+  for (const { line, by, what } of [...all].sort((a, b) => a.at - b.at)) {
+    const here = on.get(line) ?? new Map<string, Reaction>();
+    if (what) on.set(line, here.set(by, what));
+    else if (here.delete(by) && !here.size) on.delete(line);
+  }
+  return on;
 }
 
 /** Stops it where it is, or starts it again from there. */

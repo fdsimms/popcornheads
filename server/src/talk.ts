@@ -5,7 +5,7 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { getTitle } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
-import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
+import { BEFORE, ID, type Line, MOST_GUESS, MOST_PIECES, MOST_WORDS, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, placedAt, tvAt } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
 import type { Talked } from "../../shared/types.ts";
 
@@ -40,6 +40,11 @@ export const linesIn = (ctx: Ctx, { title, episode }: On): Line[] =>
   (ctx.db.prepare("SELECT id, person_id, to_id, at, words, pieces FROM said WHERE title_id = ? AND episode = ? AND kind <> 'guess' ORDER BY at, rowid").all(title.id, episode ?? 0) as { id: string; person_id: string; to_id: string | null; at: number; words: string; pieces: number }[]).map(
     ({ person_id, to_id, ...l }) => ({ ...l, by: person_id, to: to_id }),
   );
+/** Every reaction to any of it, in the same way. */
+export const reactionsIn = (ctx: Ctx, { title, episode }: On): Reacted[] =>
+  ctx.db
+    .prepare("SELECT r.id, r.said_id AS line, r.person_id AS by, r.at, r.what FROM reactions r JOIN said s ON s.id = r.said_id WHERE s.title_id = ? AND s.episode = ? ORDER BY r.at, r.rowid")
+    .all(title.id, episode ?? 0) as unknown as Reacted[];
 export const guessesIn = (ctx: Ctx, { title, episode }: On): Record<string, string> =>
   Object.fromEntries((ctx.db.prepare("SELECT person_id, words FROM said WHERE title_id = ? AND episode = ? AND kind = 'guess'").all(title.id, episode ?? 0) as { person_id: string; words: string }[]).map((g) => [g.person_id, g.words]));
 
@@ -78,6 +83,22 @@ export function say(ctx: Ctx, on: On, text: unknown, id: unknown) {
   if (taken && taken.person_id === ctx.me!.id) return;
   const at = speaking(ctx, on);
   add(ctx, on, "words", words(text, "something to say", MOST_WORDS), 0, at, null, taken ? undefined : own);
+}
+/** Puts a reaction on something that was said, in place of the one I had there. Null takes it back. Only someone who's been sent it knows its id. */
+export function react(ctx: Ctx, on: On, id: unknown, what: unknown) {
+  if (what !== null && !REACTIONS.includes(what as Reaction)) throw new HttpError(400, "Pick one of the six reactions.");
+  const line = linesIn(ctx, on).find((l) => l.id === id && l.words);
+  if (!line) throw new HttpError(404, "That isn't here anymore.");
+  // Never before what it's on, for someone who has moved their TV's time back since.
+  const at = Math.max(line.at, speaking(ctx, on));
+  const me = ctx.me!.id;
+  const now = () => (ctx.db.prepare("SELECT what FROM reactions WHERE said_id = ? AND person_id = ? ORDER BY at DESC LIMIT 1").get(line.id, me) as { what: Reaction | null } | undefined)?.what ?? null;
+  tx(ctx.db, () => {
+    if (now() === what) return;
+    // Whoever gets as far as one of these gets to this first, so they'd never see it.
+    ctx.db.prepare("DELETE FROM reactions WHERE said_id = ? AND person_id = ? AND at >= ?").run(line.id, me, at);
+    if (now() !== what) ctx.db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, ?, ?, ?, ?)").run(newId(), line.id, me, at, what as Reaction | null);
+  });
 }
 /** `to` is who it's thrown at, or nobody when it's thrown up in the air. */
 export function throwPopcorn(ctx: Ctx, on: On, pieces: unknown, to: unknown) {

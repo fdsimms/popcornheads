@@ -1,6 +1,7 @@
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping } from "./keyboard.ts";
+import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import type { Talk, Unsent } from "./talk.ts";
 import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { ICONS, Icon } from "./ui.tsx";
@@ -34,6 +35,7 @@ interface Flight {
   turn: number;
 }
 const LATE = 8000;
+const NONE = new Map<never, never>();
 /** Scrolled up this far, someone is reading back, so what's new doesn't move the page. */
 const BACK = 60;
 const EACH = 75;
@@ -60,7 +62,7 @@ function puffPath(w: number, h: number): string {
   return `M${IN} ${IN}${side(W, 1, 0)}${side(H, 0, 1)}${side(W, -1, 0)}${side(H, 0, -1)}Z`;
 }
 
-/** Draws the edge of each puff, and puts it over the box of whoever said it. Yours are put on the right by styles.css. */
+/** Draws the edge of each puff, and puts it over the box of whoever said it. Yours are put on the right by styles.css. What's on its corner sticks out as far as there's room. */
 function place(el: HTMLElement) {
   const stage = el.querySelector<HTMLElement>(".stage")!;
   const wide = stage.clientWidth;
@@ -76,11 +78,16 @@ function place(el: HTMLElement) {
   });
   for (const { li, w, h, middle } of found) {
     li.querySelector("path")!.setAttribute("d", puffPath(w, h));
-    li.style.setProperty("--x", `${Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2))}px`);
+    const x = Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2));
+    li.style.setProperty("--x", `${x}px`);
+    const on = li.querySelector<HTMLElement>(".reacts");
+    if (on) li.style.setProperty("--out", `${Math.min(on.offsetWidth - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2)}px`);
   }
 }
 /** How far a puff's edge sticks out, and what everyone else's leave clear on the right, where yours are. */
 const EDGE = 9, YOURS = 36;
+/** How far reactions go in over the corner of what they're on. */
+const IN = 17;
 
 /** `at` is where your own TV is. With `throws`, tapping your box throws popcorn up in the air, and tapping someone else's throws it at them. `children` is what's there while nobody has said anything. `list` is what scrolls. */
 export function Stage({ talk, at, mood, word, throws, children, list: given }: { talk: Talk; at: number; mood: (p: Person) => Mood; word: (p: Person) => string; throws?: boolean; children?: ReactNode; list?: RefObject<HTMLDivElement> }) {
@@ -134,6 +141,18 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     if (!still) for (const l of fresh) if (l.pieces && l.by !== me.id && now.current - l.at <= LATE) toss(l.by, l.to, l.pieces);
   }, [all, me.id]);
 
+  // Whoever reacts hops too.
+  const marked = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const each = [...talk.on].flatMap(([id, on]) => [...on].map(([by, what]) => ({ by, key: `${id} ${by} ${what}` })));
+    const fresh = each.filter((x) => marked.current && !marked.current.has(x.key));
+    marked.current = new Set(each.map((x) => x.key));
+    if (fresh.length) hop(fresh.map((x) => x.by));
+  }, [talk.on]);
+  /** What's being reacted to. */
+  const [picking, setPicking] = useState<{ id: string; held: boolean } | null>(null);
+  const hold = useHold((id, held) => setPicking({ id, held }));
+
   // What's new comes up from behind the boxes and pushes the rest up with it.
   const tall = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -145,7 +164,7 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     if (first || more <= 0) return;
     if (reading(list.current)) list.current!.scrollTop -= more;
     else if (!calm()) said.animate([{ transform: `translateY(${more}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.3, 1.45, 0.6, 1)" });
-  }, [puffs, all]);
+  }, [puffs, all, talk.on]);
   useLayoutEffect(() => {
     const watch = new ResizeObserver(() => {
       place(root.current!);
@@ -185,30 +204,48 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
     else hand.current.timer = setTimeout(letGo, HANDFUL);
   };
 
+  /** Said by whoever said the one before it, so it doesn't have their name again. */
+  const same = (i: number) => i > 0 && !puffs[i].late && !puffs[i - 1].late && all.get(puffs[i - 1].id)?.by === all.get(puffs[i].id)?.by;
+  const inside = (p: Puff, i: number, l: Line & { state?: Unsent["state"] }) => {
+    const yours = l.by === me.id;
+    return (
+      <div>
+        <span className={(yours || same(i)) && !p.late ? "off" : "by"}>
+          {!yours && <Box of={person(l.by) ?? NOBODY} size="1.15rem" />}
+          <b className={yours ? "off" : undefined}>{name(l.by)}</b>
+          {p.late && <span>at {clockText(l.at)}</span>}
+        </span>
+        <p>{l.words || threwText(l, me.id, name)}</p>
+        {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
+      </div>
+    );
+  };
+  /** Whether it can be reacted to: words that are with everyone else by now, of something that isn't over. */
+  const open = (l: Line & { state?: Unsent["state"] }) => !talk.done && !!l.words && !l.state;
+  const picked = picking ? puffs.findIndex((p) => p.id === picking.id) : -1;
+  const to = picking && all.get(picking.id);
+
   return (
     <section className={`show${puffs.length ? " talking" : ""}`} ref={root} aria-label="What people are saying">
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
-          <ol role="log">
+          <ol role="log" {...hold}>
             {puffs.map((p, i) => {
               const l = all.get(p.id);
               // Taken back, and about to go.
               if (!l) return null;
               const yours = l.by === me.id;
-              const same = i > 0 && !p.late && !puffs[i - 1].late && all.get(puffs[i - 1].id)?.by === l.by;
+              const on = talk.on.get(l.id);
               return (
-                <li key={p.id} className={`puff${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by}>
+                <li key={p.id} className={`puff${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-line={open(l) ? l.id : undefined}>
                   <svg aria-hidden="true"><path /></svg>
-                  <div>
-                    <span className={(yours || same) && !p.late ? "off" : "by"}>
-                      {!yours && <Box of={person(l.by) ?? NOBODY} size="1.15rem" />}
-                      <b className={yours ? "off" : undefined}>{name(l.by)}</b>
-                      {p.late && <span>at {clockText(l.at)}</span>}
-                    </span>
-                    <p>{l.words || threwText(l, me.id, name)}</p>
-                    {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
-                  </div>
+                  {inside(p, i, l)}
+                  {(open(l) || on) && (
+                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : `React to "${l.words}"`} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
+                      {on ? <Chips on={on} /> : <Icon d={ICONS.react} size={20} />}
+                    </button>
+                  )}
                 </li>
               );
             })}
@@ -243,6 +280,11 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
           );
         })}
       </div>
+      {picking && to && picked >= 0 && open(to) && (
+        <Picker key={picking.id} line={to} on={talk.on.get(to.id) ?? NONE} held={picking.held} yours={to.by === me.id} pick={(what) => talk.react(to.id, what)} close={() => setPicking(null)}>
+          {inside(puffs[picked], picked, to)}
+        </Picker>
+      )}
       <div className="sky" aria-hidden="true">
         {air.map((f) => <Piece key={f.key} f={f} flavor={(person(f.by) ?? NOBODY).outfit.flavor} hit={() => hit(f.to!)} done={() => setAir((old) => old.filter((x) => x.key !== f.key))} />)}
       </div>

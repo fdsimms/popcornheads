@@ -3,7 +3,7 @@
 
 import type { Colors } from "./look.ts";
 import type { Outfit } from "./outfit.ts";
-import type { Line, Place } from "./talk.ts";
+import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 
 /** A movie or something else takes one night. */
@@ -172,8 +172,9 @@ export interface Heard {
   tvs: Record<string, Pick<Place, "position" | "startsAt">>;
   /** What's new to this phone since it was last sent something, or all of it when it's the `first` time. */
   lines: Line[];
+  reactions: Reacted[];
   first: boolean;
-  /** What was taken back, by id. */
+  /** Which of those are gone, by id. */
   gone: string[];
   /** Yours, and everyone's once you've seen it. */
   guesses: Record<string, string>;

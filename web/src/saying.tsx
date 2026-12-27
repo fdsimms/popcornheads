@@ -187,7 +187,10 @@ export function Playing({ t, episode, talk, offset, back, mood, word, held, more
           <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
         </div>
         <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws list={list}>
-          <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}</p>
+          <p className="hush">
+            {begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}
+            {!begun && <span className="finger">Hold what someone says to react to it.</span>}
+          </p>
         </Stage>
         <Say talk={talk} shouts onFocus={() => toEnd(list.current)} />
       </main>
