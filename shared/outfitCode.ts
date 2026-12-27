@@ -1,4 +1,4 @@
-import { type IdOf, type Outfit, PARTS, PART_NAMES, type Part, offered, outfitFrom } from "./outfit.ts";
+import { type IdOf, type Outfit, PARTS, PART_NAMES, type Part, type ShowId, type Thing, nameOf, offered, outfitFrom, prizesOn } from "./outfit.ts";
 
 // A short code for an outfit, to send to someone so they can wear the same thing. The code is the outfit itself, written as 15 letters and
 // digits, so nothing is saved, it never runs out, and the same outfit always has the same one. A color isn't in it, because each is
@@ -22,7 +22,7 @@ export const NUMBERS: { [P in Part]: readonly IdOf<P>[] } = {
   hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs"],
   tint: ["red", "yellow", "teal", "blue", "pink", "white", "plum"],
   body: ["box", "tub", "paper-bag", "microwave-bag"],
-  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab"],
+  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key"],
 };
 /** How many of each part a code has room for. There's the most for what every show brings more of. */
 export const ROOM: readonly (readonly [part: Part, most: number])[] = [
@@ -67,11 +67,20 @@ export function outfitIn(text: string): Outfit | "newer" | null {
   return (n === 0n && outfitFrom(ids)) || "newer";
 }
 
+const without = (outfit: Outfit, parts: readonly Part[]): Outfit => ({ ...outfit, ...Object.fromEntries(parts.map((part) => [part, PARTS[part][0].id])) });
 /**
- * What somebody can put on of an outfit from a code. Nobody new can pick something that's put away, however they came by it, so it's left
- * off unless they have it on already. `left` is what that was, to tell them.
+ * What of an outfit goes in the code somebody sends, which is all of it but a prize. Nobody else could put one on, and whoever got the code would
+ * learn that its sender had guessed right, maybe before they've looked at what happened. `kept` is what that was, to tell the sender.
  */
-export function wearable(outfit: Outfit, worn: (part: Part) => readonly string[]): { outfit: Outfit; left: Part[] } {
-  const left = PART_NAMES.filter((part) => !offered(part, worn(part)).some((c) => c.id === outfit[part]));
-  return { outfit: { ...outfit, ...Object.fromEntries(left.map((part) => [part, PARTS[part][0].id])) }, left };
+export function sendable(outfit: Outfit): { outfit: Outfit; kept: Thing[] } {
+  const kept = prizesOn(outfit).map(({ part, id }) => ({ part, id, name: nameOf(part, id) }));
+  return { outfit: without(outfit, kept.map((k) => k.part)), kept };
+}
+/**
+ * What somebody can put on of an outfit from a code: only what they could pick (`offered`). Nobody new can pick something that's put away, however
+ * they came by it, so it's left off unless they have it on already. `left` is what that was, to tell them.
+ */
+export function wearable(outfit: Outfit, theirs: (part: Part) => readonly string[], sets: readonly ShowId[]): { outfit: Outfit; left: Part[] } {
+  const left = PART_NAMES.filter((part) => !offered(part, theirs(part), sets).some((c) => c.id === outfit[part]));
+  return { outfit: without(outfit, left), left };
 }

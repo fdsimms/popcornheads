@@ -22,6 +22,7 @@ import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
 import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
+import * as questions from "./questions.ts";
 import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
@@ -451,8 +452,8 @@ export function createApp(deps: Deps) {
     const b = await body(c);
     const ctx = c.get("ctx"), by = ctx.me!.id;
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
-    const { used, there } = tapHand(ctx, b);
-    tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], used, saved: null } : null));
+    const seen = tapHand(ctx, b);
+    tossing.tell(ctx.group.id, by, (id): Volley | null => { const used = seen.get(id); return used ? { by, thrown: [], used, saved: null } : null; });
     return c.json({ ok: true });
   });
   change("/hits/seen", (ctx, b) => act.sawHits(ctx, b.ids));
@@ -482,6 +483,14 @@ export function createApp(deps: Deps) {
   speak("/talk/alone", (ctx, on, b) => talk.startAlone(ctx, on, b.position));
   change("/talk/seen", (ctx, b) => talk.sawIt(ctx, talk.find(ctx, b)));
   change("/talk/unsay", (ctx, b) => talk.unsay(ctx, b.id));
+
+  // Questions about it
+  change("/titles/:id/ask", (ctx, b, id) => questions.ask(ctx, id, b));
+  change("/titles/:id/caught-up", (ctx, b, id) => questions.caughtUp(ctx, id, b.episode));
+  change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b.picks));
+  change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
+  change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
+  change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
 
   // New seasons and sequels
   const release = (ctx: Ctx, id: string) => {

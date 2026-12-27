@@ -3,10 +3,11 @@ import { type DB, hash, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
+import { before, checkWon } from "./prizes.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
-import { MOST_SAVED, NOT_HERE_YET, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
+import { MOST_SAVED, NOT_HERE_YET, type Outfit, firstOutfit, outfitFrom, sameOutfit, savedOutfit } from "../../shared/outfit.ts";
 import { NIGHT_LENGTHS, PLAY_ON, serviceKey } from "../../shared/rules.ts";
 import type { JoinView, Membership, SignedIn } from "../../shared/types.ts";
 
@@ -49,10 +50,12 @@ const boxFrom = (value: unknown, taken: number[]): number => {
   if (taken.includes(box)) throw new HttpError(409, BOX_TAKEN);
   return box;
 };
-export const outfitJson = (value: unknown): string => {
+/** `me` is whose it is: a prize is only for someone who has won it. */
+export const outfitFor = (db: DB, me: PersonRow, value: unknown): Outfit => {
   const outfit = outfitFrom(value);
   if (!outfit) throw new HttpError(400, NOT_HERE_YET);
-  return JSON.stringify(outfit);
+  checkWon(db, me, outfit);
+  return outfit;
 };
 export const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Which of the others they watch with, or null for nobody. Asked for, never guessed: it decides who can watch what and whose turn comes next. */
@@ -252,20 +255,21 @@ export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
     const name = "name" in b ? words(b.name, "your name", 30) : me.name;
     const emails = "emails" in b ? (b.emails === true ? 1 : 0) : me.emails;
     const box = "box" in b ? boxFrom(b.box, rest.map((p) => p.box)) : me.box;
-    const outfit = "outfit" in b ? outfitJson(b.outfit) : me.outfit;
+    const next = "outfit" in b ? outfitFor(db, me, b.outfit) : null;
     if (rest.some((p) => same(p.name, name))) throw new HttpError(409, "Someone else in the group has that name.");
-    db.prepare("UPDATE people SET name = ?, emails = ?, box = ?, outfit = ? WHERE id = ?").run(name, emails, box, outfit, me.id);
+    db.prepare("UPDATE people SET name = ?, emails = ?, box = ? WHERE id = ?").run(name, emails, box, me.id);
+    if (next) db.prepare("UPDATE people SET outfit = ?, had_on = ? WHERE id = ?").run(JSON.stringify(next), before(me, next), me.id);
     if ("with" in b) moveIn(db, me, withFrom(b.with, rest), rest);
   });
 }
 /** Keeps an outfit to put back on. One they've saved already is left where it is. */
 export function saveOutfit(db: DB, me: PersonRow, value: unknown) {
-  const json = outfitJson(value);
+  const outfit = outfitFor(db, me, value);
   tx(db, () => {
     const saved = outfitsOf(db, me);
-    if (saved.some((x) => sameOutfit(x.outfit, savedOutfit(json, me.box)))) return;
+    if (saved.some((x) => sameOutfit(x.outfit, outfit))) return;
     if (saved.length >= MOST_SAVED) throw new HttpError(409, `You have ${MOST_SAVED} saved outfits, which is the most. Remove one, then add this one.`);
-    db.prepare("INSERT INTO outfits (id, person_id, outfit) VALUES (?, ?, ?)").run(newId(), me.id, json);
+    db.prepare("INSERT INTO outfits (id, person_id, outfit) VALUES (?, ?, ?)").run(newId(), me.id, JSON.stringify(outfit));
   });
 }
 export const removeOutfit = (db: DB, me: PersonRow, id: string) => db.prepare("DELETE FROM outfits WHERE id = ? AND person_id = ?").run(id, me.id);

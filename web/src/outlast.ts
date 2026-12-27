@@ -371,41 +371,44 @@ export function hermit(on: "shell" | "nothing" | string = "shell"): string {
   );
 }
 
-export const HANDS = {
-  "flare-gun": {
-    draw: (_, m) =>
-      (m === "out"
-        ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
-          pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
-          bit(oval(13, -88, 23), "#F08A4B", 0.26) +
-          turn(
-            "translate(13 -88)",
-            bit(
-              "M" +
-                Array.from({ length: 24 }, (_, i) => {
-                  const a = (Math.PI * i) / 12,
-                    r = i % 2 ? 9 : i % 4 ? 15 : 19;
-                  return `${num(r * Math.sin(a))} ${num(-r * Math.cos(a))}`;
-                }).join("L") +
-                "Z",
-              FLARE,
-            ) +
-              bit(starD(0, 0, 10, 0.6), GOLD) +
-              bit(oval(0, 0, 3.4), CREAM),
-          )
-        : "") +
+const gun = ({ metal, grip, trigger, body, end, shine }: Record<"metal" | "grip" | "trigger" | "body" | "end" | "shine", string>) =>
+  turn(
+    "rotate(-42)",
+    solid("M-11 -12H5L2.5 9Q-4 13 -11 9Z", metal) +
+      pen("M-6 1H-1M-6.4 5H-1.4", 1.1, grip) +
+      pen("M5 -9Q14 -9 12.5 -3Q10 1 4 0", 2.2, trigger) +
+      solid("M-14 -23L-9 -28L-6 -22Z", metal, HAIR) +
+      solid("M-13 -23H24V-9H-9Q-13 -10 -13 -14Z", body) +
+      solid(tile(20, -25.5, 11, 19, 2.6), end) +
+      bit(tile(28.5, -22.5, 2.5, 13, 1.2)) +
+      pen("M-6 -18H14", 1.6, shine),
+  );
+/** What comes out of it when they can't make it. */
+const fired = (m: string) =>
+  (m === "out"
+    ? pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 7, "#F6E7DA", 0.5) +
+      pen("M12 -34Q5 -46 14 -58Q21 -68 13 -78", 3.4, "#FBF1DC", 0.75) +
+      bit(oval(13, -88, 23), "#F08A4B", 0.26) +
       turn(
-        "rotate(-42)",
-        solid("M-11 -12H5L2.5 9Q-4 13 -11 9Z", "#54424F") +
-          pen("M-6 1H-1M-6.4 5H-1.4", 1.1, "#8B7484") +
-          pen("M5 -9Q14 -9 12.5 -3Q10 1 4 0", 2.2, "#54424F") +
-          solid("M-14 -23L-9 -28L-6 -22Z", "#54424F", HAIR) +
-          solid("M-13 -23H24V-9H-9Q-13 -10 -13 -14Z", FLARE) +
-          solid(tile(20, -25.5, 11, 19, 2.6), mix(FLARE, DARK, 0.28)) +
-          bit(tile(28.5, -22.5, 2.5, 13, 1.2)) +
-          pen("M-6 -18H14", 1.6, "#F7C29F"),
-      ),
-  },
+        "translate(13 -88)",
+        bit(
+          "M" +
+            Array.from({ length: 24 }, (_, i) => {
+              const a = (Math.PI * i) / 12,
+                r = i % 2 ? 9 : i % 4 ? 15 : 19;
+              return `${num(r * Math.sin(a))} ${num(-r * Math.cos(a))}`;
+            }).join("L") +
+            "Z",
+          FLARE,
+        ) +
+          bit(starD(0, 0, 10, 0.6), GOLD) +
+          bit(oval(0, 0, 3.4), CREAM),
+      )
+    : "");
+export const HANDS = {
+  "flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#54424F", grip: "#8B7484", trigger: "#54424F", body: FLARE, end: mix(FLARE, DARK, 0.28), shine: "#F7C29F" }) },
+  /** The prize. It fires the same, so it still says who can't make it. */
+  "gold-flare-gun": { draw: (_, m) => fired(m) + gun({ metal: "#FFF3CF", grip: "#D9B36A", trigger: "#B27A16", body: GOLD, end: "#D99A1C", shine: "#FFE9A6" }) },
   torch: {
     draw: () =>
       `<g class="flicker">${flame(6, -31, 1.05)}</g>` +

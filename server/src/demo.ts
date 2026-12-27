@@ -8,12 +8,12 @@ import { joinNight } from "./guests.ts";
 import { addDevice, personWith } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
-import { COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
-import { type Outfit, surpriseOutfit } from "../../shared/outfit.ts";
+import { type Outfit, setsOut, surpriseOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { readTime } from "../../shared/together.ts";
@@ -115,7 +115,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
     return { id, key: addDevice(db, id, now) };
   };
   const you = phone({ ...who, household: 0, seat: 0 });
-  const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify({ ...surpriseOutfit(), ...HOLDS[i] }) }));
+  const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify({ ...surpriseOutfit(setsOut([])), ...HOLDS[i] }) }));
   const idOf = (x: Who) => (x === "you" ? you.id : them[x].id);
   const as = (x: Who) => contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === idOf(x))!, now);
   const { today } = as("you");
@@ -164,6 +164,11 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
     for (const [at, by, what, words] of REACTED[episode]) reacted.run(newId(), on, episode, words, idOf(by), readTime(at), what);
     const seen: Who[] = episode === THERE ? ["you", 0, 1, 2] : [0, 1, 2];
     for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
+  }
+  for (const q of ASKED) {
+    const id = newId();
+    db.prepare("INSERT INTO questions (id, title_id, by_id, words, choices, one, asked_after, locks, prize, answer, answered_after, asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, on, idOf(q.by), q.words, JSON.stringify(q.choices), q.one ? 1 : 0, q.after, q.locks, q.prize ? 1 : 0, q.said ? JSON.stringify(q.happened) : null, q.said ? q.locks : null, now.toISOString());
+    q.guesses.forEach((picks, i) => picks && db.prepare("INSERT INTO guesses (question_id, person_id, picks, opened) VALUES (?, ?, ?, ?)").run(id, idOf(i < 3 ? (i as Them) : "you"), JSON.stringify(picks), q.said && i < 3 ? 1 : 0));
   }
   // Something for you to be hit by when you open Now.
   throwPopcorn(as(2), [0, 1, 2, 3].map((piece) => tapped({ id: idOf(2), flavor: "butter" }, you.id, true, piece)));
