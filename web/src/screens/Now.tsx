@@ -97,32 +97,39 @@ function Watching({ t }: { t: Title }) {
         <span className="b">{game ? "Playing now" : t.kind === "other" ? "On now" : "Watching now"}</span>
         <Name most={2.2} first>{t.name}</Name>
       </div>
-      <div className="lines">
-        <span className="b">{kindText(t)}</span>
-        <Where t={t} />
-      </div>
-      <Fix t={t} />
-      {!once && <div className="stack" style={{ gap: "0.5rem" }}>
-        {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
-        <span>
-          {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
-        </span>
-      </div>}
+      {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
+      <section className="going stack">
+        <div className="split">
+          <h3>{kindText(t)}</h3>
+          <div className="lines">
+            <Where t={t} />
+          </div>
+        </div>
+        <Fix t={t} />
+        <div className="far stack">
+          {!once && <div className="stack" style={{ gap: "0.5rem" }}>
+            <span className="b">
+              {game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes watched` : `${t.watched} episodes watched`}
+            </span>
+            {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
+          </div>}
+          {asking || open ? (
+            once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
+          ) : (
+            <button className="btn" onClick={() => setOpen(true)} disabled={busy}>
+              {once ? "Finish or stop it" : "Update how far you are"}
+            </button>
+          )}
+          {open && !asking && (
+            <>
+              {t.kind === "show" && <Details t={t} />}
+              <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
+            </>
+          )}
+        </div>
+      </section>
       {s.together?.title.id === t.id && <Tonight />}
       {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
-      {asking || open ? (
-        once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
-      ) : (
-        <button className="link" onClick={() => setOpen(true)} disabled={busy}>
-          {once ? "Finish or stop it" : "Update how far you are"}
-        </button>
-      )}
-      {open && !asking && (
-        <>
-          {t.kind === "show" && <Details t={t} />}
-          <Sure ask={once ? "Stop this" : `Stop ${game ? "playing" : "watching"} this`} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />
-        </>
-      )}
     </div>
   );
 }
@@ -321,7 +328,7 @@ function Prompts() {
       {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Thumb t={r.picked} size="xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <Prompt href="/new" left={<Thumb t={fresh} size="xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Add your idea for what's next" text={adders.length ? have(adders, "added theirs") : undefined} />}
-      {!r && early && s.shelf.some((t) => !nightFor([s.night, s.after], t.id)) && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : undefined} />}
+      {!r && early && s.shelf.some((t) => !t.notOut && !nightFor([s.night, s.after], t.id)) && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : undefined} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Paste a list of what you've finished" text="We'll tell you when there's a new season or a sequel" />}
       {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head="Add your streaming services" text="Ideas will show who can't watch them" />}
     </section>

@@ -151,6 +151,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .look .bad { color: var(--ink); }
 .note { background: var(--soft); border-radius: 22px; padding: 1.125rem; }
 .note .btn:not(.main, [aria-pressed="true"]) { background: var(--page); }
+/* What's on, on Now. What opens inside it has no box of its own. */
+.going { background: var(--soft); border-radius: 22px; padding: 1.125rem; }
+.going .far { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 0.875rem; }
+.going .note { background: none; padding: 0; }
+.going .btn:not(.main, [aria-pressed="true"]) { background: var(--page); }
 
 .nav { order: 1; position: sticky; bottom: 0; z-index: 2; }
 .nav:not(.roomy) { display: flex; }
@@ -190,6 +195,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .corn { flex: none; overflow: visible; height: auto; }
 .meter { height: 0.875rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--title); }
+.going .meter { background: var(--page); }
 .flying { position: absolute; inset: 0 0 1rem; }
 .flying > span { position: absolute; }
 .sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
@@ -331,9 +337,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .grows > textarea { resize: none; border-radius: 1.625rem; outline-offset: 0; }
 .btn.send { position: absolute; right: 0.25rem; bottom: 0.25rem; width: 2.75rem; min-height: 2.75rem; padding: 0; }
 .btn.send[aria-disabled="true"] { opacity: 0.45; }
-.shouts { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: 3px 1rem; }
-.shouts::-webkit-scrollbar { display: none; }
-.shouts > .btn { flex: none; }
 .acts, .acts > .rest { display: flex; flex-direction: column; gap: 0.25rem; }
 .acts > .rest > * { flex-shrink: 0; }
 .acts .guests { padding: 0.5rem 0; }
@@ -373,7 +376,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
     .page.talk > main > .show { min-height: 7rem; }
     .page.talk > main > .say { position: sticky; bottom: 0; z-index: 5; }
     .page.talk .people { --seat: min(100%, 2.25rem); }
-    .page.talk .people :is(.b, .w), .page.talk .shouts { display: none; }
+    .page.talk .people :is(.b, .w) { display: none; }
     /* While you're typing, there's only the words, and a finger on anything else doesn't pull the page out from over the keyboard. */
     .trying:has(~ .page.talk :is(input, textarea):focus), .page.talk:has(.say :focus) :is(.aside, .acts) { display: none; }
     .page.talk > main:has(.say :focus) { padding-bottom: 0.5rem; touch-action: pinch-zoom; }
@@ -538,7 +541,10 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* A show's things, sorted. */
 .sort { display: grid; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
-.sort > p { font-weight: 700; color: var(--gray); }
+/* What it is on the left, and what you have on from it on the right, one to a line. */
+.sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
+.sort > p > b { font-weight: 700; color: var(--gray); }
+.sort > p > span { display: grid; justify-items: end; margin-left: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(21%, min(4.75rem, 45%)), 1fr)); gap: 0.55rem; }
 .grid.whole { grid-template-columns: repeat(auto-fill, minmax(max(28%, min(6.25rem, 45%)), 1fr)); }
 .cell { position: relative; border: 0; aspect-ratio: 1; border-radius: 20px; background: var(--soft); padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
@@ -762,7 +768,6 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
   .page.talk .more { display: none; }
   .page.talk .people { padding-inline: max(0.125rem, calc((100% - 48rem) / 2)); }
   .on > .gear { display: none; }
-  .shouts { flex-wrap: wrap; margin: 0; padding: 0; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
