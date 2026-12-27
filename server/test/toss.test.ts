@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, PARTS, type Outfit, SHAPES, sitsOf } from "../../shared/outfit.ts";
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, seatOf } from "../../shared/pile.ts";
@@ -6,20 +7,10 @@ import { crabsOn } from "../../shared/crabs.ts";
 import { KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
 import { type Bit, CLUTTER, type Came, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
-/** Random numbers that come out the same every time, so a run that fails can be run again. */
-function seeded(n: number) {
-  return () => {
-    n = (n + 0x6d2b79f5) | 0;
-    let t = Math.imul(n ^ (n >>> 15), 1 | n);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "remote", "clapperboard", "torch", "foam-finger", "soda"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "sword", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -33,9 +24,9 @@ const twoRows = (y = 330): Room => {
   FRONT.forEach((id, i) => room.boxes.set(id, { x: 75 + i * 63, y: y - 220, k: 52 / WIDE }));
   return room;
 };
-function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["hat"][] = [], heard?: (who: string, b: Bit, came: Came) => void) {
+function start(random = seeded(1), moods = MOODS, room = phone(), hats: Outfit["hat"][] = [], heard?: (who: string, b: Bit, came: Came) => void, blocked?: (who: string) => void) {
   const hits: string[] = [];
-  const t = new Toss({ random, hit: (who, b, came) => (hits.push(who), heard?.(who, b, came)) });
+  const t = new Toss({ random, blocked, hit: (who, b, came) => (hits.push(who), heard?.(who, b, came)) });
   t.seat(IDS.map((id, i) => seated(id, i, moods[i], hats[i])));
   t.place(room);
   let at = 0;
@@ -654,6 +645,213 @@ describe("a throw on another phone", () => {
   });
 });
 
+describe("what somebody is holding", () => {
+  /** Two phones, each told what's tapped on the other. */
+  const two = (hand: Outfit["hand"]) => {
+    const phones = [1, 2].map((n) => { const a = start(seeded(n), ["in", "in", "in", "in"], phone(n === 1 ? 330 : 180)); a.t.seat(IDS.map((id, i) => seated(id, i, "in", "none", false, id === "ben" ? hand : "none"))); return a; });
+    const tap = (who: 0 | 1) => { const did = phones[who].t.use("ben"); if (did) phones[1 - who].t.follow("ben", did === "on"); return did; };
+    const run = (s: number) => phones.forEach((a) => a.run(s));
+    return { phones, tap, run, is: <T>(what: (t: Toss) => T) => phones.map((a) => what(a.t)) };
+  };
+  it("does the same on every phone, whoever's it is", () => {
+    const flare = two("flare-gun");
+    expect(flare.tap(0)).toBe("on");
+    flare.run(0.5);
+    expect(flare.is((t) => t.lights.map((l) => l.kind))).toEqual([["flare"], ["flare"]]);
+    const balloon = two("balloon");
+    for (const who of [0, 1, 0] as const) (balloon.tap(who), balloon.run(0.6));
+    expect(balloon.is((t) => t.tubs.get("ben")!.puff.gone > 0)).toEqual([true, true]);
+    const torch = two("torch");
+    torch.tap(1), torch.run(1);
+    expect(torch.is((t) => t.bits.length > 0)).toEqual([true, true]);
+  });
+  it("is told to the others once when it's tapped twice in a row", () => {
+    const { tap, run } = two("flare-gun");
+    expect([tap(0), tap(0)]).toEqual(["on", null]);
+    run(1);
+    expect(tap(0)).toBe("on");
+  });
+  it("stops everything on every phone when it's a remote, and any of them starts it again", () => {
+    const { phones, tap, run, is } = two("remote");
+    phones.forEach((a) => a.t.hop("ana"));
+    run(0.1), tap(0), run(0.5);
+    expect(is((t) => t.paused)).toEqual(["ben", "ben"]);
+    expect(tap(1)).toBe("off");
+    expect(is((t) => t.paused)).toEqual([null, null]);
+    run(0.5);
+    expect(is((t) => t.paused)).toEqual([null, null]);
+    expect(phones.map((a) => a.rest() < 39)).toEqual([true, true]);
+  });
+});
+
+describe("popcorn that's kept off somebody", () => {
+  /** Ana's, Ben's and Cam's phones, each told what happens on the others as they are by the server, a moment later. Ben holds something, and his own phone decides about his box. */
+  const three = (hand: Outfit["hand"], hands: Outfit["hand"][] = ["none", hand, "none", "none"]) => {
+    const names = ["ana", "ben", "cam"], sent: { by: string; to: string; blocked: boolean }[] = [], due: { at: number; go: () => void }[] = [];
+    let clock = 0;
+    const later = (go: () => void) => due.push({ at: clock + 0.2, go });
+    const phones = names.map((me, n) => {
+      const tell = (blocked: boolean) => (to: string, b: Bit, { popped, ...hit }: Came) => {
+        if (to === me) return;
+        sent.push({ by: me, to, blocked });
+        const { from, half } = b;
+        later(() => phones.forEach((o) => o.me !== me && o.came.push(o.t.replay({ of: `${me} ${b.id}`, by: me, from, to, popped, half: half !== 0, flavor: b.flavor, hit, blocked }))));
+      };
+      const t = new Toss({ random: seeded(n + 1), hit: tell(false), blocked: tell(true) }), room = phone(n ? 180 : 330), ouch: string[] = [];
+      t.seat(IDS.map((id, i) => ({ ...seated(id, i, "in", "none", false, hands[i]), me: id === me })));
+      t.place(room);
+      return { me, t, room, ouch, came: [] as (Bit | undefined)[] };
+    });
+    const run = (seconds: number) => {
+      for (let s = 0; s < seconds; s += 1 / 60) {
+        clock += 1 / 60;
+        for (const d of due.splice(0)) d.at <= clock ? d.go() : due.push(d);
+        for (const { t, ouch } of phones) {
+          t.tick(1 / 60);
+          for (const id of IDS) if (t.tubs.get(id)!.look.doing === "ouch" && ouch.at(-1) !== id) ouch.push(id);
+        }
+      }
+    };
+    /** Someone taps what somebody is holding on their own phone, or what they hold themselves. */
+    const up = (who: number, whose = names[who]) => {
+      const did = phones[who].t.use(whose);
+      if (did) later(() => phones.forEach((o, i) => i !== who && o.t.follow(whose, did === "on")));
+    };
+    /** Someone throws a piece out of their own box straight at somebody else's, on their own phone. */
+    const toss = (who: number, to: string) => {
+      const { t, me, room } = phones[who], p = room.boxes.get(me)!, q = room.boxes.get(to)!, b = t.hop(me), s = 0.4;
+      // A box can run out for a moment.
+      if (!b) return;
+      Object.assign(b, { x: p.x + 60 * p.k, y: p.y - 20 * p.k, thrown: true });
+      Object.assign(b, { vx: (q.x - p.x) / s, vy: (q.y + 90 * q.k - b.y) / s - 750 * s });
+      phones.forEach((o) => (o.ouch.length = 0));
+    };
+    /** What a tap in the room where everyone gets ready does: it's on its way, and nobody has said whether it hits. */
+    const tap = (by: string, to: string) => later(() => phones.forEach((o) => o.came.push(o.t.replay({ of: `${by} tap`, by, from: by, to, popped: true, flavor: "butter", hit: null }))));
+    const rest = () => (run(12), phones.map((o) => o.t.settled));
+    return { phones, sent, run, up, toss, tap, rest };
+  };
+
+  it("never hits them on anyone's phone", () => {
+    for (const hand of ["sword", "coconut"] as const) {
+      const { phones, sent, run, up, toss, rest } = three(hand);
+      up(1);
+      run(0.5);
+      toss(0, "ben");
+      run(1.5);
+      expect(sent, hand).toEqual([{ by: "ana", to: "ben", blocked: true }]);
+      for (const o of phones) expect(o.ouch.includes("ben"), `${hand} on the phone of ${o.me}`).toBe(false);
+      expect(rest()).toEqual([true, true, true]);
+      // Nothing that was only played again counted as a throw of its own.
+      expect(sent).toHaveLength(1);
+    }
+  });
+  it("stops while it's still in a hand that swings it at them", () => {
+    for (const hand of ["sword", "coconut", "none"] as const) for (const [x, y, vx, vy] of [[25, 20, 1500, 1200], [60, 0, 0, 1800], [90, 0, -600, 1700]]) {
+      const told: string[] = [], a = start(seeded(4), ["in", "in", "in", "in"], phone(), [], () => told.push("hit"), () => told.push("blocked"));
+      a.t.seat(IDS.map((id, i) => ({ ...seated(id, i, "in", "none", false, id === "cam" ? hand : "none"), me: id === "ana" })));
+      a.t.follow("cam", true);
+      a.run(0.4);
+      a.throwFrom("ana", a.spot("cam", x, y), [vx, vy]);
+      a.run(0.6);
+      expect(told[0], `${hand} at ${x}, ${y}`).toBe(hand === "none" ? "hit" : "blocked");
+    }
+  });
+  it("is still seen to be when it gets to a phone after they've put it away", () => {
+    for (const hand of ["sword", "coconut", "none"] as const) {
+      const { phones, run } = three(hand);
+      phones[2].t.replay({ of: "ana 9", by: "ana", from: "ana", to: "ben", popped: true, flavor: "butter", hit: { x: 20, y: 40, vx: 900, vy: 300 }, blocked: true });
+      run(1.5);
+      expect(phones[2].ouch, hand).not.toContain("ben");
+    }
+  });
+  it("is up to their own phone when whoever threw it hadn't heard yet", () => {
+    for (const hand of ["sword", "coconut"] as const) {
+      const { phones, sent, run, up, tap, rest } = three(hand);
+      up(1);
+      run(0.3);
+      tap("ana", "ben");
+      run(1.5);
+      expect(phones[1].came[0]!.fended, hand).toBe(true);
+      expect(phones[1].ouch, hand).not.toContain("ben");
+      expect(sent, hand).toEqual([]);
+      expect(rest()).toEqual([true, true, true]);
+    }
+  });
+  it("is in halves on every phone after a sword, and never turns into more and more", () => {
+    const { phones, sent, run, up, toss, tap, rest } = three("sword", ["sword", "sword", "sword", "sword"]);
+    up(1);
+    run(0.3);
+    toss(0, "ben");
+    run(1);
+    // Nobody's box is hit by them, whoever they fall past.
+    phones.forEach((o) => (o.ouch.length = 0));
+    run(3);
+    for (const o of phones) expect([o.t.bits.map((b) => b.half).sort(), o.ouch], o.me).toEqual([[-1, 1], []]);
+    for (let i = 0; i < 6; i++) {
+      up(0), up(1);
+      run(0.3);
+      toss(0, "ben");
+      tap("ana", "ben"), tap("ben", "ana");
+      run(1);
+    }
+    expect(sent.length).toBeLessThan(9);
+    for (const o of phones) expect(o.t.bits.length).toBeLessThan(44);
+    expect(rest()).toEqual([true, true, true]);
+  });
+  it("can be thrown again as half a piece, and is that on every phone", () => {
+    const { phones, sent, run, up, toss } = three("sword");
+    up(1);
+    run(0.3);
+    toss(0, "ben");
+    run(5);
+    const { t, room } = phones[0], b = t.bits.find((o) => o.half)!, q = room.boxes.get("cam")!;
+    Object.assign(b, { x: q.x + 60 * q.k, y: q.y - 90, vx: 0, vy: 500, thrown: true, calm: 0, on: null });
+    run(1.5);
+    expect(sent.at(-1)).toEqual({ by: "ana", to: "cam", blocked: false });
+    for (const o of phones.slice(1)) expect(o.came.at(-1)!.half, o.me).not.toBe(0);
+  });
+  it("is kept off them whoever put it up", () => {
+    // Cam taps Ben's umbrella, and Ana throws at it.
+    const { phones, sent, run, up, toss, rest } = three("coconut");
+    up(2, "ben");
+    run(0.5);
+    toss(0, "ben");
+    run(1.5);
+    expect(sent).toEqual([{ by: "ana", to: "ben", blocked: true }]);
+    for (const o of phones) expect(o.ouch, o.me).not.toContain("ben");
+    // Tapped again on another phone, it stays up for longer on all of them.
+    up(0, "ben");
+    run(4);
+    for (const o of phones) expect(o.t.tubs.get("ben")!.act, o.me).not.toBeNull();
+    run(2);
+    for (const o of phones) expect(o.t.tubs.get("ben")!.act, o.me).toBeNull();
+    expect(rest()).toEqual([true, true, true]);
+  });
+  it("keeps off what was waiting for them as well", () => {
+    for (const hand of ["sword", "coconut"] as const) {
+      const { phones, sent, run, up } = three(hand);
+      up(1);
+      run(0.4);
+      const b = phones[1].t.arrive("ben", 0, "caramel")!;
+      run(1.2);
+      expect([b.fended, phones[1].ouch.includes("ben"), sent], hand).toEqual([true, false, []]);
+      const late = (run(5), phones[1].t.arrive("ben", 0, "caramel")!);
+      run(1.2);
+      expect(late.fended, hand).toBe(false);
+    }
+  });
+  it("goes past on its way to somebody else", () => {
+    const { phones, run, up } = three("sword", ["none", "sword", "sword", "none"]);
+    up(1), up(2);
+    run(0.3);
+    phones[2].ouch.length = 0;
+    phones[2].t.replay({ of: "ana 1", by: "ana", from: "ana", to: "dee", popped: true, flavor: "butter", hit: { x: 20, y: 100, vx: 1500, vy: 0 } });
+    run(0.7);
+    expect(phones[2].ouch).toContain("dee");
+  });
+});
+
 it("always comes to rest with nothing in the air and nothing outside the window, whatever is done to it", () => {
   for (let run = 0; run < 24; run++) {
     const random = seeded(100 + run);
@@ -664,7 +862,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     const { t } = a;
     const hat = (n: number) => PARTS.hat[(n * 7 + run) % PARTS.hat.length].id;
     const hand = (n: number) => TRICKY[(n * 3 + run) % TRICKY.length];
-    t.seat(ids.map((id, n) => seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n))));
+    const me = (id: string) => ({ me: id.endsWith(IDS[run % 4]) });
+    t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, MOODS[n % 4], hat(n), (n + run) % 3 === 0, hand(n)) })));
     t.place(room);
     const any = (from: number, to: number) => from + random() * (to - from);
     let at = 0;
@@ -687,12 +886,16 @@ it("always comes to rest with nothing in the air and nothing outside the window,
       } else if (what < 0.7) {
         // Scrolled, and now and then the tabs move too.
         t.place((room = { ...layout(any(-250, 660)), floor: random() < 0.3 ? any(640, 740) : room.floor }));
-      } else if (what < 0.75) t.seat(ids.map((id, n) => seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n))));
+      } else if (what < 0.75) t.seat(ids.map((id, n) => ({ ...me(id), ...seated(id, n + run, (["in", "wait", "out"] as const)[Math.floor(random() * 3)], hat(n), (n + run) % 3 === 0, hand(n)) })));
       else if (what < 0.8) t.arrive(ids[Math.floor(random() * ids.length)], i, "cheddar");
-      else if (what < 0.9) t.use(ids[Math.floor(random() * ids.length)]);
+      else if (what < 0.9) {
+        const id = ids[Math.floor(random() * ids.length)];
+        if (random() < 0.5) t.follow(id, random() < 0.8);
+        else t.use(id);
+      }
       else {
         const one = () => ids[Math.floor(random() * ids.length)], from = one();
-        for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null });
+        for (let k = any(0, 4); k > 0; k--) t.replay({ of: `eli ${i}`, by: random() < 0.8 ? one() : null, from: random() < 0.8 ? from : null, to: one(), popped: random() < 0.8, flavor: "caramel", hit: random() < 0.7 ? { x: any(10, 110), y: any(0, 143), vx: any(-2500, 2500), vy: any(-2500, 2500) } : null, blocked: random() < 0.3 });
       }
       for (let k = any(0, 60); k > 0; k--) {
         t.tick(any(0.004, 0.034));
@@ -718,6 +921,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     for (const b of t.bits) expect(b.x > 0 && b.x < room.w && b.y > 0 && b.y < room.floor, `${about}: ${b.x}, ${b.y}`).toBe(true);
     expect(hanging(t, room).map((b) => [b.x, b.y, b.on]), about).toEqual([]);
     for (const o of t.tubs.values()) expect(floating(o.pile.pieces), about).toEqual([]);
+    // Nobody's toucan is still out, and nothing they hold is still up.
+    for (const o of t.tubs.values()) expect([t.birds, o.act, o.away, o.puff.n, o.puff.gone], about).toEqual([[], null, false, 0, 0]);
     // Every hat and crab is back where it was.
     expect(t.fallen, about).toEqual([]);
     for (const o of t.tubs.values()) expect(o.look.crabs, about).toBeNull();

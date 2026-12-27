@@ -13,7 +13,7 @@ import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
-import { surpriseOutfit } from "../../shared/outfit.ts";
+import { type Outfit, surpriseOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { readTime } from "../../shared/together.ts";
@@ -100,6 +100,9 @@ export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz,
   };
 }
 
+/** They hold something that does something you can see. Two of them can keep popcorn off. */
+const HOLDS: Partial<Outfit>[] = [{ hand: "coconut" }, { hand: "sword" }, { hand: "flare-gun" }];
+
 /** A group on the evening of its last two episodes, with something waiting for you on every screen. */
 function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string; you: Phone; them: Phone[]; guest: Phone } {
   const groupId = newId();
@@ -112,7 +115,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
     return { id, key: addDevice(db, id, now) };
   };
   const you = phone({ ...who, household: 0, seat: 0 });
-  const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify(surpriseOutfit()) }));
+  const them = [1, 1, 2].map((household, i) => phone({ name: names[i], household, seat: i + 1, box: boxes[i], outfit: JSON.stringify({ ...surpriseOutfit(), ...HOLDS[i] }) }));
   const idOf = (x: Who) => (x === "you" ? you.id : them[x].id);
   const as = (x: Who) => contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === idOf(x))!, now);
   const { today } = as("you");

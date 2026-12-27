@@ -1,4 +1,4 @@
-import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
+import { CREAM, CYAN, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, THIN, ball, bit, cheek, cheeks, inkOf, mix, num, oval, pair, pen, say, solid, starD, strap, tile, turn } from "./draw.ts";
 import type { Crab } from "../../shared/crabs.ts";
 
 // The set for Outlast: jungle, rain, bugs, and the flare gun someone fires to quit, which goes off when they can't make it.
@@ -284,6 +284,32 @@ const bill = (a: number, x: number) =>
       bit(oval(0.5, -17, 5, 6), CREAM) +
       pen("M2.6 -19.4Q.5 -21.4 -1.4 -19.6Q-2.4 -17.6 .5 -17Q3.2 -16.4 2.3 -14.4Q.5 -12.7 -1.7 -14.6M.5 -22V-12", 1, "#4B7443"),
   );
+/**
+ * The umbrella out of a coconut, big enough to hide under, with the top of it at 0, 0. Its stick goes down behind the popcorn. The rest is in front of
+ * that and the hat (the owner's choice, 27 December 2026, over all of it behind them).
+ */
+export const STICK = pen("M0 4V96", 7.2, inkOf(BARK)) + pen("M0 4V96", 3.6, BARK);
+export const UMBRELLA =
+  solid("M-68 40Q-60 0 0 -2Q60 0 68 40Q56 30 45.5 37Q34 28 22.5 36Q11 28 0 36Q-11 28 -22.5 36Q-34 28 -45.5 37Q-56 30 -68 40Z", GOLD) +
+  bit("M0 -1Q-36 3 -45.5 37Q-34 28 -22.5 36Q-17 8 0 -1ZM0 -1Q36 3 45.5 37Q34 28 22.5 36Q17 8 0 -1Z", ROSE) +
+  pen("M0 -1Q-36 3 -45.5 37M0 -1Q-17 8 -22.5 36M0 -1Q17 8 22.5 36M0 -1Q36 3 45.5 37", 1.6, mix(GOLD, DARK, 0.55)) +
+  solid(oval(0, -3, 4.4), CREAM, THIN);
+/** The toucan on the wing, facing right, with the middle of it at 0, 0. Its wings are what `flap` moves. */
+export const FLYING = (() => {
+  const wing = (c: string) => `<g transform="translate(-3 -4)"><g class="flap">${solid("M8 1Q9 -26 -17 -37Q-17 -30 -21 -30Q-19 -24 -23 -22Q-19 -17 -21 -13Q-15 -11 -9 2Z", c, THIN)}</g></g>`;
+  return (
+    turn("translate(5 -1)", wing("#33202B")) +
+    solid("M-14 -4Q-32 -10 -41 -5L-35 -1L-41 4Q-28 8 -13 5Z", "#33202B", THIN) +
+    pen("M-8 8L-15 12M-3 9L-9 14", 1.9, "#6FA3C0") +
+    solid("M-19 0Q-16 -12 1 -12Q8 -19 17 -17Q28 -14 25 -4Q21 9 2 11Q-14 12 -19 0Z", "#3E2A38") +
+    solid("M14 -14Q25 -13 23.5 -4Q18 5 10 4Q7 -6 14 -14Z", "#F2D66B", HAIR) +
+    solid("M20 -15Q40 -19 46 -4Q45 1 41.5 1Q37 -4 21 -3Z", "#EE9A3A") +
+    bit("M40.5 -11.5Q46 -7 46 -2.5Q45 1 41.5 1Q40 -2 38 -3Z", "#33202B") +
+    pen("M22 -8.5Q35 -9.5 43 -3", 1.1, "#A8541E") +
+    bit(oval(17, -9.5, 3.8), "#6FB7D6") + bit(oval(17.6, -9.5, 1.9)) +
+    wing("#54404F")
+  );
+})();
 export const HANDS = {
   "flare-gun": {
     draw: (_, m) =>
@@ -339,24 +365,26 @@ export const HANDS = {
   },
   toucan: {
     draw: () =>
-      solid("M-7 -6Q-13 6 -8 17L-2 15L-1 -4Z", "#33202B", THIN) +
-      solid("M-10 -14Q-10 -33 3 -34Q15 -33 14 -18Q13 -1 1 0Q-10 0 -10 -14Z", "#3E2A38") +
-      solid("M4 -31Q14 -31 13.5 -19Q12 -10 4 -11Q-1 -20 4 -31Z", "#F2D66B", HAIR) +
-      solid("M9 -32Q28 -36 34 -20Q33 -15 29.5 -15Q26 -21 10 -20Z", "#EE9A3A") +
-      bit("M28.5 -28Q34 -23 34 -18Q33 -15 29.5 -15Q28 -18 26 -19Z", "#33202B") +
-      pen("M11 -25Q24 -26 31 -19", 1.1, "#A8541E") +
-      bit(oval(6, -26, 3.8), "#6FB7D6") +
-      bit(oval(6.4, -26, 1.9)) +
-      solid("M-7 -20Q-1 -14 -4 -4Q-10 -6 -9.5 -14Z", "#54404F", HAIR) +
-      pen("M-1 0V4M4 0V4", 1.8, "#6FA3C0"),
+      `<g class="bird">${
+        solid("M-7 -6Q-13 6 -8 17L-2 15L-1 -4Z", "#33202B", THIN) +
+        solid("M-10 -14Q-10 -33 3 -34Q15 -33 14 -18Q13 -1 1 0Q-10 0 -10 -14Z", "#3E2A38") +
+        solid("M4 -31Q14 -31 13.5 -19Q12 -10 4 -11Q-1 -20 4 -31Z", "#F2D66B", HAIR) +
+        solid("M9 -32Q28 -36 34 -20Q33 -15 29.5 -15Q26 -21 10 -20Z", "#EE9A3A") +
+        bit("M28.5 -28Q34 -23 34 -18Q33 -15 29.5 -15Q28 -18 26 -19Z", "#33202B") +
+        pen("M11 -25Q24 -26 31 -19", 1.1, "#A8541E") +
+        bit(oval(6, -26, 3.8), "#6FB7D6") +
+        bit(oval(6.4, -26, 1.9)) +
+        solid("M-7 -20Q-1 -14 -4 -4Q-10 -6 -9.5 -14Z", "#54404F", HAIR) +
+        pen("M-1 0V4M4 0V4", 1.8, "#6FA3C0")
+      }</g>`,
   },
   coconut: {
     draw: () =>
       strap("M4 -14L9 -38L15 -40", 2.8, ROSE) +
-      turn(
+      `<g class="brolly">${turn(
         "translate(-6 -14) rotate(-24)",
         pen("M0 0V-22", 1.4, BARK) + solid("M-13 -19Q0 -35 13 -19Q8 -22 4.5 -19Q0 -22 -4.5 -19Q-8 -22 -13 -19Z", GOLD, THIN),
-      ) +
+      )}</g>` +
       solid("M-15 -15Q-15 9 1 9Q17 9 17 -15Z", "#7C5236") +
       pen("M-9 -4L-7 1M-2 0L-1 5M7 1L8 -4M12 -7L12 -3M-11 -9L-10 -7", 1.1, "#A37A55") +
       solid(oval(1, -15, 16.4, 5), CREAM, THIN) +
