@@ -4,6 +4,7 @@ import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { before, checkWon } from "./prizes.ts";
+import { settlePrizes } from "./questions.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
@@ -206,6 +207,8 @@ export function removePerson(ctx: Ctx, id: string) {
       ctx.db.prepare("DELETE FROM people WHERE id = ?").run(p.id);
       leave(ctx.db, ctx.group.id, p.household);
     });
+    // Theirs may have been the only vote still to come.
+    settlePrizes(ctx);
     tell(ctx, others(ctx), { about: `removed:${p.id}`, subject: `${p.name} isn't in the group anymore`, body: `${ctx.me!.name} removed ${p.name} from the group.`, button: "See who's in it", path: "/settings" });
   });
 }

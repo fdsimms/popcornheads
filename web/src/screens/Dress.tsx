@@ -252,7 +252,7 @@ function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: P
           <div className="cell locked" role="img" aria-label={`${prize.name}, which you haven't won`}><Up part={prize.part} id={prize.id} on={{ ...on, gray: true }} /><span className="padlock"><Icon d={ICONS.lock} size={18} /></span></div>
         )}
         <div className="tight">
-          <span className="b">{mine ? "You guessed right" : `Guess right about ${showName(show)} to win this`}</span>
+          <span className="b">{mine ? "You won this" : `Have the closest guess about ${showName(show)} to win this`}</span>
           {mine && <span>{mine.words}</span>}
           {others.length > 0 && <span>{listText(others)} won it{mine ? " too" : ""}</span>}
         </div>

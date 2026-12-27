@@ -96,17 +96,23 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
   the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved.
 - **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
-  being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is (the owner's choice, 27 December 2026).
+  being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is.
   A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from
   somebody who hasn't seen as far as whoever asked, everyone's guesses until they're locked and that person has seen that far, and what happened until they tap to
   look. A message about one never says what it asks. Anything new that shows, counts or sends a message about one gets a case in `server/test/questions.test.ts`.
 - **One question for each title is for its prize, which is the only thing anybody wins** (`server/src/prizes.ts`; the owner's choice, 27 December 2026). It's something to
-  hold from that show's set, marked `prize` in `shared/outfit.ts`, and only whoever got all of it right can have it on. What's saved is what they guessed right
+  hold from that show's set, marked `prize` in `shared/outfit.ts`, and only whoever won it can have it on. What's saved is what they guessed right
   about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
   in it, as the gold flare gun does. Correcting what happened moves the prize, and takes it off whoever loses it. A prize that's on gives away that its person
-  was right, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+  won, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
+- **The prize always goes to somebody, as long as anybody guessed** (`closest`, `shared/questions.ts`; the owner's choice, 27 December 2026, over nobody winning it unless they
+  got all of it right). Everyone who got all of it right wins. When nobody did, it's whoever got the most right, and when that's a tie, everyone votes on who gets it (over
+  all of them sharing it, and over whoever says what happened also saying who was closest). With only one answer to pick, every wrong guess is as wrong as the next, so everyone
+  who guessed is tied. Nobody votes for themselves, so between two it's up to the others. It ends once everyone has voted or `VOTE_DAYS` have gone by (`settlePrizes`,
+  `server/src/questions.ts`), and when the vote is a tie too, they all win. How somebody voted is never told to anyone else. That there's a vote at all says nobody was right, so nobody
+  hears of one before they've looked at what happened, and who won is a second thing to look at (`opened`, 1 and then 2).
 - **Seeing who won is a moment of its own** (`web/src/reveal.tsx`; the owner asked for something exciting and inspired by the show, 27 December 2026). It plays over the
-  whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever had it wrong,
+  whole screen once somebody taps to be told what happened, or has just said it, and never before. Everyone who guessed is on that show's set, each answer takes off whoever can't win anymore,
   and the winners are who's left. What happens when is `shared/reveal.ts`, tested: whoever is wrong goes as late as can be (`orderOf`), and people go one at a time, because
   each can light up the whole screen, which more than three times a second isn't safe for everyone. Anyone can skip it or watch it again, and with less motion turned on it isn't there at all.
 - **Each show's set has a scene for that** (`SCENE`, beside its things; `web/src/scenes.ts`), so a new set gets one too. Whoever is out leaves the way people do on that show: in Outlast everybody
@@ -129,7 +135,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
   `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has the color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
-  would learn that its sender guessed right.
+  would learn that its sender won.
 - **What someone starts with is everyday things only** (`firstOutfit`), so putting on a show's things is up to them. Surprise me has something from a show about
   one time in four (`surpriseOutfit`). Both are the owner's choice, 27 December 2026, over picking evenly from all of it, which put it on most of them.
 - **Popcorn on Now can be pulled off and thrown** (`Tossing` and `TossBox`, `web/src/toss.tsx`). It never changes an answer or what a box says, and nobody

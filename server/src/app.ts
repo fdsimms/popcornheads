@@ -531,6 +531,7 @@ export function createApp(deps: Deps) {
   change("/titles/:id/caught-up", (ctx, b, id) => questions.caughtUp(ctx, id, b.episode));
   change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b.picks));
   change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
+  change("/questions/:id/vote", (ctx, b, id) => questions.voteFor(ctx, id, b.person));
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
 
