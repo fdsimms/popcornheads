@@ -61,6 +61,9 @@ export function useIcon() {
   }, [png]);
 }
 
+/** Since iOS 26, Safari has both of these put away. */
+const WHERE_ADD_IS = "If you don't see Share, tap ••• first. If you don't see Add to Home Screen, tap View More.";
+
 /** In Settings: what the icon would look like now, and how to get it. Only on an iPhone. The demo has no Settings. */
 export function OnHomeScreen() {
   const { me } = useApp();
@@ -71,13 +74,13 @@ export function OnHomeScreen() {
       <h2 className="big">On your Home Screen</h2>
       <div className="item icon">
         <Icon of={me} />
-        <span>{installed() ? "The icon stays as it was when you added the app. To get this one, add the app again." : "Your box is the icon. To add it, tap Share, then Add to Home Screen."}</span>
+        <span>{installed() ? "The icon stays as it was when you added the app. To get this one, add the app again." : `Your box is the icon. To add it, tap Share, then Add to Home Screen. ${WHERE_ADD_IS}`}</span>
       </div>
       {installed() && (
         // The old one goes last, so there's always one that's signed in.
         <ol className="steps">
           <li>Open {location.host} in Safari and sign in.</li>
-          <li>Tap Share, then Add to Home Screen.</li>
+          <li>Tap Share, then Add to Home Screen. {WHERE_ADD_IS}</li>
           <li>Open the new one, sign in, and turn notifications on.</li>
           <li>Remove the old one.</li>
         </ol>
