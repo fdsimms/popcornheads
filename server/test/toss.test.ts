@@ -10,7 +10,7 @@ import { type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } f
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none") => ({ id, hat, hand, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -907,6 +907,16 @@ describe("what somebody is holding", () => {
     const torch = two("torch");
     torch.tap(1), torch.run(1);
     expect(torch.is((t) => t.bits.length > 0)).toEqual([true, true]);
+    const money = two("money");
+    money.tap(0), money.run(1);
+    expect(money.is((t) => t.props.length)).toEqual([21, 21]);
+    const pizza = two("pizza");
+    for (const who of [1, 0, 1] as const) (pizza.tap(who), pizza.run(0.6));
+    pizza.run(0.6);
+    expect(pizza.is((t) => t.props.map((p) => p.kind))).toEqual([["crust"], ["crust"]]);
+    const controller = two("controller");
+    controller.tap(1), controller.run(0.25), controller.tap(0), controller.run(0.15);
+    expect(controller.is((t) => IDS.every((id) => t.tubs.get(id)!.leap.twice))).toEqual([true, true]);
   });
   it("is told to the others once when it's tapped twice in a row", () => {
     const { tap, run } = two("flare-gun");
@@ -1164,8 +1174,8 @@ it("always comes to rest with nothing in the air and nothing outside the window,
     for (const b of t.bits) expect(b.x > 0 && b.x < room.w && b.y > 0 && b.y < room.floor, `${about}: ${b.x}, ${b.y}`).toBe(true);
     expect(hanging(t, room).map((b) => [b.x, b.y, b.on]), about).toEqual([]);
     for (const o of t.tubs.values()) expect(floating(o.pile.pieces), about).toEqual([]);
-    // Nobody's toucan is still out, and nothing they hold is still up.
-    for (const o of t.tubs.values()) expect([t.birds, o.act, o.away, o.puff.n, o.puff.gone], about).toEqual([[], null, false, 0, 0]);
+    // Nobody's toucan or hermit crab is still out, nothing they hold is still up, and nothing that came off it is still about.
+    for (const o of t.tubs.values()) expect([t.birds, t.walkers, t.props, o.act, o.away, o.puff.n, o.puff.gone, o.stock.gone, o.leap.y, o.lift], about).toEqual([[], [], [], null, false, 0, 0, 0, 0, 0]);
     // Every hat and crab is back where it was.
     expect(t.fallen, about).toEqual([]);
     for (const o of t.tubs.values()) expect(o.look.crabs, about).toBeNull();
