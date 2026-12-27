@@ -1,7 +1,6 @@
 import { boxColor } from "../../shared/boxes.ts";
 import { useApp } from "./app.tsx";
 import { inkOf } from "./draw.ts";
-import { Outlined } from "./outline.tsx";
 import { Box } from "./popcorn.tsx";
 
 /**
@@ -13,9 +12,7 @@ export function MyFace() {
   const { me } = useApp();
   return (
     <span className="face" style={{ borderColor: inkOf(boxColor(me.box)) }}>
-      <Outlined on={false}>
-        <Box of={{ box: me.box, outfit: { ...me.outfit, hand: "none" } }} size="100%" view="28 69 64 64" />
-      </Outlined>
+      <Box of={{ box: me.box, outfit: { ...me.outfit, hand: "none" } }} size="100%" view="28 69 64 64" />
     </span>
   );
 }
