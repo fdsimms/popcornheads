@@ -481,10 +481,8 @@ body:has(.tray[data-open]) :is(.scenery.full, .poster:has(> .scenery.full) > .ba
  * screen is at the end of this part. */
 .on { display: flex; align-items: center; gap: 0.5rem; }
 .on > .corner { margin: 0 0 0 -0.5rem; }
-/* With large text on a small phone there isn't room beside the name, so Your TV goes under it. */
-header.on { flex-wrap: wrap; }
-.on > .tight { flex: 1 1 6.5rem; gap: 0; }
-.btn.tv { flex: none; margin-left: auto; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.on > .tight { flex: 1; gap: 0; }
+.btn.tv { flex: none; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .btn.tv > span { font-size: 0.8125rem; font-weight: 600; }
 .aside { display: flex; flex-direction: column; gap: 0.75rem; }
 .aside:empty { display: none; }
@@ -668,6 +666,15 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
   .page.talk .people > div { flex: 1 1 0; }
   .page.talk .people .b { margin-top: 0.25rem; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .page.talk .people .w { font-size: 0.8125rem; min-height: 1.15em; }
+  /* With large text on a small phone, Your TV is only its time, so it doesn't cover the name. The words are still read out. */
+  @container chat (max-width: 15em) {
+    header.on { gap: 0.25rem; }
+    header.on > .corner { width: 1.75rem; margin-right: 0; }
+    header.on > .tight > .b { white-space: nowrap; }
+    .btn.tv { padding-inline: 0.5rem; }
+    .btn.tv > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .btn.tv > b::after { content: " \25BE" / ""; }
+  }
   .page.talk .acts .row { gap: 0.5rem; }
   .page.talk .acts .row > .btn { flex: 1 1 auto; min-height: 2.75rem; padding: 0.4rem 0.6rem; font-size: 1rem; }
   /* What opens at the top goes over what's said, so nothing else moves. */
