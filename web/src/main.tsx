@@ -19,6 +19,7 @@ import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { Guest, Invited, NoNight } from "./screens/Guest.tsx";
 import { History } from "./screens/History.tsx";
+import { Scene } from "./screens/Scene.tsx";
 import { In, Join, Out, SignIn, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
@@ -89,6 +90,7 @@ function Inside({ address }: { address: string }) {
     : first === "weekly" && second ? <Weekly key={second} id={second} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
+    : first === "scene" && second ? <Scene id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? <Settings />

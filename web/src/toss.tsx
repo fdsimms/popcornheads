@@ -124,17 +124,19 @@ export class Stage {
   private stopped = false;
   private playing = 0;
   me = "";
+  /** Nothing done here is told to other phones: it's a scene from History (screens/Scene.tsx). */
+  local = false;
   /** Tells everyone else where something thrown here got to. */
   protected tell(key: string, b: Bit, { popped, ...hit }: Came, blocked: boolean, caught = false) {
     const to = personOf(key);
-    if (to !== this.me) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught }]);
+    if (to !== this.me && !this.local) send([{ to, from: b.from && personOf(b.from), popped, half: b.half !== 0, flavor: b.flavor, piece: b.id, hit: { row: rowOf(key), ...hit }, blocked, caught }]);
   }
   protected feel(tap: Tap) {
     buzz(tap);
   }
   /** Tells everyone else what somebody is holding was used. */
   protected tapped(used: Omit<Used, "hand">) {
-    sendUsed(used);
+    if (!this.local) sendUsed(used);
   }
   draw = () => {};
   /** How tall the window is. */
@@ -504,7 +506,7 @@ export class Stage {
     const did = this.strike(key, item);
     if (!did) return;
     play(ITEM_FEELS[item]);
-    sendUsed({ of: personOf(key), row: rowOf(key), on: true, left: true });
+    this.tapped({ of: personOf(key), row: rowOf(key), on: true, left: true });
   }
   private strike(key: string, item: ItemId) {
     const box = this.boxes.get(key);
@@ -543,7 +545,7 @@ export class Stage {
     this.toss.place(this.room());
     this.toss.still = less.matches;
     const tell = this.toss.touch(what);
-    if (tell && !came) sendTouched(tell);
+    if (tell && !came && !this.local) sendTouched(tell);
     this.wake();
   }
   /** The crab a finger is on, if it's on one. */
@@ -562,7 +564,7 @@ export class Stage {
   }
   dropCrab(e: PointerEvent) {
     const tell = this.toss.dropCrab(e.timeStamp, e.type === "pointercancel");
-    if (tell) sendTouched(tell);
+    if (tell && !this.local) sendTouched(tell);
     this.wake();
   }
   /** What a tap on one of somebody's boxes is for. What hits any of them hits that person, so what keeps popcorn off goes up in front of all of them. */
@@ -603,13 +605,15 @@ const Around = createContext<{ stage: Stage; drawn: number } | null>(null);
 /** What the scenery uses (scenery.tsx). */
 export const useStage = () => useContext(Around)!.stage;
 
-/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are. */
-export function Tossing({ children }: { children: ReactNode }) {
+/** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are.
+ * A `local` one is only on this phone: nothing is sent from it or played on it. */
+export function Tossing({ children, local = false }: { children: ReactNode; local?: boolean }) {
   const { s, say, name, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
   const around = useMemo(() => ({ stage, drawn }), [stage, drawn]);
   stage.me = s.me.id;
+  stage.local = local;
   stage.draw = draw;
   useEffect(() => stage.open(), [stage]);
 
@@ -626,7 +630,7 @@ export function Tossing({ children }: { children: ReactNode }) {
     for (const id of by) told.current.add(id);
     say(hitText([...new Set(by)].map((id) => name(id)), by.length));
   };
-  useVolleys(true, (v) => {
+  useVolleys(!local, (v) => {
     if (v.touched) return stage.touch(v.touched, true);
     if (v.used) {
       const { used } = v;
@@ -648,7 +652,7 @@ export function Tossing({ children }: { children: ReactNode }) {
   });
 
   // What they were hit with waits until their own box has been on the screen for a moment, so they see it land.
-  const hits = [...s.hits, ...missed.filter((h) => !s.hits.some((o) => o.id === h.id))].filter((h) => !landed.has(h.id));
+  const hits = local ? [] : [...s.hits, ...missed.filter((h) => !s.hits.some((o) => o.id === h.id))].filter((h) => !landed.has(h.id));
   const latest = useRef(hits);
   latest.current = hits;
   const waiting = hits.length > 0;

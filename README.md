@@ -53,7 +53,7 @@ come up at every finale: what's next, and when.
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
-  that could be more than one thing waits for you to say which.
+  that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
 - **Your popcorn box**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
