@@ -57,6 +57,30 @@ export const inkOn = (ink: IdOf<"ink">, box: number) => (ink === "white" ? cream
 /** What's worn over the pattern, and over what's painted on a face, so mud and the like go behind it (the owner's choice, 27 December 2026). */
 export const CLOTHES: Record<IdOf<"clothes">, () => string> = {
   none: () => "",
+  // The everyday ones start low and are open at the neck, so that a mouth and most of what's painted on a face still show.
+  "t-shirt": () =>
+    solid("M14 118L40 116Q60 136 80 116L106 118V152H14Z", "#3F8F6B") +
+    pen("M40 116.5Q60 136 80 116.5", 3.4, "#2F6E52"),
+  hoodie: () =>
+    solid("M14 116Q30 112 42 115Q60 134 78 115Q90 112 106 116V152H14Z", "#8D8794") +
+    solid("M36 112Q42 112 45 117Q60 132 75 117Q78 112 84 112Q82 128 60 135Q38 128 36 112Z", "#A7A1AE", THIN) +
+    [52, 68].map((x) => pen(`M${x} 131V140`, 2, CREAM) + bit(oval(x, 141, 1.8), CREAM)).join(""),
+  sweater: () =>
+    solid("M14 118L40 115Q60 137 80 115L106 118V152H14Z", "#B8483E") +
+    pen("M40 116Q60 136 80 116", 4, "#8F332C") +
+    pen("M20 134L26 129L32 134L38 129L44 134L50 139L55 136L60 141L65 136L70 139L76 134L82 129L88 134L94 129L100 134", 2.2, CREAM),
+  pajamas: () =>
+    solid("M14 117L42 115L60 134L78 115L106 117V152H14Z", "#8FB8E8") +
+    [24, 34, 86, 96].map((x) => pen(`M${x} 121V148`, 1.6, "#FFFFFF", 0.7)).join("") +
+    solid("M41 112L60 134L48 135L37 118Z", "#B9D4F2", THIN) +
+    solid("M79 112L60 134L72 135L83 118Z", "#B9D4F2", THIN) +
+    bit(oval(60, 139, 2.4), "#3F5F93"),
+  bathrobe: () =>
+    solid("M14 114L38 112L60 139L82 112L106 114V152H14Z", "#D8A7C4") +
+    strap("M39 113L63 142M81 113L68 128", 6, "#EBCBDD", THIN) +
+    solid(tile(14, 133, 92, 6.5, 2), "#B97FA0", THIN) +
+    strap("M58 138L54 148M63 138L67 147", 3, "#B97FA0", 1.7) +
+    solid(oval(60.5, 136.5, 4.8, 4.2), "#B97FA0", THIN),
   "striped-shirt": () =>
     solid("M18 119Q60 129 102 119V150H18Z", CREAM) +
     [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, RED)).join(""),
