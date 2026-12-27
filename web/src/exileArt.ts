@@ -1,17 +1,15 @@
+import { frondD } from "./backdrop.ts";
 import { CREAM, DARK, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
 import { crabArt } from "./outlast.ts";
 import { gust } from "./wind.ts";
-import { ISLAND } from "../../shared/exile.ts";
+import { type WayOut, WAYS_OUT } from "../../shared/exile.ts";
 
 // Drawings for voting somebody off the island (shared/exile.ts): the island in the distance, the helicopter that takes them there, and the scroll.
 
 // ===== The island =====
 
 const SAND = "#EFD59B", SEA = "#6DB7B3", FOAM = "#C4EAE0", LEAVES = ["#6F9A44", "#5D8A44", "#93B455"], TRUNK = "#A9825A";
-const frond = (a: number, l: number, c: string, way: 1 | -1) => {
-  const at = (x: number, y: number) => `${num(x * l)} ${num(y * l)}`;
-  return turn(`scale(${way} 1) rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, HAIR));
-};
+const frond = (a: number, l: number, c: string, way: 1 | -1) => turn(`scale(${way} 1) rotate(${a})`, solid(frondD(l), c, HAIR));
 /** The shark's. It swims to the right, so its tip points back to the left. */
 export const fin = (name: "front" | "behind") => `<g class="fin ${name}">${solid("M11 0Q6 -17 -9 -20Q-4 -9 -10 0Z", "#6C7F90", HAIR)}${pen("M-17 1q5 -3 9 0M8 1q5 -3 10 0", 1.8, "#D6F0E8")}</g>`;
 /** The clearing between the trees, which is where the sea shows (camp.ts). */
@@ -26,22 +24,25 @@ export function openFor(at: (x: number, y: number) => [number, number]) {
   const p = OPEN.map(([x, y]) => at(x, y).map((n) => n.toFixed(1)).join(" "));
   return `path("M${p.slice(0, 6).join("L")}C${p.slice(6, 9).join(" ")}L${p.slice(9).join("L")}Z")`;
 }
-/** The sea and the island, for behind the camp on Now. They're out of sight until somebody is on their way there (ride.ts). */
-export const VIEW =
-  `<clipPath id="clearing"><path d="${CLEARING}"/></clipPath><clipPath id="risen"><path d="M150 -620H700V${ISLAND.y + 18}H150Z"/></clipPath><g clip-path="url(#clearing)"><g class="sea">` +
-  bit("M150 -334H620V-160H150Z", SEA) + bit("M150 -334H620V-327H150Z", "#A6DAD0") +
-  pen("M214 -304q12 -5 24 0M262 -278q12 -5 24 0M310 -318q10 -4 20 0M520 -312q12 -5 24 0M548 -270q11 -5 22 0M330 -254q12 -5 24 0M452 -250q12 -5 24 0", 2.4, FOAM) +
-  // Rings that the wind makes on the water (wind.ts).
-  [0, 1, 2].map(() => turn(`translate(${ISLAND.x} ${ISLAND.y})`, `<g class="ripple" opacity="0">${pen(oval(0, 0, 100, 15), 2.6, FOAM)}</g>`)).join("") +
-  `</g></g><g clip-path="url(#risen)"><g class="isle">` +
+/** Rings that the wind makes on the water (wind.ts). */
+export const rings = ({ x, y }: WayOut) => [0, 1, 2].map(() => turn(`translate(${x} ${y})`, `<g class="ripple" opacity="0">${pen(oval(0, 0, 100, 15), 2.6, FOAM)}</g>`)).join("");
+/** The island, for behind the camp on Now. It's out of sight until somebody is on their way there, and then it comes up out of the water (ride.ts). */
+export const isle = ({ x, y }: WayOut) =>
+  `<clipPath id="risen${-y}"><path d="M${x - 250} -620H${x + 300}V${y + 18}H${x - 250}Z"/></clipPath><g clip-path="url(#risen${-y})"><g class="isle">` +
   turn(
-    `translate(${ISLAND.x} ${ISLAND.y})`,
+    `translate(${x} ${y})`,
     fin("behind") + bit(oval(0, 7, 96, 13), "#A6DAD0") +
       solid("M-82 6Q-62 -10 -22 -13Q22 -17 52 -8Q76 -2 82 6Q44 16 0 16Q-48 16 -82 6Z", SAND, THIN) + pen("M-52 4q9 -3 18 0M34 6q9 -3 18 0M-8 10q8 -3 16 0", 1.8, mix(SAND, DARK, 0.25)) +
       strap("M-46 -6Q-32 -54 -44 -104", 8, TRUNK, THIN) + pen("M-44 -22l8 -1M-41 -42l8 0M-41 -62l7 1M-43 -82l7 2", 1.8, mix(TRUNK, DARK, 0.4)) +
       turn("translate(-45 -106)", ([[30, 46, 1, -1], [-6, 54, 0, -1], [30, 50, 1, 1], [-2, 62, 0, 1], [-46, 48, 2, 1], [-42, 44, 2, -1]] as const).map(([a, l, c, way], i) => gust(frond(a, l, LEAVES[c], way), 0, 0, way * (17 + i * 2), true)).join("")) +
       solid(oval(-49, -100, 5.5), "#6E4630", HAIR) + solid(oval(-39, -99, 5.5), "#6E4630", HAIR),
   ) + `</g></g>`;
+/** The sea that comes up in the clearing, with the island. */
+export const VIEW =
+  `<clipPath id="clearing"><path d="${CLEARING}"/></clipPath><g clip-path="url(#clearing)"><g class="sea">` +
+  bit("M150 -334H620V-160H150Z", SEA) + bit("M150 -334H620V-327H150Z", "#A6DAD0") +
+  pen("M214 -304q12 -5 24 0M262 -278q12 -5 24 0M310 -318q10 -4 20 0M520 -312q12 -5 24 0M548 -270q11 -5 22 0M330 -254q12 -5 24 0M452 -250q12 -5 24 0", 2.4, FOAM) +
+  rings(WAYS_OUT.jungle) + `</g></g>` + isle(WAYS_OUT.jungle);
 
 // ===== Whoever is on the way there =====
 

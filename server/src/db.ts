@@ -506,6 +506,25 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (question_id, by_id)
   );
   `,
+  `
+  -- What a group has picked to be behind the scenery in each place (scenery.ts). It isn't with the things, because a row there also says that somebody has
+  -- changed those. There's no row until somebody picks one.
+  CREATE TABLE backgrounds (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    place TEXT NOT NULL,                 -- where it is: PLACES in shared/scenery.ts
+    background TEXT NOT NULL,            -- BACKGROUNDS in shared/scenery.ts
+    PRIMARY KEY (group_id, place)
+  );
+  -- The one that was there when something was finished. Null when nobody had picked one.
+  ALTER TABLE titles ADD COLUMN scene_background TEXT;
+  `,
+  `
+  -- The light somebody picked for the scenery (LIGHTS in shared/daylight.ts), and until when it lasts. Without one, or after that, it goes by the clock.
+  ALTER TABLE groups ADD COLUMN light TEXT;
+  ALTER TABLE groups ADD COLUMN light_until TEXT;
+  -- The one there was when something was finished. Null for what was finished before there was any but day.
+  ALTER TABLE titles ADD COLUMN scene_light TEXT;
+  `,
 ];
 
 export function openDb(path: string): DB {
