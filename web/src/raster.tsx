@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
-/** One of our drawings as pixels, for what can't take a drawing: an icon (homeScreen.tsx), and what's drawn again every frame (river.ts). It has to be an `<svg>` with everything it needs in it. */
+/** One of our drawings as pixels, for what can't take a drawing: an icon (homeScreen.tsx), and what's drawn again every frame (sea.tsx). It has to be an `<svg>` with everything it needs in it. */
 export async function drawn(svg: ReactElement, width: number, height: number): Promise<HTMLCanvasElement> {
   // React can't draw something else in the middle of drawing, which is where an effect calls this from.
   await Promise.resolve();

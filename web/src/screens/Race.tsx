@@ -3,29 +3,31 @@ import { ApiError, api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { useAwake, useOffset, useStream } from "../live.ts";
 import { calm } from "../reveal.tsx";
-import { type Boat, type Faces, type Pictures, Scene, along, artFor, facesOf, footOf } from "../river.tsx";
+import { type Boat, type Faces, type Pictures, SKY, Scene, along, artFor, facesOf, footOf } from "../sea.tsx";
 import { A, go } from "../route.tsx";
 import { ICONS, Icon, useBack } from "../ui.tsx";
 import { boxColor } from "../../../shared/boxes.ts";
-import { CRABS, type Heard, type Race as Going, isOver, nth } from "../../../shared/race.ts";
+import { COUNT, CRABS, type Heard, type Race as Going, isOver, nth } from "../../../shared/race.ts";
 import { listText } from "../../../shared/rules.ts";
 import { type InIt, Run } from "../../../shared/run.ts";
 
-// Racing down the river to a supply drop (shared/race.ts), over the whole page. What's here is waiting for others, paddling, and who got there first. How it looks is river.tsx.
+// Racing out to sea to a supply drop (shared/race.ts), over the whole page. What's here is waiting for others, paddling, and who got there first. How it looks is sea.tsx.
 
 /** What each crab is called, and its color, in the order of `CRABS`. */
 const CRAB_IS = [["The orange crab", "#F0713A"], ["The purple crab", "#A277D0"], ["The yellow crab", "#EBC98A"]] as const;
 /** How long somebody holds their face after running into something, in seconds. */
 const SORE = 0.7;
+/** When everyone who isn't on the beach is shown the way from there to their raft, in seconds before the start. */
+const LEAVES = -3.4, ARRIVES = -0.8;
 
 export function Race() {
   const { s } = useApp(), can = !!s.scenery?.offered.includes("canoe");
   // It goes with the show and the episode the canoe is from.
   useEffect(() => { if (!can) go("/", true); }, [can]);
-  return can ? <AtRiver /> : null;
+  return can ? <AtBeach /> : null;
 }
 
-function AtRiver() {
+function AtBeach() {
   const offset = useOffset(), [race, setRace] = useState<Going | null>(null);
   const run = useRef<Run | null>(null);
   const on = useStream("/race/live", useCallback((data: unknown) => {
@@ -34,7 +36,7 @@ function AtRiver() {
     else run.current?.hear(heard.by, heard.spot);
   }, []));
   useAwake(true);
-  useBack("#6E9A5B");
+  useBack(SKY);
   return (
     <div className="racing">
       {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} /> : <><Leave /><p className="wait">Loading</p></>}
@@ -58,7 +60,7 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
   // The clock never jumps during a race.
   useEffect(() => { if (race.startsAt === null || isOver(race, Date.now() + offset)) latest.current.offset = offset; }, [race, offset]);
   const canvas = useRef<HTMLCanvasElement>(null), course = useRef<HTMLDivElement>(null), card = useRef<HTMLElement>(null);
-  const [shows, setShows] = useState({ count: "", place: 0 }), [ended, setEnded] = useState<number | null>(null);
+  const [shows, setShows] = useState({ count: "", place: 0, apart: false }), [ended, setEnded] = useState<number | null>(null);
   const started = race.startsAt !== null, racing = started && !race.got && ended === null;
 
   useEffect(() => {
@@ -93,22 +95,26 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
 
       const all = now.order(), mine = all.findIndex((b) => b.by === me.id);
       const count = race.startsAt === null || race.got ? "" : s < -3 ? "Get ready" : s < 0 ? `${Math.ceil(-s)}` : s < 0.9 ? "Go!" : "";
-      const place = race.startsAt !== null && s > 0 && !race.got && mine >= 0 ? mine + 1 : 0, key = `${count} ${place}`;
-      if (key !== was) { was = key; setShows({ count, place }); }
+      const place = race.startsAt !== null && s > 0 && !race.got && mine >= 0 ? mine + 1 : 0, apart = !!now.mine?.apart, key = `${count} ${place} ${apart}`;
+      if (key !== was) { was = key; setShows({ count, place, apart }); }
       for (const b of all) course.current?.querySelector<HTMLElement>(`[data-of="${keyOf(b)}"]`)?.style.setProperty("--at", `${along(b.y)}`);
 
       // Its size on the page is its size in pixels.
       const sharp = Math.min(2, devicePixelRatio), wide = el.clientWidth, high = el.clientHeight;
       if (el.width !== Math.round(wide * sharp) || el.height !== Math.round(high * sharp)) [el.width, el.height] = [Math.round(wide * sharp), Math.round(high * sharp)];
       if (!scene || !art) return;
-      // Behind my own canoe, or whoever is ahead when I'm only watching.
+      // Behind me, or whoever is ahead when I'm only watching. Everyone waits with the canoe on the beach, and then goes out to where they start.
+      // Somebody who comes in the middle of it hasn't heard where anybody is yet.
       const lead = all[Math.max(0, mine)];
-      if (eye.for !== now) Object.assign(eye, { x: lead.x * 0.7, y: lead.y, for: now }), (opened = false);
+      const out = clamp01((s - LEAVES) / (ARRIVES - LEAVES)), there = calm() ? +(out > 0) : out * out * (3 - 2 * out);
+      if (lead && eye.for !== now) Object.assign(eye, { x: lead.x * 0.7 * there, y: lead.y * there, for: now }), (opened = false);
       // What's said at the bottom is never over the canoes.
       const foot = footOf(wide, high, card.current?.offsetTop ?? high);
       eye.foot += (foot - eye.foot) * (eye.foot ? 0.08 : 1);
-      eye.x += (lead.x * 0.7 - eye.x) * 0.09;
-      eye.y = mine >= 0 ? lead.y : eye.y + (lead.y - eye.y) * 0.06;
+      if (lead) {
+        eye.x = there < 1 ? lead.x * 0.7 * there : eye.x + (lead.x * 0.7 - eye.x) * 0.09;
+        eye.y = there < 1 ? lead.y * there : mine >= 0 ? lead.y : eye.y + (lead.y - eye.y) * 0.06;
+      }
       const boats: Boat[] = all.map((b) => {
         const k = keyOf(b), won = !!race.got && race.got.by === b.by && race.got.crab === b.crab, sore = s - b.bumped < SORE && s > 0;
         if (sore && bumps.get(k) !== b.bumped) scene!.spill(b.x, b.y, 5);
@@ -116,13 +122,15 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
         if (s > 0 && b.side && strokes.get(k) !== b.paddled) scene!.splash(b.x + b.side * 10, b.y + 2, 4);
         strokes.set(k, b.paddled);
         return {
-          key: k, name: b.by && b.by !== me.id ? (person(b.by)?.name ?? null) : null, color: b.by ? boxColor(person(b.by)?.box ?? 0) : CRAB_IS[b.crab!][1],
+          kind: b.kind, loose: b.loose, apart: b.apart > 0, key: k, name: b.by && b.by !== me.id ? (person(b.by)?.name ?? null) : null, color: b.by ? boxColor(person(b.by)?.box ?? 0) : CRAB_IS[b.crab!][1],
           x: b.x, y: b.y, turn: b.turn, speed: b.speed, side: b.side, lag: s - b.paddled, doing: won ? "laugh" : sore ? "ouch" : "goes", faces: b.by ? faceOf(b.by) : art!.crabs[b.crab!],
         };
       });
-      if (race.got && !opened) { opened = true; scene.burst(now.river); }
+      if (race.got && !opened) { opened = true; scene.burst(now.sea); }
       c.setTransform(sharp, 0, 0, sharp, 0, 0);
-      scene.draw(c, wide, high, { s: performance.now() / 1000, river: now.river, boats, at: eye, foot: eye.foot, open: !!race.got });
+      // It hangs in the sky until somebody starts the race, and is in the water when it does.
+      const t = performance.now() / 1000, up = race.startsAt === null ? 1 : 1 - Math.min(1, Math.max(0, 1 + s / (COUNT / 1000))) ** 2;
+      scene.draw(c, wide, high, { s: t, raced: race.startsAt === null ? t - 1e4 : s, sea: now.sea, up, boats, at: eye, foot: eye.foot, open: !!race.got });
     };
     draw();
     return () => { over = true; cancelAnimationFrame(frame); };
@@ -150,13 +158,15 @@ function Racing({ race, offset, run, on }: { race: Going; offset: number; run: M
         {started && <Course race={race} dots={course} />}
         {racing && shows.place > 0 && <span className="h nth">{nth(shows.place)}</span>}
       </div>
-      <p className="h three" key={shows.count} aria-live="assertive">{shows.count}</p>
-      {racing && it.mine && <div className="oars">{([[-1, "Left"], [1, "Right"]] as const).map(([side, label]) => <Oar key={label} label={label} press={() => press(side)} />)}</div>}
+      <p className={`h three${shows.count === "Get ready" ? " ready" : ""}`} key={shows.count} aria-live="assertive">{shows.count}</p>
+      {racing && it.mine && <div className="oars">{([[-1, "Left"], [1, "Right"]] as const).map(([side, label]) => <Oar key={label} label={shows.apart ? "Fix it" : label} says={shows.apart ? "Fix your paddle" : `Paddle on the ${label.toLowerCase()}`} press={() => press(side)} />)}</div>}
+      {racing && shows.apart && <p className="note told">Your paddle came apart. Fix it, fast.</p>}
       {!on && <p className="note offline">Connecting…</p>}
       {racing ? !it.mine && <section className="note at-foot" ref={card}><p className="b">They're already racing.</p><p>You can be in the next one.</p></section> : <section className="note at-foot" ref={card}>{race.startsAt === null ? <Waiting race={race} /> : <Ended race={race} run={it} />}</section>}
     </>
   );
 }
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const keyOf = (b: Pick<InIt, "by" | "crab">) => b.by ?? `crab${b.crab}`;
 
 /** How far along everyone is, with the drop at the end. */
@@ -173,7 +183,7 @@ function Course({ race, dots }: { race: Going; dots: RefObject<HTMLDivElement> }
 }
 
 /** Half of the page, to tap with a thumb. */
-function Oar({ label, press }: { label: "Left" | "Right"; press: () => void }) {
+function Oar({ label, says, press }: { label: string; says: string; press: () => void }) {
   const down = (e: Press) => {
     if (e.button) return;
     // Two fingers at once are two taps, and holding one down never selects or zooms anything.
@@ -181,7 +191,7 @@ function Oar({ label, press }: { label: "Left" | "Right"; press: () => void }) {
     press();
   };
   // A click without a finger or a mouse comes from a keyboard or a screen reader.
-  return <button type="button" onPointerDown={down} onClick={(e) => e.detail === 0 && press()} aria-label={`Paddle on the ${label.toLowerCase()}`}><span className="b">{label}</span></button>;
+  return <button type="button" onPointerDown={down} onClick={(e) => e.detail === 0 && press()} aria-label={says}><span className="b">{label}</span></button>;
 }
 
 const send = async (say: (text: string) => void, path: string, body?: unknown) => { try { await api("POST", path, body); } catch (e) { if (e instanceof ApiError) say(e.message); } };
@@ -202,10 +212,22 @@ function Waiting({ race }: { race: Going }) {
     <>
       <h1>Race to the supply drop</h1>
       <div className="lines">
-        <span className="touch">Tap the left and right sides to paddle.</span>
-        <span className="keys">Paddle with the left and right arrow keys.</span>
-        <span>A steady rhythm is faster than tapping quickly.</span>
         <span className="b">{others.length ? `${names} ${others.length === 1 ? "is" : "are"} racing you.` : "Nobody else is here yet, so you'd race crabs."}</span>
+        {race.canoe === me.id ? (
+          <>
+            <span className="b">You have the canoe this time.</span>
+            <span>It's faster, but starts farther away.</span>
+            <span>Its paddle can come apart.</span>
+          </>
+        ) : (
+          <>
+            <span className="b">{race.canoe ? name(race.canoe) : CRAB_IS[0][0]} has the canoe this time.</span>
+            <span>Your raft is slower, but starts closer.</span>
+          </>
+        )}
+        <span className="touch">Tap left and right to paddle steadily.</span>
+        <span className="keys">Paddle steadily with the left and right arrow keys.</span>
+        <span>Go straight at white waves, or around them.</span>
       </div>
       <button className="btn main tall" onClick={() => void send(say, "/race/start")}>Start the race</button>
     </>
