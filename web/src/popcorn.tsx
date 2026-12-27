@@ -2,7 +2,7 @@ import { type CSSProperties, memo, useMemo } from "react";
 import { Art } from "./art.tsx";
 import { FRONT, KERNEL, type Puff, bit, halfArt, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
-import { ROUND, crabArt } from "./outlast.ts";
+import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
@@ -20,6 +20,7 @@ export const Shared = () => (
     <defs>
       <clipPath id="front"><path d={FRONT} /></clipPath>
       <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
+      <clipPath id="tongue">{OUT_OF_MOUTH.map((d) => <path key={d} d={d} />)}</clipPath>
     </defs>
   </svg>
 );

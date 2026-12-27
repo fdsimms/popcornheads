@@ -174,15 +174,17 @@ export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
 const THROAT = "M-9.5 -8Q0 -3.6 9.5 -8C17 -4 16 13 0 13C-16 13 -17 -4 -9.5 -8Z";
 const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0 10Q-8 10 -12.4 4Z", "#F3E3BC");
-// Its tongue, pointing straight up from the middle of its mouth: wide where it comes out, thin along the way, and round and sticky at the end. It's
-// one shape with one line around it, and there's no line across the bottom, so it doesn't look like something lying on its face.
-const TONGUE = "M-3.8 0C-2.2 -5 -.6 -13 -.6 -23C-.6 -31 -1.4 -35 -3.6 -38.5C-6.6 -43.5 -3.6 -48 .4 -47.6C4.8 -47.2 6.8 -42.5 4.2 -38.5C2.6 -35.5 2.8 -31 2.8 -23C2.8 -13 2.6 -5 3.8 0";
-/** A fly, and the tongue that gets it: up and to the right of it, from its mouth. The bottom lip goes over the tongue, and both lunge with the frog. */
+// Its mouth while the tongue is out: wider than it is otherwise, so there's dark all around where the tongue starts.
+const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
+/** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
+export const OUT_OF_MOUTH = [MOUTH, "M4 -70H70V20H4Z"];
+/** A fly, and the tongue that gets it: up and to the right of it, from its mouth. The tongue lies over the far side of its bottom lip and behind the near side, and both lunge with the frog. */
 export const CATCH =
   part(
     "torso",
-    turn("translate(0 -7) rotate(64)", hidden("tongue", solid(TONGUE, "#F2718E", THIN) + pen("M.3 -5Q1.4 -20 .8 -36", 0.9, "#C4486A"))) +
-      hidden("lip", pen("M-6.4 -7.4C-6.4 -2 6.4 -2 6.4 -7.4", 2.2, inkOf(FROG.green))),
+    hidden("lip", bit(MOUTH) + pen(LIP, 2.2, inkOf(FROG.green))) +
+      `<g clip-path="url(#tongue)">${turn("translate(0 -7) rotate(64)", hidden("tongue", strap("M0 9V-41", 4.4, "#F2718E", THIN) + solid(oval(0, -42.5, 4.4), "#F2718E", THIN)))}</g>` +
+      hidden("lip", pen(BACK, 2.2, inkOf(FROG.green))),
   ) +
   hidden(
     "bug",
