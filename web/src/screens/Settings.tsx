@@ -103,6 +103,13 @@ export function Settings() {
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <Groups groups={groups} />
+        {installed() && (
+          <section className="stack">
+            <h2 className="big">Reload the app</h2>
+            <p>If something looks wrong or out of date, this loads the newest version.</p>
+            <button className="btn" onClick={() => location.reload()}>Reload</button>
+          </section>
+        )}
         <section className="stack">
           <Sure ask="Sign out on this device" warn={(groups.length ? "You'll be signed out of all your groups here. " : "") + (s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in.")} yes="Sign out" no="Stay in" onYes={async () => {
             await turnOffPushQuietly();
@@ -114,6 +121,9 @@ export function Settings() {
     </Page>
   );
 }
+
+/** Opened from the Home Screen, where there's no reload button and coming back to it doesn't load the page again. */
+const installed = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const turnOffPushQuietly = async () => {
   if (await pushOnHere().catch(() => false)) await turnOffPush().catch(() => {});
