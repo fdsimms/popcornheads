@@ -338,8 +338,10 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
 }
 
 /** `/questions/:title`: everything asked about one thing. */
-export function Questions({ id }: { id: string }) {
+export function Questions({ id, back }: { id: string; back: string | null }) {
   const { s } = useApp();
+  // Kept on everything opened from here, so coming back doesn't lose where this was opened from.
+  const here = `/questions/${id}${back ? `?${new URLSearchParams({ back })}` : ""}`;
   const t = titleIn(s, id), all = s.questions.filter((q) => q.title === id), later = s.later.find((x) => x.title === id);
   if (!t) return <Gone back="/" />;
   const groups: [string, Asked[]][] = [["Open", all.filter((q) => !q.locked)], ["Locked", all.filter((q) => q.locked && !q.answered)], ["Answered", all.filter((q) => q.answered)]];
@@ -352,7 +354,7 @@ export function Questions({ id }: { id: string }) {
   const prize = prizeFor(t);
   return (
     <Page of={t}>
-      <Back title="Questions and guesses" to={s.history.some((p) => p.title.id === id) ? "/history" : "/"} />
+      <Back title="Questions and guesses" to={back ?? (s.history.some((p) => p.title.id === id) ? "/history" : "/")} />
       <main>
         <div className="tight">
           <Name most={2.2}>{t.name}</Name>
@@ -362,12 +364,12 @@ export function Questions({ id }: { id: string }) {
         {groups.filter(([, list]) => list.length).map(([label, list]) => (
           <section key={label} className="prompts" aria-label={label}>
             <h2>{label}</h2>
-            {list.map((q) => <Prompt key={q.id} href={questionPath(q, `/questions/${id}`)} left={q.prize && prize ? <span className="mark"><PrizeAlone prize={prize} gray={!!q.won && !q.won.includes(s.me.id)} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={words(q)} />)}
+            {list.map((q) => <Prompt key={q.id} href={questionPath(q, here)} left={q.prize && prize ? <span className="mark"><PrizeAlone prize={prize} gray={!!q.won && !q.won.includes(s.me.id)} /></span> : <Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={words(q)} />)}
           </section>
         ))}
         {!all.length && !later && <p>Nobody has asked anything about it yet.</p>}
-        {canAsk(s, t) && !all.some((q) => q.prize) && !later && <A href={askPath(t, { prize: "", back: `/questions/${id}` })} className="btn main">Ask the question for its prize</A>}
-        {canAsk(s, t) && <A href={askPath(t, { back: `/questions/${id}` })} className="btn">Ask a smaller question</A>}
+        {canAsk(s, t) && !all.some((q) => q.prize) && !later && <A href={askPath(t, { prize: "", back: here })} className="btn main">Ask the question for its prize</A>}
+        {canAsk(s, t) && <A href={askPath(t, { back: here })} className="btn">Ask a smaller question</A>}
       </main>
     </Page>
   );

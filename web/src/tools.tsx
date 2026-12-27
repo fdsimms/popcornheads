@@ -37,6 +37,8 @@ interface Spec {
   held: [x: number, y: number, turn: number];
   /** Where it is in its corner: from the right, from the floor, and how far it's turned. */
   tucked: [x: number, y: number, turn: number];
+  /** What can be seen of it there: where that starts, from the right, and how far up it comes. */
+  peeks: [x: number, up: number];
   /** How near the floor it gets. */
   low: number;
   /** What a finger can take hold of, around the drawing. */
@@ -46,11 +48,11 @@ interface Spec {
   lies: number;
 }
 const SPECS: Record<ToolId, Spec> = {
-  vacuum: { held: [-48, 56, -TIPPED], tucked: [30, 50, -90], low: 14, grip: [-8, -42, 100, 66], view: [-18.5, -80.5, 100], lies: -TIPPED },
-  scoop: { held: [-52, 14, -10], tucked: [40, -4, 40], low: 23, grip: [-46, -34, 126, 66], view: [-43.3, -61.5, 118], lies: -20 },
-  duster: { held: [-44, 42, -45], tucked: [40, -1, 82], low: 14, grip: [-42, -34, 114, 68], view: [-39.7, -56.3, 96], lies: -45 },
-  paddle: { held: [-16, -56, 74], tucked: [40, -5, 82], low: 24, grip: [-36, -36, 110, 72], view: [-37, -59, 96], lies: -45 },
-  ferro: { held: [-28, 34, -48], tucked: [38, -3, 78], low: 36, grip: [-50, -32, 126, 64], view: [-44, -62, 108], lies: -45 },
+  vacuum: { held: [-48, 56, -TIPPED], tucked: [30, 50, -90], peeks: [59, 34], low: 14, grip: [-8, -42, 100, 66], view: [-18.5, -80.5, 100], lies: -TIPPED },
+  scoop: { held: [-52, 14, -10], tucked: [40, -4, 40], peeks: [74, 28], low: 23, grip: [-46, -34, 126, 66], view: [-43.3, -61.5, 118], lies: -20 },
+  duster: { held: [-44, 42, -45], tucked: [40, -1, 82], peeks: [71, 36], low: 14, grip: [-42, -34, 114, 68], view: [-39.7, -56.3, 96], lies: -45 },
+  paddle: { held: [-16, -56, 74], tucked: [40, -5, 82], peeks: [69, 37], low: 24, grip: [-36, -36, 110, 72], view: [-37, -59, 96], lies: -45 },
+  ferro: { held: [-28, 34, -48], tucked: [38, -3, 78], peeks: [54, 50], low: 36, grip: [-50, -32, 126, 64], view: [-44, -62, 108], lies: -45 },
 };
 /** Where a tool that's drawn in its place on the tray would be on the page. */
 function placeOf(id: ToolId, slot: Element): Place {
@@ -91,7 +93,7 @@ export class Tools {
   /** There's something in the corner. */
   here: boolean;
   /** Where the corner was. */
-  private corner: [w: number, floor: number] | null = null;
+  private stood: [w: number, floor: number] | null = null;
   /** How much further up the corner is, where a phone takes a finger at the very bottom for itself. */
   private lift = 0;
   private stage: Holder;
@@ -112,6 +114,18 @@ export class Tools {
   }
   get busy() {
     return !!this.hand || !!this.tips || this.thrown.size > 0;
+  }
+  /** What stands in the corner, for popcorn to roll off (`Room.tray`): the pull, and the end of the last tool while it's there. */
+  corner(w: number): Room["tray"] {
+    if (!this.here) return null;
+    // Where the pull is laid out, because it slides, and the tray only covers more of the floor while it's up.
+    const tray = this.box?.firstElementChild as HTMLElement | undefined, pull = tray?.firstElementChild as HTMLElement | undefined;
+    const left = tray && pull ? w - this.box!.offsetWidth + tray.offsetLeft + tray.clientLeft + pull.offsetLeft : 0, tall = tray && pull ? -pull.offsetTop - tray.clientTop : 0;
+    const out: [number, number][] = pull ? [[left, 0], [left, tall], [left + pull.offsetWidth, tall]] : [];
+    if (this.isOut(this.last)) return pull ? [...out, [left + pull.offsetWidth, 0]] : null;
+    const [from, up] = SPECS[this.last].peeks, top = up + this.lift + (this.last === "vacuum" && this.stage.toss.cluttered ? RISES : 0);
+    // A little higher at the end, so nothing stays on it.
+    return [...out, ...(pull ? [] : [[w - from, 0] as const]), [w - from, top], [w + 60, top + 14]];
   }
   private changed() {
     this.stage.toss.stale = true;
@@ -374,9 +388,9 @@ export class Tools {
     }
     if (this.box) this.box.style.bottom = `${tall - room.floor}px`;
     // The window has changed, or a phone's browser has put its own bars away. What waits at the floor goes along with that.
-    const [w, floor] = this.corner ?? [room.w, room.floor], [right, down] = [room.w - w, room.floor - floor];
-    if (!this.corner || right || down) this.lift = parseFloat(getComputedStyle(document.body).getPropertyValue("--below")) || 0;
-    this.corner = [room.w, room.floor];
+    const [w, floor] = this.stood ?? [room.w, room.floor], [right, down] = [room.w - w, room.floor - floor];
+    if (!this.stood || right || down) this.lift = parseFloat(getComputedStyle(document.body).getPropertyValue("--below")) || 0;
+    this.stood = [room.w, room.floor];
     let moving = this.busy;
     for (const id of this.ids) {
       const l = this.live[id];
