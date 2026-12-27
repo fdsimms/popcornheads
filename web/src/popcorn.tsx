@@ -2,7 +2,7 @@ import { type CSSProperties, memo, useMemo } from "react";
 import { Art } from "./art.tsx";
 import { FRONT, KERNEL, type Puff, bit, heapArt, inkOf, inside, looseArt, solid } from "./draw.ts";
 import { Frog } from "./frog.tsx";
-import { crabArt } from "./outlast.ts";
+import { ROUND, crabArt } from "./outlast.ts";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
@@ -18,6 +18,7 @@ export const Shared = () => (
   <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
     <defs>
       <clipPath id="front"><path d={FRONT} /></clipPath>
+      <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
     </defs>
   </svg>
 );
