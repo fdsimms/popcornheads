@@ -1,12 +1,10 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "./app.tsx";
 import { ICONS, Icon } from "./ui.tsx";
-import { type Light, nextLight } from "../../shared/daylight.ts";
+import { type Light, TAKES, nextLight } from "../../shared/daylight.ts";
 
 // The light the scenery is in (shared/daylight.ts), as it's shown: one comes up over the one before it, while the sun goes down or the moon comes up (styles.css).
 
-/** How long that takes, in seconds. The same as in styles.css. */
-const TAKES = 1.8;
 /** What's drawn in some light. When that changes, it's there twice for a moment, the new one coming up over the old one, which keeps whatever is moving in it. */
 export function Dawning({ light, children }: { light: Light; children: (light: Light) => ReactNode }) {
   const [{ now, was }, set] = useState<{ now: Light; was: Light | null }>({ now: light, was: null });

@@ -213,6 +213,33 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .thing > .dashes, .thing:focus-visible > rect:last-of-type { fill: #fff9e8; fill-opacity: 0.16; stroke: #fff9e8; stroke-width: 4.5; stroke-dasharray: 13 10; }
 .flickers { animation: burn 0.5s ease-in-out infinite alternate; }
 @keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
+/* At night by the fire (firelight.tsx). It flickers in steps, a few times a second, so little has to be drawn again. */
+.shape path:not([fill="none"]) { fill: #050a24; }
+.shape path[stroke] { stroke: #050a24; }
+.darker path:not([fill="none"]) { fill: #16104a; }
+.darker path[stroke] { stroke: #16104a; }
+.nightfall, .shadows, .cast { pointer-events: none; }
+.late { animation: clears 1s ease-in-out backwards; }
+/* With the fire out it's all dark, so there are no shadows to see, and none are drawn. */
+@property --fire { syntax: "<number>"; inherits: false; initial-value: 1; }
+.unlit :is(.shadows, .nightfall [data-thing], .cast, .darker) { display: none; }
+.wavers { animation: wavers 1.7s step-end infinite; }
+.wobbles, .cast > svg { animation: wobbles 1.7s step-end infinite; }
+@keyframes wavers { 0% { transform: none; } 9% { transform: scale(1.018); } 21% { transform: scale(0.99); } 34% { transform: scale(1.03); } 45% { transform: scale(1.006); } 58% { transform: scale(1.024); } 71% { transform: scale(0.984); } 86% { transform: scale(1.012); } }
+@keyframes wobbles { 0% { transform: none; } 9% { transform: scaleY(1.05) skewX(1.6deg); } 21% { transform: scaleY(0.97) skewX(-0.8deg); } 34% { transform: scaleY(1.08) skewX(-2deg); } 45% { transform: scaleY(1.01) skewX(0.6deg); } 58% { transform: scaleY(1.06) skewX(2.2deg); } 71% { transform: scaleY(0.96) skewX(-1.4deg); } 86% { transform: scaleY(1.03) skewX(0.8deg); } }
+/* Around the island, where the dark goes away once somebody is on it, so it's in the moonlight. */
+.moonless { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 1s ease-in-out; }
+.poster[data-exiled] .moonless { transform: scale(0); }
+/* A popcornhead's shadow, from its feet. */
+.cast { position: absolute; inset: 0; opacity: calc(0.5 * var(--lit) * var(--fire, 1)); transform-origin: 50% 96%; transform: matrix(1, 0, calc(-1 * var(--along)), calc(-1 * var(--toward)), 0, 0); animation: clears 1.8s ease-in-out backwards; }
+/* And the side of them that's turned away from the fire (shading.tsx). */
+.darker { opacity: calc((0.24 + 0.26 * var(--lit)) * var(--fire, 1)); animation: clears 1.8s ease-in-out backwards; }
+:is(.cast, .darker).dimming { animation: dims 1.8s ease-in-out both; }
+/* A fire they're holding is as bright as ever. */
+.darker .flicker { display: none; }
+@keyframes clears { from { opacity: 0; } }
+.cast > svg { transform-origin: 50% 96%; }
+.aboard .cast { translate: calc(var(--along) * var(--lift)) calc((1 + var(--toward)) * var(--lift)); }
 .arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
 /* Over everyone, and never in the way of a tap. It's only there while it pours (`pour`, camp.ts). */
 .downpour { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
@@ -236,6 +263,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .goes.to-sunset .rises { animation: along 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; }
 @keyframes gone { to { opacity: 0; transform: translateY(90px); } }
 @keyframes along { to { transform: translateY(68px); } }
+.goes :is(.nightfall, .shadows) { animation: dims 1.8s ease-in-out both; }
+@keyframes dims { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :is(.dawns, .goes) :is(.rises, .sets) { animation: none; } }
 /* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
 .tosser > .wake { position: absolute; z-index: 1; inset: 0 -8%; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -351,7 +380,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .guest > :nth-child(2) { flex: 1 1 7rem; overflow-wrap: break-word; }
 /* The popcorn on Now can be pulled off and thrown (toss.tsx). Only the popcorn itself stops a finger from scrolling the page. */
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tosser > :first-child { transform-origin: 50% 96%; }
+.tosser > :first-child, .tosser > .cast + div { transform-origin: 50% 96%; }
+.tosser > .cast + div { position: relative; }
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: 52.5%; height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: 47.5%; bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -643,9 +673,9 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
  * sits between its two sides. The sky is over everything, and so is what comes off the boxes (`.air`). */
 .behind { position: absolute; inset: 0; overflow: hidden; border-radius: 21px; background: linear-gradient(transparent calc(100% - var(--strip)), var(--soft) 0); pointer-events: none; }
 .behind > svg { position: absolute; left: 0; top: 0; }
-.behind .flickers { animation: none; }
+.behind :is(.flickers, .wavers), .show .wobbles, .past-card :is(.wavers, .wobbles) { animation: none; }
 .dusk { fill: color-mix(in srgb, var(--well) 55%, #10264a); fill-opacity: 0.5; }
-.firelight { fill: #ffb24d; fill-opacity: 0.2; }
+.firelight { fill: #ffa63d; fill-opacity: 0.12; }
 .near-side { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
 .page.talk .show.scene { background: var(--soft); }
 .page.talk .scene > .people { background: none; position: relative; }
@@ -1472,7 +1502,7 @@ button.band { cursor: pointer; }
 @media (min-width: 56rem) { .reveal { --left: 7vw; --w: min((100vw - 18vw - (var(--across-wide) - 1) * 2rem) / var(--across-wide), (var(--all) / var(--rows-wide) - 1.5rem - var(--between)) / 1.26, 12rem); } .set > .up { --drift: 6vw; } .spot.wins { scale: calc(1.36 - 0.12 * var(--rows-wide)); } .reveal > .around { height: calc(100% - (var(--rows-wide) - 1) * (var(--w) * 1.26 + 1.5rem + var(--between))); } .stand { width: calc(var(--across-wide) * var(--w) + (var(--across-wide) - 1) * 2rem + 1px); column-gap: 2rem; } .told, .leave { width: min(100%, 34rem); max-width: none; } .leave > .btn { max-width: 27rem; } .placard .name > * { font-size: min(calc(var(--most) * 1.35), 7.8dvh, calc(100cqi / var(--letters))); } .asked { font-size: 1.9rem; } }
 
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tosser.asleep .box, .snore { animation: none; } .snore.z0 { transform: translate(-60px, -94px) scale(0.7); } .snore.z1 { transform: translate(-80px, -118px) scale(1) rotate(-8deg); } .snore.z2 { transform: translate(-68px, -150px) scale(1.35) rotate(7deg); } .crate, .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: none; } .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tosser.asleep .box, .snore { animation: none; } .snore.z0 { transform: translate(-60px, -94px) scale(0.7); } .snore.z1 { transform: translate(-80px, -118px) scale(1) rotate(-8deg); } .snore.z2 { transform: translate(-68px, -150px) scale(1.35) rotate(7deg); } .crate, .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: none; } .faces .cross path, .poster[data-exiled] .fin { animation: none; } .poster[data-exiled] .fin.front { opacity: 1; transform: translate(64px, 22px); } .flickers, .wavers, .wobbles, .cast > svg { animation: none; } .scenery .tosser { transition: none; } .fold > .band > i { transition: none; } .tool .wind, .tool .body, .tool.vacuum.running .body { animation: none !important; } .tray, .pull svg { transition: none; } .pop, .drop, .puff.fresh, .six, .reacting, .holding { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {

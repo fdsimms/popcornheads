@@ -145,6 +145,9 @@ export function stepped(p: Placed, dx: number, dy: number): Placed {
 /** Further up is further away, so it's a little smaller. */
 export const sizeAt = (y: number) => 1 - 0.16 * clamp((NEAREST - y) / (NEAREST - FURTHEST), 0, 1);
 
+/** Which way there's more room for it to go around, or to drift. */
+export const wayOf = (p: Pick<Placed, "x">) => (p.x > WIDE / 2 ? "left" : "right");
+
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
 /** What's there until somebody changes it. */
@@ -178,18 +181,27 @@ export const sceneIn = (r: { x: number; bottom: number; width: number; height: n
 
 /** The front row, in the units of the picture: the middle of each box, how far up they stand, how big one unit of a box's drawing is, and how much bigger the canoe can be there, when they are. */
 export interface Row { mids: readonly number[]; foot: number; size: number; near?: number }
-/** How far the canoe goes to each side, how high its near side is where people sit, and how far up from a box's foot its mouth is, with some room. */
-const HULL = 172, SIDE = 54, CHIN = 24;
+/** How far the canoe goes to each side, how high its near side is where people sit, how far up from a box's foot its mouth is, with some room, and how far the widest one goes to each side at its foot. */
+const HULL = 172, SIDE = 54, CHIN = 24, FEET = 46;
+/** How high the bottom of the canoe is over the water, from its middle (0) to an end (1), where it's `ends` high. */
+export const keelAt = (t: number, ends = 66) => -4 + (ends + 4) * (1 - Math.sqrt(1 - Math.min(1, t) ** 5));
 /**
  * How the canoe goes in front of the boxes on this screen. It stops between two people, so both are in it, and it's no longer than leaves whoever
  * is beside them in full view. Whoever is in it (`riders`) sits up high enough (`lift`) that it's under their mouth, because a face is an answer.
+ * Where boxes are big for the picture, it's big enough that their feet don't stick out under its ends.
  */
 export function boat({ x, y }: Placed, { mids, foot, size, near = 1 }: Row): { x: number; k: number; riders: number[]; lift: number } {
-  const lift = (k: number) => Math.max(0, SIDE * k - y - foot - CHIN * size), most = sizeAt(y) * near;
-  if (mids.length < 2) return { x: mids[0] ?? x, k: most, riders: mids.map((_, i) => i), lift: lift(most) };
+  const lift = (k: number) => Math.max(0, SIDE * k - y - foot - CHIN * size), usual = sizeAt(y) * near;
+  const fits = (most: number, out: number) => {
+    const hides = (k: number) => out + FEET * size < HULL * k && keelAt((out + FEET * size) / (HULL * k)) * k - y <= foot + lift(k) + 3 * size;
+    let k = Math.min(most, usual);
+    while (k < most && !hides(k)) k = Math.min(most, k * 1.02);
+    return k;
+  };
+  if (mids.length < 2) { const k = fits(usual * 2, 0); return { x: mids[0] ?? x, k, riders: mids.map((_, i) => i), lift: lift(k) }; }
   const gaps = mids.slice(1).map((m, i) => (m + mids[i]) / 2);
   const at = gaps.reduce((best, g, i) => (Math.abs(g - x) < Math.abs(gaps[best] - x) ? i : best), 0), apart = mids[at + 1] - mids[at];
-  const k = Math.min(most, (apart * 1.5 - 45 * size * 0.8) / HULL);
+  const k = fits((apart * 1.5 - 45 * size * 0.8) / HULL, apart / 2);
   return { x: gaps[at], k, riders: [at, at + 1], lift: lift(k) };
 }
 

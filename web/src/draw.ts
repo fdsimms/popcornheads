@@ -77,7 +77,7 @@ const said = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exe
  * A drawing as only the outline around it, `wide` past its edges and all one color, to go behind it (outline.tsx). Its groups stay as they are, so
  * whatever moves in the drawing moves in this too. What's cut to the front of a box never reaches the edge, and what can be seen through isn't outlined.
  */
-export function outlineOf(svg: string, wide: number): string {
+export function outlineOf(svg: string, wide: number, color = CREAM): string {
   const scales = [1];
   let cut = 0;
   return svg.replace(/<(\/?)(g|path|svg)\b[^>]*>/g, (tag, end: string, name: string) => {
@@ -96,7 +96,7 @@ export function outlineOf(svg: string, wide: number): string {
     }
     if (cut || /-opacity="/.test(tag)) return "";
     const line = said(tag, "stroke") ? +(said(tag, "stroke-width") ?? 1) : 0, hole = said(tag, "fill-rule");
-    return `<path d="${said(tag, "d")}" fill="${said(tag, "fill") === "none" ? "none" : CREAM}"${hole ? ` fill-rule="${hole}"` : ""} stroke="${CREAM}" stroke-width="${num(line + (wide * 2) / scales.at(-1)!)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<path d="${said(tag, "d")}" fill="${said(tag, "fill") === "none" ? "none" : color}"${hole ? ` fill-rule="${hole}"` : ""} stroke="${color}" stroke-width="${num(line + (wide * 2) / scales.at(-1)!)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
 }
 

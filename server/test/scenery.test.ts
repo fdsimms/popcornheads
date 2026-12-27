@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
-import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsOf, boat, fresh, inFront, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsOf, boat, fresh, inFront, keelAt, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { Heard } from "../../shared/race.ts";
@@ -305,6 +305,16 @@ describe("where things go", () => {
     }
     expect(boat(at("canoe", 300, -30), { mids: [384], foot: 9, size: 1 }).riders).toEqual([0]);
   });
+  it("has a canoe that hides the feet of whoever is in it, however big they are for the picture", () => {
+    // Two on a card in History, on a narrow phone and on a wider one, and one by themselves. The last is Now, which has always been as it is.
+    for (const [mids, foot, size] of [[[252, 515], 40, 1.95], [[276, 492], 33, 1.56], [[384], 40, 1.95], [[286, 482], 9, 1.4]] as const) {
+      const { x, k, lift } = boat(at("canoe", 384, -30), { mids, foot, size }), corner = Math.abs(mids[0] - x) + 44 * size;
+      expect(corner).toBeLessThan(172 * k);
+      expect(30 + keelAt(corner / (172 * k)) * k).toBeLessThan(foot + lift + 3 * size);
+    }
+    // On Now it has hardly changed.
+    expect(boat(at("canoe", 384, -30), { mids: [287, 481], foot: 9.4, size: 1.4 }).k).toBeLessThan(1.05);
+  });
   it("fits in any picture, on its bottom edge", () => {
     expect(sceneIn({ x: 10, bottom: 300, width: 384, height: 236 }, [], false)).toEqual({ x: 10, y: 300, k: 0.5, up: 0, things: [] });
     const wide = sceneIn({ x: 0, bottom: 210, width: 1000, height: 210 }, [], false);
@@ -325,10 +335,10 @@ describe("where things go", () => {
     for (let height = 700; height < 1600; height++) expect(Math.abs(backBy({ width: 700, height: height + 1 }) - backBy({ width: 700, height }))).toBeLessThan(4);
   });
   it("has a canoe as much bigger as the boxes are up front, and still clear of everyone beside them", () => {
-    const row: Row = { mids: [100, 384, 668], foot: 9, size: 1.86, near: 1.34 };
+    const row: Row = { mids: [184, 384, 584], foot: 9, size: 1.2, near: 1.34 };
     const [usual, big] = [boat(at("canoe", 384, -30), { ...row, near: 1 }), boat(at("canoe", 384, -30), row)];
     expect([big.k > usual.k, big.riders, big.x]).toEqual([true, usual.riders, usual.x]);
-    expect(668 - 40 * row.size - big.x).toBeGreaterThan(172 * big.k);
+    expect(584 - 40 * row.size - big.x).toBeGreaterThan(172 * big.k);
   });
   it("writes a sign in one line or two", () => {
     expect(["Camp", "Camp Snacks", "Oh no a crab", "Nomansland", ""].map(signLines)).toEqual([["Camp"], ["Camp", "Snacks"], ["Oh no", "a crab"], ["Nomansland"], [""]]);

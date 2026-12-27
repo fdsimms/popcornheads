@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { poseThing } from "./camp.ts";
+import { lightCamp } from "./firelight.tsx";
 import { Box, Corn } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { Backdrop } from "./scenery.tsx";
@@ -12,6 +13,7 @@ import { ICONS, Icon, Name, inLook, initial, lookOf, sharp } from "./ui.tsx";
 import { ACROSS, DRAPE, UP, VALANCE, WAYS, type WayIn } from "./ways.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Light } from "../../shared/daylight.ts";
+import { lightOf } from "../../shared/firelight.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { type BackgroundId, LASTS, type PlaceId, type Placed, type ThingId, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
@@ -234,11 +236,13 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
     });
   });
 
-  // Once it's up, each thing does what it does when it's tapped.
+  // Once it's up, each thing does what it does when it's tapped. At night it's all dark until the fire comes up and lights it.
+  const lit = plan.up.get("campfire");
   const doing = new Set<ThingId>();
   let frame = 0;
   const next = () => {
     const now = Number(all.currentTime ?? 0) / 1000;
+    if (lit !== undefined) lightCamp(root, lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
     for (const [id, at] of plan.up) {
       const since = now - at - COMES_UP, on = showsOff(id) && since > 0 && since < LASTS[id];
       if (!on && !doing.has(id)) continue;

@@ -2,6 +2,7 @@
 paths:
   - "shared/daylight.ts"
   - "shared/exile.ts"
+  - "shared/firelight.ts"
   - "shared/hut.ts"
   - "shared/scenery.ts"
   - "shared/stir.ts"
@@ -19,11 +20,13 @@ paths:
   - "web/src/dawn.tsx"
   - "web/src/exile.tsx"
   - "web/src/exileArt.ts"
+  - "web/src/firelight.tsx"
   - "web/src/hut.tsx"
   - "web/src/lodger.ts"
   - "web/src/ride.ts"
   - "web/src/room.ts"
   - "web/src/scenery.tsx"
+  - "web/src/shading.tsx"
   - "web/src/still.tsx"
   - "web/src/tint.ts"
   - "web/src/unveiling.tsx"
@@ -61,10 +64,19 @@ paths:
   things changes, so everything stays where it was put, and the way in, the rain and what can be put there go with the place, whichever background it has. What's finished keeps the one it had. The first one listed for a place is there until somebody picks another. A new one needs its entry there and a
   drawing in `behindIn` (`web/src/camp.ts`; the beach is `web/src/beach.ts`) for each of the three lights below, with the ground coming as far up as the jungle's, or things stand in the air. In The Jungle it also needs the way out to the island (`WAYS_OUT`, `shared/exile.ts`; `sea` there), and leaves that move in the helicopter's wind. It's never from an episode: `sceneryOn` answers with it for everyone. A guest has the first one.
 - **It's day, sunset or night in all of it, by the clock where the group is, and a button on the scenery goes from each to the next for everyone** (`shared/daylight.ts`, tested; `lightOn`, `server/src/scenery.ts`; `web/src/dawn.tsx`; the
-  owner's idea, 27 December 2026, over a sunset and a night beach as backgrounds of their own). One that somebody picked lasts until the clock would change it, and tapping around to what the clock says gives it back. It's only colors: nothing moves or is
+  owner's idea, 27 December 2026, over a sunset and a night beach as backgrounds of their own). One that somebody picked lasts until the clock would change it, and tapping around to what the clock says gives it back. It's only colors, and the dark around a fire (below): nothing moves or is
   added, or it would jump while one light comes up over the other. While it does, both are on the page, so what moves one moves both, and a name (`id`) in a drawing is each light's own (`named`, `web/src/tint.ts`). What stands there is darkened
-  from its drawing for the day (`thingIn`), so a new thing gets all three by itself. Popcornheads, what comes off them and fires are as bright as ever, because how full a popcornhead is is somebody's answer. In the living room only the window changes. The race
+  from its drawing for the day (`thingIn`), so a new thing gets all three by itself. Popcornheads, what comes off them and fires are as bright as ever (but for their shade by a fire, below), because how full a popcornhead is is somebody's answer. In the living room only the window changes. The race
   has the light there was when somebody got there. What's finished keeps the one it had.
+- **At night with a campfire, the fire is the only light in the camp** (`shared/firelight.ts` says how far it gets and where shadows fall, tested; `web/src/firelight.tsx`; the owner asked for it to feel darker, with
+  shadows on things, 27 December 2026). It's one dark over everything behind the front row, with rings of light around the fire, flat like everything else and never a gradient. A shadow is a piece of that same dark, so none is ever
+  darker than where there's no light. What's beside or in front of the fire has its shadow on the ground (`liesBy`), and what's behind it has a bigger one on whatever is further back (`loomsBy`). A new thing gets one by itself, and
+  `casts` (`CAMP`) says what it's of when that isn't all of it. The light is as big as the fire (`lightOf`), so it's gone in the rain. In the chat and on a card in History it's the same without the flicker.
+- **Popcornheads are never in that dark themselves, but they're shaded on the side that's turned away from the fire**, and what they're holding has a shadow on their front (`web/src/shading.tsx`; the owner asked for shadows on them, 27 December
+  2026). It's light enough to see their answer and their face through, it's never all over them, and it goes under their face or beside it. All of it is made from the drawing itself, so something new to wear or hold is in it by itself, and a flame somebody
+  is holding (`flicker`) stays bright. Whoever isn't in their place has none. The moon lights the island while somebody is there, so a new background needs its moon in `MOONS`, right over its island. While somebody is in the lean-to, the dark
+  is in two halves (`halved`, `scenery.tsx`): behind them, and again over only what's in front of them. Everybody is drawn a few times for this, so while the fire is out none of it is drawn, and anything that changes in every frame is set on the
+  shadows alone, never on the whole camp. That made rain slow.
 - **What a new show has behind everyone is covered up on Now until each person unveils it** (`shared/unveil.ts` says what happens when, tested; `web/src/unveiling.tsx`; the owner asked for a big to-do, 27 December 2026).
   In a place with a way in drawn for it, everyone goes in (`WAYS`, `web/src/ways.ts`; `way` in `PLACES`): in The Jungle they push through the leaves and look around as things come up. Everything else gets a curtain, which opens on the
   scenery, or on the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same thing for every show). So a new place needs a way in of its own, taken from what it's like to
@@ -84,7 +96,7 @@ paths:
   along the bottom). Everything behind the front row goes up in one piece, so what the group has placed never moves in relation to anything else. Spreading it out to fill the screen better was tried, and the owner said that it moved the
   furniture around. The ground or floor of a place is drawn by how far back it goes (`floor`, `behindIn`), and something new that's drawn over the scenery asks `sceneIn` where it is, or it's too low there.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
-  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
+  whoever is in it sits up high enough that its side is under their mouth, and it's big enough that their feet don't show under it (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
   a drawing of its side that was only made narrower looked like a cup when it was end on.
 - **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
