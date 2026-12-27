@@ -177,7 +177,7 @@ const BELLY = bit(THROAT, CREAM) + bit("M-12.4 4Q-10 13 0 13Q10 13 12.4 4Q8 10 0
 // Its mouth while the tongue is out: wider than it is otherwise, so there's dark all around where the tongue starts.
 const BACK = "M-9 -10.6Q-8 .4 0 .4", LIP = `${BACK}Q8 .4 9 -10.6`, MOUTH = `${LIP}Q0 -13.6 -9 -10.6Z`;
 /** Where the tongue can be seen (`Shared`, popcorn.tsx): in its mouth, and anywhere past it. So its end stays inside. */
-export const OUT_OF_MOUTH = [MOUTH, "M4 -70H70V20H4Z"];
+export const OUT_OF_MOUTH = [MOUTH, "M-6 -70H70V20H4V-11.4H-6Z"];
 /** A fly, and the tongue that gets it: up and to the right of it, from its mouth. The tongue lies over the far side of its bottom lip and behind the near side, and both lunge with the frog. */
 export const CATCH =
   part(
