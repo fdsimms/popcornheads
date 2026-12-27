@@ -15,7 +15,7 @@ export interface Unsent {
 /** One episode's or movie's talk, as far as you can hear it. */
 export interface Talk extends Heard {
   /** Sends something about it. Answers whether it worked, after saying what went wrong. */
-  send: (path: "throw" | "use" | "guess" | "place" | "alone", body: Record<string, unknown>) => Promise<boolean>;
+  send: (path: "throw" | "use" | "guess" | "place" | "alone" | "gif" | "photo", body: Record<string, unknown>) => Promise<boolean>;
   /** Says something. It's in `unsent` right away, and stays there when it couldn't be sent. */
   speak: (words: string) => void;
   /** Tries one that failed again. */

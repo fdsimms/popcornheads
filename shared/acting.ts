@@ -1,4 +1,5 @@
 import type { Outfit } from "./outfit.ts";
+import { hasLink } from "./links.ts";
 import { BEFORE, type Line } from "./talk.ts";
 import { TAKES, blocks, trickOf } from "./tricks.ts";
 
@@ -17,6 +18,8 @@ const AWW = /\baw{2,}\b/iu;
 export const DRAWN = /(\p{L})\1{2,}/iu;
 
 export function actOf(words: string): Act | null {
+  // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it.
+  if (hasLink(words)) return null;
   const letters = words.replace(/[^\p{L}]/gu, "");
   if (LAUGHS.test(words)) return "laugh";
   if (LOVES.test(words) || AWW.test(words)) return "love";
@@ -88,7 +91,7 @@ export function stuckOn(lines: readonly Line[], all: readonly Uproar[]): Map<str
   };
   const recent = (o: Line, at: number) => at - Math.max(0, o.at) <= RECENT;
   for (const l of inOrder(lines)) {
-    if (l.words) said.push(l);
+    if (l.words || l.pic) said.push(l);
     const last = l.pieces && l.to !== null && !keptOff(l, lines) ? said.findLast((o) => o.by === l.to) : undefined;
     if (last && recent(last, l.at)) for (let i = 0; i < l.pieces; i++) stick(last, { key: pieceKey(l.id, i), from: l.id, by: l.by });
     const up = all.find((u) => u.id === l.id);

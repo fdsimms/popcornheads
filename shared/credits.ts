@@ -22,7 +22,7 @@ function most(all: [string, number][]): { who: string[]; n: number } | null {
 
 /** Only what happened: nothing is shown for an award that nobody did anything to get. `at` writes a time as the TV shows it. */
 export function credits(lines: Line[], at: (ms: number) => string): Credit[] {
-  const said = lines.filter((l) => l.words);
+  const said = lines.filter((l) => l.words || l.pic);
   const thrown = lines.filter((l) => l.pieces);
   const award = (head: string, top: ReturnType<typeof most>, one: string, many: string): Credit[] => (top ? [{ head, who: top.who, detail: count(top.n, one, many) }] : []);
   const parts = moments(lines);
