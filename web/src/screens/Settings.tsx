@@ -4,6 +4,7 @@ import { api, messageOf } from "../api.ts";
 import { canPush, needsHomeScreen, pushOnHere, turnOffPush, turnOnPush } from "../push.ts";
 import { type Checked, EmailCode } from "../email.tsx";
 import { OpenDemo } from "../demo.tsx";
+import { Groups, useGroups } from "../groups.tsx";
 import { useHome } from "../have.tsx";
 import { A } from "../route.tsx";
 import { Box } from "../popcorn.tsx";
@@ -20,6 +21,7 @@ export function Settings() {
   const others = s.people.filter((p) => p.id !== me.id);
   const has = s.group.services[me.household];
   const home = useHome();
+  const groups = useGroups();
   const playsOn = s.group.playsOn[me.household];
   const Home = home[0].toUpperCase() + home.slice(1);
   const [name, setName] = useState(me.name);
@@ -100,8 +102,9 @@ export function Settings() {
           <Field label="Who counts down before pressing play?" hint="For starting a show or movie together.">{(id) => <select id={id} value={own ? "us" : "app"} onChange={(e) => setOwn(e.target.value === "us")}><option value="app">The app</option><option value="us">One of us, out loud</option></select>}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
+        <Groups groups={groups} />
         <section className="stack">
-          <Sure ask="Sign out on this device" warn={s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in."} yes="Sign out" no="Stay in" onYes={async () => {
+          <Sure ask="Sign out on this device" warn={(groups.length ? "You'll be signed out of all your groups here. " : "") + (s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in.")} yes="Sign out" no="Stay in" onYes={async () => {
             await turnOffPushQuietly();
             await api("POST", "/sign-out").then(() => location.assign("/"), (e) => say(messageOf(e)));
           }} />

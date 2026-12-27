@@ -5,6 +5,7 @@ import "@fontsource/bagel-fat-one/latin-400.css";
 import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
+import { useBringPush } from "./groups.tsx";
 import { DEMO, go, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { registerWorker } from "./push.ts";
@@ -14,7 +15,7 @@ import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { Guest, Invited, NoNight } from "./screens/Guest.tsx";
 import { History } from "./screens/History.tsx";
-import { In, Join, Out, Start } from "./screens/Join.tsx";
+import { In, Join, Out, SignIn, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
 import { Settings } from "./screens/Settings.tsx";
@@ -34,8 +35,9 @@ function Screen() {
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second] = pathname.split("/");
   if (first === "join" && second) return <Join code={second} />;
-  if (first === "in" && second) return <In token={second} to={searchParams.get("to")} />;
+  if (first === "in" && second) return <In token={second} as={searchParams.get("as")} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
+  if (first === "sign-in") return <SignIn />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
     <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Page><main><p className="wait">Loading</p></main></Page>}>
@@ -45,6 +47,7 @@ function Screen() {
 }
 function Inside({ address }: { address: string }) {
   const { s } = useApp();
+  useBringPush();
   const { pathname, searchParams } = new URL(address, location.origin);
   const [, first, second, third] = pathname.split("/");
   const night =

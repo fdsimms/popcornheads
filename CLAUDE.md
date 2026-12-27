@@ -159,6 +159,13 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   It has a number and no name, so a sentence about one names the people ("Cam and Dee don't have HBO Max").
 - **The group is often called the same as the app**, so only one of the two names is ever on a screen, and copy says "this app" where it can.
 - **Everyone in the group adds themselves** from the invite link (`join`, `members.ts`). Nobody makes a place for somebody else, and the others are told.
+- **A device can be signed in to several groups, with one open at a time** (`server/src/keys.ts`, `web/src/groups.tsx`). Its cookie has a key for each, the open one
+  first, and only `keys.ts` reads or writes it. A connection that stays open is held to the one key it was opened with, or somebody who's removed would go on
+  hearing that group through another they're in. Opening another group loads the page again. Anything a device keeps for itself about a group goes under who it's
+  for (`keyOf`, `Paste.tsx`), and a link in a message says who it's for (`as`, `notices.ts`), so it opens the group it's about.
+- **Notifications come from the group that's open on a device** (`bringPush`, `web/src/push.ts`), so tapping one never opens the wrong group. The others' go to email.
+- **Only the last person in a group can delete it** (`deleteGroup`, `members.ts`), so nobody's History goes with somebody else's tap. A new table goes with its group
+  by `ON DELETE CASCADE`, and `server/test/groups.test.ts` says so when something is left behind.
 - **A guest comes for one night and is never in the group** (`server/src/guests.ts`, the owner's choice, 27 December 2026). They get in with that night's
   link and a name (over signing in with an email, so anyone who has the link can come), and they have only that night: no shelf, votes, History or Settings
   (over letting them look around). They're a row in `people` with `guest` set, so `getPeople` leaves them out, and `thereOn` and `guestsOf` are who's there on a night.
