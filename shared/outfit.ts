@@ -100,7 +100,7 @@ export const PARTS = {
   ],
   hand: [
     { id: "none", name: "Nothing" }, { id: "soda", name: "Soda" }, { id: "popcorn", name: "Popcorn" }, { id: "pizza", name: "Pizza" }, { id: "ticket", name: "Ticket" }, { id: "remote", name: "Remote" }, { id: "controller", name: "Controller" },
-    { id: "clapperboard", name: "Clapperboard" }, { id: "foam-finger", name: "Foam finger" }, { id: "balloon", name: "Balloon" }, { id: "wand", name: "Wand" }, { id: "sword", name: "Sword" },
+    { id: "clapperboard", name: "Clapperboard" }, { id: "foam-finger", name: "Foam hand" }, { id: "balloon", name: "Balloon" }, { id: "wand", name: "Wand" }, { id: "sword", name: "Sword" },
     { id: "flare-gun", name: "Flare gun", from: "outlast" }, { id: "torch", name: "Torch", from: "outlast" }, { id: "machete", name: "Machete", from: "outlast" }, { id: "toucan", name: "Toucan", from: "outlast" }, { id: "coconut", name: "Coconut", from: "outlast" }, { id: "money", name: "Prize money", from: "outlast" }, { id: "hermit-crab", name: "Hermit crab", from: "outlast" },
   ],
 } as const satisfies Record<string, readonly Choice[]>;

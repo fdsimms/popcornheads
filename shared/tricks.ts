@@ -1,0 +1,57 @@
+import type { Outfit } from "./outfit.ts";
+
+// What happens on Now when someone taps what a box is holding: which trick goes with what, how the arm moves, and how a flare burns. All of it
+// is worked out from how long ago it began, so when the remote stops the popcorn, it stops these too. What each does to everyone else is in
+// toss.ts. Something new to hold only gets held up until it has a trick here.
+
+/** `raise` is only holding it up. */
+export type Trick = "flare" | "remote" | "clap" | "torch" | "wave" | "raise";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave" };
+export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
+/** How long the arm takes, in seconds. */
+export const TAKES: Record<Trick, number> = { flare: 1.05, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, raise: 0.5 };
+/** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
+export const WHEN: Record<Trick, number> = { flare: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, raise: 0 };
+
+/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, or whether the remote's light is on. */
+export interface Arm { turn: number; up: number; part: number }
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const ramp = (s: number, a: number, b: number) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** Up between the first two and down again between the last two. */
+const hold = (s: number, a: number, b: number, c: number, d: number) => ramp(s, a, b) * (1 - ramp(s, c, d));
+/** How far the stick of a clapperboard is turned when nobody is using it, in degrees. */
+export const AJAR = -14;
+
+/** Where the arm is `s` seconds in. With less motion (`still`) it stays put, and only the piece moves. */
+export function armOf(trick: Trick, s: number, still: boolean): Arm {
+  const arm = moved(trick, s);
+  return still ? { ...arm, turn: 0, up: 0 } : arm;
+}
+function moved(trick: Trick, s: number): Arm {
+  if (trick === "flare") {
+    const kick = s > WHEN.flare ? Math.exp(-(s - WHEN.flare) * 11) : 0, aim = hold(s, 0, 0.13, 0.72, 1.05);
+    return { turn: -34 * aim - 12 * kick, up: 9 * aim - 11 * kick, part: 0 };
+  }
+  if (trick === "remote") { const out = hold(s, 0, 0.13, 0.3, 0.6); return { turn: -18 * out, up: 9 * out, part: s > 0.13 && s < 0.36 ? 1 : 0 }; }
+  if (trick === "clap") {
+    const stick = s < 0.21 ? AJAR - 34 * ramp(s, 0, 0.19) : s < WHEN.clap ? (AJAR - 34) * (1 - (s - 0.21) / (WHEN.clap - 0.21)) : AJAR * ramp(s, 0.85, 1.1);
+    return { turn: -5 * hold(s, 0, 0.18, 0.21, 0.29), up: 12 * hold(s, 0, 0.18, 0.8, 1.1) - (s > WHEN.clap ? 5 * Math.exp(-(s - WHEN.clap) * 16) : 0), part: stick };
+  }
+  if (trick === "torch") return { turn: 0, up: 11 * hold(s, 0, 0.22, 1.35, 1.7), part: 1 + (1.15 + Math.sin(s * 43) * 0.09 + Math.sin(s * 27) * 0.07) * hold(s, 0.12, WHEN.torch, 1.15, 1.6) };
+  if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
+  return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
+}
+
+/** A box's hop: how long it's off the ground, and how high, in the units of the drawing. */
+export const HOPS = 0.42, HIGH = 30;
+export const liftOf = (s: number) => (s < 0 || s > HOPS ? 0 : (HIGH * 4 * s * (HOPS - s)) / HOPS ** 2);
+/** How long a wave takes to go the width of a box, in seconds. */
+export const NEXT = 0.115;
+
+/** A flare going up, and how long it burns once it's there, in seconds. */
+export const CLIMB = 0.95, BURNS = 2.7;
+/** How big a flare is, how much of it is left, and how far down it has floated, this long after it went off. */
+export function burning(s: number): { scale: number; left: number; down: number; sway: number } {
+  const open = s < 0.12 ? 0.3 + (s / 0.12) * 1.05 : 1.35 - 0.35 * ramp(s, 0.12, 0.34), out = 1 - ramp(s, BURNS - 0.7, BURNS);
+  return { scale: open * (0.35 + 0.65 * out) * (1 + Math.sin(s * 31) * 0.035), left: out, down: 30 * s, sway: Math.sin(s * 2.1) * 11 };
+}

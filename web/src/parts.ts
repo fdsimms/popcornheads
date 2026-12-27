@@ -515,7 +515,7 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
       turn(
         "rotate(12)",
         solid(tile(-7, -36, 17, 43, 5), "#54424F") +
-          bit(oval(1.5, -28.5, 2.8), RED) +
+          `<g class="led">${bit(oval(1.5, -28.5, 2.8), RED)}</g><g class="beam" opacity="0">${strap("M-4 -42Q1.5 -47 7 -42", 2.4, GOLD, 1.7)}${strap("M-8.5 -48Q1.5 -56.5 11.5 -48", 2.4, GOLD, 1.7)}</g>` +
           [-20, -13].map((y) => bit(oval(-2, y, 1.7), CREAM) + bit(oval(5, y, 1.7), CREAM)).join(""),
       ),
   },
@@ -535,18 +535,19 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
         "translate(0 -6) rotate(6)",
         solid(tile(-14, -16, 34, 24, 2), "#43304F") +
           pen("M-9 -7H14M-9 -1H6", 1.4, CREAM) +
-          turn(
-            "rotate(-14 -14 -18)",
-            solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F"),
-          ),
+          `<g class="stick" transform="rotate(-14 -14 -18)">${solid("M-14 -26H20V-18H-14Z", CREAM) + bit("M-8 -26H-2L-6 -18H-12Z M4 -26H10L6 -18H0Z M16 -26H20V-22L18 -18H12Z", "#43304F")}</g>`,
       ),
   },
+  // A whole hand with its fingers spread (the owner's choice, 27 December 2026). One finger up by itself looked rude, however it was drawn. It's called a hand
+  // everywhere but in its id.
   "foam-finger": {
+    worn: true,
     draw: () =>
       turn(
         "rotate(8)",
-        solid("M-13 7Q-16 -12 -10 -16H-5V-40Q-4 -47 2 -47Q8 -47 8 -40V-17Q18 -18 17 -8Q18 4 13 9Q0 12 -13 7Z", RED) +
-          bit("M-1.5 -8L3 -11.5H5V1H1.5V-7L-.5 -5.5Z", CREAM),
+        solid("M-9.5 3L-10.6 -7L-18.6 -13.4A4.7 4.7 0 0 1 -12.8 -20.8L-9.6 -18.4L-12.2 -34.6A4.8 4.8 0 0 1 -2.7 -36.2L-1 -26.5L0.4 -40.4A4.9 4.9 0 0 1 10.1 -39.6L9 -25.8L13.4 -33.8A4.7 4.7 0 0 1 21.6 -29.4L14.4 -13.6L11.6 3Z", RED) +
+          // The foot makes it as heavy on one side as on the other, so it sits in the middle of the palm.
+          turn("translate(1.6 -11.4) scale(0.86)", bit("M-6 -5.4L-0.4 -9.6H2.9V5.4H6.6V9.6H-6.2V5.4H-2V-3.4L-4 -1.9Z", CREAM)),
       ),
   },
   balloon: {
@@ -605,6 +606,6 @@ export function dress({ box, outfit }: Dressed, mood: Mood) {
     /** Whether the hat goes behind the popcorn. */
     ears: !!hat.behind,
     floating: held.floats ? holding : "",
-    hand: outfit.hand === "none" ? "" : (held.floats ? "" : holding) + fist(skin),
+    hand: outfit.hand === "none" ? "" : held.floats ? fist(skin) : held.worn ? fist(skin) + holding : holding + fist(skin),
   };
 }

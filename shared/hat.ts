@@ -105,6 +105,10 @@ export class Hat {
     this.tip = this.speed = 0;
     return true;
   }
+  /** It sets off back now, wherever it is. */
+  comeBack() {
+    if (this.loose && !this.loose.back) this.loose.gone = AWAY + 1;
+  }
   /** Straight back where it goes. */
   putBack() {
     this.loose = null;

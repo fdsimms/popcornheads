@@ -153,7 +153,8 @@ export interface Worn { tint: string; at: [x: number, y: number, turn: number]; 
  */
 export interface Hat { tint?: true; whole?: true; behind?: true; draw: (w: Worn) => string }
 /** Drawn with the hand at 0, 0. One that `floats` is up beside the popcorn, in front of it. */
-export interface Held { floats?: true; draw: (flavor: Flavor, mood: Mood) => string }
+/** `worn` is for something that goes over the hand instead of in it. */
+export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood: Mood) => string }
 
 /** What's under a hat, as it is right now: popcorn that people pull pieces off, or the box when it holds none. */
 export interface Under {
