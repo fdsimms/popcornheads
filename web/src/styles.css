@@ -529,6 +529,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .mirror { position: sticky; top: 0; z-index: 2; flex: none; height: calc(var(--tall) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); container: mirror / size; background: linear-gradient(var(--deep) calc(100% - 4px), var(--page) 0); color: #fff7e0; overflow: hidden; --plate: calc(2.6rem + 26px); --title: #2b1020; }
 .mirror::before { content: ""; position: absolute; left: 50%; top: 53%; height: 78%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--glow); }
 .mirror :focus-visible { outline-color: #fff7e0; }
+.mirror .pill[aria-pressed="true"] { background: #2b1020; color: #fff7e0; }
 .helpers { position: absolute; z-index: 3; top: calc(0.75rem + env(safe-area-inset-top)); left: 0.75rem; right: 0.75rem; display: flex; justify-content: space-between; gap: 0.5rem; }
 .pill { border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 1rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .pill:disabled { opacity: 0.45; cursor: default; }
@@ -769,7 +770,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
   /* The box on its stage on one side, staying put, and everything it can wear on the other. */
   .page.dress > main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; gap: 0 var(--between); }
   .page.dress .mirror { grid-row: 1 / span 3; align-self: start; top: 1.5rem; height: min(39rem, calc(100dvh - 9rem)); border-radius: 28px 28px 0 0; }
-  .kinds { top: 0; margin: 0; padding: 0.75rem 0; }
+  /* The strip scrolls sideways, which clips a focus ring at its edge, so it keeps room for one; the negative margin keeps its content lined up. */
+  .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
