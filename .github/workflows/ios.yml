@@ -80,7 +80,7 @@ jobs:
             grep -q CardTap "$where/Metadata.appintents/extract.actionsdata" && echo "It's in $(basename "$where")" || { echo "CardTap is missing from $where"; ls "$where"; exit 1; }
           done
           # Every icon somebody can have, by name (phone/icons).
-          /usr/libexec/PlistBuddy -x -c "Print :CFBundleIcons:CFBundleAlternateIcons" "$APP/Info.plist" | plutil -extract . raw -o - - | sort > in-the-app.txt
+          plutil -extract CFBundleIcons.CFBundleAlternateIcons raw -o - "$APP/Info.plist" | sort > in-the-app.txt
           ls icons | sed -n 's/@3x.png$//p' | sort > drawn.txt
           echo "$(wc -l < in-the-app.txt) icons are in the app"
           diff drawn.txt in-the-app.txt

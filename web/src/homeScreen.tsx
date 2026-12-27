@@ -61,10 +61,9 @@ export function useIcon() {
   }, [png]);
 }
 
-/** In Settings: what the icon would look like now, and how to get it. Only on an iPhone, and not in the demo, where your box isn't really yours. */
+/** In Settings: what the icon would look like now, and how to get it. Only on an iPhone. The demo has no Settings. */
 export function OnHomeScreen() {
   const { me } = useApp();
-  if (DEMO) return null;
   if (app) return <InApp />;
   if (!needsHomeScreen() && !(installed() && /iPhone|iPad/.test(navigator.userAgent))) return null;
   return (

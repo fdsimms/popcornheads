@@ -56,6 +56,6 @@ for (const of of ICONS) {
   // An icon is 60 points wide.
   for (const scale of [2, 3]) writeFileSync(`${icons}/${iconName(of)}@${scale}x.png`, small(svg, 60 * scale));
 }
-mkdirSync(`${phone}/assets`, { recursive: true });
-writeFileSync(`${phone}/assets/icon.png`, png(readFileSync(`${root}/web/public/favicon.svg`, "utf8"), 1024));
+// The usual one, the same as on the site's Home Screen icons. The site's favicon.svg won't do: it has no background, and Expo would make it white.
+writeFileSync(`${phone}/assets/icon.png`, png(readFileSync(`${phone}/assets/icon.svg`, "utf8"), 1024));
 await vite.close();
