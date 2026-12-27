@@ -10,11 +10,11 @@ import type { Membership } from "../../shared/types.ts";
 // Being in more than one group. A device can be signed in to several, and one of them is open at a time (server/src/keys.ts). Opening another loads
 // the page again, so nothing on screen is left over from the last one.
 
-/** The other groups this device is signed in to. Empty until they're here. */
-export function useGroups(): Membership[] {
+/** The other groups this device is signed in to. Null until they're here. */
+export function useGroups(): Membership[] | null {
   const { s } = useApp();
-  const [groups, setGroups] = useState<Membership[]>([]);
-  useEffect(() => void api<Membership[]>("GET", "/groups").then(setGroups, () => {}), [s.me.id]);
+  const [groups, setGroups] = useState<Membership[] | null>(null);
+  useEffect(() => void api<Membership[]>("GET", "/groups").then(setGroups, () => setGroups([])), [s.me.id]);
   return groups;
 }
 
@@ -39,13 +39,14 @@ export const GroupButton = ({ of, onClick }: { of: Membership; onClick: () => vo
   </button>
 );
 
-/** In Settings: the other groups you're in, and getting into or starting one. */
-export function Groups({ groups }: { groups: Membership[] }) {
+/** `/settings/groups`: the other groups you're in, and getting into or starting one. */
+export function Groups() {
   const { s, say } = useApp();
+  const groups = useGroups();
   const leaveFor = (doing: Promise<unknown>) => doing.then(() => location.assign("/"), (e) => say(messageOf(e)));
+  if (!groups) return null;
   return (
     <section className="stack">
-      <h2 className="big">Your groups</h2>
       {groups.length ? (
         <>
           <p>You're in <b>{s.group.name}</b> now. Tap another group to switch to it.</p>

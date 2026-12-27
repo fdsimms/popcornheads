@@ -100,8 +100,8 @@ export class Ride {
   }
   /** Where everything is on this screen. */
   private look() {
-    const r = this.scene.getBoundingClientRect(), { x, y, k } = sceneIn(r, []), box = this.el.parentElement!.getBoundingClientRect(), K = box.width / 124;
-    return { r, k, seat: { x: box.x + box.width / 2, y: box.bottom, k: K }, far: (WIDE_THERE * k) / 124, spot: (u: number, v: number): [number, number] => [x + u * k, y + v * k] };
+    const r = this.scene.getBoundingClientRect(), { x, y, k } = sceneIn(r, [], this.scene.matches(".full")), box = this.el.parentElement!.getBoundingClientRect(), K = box.width / 124;
+    return { r, k, low: y, seat: { x: box.x + box.width / 2, y: box.bottom, k: K }, far: (WIDE_THERE * k) / 124, spot: (u: number, v: number): [number, number] => [x + u * k, y + v * k] };
   }
   /** Puts them somewhere, from where they always stand. `z` is how big. */
   private put({ seat }: ReturnType<Ride["look"]>, x: number, y: number, z: number, turned = 0, tall = 1) {
@@ -155,7 +155,7 @@ export class Ride {
       toss.place(stage.room());
       toss.follow(this.key, true);
     }
-    if (dt > 0) this.blown.litter(toss, stage.dust, dt, r, seat.y);
+    if (dt > 0) this.blown.litter(toss, stage.dust, dt, r, at.low, seat.y);
     // Everyone watches it come.
     if (!f.far && s > (leg === "leaves" ? SEEN : 4) + 0.3) toss.watch(f.x, Math.max(f.y, r.top - 60 * K));
     this.blown.move(toss, this.poster);

@@ -237,6 +237,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
   goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it: the pull and the tool beside it
   are solid (`corner`, `Room.tray`), so it rolls off them to the left, and it lies on top of the tabs without hanging over them (`low`, `shared/toss.ts`).
+  There it's a toolbox instead of the pull (`.crate`), because with no tabs to stick out from behind, the pull was a dark block standing by itself. Everyone moves up when it's opened.
 - **A tool is used by dragging it, and thrown like anything else** (all the owner's choice, 27 December 2026). It hits people, falls, lies there a second and jumps back, as a hat does (`Hat`,
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
   the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle
@@ -301,6 +302,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
+- **Settings is a short list that says how everything is now**, sorted by who a change is for (you, your TV, the group, the app), with those people's popcornheads standing on it, and each row opens a page of
+  its own (`web/src/screens/Settings.tsx`, `SettingsPages.tsx`, made from `web/src/settingsParts.tsx`; the owner's choice, 27 December 2026, over rows that open in place, a tab for each of
+  you, your TV and the group, and everything open on one long page). So a new setting is a row with what it's set to, under whoever it changes things for, and its page. A red button in the list is only for something
+  that needs doing. What's picked from a few things is saved as it's tapped (`useTapped`), and only a form has a Save button. A link to something in Settings goes to its page, never to the list.
 - **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
   for who won, the prize, the scenery, its way in and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
   once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
@@ -328,6 +333,9 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   and throws popcorn when poked, an idea that has waited `DUSTY_WEEKS` has a cobweb, and one that isn't out is behind a curtain. Nothing is sent or saved.
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
+- **On a phone that's held upright, the scenery in full screen is further back** (`backBy`, `shared/scenery.ts`; the owner's choice, 27 December 2026, over making it bigger and swiping to see the sides, and over leaving it as a strip
+  along the bottom). Everything behind the front row goes up in one piece, so what the group has placed never moves in relation to anything else. Spreading it out to fill the screen better was tried, and the owner said that it moved the
+  furniture around. The ground or floor of a place is drawn by how far back it goes (`floor`, `BEHIND`), and something new that's drawn over the scenery asks `sceneIn` where it is, or it's too low there.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
   whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
   a drawing of its side that was only made narrower looked like a cup when it was end on.

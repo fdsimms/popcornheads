@@ -5,6 +5,7 @@ import { app, askCalendar, phoneCalendar, titleOnPhone } from "./phone.ts";
 import { Field, Sure } from "./ui.tsx";
 import { type Busy, clashes } from "../../shared/busy.ts";
 import { listText, timeText } from "../../shared/rules.ts";
+import type { MyCalendar as MyCalendarState } from "../../shared/types.ts";
 
 // Your own calendar next to the nights (shared/busy.ts): what you've got on then, who else is busy, and connecting one.
 
@@ -28,7 +29,7 @@ export function Clashes({ on, at }: { on: string; at: string }) {
 export function ConnectCalendar() {
   const { s } = useApp();
   if (DEMO || s.calendar.link || s.calendar.phone) return null;
-  return <A href="/settings" className="link">Connect your calendar to see what you've got on</A>;
+  return <A href="/settings/calendar" className="link">Connect your calendar to see what you've got on</A>;
 }
 
 /** Who else has something on then. */
@@ -38,7 +39,10 @@ export function BusyOthers({ ids }: { ids: string[] }) {
   return <span className="clash">{listText(ids.map((id) => name(id)))} {ids.length > 1 ? "are" : "is"} busy</span>;
 }
 
-/** Settings, "What you've got on". */
+/** How it is now, for Settings' row. */
+export const calendarText = ({ link, phone }: MyCalendarState) => (link?.failed ? "Couldn't read your calendar link" : phone ? "Connected to your iPhone's calendars" : link ? "Connected with a calendar link" : "Your plans aren't connected");
+
+/** `/settings/calendar`, "Your plans when you pick a night". */
 export function MyCalendar() {
   const { s, act, busy, say } = useApp();
   const { link, phone } = s.calendar;
@@ -60,7 +64,7 @@ export function MyCalendar() {
   };
   return (
     <section className="stack">
-      <h2 className="big">What you've got on</h2>
+      <h2>Your plans when you pick a night</h2>
       <p>Connect your calendar to see what you've already got on when you pick a night. Only you see what it is. Everyone else sees that you're busy on nights that are up for answers or set.</p>
       {phone && (
         <>

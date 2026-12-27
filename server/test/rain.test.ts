@@ -18,7 +18,7 @@ function camp(who: Partial<Seated>[] = [], seed = 1) {
   const t = new Toss({ random: seeded(seed), hit: (id) => hits.push(id), smoke: () => smoked.push(t.rainedFor() ?? -1), word: (_, __, text) => words.push(text) });
   t.catches = 0;
   t.seat(ROW.map((id, i): Seated => ({ outside: true, id, shape: "big", flavor: "butter", hat: "none", body: "box", print: "plain", face: "none", hand: "none", mood: "in", ...who[i] })));
-  const k = 62 / WIDE, scenery = sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, THINGS);
+  const k = 62 / WIDE, scenery = sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, THINGS, false);
   t.place({ w: 390, h: 844, floor: 780, shelf: null, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
   const run = (seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
   const top = (id: string) => Math.min(...t.tubs.get(id)!.look.heap.map((p) => p.y - p.r));

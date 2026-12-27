@@ -24,13 +24,13 @@ import { In, Join, Out, SignIn, Start } from "./screens/Join.tsx";
 import { Nights } from "./screens/Nights.tsx";
 import { Now } from "./screens/Now.tsx";
 import { Settings } from "./screens/Settings.tsx";
+import { SETTINGS } from "./screens/SettingsPages.tsx";
 import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
 import { Race } from "./screens/Race.tsx";
 import { Question, Questions } from "./screens/Question.tsx";
 import { Season } from "./screens/Season.tsx";
-import { Services } from "./screens/Services.tsx";
-import { Devices } from "./screens/Devices.tsx";
+import { FirstServices } from "./screens/Services.tsx";
 import { Shelf } from "./screens/Shelf.tsx";
 import { Suggestions } from "./screens/Suggestions.tsx";
 import { Talk } from "./screens/Talk.tsx";
@@ -82,8 +82,7 @@ function Inside({ address }: { address: string }) {
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />
     : first === "race" ? <Race />
-    : first === "services" ? <Services />
-    : first === "devices" ? <Devices />
+    : first === "services" ? <FirstServices />
     : first === "vote" ? <Vote />
     : first === "finale" ? <Finale key={address} of={second} />
     : first === "nights" ? <Nights />
@@ -97,7 +96,7 @@ function Inside({ address }: { address: string }) {
     : first === "scene" && second ? <Scene key={second} id={second} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
-    : first === "settings" && !DEMO ? <Settings />
+    : first === "settings" && !DEMO ? (SETTINGS[second]?.() ?? <Settings />)
     : <Lost />;
 }
 function Lost() {

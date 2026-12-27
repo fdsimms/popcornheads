@@ -94,6 +94,8 @@ const hanging = (t: Toss, room: Room) =>
 
 /** The tray's pull in the corner of a window this wide, and the end of a tool beside it unless that's out. */
 const standing = (w: number, tool: "vacuum" | null): NonNullable<Room["tray"]> => [[w - 128, 0], [w - 128, 18], [w - 80, 18], ...(tool ? [[w - 59, 50], [w + 60, 64]] as const : [[w - 80, 0]] as const)];
+/** The toolbox that's there instead with the scenery over a whole phone, and the end of a tool out of it. */
+const toolbox = (w: number): NonNullable<Room["tray"]> => [[w - 114, 0], [w - 114, 53], [w - 86, 57], [w - 74, 95], [w + 60, 111]];
 
 describe("the heap in a box", () => {
   it("lets what landed on it fall when something under it is pulled out", () => {
@@ -1299,12 +1301,22 @@ describe("what's lying about", () => {
   /** How near the edge of any of them is to the tray. Less than 0 is behind it. */
   const nearest = (t: Toss, room: Room) => Math.min(...t.bits.map((b) => offTray(room, b) - t.radius(b) - rimOf(t, b)));
   it("is never behind the tray's pull or the tool beside it: it rolls off them, and lies beside them", () => {
-    for (const w of [320, 390, 1440]) for (const many of [1, 2, 8]) {
-      const room = { ...phone(), w, tray: standing(w, "vacuum") }, a = start(seeded(5), MOODS, room), about = `${many} on ${w}`;
-      drop(a, many, w - 125, w - 15);
+    for (const w of [320, 390, 1440]) for (const many of [1, 2, 8]) for (const tray of [standing(w, "vacuum"), toolbox(w)]) {
+      const room = { ...phone(), w, tray }, a = start(seeded(5), MOODS, room), left = tray[0][0], about = `${many} on ${w} from ${left}`;
+      drop(a, many, left + 3, w - 15);
       expect(nearest(a.t, room), about).toBeGreaterThan(-1);
       // One or two never stay on top of it.
-      if (many < 3) for (const b of a.t.bits) expect([b.on, b.x + a.t.radius(b) < w - 128], about).toEqual(["floor", true]);
+      if (many < 3) for (const b of a.t.bits) expect([b.on, b.x + a.t.radius(b) < left], about).toEqual(["floor", true]);
+    }
+  });
+  it("rolls off the toolbox in front of whoever stands beside that, and never gets stuck between the two", () => {
+    // Two of them as big as they are with the scenery over a whole phone.
+    const k = 0.92, boxes: Room["boxes"] = new Map([[IDS[0], { x: 76, y: 465, k }], [IDS[1], { x: 207, y: 465, k }]]);
+    for (let n = 1; n < 6; n++) {
+      const room: Room = { ...phone(), shelf: null, boxes, tray: toolbox(390) }, a = start(seeded(n), MOODS, room);
+      drop(a, 2, 330, 380);
+      for (const b of a.t.bits) expect([b.on, room.floor - b.y < 40, b.x < 276], `${n}`).toEqual(["floor", true, true]);
+      expect(a.hits).toEqual([]);
     }
   });
   it("can lie where a tool was, and is pushed out of there when that comes back", () => {

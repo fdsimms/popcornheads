@@ -1,44 +1,60 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { useHome } from "../have.tsx";
-import { go } from "../route.tsx";
+import { useTapped } from "../settingsParts.tsx";
+import { A } from "../route.tsx";
 import { Back, Field, Page } from "../ui.tsx";
 import { SERVICES, serviceKey } from "../../../shared/rules.ts";
 
-/** What my household can watch, so an idea can say who doesn't have it. */
+/** What my household can watch, so an idea can say who doesn't have it. In Settings, and `/services` from Now. */
 export function Services() {
-  const { s, act, busy, me, say } = useApp();
+  const { s, me } = useApp();
   const home = useHome();
-  const [mine, setMine] = useState<string[]>(s.group.services[me.household] ?? []);
+  const [mine, save] = useTapped(s.group.services[me.household] ?? null, "/services", (services) => ({ services }));
   const [extra, setExtra] = useState("");
-  const has = (x: string) => mine.some((m) => serviceKey(m) === serviceKey(x));
-  const flip = (x: string) => setMine(has(x) ? mine.filter((m) => serviceKey(m) !== serviceKey(x)) : [...mine, x]);
-  // The usual ones, then any others that somebody here has named.
-  const all = [...SERVICES, ...s.group.services.flatMap((l) => l ?? []), ...mine].filter((x, i, list) => list.findIndex((y) => serviceKey(y) === serviceKey(x)) === i);
-  const add = extra.trim() && !has(extra) ? [...mine, extra.trim()] : mine;
+  // Any others that somebody here had named when this opened, or that were added since, so one that's tapped off can be tapped on again.
+  const [named, setNamed] = useState(() => s.group.services.flatMap((l) => l ?? []));
+  const has = (x: string) => !!mine?.some((m) => serviceKey(m) === serviceKey(x));
+  const flip = (x: string) => save(has(x) ? mine!.filter((m) => serviceKey(m) !== serviceKey(x)) : [...(mine ?? []), x]);
+  const all = [...SERVICES, ...named, ...(mine ?? [])].filter((x, i, list) => list.findIndex((y) => serviceKey(y) === serviceKey(x)) === i);
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    const x = extra.trim();
+    if (!x) return;
+    setNamed([...named, x]);
+    if (!has(x)) flip(x);
+    setExtra("");
+  };
   return (
-    <Page>
-      <Back title="Streaming services" />
-      <main>
-        <form className="stack" style={{ gap: "1.5rem" }} onSubmit={async (e) => {
-          e.preventDefault();
-          if (await act("/services", { services: add })) (say("Saved."), go("/"));
-        }}>
-          <p>Tap the ones {home} have. Ideas will show who can't watch them.</p>
-          <div className="row fit" role="group" aria-label="Streaming services">
-            {all.map((x) => <button key={x} type="button" className="btn" aria-pressed={has(x)} onClick={() => flip(x)}>{x}</button>)}
-          </div>
-          <Field label="Something else" optional>
-            {(id) => (
-              <div style={{ display: "flex", gap: "0.5rem" }}>
-                <input id={id} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Crunchyroll" maxLength={30} />
-                <button type="button" className="btn" disabled={!extra.trim()} onClick={() => (setMine(add), setExtra(""))}>Add</button>
-              </div>
-            )}
-          </Field>
-          <button className="btn main tall" disabled={busy}>{add.length ? "Save" : home === "you" ? "Save, I don't have any" : "Save, we don't have any"}</button>
-        </form>
-      </main>
-    </Page>
+    <>
+      <section className="stack">
+        <p>Tap the ones {home} have. Ideas will show who can't watch them.</p>
+        <div className="row fit" role="group" aria-label="Streaming services">
+          {all.map((x) => <button key={x} type="button" className="btn" aria-pressed={has(x)} onClick={() => flip(x)}>{x}</button>)}
+          <button type="button" className="btn" aria-pressed={mine?.length === 0} onClick={() => save([])}>{home === "you" ? "I don't have any" : "We don't have any"}</button>
+        </div>
+      </section>
+      <form onSubmit={add}>
+        <Field label="Something else" optional>
+          {(id) => (
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <input id={id} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Crunchyroll" maxLength={30} />
+              <button className="btn" disabled={!extra.trim()}>Add</button>
+            </div>
+          )}
+        </Field>
+      </form>
+    </>
   );
 }
+
+/** `/services`, for whoever hasn't said yet and tapped that on Now. */
+export const FirstServices = () => (
+  <Page>
+    <Back title="Streaming services" />
+    <main className="loose">
+      <Services />
+      <A href="/" className="btn main tall">Done</A>
+    </main>
+  </Page>
+);
