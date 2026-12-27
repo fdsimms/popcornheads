@@ -46,6 +46,7 @@ export const ICONS = {
   talk: "M4 5h16v11h-9l-4 4v-4H4z",
   react: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM9.2 9.6v.6M14.8 9.6v.6M8.4 14q3.6 3.4 7.2 0",
   ask: "M8.6 9.4a3.5 3.5 0 1 1 5.2 3.1Q12 13.5 12 15.4M12 19.2h.01",
+  info: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01",
   lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
   play: "M8 5l11 7-11 7z",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
@@ -70,7 +71,7 @@ export function useBack(back: string) {
 }
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, the Join page's and Make your box's own. */
-export function Page({ children, tab, of, lay = "side" }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out" }) {
+export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
@@ -101,10 +102,18 @@ export function Page({ children, tab, of, lay = "side" }: { children: ReactNode;
         </nav>
       )}
       <div className={`page ${lay}`}>{children}</div>
-      {!l && <Floor />}
+      {!l && !bare && <Floor />}
     </div>
   );
 }
+
+/** A screen that's still loading. It has no popcorn along the bottom, which would flash up by itself before the page arrives. `children` is what's known already. */
+export const Loading = ({ children }: { children?: ReactNode }) => (
+  <Page bare>
+    {children}
+    <main><p className="wait">Loading</p></main>
+  </Page>
+);
 
 /** A screen reached from another: its name, and the way back. */
 export function Back({ title, to = "/", label = "Back" }: { title: string; to?: string; label?: string }) {

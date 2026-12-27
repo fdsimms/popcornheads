@@ -21,8 +21,8 @@ export const hitText = (names: string[], pieces: number) => `${listText(names)} 
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
-/** How many pieces a sneeze sends out of a box, and how long until they go home, in seconds. */
-const SNEEZED = 4, HOME = 2.8;
+/** How many pieces a sneeze sends out of a box. */
+const SNEEZED = 4;
 /** With this many loose, the hand vacuum comes out. It stays until there are none and it's been let go of. */
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
@@ -1144,8 +1144,8 @@ export class Toss {
   }
 
   /**
-   * Somebody has sneezed (idle.ts), and a few pieces jump out of their box. Nobody threw them, so none is ever a hit: they go past everyone else, lie about
-   * for a moment and then go home, or a page that's left open would slowly be covered in popcorn. One that somebody picks up or cuts isn't part of it anymore.
+   * Somebody has sneezed (idle.ts), and a few pieces jump out of their box. Nobody threw them, so none is ever a hit: and afterwards they lie where they fell
+   * like any other loose popcorn, until somebody clears it up (the owner's choice, 27 December 2026, over them going back into the box by themselves).
    */
   sneeze(person: string, side: -1 | 1) {
     const t = this.tubs.get(person);
@@ -1155,18 +1155,14 @@ export class Toss {
     t.squashV += 9;
     t.rockV += side * 2;
     t.hat.nudge(side * 2.6);
-    const out: Bit[] = [];
     for (let i = 0; i < Math.min(SNEEZED, t.pile.pieces.length >> 1); i++) {
       const p = t.pile.nearest(60 + (i - 1.5) * 14, 0), b = p && this.pluck(t, p.id);
       if (!b) continue;
       const far = i / (SNEEZED - 1);
       Object.assign(b, { vx: side * (40 + 230 * far) + this.between(-40, 40), vy: -this.between(620, 760) + far * 160, spin: side * this.between(5, 14), jolted: true });
-      out.push(b);
     }
-    // Nobody is picking at it, so it doesn't hurt, and nothing grows back while they're still on their way.
+    // Nobody is picking at it, so it doesn't hurt.
     t.ouchTill = 0;
-    t.growAt = this.clock + HOME + 2;
-    this.later(HOME, () => out.forEach((b, i) => this.bits.includes(b) && !b.thrown && !b.half && this.sendHome(b, i * 0.16)));
   }
   /** The box a loose piece goes back to: its own, or for one that was thrown from somewhere else, the nearest it can drop into. */
   private homeOf(b: Bit): Tub | undefined {

@@ -5,7 +5,7 @@ import type { Dressed } from "../parts.ts";
 import { Box } from "../popcorn.tsx";
 import { A, go } from "../route.tsx";
 import { talkPath } from "../saying.tsx";
-import { Facts, Field, ICONS, LOGO, Name, Page, Poster, Sure, Thumb, Ticket, kindText, title } from "../ui.tsx";
+import { Facts, Field, ICONS, LOGO, Name, Page, Poster, Sure, Thumb, Ticket, kindText, title, Loading } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
 import { Carton, Out } from "./Join.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
@@ -46,7 +46,7 @@ export function Invited({ code }: { code: string }) {
   }, [at]);
   useEffect(() => void load().catch((e) => setError(messageOf(e))), [load]);
   if (!view) {
-    if (!error) return <Page><main><p className="wait">Loading</p></main></Page>;
+    if (!error) return <Loading />;
     return <Carton name="Popcornheads" sub={ONE}><p className="bad" role="alert">{error}</p><SignIn /></Carton>;
   }
   if (view.state !== "open") {

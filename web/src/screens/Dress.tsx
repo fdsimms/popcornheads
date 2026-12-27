@@ -243,19 +243,21 @@ function OnOff({ thing: { part, id, name }, on, onPick }: { thing: Thing; on: Dr
 /** A show's prize, at the top of its things: in gray, and only there to look at, until you've won it. */
 function Won({ show, on, onPick }: { show: ShowId; on: Dressed; onPick: (part: Part, id: string) => void }) {
   const { s, me } = useApp();
+  const [why, setWhy] = useState(false);
   const prize = prizeOf(show);
   if (!prize) return null;
   const prizes = s.prizes.filter((z) => showFor(z) === show), mine = prizes.find((z) => z.person === me.id);
   const others = s.people.filter((p) => p.id !== me.id && prizes.some((z) => z.person === p.id)).map((p) => p.name);
   return (
-    <div className="sort" role="group" aria-label="Prize">
-      <p><b>Prize</b><span>{on.outfit[prize.part] === prize.id && prize.name}</span></p>
+    <div className="sort" role="group" aria-label="Finale Prize">
+      <p><b>Finale Prize<button type="button" className="why" aria-label="How to win the Finale Prize" aria-expanded={why} onClick={() => setWhy(!why)}><Icon d={ICONS.info} size={18} /></button></b><span>{on.outfit[prize.part] === prize.id && prize.name}</span></p>
+      {why && <span>Each season of {showName(show)} has one question for this prize. The closest guess wins it. If there's a tie, everyone votes on who gets it.</span>}
       <div className="grid two">
         {mine ? <OnOff thing={prize} on={on} onPick={onPick} /> : (
           <div className="cell locked" role="img" aria-label={`${prize.name}, which you haven't won`}><Up part={prize.part} id={prize.id} on={{ ...on, gray: true }} /><span className="padlock"><Icon d={ICONS.lock} size={18} /></span></div>
         )}
         <div className="tight">
-          <span className="b">{mine ? "You won this" : `Have the closest guess about ${showName(show)} to win this`}</span>
+          {mine && <span className="b">You won this</span>}
           {mine && <span>{mine.words}</span>}
           {others.length > 0 && <span>{listText(others)} won it{mine ? " too" : ""}</span>}
         </div>

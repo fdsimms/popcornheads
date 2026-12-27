@@ -253,7 +253,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   hasn't said, so neither lasts, and a mouth that's munching never turns down. Everything ends the way a face always is, or it jumps (`server/test/idle.test.ts`). New
   eyes, glasses or a new mouth go in the lists at the top of `shared/idle.ts`, or only what suits any face happens on them.
 - **A sneeze sends real popcorn out of the box on Now** (`sneeze`, `shared/toss.ts`; the owner asked for the popcorn and an "Achoo!", 27 December 2026). Nobody threw it, so it goes
-  past everyone, is never a hit and isn't sent to anyone, and it goes home by itself, or a page that's left open would fill up with popcorn. Everywhere else it's drawn (`OUT`,
+  is never a hit and isn't sent to anyone, and it lies where it fell like any other loose popcorn (the owner's choice, 27 December 2026, over it going back into the box by itself). Everywhere else it's drawn (`OUT`,
   `web/src/moves.ts`). A kiss lets go of the heart it already has, so there are never two of them.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
