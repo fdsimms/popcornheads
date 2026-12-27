@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { useApp } from "./app.tsx";
-import { CaughtUp, titleIn } from "./asking.tsx";
+import { CaughtUp, titleIn, waitingFor } from "./asking.tsx";
 import { Box } from "./popcorn.tsx";
 import { A, go } from "./route.tsx";
 import { Back, Choice, Field, Page, Sure, title as called } from "./ui.tsx";
@@ -98,7 +98,7 @@ function List() {
         {all.map((x) => <One key={x.id} x={x} from={from(x)} mine={mine} />)}
         {later.map((x) => {
           const t = titleIn(s, x.title);
-          return t && <CaughtUp key={x.title} t={t} to={x.episode} text={`There's something from ${t.name} that could give away what you haven't seen. It's for when you've seen episode ${x.episode}.`} />;
+          return t && <CaughtUp key={x.title} t={t} to={x.episode} text={waitingFor(t, x.episode)} />;
         })}
       </main>
     </Page>

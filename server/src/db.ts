@@ -446,6 +446,15 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE questions ADD COLUMN leaves INTEGER NOT NULL DEFAULT 0;
   CREATE UNIQUE INDEX questions_weekly ON questions(title_id, locks, weekly) WHERE weekly IS NOT NULL;
   `,
+  `
+  -- What a group has around everyone's boxes on Now while a show is on (scenery.ts). There's no row until somebody changes it.
+  CREATE TABLE scenery (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    place TEXT NOT NULL,                 -- where the show is: PLACES in shared/scenery.ts
+    things TEXT NOT NULL,                -- a JSON list
+    PRIMARY KEY (group_id, place)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

@@ -218,7 +218,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   there, short enough to fit beside its name. Saved outfits are a row at the top, tried on and picked the same way. It lists what Settings does, so ask `offeredBySet` with what they've won (`wonBy`).
 - **Something else in a hand never changes the rest of the box** (`seat`, `shared/toss.ts`), because trying things on would fill it up again and put its hat back. What it was
   doing with the last thing is over, so a trick that does something later checks that it's still being held. What somebody puts on is told to the
-  group's other phones at once (`tellDressed`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.
+  group's other phones at once (`tellChanged`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.
 - **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at
   it on the phone it was thrown on, and that phone still decides. One that was already on its way is up to their own phone.
 - **A machete or a sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past
@@ -242,6 +242,22 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
+- **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle). There's one for the group, anyone in it
+  can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
+  what has happened in it. An id that has shipped is never renamed or removed.
+- **Scenery goes with the place a season is in, and most things with that season alone** (`PLACES`, and `from` and `season` in `THINGS`; the owner's choice, 27 December 2026, over all of it going with the show). So
+  something new from what's on gets that season's number, as the crab tree has. Only what suits the place in any season (a palm tree) goes without one, and only what suits the show anywhere (a campfire) is from the show
+  itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
+- **Something in the scenery that's from an episode waits until you've seen it** (`episode`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)
+  is the only place that answers with what's there, and it leaves out what waits for you. So does a tap on it that's told to the other phones (`whoKnows`). Anything new that shows or tells one gets a case in `server/test/scenery.test.ts`.
+  The owner mostly asks for new things after the group has watched what they're from. When the owner doesn't say which episode that is, ask how far the group has got, and use that. What the place is only like, as ferns are, has none.
+- **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
+  of the picture first, and covered most of it.
+- **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
+  whoever is in it sits up high enough that its side is under their mouth (`boat`), however wide the screen is.
+- **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab can also be
+  pulled off its tree and dropped anywhere: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it
+  weren't there, and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
 - **A page or card about one show or game takes its colors from the picture** (`shared/look.ts`, `inLook`). Everything else is the app's own butter
   yellow, with the main button in cherry. Screens use the names at the top of `web/src/styles.css`, never a color, so a piece works on either.
   `server/test/look.test.ts` checks that any picture's page can be read.
