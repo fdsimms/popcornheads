@@ -158,6 +158,10 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
   die, which the owner didn't want.
+- **Two taps on your own box shake off what landed on it, only on Now** (`tap` and `shed`, `shared/toss.ts`; the owner asked for it, 27 December 2026): what's on top, anybody
+  else's popcorn that filled a gap, and what's lying on a lid. They can be anywhere on the box. The first does what a tap always did, and so does the second when it's on
+  what they're holding. With nothing to shake off at the first, the second is only another tap. With nothing in their hand, a tap waits for a second one before it opens the menu, but only when
+  there's something to shake off. What comes off falls past everyone and is never a hit. It's told to the other phones as `shook` (`/popcorn/shake`), and each shakes off what's on that box there.
 - **Tapping what a box is holding does something, only on Now** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
