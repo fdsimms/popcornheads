@@ -4,6 +4,8 @@
 export interface Igdb {
   /** By IGDB slug. A slug it doesn't know is left out. */
   games(slugs: string[]): Promise<Map<string, { art: string | null; hours: number | null }>>;
+  /** The slugs of the games IGDB says are like one. */
+  like(slug: string): Promise<string[]>;
 }
 
 const SLUG = /^[a-z0-9]+(-+[a-z0-9]+)*$/;
@@ -26,6 +28,11 @@ export function liveIgdb(id: string, secret: string, fetcher: typeof fetch = fet
     return (await res.json()) as any[];
   }
   return {
+    async like(slug) {
+      if (!SLUG.test(slug)) return [];
+      const [game] = await ask("games", `fields similar_games.slug; where slug = "${slug}"; limit 1;`);
+      return ((game?.similar_games ?? []) as any[]).map((g) => String(g.slug)).filter((s) => SLUG.test(s));
+    },
     async games(slugs) {
       const clean = [...new Set(slugs)].filter((s) => SLUG.test(s)).slice(0, 500);
       if (!clean.length) return new Map();

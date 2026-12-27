@@ -25,6 +25,7 @@ import * as talk from "./talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
+import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { createTossing, putUp, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import type { Volley } from "../../shared/thrown.ts";
@@ -494,6 +495,18 @@ export function createApp(deps: Deps) {
   });
   change("/releases/:id/hide", (ctx, _b, id) => {
     db.prepare("UPDATE releases SET hidden = 1 WHERE id = ?").run(release(ctx, id).id);
+  });
+
+  // Suggestions
+  change("/suggestions/:id/shelve", async (ctx, _b, id) => {
+    await shelveSuggestion(ctx, sources, id);
+  });
+  change("/suggestions/:id/hide", (ctx, _b, id) => hideSuggestion(ctx, id));
+  me.get("/suggestions/:id/about", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    const s = getSuggestion(c.get("ctx"), c.req.param("id"));
+    const show = s.source === "tvmaze" ? ((await sources.show(s.source_id))?.about ?? "") : await read(s.source_id);
+    return c.json({ show, season: "" } satisfies About);
   });
 
   // Settings

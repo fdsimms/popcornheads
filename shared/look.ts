@@ -12,6 +12,8 @@ export interface Look {
   shade: string;
   /** Cards and quiet buttons on the page. `ink` reads on it too. */
   soft: string;
+  /** Set into the page, such as the window where what everyone says is. `ink` reads on it too. */
+  well: string;
   main: string;
   onMain: string;
 }
@@ -53,7 +55,8 @@ export function look([main, accent]: Colors): Look {
     const page = apart({ l: Math.max(l, 0.74), c: Math.min(c, 0.15), h }, ink, 7, true);
     const at = hexToLch(page);
     const soft = lchToHex({ l: Math.min(0.97, at.l + 0.1), c: at.c * 0.55, h });
-    return { page, ink, title: ink, shade: soft, soft, main: ink, onMain: lchToHex({ l: 0.95, c: 0.03, h }) };
+    const well = lchToHex({ l: at.l - 0.06, c: at.c, h });
+    return { page, ink, title: ink, shade: soft, soft, well, main: ink, onMain: lchToHex({ l: 0.95, c: 0.03, h }) };
   }
   // Black, white and gray have no hue of their own, so they get the app's own dark plum.
   const gray = c < 0.03;
@@ -63,5 +66,6 @@ export function look([main, accent]: Colors): Look {
   const bright = accent ? hexToLch(accent) : GOLD;
   const title = apart({ l: Math.max(0.82, bright.l), c: Math.min(0.15, bright.c), h: bright.h }, page, 7, true);
   const soft = lchToHex({ l: at.l + 0.09, c: at.c, h: hue });
-  return { page, ink: apart({ l: 0.94, c: 0.04, h: 85 }, soft, 6, true), title, shade: lchToHex({ l: 0.54, c: 0.16, h: between(hue, bright.h) }), soft, main: title, onMain: page };
+  const well = lchToHex({ l: at.l - 0.09, c: at.c, h: hue });
+  return { page, ink: apart({ l: 0.94, c: 0.04, h: 85 }, soft, 6, true), title, shade: lchToHex({ l: 0.54, c: 0.16, h: between(hue, bright.h) }), soft, well, main: title, onMain: page };
 }

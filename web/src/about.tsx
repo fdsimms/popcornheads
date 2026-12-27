@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api, messageOf } from "./api.ts";
-import type { About, Title } from "../../shared/types.ts";
+import type { About } from "../../shared/types.ts";
 
 // What a show, a season, a game or a movie is about. A season's can give away what came before it, so it's only there for whoever taps.
 
@@ -16,7 +16,7 @@ export function SeasonAbout({ season, text }: { season: number; text: string }) 
 }
 
 /** On an idea's card: what it is, then its season. */
-export function TitleAbout({ t }: { t: Title }) {
+export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: { id: string; name: string; season: number | null }; from?: string }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState<About | null>(null);
   const [error, setError] = useState("");
@@ -24,7 +24,7 @@ export function TitleAbout({ t }: { t: Title }) {
     setOpen(!open);
     if (open || about) return;
     setError("");
-    api<About>("GET", `/titles/${t.id}/about`).then(setAbout, (e) => setError(messageOf(e)));
+    api<About>("GET", `${from}/about`).then(setAbout, (e) => setError(messageOf(e)));
   };
   return (
     <>
