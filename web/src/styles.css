@@ -210,11 +210,17 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .flickers { animation: burn 0.5s ease-in-out infinite alternate; }
 @keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
 .arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
+/* Over everyone, and never in the way of a tap. It's only there while it pours (`pour`, camp.ts). */
+.downpour { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
+/* Across from the pencil. With less motion turned on there's no rain, so there's no button either. */
+.arrange.rainmaker { right: auto; left: 0.6rem; }
+@media (prefers-reduced-motion: reduce) { .arrange.rainmaker { display: none; } }
 /* Full screen (scenery.tsx). The camp stands at the bottom, and what's behind it goes on up. It's under what's loose (.air). */
 .arrange.expand { top: 3.95rem; }
 .page > .poster:has(> .scenery.full) { position: fixed; inset: 0; z-index: 2; width: auto; height: auto; max-height: none; aspect-ratio: auto; margin: 0; border-radius: 0; }
 .poster:has(> .scenery.full) > .edge { display: none; }
 .scenery.full ~ .arrange { top: calc(0.6rem + var(--notch)); right: calc(0.6rem + env(safe-area-inset-right)); }
+.scenery.full ~ .arrange.rainmaker { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
 body:has(.scenery.full) .nav { display: none; }
 /* The boxes grow with the camp. */
 .scenery.full { container-type: size; }
@@ -683,6 +689,9 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .pick > .thumb { width: 7rem; height: auto; min-height: 7rem; align-self: stretch; border-radius: 0; }
 .pick > .body { flex: 1; min-width: 0; padding: 1rem; display: flex; flex-direction: column; justify-content: center; gap: 0.375rem; }
 .days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr)); gap: 0.625rem; }
+.days > .btn { flex-direction: column; border-radius: 26px; }
+/* What you or somebody else has on then (conflicts.tsx). */
+.clash { display: block; font-size: 0.875rem; font-weight: 500; overflow-wrap: anywhere; }
 
 /* The three votes, each drawn as your own box. */
 .votes { display: flex; gap: 0.625rem; }
@@ -1302,3 +1311,6 @@ button.band { cursor: pointer; }
 .bubble[aria-pressed="true"] { border-color: var(--pick); }
 .bubble .tail { position: absolute; left: -13px; bottom: 1px; width: 16px; height: 20px; overflow: visible; fill: var(--soft); }
 .wanting { display: flex; flex-wrap: wrap; gap: 0.15rem; }
+/* "Where to find it", under the calendar link (conflicts.tsx). */
+details > summary { cursor: pointer; font-weight: 700; min-height: 2.75rem; display: list-item; align-content: center; }
+details > p { margin-top: 0.75rem; }

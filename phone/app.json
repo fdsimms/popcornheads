@@ -22,6 +22,10 @@
     "plugins": [
       "./plugins/withCard",
       "./plugins/withIcons",
+      ["expo-calendar", {
+        "calendarPermission": "Popcornheads shows what you've already got on when you pick a night. Event names stay on this iPhone, and your group only sees when you're busy.",
+        "remindersPermission": "Popcornheads doesn't read your reminders."
+      }],
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#FFC94A" }]
     ]
   }

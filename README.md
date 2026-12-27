@@ -39,7 +39,7 @@ come up at every finale: what's next, and when.
 - **Prizes**: one question for each show is for its prize, something for your box to hold that only whoever wins it can have, like a gold
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
-- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. Anyone can move things, add
+- **Scenery**: while Outlast: The Jungle is on, there's a camp in the jungle around everyone's boxes on Now, with a crab tree, a lean-to, a campfire and a canoe without paddles. A button makes it pour for a few seconds, on every phone that has Now open. Anyone can move things, add
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
   What's from an episode only shows up once you've seen it.
@@ -94,6 +94,11 @@ that stands for them. Up to eight people. A guest doesn't sign in, and isn't one
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
 have them on, otherwise by email, which anyone can turn off for themselves. Nights are also in a calendar anyone in the group can add (Settings).
+
+You can also connect your own calendar (Settings, What you've got on), with a private link from Google, iCloud or Outlook, or from the
+iPhone app. Picking a night then shows you what you've already got on. Everyone else only sees that you're busy, on nights that are up for
+answers or set. A link is kept on the server (and in its backups), and can read that whole calendar until you disconnect it or reset the link
+where it came from. The iPhone app sends only times.
 
 ## Running it
 

@@ -2,7 +2,7 @@ import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
-import { HIDES, type Pose, REST, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
+import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
 import type { Toss } from "../../shared/toss.ts";
 
 // The scenery from Outlast (shared/scenery.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
@@ -98,6 +98,41 @@ const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + l
 /** What's behind everything in each place, and what's at the edges of the picture, on the left. */
 export const BEHIND: Record<PlaceId, { far: string; near: string }> = { jungle: { far: JUNGLE, near: NEAR } };
 
+// A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
+// it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.
+/** How far a sheet falls before it looks the same again. */
+const SHEET = 480;
+/** How many of them are drawn one above the other, enough to reach the top of a phone that's showing the scenery over the whole screen. */
+const STACK = 5;
+/** A number from 0 to 1 that looks picked at random, and is the same on every phone. */
+const scatter = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+const drops = (n: number, long: number, wide: number, c: string, from: number) =>
+  pen(Array.from({ length: n * STACK }, (_, i) => {
+    // Across in even steps and nudged, so there are no gaps and no stripes.
+    const k = i % n, x = -300 + ((k + scatter(k + from)) / n) * 1400, y = (scatter(k * 3 + from + 7) + Math.floor(i / n) - (STACK - 1)) * SHEET;
+    return `M${num(x)} ${num(y)}l${num(-long * 0.16)} ${long}`;
+  }).join(""), wide, c);
+const splashes = (from: number) =>
+  pen(Array.from({ length: 16 }, (_, i) => { const x = ((i * 211 + from) % 860) - 40, y = -8 - ((i * 47 + from) % 150); return `M${x - 9} ${y - 7}l5 6M${x} ${y - 11}v8M${x + 9} ${y - 7}l-5 6`; }).join(""), 2.6, "#DCEFF5");
+export const RAIN =
+  `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
+  `<g class="splash0">${splashes(17)}</g><g class="splash1">${splashes(433)}</g>`;
+/** Puts the rain where it is `s` seconds in. */
+function pour(el: HTMLElement, s: number | null) {
+  const rain = el.querySelector<SVGElement>(".downpour");
+  if (!rain) return;
+  const hard = pourAt(s), at = s ?? 0;
+  rain.style.display = hard ? "block" : "none";
+  if (!hard) return;
+  const set = (name: string, attr: string, value: string) => rain.querySelector(`.${name}`)!.setAttribute(attr, value);
+  set("dark", "opacity", (hard * 0.34).toFixed(3));
+  for (const [name, speed] of [["far", 620], ["near", 940]] as const) {
+    set(name, "transform", `translate(0 ${num((at * speed) % SHEET)})`);
+    set(name, "opacity", (hard * 0.85).toFixed(3));
+  }
+  for (const i of [0, 1]) set(`splash${i}`, "opacity", Math.floor(at * 9) % 2 === i ? hard.toFixed(3) : "0");
+}
+
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");
 /** Puts everything where it is now. `el` is all of the scenery, front row included, where anyone in the canoe says how far they are from its middle. */
@@ -105,6 +140,7 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   const set = (parts: Iterable<Element>, pose: Pose, around?: string) => {
     for (const it of parts) (it.setAttribute("transform", written(pose, around)), it.setAttribute("opacity", num(pose.shows).toString()));
   };
+  pour(el, toss.stirredFor("rain"));
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")), tip = (tips * Math.PI) / 180;
   for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {

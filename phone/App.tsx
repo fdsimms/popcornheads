@@ -1,3 +1,4 @@
+import * as Calendar from "expo-calendar";
 import * as Haptics from "expo-haptics";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
@@ -6,8 +7,8 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { PhoneCard } from "./modules/card";
 import { PhoneIcon } from "./modules/icon";
 
-// The site, full screen, the card it hands over for the Lock Screen and the icon it asks for (web/src/phone.ts), and the taps it asks for
-// (web/src/buzz.ts). Everything else is the site's.
+// The site, full screen, the card it hands over for the Lock Screen, the icon and the calendar it asks for (web/src/phone.ts), and the taps it
+// asks for (web/src/buzz.ts). Everything else is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -20,6 +21,27 @@ const PAGE = { light: "#ffe9a8", dark: "#1f0c18" }, INK = { light: "#2b1020", da
 
 /** Tells the site which icons there are, and which one is on. */
 const iconsAre = async () => `window.popcornheadsIcon = ${JSON.stringify(await PhoneIcon.have())};`;
+
+/** A day on this phone's clock. */
+const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** What's on every calendar here for the next 190 days. Null when iOS says no. `ask` lets it ask. */
+async function onThePhone(ask: boolean) {
+  const { granted } = ask ? await Calendar.requestCalendarPermissions() : await Calendar.getCalendarPermissions();
+  if (!granted) return null;
+  const now = new Date();
+  const events = await Calendar.listEvents(await Calendar.getCalendars(), new Date(now.getTime() - 86_400_000), new Date(now.getTime() + 190 * 86_400_000));
+  return events
+    // Not what's marked free or called off, and not this app's own nights, from the calendar Settings offers.
+    .filter((e) => e.availability !== Calendar.Availability.FREE && e.status !== Calendar.EventStatus.CANCELED && !e.notes?.includes(WEB))
+    .slice(0, 600)
+    .map((e) => {
+      const [start, end] = [new Date(e.startDate), new Date(e.endDate)];
+      // One that lasts all day is its days, up to the day after the last.
+      const days = e.allDay ? { start: dayOf(start), end: dayOf(new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1)) } : { start: start.toISOString(), end: end.toISOString() };
+      return { ...days, title: (e.title ?? "").slice(0, 80) };
+    });
+}
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -42,9 +64,15 @@ export function App() {
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
-    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}` };
+    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read" };
     // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
     if (asked.buzz) return void Haptics.impactAsync(asked.buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
+    if (asked.calendar) {
+      // Without an answer the site says it couldn't read it.
+      const events = await onThePhone(asked.calendar === "ask").catch(() => null);
+      web.current?.injectJavaScript(`dispatchEvent(new CustomEvent("popcornheads-calendar", { detail: ${JSON.stringify(events)} })); true;`);
+      return;
+    }
     try {
       if (asked.icon !== undefined) {
         await PhoneIcon.put(asked.icon);
@@ -70,7 +98,7 @@ export function App() {
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
           // Tells the site this app can open other apps (web/src/phone.ts), and buzz, and which icons it has.
-          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = true; ${icons} true;`}
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = true; ${icons} true;`}
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}
