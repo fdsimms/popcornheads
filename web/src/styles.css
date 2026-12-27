@@ -638,9 +638,13 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .kinds > button[aria-pressed="true"] { font-weight: 800; }
 .kinds > button[aria-pressed="true"] > i { background: var(--pick); color: var(--on-pick); }
 .choices { flex: 1; padding: 1rem 0.875rem 1.25rem; display: flex; flex-direction: column; gap: 1.4rem; }
-.choices > section { display: grid; gap: 0.6rem; }
+/* Flex and not grid, so a heading inside stays pinned for as long as its section is on the screen. */
+.choices > section { display: flex; flex-direction: column; gap: 0.6rem; }
 .choices > section > p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; }
 .choices > section > p > b { font-weight: 800; }
+/* What a part is and what you have on stay under the tabs while its choices go by (the owner's choice, 27 December 2026, over the name on the choice
+ * itself). It reaches to the edges, so nothing shows beside it, and takes no more room than the words do. */
+.choices > section > p, .sort > p { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) + var(--kinds, 4.5rem) - 2px); z-index: 1; background: var(--page); margin: -0.4rem -0.875rem; padding: 0.4rem 0.875rem; }
 /* A show's title, drawn (titles.tsx): by itself over its things, on a wall of them to pick from, or over what it has for one part, which folds up. The
  * everyday things have a plain one. */
 .band { position: relative; display: block; width: 100%; padding: 0.45rem 0.6rem; border: 3px solid var(--edge, var(--line)); border-radius: 20px; background: var(--board, var(--soft)); text-align: center; }
@@ -660,7 +664,7 @@ button.band { cursor: pointer; }
 .fold > .band:not([style]) > i { color: inherit; }
 .fold > .band[aria-expanded="true"] > i { rotate: 180deg; }
 /* A show's things, sorted. */
-.sort { display: grid; gap: 0.45rem; }
+.sort { display: flex; flex-direction: column; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
 /* What it is on the left, and what you have on from it on the right, comma-separated. */
 .sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
@@ -892,6 +896,7 @@ button.band { cursor: pointer; }
   /* The strip scrolls sideways, which clips a focus ring at its edge, so it keeps room for one; the negative margin keeps its content lined up. */
   .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
+  .choices > section > p, .sort > p { top: calc(var(--kinds, 4.5rem) - 1px); margin-inline: -0.4rem; padding-inline: 0.4rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .wall { grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 45%), 1fr)); gap: 1rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
