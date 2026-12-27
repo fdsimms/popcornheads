@@ -1,4 +1,6 @@
-import type { ShowId } from "./outfit.ts";
+import { type ShowId, showFor } from "./outfit.ts";
+import { type PlaceId, placeOf } from "./scenery.ts";
+import type { Title } from "./types.ts";
 
 // Weekly questions (server/src/weekly.ts): a few questions about a show that ask themselves before every episode. One of them, which each show words
 // its own way ("Who goes home?" unless it's changed), passes an item around: whoever had it right holds it in their other hand until somebody else is right (the owner's choice, 27 December 2026,
@@ -6,12 +8,21 @@ import type { ShowId } from "./outfit.ts";
 
 export const HOME = "Who goes home?", PROPOSE = "Does anyone propose?";
 export const MOST_PEOPLE = 40, MOST_OWN = 4;
-/** What's held, by the show it's from, or the stand-in for one that hasn't been drawn. */
-export type ItemId = ShowId | "mystery";
+/** What's held, by the show it's from, or the stand-in for one that hasn't been drawn. The scroll is only from one season (`SCROLL`). */
+export type ItemId = ShowId | "scroll" | "mystery";
 /** What each drawn item is called, for the middle of a sentence. A show that isn't here yet has the mystery box. */
 export const ITEMS: Partial<Record<ShowId, string>> = { "love-is-blind": "love letter", "magnolia-motel": "Do Not Disturb sign", outlast: "ferro rod" };
 export const itemFor = (show: ShowId | null): ItemId => (show && ITEMS[show] ? show : "mystery");
-export const itemName = (item: ItemId) => (item === "mystery" ? "mystery box" : ITEMS[item]!);
+export const itemName = (item: ItemId) => (item === "mystery" ? "mystery box" : item === "scroll" ? "scroll" : ITEMS[item]!);
+/**
+ * In The Jungle it's a scroll instead of the ferro rod (the owner's choice, 27 December 2026), and it's good for something: whoever has it can vote one
+ * of the others off the island (server/src/exile.ts). It's from this episode, so whoever hasn't seen that still sees the ferro rod.
+ */
+export const SCROLL: { place: PlaceId; season: number; episode: number } = { place: "jungle", season: 1, episode: 5 };
+/** It's the season that has the scroll. Whether somebody can know that yet is for the server to say (`itemOf`, server/src/weekly.ts). */
+export const hasScroll = (t: Pick<Title, "kind" | "name" | "season">) => placeOf(t) === SCROLL.place && t.season === SCROLL.season;
+/** What's passed around for something, as far as whoever was sent it can know. */
+export const itemOn = (t: Pick<Title, "kind" | "name" | "item">): ItemId => t.item ?? itemFor(showFor(t));
 /** How far into a show with no item drawn the reminder for it comes around again, because by then there's something to go by. */
 export const ITEM_BY = 3;
 

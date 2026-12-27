@@ -9,8 +9,7 @@ import { Back, ICONS, Icon, Name, Page, People, Poster, Sure, title } from "../u
 import { isRight, locksText, rightOf } from "../../../shared/questions.ts";
 import { dayText, listText } from "../../../shared/rules.ts";
 import type { Question as Asked, Person, Title } from "../../../shared/types.ts";
-import { showFor } from "../../../shared/outfit.ts";
-import { itemFor, itemName } from "../../../shared/weekly.ts";
+import { itemName, itemOn } from "../../../shared/weekly.ts";
 
 // A question about what's on, from guessing to seeing who was right (shared/questions.ts). What it shows is what the server has sent, and that
 // never has more in it than this person can know.
@@ -83,7 +82,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
         <Picks label="Your guess" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} none={noneOf(q)} gone={q.weekly?.gone} />
       </div>
       {q.prize && <PrizeLine t={t} head={q.one ? "Guess right to win this" : "Get the most right to win this"} text={q.one ? "If nobody does, everyone votes on who gets it" : "If it's a tie, everyone votes on who gets it"} />}
-      <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not yet")} />
+      <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not guessed")} />
       <button className="btn main tall" disabled={busy || !picks || same} onClick={() => void save()}>{q.mine ? (same ? "Your guess is saved" : "Change my guess") : "Save my guess"}</button>
       <p>You can change it until guesses lock {locksText(t.kind, q.locks)}. Nobody sees yours until then.</p>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back} />}
@@ -266,7 +265,7 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
   const right = Object.values(q.guesses ?? {}).some((g) => isRight(g, happened));
   const why = q.tied ? (won.length > 1 ? "It was a tie, and so was the vote." : "It was a tie, so it went to a vote.") : right || !won.length ? null : `Nobody ${q.one ? "guessed right" : `got all ${N} right`}, so it went to the closest guess.`;
   const rest = <Everyone q={q} happened={happened} onPlay={onPlay} holding={holding} />;
-  const item = q.weekly?.pass ? itemFor(showFor(t)) : null;
+  const item = q.weekly?.pass ? itemOn(t) : null;
   if (item && won.includes(me.id)) {
     const happenedText = happened.length ? listText(happened.map((n) => q.choices[n])) : "nobody";
     const mates = s.people.filter((p) => p.id !== me.id && won.includes(p.id)), from = (q.weekly!.from).filter((id) => id !== me.id);
@@ -274,13 +273,14 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
       <Page of={t}>
         <Back title={`You took the ${itemName(item!)}`} to={back} />
         <main>
-          <div className="passed"><Box of={{ ...me, left: item! }} size="10rem" label={`Your popcornhead, holding the ${itemName(item!)}`} /></div>
+          <div className="passed"><Box of={{ ...me, left: item, spent: undefined }} size="10rem" label={`Your popcornhead, holding the ${itemName(item!)}`} /></div>
           <div className="lines">
             <span className="b">{title(t)}, episode {q.locks}</span>
             <span>You had it right: {happenedText}.</span>
             {from.length > 0 && <span>It was with {listText(from.map((id) => name(id)))}.</span>}
             {mates.length > 0 && <span>{listText(mates.map((p) => p.name))} {mates.length === 1 ? "has" : "have"} one too.</span>}
             <span>It's yours until someone takes it.</span>
+            {me.left === "scroll" && !me.spent && <span>Tap it in your hand on Now to vote someone off the island.</span>}
           </div>
           <A href={back} className="btn main tall">Done</A>
           <h2>{q.words}</h2>

@@ -62,7 +62,7 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
-- **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+- **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes and what color they are, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your popcornhead is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
@@ -80,9 +80,12 @@ come up at every finale: what's next, and when.
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
   The scoop fills up as you push it along, or in somebody's popcornhead. Flick it to throw what's in it, or hold it still over one and let go to tip it in.
   The duster brushes popcorn off a popcornhead, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
+  In the jungle there's also a ferro rod. Strike it back and forth over loose popcorn a few times to set it on fire. The rain puts it out.
   Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
   tool stays on the pointer until you click. Esc puts it back.
   Everyone else with the app open sees who gets hit and who sneezes, but not your cleaning up.
+- **The scroll**: in Outlast: The Jungle, whoever gets the weekly question right holds a scroll. Tap it in your hand on Now to vote one of the others off the
+  island, once. A helicopter takes their popcornhead away, and brings it back when the next night starts. They can still do everything in the app.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the
   bottom, and throw it. Only you see it, and the vacuum comes to the corner to clean up with.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
@@ -176,7 +179,7 @@ Dynamic Island, with everyone's popcornhead in a row. It says who you're waiting
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
 It also buzzes, which a website can't do on an iPhone: when popcorn hits your popcornhead, when a hat is knocked off, for the last three seconds before pressing play, when
-you tap what a popcornhead is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 What it doesn't have yet:
 
