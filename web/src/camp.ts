@@ -2,6 +2,8 @@ import { FROM, TO, across } from "./backdrop.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
+import { CLEARING, VIEW } from "./exileArt.ts";
+import { gust, leans } from "./wind.ts";
 import { FLOOR, ROOM, ROOM_BACK } from "./room.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
@@ -17,8 +19,8 @@ const TRUNK = "#8B6240", PALM = "#A9825A", PLANK = "#8A5733";
 const crabTree = part(
   "sway",
   strap("M-4 -150Q-40 -176 -112 -232", 17, TRUNK) + strap("M4 -160Q50 -188 124 -240", 17, TRUNK) + strap("M-62 -196Q-70 -226 -62 -256M76 -208Q72 -240 86 -262", 9, TRUNK, THIN) +
-    [[-128, -232, -62, 40], [-112, -262, -30, 42], [-72, -276, -6, 40], [138, -244, 60, 40], [118, -274, 30, 42], [84, -286, 6, 40], [-34, -262, -14, 34], [44, -268, 16, 34]].map(([x, y, a, r], i) => split(x, y, a, r, i % 2 ? LEAF : FERN)).join("") +
-    [[-146, -214, -100, 40], [152, -226, 100, 40], [-96, -238, -150, 34], [104, -248, 150, 34], [-6, -258, -22, 40], [16, -262, 24, 40]].map(([x, y, a, l], i) => leaf(x, y, a, l, 12, i % 2 ? LIME : LEAF)).join("") +
+    [[-128, -232, -62, 40], [-112, -262, -30, 42], [-72, -276, -6, 40], [138, -244, 60, 40], [118, -274, 30, 42], [84, -286, 6, 40], [-34, -262, -14, 34], [44, -268, 16, 34]].map(([x, y, a, r], i) => gust(split(x, y, a, r, i % 2 ? LEAF : FERN), x, y, 23)).join("") +
+    [[-146, -214, -100, 40], [152, -226, 100, 40], [-96, -238, -150, 34], [104, -248, 150, 34], [-6, -258, -22, 40], [16, -262, 24, 40]].map(([x, y, a, l], i) => gust(leaf(x, y, a, l, 12, i % 2 ? LIME : LEAF), x, y, Math.abs(a) > 90 ? -38 : 38)).join("") +
     strap("M-10 -60Q-34 -50 -46 -4M10 -60Q36 -48 50 -4M-6 -50Q-18 -30 -20 2M8 -48Q18 -28 22 2M-14 -74Q-58 -56 -76 -8M14 -74Q60 -58 80 -8", 9, TRUNK, THIN) +
     solid("M-20 -44Q-14 -110 -18 -160Q-20 -200 -8 -244Q4 -252 14 -244Q12 -196 20 -160Q18 -110 22 -44Q0 -34 -20 -44Z", TRUNK) +
     pen("M-8 -70Q-4 -100 -8 -130M8 -110Q11 -140 6 -176M-6 -168Q-8 -190 0 -216M2 -58V-76", 2, mix(TRUNK, DARK, 0.35)) + pen("M-13 -150Q-13 -186 -4 -230", 2.4, mix(TRUNK, "#ffffff", 0.22)),
@@ -26,7 +28,7 @@ const crabTree = part(
 /** Each crab on it is by itself, so it can be gone while it's off (shared/toss.ts). */
 const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead], i) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", part(i % 2 ? "jigs other" : "jigs", crabArt({ kind, pose, lead, k }))))).join("");
 
-const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3])).join("");
+const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => gust(leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3]), num(-from + i * 16), y, a > 90 ? -36 : 36)).join("");
 /** Its back, something to sleep on, two posts and a roof of leaves tied to them. */
 const leanTo = part(
   "falls",
@@ -42,12 +44,12 @@ export const WATER = bit(oval(0, 2, 206, 17), "#3E7F86") + pen("M-190 -4Q-160 -1
 
 const campfire =
   solid(oval(0, 0, 47, 10), "#5B4130", THIN) + strap("M-30 2L24 -14M30 2L-24 -14M0 4L4 -14", 9, BARK, THIN) + `<g class="embers" opacity="0">${bit(oval(-9, -7, 5, 1.8) + oval(10, -8, 4.4, 1.7) + oval(1, -3.4, 3.6, 1.5), FLARE) + bit(oval(-8, -7.2, 2.2, 0.8) + oval(9.4, -8.2, 1.9, 0.8), GOLD)}</g>` +
-  part("burns", part("flickers", flame(-15, -14, 1.35) + flame(17, -14, 1.2) + flame(0, -12, 2.1))) +
+  part("burns", part("flickers", leans(flame(-15, -14, 1.35), -15, -14, 46) + leans(flame(17, -14, 1.2), 17, -14, 46) + leans(flame(0, -12, 2.1), 0, -12, 40))) +
   [[-40, 2], [-24, 8], [-5, 11], [15, 10], [33, 6], [45, -1]].map(([x, y], i) => solid(oval(x, y, 10, 7.5), i % 2 ? "#A79C8F" : "#8C8279", HAIR)).join("");
 
 const frond = (a: number, l: number, c: string) => {
   const at = (x: number, y: number) => `${num(x * l)} ${num(y * l)}`;
-  return turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN));
+  return gust(turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN)), 0, 0, 15);
 };
 const nut = solid(oval(0, 0, 12.5, 13.5), "#6E4630", THIN) + bit(oval(-4, -3, 1.8) + oval(3, -4, 1.8) + oval(0, 2, 1.8), DARK);
 const palm =
@@ -60,7 +62,7 @@ const palm =
 const ferns =
   // Its frog is down behind them until they're tapped. The small ones in the middle hide the end of it, and it holds on to the two beside them.
   `<g class="peeks" opacity="0" transform="translate(0 ${HIDES})">${turn("translate(0 -56) scale(1.75)", PEEKING.frog)}</g>` +
-  turn("scale(2)", part("rustles", [[-32, 2, -60, 48], [32, 2, 60, 48], [-24, 2, -38, 60], [24, 2, 38, 60], [-13, 3, -17, 52], [13, 3, 17, 52], [-9, 4, -9, 38], [9, 4, 9, 38], [0, 5, 0, 30]].map(([x, y, a, l], i) => leaf(x, y, a, l, 14, [LIME, LEAF, FERN][i % 3])).join("") + split(-22, 6, -24, 20, LEAF) + split(23, 6, 22, 20, FERN))) +
+  turn("scale(2)", part("rustles", [[-32, 2, -60, 48], [32, 2, 60, 48], [-24, 2, -38, 60], [24, 2, 38, 60], [-13, 3, -17, 52], [13, 3, 17, 52], [-9, 4, -9, 38], [9, 4, 9, 38], [0, 5, 0, 30]].map(([x, y, a, l], i) => gust(leaf(x, y, a, l, 14, [LIME, LEAF, FERN][i % 3]), x, y, 30)).join("") + split(-22, 6, -24, 20, LEAF) + split(23, 6, 22, 20, FERN))) +
   [1, -1].map((s) => turn(`translate(${s * 30} -70) scale(${s * 1.75} 1.75)`, `<g class="holds" opacity="0">${turn("rotate(25)", PEEKING.arm)}</g>`)).join("");
 
 /** The board swings by the nail on its left (`moveCamp`). What it says is written on it by scenery.tsx. */
@@ -88,18 +90,19 @@ const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   for (let i = 0; x < TO; i++) { const w = sizes[i % sizes.length]; d += `q${w / 2} ${num(-w * 0.62 * up)} ${w} 0`; x += w; }
   return up === 1 ? `${d}V80Z` : `${d.replace(" 80V", " -2400V")}V-2400Z`;
 };
-const JUNGLE =
+/** `view` is what's out past the clearing. */
+const jungle = (view = "") =>
   bit(`M${FROM} 80V-2400H${TO}V80Z`, SKY) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), TREES) +
-  bit("M196 -170C160 -300 214 -430 330 -452C410 -500 530 -470 560 -392C604 -320 596 -240 566 -170Z", LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) +
+  bit(CLEARING, LIGHT) + bit("M300 -170L346 -456H398L372 -170ZM430 -170L452 -470H492L510 -170Z", "#ffffff", 0.2) + view +
   [-640, -470, -352, -180, 58, 176, 604, 706, 900, 1040, 1206, 1340].map((x, i) => { const w = [26, 18, 20, 28][i % 4] / 2; return bit(`M${x - w} -150Q${x - w + 4} -500 ${x - w - 6} -1200V-2400H${x + w + 6}V-1200Q${x + w - 4} -500 ${x + w} -150Z`, TRUNKS); }).join("") +
-  across(620, (x) => turn(`translate(${x + 130} 0)`, pen("M118 -2400V-420Q120 -380 128 -372M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400M664 -480V-380", 4, VINE))) +
-  bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH) + bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2) +
+  across(620, (x) => turn(`translate(${x + 130} 0)`, ["M118 -2400V-420Q120 -380 128 -372", "M150 -2400V-1200Q146 -500 236 -470Q330 -440 352 -1200V-2400", "M520 -2400V-1200Q548 -500 640 -494Q690 -490 684 -1200V-2400"].map((d) => gust(pen(d, 4, VINE), 300, -2400, -0.5)).join("") + gust(pen("M664 -492V-380", 4, VINE), 664, -492, -24))) +
+  leans(bit(bumps(FROM, -182, [92, 70, 108, 80, 96], 1), BUSH), 380, -170, 22) + leans(bit(bumps(FROM - 40, -166, [66, 94, 76, 104], 1), BUSH2), 380, -160, 18) +
   solid(`M${FROM} 80V-178${across(360, () => "q90 -14 180 -2t180 2")}V80Z`, GROUND) +
   across(340, (x) => turn(`translate(${x} 0)`, pen("M60 -150q18 -5 34 0M214 -160q16 -5 30 0M300 -138q18 -5 34 0M150 -112q18 -5 34 0M270 -96q16 -5 30 0M40 -78q16 -5 30 0", 2.8, mix(GROUND, DARK, 0.35))));
 /** The leaves closest to whoever is looking, at the left edge of the picture. The right edge has them the other way around. */
-const NEAR = split(-6, -430, 118, 84, FERN) + split(70, -480, 168, 74, LEAF) + leaf(-14, -178, 34, 92, 24, LEAF) + leaf(-10, -168, 62, 84, 22, LIME);
-/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. */
-export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string }> = { jungle: { far: JUNGLE, near: NEAR, ground: GROUND }, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR } };
+const NEAR = gust(split(-6, -430, 118, 84, FERN), -6, -430, -20) + gust(split(70, -480, 168, 74, LEAF), 70, -480, -22) + gust(leaf(-14, -178, 34, 92, 24, LEAF), -14, -178, 24) + gust(leaf(-10, -168, 62, 84, 22, LIME), -10, -168, 28);
+/** What's behind everything in each place, what's at the edges of the picture, on the left, and the color of the ground, which goes on below it in full screen. `sea` is the same as `far` with the way out to the island in it, which is only for Now (exileArt.ts). */
+export const BEHIND: Record<PlaceId, { far: string; near: string; ground: string; sea?: string }> = { jungle: { far: jungle(), sea: jungle(VIEW), near: NEAR, ground: GROUND }, "living-room": { far: ROOM_BACK, near: "", ground: FLOOR } };
 
 // A downpour, over everything: the sky going dark, two sheets of rain, and splashes on the ground. Each sheet is drawn over and over, one above the other, so
 // it can go on falling for as long as it likes. It reaches well past the picture's sides and top, for a wide window or a tall one.
@@ -121,7 +124,7 @@ export const RAIN =
   `<path class="dark" fill="#1F3550" d="M-900 -2400H1700V80H-900Z"/><g class="far">${drops(165, 26, 2, "#B9D9E8", 31)}</g><g class="near">${drops(100, 44, 3.4, "#E3F4FA", 577)}</g>` +
   `<g class="splash0">${splashes(17)}</g><g class="splash1">${splashes(433)}</g>`;
 /** Puts the rain where it is `s` seconds in. */
-function pour(el: HTMLElement, s: number | null) {
+function pour(el: HTMLElement, s: number | null, { near, t }: Toss["wind"]) {
   const rain = el.querySelector<SVGElement>(".downpour");
   if (!rain) return;
   const hard = pourAt(s), at = s ?? 0;
@@ -130,7 +133,7 @@ function pour(el: HTMLElement, s: number | null) {
   const set = (name: string, attr: string, value: string) => rain.querySelector(`.${name}`)!.setAttribute(attr, value);
   set("dark", "opacity", (hard * 0.34).toFixed(3));
   for (const [name, speed] of [["far", 620], ["near", 940]] as const) {
-    set(name, "transform", `translate(0 ${num((at * speed) % SHEET)})`);
+    set(name, "transform", `translate(0 ${num((at * speed) % SHEET)})${near ? ` skewX(${num(near * (14 + Math.sin(t * 7) * 6))})` : ""}`);
     set(name, "opacity", (hard * 0.85).toFixed(3));
   }
   for (const i of [0, 1]) set(`splash${i}`, "opacity", Math.floor(at * 9) % 2 === i ? hard.toFixed(3) : "0");
@@ -141,19 +144,31 @@ const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
 const pose = (parts: Iterable<Element>, to: Pose, around?: string) => {
   for (const it of parts) (it.setAttribute("transform", written(to, around)), it.setAttribute("opacity", num(to.shows).toString()));
 };
-/** Puts one thing as it is `s` seconds after a tap, or as it always is. */
-export function poseThing(thing: Element, id: ThingId, s: number | null) {
-  for (const [name, to] of posesOf(id, s)) pose(thing.querySelectorAll(`.${name}`), to, name === "hangs" ? NAIL : "");
+/** Puts one thing as it is `s` seconds after a tap, or as it always is. `blown` is what the wind makes of that. */
+export function poseThing(thing: Element, id: ThingId, s: number | null, blown = (_: string, to: Pose) => to) {
+  for (const [name, to] of posesOf(id, s)) pose(thing.querySelectorAll(`.${name}`), blown(name, to), name === "hangs" ? NAIL : "");
 }
+/** Under a helicopter (shared/wind.ts), a tree bends, the board swings on its nail, and a fire is flattened. */
+const blownBy = ({ wind }: Toss, thing: Element) => {
+  if (!wind.near) return undefined;
+  const r = thing.getBoundingClientRect(), x = r.x + r.width / 2, push = wind.pushAt(x), w = wind.forceAt(x), by = Math.sin(wind.t * 6.1 + r.x) * w;
+  return (name: string, to: Pose): Pose => {
+    if (name === "sway") return { ...to, turn: to.turn + push * 2 + by * 2.4 };
+    if (name === "hangs") return { ...to, turn: to.turn + push * 5 + Math.sin(wind.t * 9) * w * 9 };
+    if (name === "burns") return { ...to, tall: to.tall * (1 - w * 0.34 + by * 0.16), wide: to.wide * (1 + w * 0.12) };
+    if (name === "falls") return { ...to, lean: to.lean - push * 2.5 - by * 2 };
+    return to;
+  };
+};
 /** Puts everything where it is now. `el` is all of the scenery, front row included, where anyone in the canoe says how far they are from its middle. */
 export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
-  pour(el, toss.stirredFor("rain"));
+  pour(el, toss.stirredFor("rain"), toss.wind);
   el.classList.toggle("pouring", pourAt(toss.stirredFor("rain")) > DOUSES);
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
-  const tips = rockAt(toss.stirredFor("canoe")), tip = (tips * Math.PI) / 180;
+  const tips = rockAt(toss.stirredFor("canoe")) + toss.wind.near * (Math.sin(toss.wind.t * 5.3) * 2.6 + Math.sin(toss.wind.t * 8.9) * 1.1), tip = (tips * Math.PI) / 180;
   for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {
     const id = thing.dataset.thing as ThingId, { burning } = toss;
-    poseThing(thing, id, toss.stirredFor(id));
+    poseThing(thing, id, toss.stirredFor(id), blownBy(toss, thing));
     if (id === "campfire" && burning < 1) {
       pose(thing.querySelectorAll(".burns"), { ...REST, wide: 0.35 + burning * 0.65, tall: burning, shows: burning ? 1 : 0 });
       pose(thing.querySelectorAll(".embers"), { ...REST, shows: toss.embers });
