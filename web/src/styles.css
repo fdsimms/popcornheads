@@ -206,6 +206,18 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
 .sticker > svg { position: absolute; inset: 0; }
 .sticker > b { position: relative; font: 400 1.05rem/1.02 "Bagel Fat One", "Arial Black", sans-serif; max-width: 4rem; }
+/* Signing in (welcome.tsx). How long it takes to leave is there too. */
+.welcome { position: fixed; inset: 0; z-index: 30; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1rem; background: var(--page); color: var(--ink); text-align: center; animation: over 0.2s; transition: opacity 0.35s; }
+.welcome.leaving { opacity: 0; pointer-events: none; }
+.welcome > div { position: relative; width: min(11rem, 50vw, 30dvh); }
+.welcome .box { display: block; position: relative; z-index: 1; overflow: visible; transform-origin: 50% 100%; }
+.welcome .spray { z-index: 0; bottom: 65%; animation-fill-mode: both; }
+.welcome p { margin: 0; display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.welcome b { font: 400 2.6rem/1.1 "Bagel Fat One", "Arial Black", sans-serif; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome .box { animation: pop 0.45s 0.15s ease-out backwards; }
+  .welcome p { animation: put 0.35s 0.3s ease-out backwards; }
+}
 @keyframes pop { 0% { transform: scale(0.72); } 55% { transform: scale(1.13); } }
 @keyframes drop { 0% { transform: translateY(-5rem); opacity: 0; } }
 .pop { animation: pop 0.38s ease-out; transform-origin: 50% 100%; }
