@@ -625,7 +625,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .frog.fly .wings { transform-origin: 0 -2.5px; animation: buzz 0.07s ease-in-out infinite alternate; }
 .frog.fly .pupil { animation: follow 3.4s ease-in-out; }
 .frog.fly .torso { animation: lunge 3.4s ease-in-out; }
-.frog.fly .gape { animation: gape 3.4s step-end; }
+.frog.fly :is(.gape, .lip) { animation: gape 3.4s step-end; }
 .frog.fly .smile { animation: unsmile 3.4s step-end; }
 .frog.fly .shut { animation: gulp 3.4s step-end; }
 .frog.fly .throat { animation: swallow 3.4s ease-in-out; }

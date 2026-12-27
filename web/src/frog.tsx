@@ -48,7 +48,8 @@ export function Frog({ svg, at, doing }: { svg: string; at?: string; doing: Doin
   return (
     <g transform={at} className={doing ? `frog ${doing.act}` : "frog"} style={{ "--side": doing?.side ?? 1 } as CSSProperties}>
       <Art svg={svg} />
-      {doing?.act === "fly" && <Art svg={CATCH} at={`scale(${doing.side} 1)`} />}
+      {/* For the left side all of it is mirrored, its lean with the frog's body too, so in here it leans as for the right. */}
+      {doing?.act === "fly" && <g style={{ "--side": 1 } as CSSProperties}><Art svg={CATCH} at={`scale(${doing.side} 1)`} /></g>}
       {words && ["rib", "bit"].map((word, i) => <g key={word} transform={i ? "translate(17 -23) rotate(14)" : "translate(-17 -21) rotate(-14)"}><text className={word} textAnchor={i ? "start" : "end"}>{word}</text></g>)}
     </g>
   );
