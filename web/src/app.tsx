@@ -1,6 +1,7 @@
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, messageOf } from "./api.ts";
 import { useCardOnPhone } from "./phone.ts";
+import { usePhoneCalendar } from "./conflicts.tsx";
 import { DEMO } from "./route.tsx";
 import type { Live, Person, State } from "../../shared/types.ts";
 
@@ -95,6 +96,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
     },
     [refresh, say],
   );
+  usePhoneCalendar(!!s?.calendar.phone, (events) => void act("/calendar/phone", { events }));
 
   const hear = useCallback((live: Live) => setS((old) => (old && old.sentAt <= live.sentAt ? { ...old, ...live } : old)), []);
 
