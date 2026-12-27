@@ -1,6 +1,6 @@
 import type { Mood } from "./boxes.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
-import { GRAVITY, type Ground, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
+import { GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, sitsOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
@@ -22,6 +22,10 @@ const MOST_LOOSE = 44;
 export const CLUTTER = 10;
 /** How far from its mouth the vacuum pulls a piece in, and how close one gets before it's gone, next to a box 64 pixels wide. */
 const SUCKS = 85, GULP = 20;
+/** How much nearer than popcorn an animal that's sitting on its box has to be for the vacuum to get it. */
+const SNATCHES = 0.6;
+/** How far the vacuum is tipped, in degrees, and where along its rim an animal gets hold of it, in pixels from the middle. The first one there gets the middle. */
+export const TIPPED = 38, GRIPS = [0, -9, 9] as const;
 /** How many of the pieces it has taken can be seen inside it. */
 const SEEN_INSIDE = 7;
 /** How far a piece is tugged before it comes off. */
@@ -142,6 +146,8 @@ interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   puff: { n: number; size: number; v: number; to: number; till: number; gone: number };
   /** It got a fright, until then. */
   scareTill: number;
+  /** Which of `GRIPS` its animal has, or is after. */
+  grip: number;
   lift: number;
   pile: Pile;
   worn: Seated["hat"];
@@ -321,7 +327,7 @@ export class Toss {
       const pile = new Pile(shape, mood);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
       this.tubs.set(id, {
-        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, scareTill: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, id, shape, flavor, mood, hand, act: null, hopAt: -9, lift: 0, cut: null, shade: { turn: 0, dent: 0 }, away: false, puff: { n: 0, size: 1, v: 0, to: 1, till: 0, gone: 0 }, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), covered: { print, face, hat, shape }, crabs: new Map(), spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, ...at, doing: null },
       });
       for (const [k, h] of this.hands) if (h.tub === old) this.hands.delete(k);
@@ -534,7 +540,13 @@ export class Toss {
     // It hangs back when the box leans, and is shaken when what it's on drops.
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
-    if (!t.hat.tick(dt, ground, at, turn)) return;
+    const rim = this.rimFor(t), held = !!t.hat.loose?.cling;
+    if (rim && t.hat.on && Math.hypot(rim.x - at[0], rim.y - at[1]) < rim.reach * SNATCHES && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) t.squashV -= 4;
+    const back = t.hat.tick(dt, ground, at, turn, rim), holds = !!t.hat.loose?.cling;
+    if (holds !== held) this.stale = true;
+    // Beside it, or under it when there's no room for that on the left.
+    if (rim && holds && !held) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, "Eep!");
+    if (!back) return;
     // An animal lands on its feet, and doesn't rock.
     if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
@@ -573,7 +585,7 @@ export class Toss {
       if (!crab || !l) continue;
       const { at, turn } = this.crabAt(t, c), [home] = this.at(t, c.x, c.y);
       if (l.on && !l.back) l.x += clamp(home - l.x, -SIDEWAYS * dt, SIDEWAYS * dt);
-      if (!crab.tick(dt, ground, at, turn)) continue;
+      if (!crab.tick(dt, ground, at, turn, null)) continue;
       t.crabs.delete(c.id);
       t.squashV += 1.5;
       t.stale = true;
@@ -1237,6 +1249,19 @@ export class Toss {
   private gulp(b: Bit) {
     this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
     this.remove(b);
+  }
+  /** Where the animal off this box can get hold of the vacuum: the place it has, or the first that's free. There isn't one while the vacuum is off, or when they're all taken. */
+  private rimFor(t: Tub): Rim | null {
+    const m = this.mouth;
+    if (!m || !t.hat.hops) return null;
+    if (!t.hat.loose?.cling) t.grip = GRIPS.findIndex((_, i) => ![...this.tubs.values()].some((o) => o.grip === i && o.hat.loose?.cling));
+    if (t.grip < 0) return null;
+    const along = GRIPS[t.grip], a = (TIPPED * Math.PI) / 180;
+    return { x: m.x + Math.sin(a) * along, y: m.y + Math.cos(a) * along, reach: SUCKS * this.size };
+  }
+  /** Every animal that's hanging from the vacuum: where along the rim, and how many pixels one of the drawing's units is. */
+  get clinging(): { along: number; k: number }[] {
+    return [...this.tubs.values()].flatMap(({ grip, hat }) => (hat.loose?.cling ? [{ along: GRIPS[grip], k: hat.loose.k }] : []));
   }
   /** Pulls what's near toward the mouth, harder the nearer it is. What another phone is still throwing has to get there first. */
   private pull() {

@@ -162,6 +162,11 @@ const toe = (x: number, y: number, r = 2.4) => solid(oval(x, y, r), FROG.toes, H
 /** A back leg, straight out behind it, and an arm. The right ones. */
 const LEG = strap("M8 -2Q15 6 9.5 17", 5.4, FROG.dark, THIN) + toe(5.4, 19.4) + toe(9.6, 21) + toe(13.6, 19);
 const ARM = strap("M12 -5Q20 -5 23.5 -12", 4.4, FROG.green, THIN) + toe(20.4, -15) + toe(24.4, -16.4) + toe(27.8, -13.6);
+/** An arm that's holding on to something up above, all stretched out (`ARMS`, shared/hat.ts), and both hands, which go in front of what that is: the rim of a vacuum that lies on its side, with its mouth on the left (vacuum.tsx). */
+const HOLD = strap("M12 -5Q21 -25 6 -46", 4.4, FROG.green, THIN);
+export const GRIPPING = [-6, 6].map((y) => turn(`translate(0 ${y})`, strap("M-3 0H2", 4.4, FROG.green, THIN) + toe(3.4, -3.6) + toe(6.4, 0) + toe(3.4, 3.6))).join("");
+/** Eyes like saucers. */
+const WIDE = [-1, 1].map((s) => solid(oval(s * 11.5, -21.5, 8.6), FROG.green) + bit(oval(s * 11.7, -22, 6.8), CREAM) + `<g class="stare">${bit(oval(s * 11.7, -22, 2.9), "#DF5B34") + bit(oval(s * 11.7, -22, 1.4))}</g>`).join("");
 /** Where the line around its throat can be seen (`Shared`, popcorn.tsx): outside its body, and over its toes. */
 export const ROUND = "M-60 -60H60V60H-60ZM-17 -4Q-18 -21 0 -21Q18 -21 17 -4L14.5 -1.5H-14.5Z";
 /** Its throat when it's as big as it gets, from the line of its mouth down. At its smallest it's just its belly (`ribbit`, styles.css). */
@@ -250,8 +255,9 @@ export const HATS = {
   },
   "tree-frog": {
     // What has a class moves (frog.tsx, and styles.css), and what's see-through is only there some of the time. It's `sat` on its legs, and
-    // `sprung` when it's in the air.
+    // `sprung` when it's in the air. When it hangs from the vacuum it has other arms, `cling`, and its eyes are `wide`.
     draw: () =>
+      hidden("cling", both(HOLD)) +
       hidden("sprung", both(part("kick", LEG) + part("reach", ARM))) +
       part("sat", solid("M-13 0Q-27 -3 -23 -13Q-13 -14 -6 -4Z M13 0Q27 -3 23 -13Q13 -14 6 -4Z", FROG.dark, THIN)) +
       part(
@@ -262,7 +268,8 @@ export const HATS = {
             "eyes",
             [-1, 1].map((s) => solid(oval(s * 10.5, -20, 7), FROG.green) + bit(oval(s * 10.8, -20.5, 5), "#DF5B34") + part("pupil", bit(oval(s * 10.8, -20.5, 1.3, 3.6)))).join("") +
               hidden("shut", [-1, 1].map((s) => bit(oval(s * 10.8, -20.5, 5.4), FROG.green) + pen(`M${s * 10.8 - 4} -20Q${s * 10.8} -16.4 ${s * 10.8 + 4} -20`, 1.7)).join("")),
-          ),
+          ) +
+          hidden("wide", WIDE),
       ) +
       part("sat", [-1, 1].flatMap((s) => [-5, 0, 5].map((k) => toe(s * 17 + k, 2.5 - Math.abs(k) * 0.24, 2.6))).join("")) +
       // Its throat is its belly swelling up over its toes. The line around it stops at the body, so there's one line around all of the frog.
