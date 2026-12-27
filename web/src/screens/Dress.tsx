@@ -12,7 +12,7 @@ import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -227,9 +227,9 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   );
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
-/** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
-const SORT: Record<Part, string> = { body: "Box", print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
-const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
+/** A show's things, under the part each goes on, so it's plain which replace each other: only one from under a heading can be on
+ * (the owner's choice, 27 December 2026, over one "Face" heading with a gray tray for each part, or a small mark on each thing). */
+const sorted = (show: ShowId) => PART_NAMES.map((part) => ({ label: labelOf(part), things: setFor(show).filter((x) => x.part === part) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
