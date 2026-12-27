@@ -30,9 +30,11 @@ export interface Thrown {
   hit: Hit | null;
   /** Their blade or their umbrella kept it off them, so it got as far as that and didn't hit them. */
   blocked: boolean;
+  /** Their frog caught it and ate it, so it was `blocked` too. */
+  caught: boolean;
 }
 /** One thrown with a tap, out of the thrower's own box. */
-export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, half: false, flavor: by.flavor, piece, hit: null, blocked: false });
+export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, half: false, flavor: by.flavor, piece, hit: null, blocked: false, caught: false });
 
 /** Something someone was holding that was tapped on Now, by them or by anybody else, so it does the same on every phone (tricks.ts). */
 export interface Used {
@@ -68,15 +70,15 @@ export function readThrown(value: unknown): Thrown | null {
   const t = obj(value);
   if (!t || typeof t.popped !== "boolean" || !isFlavor(t.flavor) || !Number.isSafeInteger(t.piece)) return null;
   if ([t.to, t.from].some((x) => x !== null && typeof x !== "string")) return null;
-  // An app that was opened before anything could be cut or blocked doesn't say.
-  const { to, from, popped, half = false, flavor, piece, blocked = false } = t as unknown as Thrown;
-  if (typeof half !== "boolean" || typeof blocked !== "boolean" || (blocked && !t.hit)) return null;
-  if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked };
+  // An app that was opened before anything could be cut, blocked or caught doesn't say.
+  const { to, from, popped, half = false, flavor, piece, blocked = false, caught = false } = t as unknown as Thrown;
+  if (typeof half !== "boolean" || typeof blocked !== "boolean" || typeof caught !== "boolean" || (blocked && !t.hit) || (caught && !blocked)) return null;
+  if (t.hit === null) return { to, from, popped, half, flavor, piece, hit: null, blocked, caught };
   const h = obj(t.hit);
   if (!h || to === null || typeof h.row !== "string" || h.row.length > 20) return null;
   const [x, y, vx, vy] = [within(h.x, HOW_FAR), within(h.y, HOW_FAR), within(h.vx, HOW_FAST), within(h.vy, HOW_FAST)];
   if (x === null || y === null || vx === null || vy === null) return null;
-  return { to, from, popped, half, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked };
+  return { to, from, popped, half, flavor, piece, hit: { row: h.row, x, y, vx, vy }, blocked, caught };
 }
 /** What a phone says was tapped, or null when it makes no sense. What they're holding is for the server to say. */
 export function readUsed(value: unknown): Omit<Used, "hand"> | null {

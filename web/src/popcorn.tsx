@@ -3,7 +3,7 @@ import { Art } from "./art.tsx";
 import { BODIES, inside } from "./bodies.ts";
 import { KERNEL, bit, halfArt, heapArt, inkOf, looseArt, solid, turn } from "./draw.ts";
 import { Frog, useFrog } from "./frog.tsx";
-import { ROUND, crabArt } from "./outlast.ts";
+import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, SHUT, dress, hatAlone, shocked, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
@@ -21,12 +21,13 @@ export const Shared = () => (
     <defs>
       {Object.entries(BODIES).map(([body, { front }]) => <clipPath key={body} id={`front-${body}`}><path d={front} /></clipPath>)}
       <clipPath id="frog"><path d={ROUND} clipRule="evenodd" /></clipPath>
+      <clipPath id="tongue">{OUT_OF_MOUTH.map((d) => <path key={d} d={d} />)}</clipPath>
     </defs>
   </svg>
 );
 
 /** Where someone looks when nothing is going on: straight ahead, or away while they haven't said. */
-const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
+const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0 as const, short: false, crabs: null, doing: null }, AWAY = { ...AHEAD, x: 2, y: -3 };
 /** For what's left of somebody who isn't in the group anymore. */
 export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
@@ -40,14 +41,14 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean }) {
   const { box, outfit } = of;
   const parts = useMemo(() => dress({ box, outfit }, mood), [box, outfit, mood]);
-  const { x, y, hat, tip, off, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
+  const { x, y, hat, tip, off, licks, short, doing } = look ?? (mood === "wait" ? AWAY : AHEAD);
   const hair = hairOf(outfit), heap = look?.heap ?? fullHeap(hair, mood, outfit.body), behind = behindOf(hair);
   // As far as an eye can go is 1.
   const face = { mood, x: x / 3.2, y: y / 3.2, skin: parts.skin };
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
   // On the page where somebody dresses their box, they're always on the move, each in its own time.
   const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c, i) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={alive ? "climb" : undefined} style={alive ? { animationDelay: `${i * -0.17}s` } : undefined} /></g>);
-  const frog = useFrog(outfit.hat === "tree-frog" && lively, off);
+  const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   return (
     <svg viewBox={view ?? "-2 -8 124 156"} className={pop ? "box pop" : "box"} style={{ width: size, ...style }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
@@ -66,7 +67,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         {climbing("face")}
         <Art svg={GLASSES[outfit.glasses](doing === "ouch" ? { ...face, mood: "out" } : face)} />
         <Heap pieces={heap.filter(hangs)} mood={mood} outfit={outfit} />
-        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, tip)} doing={frog} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
+        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, tip)} doing={frog} licks={licks} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, tip)} />}
         {climbing("hat")}
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}

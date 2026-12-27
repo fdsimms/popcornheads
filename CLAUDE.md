@@ -146,6 +146,9 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   a piece cut again is only crumbs, or two blades would turn one piece into more and more. A box swallows a half that lands in it, and a kernel that's cut never pops.
 - **The tree frog ribbits and catches flies by itself** (`web/src/frog.tsx`), only on a `lively` box: Now, your own in Settings and the one being dressed. It
   stays still everywhere else, above all in the chat during a show.
+- **The tree frog catches about one in three of the throws that come near it, only on Now** (`snap`, `shared/toss.ts`), before they hit whoever is wearing it. It has one
+  chance at each throw. The phone it was thrown on decides, and sends it as `caught`, which is also `blocked`, so it's never a hit and every other phone shows the frog eating it. A blade or an
+  umbrella that's up gets it first. Tests about something else that's thrown at a frog set `catches` to 0.
 - **The crabs in the Outlast set climb on the outside of a box, and popcorn that hits it knocks a few off** (the owner's choice, 26 December 2026, over crabs
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
