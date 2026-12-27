@@ -1248,6 +1248,8 @@ button.band { cursor: pointer; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
   .page.now > main:has(> .arranging) > .stack { display: flex; }
+  .page.scene { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--between); align-items: start; }
+  .page.scene > .poster { height: auto; aspect-ratio: 16 / 9; }
   .going > .poster { aspect-ratio: 9 / 4; }
   .seats > span { flex-basis: 7.5rem; }
   .page.now > main > .rest { grid-column: 2; grid-row: 1 / span 2; }

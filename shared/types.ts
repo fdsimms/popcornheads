@@ -184,6 +184,8 @@ export interface Past {
   quit: boolean;
   /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
+  /** The scenery it was left with, to visit (shared/scenery.ts), but for what's from an episode you haven't seen. `later` is as in `Around`. */
+  scene: Pick<Around, "things" | "later"> | null;
 }
 
 /** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */

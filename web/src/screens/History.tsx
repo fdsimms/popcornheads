@@ -46,6 +46,7 @@ export function History() {
                   <>
                     {editing && <Edit p={p} close={() => setOpen(null)} />}
                     <div className="does">
+                      {p.scene && <A href={`/scene/${p.title.id}`} className="link" aria-label={`Visit the scene from ${title(p.title)}`}>Visit the scene</A>}
                       <button className="link" aria-expanded={editing} onClick={() => setOpen(editing ? null : p.title.id)} aria-label={`${editing ? "Close" : mine ? "Change" : "Rate"} ${title(p.title)}`}>
                         {editing ? "Close" : mine ? "Change my rating" : "Rate it"}
                       </button>
@@ -77,7 +78,7 @@ export function History() {
 function Edit({ p, close }: { p: Past; close: () => void }) {
   const { s, act, busy } = useApp();
   const asked = s.questions.filter((q) => q.title === p.title.id);
-  const lost = [title(p.title), "everyone's ratings of it", ...(s.talked.some((x) => x.title === p.title.id) ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : []), ...([...s.wants.list, ...s.wants.later].some((x) => x.title === p.title.id) ? ["what people suggested to wear from it"] : [])];
+  const lost = [title(p.title), "everyone's ratings of it", ...(s.talked.some((x) => x.title === p.title.id) ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : []), ...(p.scene ? ["the scene saved with it"] : []), ...([...s.wants.list, ...s.wants.later].some((x) => x.title === p.title.id) ? ["what people suggested to wear from it"] : [])];
   return (
     <div className="note stack">
       <Rate label={`Your rating for ${title(p.title)}`} value={p.ratings[s.me.id]} disabled={busy} onPick={async (stars) => (await act(`/titles/${p.title.id}/rate`, { stars })) && close()} />

@@ -7,7 +7,7 @@ import { type PlaceId, type Placed, TREE_CRABS, type Touched, isThing, placeOf, 
 import type { Around } from "../../shared/types.ts";
 
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
-// for what was only from the last one.
+// for what was only from the last one. What's finished keeps a copy of its own, to visit from History, so a later season there doesn't change it.
 
 /** What's on now, when there's scenery for it. */
 function on(ctx: Ctx): { now: TitleRow; place: PlaceId } | null {
@@ -34,6 +34,20 @@ export function sceneryOn(ctx: Ctx): Around | null {
   if (!at) return null;
   const { offered, later } = known(ctx, at.now);
   return { things: kept(ctx, at).filter((p) => offered.includes(p.id)), offered, later };
+}
+
+/** Keeps the scenery with what's being finished, as it is now. */
+export function keepScene(ctx: Ctx) {
+  const at = on(ctx);
+  if (!at) return;
+  const there = thingsFor(at.now).map((x) => x.id);
+  ctx.db.prepare("UPDATE titles SET scene = ? WHERE id = ?").run(JSON.stringify(kept(ctx, at).filter((p) => there.includes(p.id))), at.now.id);
+}
+/** The scenery something finished was left with, as far as I can know about it, or null when it has none. This is the only place that answers with it. */
+export function sceneOf(ctx: Ctx, t: TitleRow): Pick<Around, "things" | "later"> | null {
+  if (!t.scene || !placeOf(t)) return null;
+  const { offered, later } = known(ctx, t);
+  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], later };
 }
 
 /** Puts one thing somewhere (`put`), or takes one away (`take`). One at a time, so two people changing it at once don't undo each other. */
