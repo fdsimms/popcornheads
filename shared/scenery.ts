@@ -145,6 +145,9 @@ export function stepped(p: Placed, dx: number, dy: number): Placed {
 /** Further up is further away, so it's a little smaller. */
 export const sizeAt = (y: number) => 1 - 0.16 * clamp((NEAREST - y) / (NEAREST - FURTHEST), 0, 1);
 
+/** Which way there's more room for it to go around, or to drift. */
+export const wayOf = (p: Pick<Placed, "x">) => (p.x > WIDE / 2 ? "left" : "right");
+
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
 /** What's there until somebody changes it. */

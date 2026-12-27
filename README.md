@@ -43,7 +43,7 @@ come up at every finale: what's next, and when.
   more or take them away, and everyone sees it change. Tap something and see what it does, or pull a crab off the tree. Crabs
   that come off it fall to the bottom of the page, and then find their own way back.
   Anyone can also pick what's behind it all, the jungle or a beach, and everything stays where it was put.
-  It's day, sunset or night there by the clock (sunset from 5 PM, night from 8 PM, day from 6 AM), in the living room's window as well. A button changes it for everyone until the clock's next change.
+  It's day, sunset or night there by the clock (sunset from 5 PM, night from 8 PM, day from 6 AM), in the living room's window as well. A button changes it for everyone until the clock's next change. At night a campfire is the only light in the camp: it's dark everywhere else, everything near it has a shadow, and the rain puts it out.
   What's from an episode only shows up once you've seen it. While nothing is on, everyone is in a living room instead, with a couch, a TV, a lamp, a plant and a sleeping cat.
 - **Unveiling a new show**: when something new is on, what's behind everyone on Now is covered up until you unveil it. For The Jungle, everyone pushes through the leaves and looks around the camp as it comes up. Anything else is behind a
   curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.

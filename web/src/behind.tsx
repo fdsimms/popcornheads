@@ -1,8 +1,9 @@
-import { type CSSProperties, type RefObject, memo, useLayoutEffect, useState } from "react";
+import { type CSSProperties, Fragment, type RefObject, memo, useLayoutEffect, useState } from "react";
 import { Art } from "./art.tsx";
 import { behindIn } from "./camp.ts";
 import { Dawning } from "./dawn.tsx";
 import { num } from "./draw.ts";
+import { Dark, Shadow } from "./firelight.tsx";
 import { CanoeBack, Glow, Lit } from "./scenery.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, TALL, WIDE, boat, inFront, sizeAt } from "../../shared/scenery.ts";
@@ -71,14 +72,17 @@ export const Behind = memo(function Behind({ background, light, things, at }: { 
   return (
     <span className="behind" aria-hidden="true" style={{ "--strip": `${at.strip}px` } as CSSProperties}>
       <svg {...frame(at)}>
-        <g transform={middle(at)}><Dawning light={light}>{(it) => { const { far, floor } = behindIn(background, it); return <Art svg={far + floor(0)} />; }}</Dawning>{all.filter((p) => !fires.includes(p)).map((p) => <Thing key={p.id} p={p} background={background} light={light} />)}</g>
+        <g transform={middle(at)}><Dawning light={light}>{(it) => { const { far, floor } = behindIn(background, it); return <Art svg={far + floor(0)} />; }}</Dawning>
+          {all.filter((p) => !fires.includes(p)).map((p) => <Fragment key={p.id}><Shadow p={p} things={all} light={light} /><Thing p={p} background={background} light={light} /></Fragment>)}
+        </g>
         <g transform={`translate(0 ${h}) scale(${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <rect width={w} height={h} className="dusk" />
         <g transform={middle(at)}>
+          <Dark things={all} canoe={canoe && { p: { ...canoe, x: at.canoe!.x }, k: at.canoe!.k }} light={light} background={background} />
           {fires.map((p) => (
             <g key={p.id}>
-              <g transform={`translate(${p.x} ${p.y})`}><Glow /></g>
+              <g transform={`translate(${p.x} ${p.y})`}><Dawning light={light}>{(it) => it !== "night" && <Glow />}</Dawning></g>
               <Thing p={p} background={background} light={light} />
             </g>
           ))}

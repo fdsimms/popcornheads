@@ -28,7 +28,7 @@ export function Scene({ id }: { id: string }) {
     <Tossing local place={place} key={id}>
       <Page tab="/history" lay="scene" of={p.title}>
         <Poster t={p.title} back={<Backdrop of={background} light={visiting.light} whole={visiting.full} />}>
-          <InScenery of={{ ...visiting, place, background }}>{(aboard) => <FrontRow aboard={aboard} full />}</InScenery>
+          <InScenery of={{ ...visiting, place, background }}>{(aboard, casts) => <FrontRow aboard={aboard} casts={casts} full />}</InScenery>
         </Poster>
         <main>
           <A href="/history" className="link">Back to History</A>

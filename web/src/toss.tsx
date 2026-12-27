@@ -13,6 +13,7 @@ import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
 import { FireDrawn, ashIn, sparksIn } from "./fire.ts";
+import { Cast, lightCamp } from "./firelight.tsx";
 import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
@@ -20,6 +21,7 @@ import { ToucanArt, drawToucan } from "./toucan.tsx";
 import { People } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import { ITEM_FEELS, type Tap, hitTap } from "../../shared/buzz.ts";
+import { lightOf } from "../../shared/firelight.ts";
 import { poseOf } from "../../shared/hat.ts";
 import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
@@ -313,7 +315,10 @@ export class Stage {
     }
     drawGulls(toss, this.gulls, this.tall);
     const stirred = toss.stirring || toss.wind.blowing;
-    if (this.camp && room.scenery && (stirred || this.stirred)) moveCamp(toss, this.camp.el, room.scenery.k);
+    if (this.camp && room.scenery && (stirred || this.stirred)) {
+      moveCamp(toss, this.camp.el, room.scenery.k);
+      lightCamp(this.camp.el, lightOf(toss.stirredFor("campfire"), toss.burning));
+    }
     this.stirred = stirred;
     this.fire.draw(toss, this.air, this.tall);
     let glow = toss.flames.glow;
@@ -778,12 +783,14 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
   const use = { className: "use", onClick: () => (hand === "none" ? open() : stage.use(key)) };
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };
+  const look = t?.mood === mood && t.shape === shape ? t.look : undefined;
   return (
     <>
     <div className="tosser" style={{ width: size }} {...hold} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
+      <Cast><Drawn of={p} mood={mood} size="100%" look={look} shadow /></Cast>
       <div className={stage.toss.paused ? "stopped" : undefined} ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
         <RealPopcorn.Provider value={real}>
-          <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively idles look={t?.mood === mood && t.shape === shape ? t.look : undefined} />
+          <Drawn key={mood} of={p} mood={mood} size="100%" pop={mine} lively idles look={look} />
         </RealPopcorn.Provider>
       </div>
       {/* What a finger lands on: the popcorn, and a little round it. Throwing takes a hand, so only their own box is a stop for a keyboard, once, where one hops out. */}

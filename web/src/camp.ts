@@ -1,5 +1,5 @@
 import { FROM, TO, across, again, frondD } from "./backdrop.ts";
-import { beach, stars } from "./beach.ts";
+import { SUN, beach, stars } from "./beach.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
@@ -68,17 +68,20 @@ const ferns =
 /** The board swings by the nail on its left (`moveCamp`). What it says is written on it by scenery.tsx. */
 export const BOARD = solid("M-76 -98L74 -104L78 -52L-72 -46L-79 -60L-71 -72Z", PLANK) + pen("M-58 -88L40 -92M-40 -56L62 -60", 1.8, mix(PLANK, DARK, 0.35)) + bit(oval(-43, -91, 3) + oval(43, -95, 3), GOLD);
 export const PAINT = CREAM;
+const POSTS = strap("M-44 4L-42 -96M44 4L42 -96", 9, BARK, THIN);
+/** How much bigger the sign is than it's drawn, so it can be read on a phone. */
+export const SIGN = 1.3;
 const NAIL = "-43 -91";
 
-/** `back` goes behind the boxes when the thing is in front of them. `view` is what to show of it by itself. */
-export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }> = {
-  "crab-tree": { svg: crabTree + crabs, view: "-190 -345 380 360" },
+/** `back` goes behind the boxes when the thing is in front of them. `view` is what to show of it by itself. `casts` is what its shadow is of (firelight.tsx), when that isn't all of it. */
+export const CAMP: Record<ThingId, { svg: string; back?: string; view: string; casts?: string }> = {
+  "crab-tree": { svg: crabTree + crabs, view: "-190 -345 380 360", casts: crabTree },
   "lean-to": { svg: leanTo, view: "-145 -185 290 205" },
   canoe: { svg: part("spins", CANOE.front), back: part("spins", CANOE.back), view: "-185 -85 370 105" },
   campfire: { svg: campfire, view: "-62 -78 124 104" },
   palm: { svg: palm, view: "-125 -285 235 300" },
   ferns: { svg: ferns, view: "-158 -138 316 164" },
-  "camp-sign": { svg: strap("M-44 4L-42 -96M44 4L42 -96", 9, BARK, THIN), view: "-122 -152 244 168" },
+  "camp-sign": { svg: POSTS, view: "-122 -152 244 168", casts: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
   ...ROOM,
 };
 
@@ -108,6 +111,8 @@ const PAST: Record<Light, string> = {
   sunset: heaven(bit(oval(384, -338, 96), "#FDD59B") + bit(oval(384, -338, 44), "#FFF0B8"), "sets"),
   night: stars(224, 566, -286, 110) + heaven(bit(oval(404, -384, 66), "#55789F") + bit(oval(404, -384, 27), "#FBF3D2") + bit(oval(395, -390, 5) + oval(412, -375, 6.5) + oval(414, -394, 3.4), "#E1DECB"), "rises"),
 };
+/** Where the moon is, and how big, for when it's darker around it (firelight.tsx). */
+export const MOONS: Partial<Record<BackgroundId, readonly [x: number, y: number, r: number]>> = { jungle: [404, -384, 27], beach: SUN.night };
 /** `view` is what's out past the clearing. */
 const jungle = ({ sky, trees, light: open, trunks, bush, bush2, ground, vine }: Colors, light: Light, view: string) =>
   bit(`M${FROM} 80V-2400H${TO}V80Z`, sky) + bit(bumps(FROM, -330, [86, 124, 98, 140, 110], -1), trees) +
@@ -193,8 +198,11 @@ function pour(el: HTMLElement, s: number | null, { near, t }: Toss["wind"]) {
 
 const written = ({ x, y, turn, wide, tall, lean }: Pose, around = "") =>
   [(x || y) && `translate(${num(x)} ${num(y)})`, turn && `rotate(${num(turn)}${around && ` ${around}`})`, lean && `skewX(${num(lean)})`, (wide !== 1 || tall !== 1) && `scale(${wide.toFixed(3)} ${tall.toFixed(3)})`].filter(Boolean).join(" ");
+/** Only when that changes something, because what's written again is drawn again, and at night by the fire that's all of the dark (firelight.tsx). */
+export const put = (el: Element, attr: string, value: string) => void (el.getAttribute(attr) !== value && el.setAttribute(attr, value));
 const pose = (parts: Iterable<Element>, to: Pose, around?: string) => {
-  for (const it of parts) (it.setAttribute("transform", written(to, around)), it.setAttribute("opacity", num(to.shows).toString()));
+  const at = written(to, around), shows = num(to.shows).toString();
+  for (const it of parts) (put(it, "transform", at), put(it, "opacity", shows));
 };
 /** Puts one thing as it is `s` seconds after a tap, or as it always is. `blown` is what the wind makes of that. */
 export function poseThing(thing: Element, id: ThingId, s: number | null, blown = (_: string, to: Pose) => to) {
@@ -218,15 +226,16 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   el.classList.toggle("pouring", pourAt(toss.stirredFor("rain")) > DOUSES);
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")) + toss.wind.near * (Math.sin(toss.wind.t * 5.3) * 2.6 + Math.sin(toss.wind.t * 8.9) * 1.1), tip = (tips * Math.PI) / 180;
-  for (const thing of el.querySelectorAll<SVGElement>("[data-thing]")) {
+  // With the fire out there are no shadows to move (firelight.tsx).
+  for (const thing of el.querySelectorAll<SVGElement>(toss.burning ? "[data-thing]" : "[data-thing]:not(.nightfall *, .shadows *)")) {
     const id = thing.dataset.thing as ThingId, { burning } = toss;
-    poseThing(thing, id, toss.stirredFor(id), blownBy(toss, thing));
-    if (id === "campfire" && burning < 1) {
+    if (id !== "campfire" || burning === 1) poseThing(thing, id, toss.stirredFor(id), blownBy(toss, thing));
+    else {
       pose(thing.querySelectorAll(".burns"), { ...REST, wide: 0.35 + burning * 0.65, tall: burning, shows: burning ? 1 : 0 });
       pose(thing.querySelectorAll(".embers"), { ...REST, shows: toss.embers });
     }
     // Each is there twice, because everything has an outline.
-    if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => it.setAttribute("opacity", toss.isOff(i % TREE_CRABS.length) ? "0" : "1"));
+    if (id === "crab-tree") thing.querySelectorAll(".crawl").forEach((it, i) => put(it, "opacity", toss.isOff(i % TREE_CRABS.length) ? "0" : "1"));
     if (id !== "canoe") continue;
     // How far it goes is for everyone in it, so it's the same however small the canoe is, or which way around.
     const size = +thing.dataset.size!, way = Math.sign(size);

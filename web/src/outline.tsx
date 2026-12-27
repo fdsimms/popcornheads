@@ -14,3 +14,5 @@ export const Outline = ({ wide = 3, children }: { wide?: number; children: React
     {children}
   </>
 );
+/** Only that, for its shadow. Its color is in styles.css (`shape`). */
+export const Silhouette = ({ children }: { children: ReactNode }) => <Drawing.Provider value={3}>{children}</Drawing.Provider>;

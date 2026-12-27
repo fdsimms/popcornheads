@@ -1,10 +1,11 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
-import { BOARD, CAMP, PAINT, behindIn, rain, thingIn } from "./camp.ts";
+import { BOARD, CAMP, PAINT, SIGN, behindIn, rain, thingIn } from "./camp.ts";
 import { Dawning, LightButton, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
+import { type Casts, Dark, Shadow, castsOf } from "./firelight.tsx";
 import { Outline, useOutline } from "./outline.tsx";
 import { A } from "./route.tsx";
 import { tinted } from "./tint.ts";
@@ -13,7 +14,7 @@ import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
-import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
+import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -125,18 +126,14 @@ function Words({ children }: { children: string }) {
   if (useOutline()) return null;
   return lines.map((line, i) => <text key={i} x="1" y={num(-75 + size * (0.34 + (i - (lines.length - 1) / 2) * 0.92))} transform="rotate(-2 0 -75)" textAnchor="middle" className="painted" fontSize={num(size)} fill={PAINT}>{line}</text>);
 }
-/** How much bigger the sign is than it's drawn, so it can be read on a phone. */
-const SIGN = 1.3;
 const Drawing = ({ id, words, light }: Pick<Placed, "id" | "words"> & { light: Light }) => {
   const { svg } = thingIn(id, light);
   return id === "camp-sign" ? <g transform={`scale(${SIGN})`}><Art svg={svg} /><g className="hangs"><Art svg={tinted("board", BOARD, light)} /><Words>{words}</Words></g></g> : <Art svg={svg} />;
 };
 /** One of them with an outline around it, as it is in the light there is. */
 export const Lit = ({ p: { id, words }, light }: { p: Pick<Placed, "id" | "words">; light: Light }) => <Outline><Dawning light={light}>{(it) => <Drawing id={id} words={words} light={it} />}</Dawning></Outline>;
-/** The same, where it's standing. At night a fire lights up what's around it. */
-export const Standing = ({ p, light }: { p: Pick<Placed, "id" | "words">; light: Light }) => <>{p.id === "campfire" && <Dawning light={light}>{(it) => it === "night" && <Glow />}</Dawning>}<Lit p={p} light={light} /></>;
-/** What a fire lights up, on the ground and behind it. It goes up and down with the flames, and out with them. */
-export const Glow = () => <g className="burns">{[[118, 78], [76, 54]].map(([rx, ry]) => <ellipse key={rx} cy="-20" rx={rx} ry={ry} className="firelight" />)}</g>;
+/** What a fire lights up in the chat, where the lights are down whatever time it is (behind.tsx). On Now that's only at night, and it lights up a lot more (firelight.tsx). */
+export const Glow = () => <g>{[[118, 78], [76, 54]].map(([rx, ry]) => <ellipse key={rx} cy="-20" rx={rx} ry={ry} className="firelight" />)}</g>;
 /** What the canoe is in, and its far side, behind whoever is in it. */
 export const CanoeBack = ({ background, light }: { background: BackgroundId | null; light: Light }) => (
   <>
@@ -173,7 +170,7 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number, whole
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row.
  */
-export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>) => ReactNode }) {
+export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>, casts: Casts[] | null) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
   const ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
@@ -297,25 +294,30 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
     change(p.id, p === canoe && dx ? settled({ ...p, x: gap ?? p.x }) : stepped(p, dx, dy), "soon");
   };
 
+  const behind = shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y);
   const layer = (which: Placed[], what: "all" | "back" | "front") => (
     <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
       {which.map((p) => {
         const size = p === canoe ? moored!.k : sizeAt(p.y), { name, half, tall } = thingFor(p.id);
-        const place = { transform: `translate(${p.x} ${inFront(p) ? p.y : p.y - up}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": p.x > WIDE / 2 ? "left" : "right" };
+        const place = { transform: `translate(${p.x} ${inFront(p) ? p.y : p.y - up}) scale(${num(p.flip ? -size : size)} ${num(size)})`, "data-thing": p.id, "data-size": p.flip ? -size : size, "data-way": wayOf(p) };
         if (what === "back") return <g key={p.id} {...place}><g {...comes(p.id)}><CanoeBack background={background} light={light} /></g></g>;
         // Never smaller than a finger.
         const least = 22 / ((row?.k ?? 1) * size), wide = Math.max(half * 0.72, least), high = Math.max(tall * 0.94, least * 2);
         // In front, the canoe's goes down from its side, or it would cover what the people in it are holding.
         const top = what === "front" ? -42 : -high;
         return (
-          <g key={p.id} {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
-            {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
-            {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
-            <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
-            <g {...comes(p.id)}><Standing p={p} light={light} /></g>
-          </g>
+          <Fragment key={p.id}>
+            {what === "all" && <Shadow p={p} things={behind} light={light} up={up} comes={comes} />}
+            <g {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
+              {p.id === "canoe" && what === "all" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
+              {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
+              <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
+              <g {...comes(p.id)}><Lit p={p} light={light} /></g>
+            </g>
+          </Fragment>
         );
       })}
+      {what === "all" && <Dark things={behind} canoe={canoe && { p: canoe, k: moored!.k }} light={light} up={up} background={background} sea comes={comes} />}
     </svg>
   );
   const downpour = useMemo(() => (rains(place) ? rain(up) : ""), [place, up]);
@@ -323,9 +325,9 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   return (
     <>
       <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped", bare && !editing && "bare"].filter(Boolean).join(" ")} ref={ref} onClick={(e) => e.target === e.currentTarget && setBare(false)} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
-        {layer(shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), "all")}
+        {layer(behind, "all")}
         {canoe && layer([canoe], "back")}
-        {children(aboard)}
+        {children(aboard, row && castsOf(shown, light, row.mids, up, row.foot))}
         {canoe && layer([canoe], "front")}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>
