@@ -76,7 +76,7 @@ come up at every finale: what's next, and when.
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
-- **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. The one you used last waits in the corner, and when
+- **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. One that's from a show is under that show's name. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
   The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
   can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
@@ -99,8 +99,8 @@ come up at every finale: what's next, and when.
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
   flies off through a flare or a firework, it catches fire. Everyone who has Now open sees all of it as it happens.
-- **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Your saved outfits are
-  in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
+- **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Each show's
+  things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.
 - **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
   (Your groups) switches between them, signs in to another or starts a new one. Notifications on a device come from the group that's open on it. Messages from

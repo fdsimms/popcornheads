@@ -4,7 +4,7 @@ import { Art } from "./art.tsx";
 import { CREAM, type ShowTitle, inkOf, num } from "./draw.ts";
 import { TITLES } from "./parts.ts";
 import { ICONS, Icon, wideness } from "./ui.tsx";
-import { type ShowId, showName } from "../../shared/outfit.ts";
+import { type ShowId, shortName, showName } from "../../shared/outfit.ts";
 
 // The titles of the shows there are things to wear from, on the page where somebody dresses their box (screens/Dress.tsx). Each is drawn for its
 // show: its name in crooked letters, on a color of its own, with something from the show at each end (`TITLES`, parts.ts).
@@ -64,6 +64,22 @@ export function Title({ show, card }: { show: ShowId; card?: boolean }) {
       {card ? <Letters of={of} x={84} y={two ? 30 : 29} room={150} tall={two ? 50 : 38} /> : <Letters of={of} x={170} y={36} room={208} tall={two ? 60 : 47} />}
     </svg>
   );
+}
+/** The same on one line, for over a show's things in a small menu (holding.tsx). What it's over is a group that says which show it is, so this is only for looking at. */
+export function Strip({ show }: { show: ShowId }) {
+  const of = TITLES[show];
+  return (
+    <svg className="title" viewBox="0 0 340 34" aria-hidden="true">
+      <Art svg={of.left} at="translate(30 18) scale(.6)" />
+      <Art svg={of.right} at="translate(310 18) scale(.6)" />
+      <Letters of={{ ...of, lines: [showName(show)] }} x={170} y={18} room={222} tall={23} />
+    </svg>
+  );
+}
+/** Only its name, for over a tool or two in the tray (tools.tsx). */
+export function Tag({ show }: { show: ShowId }) {
+  const name = shortName(show), wide = num(across(name) * 20 + 10);
+  return <svg className="tray-name" viewBox={`0 0 ${wide} 26`} aria-hidden="true"><Letters of={{ ...TITLES[show], lines: [name] }} x={wide / 2} y={13} room={wide} tall={17.2} /></svg>;
 }
 export const board = (show: ShowId) => ({ "--board": TITLES[show].ground, "--edge": inkOf(TITLES[show].ground) }) as CSSProperties;
 

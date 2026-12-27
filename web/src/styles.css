@@ -422,6 +422,9 @@ body:has(.beside) { -webkit-user-select: none; user-select: none; -webkit-touch-
 .things > button[aria-pressed="true"] { background: var(--paper-soft); box-shadow: inset 0 0 0 3px var(--on-paper); }
 /* The one a keyboard is on is always the pressed one, so a ring of its own would only stay behind when a finger moves on. This one shows with forced colors. */
 .things > button:focus-visible { outline: 3px solid transparent; outline-offset: -2px; }
+.holding-from + .holding-from { margin-top: 0.3rem; }
+.holding-from > .band { padding: 0; overflow: hidden; border-width: 2.5px; border-radius: 13px; margin-bottom: 0.15rem; }
+.holding-from .title { display: block; height: auto; }
 .things svg { width: min(2.5rem, 50px); height: min(2.5rem, 50px); max-width: 88%; }
 .holding.tip { width: max-content; max-width: min(19rem, 100% - 1.5rem); flex-flow: row wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; line-height: 1.3; }
 .holding.tip > span { flex: 1 1 11rem; }
@@ -463,17 +466,25 @@ body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; h
 body:has(.scenery.full) .tray:not([data-open]) .pull > svg, body:has(.scenery.full) .tray:not([data-open]) .pull::after { display: none; }
 .tray[data-open] ~ .crate { translate: 0 110%; }
 .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: translate 0.34s cubic-bezier(0.3, 1.25, 0.5, 1); }
-body:has(.tray[data-open]) :is(.scenery.full, .poster:has(> .scenery.full) > .backdrop > svg) { translate: 0 calc(-62px - 1.9rem); }
+body:has(.tray[data-open]) :is(.scenery.full, .poster:has(> .scenery.full) > .backdrop > svg) { translate: 0 calc(-62px - 1.9rem - var(--more, 0px)); }
+body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .tool.on-mouse > .grip { pointer-events: none; }
 .tooled, .tooled .tosser *, .tooled .bit, .tooled .scenery * { cursor: grabbing !important; }
-.slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 8px 8px calc(10px + var(--below)); }
-.slots > button { border: 0; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 700; padding: 6px 0; border-radius: 14px; display: grid; justify-items: center; gap: 4px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.slots > button > span { text-align: center; line-height: 1.1; }
-.slots svg { width: 62px; height: 62px; overflow: visible; }
-.traybox:has(.slots > :nth-child(5)) { width: min(100%, 26.5rem); }
-@media (max-width: 23.125rem) { .slots:has(> :nth-child(5)) svg { width: 50px; height: 50px; } }
-@media (hover: hover) { .slots > button:hover { background: var(--paper-soft); } }
-.slots > button:focus-visible, .pull:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -4px; }
+.slots, .tray-from > div { display: flex; gap: 2px; }
+.slots { padding: 8px 8px calc(10px + var(--below)); }
+/* The names are side by side, so with large text they only grow until they would touch. */
+.slots button { flex: 1 1 0; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-size: min(0.875rem, 5.4vw); font-weight: 700; padding: 6px 0; border-radius: 14px; display: grid; justify-items: center; gap: 4px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.slots button > span { text-align: center; line-height: 1.1; }
+.slots button > svg { width: 62px; height: 62px; overflow: visible; }
+/* What's from a show, under its name (titles.tsx). The tools beside it are as far down, so all of them are in a row. */
+.tray-from { flex: var(--many) 1 10px; min-width: 0; border: 2.5px solid color-mix(in srgb, var(--board) 60%, var(--on-paper)); border-radius: 16px; }
+.tray-name { display: block; width: 100%; height: 1.6rem; padding: 0 4px; border-radius: 13px 13px 0 0; background: var(--board); }
+.slots:has(> .tray-from) button { font-size: min(0.875rem, 4.3vw); }
+.slots:has(> .tray-from) > button { margin-top: calc(1.6rem + 2.5px); align-self: start; }
+.traybox:has(.tray-from) { width: min(100%, 26.5rem); }
+@media (max-width: 23.125rem) { .slots:has(> .tray-from) button > svg { width: 50px; height: 50px; } }
+@media (hover: hover) { .slots button:hover { background: var(--paper-soft); } }
+.slots button:focus-visible, .pull:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -4px; }
 /* One tool, wherever it is. Its drawing's 0, 0 is here. */
 .toolroom { position: fixed; z-index: 6; inset: 0; pointer-events: none; }
 .toolroom[data-way="tucked"], .toolroom[data-way="away"] { z-index: 4; overflow: clip; }
