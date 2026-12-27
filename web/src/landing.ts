@@ -12,7 +12,7 @@ const AFTER = 680, KNOCK = 520, FLIES = 620;
 export const FLECKS = 7;
 
 const rocking = (by: number, times: number) => Array.from({ length: times }, (_, i) => by * (i % 2 ? -1 : 1) * (1 - i / times));
-/** What each does once it has landed, and what the words do. `way` is 1 when the corner it's on is the right one, and -1 for the left. */
+/** What each does once it has landed, which is also what your own feels like (`REACTION_FEELS`, shared/buzz.ts), and what the words do. `way` is 1 when the corner it's on is the right one, and -1 for the left. */
 const MOVES: Record<Reaction, { its: string[]; words: (way: number) => string[] }> = {
   // Beats twice.
   heart: { its: ["scale(1.55)", "scale(0.95)", "scale(1.35)"], words: () => ["scale(1.045)", "scale(0.99)", "scale(1.03)"] },

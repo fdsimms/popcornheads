@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Behind, CanoeFront, useAround } from "./behind.tsx";
-import { buzz } from "./buzz.ts";
+import { buzz, play } from "./buzz.ts";
 import { ChatAir, ChatBox, ChatEngine, Hearts, StuckOn, Words, burstPath, lookOf, seatKey, spotOf } from "./fun.tsx";
 import { keepTyping } from "./keyboard.ts";
 import { land } from "./landing.ts";
@@ -12,7 +12,7 @@ import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { AGAIN, actOf, keptOff, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
-import { HELD } from "../../shared/buzz.ts";
+import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { placeOf } from "../../shared/scenery.ts";
@@ -346,18 +346,27 @@ export function Stage({ talk, at, mood, word, throws, framed = false, children, 
     marked.current = new Set(each.map((x) => x.key));
     if (!fresh.length) return;
     hop(fresh.map((x) => x.by));
-    if (calm()) return;
+    const picked = reached.current;
+    reached.current = null;
     for (const { id, by, what } of fresh) {
-      const from = by === me.id ? reached.current : null;
+      // Only what's picked on this phone is felt on it.
+      const from = by === me.id ? picked : null, feel = REACTION_FEELS[what];
+      // With less motion it's there at once, so that's all there is to feel.
+      if (calm()) {
+        if (from) buzz(feel[0][1]);
+        continue;
+      }
       // After the phone was locked for a while, the ones from before are just there.
       const at = from ? BEFORE : talk.reactions.findLast((r) => r.line === id && r.by === by)?.at ?? BEFORE;
       if (!all.has(id) || (at !== BEFORE && now.current - at > LATE)) continue;
       const puff = puffOf(root.current, id), mark = puff?.querySelector<HTMLElement>(`[data-mark="${CSS.escape(by)}"]`);
       const lands = puff && mark ? land(puff, mark, what, from) : 0;
       // Whoever said it feels it.
-      later(lands, () => face(all.get(id)!.by, FEELS[what], what === "heart" ? 2200 : 1300));
+      later(lands, () => {
+        face(all.get(id)!.by, FEELS[what], what === "heart" ? 2200 : 1300);
+        if (from) play(feel);
+      });
     }
-    reached.current = null;
   }, [talk.on]);
   useLayoutEffect(() => {
     const watch = new ResizeObserver(() => {
