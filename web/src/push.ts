@@ -23,17 +23,42 @@ const keyBytes = (base64Url: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
+/** Who this device's notifications were last turned on as, or brought to. */
+const HAS = "popcornheads-push";
+const remember = (personId: string | null) => {
+  try {
+    if (personId) localStorage.setItem(HAS, personId);
+    else localStorage.removeItem(HAS);
+  } catch {
+    // Not allowed. They're only brought along again the next time.
+  }
+};
+/** Moves this device's notifications to whoever is open on it now, when they're on. The server sends a device only what's for whoever asked last. */
+export async function bringPush(personId: string) {
+  let had: string | null = null;
+  try {
+    had = localStorage.getItem(HAS);
+  } catch {
+    // As if it had never been done.
+  }
+  if (had === personId || !(await pushOnHere())) return;
+  await api<State>("POST", "/push/on", (await current())!.toJSON());
+  remember(personId);
+}
+
 /** False when they said no, now or before. */
 export async function turnOnPush(key: string): Promise<boolean> {
   if ((await Notification.requestPermission()) !== "granted") return false;
   const { pushManager } = await navigator.serviceWorker.ready;
   const sub = (await pushManager.getSubscription()) ?? (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) }));
   await api<State>("POST", "/push/on", sub.toJSON());
+  remember(null);
   return true;
 }
 export async function turnOffPush() {
   const sub = await current();
   if (!sub) return;
   await api<State>("POST", "/push/off", { endpoint: sub.endpoint });
+  remember(null);
   await sub.unsubscribe();
 }
