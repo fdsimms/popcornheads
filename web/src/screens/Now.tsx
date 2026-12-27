@@ -133,9 +133,10 @@ function Watching({ t }: { t: Title }) {
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}
-      <div className="lines">
-        {s.talked.some((x) => x.title === t.id) && <A href={`/talk/${t.id}`} className="link">What everyone said</A>}
-        {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <A href={`/questions/${t.id}`} className="link">Questions and guesses</A> : canAsk(s, t) && <A href={askPath(t, { prize: "" })} className="link">Ask everyone a question</A>}
+      {/* Cards like the rows above, not text links, which floated between the cards (the owner's choice, 27 December 2026, over a button in the card or a full-width button). */}
+      <div className="prompts">
+        {s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}`} head="What everyone said" />}
+        {[...s.questions, ...s.later].some((x) => x.title === t.id) ? <Prompt href={`/questions/${t.id}`} head="Questions and guesses" /> : canAsk(s, t) && <Prompt href={askPath(t, { prize: "" })} head="Ask everyone a question" />}
       </div>
     </div>
   );
@@ -225,7 +226,7 @@ function NextNight() {
         </div>
       }
     >
-      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "Not yet" : n.answers[p.id] ? "In" : "Can't")} />
+      <TossPeople row="night" mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
       <div className="row">
         <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
           {mine === true ? "You're in" : "I'm in"}

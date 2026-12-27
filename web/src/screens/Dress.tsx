@@ -7,7 +7,7 @@ import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
-import { ICONS, Icon, Name, Page } from "../ui.tsx";
+import { ICONS, Icon, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
 import { type Outfit, PARTS, type Part, SHOWS, type ShowId, nameOf, offeredBySet, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -36,7 +36,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
 ];
 /** What a part is called here. */
 const labelOf = (part: Part) => TABS.flatMap((t) => t.sets).find(([kind]) => kind === part)![1];
-const MOODS: [Mood, string][] = [["in", "In"], ["wait", "Not yet"], ["out", "Can't"]];
+const MOODS: [Mood, string][] = [["in", "In"], ["wait", "No answer"], ["out", "Can't"]];
 const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO = "M9 5L4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3";
 const HANGER = TABS[0].icon;
 
@@ -75,6 +75,15 @@ export function Dress({ fresh }: { fresh: boolean }) {
   const spinning = useRef(0);
   useEffect(() => () => clearTimeout(spinning.current), []);
   const saved = useSavedToggle(on.outfit);
+  // How tall the row of tabs is, which changes with the size of the text. The headings under it pin right below (styles.css).
+  const kinds = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = kinds.current;
+    if (!row) return;
+    const watch = new ResizeObserver(() => row.parentElement!.style.setProperty("--kinds", `${row.offsetHeight}px`));
+    watch.observe(row, { box: "border-box" });
+    return () => watch.disconnect();
+  }, [made]);
 
   /** Moves it once, the way `how` says (styles.css). */
   const jump = (how: string) => setMove((m) => ({ n: m.n + 1, how }));
@@ -152,7 +161,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
           </div>
           <Edge />
         </div>
-        <div className="kinds" role="group" aria-label="What to change">
+        <div ref={kinds} className="kinds" role="group" aria-label="What to change">
           {TABS.map((t) => <button key={t.id} type="button" aria-pressed={t === tab} onClick={() => (setTab(t), scrollTo(0, 0))}><i><Icon d={t.icon} size={22} /></i>{t.label}</button>)}
         </div>
         <div className="choices">
@@ -283,7 +292,8 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
     </>
   );
 }
-const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
+/** A word too long for the corner at full size is set smaller, so it breaks less. */
+const Plate = ({ name }: { name: string }) => <div className={name.split(/[\s-]+/).some((word) => word.length > 9) ? "plate long" : "plate"}><span className="h">{name}</span></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */
 function Made({ me, others }: { me: Person; others: Person[] }) {

@@ -159,6 +159,7 @@ describe("the pretend people", () => {
     expect((await a.state()).together!.startsAt).not.toBeNull();
   });
 
+  // Minutes of the night at once: past the usual 5 seconds on a slow runner.
   it("say and do all of it, with an ad break, a pause and popcorn at you", async () => {
     const a = await demo();
     const talk = await a.talk(7);
@@ -186,7 +187,6 @@ describe("the pretend people", () => {
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
-    // A whole episode takes about as long as a test usually may on a busy computer.
   }, 20_000);
 
   it("answer what you say and throw, once their own TV gets there", async () => {

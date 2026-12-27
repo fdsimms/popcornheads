@@ -18,7 +18,7 @@ const SHIPPED: Record<Part, [count: number, hash: string]> = {
   face: [16, "e60dad72756f"],
   hat: [22, "fa85bfa838f9"],
   tint: [7, "56a425936ee6"],
-  hand: [23, "4cf567b51bef"],
+  hand: [24, "40544bbac825"],
   body: [4, "9f9af8fdeac2"],
 };
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);

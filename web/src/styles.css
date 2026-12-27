@@ -294,6 +294,7 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 @keyframes rumble { from { transform: translate(-0.7px, 0.5px); } to { transform: translate(0.7px, -0.5px); } }
 .air i { position: absolute; border-radius: 50%; background: #fff3cf; border: 1px solid #775843; }
 .air i.scrap { background: #e04a45; border: 1.5px solid #7d2a38; border-radius: 30% 70% 45% 55%; }
+.air i.feather { background: #fff9e8; border-radius: 100% 0; }
 .air b { position: absolute; border-radius: 50%; background: #f6e7da; }
 .air .tint { position: absolute; inset: 0; background: #ffb066; opacity: 0; }
 .air .shout { position: absolute; font: 400 1.75rem/1 "Bagel Fat One", "Arial Black", sans-serif; color: #fff9e8; -webkit-text-stroke: 7px #43304f; paint-order: stroke fill; }
@@ -486,6 +487,8 @@ body:has(.toast) .vacuum.resting > button { translate: 0 -5.5rem; }
 .prompt { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 2.5rem 0.75rem 0.875rem; min-height: 4.25rem; border-radius: 22px; background: var(--soft); text-decoration: none; }
 .prompt > .tight { flex: 1 1 9rem; gap: 0; line-height: 1.3; }
 .prompt .b { font-weight: 800; }
+/* With nothing on its left, the words line up with what's in the card above. */
+.prompt > .tight:first-child { padding-left: 0.25rem; }
 .prompt > .who { display: flex; }
 /* Beside the words even when they've gone under the picture. */
 .prompt > svg:last-child { position: absolute; right: 0.875rem; top: calc(50% - 10px); }
@@ -605,8 +608,9 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 
 /* Making your box (Dress.tsx). It stands on a stage at the top, and stays there while the choices go by under it. */
 .page.dress > main { padding: 0; gap: 0; }
-.dress { --tall: clamp(11rem, calc(100dvh - 26rem), 20.5rem); }
-.mirror { position: sticky; top: 0; z-index: 2; flex: none; height: calc(var(--tall) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); container: mirror / size; background: linear-gradient(var(--deep) calc(100% - 4px), var(--page) 0); color: #fff7e0; overflow: hidden; --plate: calc(2.6rem + 26px); --title: #2b1020; }
+/* The second half keeps a small phone's stage tall enough for how it answers, at the side. */
+.dress { --tall: clamp(11rem, max(100dvh - 28.4rem, min(14.1rem, 100dvh - 26rem)), 18.15rem); }
+.mirror { position: sticky; top: 0; z-index: 2; flex: none; height: calc(var(--tall) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); container: mirror / size; background: linear-gradient(var(--deep) calc(100% - 4px), var(--page) 0); color: #fff7e0; overflow: hidden; --plate: 2rem; --title: #2b1020; }
 .mirror::before { content: ""; position: absolute; left: 50%; top: 53%; height: 78%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: var(--glow); }
 .mirror :focus-visible { outline-color: #fff7e0; }
 .mirror .pill[aria-pressed="true"] { background: #2b1020; color: #fff7e0; }
@@ -614,14 +618,15 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .pill:last-child { margin-left: auto; }
 .pill { flex: none; border: 0; min-height: 2.75rem; border-radius: 999px; padding: 0 0.9rem; font-weight: 700; font-size: 1rem; background: #fff7e0; color: #2b1020; display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; cursor: pointer; }
 .pill:disabled { opacity: 0.45; cursor: default; }
-/* What it stands on, with their name. */
-.plate { position: absolute; left: 50%; bottom: 0; width: min(13.25rem, 54%); height: var(--plate); padding: 0.45rem 0.75rem 0; transform: translateX(-50%); text-align: center; white-space: nowrap; border-radius: 12px 12px 0 0; background: #fff7e0; }
+/* Their name, in the corner across from how it answers. It never reaches the box in the middle, and a long one wraps. */
+.plate { position: absolute; z-index: 3; left: 0.6rem; bottom: 2.1rem; width: max-content; max-width: calc(50% - (100cqh - var(--plate)) * 0.275 - 0.9rem); padding: 0.3rem 0.65rem 0.35rem; border-radius: 12px; background: #fff7e0; color: #2b1020; font-size: 1.15rem; line-height: 1.15; overflow-wrap: anywhere; }
+.plate.long { font-size: 0.9rem; }
 .star { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--plate) - 4px); width: calc((100cqh - var(--plate)) * 0.55); translate: -50% 0; border: 0; background: none; padding: 0; cursor: pointer; transform-origin: 50% 100%; -webkit-tap-highlight-color: transparent; }
 .star > span { display: block; transform-origin: 50% 100%; animation: sway 1.6s ease-in-out infinite alternate; }
 .star.pop { animation: nudge 0.36s ease-out; }
 .star.hop { animation: hop 0.6s ease-in-out; }
 .moods { position: absolute; z-index: 3; right: 0.5rem; bottom: 2.1rem; display: grid; gap: 0.3rem; }
-.moods > button { border: 0; width: 3.9rem; padding: 0.3rem 0 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.1; display: grid; justify-items: center; gap: 0.15rem; cursor: pointer; }
+.moods > button { border: 0; width: 4.2rem; padding: 0.3rem 0 0.25rem; border-radius: 14px; background: color-mix(in srgb, var(--deep) 70%, transparent); color: #fff7e0; font-weight: 700; font-size: 0.8125rem; line-height: 1.1; display: grid; justify-items: center; gap: 0.15rem; cursor: pointer; }
 .moods .box { margin-top: 0.45rem; }
 .moods > button[aria-pressed="true"] { background: #fff7e0; color: #2b1020; }
 .spray { position: absolute; z-index: 2; left: 50%; bottom: 45%; width: 1.6rem; margin-left: -0.8rem; animation: spray var(--t) ease-in forwards; pointer-events: none; }
@@ -630,11 +635,11 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 @container mirror (max-height: 18rem) or (max-width: 21rem) { .undo { padding: 0; width: 2.75rem; justify-content: center; } .undo > span { position: absolute; clip-path: inset(50%); } }
 /* The words for all three only fit on a wide one. On a phone, saving is a hanger beside Undo, so nothing is over the middle, where a tall hat goes. */
 @container mirror (max-width: 28rem) { .keep { padding: 0; width: 2.75rem; justify-content: center; } .keep > span { position: absolute; clip-path: inset(50%); } }
-@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .plate, .star, .spray, .mirror::before { left: 36%; } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
+@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
 @container mirror (max-width: 18rem) or ((max-width: 25rem) and (max-height: 18rem)) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 @container mirror (max-width: 15rem) { .pill:last-child { padding: 0 0.5rem; width: min-content; white-space: normal; line-height: 1.15; } }
-/* On a tall one there's room for them over its head, clear of what it's holding. */
-@container mirror (min-height: 22rem) { .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+/* On a tall one there's room for them over its head, clear of what it's holding. The corners are narrow beside a box that big, so the name goes under it. */
+@container mirror (min-height: 22rem) { .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
 .kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
@@ -643,9 +648,13 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .kinds > button[aria-pressed="true"] { font-weight: 800; }
 .kinds > button[aria-pressed="true"] > i { background: var(--pick); color: var(--on-pick); }
 .choices { flex: 1; padding: 1rem 0.875rem 1.25rem; display: flex; flex-direction: column; gap: 1.4rem; }
-.choices > section { display: grid; gap: 0.6rem; }
+/* Flex and not grid, so a heading inside stays pinned for as long as its section is on the screen. */
+.choices > section { display: flex; flex-direction: column; gap: 0.6rem; }
 .choices > section > p { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 1rem; }
 .choices > section > p > b { font-weight: 800; }
+/* What a part is and what you have on stay under the tabs while its choices go by (the owner's choice, 27 December 2026, over the name on the choice
+ * itself). It reaches to the edges, so nothing shows beside it, and takes no more room than the words do. */
+.choices > section > p, .sort > p { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) + var(--kinds, 4.5rem) - 2px); z-index: 1; background: var(--page); margin: -0.4rem -0.875rem; padding: 0.4rem 0.875rem; }
 /* A show's title, drawn (titles.tsx): by itself over its things, on a wall of them to pick from, or over what it has for one part, which folds up. The
  * everyday things have a plain one. */
 .band { position: relative; display: block; width: 100%; padding: 0.45rem 0.6rem; border: 3px solid var(--edge, var(--line)); border-radius: 20px; background: var(--board, var(--soft)); text-align: center; }
@@ -665,7 +674,7 @@ button.band { cursor: pointer; }
 .fold > .band:not([style]) > i { color: inherit; }
 .fold > .band[aria-expanded="true"] > i { rotate: 180deg; }
 /* A show's things, sorted. */
-.sort { display: grid; gap: 0.45rem; }
+.sort { display: flex; flex-direction: column; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
 /* What it is on the left, and what you have on from it on the right, comma-separated. */
 .sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
@@ -1070,6 +1079,7 @@ button.band { cursor: pointer; }
   /* The strip scrolls sideways, which clips a focus ring at its edge, so it keeps room for one; the negative margin keeps its content lined up. */
   .kinds { top: 0; margin: 0 -0.4rem; padding: 0.75rem 0.4rem; }
   .choices { padding: 1.5rem 0; }
+  .choices > section > p, .sort > p { top: calc(var(--kinds, 4.5rem) - 1px); margin-inline: -0.4rem; padding-inline: 0.4rem; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; }
   .wall { grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 45%), 1fr)); gap: 1rem; }
   .grid.whole { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }

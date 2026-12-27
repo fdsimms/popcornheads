@@ -52,6 +52,7 @@ export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   const p = people.find((x) => x.id === said.of);
   if (!p) throw new HttpError(404, "That person isn't here anymore.");
   if (seenOn(ctx, p).hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
+  if (!people.some((x) => x.id === said.to)) delete said.to;
   return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));
 }
 

@@ -4,7 +4,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { PARTS, type Outfit } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { AJAR, APART, CLIMB, HEARTS, MEET, PUFFS, REACH, SHELLS, SHOWS, SPLITS, STAYS, TAKES, type Trick, WHEN, WHOLE, armOf, burning, bursting, liftOf, popIn, trickOf } from "../../shared/tricks.ts";
+import { AIMS, AJAR, APART, CLIMB, HEARTS, LANDS, MEET, PUFFS, REACH, SHELLS, SHOWS, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, WHOLE, armOf, burning, bursting, liftOf, popIn, trickOf } from "../../shared/tricks.ts";
 
 // What happens on Now when what someone's holding is tapped.
 
@@ -1087,5 +1087,166 @@ describe("the Just-married goblets", () => {
     expect(love).toBeGreaterThan(30);
     rest();
     expect(t.props).toEqual([]);
+  });
+});
+
+describe("a bow", () => {
+  const BOW: Outfit["hand"] = "bow-and-arrow", heaps = (t: Toss) => JSON.stringify([...t.tubs.values()].map((o) => [o.id, o.look.heap]));
+  it("has a seagull land on somebody else's head, and hits it from behind with a plunger", () => {
+    const heads = new Set<string>();
+    for (const by of ["front/ana", "front/cam", "front/dee", "night/ben"]) {
+      const { t, run, rest, said, box } = start([BOW, BOW, BOW, BOW]);
+      for (let i = 0; i < 6; i++) {
+        const had = heaps(t);
+        t.use(by);
+        const [g] = t.gulls, on = box(g.on);
+        heads.add(g.on);
+        expect(t.landsOn(by)).toBe(g.on);
+        expect(g.on).not.toBe(by);
+        expect(g.on.split("/")[0]).toBe(by.split("/")[0]);
+        // It comes from where it can't be seen, and faces away from the bow.
+        expect(g.y < -30 * g.k || g.x < -30 * g.k || g.x > 390 + 30 * g.k).toBe(true);
+        expect(Math.sign(on.spot.x - box(by).spot.x)).toBe(g.face);
+        run(LANDS + 0.1);
+        expect(g.doing).toBe("sits");
+        expect(on.look.doing).toBe("bare");
+        expect(Math.abs(g.x - on.spot.x - 60 * on.spot.k)).toBeLessThan(16 * g.k);
+        expect(g.stuck).toBeNull();
+        run(WHEN.gull - LANDS + 0.5);
+        expect(g.stuck).not.toBeNull();
+        expect(g.doing).toBe("goes");
+        const y = g.y;
+        run(0.6);
+        expect(g.y).toBeLessThan(y - 20 * g.k);
+        expect(said.words.splice(0)).toEqual(["Squawk!", "Thwop!"]);
+        expect(rest()).toBeLessThan(6);
+        expect(t.gulls).toEqual([]);
+        // It never gets any of their popcorn, and nobody was hit by any.
+        expect([heaps(t), t.bits, said.hits]).toEqual([had, [], 0]);
+      }
+    }
+    expect(heads.size).toBeGreaterThan(5);
+  });
+  it("aims at it the whole time, and its plunger leaves from the end of the arrow", () => {
+    const { t, run, box } = start([BOW]);
+    t.use("front/ana");
+    const [g] = t.gulls, ana = box("front/ana");
+    let was = 0;
+    run(WHEN.gull + 0.04, () => {
+      if (!g.shot) was = t.aimOf(ana)!;
+    });
+    expect(g.shot).not.toBeNull();
+    const [x, y] = g.shot!.from, k = ana.spot.k, hand = [ana.spot.x + 101 * k, ana.spot.y + (113 - AIMS) * k];
+    expect(Math.hypot(x - hand[0], y - hand[1])).toBeCloseTo(TIP_AT * k, 0);
+    expect((Math.atan2(x - hand[0], hand[1] - y) * 180) / Math.PI).toBeCloseTo(was, 0);
+  });
+  it("has it stand on whatever somebody has on their head", () => {
+    const { t, run, box } = start([BOW, "none", "coconut", "none"], ["in", "in", "in", "out"]);
+    const feet = (to: string) => {
+      t.follow("front/ana", true, to);
+      const g = t.gulls.at(-1)!;
+      run(LANDS + 0.35);
+      const at = (g.y - box(to).spot.y) / box(to).spot.k;
+      run(5);
+      return at;
+    };
+    const bare = feet("front/cam"), lid = feet("front/dee");
+    expect(lid).toBeLessThan(46);
+    expect(feet("front/ben")).toBeLessThan(bare - 5);
+    t.use("front/cam");
+    run(1);
+    expect(feet("front/cam")).toBeLessThan(bare - 10);
+  });
+  it("brings it to the same head on another phone, and to somebody else's when that one isn't there", () => {
+    for (const to of ["front/ben", "front/cam", "front/dee"]) {
+      const { t } = start([BOW]);
+      t.follow("front/ana", true, to);
+      expect(t.gulls.map((g) => g.on)).toEqual([to]);
+    }
+    const { t } = start([BOW]);
+    t.follow("front/ana", true, "front/nobody");
+    expect(t.gulls).toHaveLength(1);
+    expect(t.gulls[0].on).not.toBe("front/ana");
+  });
+  it("brings it to their own head when they're by themselves", () => {
+    const { t, rest, said } = start([BOW]);
+    t.seat([{ id: "front/ana", hand: BOW, mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" }]);
+    t.use("front/ana");
+    expect(t.gulls[0].on).toBe("front/ana");
+    rest();
+    expect(said.words).toEqual(["Squawk!", "Thwop!"]);
+  });
+  it("brings one for each time, which all get hit and stack up when there are no heads left", () => {
+    const { t, run, rest, said, box } = start([BOW, BOW, BOW, BOW]);
+    for (const p of ["ana", "ben", "cam", "dee"]) t.follow(`front/${p}`, true, "front/ben");
+    run(LANDS + 0.4);
+    const ys = t.gulls.map((g) => (g.y - box("front/ben").spot.y) / g.k);
+    expect(ys).toHaveLength(4);
+    for (const [i, y] of ys.entries()) if (i) expect(y).toBeLessThan(ys[i - 1] - 20);
+    run(1.2);
+    expect(t.gulls.every((g) => g.stuck)).toBe(true);
+    rest();
+    expect([t.gulls, said.words.filter((w) => w === "Thwop!").length]).toEqual([[], 4]);
+  });
+  it("is left alone, and leaves by itself, when the bow is put down or whoever had it is gone", () => {
+    for (const gone of [false, true]) {
+      const { t, run, rest, said } = start([BOW]);
+      t.follow("front/ana", true, "front/cam");
+      run(1);
+      t.seat([...t.tubs.values()].filter((o) => !gone || o.id !== "front/ana").map(({ id, mood, shape, flavor }): Seated => ({ id, hand: "none", mood, hat: "none", shape, flavor, body: "box", print: "plain", face: "none" })));
+      expect(rest()).toBeLessThan(8);
+      expect([t.gulls, said.words]).toEqual([[], ["Squawk!"]]);
+    }
+  });
+  it("sends it away when the head it was on isn't there anymore", () => {
+    const { t, run, rest } = start([BOW]);
+    t.follow("front/ana", true, "front/cam");
+    run(1);
+    t.seat([...t.tubs.values()].filter((o) => o.id !== "front/cam").map(({ id, hand, mood, shape, flavor }): Seated => ({ id, hand, mood, hat: "none", shape, flavor, body: "box", print: "plain", face: "none" })));
+    expect(rest()).toBeLessThan(8);
+    expect(t.gulls).toEqual([]);
+  });
+  it("waits while a remote has everything stopped", () => {
+    const { t, run, said } = start([BOW, "remote"]);
+    t.follow("front/ana", true, "front/cam");
+    run(0.5);
+    t.use("front/ben");
+    run(0.3);
+    const where_ = () => JSON.stringify(t.gulls.map((g) => [g.x, g.y, g.aim])), was = where_();
+    run(4);
+    expect(where_()).toBe(was);
+    expect(said.words).not.toContain("Thwop!");
+    t.use("front/ben");
+    run(2);
+    expect(said.words).toContain("Thwop!");
+  });
+  it("isn't let down by a foam hand's wave or a controller's hop before it has shot", () => {
+    for (const other of ["foam-finger", "controller"] as const) {
+      const { t, run, box, said } = start([BOW, other]);
+      t.use("front/ana");
+      run(0.6);
+      t.use("front/ben");
+      run(0.8);
+      expect(box("front/ana").act?.trick).toBe("gull");
+      run(1);
+      expect(said.words).toContain("Thwop!");
+    }
+  });
+  it("has the seagull there and then not with less motion, and nothing moves", () => {
+    const { t, run, rest, said, box } = start([BOW], undefined, true);
+    t.use("front/ana");
+    run(0.2);
+    const [g] = t.gulls, was = [g.x, g.y, g.turn];
+    let hit = 0;
+    run(3, () => {
+      if (t.gulls.length) expect([g.x, g.y, g.turn]).toEqual(was);
+      if (g.stuck) hit++;
+      expect(t.gulls.every((o) => !o.shot)).toBe(true);
+      for (const o of t.tubs.values()) expect([o.lift, o.rock, o.squash]).toEqual([0, 0, 0]);
+    });
+    expect(hit).toBeGreaterThan(30);
+    expect(said.words.filter((w) => w === "Thwop!")).toHaveLength(1);
+    rest();
+    expect([t.gulls, box("front/ana").act]).toEqual([[], null]);
   });
 });
