@@ -69,8 +69,8 @@ paths:
   loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
   sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
   nothing keeps moving by itself, because eyes are on the TV.
-- **Popcorn that's stuck to words is small and behind their top edge**, away from the corner where reactions go (`--clear`, `place` in `stage.tsx`; the owner's choice, 27 December 2026, over big pieces on top
-  of them, which took away from the reactions).
+- **Popcorn that's stuck to words is small and behind their edge, all the way round**, away from the corner where reactions go (`spotOf`, `fun.tsx`; `--clear`, `place` in `stage.tsx`). Both are the owner's choice, 27 December
+  2026: behind them over big pieces on top, which took away from the reactions, and all the way round over only the top, and over the top and sides.
 - **Tricks in the chat run in the same engine as on Now** (`ChatEngine`, `web/src/fun.tsx`, over `Engine`, `toss.tsx`), so a new thing to hold works there by itself. What's left lying about goes back to a box
   that's short of it, or away (`tidyAway`, `shared/toss.ts`), because it would be in front of what's being read.
 - **The scenery from Now is behind the chat too** (`web/src/behind.tsx`; the owner's idea, 27 December 2026), only to look at, and dimmed so what's said is easy to read. Whoever is in the canoe sits in it: its near side is in
