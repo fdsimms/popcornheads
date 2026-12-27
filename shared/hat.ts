@@ -30,6 +30,9 @@ const PULLS = 260, HARDER = 520;
 /** How fast the vacuum has to be swung to shake one off, how long that takes at least, and how long it's left alone then, so it can fall clear. */
 const SHAKEN = 1500, HOLDS = 0.5, LET_BE = 0.9;
 
+/** How it swings while the vacuum is still: how fast, and how far each way. */
+const SWAYS = 4.2, SWAY = 0.2;
+
 /** How big a hat is, in the units of the drawing: from its middle to each side, and how tall. */
 export type HatSize = readonly [half: number, tall: number];
 /** How far the drawing of a hat comes below the middle of its brim. */
@@ -196,7 +199,7 @@ export class Hat {
     l.cling = { held: 0, turn: Math.atan2(x, -y), spin: l.vx * -0.02, x: rim.x, y: rim.y, vx: 0, vy: 0, grow: 5 };
     return true;
   }
-  /** It hangs from the rim by its hands, and flaps about behind it. It comes off when there's no vacuum any more, or when that's swung hard. */
+  /** It hangs from the rim by its hands, and swings there. It's enjoying itself, so it never trembles, and is only stretched a little. It comes off when there's no vacuum any more, or when that's swung hard. */
   private hang(l: Loose, c: NonNullable<Loose["cling"]>, dt: number, floor: number, rim: Rim | null): boolean {
     const arms = ARMS * l.k, fast = Math.hypot(c.vx, c.vy);
     if (!rim || (c.held > HOLDS && fast > SHAKEN)) {
@@ -208,13 +211,13 @@ export class Hat {
     c.vx += ((rim.x - c.x) / dt - c.vx) * gain;
     c.vy += ((rim.y - c.y) / dt - c.vy) * gain;
     [c.x, c.y] = [rim.x, rim.y];
-    // Straight down when the vacuum is still, and out behind it when it isn't.
-    const to = Math.atan2(c.vx / 350, 1 - c.vy / 350);
+    // Swinging a little when the vacuum is still, and out behind it when it isn't.
+    const to = Math.atan2(c.vx / 350, 1 - c.vy / 350) + Math.sin(c.held * SWAYS) * SWAY;
     c.spin += (near(to - c.turn) * 130 - c.spin * 5) * dt;
     c.turn += c.spin * dt;
-    c.grow += ((1.08 + Math.min(0.4, fast / 2200) + Math.sin(c.held * 27) * 0.05 - l.stretch) * 420 - c.grow * 11) * dt;
+    c.grow += ((1 + Math.min(0.2, fast / 4400) - l.stretch) * 420 - c.grow * 11) * dt;
     l.stretch = clamp(l.stretch + c.grow * dt, 0.5, 1.6);
-    l.turn = c.turn + Math.sin(c.held * 38) * 0.07;
+    l.turn = c.turn;
     l.x = c.x - Math.sin(l.turn) * arms * l.stretch;
     l.y = Math.min(c.y + Math.cos(l.turn) * arms * l.stretch, floor - this.down(l.turn, l.k));
     Object.assign(l, { vx: c.vx, vy: c.vy, on: null, gone: 0, lain: 0 });
