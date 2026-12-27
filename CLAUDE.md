@@ -129,6 +129,8 @@ npm run verify       # tsc, vitest, vite build, git status: run it before every 
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does.
   What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs and the ticket (`under`, `shared/hat.ts`), so it's drawn in front of it.
+  The hand vacuum takes in any hat it comes near, on its box or off it, and keeps it until it's let go of. Then the hat is spat out and goes back on by itself, so
+  nobody loses one (`goIn` and `spit`, `shared/hat.ts`). One on a box holds on for a moment first, and one that's `tied` only tips and shakes. Crabs stay out of it.
   When the hand vacuum comes near an animal, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
