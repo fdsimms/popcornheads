@@ -17,6 +17,8 @@ const TIP = 0.4;
 const HOP = 150, HIGH = 80, NEAR = 90;
 /** The most of them, how long it sits between two, and how long before each it crouches, in seconds. */
 const HOPS = 3, SITS = 0.32, CROUCHES = 0.22;
+/** How far below the top of what's in the tray's corner one can come and still be on it. Any further and it has run into the side of it. */
+const SIDE = 12;
 /** How much of a hat's width it stands on. Less than all of it, so it settles into a dip between two pieces of popcorn instead of lying across them. */
 const FOOT = 0.5;
 /** How fast popcorn pushes one up that's in among it, in pixels a second, and how hard one slides off the side of a piece. */
@@ -44,13 +46,20 @@ export const BELOW = 6;
 export const middleOf = ([, tall]: HatSize) => (tall - BELOW) / 2;
 
 /** What a loose hat can land on. */
-export interface Ground { w: number; floor: number; shelf: { y: number; left: number; right: number } | null; corn: Corn[] }
+export interface Ground {
+  w: number;
+  floor: number;
+  shelf: { y: number; left: number; right: number } | null;
+  corn: Corn[];
+  /** What stands in the tray's corner (`Room.tray`, toss.ts). Nothing stays on it: it slides off to the left, as popcorn rolls off. */
+  tray?: readonly (readonly [x: number, up: number])[] | null;
+}
 /** A loose piece of popcorn that's lying on the floor or the shelf, or on others that are. One that's in the `air` was bounced up from there, and takes along only what was on it. */
 export interface Corn { x: number; y: number; r: number; on: "floor" | "shelf"; air: boolean }
 /** Where a vacuum that's running takes a hat in, or where on its rim an animal gets hold of it, and how far away it pulls one from. */
 export interface Rim { x: number; y: number; reach: number }
 /** What's under a hat: how high, and what that goes with. On popcorn, `r` is the size of the piece, and `side` how far over its side the hat is: 0 when it's right on top, and -1 or 1 at its edge. */
-interface Under { y: number; on: "floor" | "shelf"; base: number; r: number; side: number }
+interface Under { y: number; on: "floor" | "shelf"; base: number; r: number; side: number; tray?: true }
 /** A hat that has come off. `x` and `y` are the middle of it. */
 export interface Loose {
   x: number;
@@ -94,6 +103,8 @@ export class Hat {
   /** How far it's tipped over. */
   tip = 0;
   private speed = 0;
+  /** It's on what's in the tray's corner, so it hasn't landed yet. */
+  private sliding = false;
   /** Where it is while it's off. */
   loose: Loose | null = null;
   readonly size: HatSize | null;
@@ -176,13 +187,10 @@ export class Hat {
     if (l.back) return this.jump(l, dt, at, turn);
     if (l.hop) return this.along(l, l.hop, dt);
     for (let i = 0; i < 4; i++) this.tumble(l, dt / 4, ground);
-    if (l.on) l.lain += dt;
+    if (l.on && !this.sliding) l.lain += dt;
     if (l.lain > LIES || l.gone > AWAY) {
       const to = this.seat(at, turn, l.k), far = to[0] - l.x;
-      if (this.hops && l.on && l.hops < HOPS && l.gone < AWAY && Math.abs(far) > NEAR * l.k) {
-        this.setOff(l, far, ground);
-        return false;
-      }
+      if (this.hops && l.on && l.hops < HOPS && l.gone < AWAY && Math.abs(far) > NEAR * l.k && this.setOff(l, far, ground)) return false;
       const rise = Math.max(0, l.y - to[1]) + ABOVE;
       l.back = this.leap(l, far, rise, rise - (l.y - to[1]), turn);
       l.on = null;
@@ -249,14 +257,16 @@ export class Hat {
     Object.assign(l, { vx: c.vx, vy: c.vy, on: null, gone: 0, lain: 0 });
     return true;
   }
-  /** An animal's next hop: toward a place that `far` to the side, over any popcorn on the way, and down on whatever is there. */
-  private setOff(l: Loose, far: number, ground: Ground) {
+  /** An animal's next hop: toward a place that `far` to the side, over any popcorn on the way, and down on whatever is there. False when that's in the tray's corner, and it has to get back in one jump. */
+  private setOff(l: Loose, far: number, ground: Ground): boolean {
     const half = Math.min(ground.w / 2, this.size![0] * l.k), by = clamp(far, -HOP * l.k, HOP * l.k), to = clamp(l.x + by, half, ground.w - half);
     const low = l.y + this.down(l.turn, l.k), there = this.under(to, low, l, ground), down = there.y - this.down(0, l.k), over = [1, 2, 3, 4, 5].map((i) => this.under(l.x + ((to - l.x) * i) / 6, low, l, ground).y);
+    if (there.tray) return false;
     const rise = Math.max(0, l.y - down, low - Math.min(...over)) + HIGH * l.k;
     l.hop = { ...this.leap(l, by, rise, rise - (l.y - down), 0), to, down };
     l.on = there.on;
     l.hops++;
+    return true;
   }
   /** Sets off from where it is, to come down that far to the side and turned that far. */
   private leap(l: Loose, by: number, rise: number, fall: number, turn: number): Jump {
@@ -301,11 +311,14 @@ export class Hat {
   }
 
   /** What's under it at `x`: the highest of the floor, the shelf and the popcorn there. `was` is how low it came before it moved. */
-  private under(x: number, was: number, l: Loose, { floor, shelf, corn }: Ground): Under {
+  private under(x: number, was: number, l: Loose, { floor, shelf, corn, tray }: Ground): Under {
     // The ticket's top edge catches it on its way down, as it does popcorn, and then it stays on it until it slides off the end.
     const caught = shelf && shelf.y > this.size![0] * l.k * 2 && shelf.y < floor - 20 && x > shelf.left && x < shelf.right && (l.on === "shelf" || (l.vy >= 0 && was <= shelf.y + 3));
     let under: Under = { y: floor, on: "floor", base: floor, r: 0, side: 0 };
     if (caught) under = { ...under, y: shelf.y, on: "shelf", base: shelf.y };
+    // All of it has to be clear of the corner, or it would be in front of the pull.
+    const up = tray ? tallest(tray, x - this.size![0] * l.k, x + this.size![0] * l.k) : 0;
+    if (up > 0 && floor - up < under.y) under = { y: floor - up, on: "floor", base: floor - up, r: 0, side: -1, tray: true };
     // On its way up it goes past popcorn.
     if (l.vy < 0) return under;
     const foot = this.size![0] * l.k * FOOT;
@@ -332,14 +345,15 @@ export class Hat {
     if (l.y < half && l.vy < 0) [l.y, l.vy] = [half, -l.vy * 0.4];
     const low = l.y + down;
     let under = this.under(l.x, was, l, ground);
-    if (low - under.y > under.r * STOPS && under.r) {
+    if (under.r ? low - under.y > under.r * STOPS : under.tray && low - under.y > SIDE) {
       // It came at popcorn from the side, so it bounces back off it. One that was in among it already is pushed up instead.
       const before = this.under(from, was, l, ground);
-      if (low - before.y <= under.r * STOPS) [l.x, l.vx, under] = [from, l.vx * -0.4, before];
+      if (low - before.y <= (under.r ? under.r * STOPS : SIDE)) [l.x, l.vx, under] = [from, l.vx * -0.4, before];
     }
     // It gets shorter as it comes the right way up, so one that's lying there goes down with that instead of falling.
     if (low < under.y - (l.on && l.vy >= 0 ? 4 : 0)) return void (l.on = null);
     l.on = under.on;
+    this.sliding = !!under.tray;
     l.y = under.r ? Math.min(l.y - Math.min(low - under.y, LIFTS * dt), under.base - down) : under.y - down;
     l.vy = l.vy > 120 ? -l.vy * 0.35 : 0;
     // It drags, slides down into the dips between popcorn, and comes down the right way up.
@@ -359,6 +373,16 @@ export class Hat {
     this.loose.hop.to += dx;
     this.loose.hop.down += dy;
   }
+}
+
+/** How far up from the floor the tray's corner comes anywhere between `from` and `to`. */
+function tallest(tray: NonNullable<Ground["tray"]>, from: number, to: number): number {
+  let most = 0;
+  for (let i = 1; i < tray.length; i++) {
+    const [[x, y], [endX, endY]] = [tray[i - 1], tray[i]], a = Math.max(from, x), b = Math.min(to, endX);
+    if (a < b) most = Math.max(most, y + ((endY - y) * (a - x)) / (endX - x), y + ((endY - y) * (b - x)) / (endX - x));
+  }
+  return most;
 }
 
 /** The same turn, from half a turn one way to half a turn the other. */
