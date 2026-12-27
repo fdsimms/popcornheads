@@ -131,8 +131,12 @@ function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => vo
   );
 }
 
-/** The screen while it's on: the boxes talking, what to say, and your own TV's time. `held` is what's said about it being stopped. */
-export function Playing({ t, episode, talk, offset, back, cue, mood, word, held, more, children }: {
+/**
+ * The screen while it's on: the boxes talking, what to say, and your own TV's time. `held` is what's said about it being stopped. A phone gives
+ * all of its height to what's said, so everything about the TV is behind the Your TV button (the owner's choice, 27 December 2026, over one row
+ * of buttons, and over Ads are on and Pause staying beside it). A wide window has room to keep the buttons down the side.
+ */
+export function Playing({ t, episode, talk, offset, back, cue, mood, word, held, stop, resume, more, children }: {
   t: Title; episode: number | null; talk: Talk; offset: number; back: string;
   mood: (p: Person) => Mood;
   /** Whether to say to press play right as it starts. Not when they've just said they did. */
@@ -140,7 +144,10 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
   /** `at` is where your own TV is, and `now` is the server's time. */
   word: (p: Person, at: number, now: number) => string;
   held: string;
-  /** The buttons for what the TV is doing. */
+  /** What the button that stops your own TV's part says, and the one that starts it again. */
+  stop: string;
+  resume: string;
+  /** The other buttons for what the TV is doing. */
   children: ReactNode;
   /** What's only needed now and then. A phone keeps it behind a button. */
   more: ReactNode;
@@ -148,8 +155,10 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
   const place = talk.place!;
   const now = useNow(offset, place.startsAt);
   const at = positionAt(place, now);
-  const [open, setOpen] = useState<"time" | "more" | null>(null);
-  const show = (what: "time" | "more") => (stopTyping(), setOpen(open === what ? null : what));
+  const [open, setOpen] = useState<"menu" | "time" | "more" | null>(null);
+  const show = (what: "menu" | "time" | "more" | null) => (stopTyping(), setOpen(open === what ? null : what));
+  const tv = () => show(open ? null : matchMedia("(max-width: 55.99rem)").matches ? "menu" : "time");
+  const going = (going: boolean) => (setOpen(null), void talk.send("place", { going }));
   const list = useRef<HTMLDivElement>(null);
   const begun = cue && place.startsAt !== null && now - place.startsAt < 4000 && !place.position;
   // Words come at any moment, and there's no notification for them.
@@ -165,23 +174,31 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
             <Name as="h1" most={1.5}>{t.name}</Name>
             {episode && <span className="b">Episode {episode}</span>}
           </div>
-          <button className="btn small tv" aria-expanded={open === "time"} onClick={() => show("time")}>
-            <span>Your TV</span>
+          <button className="btn small tv" aria-expanded={open !== null} onClick={tv}>
+            <span>Your TV <span aria-hidden="true">▾</span></span>
             <b>{clockText(at)}</b>
           </button>
         </header>
         <div className="aside">
           {open === "time" && <YourTime talk={talk} at={at} close={() => setOpen(null)} />}
-          {place.startsAt === null && <p className="note b" role="status">{held}</p>}
+          {place.startsAt === null && (
+            <div className="note stack held">
+              <p className="b" role="status">{held}</p>
+              <button className="btn main" onClick={() => going(true)}>{resume}</button>
+            </div>
+          )}
         </div>
-        {/* The TV's part is at the top, so what's under the words is only for saying more. */}
         <div className="acts">
-          <div className="row">
-            {children}
-            {more && <button className="btn more" aria-expanded={open === "more"} onClick={() => show("more")}>More</button>}
+          <div className={`menu${open === "menu" || open === "more" ? " open" : ""}`}>
+            <div className="row">
+              {place.startsAt !== null && <button className="btn" onClick={() => going(false)}>{stop}</button>}
+              {children}
+            </div>
+            <button className="btn phone" onClick={() => show("time")}>My TV shows a different time</button>
+            {more && <button className="btn phone" aria-expanded={open === "more"} onClick={() => show(open === "more" ? "menu" : "more")}>More</button>}
+            {/* A new one each time, so it never opens on a question from before. */}
+            <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
           </div>
-          {/* A new one each time, so it never opens on a question from before. */}
-          <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
         </div>
         <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws="talk" framed list={list}>
           <p className="hush">
