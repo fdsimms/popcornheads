@@ -153,10 +153,8 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
       </Page>
     );
   }
-  const held = startsAt === null;
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={null}>
-      <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." stop="Pause" resume="Play" mood={() => "in"} word={() => ""} more={null}>
       <RollCredits t={t} episode={episode} />
     </Playing>
   );
