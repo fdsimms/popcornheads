@@ -4,7 +4,7 @@ import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
 import { type NightRow, type TitleRow, answersTo, getRound, hitsOn } from "./rows.ts";
-import { BACK, type Beat, CHATTER, NO_IDEA, TONIGHT, WATCHED, type Who } from "./script.ts";
+import { BACK, type Beat, CHATTER, LIKES, NO_IDEA, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
 import { linesIn } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { countVotes } from "../../shared/rules.ts";
@@ -146,7 +146,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     if (play.startsAt === null) await getReady(play, night, script);
     else if (play.startsAt <= at) {
       played += at - Math.max(last, play.startsAt);
-      await perform(what);
+      await perform(ctx, what);
     }
     await answerYou(ctx, what);
   }
@@ -170,9 +170,9 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     if (ctx.group.own_countdown && !waitingFor(everyone(ctx), cantMakeIt(ctx, night), ready).length && held(`count:${episode}:${position}`, COUNTS)) await post(them[0], "/together/start");
   }
 
-  async function perform({ title, episode }: On) {
-    const what = { title: title.id, episode };
-    const places = placesIn(db, { title, episode });
+  async function perform(ctx: Ctx, on: On) {
+    const what = { title: on.title.id, episode: on.episode };
+    const places = placesIn(db, on);
     for (const [i, p] of them.entries()) {
       const place = places.get(p.id);
       // Everyone started without them.
@@ -186,6 +186,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
       left[i].shift();
       if ("say" in b) await post(p, "/talk/say", { ...what, words: b.say });
       else if ("throws" in b) await post(p, "/talk/throw", { ...what, pieces: b.throws, to: b.at === undefined ? null : idOf(b.at) });
+      else if ("reacts" in b) await post(p, "/talk/react", { ...what, id: linesIn(ctx, on).findLast((l) => l.words === b.to)?.id, what: b.reacts });
       else if ("ads" in b) await post(p, "/talk/place", { ...what, going: !b.ads });
       else {
         await post(p, "/together/pause");
@@ -200,7 +201,7 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     }
   }
 
-  /** Someone whose TV has got that far answers what you say, and throws back what you throw. Only the last of several things. */
+  /** Someone whose TV has got that far reacts to what you say and answers it, and throws back what you throw. Only the last of several things. */
   async function answerYou(ctx: Ctx, on: On) {
     const yours = linesIn(ctx, on).filter((l) => l.by === you && !did.has(l.id));
     const l = yours.pop();
@@ -209,11 +210,17 @@ export function createCast({ db, app, groupId, you, them, now, random = Math.ran
     const places = placesIn(db, on);
     const heard = them.filter((p) => l.at === BEFORE || (places.has(p.id) && tvAt(places.get(p.id)!, at) >= l.at));
     const p = l.to ? heard.find((x) => x.id === l.to) : heard.length ? any(heard) : undefined;
-    if (!p || !held(`answer:${l.id}`, 2000)) return;
-    did.add(l.id);
+    if (!p) return;
     const what = { title: on.title.id, episode: on.episode };
+    const asks = l.words.endsWith("?");
+    if (l.words && held(`react:${l.id}`, 1000) && !did.has(`react:${l.id}`)) {
+      did.add(`react:${l.id}`);
+      await post(any(heard), "/talk/react", { ...what, id: l.id, what: any(asks ? WONDERS : LIKES) });
+    }
+    if (!held(`answer:${l.id}`, 2000)) return;
+    did.add(l.id);
     if (l.pieces) await post(p, "/talk/throw", { ...what, pieces: Math.min(MOST_PIECES, l.pieces + 2), to: l.to && you });
-    else await post(p, "/talk/say", { ...what, words: any(l.words.endsWith("?") ? NO_IDEA : BACK) });
+    else await post(p, "/talk/say", { ...what, words: any(asks ? NO_IDEA : BACK) });
   }
 
   let busy = false;

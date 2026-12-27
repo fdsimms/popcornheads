@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
-import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, SAID, TONIGHT } from "../src/script.ts";
-import { MOST_GUESS, MOST_PIECES, MOST_WORDS } from "../../shared/talk.ts";
+import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
+import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
 import type { Heard, State, Live } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
@@ -117,6 +117,17 @@ describe("what's in it", () => {
     for (const x of said) typeof x === "string" ? expect(x.length).toBeLessThanOrEqual(MOST_WORDS) : expect(x).toBeLessThanOrEqual(MOST_PIECES);
     for (const x of [...Object.values(GUESSED).flat().map((g) => g[1]), ...TONIGHT.flatMap((n) => n.guesses)]) expect(x.length).toBeLessThanOrEqual(MOST_GUESS);
     for (const [at] of Object.values(SAID).flat()) expect(readTime(at)).not.toBeNull();
+    // Nobody reacts to what hasn't been said yet, or to their own words.
+    for (const [episode, all] of Object.entries(REACTED)) {
+      for (const [at, by, , words] of all) {
+        const [on, ...more] = SAID[Number(episode)].filter((x) => x[2] === words);
+        expect([words, more, readTime(at)! > readTime(on[0])!, on[1] === by]).toEqual([words, [], true, false]);
+      }
+    }
+    for (const { beats } of TONIGHT) {
+      for (const b of beats) if ("reacts" in b) expect(beats.find((x) => "say" in x && x.say === b.to && x.after < b.after && x.by !== b.by), b.to).toBeTruthy();
+      expect(beats.map((b) => b.after)).toEqual(beats.map((b) => b.after).sort((x, y) => x - y));
+    }
     // The most there can be is three of them.
     expect(NAMES.length).toBeGreaterThan(3);
   });
@@ -166,6 +177,8 @@ describe("the pretend people", () => {
     await a.wait(COUNTDOWN / 1000 + 70);
     const all = a.words(talk);
     for (const b of TONIGHT[0].beats) if ("say" in b) expect(all).toContain(b.say);
+    const lines = talk.flatMap((h) => h.lines), on = reactionsOn(talk.flatMap((h) => h.reactions));
+    for (const b of TONIGHT[0].beats) if ("reacts" in b) expect([b.to, ...on.get(lines.find((l) => l.words === b.to)!.id)!.values()]).toContain(b.reacts);
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
@@ -180,6 +193,9 @@ describe("the pretend people", () => {
     await says("Is that a real dog?");
     await a.wait(3);
     expect(NO_IDEA).toContain(last().words);
+    const reacted = talk.flatMap((h) => h.reactions);
+    expect(reacted).toHaveLength(1);
+    expect(WONDERS).toContain(reacted[0].what);
     await a.post("/talk/throw", { title: a.title, episode: 7, pieces: 2, to: a.id("Pearl") });
     await a.wait(3);
     expect(last()).toMatchObject({ by: a.id("Pearl"), to: (await a.state()).me.id, pieces: 4 });
