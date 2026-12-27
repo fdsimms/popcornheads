@@ -6,8 +6,8 @@ import { type DB, newId, newKey, openDb } from "./db.ts";
 import { NoMailer } from "./mail.ts";
 import { addDevice } from "./members.ts";
 import { NoPush } from "./push.ts";
-import { type PersonRow, getPeople } from "./rows.ts";
-import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
+import { COPIES, GUESSED, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
@@ -28,10 +28,12 @@ export interface Demo {
 }
 export interface Demos {
   /** Starts one for someone, instead of any they had, and answers its key. */
-  start(who: PersonRow, tz: string): string;
+  start(who: PersonRow, group: Real): string;
   /** The one a key opens, unless it's over. */
   find(key: string | undefined): Demo | null;
 }
+/** What the demo takes from your own group. */
+type Real = Pick<GroupRow, "tz" | "own_countdown">;
 interface Deps {
   sources: Sources;
   webUrl: string;
@@ -53,11 +55,11 @@ export function createDemos(deps: Deps): Demos {
     all.delete(key);
   };
   return {
-    start(who, tz) {
+    start(who, group) {
       for (const [key, d] of all) if (d.of === who.id) end(key);
       // Finding one puts it last, so the first is the one to go.
       for (const key of all.keys()) if (all.size >= MOST) end(key);
-      const demo = createDemo(deps, who, tz);
+      const demo = createDemo(deps, who, group);
       const { key } = demo;
       const timer = setInterval(() => {
         if (deps.now().getTime() - all.get(key)!.used > IDLE) return end(key);
@@ -76,9 +78,11 @@ export function createDemos(deps: Deps): Demos {
   };
 }
 
-export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, tz: string): Demo {
+export function createDemo({ sources, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
   const db = openDb(":memory:");
   const { groupId, you, them } = seed(db, who, tz, now());
+  // Who counts down is your group's choice, and there's no Settings in here to make it.
+  db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
   const app = createApp({ db, sources, webUrl, now, mailer: new NoMailer(), push: new NoPush(), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
   const cast = createCast({ db, app, groupId, you: you.id, them, now });
   return {
@@ -139,12 +143,14 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   night(today, dayIn(tz, soon) === today ? timeIn(tz, soon) : "23:59", "set", [0, 1, 2]);
 
   const said = db.prepare("INSERT INTO said (id, title_id, episode, person_id, kind, words, pieces, at, said_on, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  const reacted = db.prepare("INSERT INTO reactions (id, said_id, person_id, at, what) VALUES (?, (SELECT id FROM said WHERE title_id = ? AND episode = ? AND words = ?), ?, ?, ?)");
   for (const episode of [THERE, MISSED]) {
     for (const [by, words] of GUESSED[episode]) said.run(newId(), on, episode, idOf(by), "guess", words, 0, 0, lastWeek, null);
     for (const [at, by, what, to] of SAID[episode]) {
       const words = typeof what === "string";
       said.run(newId(), on, episode, idOf(by), words ? "words" : "popcorn", words ? what : "", words ? 0 : what, readTime(at), lastWeek, to === undefined ? null : idOf(to));
     }
+    for (const [at, by, what, words] of REACTED[episode]) reacted.run(newId(), on, episode, words, idOf(by), readTime(at), what);
     const seen: Who[] = episode === THERE ? ["you", 0, 1, 2] : [0, 1, 2];
     for (const x of seen) db.prepare("INSERT INTO places (title_id, episode, person_id, position, starts_at, alone, seen) VALUES (?, ?, ?, ?, NULL, 0, 1)").run(on, episode, idOf(x), readTime("44:00"));
   }

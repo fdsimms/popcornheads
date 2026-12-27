@@ -4,6 +4,7 @@ import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
 import { Count, Playing, TimeForm, talkPath, thing } from "../saying.tsx";
+import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
@@ -149,7 +150,7 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
   }
   const held = startsAt === null;
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={<Seen talk={talk} act={act} ask="It's over, show me everything" />}>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." mood={() => "in"} word={() => ""} more={<Seen talk={talk} act={act} ask="It's over, show me everything" />}>
       <button className={`btn${held ? " main" : ""}`} onClick={() => void talk.send("place", { going: held })}>{held ? "Play" : "Pause"}</button>
     </Playing>
   );
@@ -190,14 +191,14 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
         )}
         <section className="stack">
           <h3>All of it</h3>
-          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
+          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
         </section>
       </main>
     </Page>
   );
 }
 
-function Row({ l, mine }: { l: Line; mine: boolean }) {
+function Row({ l, on, mine }: { l: Line; on?: On; mine: boolean }) {
   const { act, busy, me, name, person } = useApp();
   const [asking, setAsking] = useState(false);
   return (
@@ -207,6 +208,7 @@ function Row({ l, mine }: { l: Line; mine: boolean }) {
       <span className="lines">
         <b>{name(l.by)}</b>
         <span>{l.words || threwText(l, me.id, name)}</span>
+        {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>
             <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete it</button>

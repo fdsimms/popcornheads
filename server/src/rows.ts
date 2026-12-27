@@ -16,6 +16,7 @@ export interface GroupRow {
   services: string;
   plays_on: string;
   night_minutes: number;
+  own_countdown: number;
 }
 export interface PersonRow {
   id: string;

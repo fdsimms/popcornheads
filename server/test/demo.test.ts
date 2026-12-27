@@ -2,19 +2,19 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
-import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, SAID, TONIGHT } from "../src/script.ts";
-import { MOST_GUESS, MOST_PIECES, MOST_WORDS } from "../../shared/talk.ts";
+import { BACK, CHATTER, GUESSED, NAMES, NO_IDEA, REACTED, SAID, TONIGHT, WONDERS } from "../src/script.ts";
+import { MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
-import type { Heard, State } from "../../shared/types.ts";
+import type { Heard, State, Live } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
 
 const open: (() => void)[] = [];
 afterEach(() => open.splice(0).forEach((close) => close()));
 
 /** A demo for Ana, with the clock in hand and nobody doing anything until it moves. */
-async function demo(start = "2026-12-01T17:00:00Z") {
+async function demo(start = "2026-12-01T17:00:00Z", own_countdown = 0) {
   const a = await setup(start);
-  const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], "America/New_York");
+  const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], { tz: "America/New_York", own_countdown });
   open.push(() => d.stop());
   const headers = { Cookie: `${DEMO_COOKIE}=${d.key}`, "Content-Type": "application/json" };
   const state = async () => (await (await d.app.request("/api/state", { headers })).json()) as State;
@@ -61,6 +61,19 @@ async function demo(start = "2026-12-01T17:00:00Z") {
   return { ...a, d, state, post, listen, wait, id, talk, words, begin, title: s.now!.id };
 }
 
+describe("when your group counts down out loud", () => {
+  it("has one of them say they pressed play, if you don't", async () => {
+    const a = await demo(undefined, 1);
+    const got = await a.listen<Live>("/together/live");
+    await a.wait(10);
+    await a.post("/together/ready", { ready: true, episode: 7, position: 0 });
+    await a.wait(2);
+    expect(got.at(-1)!.together).toMatchObject({ startsAt: null });
+    await a.wait(13);
+    expect(got.at(-1)!.together!.startsAt).not.toBeNull();
+  });
+});
+
 describe("what's in it", () => {
   it("has something waiting on every screen", async () => {
     const s = await (await demo()).state();
@@ -92,7 +105,7 @@ describe("what's in it", () => {
   it("never has two people with one name", async () => {
     const a = await setup();
     a.db.prepare("UPDATE people SET name = 'gus', box = 5 WHERE id = ?").run(a.ids.Ana);
-    const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], "Europe/Paris");
+    const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], { tz: "Europe/Paris", own_countdown: 0 });
     open.push(() => d.stop());
     const s = (await (await d.app.request("/api/state", { headers: { Cookie: `${DEMO_COOKIE}=${d.key}` } })).json()) as State;
     expect(s.people.map((p) => p.name)).toEqual(["gus", "Olive", "Pearl", "Hank"]);
@@ -104,6 +117,17 @@ describe("what's in it", () => {
     for (const x of said) typeof x === "string" ? expect(x.length).toBeLessThanOrEqual(MOST_WORDS) : expect(x).toBeLessThanOrEqual(MOST_PIECES);
     for (const x of [...Object.values(GUESSED).flat().map((g) => g[1]), ...TONIGHT.flatMap((n) => n.guesses)]) expect(x.length).toBeLessThanOrEqual(MOST_GUESS);
     for (const [at] of Object.values(SAID).flat()) expect(readTime(at)).not.toBeNull();
+    // Nobody reacts to what hasn't been said yet, or to their own words.
+    for (const [episode, all] of Object.entries(REACTED)) {
+      for (const [at, by, , words] of all) {
+        const [on, ...more] = SAID[Number(episode)].filter((x) => x[2] === words);
+        expect([words, more, readTime(at)! > readTime(on[0])!, on[1] === by]).toEqual([words, [], true, false]);
+      }
+    }
+    for (const { beats } of TONIGHT) {
+      for (const b of beats) if ("reacts" in b) expect(beats.find((x) => "say" in x && x.say === b.to && x.after < b.after && x.by !== b.by), b.to).toBeTruthy();
+      expect(beats.map((b) => b.after)).toEqual(beats.map((b) => b.after).sort((x, y) => x - y));
+    }
     // The most there can be is three of them.
     expect(NAMES.length).toBeGreaterThan(3);
   });
@@ -153,6 +177,8 @@ describe("the pretend people", () => {
     await a.wait(COUNTDOWN / 1000 + 70);
     const all = a.words(talk);
     for (const b of TONIGHT[0].beats) if ("say" in b) expect(all).toContain(b.say);
+    const lines = talk.flatMap((h) => h.lines), on = reactionsOn(talk.flatMap((h) => h.reactions));
+    for (const b of TONIGHT[0].beats) if ("reacts" in b) expect([b.to, ...on.get(lines.find((l) => l.words === b.to)!.id)!.values()]).toContain(b.reacts);
     // Then it's anything, for as long as it's on.
     await a.wait(60);
     expect(a.words(talk).slice(all.length).filter((x) => CHATTER.includes(x)).length).toBeGreaterThan(1);
@@ -167,6 +193,9 @@ describe("the pretend people", () => {
     await says("Is that a real dog?");
     await a.wait(3);
     expect(NO_IDEA).toContain(last().words);
+    const reacted = talk.flatMap((h) => h.reactions);
+    expect(reacted).toHaveLength(1);
+    expect(WONDERS).toContain(reacted[0].what);
     await a.post("/talk/throw", { title: a.title, episode: 7, pieces: 2, to: a.id("Pearl") });
     await a.wait(3);
     expect(last()).toMatchObject({ by: a.id("Pearl"), to: (await a.state()).me.id, pieces: 4 });
@@ -315,7 +344,7 @@ describe("keeping it apart", () => {
 
   it("doesn't keep more than a few", async () => {
     const a = await both();
-    const keys = Array.from({ length: 21 }, (_, i) => a.demos.start({ ...getPeople(a.db, a.group)[0], id: `person ${i}` }, "America/New_York"));
+    const keys = Array.from({ length: 21 }, (_, i) => a.demos.start({ ...getPeople(a.db, a.group)[0], id: `person ${i}` }, { tz: "America/New_York", own_countdown: 0 }));
     expect(keys.map((k) => !!a.demos.find(k))).toEqual([false, ...Array(20).fill(true)]);
   });
 });

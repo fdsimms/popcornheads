@@ -137,9 +137,11 @@ function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => vo
 }
 
 /** The screen while it's on: the boxes talking, what to say, and your own TV's time. `held` is what's said about it being stopped. */
-export function Playing({ t, episode, talk, offset, back, mood, word, held, more, children }: {
+export function Playing({ t, episode, talk, offset, back, cue, mood, word, held, more, children }: {
   t: Title; episode: number | null; talk: Talk; offset: number; back: string;
   mood: (p: Person) => Mood;
+  /** Whether to say to press play right as it starts. Not when they've just said they did. */
+  cue: boolean;
   /** `at` is where your own TV is, and `now` is the server's time. */
   word: (p: Person, at: number, now: number) => string;
   held: string;
@@ -154,7 +156,7 @@ export function Playing({ t, episode, talk, offset, back, mood, word, held, more
   const [open, setOpen] = useState<"time" | "more" | null>(null);
   const show = (what: "time" | "more") => (stopTyping(), setOpen(open === what ? null : what));
   const list = useRef<HTMLDivElement>(null);
-  const begun = place.startsAt !== null && now - place.startsAt < 4000 && !place.position;
+  const begun = cue && place.startsAt !== null && now - place.startsAt < 4000 && !place.position;
   // Words come at any moment, and there's no notification for them.
   useAwake(true);
   useKeyboard();
@@ -187,7 +189,10 @@ export function Playing({ t, episode, talk, offset, back, mood, word, held, more
           <div key={String(open === "more")} className={`rest${open === "more" ? " open" : ""}`}>{more}</div>
         </div>
         <Stage talk={talk} at={at} mood={mood} word={(p) => word(p, at, now)} throws list={list}>
-          <p className="hush">{begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}</p>
+          <p className="hush">
+            {begun ? "Press play on your TV now" : "Say something, or tap a box to throw popcorn."}
+            {!begun && <span className="finger">Hold what someone says to react to it.</span>}
+          </p>
         </Stage>
         <Say talk={talk} shouts onFocus={() => toEnd(list.current)} />
       </main>

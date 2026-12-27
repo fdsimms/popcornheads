@@ -185,7 +185,7 @@ export function createApp(deps: Deps) {
       const p = members.personWith(db, getCookie(c, COOKIE));
       if (!p) throw new HttpError(401, "Sign in first.");
       guard(c, tries, p.id);
-      setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id).tz), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
+      setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id)), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
       return c.json({ ok: true });
     });
     app.all("/api/demo/*", (c) => {
@@ -399,6 +399,7 @@ export function createApp(deps: Deps) {
       return c.json({ ok: true });
     });
   speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id));
+  speak("/talk/react", (ctx, on, b) => talk.react(ctx, on, b.id, b.what));
   speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to));
   speak("/talk/guess", (ctx, on, b) => talk.guess(ctx, on, b.words));
   speak("/talk/place", (ctx, on, b) => talk.setPlace(ctx, on, b));

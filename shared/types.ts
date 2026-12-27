@@ -3,7 +3,7 @@
 
 import type { Colors } from "./look.ts";
 import type { Outfit } from "./outfit.ts";
-import type { Line, Place } from "./talk.ts";
+import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 
 /** A movie or something else takes one night. */
@@ -36,6 +36,8 @@ export interface Group {
   playsOn: (string[] | null)[];
   /** How long a usual night is, to say how many nights a game takes. */
   nightMinutes: number;
+  /** Someone counts everyone down out loud before a show or movie, instead of the app. */
+  ownCountdown: boolean;
 }
 
 export interface Title {
@@ -154,6 +156,8 @@ export interface Together extends Play {
   here: string[];
   /** Who said they can't make it. */
   out: string[];
+  /** The group's `ownCountdown`, so an open phone hears when it changes. */
+  ownCountdown: boolean;
 }
 /** What a phone with it open is sent whenever it changes. */
 export type Live = Pick<State, "sentAt" | "together">;
@@ -172,8 +176,9 @@ export interface Heard {
   tvs: Record<string, Pick<Place, "position" | "startsAt">>;
   /** What's new to this phone since it was last sent something, or all of it when it's the `first` time. */
   lines: Line[];
+  reactions: Reacted[];
   first: boolean;
-  /** What was taken back, by id. */
+  /** Which of those are gone, by id. */
   gone: string[];
   /** Yours, and everyone's once you've seen it. */
   guesses: Record<string, string>;

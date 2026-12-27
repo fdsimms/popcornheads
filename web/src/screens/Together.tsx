@@ -16,7 +16,7 @@ import { clockText, positionAt, homesWith, waitingFor } from "../../../shared/to
 export function togetherText(t: Going, name: (id: string | null) => string): { head: string; text: string } {
   if (t.startsAt !== null) return { head: "You're watching together", text: "Open this to pause everyone" };
   if (t.position) return { head: t.by ? `${name(t.by)} paused at ${clockText(t.position)}` : `Starting from ${clockText(t.position)}`, text: "Open this to start again together" };
-  return { head: `Start ${t.title.name} together`, text: "Everyone gets the same countdown to press play" };
+  return { head: `Start ${t.title.name} together`, text: t.ownCountdown ? "Count down together and press play" : "Everyone gets the same countdown to press play" };
 }
 
 /** Pressing play at the same time in different homes, and talking while it's on. */
@@ -30,7 +30,7 @@ export function Together() {
       <Page>
         <Back title="Nothing to start right now" />
         <main>
-          <p>On the day of a night, everyone can get the same countdown here and press play at the same time.</p>
+          <p>{s.group.ownCountdown ? "On the day of a night, everyone can get ready here, count down together and press play." : "On the day of a night, everyone can get the same countdown here and press play at the same time."}</p>
           <A href="/" className="btn main">Back to Now</A>
           {!DEMO && <OpenDemo label="Try it with pretend people" />}
         </main>
@@ -84,7 +84,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
             <span className="clock">{at}</span>
           </div>
         )}
-        {!t.position && t.by && <span className="b">{name(t.by)} stopped the countdown.</span>}
+        {!t.position && t.by && <span className="b">{name(t.by)} {t.ownCountdown ? "paused at the start." : "stopped the countdown."}</span>}
         {cant && <p>You can't make it tonight. When you watch {what} later, what everyone said will be here. If you can after all, tap I'm ready.</p>}
         <p>{t.position ? `Go to ${at} on your TV and leave it paused.` : `Open ${what} on your TV and pause it right at the start.`} Pick up your remote, then tap I'm ready.</p>
       </div>
@@ -100,10 +100,15 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
         <button className={`btn tall${mine ? "" : " main"}`} aria-pressed={mine} disabled={busy} onClick={() => void act("/together/ready", { ready: !mine, ...spot })}>
           {mine ? "You're ready" : "I'm ready"}
         </button>
-        <p role="status">{mine && waiting.length ? `Waiting for ${listText(waiting.map((p) => who(p.id)))}. ` : ""}The countdown starts when everyone is ready.</p>
+        <p role="status">
+          {mine && waiting.length ? `Waiting for ${listText(waiting.map((p) => who(p.id)))}. ` : ""}
+          {!t.ownCountdown ? "The countdown starts when everyone is ready." : waiting.length ? "Count down when everyone is ready." : "Everyone is ready. Count down out loud, and one of you taps We pressed play."}
+        </p>
         {mine && (
-          <button className="btn" disabled={busy} onClick={() => void act("/together/start")}>
-            {waiting.length ? `Start without ${listText(waiting.map((p) => who(p.id)))}` : "Start now"}
+          <button className={`btn${t.ownCountdown && !waiting.length ? " tall main" : ""}`} disabled={busy} onClick={() => void act("/together/start")}>
+            {t.ownCountdown
+              ? `We pressed play${waiting.length ? ` without ${listText(waiting.map((p) => who(p.id)))}` : ""}`
+              : waiting.length ? `Start without ${listText(waiting.map((p) => who(p.id)))}` : "Start now"}
           </button>
         )}
       </div>
@@ -150,16 +155,16 @@ function Over({ t, talk }: { t: Going; talk: Talk }) {
   return <Sure ask="It's over, show me everything" warn={`This opens the guesses, and shows everything anyone said during ${thing(t.title, t.episode)}. Wait until your TV gets to the end.`} yes="Show me everything" no="Not yet" onYes={() => void show()} />;
 }
 
-/** The countdown, then everyone talking while it's on. */
+/** The countdown, when the app does it, then everyone talking while it's on. */
 function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; offset: number; startsAt: number; live: boolean }) {
   const { s, act, busy } = useApp();
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = Math.ceil((startsAt - now) / 1000);
   const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
-  const onward = next && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. The countdown starts when everyone is ready.`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
+  const onward = next && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
   const what = thing(t.title, t.episode);
-  if (left > 0) {
+  if (left > 0 && !t.ownCountdown) {
     return (
       <Plain t={t} live={live}>
         <Count left={left} />
@@ -184,6 +189,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       talk={talk}
       offset={offset}
       back="/"
+      cue={!t.ownCountdown}
       held="Your TV is stopped for the ads. What the others say will wait."
       mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
       word={(p, at, now) => {

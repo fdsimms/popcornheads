@@ -28,6 +28,7 @@ export function Settings() {
   const [group, setGroup] = useState(s.group.name);
   const [tz, setTz] = useState(s.group.tz);
   const [night, setNight] = useState(s.group.nightMinutes);
+  const [own, setOwn] = useState(s.group.ownCountdown);
   const save = (path: string, body: unknown) => async (e: React.FormEvent) => {
     e.preventDefault();
     if (await act(path, body)) say("Saved.");
@@ -91,11 +92,12 @@ export function Settings() {
           <p>See what happens on a night, with pretend people and a made-up show. Nobody in your group sees what you do there.</p>
           <OpenDemo label="Open the demo" />
         </section>
-        <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz, nightMinutes: night })}>
+        <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name: group, tz, nightMinutes: night, ownCountdown: own })}>
           <h2 className="big">The group</h2>
           <Field label="What it's called">{(id) => <input id={id} value={group} onChange={(e) => setGroup(e.target.value)} maxLength={40} required />}</Field>
           <Field label="Time zone" hint="Night times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
           <Field label="How long is a usual night?" hint="It says how many nights a game takes, and how long a night is on your calendar.">{(id) => <select id={id} value={night} onChange={(e) => setNight(Number(e.target.value))}>{NIGHT_LENGTHS.map((m) => <option key={m} value={m}>{hoursText(m / 60)}</option>)}</select>}</Field>
+          <Field label="Who counts down before pressing play?" hint="For starting a show or movie together.">{(id) => <select id={id} value={own ? "us" : "app"} onChange={(e) => setOwn(e.target.value === "us")}><option value="app">The app</option><option value="us">One of us, out loud</option></select>}</Field>
           <button className="btn main" disabled={busy}>Save</button>
         </form>
         <section className="stack">

@@ -23,7 +23,7 @@ export function Try() {
           <p>You don't need a TV. When you're asked about yours, pretend.</p>
         </div>
         <section className="prompts">
-          {s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} head="Watch an episode together" text="Talk, throw popcorn, pause, and stop for ads" />}
+          {s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} head="Watch an episode together" text="Talk, react, throw popcorn, pause, and stop for ads" />}
           {missed && <Prompt href={talk(missed)} left={<Mark d={ICONS.talk} />} head="Catch up on a night you missed" text="What they said shows up at the right minute" />}
           {seen && <Prompt href={talk(seen)} left={<Mark d={ICONS.history} />} head="Read back what everyone said" text="And find out whose guess was right" />}
           {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head="Rate something you finished" text="Then see what everyone else thought" />}

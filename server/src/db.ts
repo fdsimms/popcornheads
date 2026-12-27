@@ -277,6 +277,22 @@ export const MIGRATIONS: string[] = [
   -- How many episodes a night is for, when it isn't the usual number.
   ALTER TABLE nights ADD COLUMN episodes INTEGER;
   `,
+  `
+  -- Whether someone in the group counts everyone down out loud, instead of the app.
+  ALTER TABLE groups ADD COLUMN own_countdown INTEGER NOT NULL DEFAULT 0;
+  `,
+  `
+  -- What people put on what was said: shared/talk.ts. Changing one or taking it back adds a row, because someone whose TV is behind still has the one
+  -- from before until they get there.
+  CREATE TABLE reactions (
+    id TEXT PRIMARY KEY,
+    said_id TEXT NOT NULL REFERENCES said(id) ON DELETE CASCADE,
+    person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+    at INTEGER NOT NULL,                 -- where their TV was, like said.at
+    what TEXT                            -- null when they took it back
+  );
+  CREATE INDEX reactions_on ON reactions(said_id, person_id, at);
+  `,
 ];
 
 export function openDb(path: string): DB {

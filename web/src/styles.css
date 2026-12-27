@@ -155,6 +155,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .nav { order: 1; position: sticky; bottom: 0; z-index: 2; }
 .nav:not(.roomy) { display: flex; }
 .nav { justify-content: center; border-top: 2px solid var(--line); background: var(--page); padding-bottom: env(safe-area-inset-bottom); }
+/* On a phone they're fixed, so they stay put when the page is pulled past either end, and the page leaves room for them. */
+@media not all and (min-width: 56rem) {
+  .nav:not(.roomy) { position: fixed; left: 0; right: 0; }
+  .nav:not(.roomy) ~ .page { padding-bottom: calc(4.375rem + 2px + env(safe-area-inset-bottom)); }
+}
 .nav a { flex: 1; max-width: 11.667rem; min-height: 4.375rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 0.875rem; font-weight: 600; }
 .nav a > :first-child { width: 3.75rem; height: 2rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
 .nav a[aria-current] { font-weight: 800; }
@@ -245,6 +250,44 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .puff .by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.35rem; font-size: 0.9375rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .puff b { font-weight: 800; }
 .puff p { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+/* On its corner: what people have put on it or, under a mouse, a way to. Kept off the layout, so nothing moves when someone reacts. */
+.reacts { position: absolute; top: -0.85rem; right: calc(-1 * var(--out, 0px)); border: 0; background: none; padding: 0; min-height: 1.75rem; display: flex; align-items: center; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.puff.yours > .reacts { right: auto; left: calc(-1 * var(--out, 0px)); }
+/* As easy to tap as anything else. */
+.reacts::after { content: ""; position: absolute; inset: -0.5rem; }
+.reacts > b, .reacted > b { background: var(--paper); color: var(--on-paper); border-radius: 999px; padding: 0.1rem 0.5rem; margin-right: -0.2rem; font-size: 0.8125rem; line-height: 1.4; }
+.chip { flex: none; width: 1.7rem; height: 1.7rem; overflow: visible; }
+.chip.pop { transform-origin: 50% 50%; }
+.chip + .chip { margin-left: -0.4rem; }
+.reacts.none { width: 2rem; height: 2rem; justify-content: center; border-radius: 50%; background: var(--paper); color: var(--on-paper); border: 2px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); opacity: 0; }
+.reacts.none:focus-visible, .puff:hover > .reacts.none { opacity: 1; }
+.reacted { display: flex; align-items: center; margin-top: 0.25rem; }
+.stage > ol { touch-action: manipulation; }
+.finger { display: none; }
+@media (hover: none) {
+  /* Holding is for this, so it doesn't pick out words too. They can be copied from History. */
+  .stage > ol, .reacting { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .reacts.none { width: 1px; height: 1px; min-height: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+  .show:has(> .reacting) .stage { overflow: hidden; }
+  .hush { flex-direction: column; gap: 0.35rem; }
+  .finger { display: block; }
+}
+/* Picking one. Everything but the words it's for is under a flat sheet of the page's color. */
+.reacting { position: fixed; inset: 0; z-index: 20; overflow: hidden auto; overscroll-behavior: contain; background: color-mix(in srgb, var(--page) 82%, transparent); animation: over 0.14s; }
+.reacting > .card { --top: calc(0.5rem + var(--notch)); position: absolute; left: 0; right: 0; top: max(var(--top), min(var(--at, 0px), 100% - var(--high, 0px) - 0.5rem - env(safe-area-inset-bottom))); display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; }
+.reacting > .card.yours { align-items: flex-end; }
+.reacting .puff { margin: 0 0 0 var(--in, 0); max-width: none; }
+.reacting .yours > .puff { margin: 0 var(--in, 0) 0 0; align-self: auto; }
+.six { width: max-content; max-width: calc(100% - 1rem); margin-left: clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 18.75rem)); display: flex; padding: 0.3rem 0.4rem; border-radius: 1.75rem; animation: puff 0.26s cubic-bezier(0.3, 1.45, 0.6, 1); transform-origin: 15% 120%; }
+.six, .who { background: var(--paper); color: var(--on-paper); border: 3px solid color-mix(in srgb, var(--paper) 42%, var(--on-paper)); }
+.yours > .six { margin: 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 18.75rem)) 0 0; transform-origin: 85% 120%; }
+.six > button { border: 0; background: none; padding: 0; flex: 0 1 2.875rem; width: 2.875rem; min-width: 0; height: 2.875rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.six > button:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -2px; }
+.six .chip { width: min(100%, 2.5rem); height: auto; }
+.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 24.5rem)); max-width: 24rem; border-radius: 1.5rem; padding: 0.6rem 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.yours > .who { margin: 0 clamp(0.5rem, var(--in, 0px) - 0.5rem, max(0.5rem, 100% - 24.5rem)) 0 0.5rem; }
+.who > li { display: flex; align-items: center; gap: 0.35rem; }
+@keyframes over { 0% { opacity: 0; } }
 /* Only when it's taking a while. */
 .puff.going > * { animation: going 0.2s 0.6s forwards; }
 .retry { border: 0; background: none; padding: 0; margin-bottom: -0.5rem; min-height: 2.75rem; font-weight: 700; font-size: 0.9375rem; line-height: 1.2; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -274,7 +317,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
  * bottom, or on top of the keyboard (`--tall` and `--down`, keyboard.ts). Only what's said moves. */
 @media (max-width: 55.99rem) {
   html:has(.page.talk) { overflow: hidden; overscroll-behavior: none; }
-  .sheet:has(> .page.talk) { position: fixed; left: 0; right: 0; top: var(--down, 0px); height: var(--tall, 100dvh); container: chat / size; }
+  .sheet:has(> .page.talk) { position: fixed; left: 0; right: 0; top: var(--down, 0px); height: var(--tall, 100dvh); container: chat / size; contain: layout; }
   .page.talk { min-height: 0; }
   .page.talk > main { --gap: 0.625rem; position: relative; min-height: 0; overflow-y: auto; padding: calc(0.5rem + var(--notch)) 1rem calc(0.625rem + env(safe-area-inset-bottom)); gap: var(--gap); }
   .page.talk > main > * { flex: none; }
@@ -588,12 +631,13 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
 @keyframes show { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pop, .drop, .puff.fresh { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop, .drop, .puff.fresh, .six, .reacting { animation: none; } .star, .star *, .made .you, .made .seats > span { animation: none !important; } .btn:active, .votes > button:active { transform: none; } }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
   .btn:not(:disabled):hover, .prompt:hover, .found:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose):hover { filter: brightness(0.94); }
   .link:not(:disabled):hover { text-decoration-thickness: 3px; }
+  .six > button:hover { background: var(--paper-soft); }
 }
 
 /* A wide window. Up to here is a phone's one column. How each page is set out is its `lay` in ui.tsx. */
