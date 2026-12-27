@@ -91,6 +91,9 @@ export const PRINTS = {
   vines: () =>
     strap("M27 60Q38 74 30 88Q24 102 35 114Q45 126 36 148M94 58Q83 74 91 90Q96 104 85 115Q74 126 85 148M33 118Q60 142 87 117", 2.6, FERN, THIN) +
     [[32, 74, 100, 12], [29, 92, -60, 11], [31, 108, 96, 12], [41, 126, 60, 12], [36, 140, -70, 11], [88, 75, -100, 12], [92, 94, 60, 11], [88, 110, -100, 12], [79, 126, -60, 12], [85, 140, 70, 11], [60, 131, 0, 10], [54, 130, 150, 11], [67, 130, 200, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.6, i % 2 ? LEAF : LIME)).join(""),
+  crabs: CLIMBING,
+};
+export const CLOTHES = {
   "safari-vest": () =>
     bit("M38 122Q60 132 82 122V150H38Z", CREAM) +
     solid("M14 115L30 112Q35 111 38 114L48 124L50 150H14Z", KHAKI) +
@@ -101,7 +104,6 @@ export const PRINTS = {
           bit(`M${x - 1} ${y - 1}H${x + 13}V${y + 3}L${x + 6} ${y + 6}L${x - 1} ${y + 3}Z`, mix(KHAKI, DARK, 0.18)) +
           bit(oval(x + 6, y + 2.6, 1), CREAM),
       ).join(""),
-  crabs: CLIMBING,
 };
 export const GLASSES = {
   binoculars: ({ mood: m, x: gx, y: gy }: Face) =>

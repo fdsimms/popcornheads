@@ -1,7 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { TINTS } from "../draw.ts";
-import { type Dressed, HANDS, HATS } from "../parts.ts";
+import { type Dressed, HANDS, HATS, INKED, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Icon, Name, Page } from "../ui.tsx";
@@ -23,7 +23,7 @@ type Kind = Part | "color" | "saved" | ShowId;
 const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[] = [
   { id: "saved", label: "Saved", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
-  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["print", "Pattern and clothes"]] },
+  { id: "box", label: "Box", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
   { id: "mouth", label: "Mouth", icon: "M4 9h16q0 10-8 10T4 9zM8 9v3h8V9", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
@@ -35,12 +35,12 @@ const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO
 const HANGER = TABS[0].icon;
 
 /** The part of the drawing a choice is in, up close. */
-const CLOSE: Record<Exclude<Part, "tint">, string> = {
-  print: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
+const CLOSE: Record<Exclude<Part, "tint" | "ink">, string> = {
+  print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
 };
 /** What's left off, up close, so nothing covers what's being picked. */
 const BARE: Partial<Record<Part, Partial<Outfit>>> = {
-  print: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
+  print: { clothes: "none", hat: "none", hand: "none", face: "none" }, clothes: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
   mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" },
 };
 
@@ -117,7 +117,7 @@ export function Dress({ fresh }: { fresh: boolean }) {
   };
 
   if (made) return <Made me={me} others={others} />;
-  const sets = tab.sets.filter(([kind]) => (kind === "tint" ? HATS[on.outfit.hat].tint : kind !== "color" || !guest));
+  const sets = tab.sets.filter(([kind]) => (kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : kind !== "color" || !guest));
   return (
     <Page lay="dress">
       <main>
@@ -156,9 +156,9 @@ export function Dress({ fresh }: { fresh: boolean }) {
                   })}
                 </Grid>
               ) : kind === "tint" ? (
-                <div className="dabs">
-                  {PARTS.tint.map((t) => <button key={t.id} type="button" className="dab" aria-label={t.name} aria-pressed={on.outfit.tint === t.id} onClick={() => pick("tint", t.id)}><i style={{ background: TINTS[t.id] }} /></button>)}
-                </div>
+                <Dabs all={PARTS.tint.map((t) => ({ ...t, color: TINTS[t.id] }))} on={on.outfit.tint} onPick={(id) => pick("tint", id)} />
+              ) : kind === "ink" ? (
+                <Dabs all={PARTS.ink.map((t) => ({ ...t, color: inkOn(t.id, on.box) }))} on={on.outfit.ink} onPick={(id) => pick("ink", id)} />
               ) : isShow(kind) ? (
                 sorted(kind).map(({ label, things }) => (
                   <div key={label} className="sort" role="group" aria-label={label}>
@@ -189,12 +189,18 @@ export function Dress({ fresh }: { fresh: boolean }) {
 }
 const isShow = (kind: Kind): kind is ShowId => SHOWS.some((show) => show.id === kind);
 /** What a show's things are sorted under. Its faces are all together, because there are only a few of each kind. */
-const SORT: Record<Part, string> = { print: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
+const SORT: Record<Part, string> = { print: "Box", ink: "Box", clothes: "Box", shape: "Popcorn", flavor: "Popcorn", eyes: "Face", glasses: "Face", mouth: "Face", face: "Face", tint: "Hat", hat: "Hat", hand: "Hand" };
 const sorted = (show: ShowId) => [...new Set(Object.values(SORT))].map((label) => ({ label, things: setFor(show).filter(({ part }) => SORT[part] === label) })).filter(({ things }) => things.length);
 
 const Grid = ({ children }: { children: ReactNode }) => <div className="grid">{children}</div>;
 const Cell = ({ name, on, onPick, whole, children }: { name: string; on: boolean; onPick: () => void; whole?: boolean; children: ReactNode }) => (
   <button type="button" className={whole ? "cell whole" : "cell"} aria-label={name} aria-pressed={on} onClick={onPick}>{children}</button>
+);
+/** Colors to pick from, each as it will look. */
+const Dabs = ({ all, on, onPick }: { all: { id: string; name: string; color: string }[]; on: string; onPick: (id: string) => void }) => (
+  <div className="dabs">
+    {all.map(({ id, name, color }) => <button key={id} type="button" className="dab" aria-label={name} aria-pressed={on === id} onClick={() => onPick(id)}><i style={{ background: color }} /></button>)}
+  </div>
 );
 /** One choice up close, on the box it would go on. */
 function Up({ part, id, on: { box, outfit } }: { part: Part; id: string; on: Dressed }) {
@@ -231,7 +237,7 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
   );
 }
 /** What there is to see of an outfit, in words. */
-const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
+const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => part !== "tint" && part !== "ink" && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 const Plate = ({ name }: { name: string }) => <div className="plate"><Name as="span" most={1.6}>{name}</Name></div>;
 
 /** Right after somebody joins: everyone's boxes, glad to see theirs. */
