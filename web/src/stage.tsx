@@ -1,3 +1,5 @@
+import { LinkCard } from "./linked.tsx";
+import { besideLink } from "../../shared/links.ts";
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Quote, useDoing, useSwipe } from "./answers.tsx";
 import { useApp } from "./app.tsx";
@@ -465,7 +467,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
         {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
-        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? <Words words={l.words} act={big ? null : actOf(l.words)} /> : <p>{threwText(l, me.id, name)}</p>}
+        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={actOf(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : actOf(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
         {l.edited && <span className="edited">Edited</span>}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>

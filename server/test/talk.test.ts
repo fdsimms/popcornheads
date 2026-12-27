@@ -1,12 +1,13 @@
 import type { Files } from "../src/files.ts";
+import type { LookAt } from "../src/previews.ts";
 import { fileNames } from "../src/talk.ts";
-import { TAKEN_AT, bigFiles, video } from "./madeUp.ts";
+import { PNG, TAKEN_AT, bigFiles, video } from "./madeUp.ts";
 import { describe, expect, it } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
-import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits } from "../../shared/talk.ts";
+import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits, withPreviews } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
-import { setup } from "./helpers.ts";
+import { WEB, setup } from "./helpers.ts";
 
 const T = 1_000_000_000;
 const MIN = 60_000;
@@ -131,8 +132,8 @@ describe("reading it back", () => {
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 8, 8, 0, 20, 0, 30, 1, 0xff, 0xda, 0, 3, 0, 1, 0xff, 0xd9]).toString("base64");
 
 describe("a night", () => {
-  const night = async (files?: Files) => {
-    const a = await setup(undefined, files);
+  const night = async (more: { files?: Files; lookAt?: LookAt } = {}) => {
+    const a = await setup(undefined, more);
     const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now", watched: 4 });
     await a.agree();
     a.go("2026-12-04T01:20:00Z");
@@ -457,7 +458,7 @@ describe("a night", () => {
   });
 
   it("sends a video, which only someone who has got that far can open, and whose files go with it", async () => {
-    const { all, files } = bigFiles(), a = await night(files), id = "video-video-0001";
+    const { all, files } = bigFiles(), a = await night({ files }), id = "video-video-0001";
     await a.begin(31 * MIN);
     await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
     const send = (d: typeof a.Ana, as: string, bytes = video(), type = "video/mp4") => a.app.request(`/api/video/${as}?size=${bytes.length}`, { method: "PUT", headers: { "Content-Type": type, Cookie: d.cookie() }, body: new Uint8Array(bytes) });
@@ -484,6 +485,53 @@ describe("a night", () => {
     // A form on another site can't send one.
     expect((await send(a.Ana, "video-video-0003", video(), "text/plain")).status).toBe(403);
     expect([(await a.Ana.state()).videos, all.size]).toEqual([true, 0]);
+  });
+
+  it("shows what a link goes to, no sooner than the link, and with a picture that only they can open", async () => {
+    const asked: string[] = [], { all, files } = bigFiles();
+    const lookAt: LookAt = async (url) => (asked.push(url), url.includes("nothing") ? null : { title: "A night at a motel", site: "example.com", picture: { bytes: PNG, w: 600, h: 300 } });
+    const a = await night({ files, lookAt });
+    const soon = () => new Promise((done) => setTimeout(done, 5));
+    await a.begin(31 * MIN);
+    await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
+    const cam = await a.listen(a.Cam), ben = await a.listen(a.Ben), id = "link-link-link-1";
+    await cam.next(), await ben.next();
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "There's a real one https://example.com/motel", id });
+    expect(await ben.next()).toMatchObject({ lines: [{ id, words: "There's a real one https://example.com/motel" }] });
+    // It comes by itself once it's known.
+    expect(await ben.next()).toMatchObject({ lines: [], previews: [{ line: id, url: "https://example.com/motel", title: "A night at a motel", site: "example.com", w: 600, h: 300 }], gone: [] });
+    expect((await a.open(a.Cam)).previews).toEqual([]);
+    const get = async (d: typeof a.Ana) => (await d.raw("GET", `/api/link/${id}`)).status;
+    expect([await get(a.Ben), await get(a.Cam)]).toEqual([200, 404]);
+    expect((await a.Ben.raw("GET", `/api/link/${id}`)).headers.get("content-type")).toBe("image/png");
+    a.wait(10_000);
+    const later = await a.open(a.Cam);
+    expect([later.lines.length, later.previews.length, await get(a.Cam)]).toEqual([1, 1, 200]);
+    expect(fileNames(a.db)).toEqual(new Set([`links/${id}`]));
+    // Changed to go somewhere else, it isn't about that.
+    expect(withPreviews(later.lines, later.previews)[0].preview?.title).toBe("A night at a motel");
+    expect(withPreviews([{ ...later.lines[0], words: "https://example.com/other" }], later.previews)[0].preview).toBeUndefined();
+    await a.Ana.post("/api/talk/unsay", { id });
+    expect((await ben.next()).gone).toEqual([id, `p${id}`]);
+    expect([await get(a.Ben), all.size]).toEqual([404, 0]);
+    // Nothing for one that can't be read, and it never asks this app about its own.
+    for (const words of ["https://nothing.example/", `${WEB}/join/abc`, "no link"]) await a.Ana.post("/api/talk/say", { ...a.ep, words });
+    await soon();
+    expect((await a.open(a.Ana)).previews).toEqual([]);
+    expect(asked).toEqual(["https://example.com/motel", "https://nothing.example/"]);
+    await cam.close(), await ben.close();
+  });
+
+  it("keeps nothing of a link that was taken back while it was being looked at", async () => {
+    let found = () => {};
+    const { all, files } = bigFiles(), wait = new Promise<void>((done) => (found = done));
+    const a = await night({ files, lookAt: async () => (await wait, { title: "Late", site: "example.com", picture: { bytes: PNG, w: 600, h: 300 } }) }), id = "link-link-link-2";
+    await a.begin(MIN);
+    await a.Ana.post("/api/talk/say", { ...a.ep, words: "https://example.com/", id });
+    await a.Ana.post("/api/talk/unsay", { id });
+    found();
+    await new Promise((done) => setTimeout(done, 5));
+    expect([all.size, (await a.open(a.Ana)).previews]).toEqual([0, []]);
   });
 
   it("has no videos where there's nowhere to keep them", async () => {

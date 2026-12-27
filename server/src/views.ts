@@ -19,7 +19,7 @@ import { dayIn, instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
-import { editsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
+import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
@@ -193,6 +193,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const all = linesIn(ctx, on);
   const reactions = reactionsIn(ctx, on);
   const edits = editsIn(ctx, on);
+  const previews = previewsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
   return {
     talk: {
@@ -205,13 +206,14 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
       edits: heard(edits, me, p, done, now),
+      previews: heard(previews, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
       // That somebody else is through with it says how long it is, to whoever isn't.
       finished: done ? finished : [],
     },
     next: nextIn([...all, ...reactions, ...edits], me, p, done, now),
-    ids: [...all, ...reactions, ...edits].map((x) => x.id),
+    ids: [...all, ...reactions, ...edits, ...previews].map((x) => x.id),
   };
 }
 

@@ -27,7 +27,7 @@ export function Picture({ pic, id, by }: { pic: Pic; id: string; by: string }) {
   );
   return (
     <>
-      {video ? <span className="clip">{picture}<span aria-hidden><Icon d={ICONS.play} size={14} />{clockText(Math.max(1, video.seconds) * 1000)}</span></span> : picture}
+      {video ? <span className="clip">{picture}<i aria-hidden="true"><Icon d={ICONS.play} size={30} /></i><b>{clockText(Math.max(1, video.seconds) * 1000)}</b></span> : picture}
       {big && createPortal(
         video ? (
           <div className="big-pic" role="dialog" aria-label={label} onClick={(e) => (e.stopPropagation(), e.target === e.currentTarget && setBig(false))}>

@@ -1,7 +1,7 @@
 import { Readable, type Transform } from "node:stream";
 import { type Files, memoryFiles } from "../src/files.ts";
 
-// The least that's laid out as a video, and somewhere to keep one.
+// The least that's laid out as a video or a picture, and somewhere to keep them.
 
 export const box = (name: string, ...inside: (Buffer | string)[]) => {
   const all = Buffer.concat(inside.map((x) => Buffer.from(x as string)));
@@ -22,6 +22,9 @@ export const ftyp = box("ftyp", "qt  ");
 export const TAKEN_AT = "+40.7128-074.0060/";
 export const movie = (seconds = 12, long = false) => box("moov", mvhd(seconds, long), box("trak", box("tkhd", "track"), box("udta", TAKEN_AT)), box("udta", TAKEN_AT), box("meta", TAKEN_AT));
 export const video = (seconds = 12) => Buffer.concat([ftyp, box("mdat", "pictures and sound"), movie(seconds)]);
+
+/** The start of a PNG, 600 by 300. */
+export const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 13]), Buffer.from("IHDR"), Buffer.from([0, 0, 2, 88, 0, 0, 1, 44]), Buffer.alloc(20)]);
 
 /** Storage that takes videos, in memory. */
 export function bigFiles() {

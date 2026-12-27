@@ -2,7 +2,7 @@ import { type MutableRefObject, useCallback, useMemo, useRef, useState } from "r
 import { useApp } from "./app.tsx";
 import { ApiError, api, messageOf } from "./api.ts";
 import { useStream } from "./live.ts";
-import { type Line, type Reaction, reactionsOn, withEdits } from "../../shared/talk.ts";
+import { type Line, type Reaction, reactionsOn, withEdits, withPreviews } from "../../shared/talk.ts";
 import type { Heard } from "../../shared/types.ts";
 
 /** Something you've said that hasn't come back from the server yet. It has the id it will have there, so it's known when it does. */
@@ -82,7 +82,7 @@ export function useTalk(title: string, episode: number | null): Talk | null | "g
       const before = old?.key === key ? old.heard : null;
       if (!next || next.first || !before) return { key, heard: next };
       const merged = <T extends { id: string }>(old: T[], more: T[]) => [...old.filter((x) => !next.gone.includes(x.id)), ...more];
-      return { key, heard: { ...next, lines: merged(before.lines, next.lines), reactions: merged(before.reactions, next.reactions), edits: merged(before.edits, next.edits) } };
+      return { key, heard: { ...next, lines: merged(before.lines, next.lines), reactions: merged(before.reactions, next.reactions), edits: merged(before.edits, next.edits), previews: merged(before.previews, next.previews) } };
     });
     if (!next) return;
     setUnsent((old) => old.filter((u) => !next.lines.some((l) => l.id === u.id)));
@@ -117,7 +117,7 @@ export function useTalk(title: string, episode: number | null): Talk | null | "g
   const heard = kept?.key === key ? kept.heard : null;
   known.current = heard;
   const lines = useMemo(() => {
-    const now = heard ? withEdits(heard.lines, heard.edits) : [];
+    const now = heard ? withPreviews(withEdits(heard.lines, heard.edits), heard.previews) : [];
     return now.flatMap((l) => (l.id in unsaid.ahead ? [] : l.id in edited.ahead ? { ...l, words: edited.ahead[l.id], edited: true as const } : l));
   }, [heard, edited.ahead, unsaid.ahead]);
   const about = useMemo(() => {

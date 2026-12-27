@@ -40,6 +40,13 @@ export function parts(words: string): Part[] {
   return out;
 }
 
+/** Where the first link in it goes. */
+export const firstLink = (words: string) => parts(words).find((p) => p.href)?.href;
+/** What's left to read once the first link is shown as what it goes to. One in the middle of a sentence is part of it, so that one stays. */
+export function besideLink(words: string): string {
+  const all = parts(words), at = all.findIndex((p) => p.href);
+  return at === 0 || at === all.length - 1 ? all.filter((_, i) => i !== at).map((p) => p.text).join("").trim() : words;
+}
 export const hasLink = (words: string) => parts(words).some((p) => p.href);
 /** Whether there's more of it than `most`. */
 export const tooLong = (words: string, most: number) => words.length > MOST_SENT || parts(words).reduce((n, p) => n + (p.href ? Math.min(p.text.length, COUNTS_AS) : p.text.length), 0) > most;

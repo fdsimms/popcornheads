@@ -71,12 +71,14 @@ export const reactText = (l: Line) => `React or reply to ${l.pic ? `the ${picNam
 /** How long a finger has to stay, how far it can slip meanwhile, and how soon a second tap makes it two. In milliseconds and pixels. */
 export const HOLD = 400, SLIP = 10;
 const TWICE = 350;
-const lineAt = (t: EventTarget) => ((t as Element).closest("button:not(.quote), a") ? undefined : ((t as Element).closest<HTMLElement>("[data-line]") ?? undefined));
+const lineAt = (t: EventTarget) => ((t as Element).closest("button:not(.quote), a:not(.link-card)") ? undefined : ((t as Element).closest<HTMLElement>("[data-line]") ?? undefined));
 /** For a finger on whatever has a `data-line`. `held` is when it's still down as this opens. `swipe` is for one that goes to the right on it. */
 export function useHold(open: (id: string, held: boolean) => void, swipe: ReturnType<typeof useSwipe>) {
   const down = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout>; li: HTMLElement; sideways?: true } | null>(null);
   const tapped = useRef<{ id?: string; at: number }>({ at: 0 });
   const finger = useRef(false);
+  /** Letting go of a hold isn't a tap on what's under it. */
+  const held = useRef(false);
   const lift = (lifted = false) => {
     clearTimeout(down.current?.timer);
     if (down.current?.sideways) swipe?.end(lifted);
@@ -86,12 +88,14 @@ export function useHold(open: (id: string, held: boolean) => void, swipe: Return
   return {
     onPointerDown: (e: PointerEvent) => {
       lift();
+      held.current = false;
       finger.current = e.pointerType !== "mouse";
       const li = finger.current && e.isPrimary ? lineAt(e.target) : undefined;
       if (!li) return;
       const timer = setTimeout(() => {
         lift();
         tapped.current = { at: 0 };
+        held.current = true;
         open(li.dataset.line!, true);
       }, HOLD);
       down.current = { x: e.clientX, y: e.clientY, timer, li };
@@ -109,6 +113,12 @@ export function useHold(open: (id: string, held: boolean) => void, swipe: Return
     },
     onPointerUp: () => lift(true),
     onPointerCancel: () => lift(),
+    onClickCapture: (e: MouseEvent) => {
+      if (!held.current) return;
+      held.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
     onClick: (e: MouseEvent) => {
       const id = finger.current ? lineAt(e.target)?.dataset.line : undefined;
       const twice = !!id && id === tapped.current.id && e.timeStamp - tapped.current.at < TWICE;
@@ -177,7 +187,7 @@ export function Picker({ line, on, held, yours, does, pick, close, children }: {
   const mine = on.get(me.id);
   return (
     <div
-      ref={root} className="reacting" role="dialog" aria-label={reactText(line)} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && e.stopPropagation()} onClick={close}
+      ref={root} className="reacting" role="dialog" aria-label={reactText(line)} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && (e.preventDefault(), e.stopPropagation())} onClick={close}
       onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && close()}
     >
       <div className={yours ? "card yours" : "card"}>

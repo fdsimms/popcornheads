@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import type { Readable, Transform } from "node:stream";
 
 // Where photos and videos from the chat are kept: in storage of their own (bucket.ts), or beside the database when there isn't any. They're files
@@ -24,6 +24,8 @@ export interface Files {
 
 /** An id is letters, digits, "-" and "_" (shared/talk.ts), so it's safe in a file's name. */
 export const photoName = (id: string) => `photos/${id}.jpg`;
+/** The picture of a page that somebody sent a link to. */
+export const linkName = (id: string) => `links/${id}`;
 export const videoName = (id: string) => `videos/${id}.mp4`;
 
 export function memoryFiles(): Files {
@@ -36,12 +38,12 @@ export function memoryFiles(): Files {
   };
 }
 
-const PHOTOS = dirname(photoName(""));
-/** The names of what's in `dir`, which has only ever been photos. */
-const onDisk = (dir: string) => readdirSync(join(dir, PHOTOS)).filter((f) => f.endsWith(".jpg")).map((f) => `${PHOTOS}/${f}`);
+const FOLDERS = ["photos", "links"];
+/** The names of everything in `dir`. */
+const onDisk = (dir: string) => FOLDERS.flatMap((folder) => readdirSync(join(dir, folder)).map((f) => `${folder}/${f}`));
 
 export function diskFiles(dir: string): Files {
-  mkdirSync(join(dir, PHOTOS), { recursive: true });
+  for (const folder of FOLDERS) mkdirSync(join(dir, folder), { recursive: true });
   return {
     put: async (name, bytes) => writeFileSync(join(dir, name), bytes),
     async get(name) {
@@ -69,7 +71,7 @@ export function movedOver(dir: string, to: Files): Files {
       await disk.sweep(keep);
       for (const name of onDisk(dir)) {
         const bytes = await disk.get(name);
-        if (bytes) await to.put(name, bytes, "image/jpeg");
+        if (bytes) await to.put(name, bytes, "application/octet-stream");
         await disk.remove(name);
       }
       await to.sweep(keep);

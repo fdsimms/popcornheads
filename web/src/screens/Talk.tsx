@@ -1,7 +1,8 @@
 import { Picture } from "../pics.tsx";
 import { picName } from "../../../shared/pics.ts";
 import { inWords } from "../answers.tsx";
-import { Linked } from "../linked.tsx";
+import { LinkCard, Linked } from "../linked.tsx";
+import { besideLink } from "../../../shared/links.ts";
 import { type PointerEvent, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { useCountBuzz } from "../buzz.ts";
@@ -225,7 +226,8 @@ function Row({ l, to, on, mine }: { l: Line; to?: Line; on?: On; mine: boolean }
       <span className="lines">
         <b>{name(l.by)}</b>
         {to && <span className="g">To {name(to.by)}: {inWords(to)}</span>}
-        <span>{l.pic ? <Picture pic={l.pic} id={l.id} by={name(l.by)} /> : l.words ? <Linked words={l.words} /> : threwText(l, me.id, name)}</span>
+        <span>{l.pic ? <Picture pic={l.pic} id={l.id} by={name(l.by)} /> : l.words ? <Linked words={l.preview ? besideLink(l.words) : l.words} /> : threwText(l, me.id, name)}</span>
+        {l.preview && <LinkCard of={l.preview} />}
         {l.edited && <span className="g">Edited</span>}
         {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (

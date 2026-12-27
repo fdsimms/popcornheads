@@ -549,6 +549,18 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (title_id, episode, person_id)
   );
   `,
+
+  `
+  -- What a link in something that was said goes to: previews.ts. \`w\` and \`h\` are its picture's, and null without one.
+  CREATE TABLE previews (
+    said_id TEXT PRIMARY KEY REFERENCES said(id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    site TEXT NOT NULL,
+    w INTEGER,
+    h INTEGER
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

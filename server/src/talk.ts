@@ -5,14 +5,15 @@ import { count, target, words } from "./actions.ts";
 import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
 import { type TitleRow, getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
-import { type Files, photoName, videoName } from "./files.ts";
+import { type Files, linkName, photoName, videoName } from "./files.ts";
+import { linkNames } from "./previews.ts";
 import { type Jpeg, cleanJpeg } from "./photos.ts";
 import { MOST_SENT, tooLong } from "../../shared/links.ts";
 import { type Pic, VIDEO_SECONDS, isGifAddress } from "../../shared/pics.ts";
 import { worksHere } from "../../shared/acting.ts";
 import { type Outfit, savedOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
-import { AFTER, BEFORE, type Edited, ID, type Line, MOST_GUESS, MOST_PIECES, type Place, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, mostWords, placedAt, tvAt, withEdits } from "../../shared/talk.ts";
+import { AFTER, BEFORE, type Edited, ID, type Line, MOST_GUESS, MOST_PIECES, type Place, type Preview, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, mostWords, placedAt, tvAt, withEdits } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
 import type { State, Talked } from "../../shared/types.ts";
 
@@ -76,6 +77,11 @@ export const editsIn = (ctx: Ctx, { title, episode }: On): Edited[] =>
   ctx.db
     .prepare("SELECT e.id, e.said_id AS line, s.person_id AS by, e.at, e.words FROM edits e JOIN said s ON s.id = e.said_id WHERE s.title_id = ? AND s.episode = ? ORDER BY e.at, e.rowid")
     .all(title.id, episode ?? 0) as unknown as Edited[];
+/** What each link that was sent goes to, heard along with the line it's in. */
+export const previewsIn = (ctx: Ctx, { title, episode }: On): Preview[] =>
+  ctx.db
+    .prepare("SELECT 'p' || s.id AS id, s.id AS line, s.person_id AS by, s.at, p.url, p.title, p.site, p.w, p.h FROM previews p JOIN said s ON s.id = p.said_id WHERE s.title_id = ? AND s.episode = ?")
+    .all(title.id, episode ?? 0) as unknown as Preview[];
 export const guessesIn = (ctx: Ctx, { title, episode }: On): Record<string, string> =>
   Object.fromEntries((ctx.db.prepare("SELECT person_id, words FROM said WHERE title_id = ? AND episode = ? AND kind = 'guess'").all(title.id, episode ?? 0) as { person_id: string; words: string }[]).map((g) => [g.person_id, g.words]));
 
@@ -131,11 +137,12 @@ function typed(text: unknown, most: number): string {
  * and why saying them again after a lost answer only says them once. One that isn't usable is replaced without a word, because an error would
  * tell someone that it's taken.
  */
-export function say(ctx: Ctx, on: On, text: unknown, id: unknown, re?: unknown) {
+export function say(ctx: Ctx, on: On, text: unknown, id: unknown, re?: unknown): string | null {
   const own = newOr(ctx, id);
-  if (own === "sent") return;
-  const where = placed(ctx, on, re);
-  add(ctx, on, { kind: "words", words: typed(text, mostWords(where.at === AFTER)), ...own, ...where });
+  if (own === "sent") return null;
+  const where = placed(ctx, on, re), as = own?.id ?? newId();
+  add(ctx, on, { kind: "words", words: typed(text, mostWords(where.at === AFTER)), id: as, ...where });
+  return as;
 }
 /**
  * Other words for something I'd said. That's kept at the minute my TV is at now and heard there, like a reaction, so a home that's behind still has the
@@ -192,15 +199,15 @@ export async function sayVideo(ctx: Ctx, on: On, { id, frame, seconds, re }: Rec
   if (!own || !jpeg || long === null || !(await files.big?.has(videoName(own.id)))) throw new HttpError(400, "Couldn't send that video. Try again.");
   await sayPicture(ctx, on, "video", jpeg, { seconds: long }, own.id, files, re);
 }
-/** Which episode a photo or a video was sent during, for checking that whoever asks for it can see it. */
+/** Which episode a photo, a video or a link was sent during, for checking that whoever asks for it can see it. */
 export function pictureIn(ctx: Ctx, id: string) {
-  const row = ctx.db.prepare("SELECT s.title_id, s.episode FROM said s JOIN titles t ON t.id = s.title_id WHERE s.id = ? AND s.kind IN ('photo', 'video') AND t.group_id = ?").get(id, ctx.group.id) as { title_id: string; episode: number } | undefined;
+  const row = ctx.db.prepare("SELECT s.title_id, s.episode FROM said s JOIN titles t ON t.id = s.title_id WHERE s.id = ? AND (s.kind IN ('photo', 'video') OR EXISTS (SELECT 1 FROM previews p WHERE p.said_id = s.id)) AND t.group_id = ?").get(id, ctx.group.id) as { title_id: string; episode: number } | undefined;
   if (!row) throw new HttpError(404, "That isn't here anymore.");
   return find(ctx, { title: row.title_id, episode: row.episode || null });
 }
 /** Every file there's still a line for. The others can go (files.ts). */
 export const fileNames = (db: Ctx["db"]) =>
-  new Set((db.prepare("SELECT id, kind FROM said WHERE kind IN ('photo', 'video')").all() as { id: string; kind: string }[]).flatMap((x) => [photoName(x.id), ...(x.kind === "video" ? [videoName(x.id)] : [])]));
+  new Set((db.prepare("SELECT id, kind FROM said WHERE kind IN ('photo', 'video')").all() as { id: string; kind: string }[]).flatMap((x) => [photoName(x.id), ...(x.kind === "video" ? [videoName(x.id)] : [])]).concat(linkNames(db)));
 
 /** Whether something has been said under that id, by anyone. */
 export const isSaid = (db: Ctx["db"], id: string) => !!db.prepare("SELECT 1 FROM said WHERE id = ?").get(id);
@@ -251,10 +258,11 @@ export function guess(ctx: Ctx, on: On, text: unknown) {
 }
 /** Takes back something of mine. */
 export function unsay(ctx: Ctx, id: unknown, files: Files) {
-  const was = typeof id === "string" && (ctx.db.prepare("DELETE FROM said WHERE id = ? AND person_id = ? RETURNING id, kind").get(id, ctx.me!.id) as { id: string; kind: string } | undefined);
+  const was = typeof id === "string" && (ctx.db.prepare("SELECT s.id, s.kind, p.w FROM said s LEFT JOIN previews p ON p.said_id = s.id WHERE s.id = ? AND s.person_id = ?").get(id, ctx.me!.id) as { id: string; kind: string; w: number | null } | undefined);
   if (!was) throw new HttpError(404, "That's already gone.");
+  ctx.db.prepare("DELETE FROM said WHERE id = ?").run(was.id);
   // Nobody can open it anymore. Whatever couldn't be deleted now goes with the rest (`sweep`).
-  const names = was.kind === "photo" ? [photoName(was.id)] : was.kind === "video" ? [photoName(was.id), videoName(was.id)] : [];
+  const names = was.kind === "photo" ? [photoName(was.id)] : was.kind === "video" ? [photoName(was.id), videoName(was.id)] : was.w ? [linkName(was.id)] : [];
   for (const name of names) void files.remove(name).catch((e) => console.error("Couldn't delete a photo:", e));
 }
 

@@ -9,7 +9,7 @@ import type { Outfit, ShowId } from "./outfit.ts";
 import type { Light } from "./daylight.ts";
 import type { BackgroundId, Placed, ThingId } from "./scenery.ts";
 import type { Unveil } from "./unveil.ts";
-import type { Edited, Line, Place, Reacted } from "./talk.ts";
+import type { Edited, Line, Place, Preview, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
 
@@ -250,6 +250,7 @@ export interface Heard {
   lines: Line[];
   reactions: Reacted[];
   edits: Edited[];
+  previews: Preview[];
   first: boolean;
   /** Which of those are gone, by id. */
   gone: string[];

@@ -12,6 +12,7 @@ paths:
   - "server/src/live.ts"
   - "server/src/photos.ts"
   - "server/src/places.ts"
+  - "server/src/previews.ts"
   - "server/src/talk.ts"
   - "server/src/together.ts"
   - "server/src/videos.ts"
@@ -37,6 +38,7 @@ paths:
   - "server/test/links.test.ts"
   - "server/test/pics.test.ts"
   - "server/test/play.test.ts"
+  - "server/test/previews.test.ts"
   - "server/test/talk.test.ts"
   - "server/test/together.test.ts"
 ---
@@ -67,6 +69,9 @@ paths:
   `State.videos`). A phone is never given an address in the bucket: `/api/photo/:id` and `/api/video/:id` ask `talkFor` first, because a picture gives away as much as words do. A video is too big for this machine's memory, so
   nothing may read a whole one. It goes through `VideoCleaner` (`videos.ts`), which has to leave its size as it was, because the bucket is told that first. A video is sent before it's said, so a file that no line
   names yet is left alone for a day. It plays only when somebody taps it, and one can be 30 seconds long.
+- **The server looks at a link once, when it's sent** (`previews.ts`; the owner's choice, 27 December 2026), and never a phone: the site would learn who's watching. Anyone can paste any address, so every request goes
+  through `mayConnect` and `publicLookup`, after each redirect too, and everything read from a page has a limit, because one that's written to can keep a pattern busy for minutes. What it found comes a moment
+  after the line, at the same minute (`withPreviews`), and its picture goes through `talkFor` like a photo. The card shows the site's real address, not the name the page gives itself. A link added by an edit has none, and neither has the demo.
 - **Holding what somebody said also opens Reply and Copy, and Edit and Delete on your own** (`useDoing`, `web/src/answers.tsx`; the owner's choice, 27 December 2026). Swiping it to the
   right replies too. What a reply is to is on one line inside its bubble (over quoting it above, joined by a line, as iMessage does), and a tap on that goes there. A reply is never kept
   at a minute before what it's to, or somebody would hear the answer first.

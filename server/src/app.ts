@@ -31,7 +31,8 @@ import * as questions from "./questions.ts";
 import * as weekly from "./weekly.ts";
 import * as talk from "./talk.ts";
 import type { Gifs } from "./klipy.ts";
-import { type Files, memoryFiles, photoName, videoName } from "./files.ts";
+import { type Files, linkName, memoryFiles, photoName, videoName } from "./files.ts";
+import { type LookAt, measure, preview } from "./previews.ts";
 import { VideoCleaner } from "./videos.ts";
 import { GIF_HOSTS, MOST_PHOTO, MOST_VIDEO } from "../../shared/pics.ts";
 import { ID } from "../../shared/talk.ts";
@@ -68,6 +69,8 @@ export interface Deps {
   readLink?: busy.ReadLink;
   /** GIFs for the chat. Without it there are none. */
   gifs?: Gifs;
+  /** Looks at the page a link in the chat goes to. A demo has none. */
+  lookAt?: LookAt;
   /** Where photos and videos from the chat are kept. In memory when there's nowhere else, as in a demo, and then there are no videos. */
   files?: Files;
   /** The cookie that says who's asking. A demo has its own. */
@@ -82,13 +85,13 @@ type Env = { Variables: { ctx: Ctx } };
 
 /** Everything a guest can ask for. Whatever isn't here is refused, so something new is only for the group until it's added. */
 export const FOR_GUESTS = new Set([
-  ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id /video/:id".split(" ").map((x) => `GET /api${x}`),
+  ..."/state /together/live /talk/live /popcorn/live /gifs /photo/:id /video/:id /link/:id".split(" ").map((x) => `GET /api${x}`),
   "PUT /api/video/:id",
   ..."/together/ready /together/start /together/pause /together/time /talk/say /talk/gif /talk/photo /talk/video /talk/react /talk/throw /talk/use /talk/guess /talk/place /talk/alone /talk/seen /talk/unsay /talk/edit /talk/caught-up /popcorn/throw /popcorn/use /me /cant-come".split(" ").map((x) => `POST /api${x}`),
 ]);
 
 export function createApp(deps: Deps) {
-  const { db, sources, webUrl, gifs, files = memoryFiles(), cookie: COOKIE = "popcornheads" } = deps;
+  const { db, sources, webUrl, gifs, lookAt, files = memoryFiles(), cookie: COOKIE = "popcornheads" } = deps;
   const app = new Hono<Env>();
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
@@ -96,6 +99,7 @@ export function createApp(deps: Deps) {
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
   const senders = createLimiter(10, deps.now, 60_000);
+  const lookers = createLimiter(20, deps.now, 60_000);
   const filmers = createLimiter(20, deps.now);
   const searchers = createLimiter(60, deps.now, 60_000);
   // A phone sends what's thrown a few times a second at the most.
@@ -304,7 +308,7 @@ export function createApp(deps: Deps) {
     const p = known(c);
     if (!p) throw new HttpError(401, "Sign in first.");
     // A photo's address has its id in it, and so does a video's, and whether they can see that one is checked when it's asked for.
-    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !/^\/api\/(photo|video)\//.test(c.req.path)) throw new HttpError(403, "That's only for people in the group.");
+    if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !/^\/api\/(photo|video|link)\//.test(c.req.path)) throw new HttpError(403, "That's only for people in the group.");
     c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
     await next();
   });
@@ -601,7 +605,11 @@ export function createApp(deps: Deps) {
       void deps.cards.tell(ctx.group.id).catch(oops);
       return c.json({ ok: true });
     });
-  speak("/talk/say", (ctx, on, b) => talk.say(ctx, on, b.words, b.id, b.re));
+  speak("/talk/say", (ctx, on, b) => {
+    const id = talk.say(ctx, on, b.words, b.id, b.re);
+    // It's said right away, and what's at the link comes along once that's known. When it can't be read, it stays a link.
+    if (id && lookAt && lookers.take(ctx.me!.id)) void preview(ctx, id, lookAt, files, webUrl).then((found) => found && hearing.tell(ctx.group.id), () => {});
+  });
   speak("/talk/edit", (ctx, on, b) => talk.edit(ctx, on, b.id, b.words));
   speak("/talk/react", (ctx, on, b) => talk.react(ctx, on, b.id, b.what));
   speak("/talk/throw", (ctx, on, b) => talk.throwPopcorn(ctx, on, b.pieces, b.to, b.id));
@@ -650,6 +658,12 @@ export function createApp(deps: Deps) {
     const bytes = mayOpen(ctx, id) ? await files.get(photoName(id)) : null;
     if (!bytes) throw notHere();
     return c.body(new Uint8Array(bytes), 200, { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=86400" });
+  });
+  me.get("/link/:id", async (c) => {
+    const ctx = c.get("ctx"), id = c.req.param("id");
+    const bytes = mayOpen(ctx, id) ? await files.get(linkName(id)) : null, is = bytes && measure(bytes);
+    if (!is) throw notHere();
+    return c.body(new Uint8Array(bytes), 200, { "Content-Type": is.type, "Cache-Control": "private, max-age=86400" });
   });
   me.get("/video/:id", async (c) => {
     const ctx = c.get("ctx"), id = c.req.param("id"), range = c.req.header("range");

@@ -1,4 +1,5 @@
 import type { Outfit } from "./outfit.ts";
+import { firstLink } from "./links.ts";
 import type { Pic } from "./pics.ts";
 import { positionAt } from "./together.ts";
 
@@ -39,6 +40,22 @@ export interface Line {
   on?: string;
   /** Only there when they've changed the words since (`withEdits`). */
   edited?: true;
+  /** What the link in it goes to, once the server has looked (`withPreviews`). */
+  preview?: Preview;
+}
+/** What a page that somebody sent a link to says it is. It comes a moment after the line, so it's heard by itself, at the same minute. Its picture's address goes by the line's id. */
+export interface Preview {
+  id: string;
+  /** What the link is in, by id. */
+  line: string;
+  by: string;
+  at: number;
+  url: string;
+  title: string;
+  site: string;
+  /** How big the picture is, when there is one. */
+  w: number | null;
+  h: number | null;
 }
 
 /** What can be put on something that was said, the same six as in iMessage. These are what's saved, so one is never renamed or removed. */
@@ -141,6 +158,12 @@ export function reactionsOn(all: Reacted[]): Map<string, Map<string, Reaction>> 
 export function withEdits(lines: Line[], edits: Edited[]): Line[] {
   const now = new Map([...edits].sort((a, b) => a.at - b.at).map((e) => [e.line, e.words]));
   return now.size ? lines.map((l) => (now.has(l.id) ? { ...l, words: now.get(l.id)!, edited: true as const } : l)) : lines;
+}
+
+/** With what each link goes to, as far as these go. One that's been changed to go somewhere else has none. */
+export function withPreviews(lines: Line[], previews: Preview[]): Line[] {
+  const of = new Map(previews.map((p) => [p.line, p]));
+  return of.size ? lines.map((l) => (of.has(l.id) && firstLink(l.words) === of.get(l.id)!.url ? { ...l, preview: of.get(l.id)! } : l)) : lines;
 }
 
 /** Stops it where it is, or starts it again from there. */

@@ -4,6 +4,7 @@ import type { CardAddress, CardSender } from "../src/apple.ts";
 import { createCards } from "../src/cards.ts";
 import { openDb } from "../src/db.ts";
 import type { Files } from "../src/files.ts";
+import type { LookAt } from "../src/previews.ts";
 import { LogMailer } from "../src/mail.ts";
 import { remind, sendNotices } from "../src/notices.ts";
 import type { Device, Push, PushSender } from "../src/push.ts";
@@ -106,7 +107,7 @@ class FakeApple implements CardSender {
 export const WEB = "https://popcornheads.example";
 export const NAMES = ["Ana", "Ben", "Cam", "Dee"];
 
-export async function setup(start = "2026-12-01T17:00:00Z", files?: Files) {
+export async function setup(start = "2026-12-01T17:00:00Z", { files, lookAt }: { files?: Files; lookAt?: LookAt } = {}) {
   const db = openDb(":memory:");
   let at = new Date(start);
   const now = () => at;
@@ -122,7 +123,7 @@ export async function setup(start = "2026-12-01T17:00:00Z", files?: Files) {
     if (text === undefined) throw new Error("nothing there");
     return text;
   };
-  const app = createApp({ db, sources, mailer, push, cards, readLink, files, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+  const app = createApp({ db, sources, mailer, push, cards, readLink, files, lookAt, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
 
   const device = () => {
     let cookie = "";
