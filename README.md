@@ -36,7 +36,7 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which.
-- **Your popcorn box**: pick its color, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
+- **Your popcorn box**: pick its color, pattern, clothes, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your box is by then.
 - **Popcorn**: on Now, pull a piece off anyone's box and throw it. Everyone else with the app open sees it fly right away, and
