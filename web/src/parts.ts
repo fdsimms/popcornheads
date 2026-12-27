@@ -240,8 +240,8 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
 export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
-/** Patterns that are worn on top of what's painted on a face, so mud and the like go behind them (the owner's choice, 27 December 2026). */
-const OVER_FACE = new Set<IdOf<"print">>(["safari-vest"]);
+/** Clothes, which are worn on top of what's painted on a face, so mud and the like go behind them (the owner's choice, 27 December 2026). */
+const OVER_FACE = new Set<IdOf<"print">>(["striped-shirt", "overalls", "tuxedo", "cape", "safari-vest"]);
 
 // ===== Hats =====
 
