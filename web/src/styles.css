@@ -535,7 +535,10 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 /* A show's things, sorted. */
 .sort { display: grid; gap: 0.45rem; }
 .sort + .sort { margin-top: 0.6rem; }
-.sort > p { font-weight: 700; color: var(--gray); }
+/* What it is on the left, and what you have on from it on the right, one to a line. */
+.sort > p { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0 1rem; }
+.sort > p > b { font-weight: 700; color: var(--gray); }
+.sort > p > span { display: grid; justify-items: end; margin-left: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(21%, min(4.75rem, 45%)), 1fr)); gap: 0.55rem; }
 .grid.whole { grid-template-columns: repeat(auto-fill, minmax(max(28%, min(6.25rem, 45%)), 1fr)); }
 .cell { position: relative; border: 0; aspect-ratio: 1; border-radius: 20px; background: var(--soft); padding: 0; overflow: hidden; display: grid; place-items: center; cursor: pointer; }
