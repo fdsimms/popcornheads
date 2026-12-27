@@ -1,9 +1,11 @@
 import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
+import { outlineOf } from "./draw.ts";
 import { BirdArt, LightArt, PauseSign } from "./lights.tsx";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
 import { Outlined } from "./outline.tsx";
+import { CrabWalking, PropArt, wornArt } from "./props.tsx";
 import { landed, saw, send, sendUsed, useVolleys } from "./thrown.ts";
 import { People } from "./ui.tsx";
 import { HandVacuum, Vacuum } from "./vacuum.tsx";
@@ -13,7 +15,7 @@ import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import type { Thrown, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
-import { AJAR, SLASH, type Trick, armOf, blocks, slashOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, SLASH, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
 // The boxes on Now, whose popcorn can be pulled off and thrown, and who do something with what they're holding when it's tapped. What happens is
@@ -44,6 +46,13 @@ const DOES: Record<Trick, string> = {
   toucan: "Send your toucan for popcorn",
   balloon: "Blow up your balloon",
   raise: "Hold up what's in your hand",
+  cash: "Throw your prize money in the air",
+  crab: "Send your hermit crab for a new shell",
+  soda: "Shake your soda",
+  handful: "Throw your popcorn in the air",
+  pizza: "Take a bite of your pizza",
+  fling: "Take a bite of your pizza",
+  jump: "Make everything jump",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -81,6 +90,8 @@ class Stage {
   dust: HTMLElement | null = null;
   lights = new Map<number, HTMLElement>();
   birds = new Map<string, HTMLElement>();
+  props = new Map<number, HTMLElement>();
+  walkers = new Map<string, HTMLElement>();
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
   /** Whose arm isn't where it rests. */
@@ -218,7 +229,8 @@ class Stage {
       const t = toss.tubs.get(id);
       const lean = Math.max(-0.5, Math.min(0.5, t?.rock ?? 0)), squash = Math.max(-0.25, Math.min(0.25, t?.squash ?? 0));
       const up = (t?.lift ?? 0) * (t?.spot.k ?? 0);
-      el.style.transform = Math.abs(lean) + Math.abs(squash) > 0.002 || up ? `translateY(${-up}px) rotate(${lean}rad) scale(${1 + squash * 0.7}, ${1 - squash})` : "";
+      const flip = t ? toss.flipOf(t) : 0, half = (t?.spot.k ?? 0) * 74;
+      el.style.transform = Math.abs(lean) + Math.abs(squash) > 0.002 || up ? `translateY(${-up}px) ${flip ? `translateY(${-half}px) rotate(${flip}rad) translateY(${half}px) ` : ""}rotate(${lean}rad) scale(${1 + squash * 0.7}, ${1 - squash})` : "";
       this.arm(id, el);
     }
     for (const b of toss.birds) {
@@ -227,6 +239,23 @@ class Stage {
       el.style.transform = `translate(${b.x}px, ${b.y - this.tall}px) rotate(${b.turn}rad) scale(${b.face}, 1)`;
       const flap = Math.sin(b.wing);
       for (const w of el.querySelectorAll(".flap")) w.setAttribute("transform", `scale(1 ${flap > 0 ? 0.35 + flap * 0.75 : 0.35 + flap * 1.15}) skewX(${flap * -12})`);
+    }
+    for (const p of toss.props) {
+      const el = this.props.get(p.id);
+      if (!el) continue;
+      const wide = p.kind === "drop" ? p.size / Math.sqrt(p.flat) : p.size, tall = p.size * p.flat;
+      el.style.transform = `translate(${p.x}px, ${p.y - this.tall}px) rotate(${p.turn}rad) scale(${wide}, ${tall})`;
+      el.style.opacity = `${p.kind === "drop" ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
+    }
+    for (const w of toss.walkers) {
+      const el = this.walkers.get(w.id), k = toss.tubs.get(w.id)?.spot.k ?? 0;
+      if (!el) continue;
+      el.style.opacity = w.doing === "wait" ? "0" : "1";
+      el.style.transform = `translate(${w.x}px, ${w.y - this.tall - w.hop * k}px) rotate(${w.turn}rad) scale(${k})`;
+      const other = Math.floor(w.step * 2) % 2;
+      for (const i of [0, 1]) for (const l of el.querySelectorAll(`.legs${i}`)) l.setAttribute("opacity", i === other ? "1" : "0");
+      const g = popIn(toss.since({ at: w.fresh }));
+      for (const l of el.querySelectorAll(".wearing")) l.setAttribute("transform", g === 1 ? "" : `translate(1 -14) scale(${g}) translate(-1 14)`);
     }
     let glow = 0;
     for (const l of toss.lights) {
@@ -245,7 +274,8 @@ class Stage {
   private arm(id: string, el: HTMLElement) {
     const t = this.toss.tubs.get(id), act = t?.act;
     const puff = t?.puff, blown = !!puff && t.hand === "balloon" && (puff.n > 0 || puff.gone > 0 || Math.abs(puff.size - 1) + Math.abs(puff.v) > 0.01);
-    const doing = !!act || !!t?.away || blown;
+    const back = t ? popIn(this.toss.since({ at: t.stock.back })) : 1;
+    const doing = !!act || !!t?.away || blown || !!t?.stock.gone || !!t?.bites || !!t?.shell || back !== 1;
     if (!doing && !this.busy.has(id)) return;
     // Each is there twice while the box has an outline (outline.tsx).
     const part = (name: string, attr: "transform" | "opacity", value: string) => {
@@ -274,6 +304,34 @@ class Stage {
         shade.setAttribute("transform", `translate(${60 + (u.x - 60) * up} ${88 + (u.y - 88) * up}) rotate(${(u.turn * 180) / Math.PI}) scale(${u.open * (1 + u.dent * 0.08)} ${up * (1 - u.dent * 0.3)})`);
       }
       part("brolly", "opacity", u.open > 0.05 ? "0" : "1");
+    }
+    if (t?.hand === "popcorn") {
+      part("handful", "opacity", t.stock.gone ? "0" : "1");
+      part("handful", "transform", back === 1 ? "" : `translate(2 -14) scale(${back}) translate(-2 14)`);
+    }
+    if (t?.hand === "pizza") {
+      for (const i of [0, 1, 2]) part(`left${i}`, "opacity", t.bites === i ? "1" : "0");
+      part("slice", "opacity", t.stock.gone ? "0" : "1");
+      part("slice", "transform", back === 1 ? "" : `scale(${back})`);
+      // Each bite is a little further along.
+      if (act?.trick === "pizza") at = `translate(${-(a.near ?? 0) * Math.max(0, t.bites - (this.toss.since(act) > WHEN.pizza ? 1 : 0)) * 11} 0) ${at}`;
+    }
+    if (t?.hand === "soda") {
+      part("foam", "opacity", a.part > 0.02 ? "1" : "0");
+      part("foam", "transform", `translate(2 -24) scale(${0.6 + a.part * 0.5} ${a.part * 1.1}) translate(-2 24)`);
+    }
+    if (t?.hand === "controller") part("jump", "transform", a.part ? `translate(9 -5) scale(${1 + a.part * 0.9}) translate(-9 5)` : "");
+    if (t?.hand === "money") part("cash", "transform", act?.trick === "cash" ? `scale(${1 - 0.28 * Math.max(0, Math.sin(Math.min(1, this.toss.since(act) / 0.9) * Math.PI))} 1)` : "");
+    if (t?.hand === "hermit-crab") {
+      part("crab", "opacity", t.away ? "0" : "1");
+      part("shell", "opacity", t.shell ? "0" : "1");
+      // Which popcorn it has on is only known here, so the drawing leaves room for it. The first of the two is the outline.
+      const worn = t.shell ? wornArt(t.shell) : "", which = t.shell ? `${t.shell.flavor} ${t.shell.v}` : "", all = [...el.querySelectorAll<SVGGElement>(".arm .wearing")];
+      all.forEach((g, i) => {
+        if (g.dataset.which === which) return;
+        g.dataset.which = which;
+        g.innerHTML = all.length > 1 && !i ? outlineOf(worn, 3) : worn;
+      });
     }
     for (const arm of el.querySelectorAll(".arm")) arm.setAttribute("transform", at);
     part("stick", "transform", `rotate(${act?.trick === "clap" ? a.part : AJAR} -14 -18)`);
@@ -487,6 +545,12 @@ export function Tossing({ outlined, children }: { outlined: boolean; children: R
             <div key={id} className="fallen" ref={(el) => void (el ? stage.birds.set(id, el) : stage.birds.delete(id))}>
               <Outlined on={outlined && rowOf(id) === "front"}><BirdArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} /></Outlined>
             </div>
+          ))}
+          {stage.toss.props.map(({ id, kind }) => (
+            <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><Outlined on={outlined}><PropArt kind={kind} /></Outlined></div>
+          ))}
+          {stage.toss.walkers.map((w) => (
+            <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><Outlined on={outlined && rowOf(w.id) === "front"}><CrabWalking shell={w.shell} bare={w.bare} /></Outlined></div>
           ))}
           <div ref={(el) => void (stage.dust = el)} />
           {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}

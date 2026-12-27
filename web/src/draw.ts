@@ -197,6 +197,12 @@ export interface Hat { tint?: true; whole?: true; behind?: true; draw: (w: Worn)
 /** `worn` is for something that goes over the hand instead of in it. */
 export interface Held { floats?: true; worn?: true; draw: (flavor: Flavor, mood: Mood) => string }
 
+/**
+ * A show's title, over its things (titles.tsx): its name a line at a time, what's drawn at each end, around 0, 0 and about 60 high, and how crooked the
+ * letters are, which is 1 for most. `ink` is their color. It has to be light: the line around them is a darker shade of it, and closes up dark ones.
+ */
+export interface ShowTitle { lines: string[]; ground: string; ink: string; bob: number; left: string; right: string }
+
 /** What's under a hat, as it is right now: popcorn or kernels that people pull off, or the lid. */
 export interface Under {
   /** How high it comes at `x`. */
