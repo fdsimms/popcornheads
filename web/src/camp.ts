@@ -46,7 +46,8 @@ const frond = (a: number, l: number, c: string) => {
   return turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN));
 };
 const nut = solid(oval(0, 0, 12.5, 13.5), "#6E4630", THIN) + bit(oval(-4, -3, 1.8) + oval(3, -4, 1.8) + oval(0, 2, 1.8), DARK);
-/** Its trunk goes down into the soil, which is over the end of it and has no outline, or it looks like a sticker standing on the ground. */
+/** What something goes down into. It's over the end of it and has no outline, or that would look like a sticker standing on the ground. */
+const soil = (mound: string, marks: string) => ground(bit(mound, mix(GROUND, DARK, 0.2)) + pen(marks, 2.2, mix(GROUND, DARK, 0.42)));
 const palm =
   part(
     "sway",
@@ -55,7 +56,7 @@ const palm =
       turn("translate(-9 -190)", turn("scale(-1 1)", frond(24, 92, FERN) + frond(-10, 104, LEAF)) + frond(26, 92, FERN) + frond(-8, 104, LEAF) + frond(-52, 88, LIME) + turn("scale(-1 1)", frond(-48, 84, LEAF))),
   ) +
   [[-26, 2, -34, 20], [-22, 3, -8, 25], [36, 2, 36, 21], [31, 3, 10, 17]].map(([x, y, a, l], i) => leaf(x, y, a, l, 6, i % 2 ? LIME : LEAF)).join("") +
-  ground(bit("M-46 11C-54 8 -48 -3 -33 -3Q-23 -11 -8 -8Q6 -13 20 -8Q34 -11 43 -3C57 -3 62 8 54 11Q4 17 -46 11Z", mix(GROUND, DARK, 0.2)) + pen("M-30 5q8 -4 16 0M22 8q8 -4 16 0M-4 0q7 -4 14 0", 2.2, mix(GROUND, DARK, 0.42))) +
+  soil("M-46 11C-54 8 -48 -3 -33 -3Q-23 -11 -8 -8Q6 -13 20 -8Q34 -11 43 -3C57 -3 62 8 54 11Q4 17 -46 11Z", "M-30 5q8 -4 16 0M22 8q8 -4 16 0M-4 0q7 -4 14 0") +
   turn("translate(-22 -178)", nut) + turn("translate(6 -177)", nut) + turn("translate(-8 -170)", part("drops", nut));
 
 const ferns =
@@ -63,6 +64,12 @@ const ferns =
   `<g class="peeks" opacity="0" transform="translate(0 ${HIDES})">${turn("translate(0 -56) scale(1.75)", PEEKING.frog)}</g>` +
   turn("scale(2)", part("rustles", [[-32, 2, -60, 48], [32, 2, 60, 48], [-24, 2, -38, 60], [24, 2, 38, 60], [-13, 3, -17, 52], [13, 3, 17, 52], [-9, 4, -9, 38], [9, 4, 9, 38], [0, 5, 0, 30]].map(([x, y, a, l], i) => leaf(x, y, a, l, 14, [LIME, LEAF, FERN][i % 3])).join("") + split(-22, 6, -24, 20, LEAF) + split(23, 6, 22, 20, FERN))) +
   [1, -1].map((s) => turn(`translate(${s * 30} -70) scale(${s * 1.75} 1.75)`, `<g class="holds" opacity="0">${turn("rotate(25)", PEEKING.arm)}</g>`)).join("");
+
+/** Its two posts, each in the ground by itself. */
+const posts =
+  strap("M-44 -3L-42 -96M44 -3L42 -96", 9, BARK, THIN) +
+  [[-61, 3, -32, 12], [-56, 3, -6, 15], [61, 3, 32, 14], [56, 3, 8, 11]].map(([x, y, a, l], i) => leaf(x, y, a, l, 4.5, i % 2 ? LIME : LEAF)).join("") +
+  [-44, 44].map((x) => turn(`translate(${x} 0)`, soil("M-19 9C-26 7 -22 -2 -14 -2Q-8 -8 0 -6Q9 -8 14 -2C23 -2 26 7 19 9Q0 13 -19 9Z", "M-12 4q5 -3 10 0M5 5q4 -3 8 0"))).join("");
 
 /** The board swings by the nail on its left (`moveCamp`). What it says is written on it by scenery.tsx. */
 export const BOARD = solid("M-76 -98L74 -104L78 -52L-72 -46L-79 -60L-71 -72Z", PLANK) + pen("M-58 -88L40 -92M-40 -56L62 -60", 1.8, mix(PLANK, DARK, 0.35)) + bit(oval(-43, -91, 3) + oval(43, -95, 3), GOLD);
@@ -77,7 +84,7 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }>
   campfire: { svg: campfire, view: "-62 -78 124 104" },
   palm: { svg: palm, view: "-125 -285 235 300" },
   ferns: { svg: ferns, view: "-158 -138 316 164" },
-  "camp-sign": { svg: strap("M-44 4L-42 -96M44 4L42 -96", 9, BARK, THIN), view: "-122 -152 244 168" },
+  "camp-sign": { svg: posts, view: "-122 -152 244 168" },
 };
 
 // What's behind everything. It goes on far past WIDE on each side, for a window that's much wider than it's tall, and the camp is in the middle of it.
