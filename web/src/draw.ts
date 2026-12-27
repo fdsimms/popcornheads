@@ -52,6 +52,9 @@ export const starD = (x: number, y: number, r: number, k = 0.48) =>
 export const heartD = (x: number, y: number, r: number) =>
   `M${x} ${num(y + r)}C${num(x - r * 1.7)} ${num(y - r * 0.1)} ${num(x - r * 0.9)} ${num(y - r * 1.25)} ${x} ${num(y - r * 0.4)}C${num(x + r * 0.9)} ${num(y - r * 1.25)} ${num(x + r * 1.7)} ${num(y - r * 0.1)} ${x} ${num(y + r)}Z`;
 
+/** What something is standing in, over the end of it. It's part of the place, so there's no outline around it (`outlineOf`). */
+export const ground = (svg: string) => `<g class="ground">${svg}</g>`;
+
 /** The same drawing in grays, for a prize that hasn't been won (screens/Dress.tsx). */
 export const grayOf = (svg: string) =>
   svg.replace(/#[0-9a-f]{6}/gi, (c) => {
@@ -69,7 +72,8 @@ export function scaleOf(at = ""): number {
 const said = (tag: string, name: string) => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
 /**
  * A drawing as only the outline around it, `wide` past its edges and all one color, to go behind it (outline.tsx). Its groups stay as they are, so
- * whatever moves in the drawing moves in this too. What's cut to the front of a box never reaches the edge, and what can be seen through isn't outlined.
+ * whatever moves in the drawing moves in this too. What's cut to the front of a box never reaches the edge, and what can be seen through isn't
+ * outlined. Neither is what something stands in (`ground`).
  */
 export function outlineOf(svg: string, wide: number): string {
   const scales = [1];
@@ -82,7 +86,7 @@ export function outlineOf(svg: string, wide: number): string {
       return `<svg x="${at} viewBox="${num(x - wide)} ${num(y - wide)} ${num(w + wide * 2)} ${num(h + wide * 2)}">`;
     }
     if (name === "g") {
-      if (cut || said(tag, "clip-path")?.startsWith("url(#front-")) return (cut += end ? -1 : 1), "";
+      if (cut || said(tag, "clip-path")?.startsWith("url(#front-") || said(tag, "class") === "ground") return (cut += end ? -1 : 1), "";
       if (end) scales.pop();
       else scales.push(scales.at(-1)! * scaleOf(said(tag, "transform")));
       // The frog's throat is cut to what's outside of it, and that does reach the edge.

@@ -1,5 +1,5 @@
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
-import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
+import { CREAM, DARK, GOLD, HAIR, THIN, bit, ground, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { type PlaceId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
 import { HIDES, type Pose, REST, posesOf, pourAt, rockAt, spinAt } from "../../shared/stir.ts";
@@ -8,7 +8,7 @@ import type { Toss } from "../../shared/toss.ts";
 // The scenery from Outlast (shared/scenery.ts), each thing with its foot at 0, 0, and what puts them in motion. A `part` moves when the thing is
 // tapped (shared/stir.ts says how), around its own 0, 0. The crab tree and the canoe are drawn from what the group said about them, not from a picture.
 
-const TRUNK = "#8B6240", PALM = "#A9825A", PLANK = "#8A5733";
+const TRUNK = "#8B6240", PALM = "#A9825A", PLANK = "#8A5733", GROUND = "#A07B50";
 
 /** Its branches, the leaves behind the trunk, then the trunk standing on its roots. */
 const crabTree = part(
@@ -46,12 +46,17 @@ const frond = (a: number, l: number, c: string) => {
   return turn(`rotate(${a})`, solid(`M0 0Q${at(0.5, -0.44)} ${at(1, -0.02)}L${at(0.86, -0.02)}L${at(0.84, 0.12)}L${at(0.7, -0.05)}L${at(0.66, 0.12)}L${at(0.52, -0.09)}L${at(0.46, 0.1)}L${at(0.34, -0.09)}L${at(0.27, 0.07)}Z`, c, THIN));
 };
 const nut = solid(oval(0, 0, 12.5, 13.5), "#6E4630", THIN) + bit(oval(-4, -3, 1.8) + oval(3, -4, 1.8) + oval(0, 2, 1.8), DARK);
+/** Its trunk goes down into the soil, which is over the end of it and has no outline, or it looks like a sticker standing on the ground. */
 const palm =
   part(
     "sway",
-    strap("M4 0Q22 -90 -8 -186", 15, PALM) + pen("M-2 -20L14 -22M4 -48L20 -48M7 -76L22 -74M4 -104L19 -100M0 -132L13 -127M-6 -158L6 -152", 2.2, mix(PALM, DARK, 0.4)) +
+    solid("M-17 8C-9 -4 -2 -24 0 -46C2 -68 3 -84 1 -102C-2 -132 -8 -160 -15 -188L-1 -186C8 -160 15 -132 18 -98C20 -72 19 -56 19.5 -42C20 -24 23 -6 30 8Z", PALM) +
+      pen("M-2.5 -24Q8 -19 18 -25M3 -47Q10 -43 16.5 -48M5 -72Q11 -68 16.5 -73M4 -98Q10 -94 15 -100M0 -126Q6 -122 11.5 -128M-6 -154Q0 -150 5.5 -157", 2.2, mix(PALM, DARK, 0.4)) +
       turn("translate(-9 -190)", turn("scale(-1 1)", frond(24, 92, FERN) + frond(-10, 104, LEAF)) + frond(26, 92, FERN) + frond(-8, 104, LEAF) + frond(-52, 88, LIME) + turn("scale(-1 1)", frond(-48, 84, LEAF))),
-  ) + turn("translate(-22 -178)", nut) + turn("translate(6 -177)", nut) + turn("translate(-8 -170)", part("drops", nut));
+  ) +
+  [[-26, 2, -34, 20], [-22, 3, -8, 25], [36, 2, 36, 21], [31, 3, 10, 17]].map(([x, y, a, l], i) => leaf(x, y, a, l, 6, i % 2 ? LIME : LEAF)).join("") +
+  ground(bit("M-46 11C-54 8 -48 -3 -33 -3Q-23 -11 -8 -8Q6 -13 20 -8Q34 -11 43 -3C57 -3 62 8 54 11Q4 17 -46 11Z", mix(GROUND, DARK, 0.2)) + pen("M-30 5q8 -4 16 0M22 8q8 -4 16 0M-4 0q7 -4 14 0", 2.2, mix(GROUND, DARK, 0.42))) +
+  turn("translate(-22 -178)", nut) + turn("translate(6 -177)", nut) + turn("translate(-8 -170)", part("drops", nut));
 
 const ferns =
   // Its frog is down behind them until they're tapped. The small ones in the middle hide the end of it, and it holds on to the two beside them.
@@ -76,7 +81,7 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; view: string }>
 };
 
 // What's behind everything. It goes on far past WIDE on each side, for a window that's much wider than it's tall, and the camp is in the middle of it.
-const FROM = -760, TO = 1530, SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5A6", TRUNKS = "#5C7F4E", BUSH = "#5A8649", BUSH2 = "#74A057", GROUND = "#A07B50", VINE = "#4C763A";
+const FROM = -760, TO = 1530, SKY = "#6E9A5B", TREES = "#86AF69", LIGHT = "#D9E5A6", TRUNKS = "#5C7F4E", BUSH = "#5A8649", BUSH2 = "#74A057", VINE = "#4C763A";
 /** A row of round shapes from one side to the other, over or under a line. */
 const bumps = (from: number, y: number, sizes: number[], up: 1 | -1) => {
   let d = `M${from} 80V${y}`, x = from;

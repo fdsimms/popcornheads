@@ -5,7 +5,7 @@ import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, ch
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
-import { BOX, underOf, CREAM, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
+import { BOX, underOf, CREAM, ground, halfArt, inkOf, looseArt, outlineOf, pen, scaleOf, solid, turn } from "../../web/src/draw.ts";
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
@@ -166,6 +166,8 @@ describe("drawing it", () => {
     expect(["", "translate(3 4) rotate(9)", "scale(-2)", "translate(1 1) scale(.5 2)"].map((at) => scaleOf(at))).toEqual([1, 1, 2, 1]);
     // What's on the front of a box is cut to it, so only the front has one.
     expect(wide(front("#ff0000", turn("scale(2)", pen("M0 0H9", 1)), "box"))).toEqual([6, 9]);
+    // What something stands in has none, and what comes after it does.
+    expect(wide(ground(turn("scale(2)", pen("M0 0H9", 1))) + pen("M0 0H9", 3))).toEqual([9]);
   });
   it("leaves room for the outline of half a piece", () => {
     for (const popped of [true, false]) for (const half of [-1, 1] as const) fine(halfArt(popped, "butter", 0, half), `half ${half}`);
