@@ -127,7 +127,6 @@ export const PARTS = {
   glasses: [
     { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
-    { id: "binoculars", name: "Binoculars", from: "outlast" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },

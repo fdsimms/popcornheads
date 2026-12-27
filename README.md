@@ -150,6 +150,9 @@ A small test version, in `phone/`: the same site, full screen, with one thing mo
 Dynamic Island, with everyone's popcorn box in a row. It says who you're waiting for, counts down to pressing play, and has the one button that's needed at each
 point (I'm ready, Stop the countdown, Pause everyone), which works without opening the app. It's there to find out whether two phones reach 0 at the same moment.
 
+It also buzzes, which a website can't do on an iPhone: when popcorn hits your box, when a hat is knocked off, for the last three seconds before pressing play, when
+you tap what a box is holding, and when you hold a message to react. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
+
 What it doesn't have yet:
 
 - Notifications. Keep the one on your Home Screen for those.
@@ -210,7 +213,7 @@ server sends with the card's own code and takes pictures of every card in the si
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
-The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`). What's on the card is written by the
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`) and tells it when to buzz (`web/src/buzz.ts`). What's on the card is written by the
 server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`) whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people

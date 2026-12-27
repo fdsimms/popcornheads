@@ -215,7 +215,7 @@ export const say = (now: () => string, still: (mood: Mood) => string = () => "")
 export const fist = (c: string) => solid(oval(100, 114, 6.4), c);
 
 /** What a hat is drawn from. `at` is where it sits: x, y and how far it's turned. `tip` is how much further that is while it wobbles. `wide` is how far the popcorn goes to each side there when none has been taken. */
-export interface Worn { tint: string; at: [x: number, y: number, turn: number]; tip: number; mood: Mood; wide: Sides; on: Under }
+export interface Worn { tint: string; at: [x: number, y: number, turn: number]; tip: number; mood: Mood; wide: Sides; on: Under; /** It has come off, so there's nothing under it. */ alone?: true }
 /**
  * Drawn with the middle of its brim at 0, 0. One that's `whole` is drawn in place, because it follows the popcorn or reaches down over the
  * box, and one that's also `behind` grows out from behind the popcorn. One with `tint` comes in colors.

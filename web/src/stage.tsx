@@ -1,5 +1,6 @@
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
+import { buzz } from "./buzz.ts";
 import { keepTyping } from "./keyboard.ts";
 import { Chips, Picker, reactionsText, useHold } from "./reactions.tsx";
 import type { Talk, Unsent } from "./talk.ts";
@@ -7,6 +8,7 @@ import { Box, Corn, NOBODY } from "./popcorn.tsx";
 import { saw, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import type { Mood } from "../../shared/boxes.ts";
+import { HELD } from "../../shared/buzz.ts";
 import { hairOf } from "../../shared/outfit.ts";
 import { type Flavor, fullHeap } from "../../shared/pile.ts";
 import type { Person } from "../../shared/types.ts";
@@ -179,7 +181,10 @@ export function Stage({ talk, at, mood, word, throws, children, list: given }: {
   }, [talk.on]);
   /** What's being reacted to. */
   const [picking, setPicking] = useState<{ id: string; held: boolean } | null>(null);
-  const hold = useHold((id, held) => setPicking({ id, held }));
+  const hold = useHold((id, held) => {
+    if (held) buzz(HELD);
+    setPicking({ id, held });
+  });
 
   // What's new comes up from behind the boxes and pushes the rest up with it.
   const tall = useRef<number | null>(null);
