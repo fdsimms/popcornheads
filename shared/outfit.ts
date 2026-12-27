@@ -40,7 +40,7 @@ export type ShowId = (typeof SHOWS)[number]["id"];
 const showWith = (id: ShowId): Show => SHOWS.find((s) => s.id === id)!;
 export const showName = (id: ShowId) => showWith(id).name;
 /** Lower case, with nothing but letters and numbers in it, so a colon or a capital doesn't matter. */
-const plainName = (name: string) => name.normalize("NFKD").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export const plainName = (name: string) => name.normalize("NFKD").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** Which set goes with something they watch or play. One made in another country counts ("Love Is Blind: UK"), and a game with a show's name doesn't. */
 export const showFor = (t: { kind: Kind; name: string }): ShowId | null => SHOWS.find((s) => s.kind === t.kind && `${plainName(t.name)} `.startsWith(`${plainName(s.name)} `))?.id ?? null;
 /** Which sets there are to pick from. `had` is what the group has on or has finished, and the day it was. */

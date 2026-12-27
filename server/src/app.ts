@@ -29,7 +29,7 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { changeScenery, touchScenery } from "./scenery.ts";
+import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
 import { createTossing, shakeOff, tapHand, tellChanged, throwPopcorn } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import * as wanted from "./wanted.ts";
@@ -502,7 +502,7 @@ export function createApp(deps: Deps) {
     const b = await body(c);
     const ctx = c.get("ctx"), by = ctx.me!.id;
     guard(c, throwers, by, "That's a lot at once. Wait a minute, then try again.");
-    const touched = touchScenery(ctx, b), there = getPeople(db, ctx.group.id).map((p) => p.id);
+    const touched = touchScenery(ctx, b), there = touched ? whoKnows(ctx, touched) : [];
     if (touched) tossing.tell(ctx.group.id, by, (id): Volley | null => (there.includes(id) ? { by, thrown: [], touched, saved: null } : null));
     return c.json({ ok: true });
   });

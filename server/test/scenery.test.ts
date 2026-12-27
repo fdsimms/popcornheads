@@ -4,10 +4,11 @@ import { seeded } from "./seeded.ts";
 import { LASTS, MOST_WORDS, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, boat, fresh, inFront, readPlaced, sceneIn, sceneryFor, settled, signLines, sizeAt, startWith, stepped } from "../../shared/scenery.ts";
 import { type Drop, type Pose, REST, crabAt, crabLasts, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
+import type { State } from "../../shared/types.ts";
 import { CAMP } from "../../web/src/camp.ts";
 
 const IDS = THINGS.map((t) => t.id);
-const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now" };
+const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now", watched: 5 };
 
 describe("what's around everyone on Now", () => {
   const on = async () => {
@@ -23,7 +24,7 @@ describe("what's around everyone on Now", () => {
     await a.Ana.post("/api/titles", { ...SHOW, name: "Low Tide" });
     expect((await a.Ana.state()).scenery).toBeNull();
     const b = await on();
-    expect((await b.Ana.state()).scenery).toEqual(startWith("outlast"));
+    expect((await b.Ana.state()).scenery).toEqual({ things: startWith("outlast"), offered: IDS, later: null });
     expect(startWith("outlast").map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "campfire"]);
     expect([sceneryFor({ kind: "show", name: "Outlast" }), sceneryFor({ kind: "show", name: "Love Is Blind" }), sceneryFor({ kind: "game", name: "Outlast" })]).toEqual(["outlast", null, null]);
   });
@@ -36,12 +37,12 @@ describe("what's around everyone on Now", () => {
     expect(a.told("Ana")).toEqual([]);
     await a.Cam.post("/api/scenery", { take: "campfire" });
     const s = await a.Ana.post("/api/scenery", put({ x: 200, flip: true }));
-    expect(s.scenery!.map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
-    expect(s.scenery!.at(-1)).toEqual({ id: "palm", x: 200, y: -150, flip: true, words: "" });
+    expect(s.scenery!.things.map((p) => p.id)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
+    expect(s.scenery!.things.at(-1)).toEqual({ id: "palm", x: 200, y: -150, flip: true, words: "" });
     expect((await a.Dee.state()).scenery).toEqual(s.scenery);
     // Taking everything away is up to them too, and so is taking away what's already gone.
     for (const id of [...IDS, "palm"]) await a.Dee.post("/api/scenery", { take: id });
-    expect((await a.Ana.state()).scenery).toEqual([]);
+    expect((await a.Ana.state()).scenery!.things).toEqual([]);
     await Promise.all([ana.close(), cam.close()]);
   });
   it("is still there for the next season, and can't be changed in between", async () => {
@@ -57,11 +58,76 @@ describe("what's around everyone on Now", () => {
   it("only takes what makes sense, and puts it where it can really go", async () => {
     const a = await on();
     for (const x of [{}, { take: "anvil" }, { put: null }, put({ id: "anvil" }), put({ x: "5" }), put({ y: null }), put({ flip: 1 }), put({ words: 4 })]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
-    const last = async (x: object) => (await a.Ana.post("/api/scenery", x)).scenery!.at(-1)!;
+    const last = async (x: object) => (await a.Ana.post("/api/scenery", x)).scenery!.things.at(-1)!;
     expect(await last(put({ x: 9000, y: 9000, words: "Hello" }))).toEqual({ id: "palm", x: 738, y: -96, flip: false, words: "" });
     expect((await last(put({ id: "camp-sign", words: "  Camp   Snacks and more " }))).words).toBe("Camp Snacks an");
     expect((await last(put({ id: "camp-sign", words: "🦀".repeat(20) }))).words).toBe("🦀".repeat(MOST_WORDS));
     expect((await a.device().call("POST", "/api/scenery", put())).status).toBe(401);
+  });
+  /** The night of episode 5, which the crab tree and the canoe wait for. Ben and Cam are there, and Ana and Dee aren't. */
+  const missed = async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...SHOW, watched: 4 });
+    await a.agree();
+    const night = (await a.Ana.state()).night!.id;
+    for (const p of [a.Ana, a.Dee]) await p.post(`/api/nights/${night}/rsvp`, { can: false });
+    a.go("2026-12-04T01:40:00Z");
+    for (const p of [a.Ben, a.Cam]) await p.post("/api/together/ready", { ready: true, episode: 5, position: 0 });
+    if ((await a.Ben.state()).together!.startsAt === null) await a.Ben.post("/api/together/start");
+    return a;
+  };
+  const idsIn = async (p: { state: () => Promise<State> }) => (await p.state()).scenery!.things.map((x) => x.id);
+  it("keeps what's from an episode until the group has seen it", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...SHOW, watched: 4 });
+    const s = await a.Ana.state();
+    // Nobody is told that there's more to come, either.
+    expect(s.scenery).toEqual({ things: [fresh("lean-to"), fresh("campfire")], offered: ["lean-to", "campfire", "palm", "ferns", "camp-sign"], later: null });
+    for (const word of ["crab-tree", "canoe"]) expect(JSON.stringify(s)).not.toContain(word);
+    for (const x of [put({ id: "canoe" }), { take: "crab-tree" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("Pick something to move or take away.");
+    await a.Ana.post("/api/progress", { watched: 5 });
+    expect((await a.Ana.state()).scenery).toEqual({ things: startWith("outlast"), offered: IDS, later: null });
+  });
+  it("keeps it from someone who missed that one, until they say they've caught up", async () => {
+    const a = await missed();
+    // While it's on, it's nobody's yet.
+    for (const p of a.everyone) expect(await idsIn(p)).toEqual(["lean-to", "campfire"]);
+    a.go("2026-12-04T03:20:00Z");
+    await a.Ben.post("/api/progress", { watched: 5 });
+    for (const p of [a.Ben, a.Cam]) expect((await p.state()).scenery).toEqual({ things: startWith("outlast"), offered: IDS, later: null });
+    const { now, scenery } = await a.Dee.state();
+    expect([scenery!.things.map((x) => x.id), scenery!.offered, scenery!.later]).toEqual([["lean-to", "campfire"], ["lean-to", "campfire", "palm", "ferns", "camp-sign"], { title: now!.id, episode: 5 }]);
+    // What Dee changes leaves what Dee can't see where it was.
+    await a.Dee.post("/api/scenery", put());
+    await a.Dee.post("/api/scenery", { take: "campfire" });
+    expect(await idsIn(a.Dee)).toEqual(["lean-to", "palm"]);
+    expect(await idsIn(a.Cam)).toEqual(["crab-tree", "lean-to", "canoe", "palm"]);
+    // Dee's phone isn't told that somebody rocked a canoe, and can't rock one.
+    const [cam, dee] = [await onNow(a.Cam), await onNow(a.Dee)];
+    await cam.sent(), await dee.sent();
+    await a.Ben.post("/api/popcorn/touch", { id: "canoe" });
+    expect([(await cam.sent()).length, await dee.sent()]).toEqual([1, []]);
+    await a.Dee.post("/api/popcorn/touch", { id: "canoe" });
+    expect(await cam.sent()).toEqual([]);
+    await a.Ben.post("/api/popcorn/touch", { id: "palm" });
+    expect([(await cam.sent()).length, (await dee.sent()).length]).toEqual([1, 1]);
+    await Promise.all([cam.close(), dee.close()]);
+    const s = await a.Dee.post(`/api/titles/${now!.id}/caught-up`, { episode: 5 });
+    expect(s.scenery).toEqual({ things: (await a.Ben.state()).scenery!.things, offered: IDS, later: null });
+    // Ana missed it too, and hasn't said anything.
+    expect((await a.Ana.state()).scenery!.later).toEqual({ title: now!.id, episode: 5 });
+  });
+  it("goes by the show it's from, not another one with nearly the same name", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...SHOW, name: "Outlast", watched: 7 });
+    expect((await a.Ana.state()).scenery).toMatchObject({ things: [{ id: "lean-to" }, { id: "campfire" }], later: null });
+    const { now } = await a.Ana.state();
+    a.db.prepare("UPDATE titles SET status = 'done' WHERE id = ?").run(now!.id);
+    // They've finished the one it's from, and haven't said how many episodes it had.
+    await a.Ana.post("/api/titles", { ...SHOW, name: "OUTLAST the jungle", episodes: null, watched: 0 });
+    a.db.prepare("UPDATE titles SET status = 'done', watched = 0 WHERE status = 'now'").run();
+    await a.Ana.post("/api/titles", { ...SHOW, season: 2, watched: 0 });
+    expect((await a.Ana.state()).scenery).toEqual({ things: startWith("outlast"), offered: IDS, later: null });
   });
   it("does the same on every phone when it's tapped, unless it's gone", async () => {
     const a = await on(), [ana, ben] = [await onNow(a.Ana), await onNow(a.Ben)];

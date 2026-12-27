@@ -3,7 +3,7 @@
 
 import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
-import type { Placed } from "./scenery.ts";
+import type { Placed, ThingId } from "./scenery.ts";
 import type { Line, Place, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
 import type { WornAt } from "./wanted.ts";
@@ -298,6 +298,15 @@ export interface Wants {
   later: { title: string; episode: number }[];
 }
 
+/** What the group has around everyone's boxes on Now (shared/scenery.ts), as far as I can know about it. */
+export interface Around {
+  things: Placed[];
+  /** Everything I can put there. */
+  offered: ThingId[];
+  /** Where there's something that waits until I've seen as far as that episode, when the group already has. */
+  later: { title: string; episode: number } | null;
+}
+
 export interface State {
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
@@ -343,8 +352,8 @@ export interface State {
   later: { title: string; episode: number | null }[];
   /** Which shows there are things to wear from. */
   sets: ShowId[];
-  /** What the group has around everyone's boxes on Now (shared/scenery.ts), or null when there's nothing to put around what's on. */
-  scenery: Placed[] | null;
+  /** Null when there's nothing to put around what's on. */
+  scenery: Around | null;
   /** What everyone has won, as far as I can know about it. */
   prizes: Prize[];
   wants: Wants;

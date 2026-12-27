@@ -1,12 +1,13 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
+import { CaughtUp, titleIn, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, CRABS, JUNGLE, NEAR, PAINT, WATER } from "./camp.ts";
 import { num } from "./draw.ts";
 import { Outline, useOutline } from "./outline.tsx";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
-import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type ThingId, WIDE, boat, fresh, inFront, sceneIn, sceneryFor, settled, signLines, sizeAt, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { MOST_WORDS, type Placed, type Row, TALL, TREE_CRABS, type ThingId, WIDE, boat, fresh, inFront, sceneIn, settled, signLines, sizeAt, stepped, thingFor } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -44,10 +45,9 @@ export function useScenery() {
   const flush = useRef(() => {});
   flush.current = () => [...waiting.current.keys()].forEach(send);
   useEffect(() => () => flush.current(), []);
-  const show = s.now && sceneryFor(s.now);
-  if (!s.scenery || !show) return null;
-  const things = [...s.scenery.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
-  return { show, things, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  if (!s.scenery) return null;
+  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null)];
+  return { things, offered, later, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 export type Scenery = NonNullable<ReturnType<typeof useScenery>>;
 
@@ -240,11 +240,11 @@ export const Backdrop = () => (
 );
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
-export function Arranging({ of: { show, things, picked, pick, change, edit } }: { of: Scenery }) {
-  const head = useRef<HTMLHeadingElement>(null);
+export function Arranging({ of: { things, offered, later, picked, pick, change, edit } }: { of: Scenery }) {
+  const { s } = useApp(), head = useRef<HTMLHeadingElement>(null);
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
-  const chosen = picked && there(picked);
+  const chosen = picked && there(picked), from = later && titleIn(s, later.title);
   return (
     <section className="rest arranging">
       <div className="tight">
@@ -252,7 +252,7 @@ export function Arranging({ of: { show, things, picked, pick, change, edit } }: 
         <p>Drag things to move them. Further up is further away.</p>
       </div>
       <ul className="kit">
-        {thingsFor(show).map(({ id, name }) => (
+        {offered.map(thingFor).map(({ id, name }) => (
           <li key={id}>
             <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, fresh(id), "now"), pick(id))}>
               <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} /></svg>
@@ -272,6 +272,7 @@ export function Arranging({ of: { show, things, picked, pick, change, edit } }: 
           </div>
         </div>
       )}
+      {later && from && <CaughtUp t={from} to={later.episode} text={waitingFor(from, later.episode)} />}
       <p>Everyone in the group sees what you change.</p>
       <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
     </section>

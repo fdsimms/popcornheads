@@ -226,6 +226,9 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **While a show with scenery is on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast). There's one for the group and the
   show, anyone in the group can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, and what a tap does (`shared/stir.ts`, `LASTS`),
   and it's taken from the show's setting, never from what has happened in it. An id that has shipped is never renamed or removed.
+- **Something in the scenery that's from an episode waits until you've seen it** (`seen`, `THINGS`; the owner's choice, 27 December 2026, over everyone seeing it right away). `sceneryOn` (`server/src/scenery.ts`)
+  is the only place that answers with what's there, and it leaves out what waits for you. So does a tap on it that's told to the other phones (`whoKnows`). Anything new that shows or tells one gets a case in `server/test/scenery.test.ts`.
+  The owner mostly asks for new things after the group has watched what they're from. When the owner doesn't say which episode that is, ask how far the group has got, and use that. What the place is only like, as ferns are, has none.
 - **The show's picture is always somewhere on Now** (the owner's choice, 27 December 2026). While there's scenery where it usually is, it's at the top of the card about how far everyone is. The scenery was tried in front
   of the picture first, and covered most of it.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
