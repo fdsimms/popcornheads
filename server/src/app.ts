@@ -48,7 +48,7 @@ import { createTossing, tapHand, tellChanged, throwPopcorn, useTool } from "./to
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import * as wanted from "./wanted.ts";
 import type { Volley } from "../../shared/thrown.ts";
-import type { About, FoundShow, Kind, Membership, SignedIn } from "../../shared/types.ts";
+import type { About, FoundShow, Kind, OtherGroup, SignedIn } from "../../shared/types.ts";
 
 export interface Deps {
   db: DB;
@@ -761,11 +761,15 @@ export function createApp(deps: Deps) {
     tellAll(ctx.group.id);
     return c.json({ ok: true });
   });
-  // The other groups this device is signed in to, and opening one of them.
-  me.get("/groups", (c) => c.json(keys.signedInAs(db, getCookie(c, COOKIE)).slice(1).map(({ person }) => members.membership(db, person)) satisfies Membership[]));
+  // Your other groups, the ones this device is signed in to first, and opening one of those.
+  me.get("/groups", (c) => {
+    const here = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person);
+    const away = members.elsewhere(db, here).map((p) => ({ ...members.membership(db, p), email: p.email }));
+    return c.json([...here.slice(1).map((p) => members.membership(db, p)), ...away] satisfies OtherGroup[]);
+  });
   me.post("/switch", async (c) => {
     const cookie = keys.opening(db, getCookie(c, COOKIE), (await body(c)).person);
-    if (!cookie) throw new HttpError(404, "This device isn't signed in to that group anymore. Sign in to it again.");
+    if (!cookie) throw new HttpError(404, "This device isn't signed in to that group. Sign in to it first.");
     keep(c, cookie);
     return c.json({ ok: true });
   });

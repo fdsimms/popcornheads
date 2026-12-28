@@ -105,7 +105,8 @@ come up at every finale: what's next, and when.
   things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.
 - **More than one group**: you can be in several, each with its own people, shelf and nights. A device can be signed in to all of them, and Settings
-  (Your groups) switches between them, signs in to another or starts a new one. Notifications on a device come from the group that's open on it. Messages from
+  (Your groups) switches between them, signs in to another or starts a new one. It also lists the ones your email is in that this device
+  isn't signed in to, and tapping one of those emails you a code. Notifications on a device come from the group that's open on it. Messages from
   the others go to your email. The last person in a group can delete it.
 - **The demo**: Settings opens a copy of the app with three pretend people, a pretend guest and a made-up show, for trying out what normally takes a night with
   everyone there. They get ready, talk, throw popcorn, stop for ads, vote, guess and rate by themselves. Nobody in the real group sees any of it.

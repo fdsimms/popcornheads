@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { api, messageOf } from "./api.ts";
 import { useApp } from "./app.tsx";
+import { codeFor } from "./email.tsx";
 import { Box } from "./popcorn.tsx";
 import { bringPush, canPush } from "./push.ts";
-import { A, DEMO } from "./route.tsx";
+import { A, DEMO, go } from "./route.tsx";
 import { Sure } from "./ui.tsx";
-import type { Membership } from "../../shared/types.ts";
+import type { Membership, OtherGroup } from "../../shared/types.ts";
 
 // Being in more than one group. A device can be signed in to several, and one of them is open at a time (server/src/keys.ts). Opening another loads
 // the page again, so nothing on screen is left over from the last one.
 
-/** The other groups this device is signed in to. Null until they're here. */
-export function useGroups(): Membership[] | null {
+/** Your other groups, whether or not this device is signed in to them. Null until they're here. */
+export function useGroups(): OtherGroup[] | null {
   const { s } = useApp();
-  const [groups, setGroups] = useState<Membership[] | null>(null);
-  useEffect(() => void api<Membership[]>("GET", "/groups").then(setGroups, () => setGroups([])), [s.me.id]);
+  const [groups, setGroups] = useState<OtherGroup[] | null>(null);
+  useEffect(() => void api<OtherGroup[]>("GET", "/groups").then(setGroups, () => setGroups([])), [s.me.id]);
   return groups;
 }
 
@@ -29,8 +30,8 @@ export function useBringPush() {
 }
 
 /** One of your groups, by who you are in it, to pick from a list. */
-export const GroupButton = ({ of, onClick }: { of: Membership; onClick: () => void }) => (
-  <button type="button" className="btn tall" style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={onClick}>
+export const GroupButton = ({ of, disabled, onClick }: { of: Membership; disabled?: boolean; onClick: () => void }) => (
+  <button type="button" className="btn tall" disabled={disabled} style={{ justifyContent: "flex-start", gap: "1rem" }} onClick={onClick}>
     <Box of={of} size="2.2rem" />
     <span className="lines" style={{ textAlign: "left", overflowWrap: "anywhere" }}>
       <span>{of.group}</span>
@@ -39,22 +40,40 @@ export const GroupButton = ({ of, onClick }: { of: Membership; onClick: () => vo
   </button>
 );
 
-/** `/settings/groups`: the other groups you're in, and getting into or starting one. */
+/** `/settings/groups`: the other groups you're in, on this device or not, and getting into or starting one. */
 export function Groups() {
   const { s, say } = useApp();
   const groups = useGroups();
+  const [sending, setSending] = useState(false);
   const leaveFor = (doing: Promise<unknown>) => doing.then(() => location.assign("/"), (e) => say(messageOf(e)));
+  const signIn = async (g: OtherGroup) => {
+    setSending(true);
+    try {
+      await codeFor(g.email!, "/sign-in");
+      go(`/sign-in?as=${g.id}`);
+    } catch (e) {
+      say(messageOf(e));
+      setSending(false);
+    }
+  };
   if (!groups) return null;
+  const here = groups.filter((g) => !g.email), away = groups.filter((g) => g.email);
+  const [these, them, one] = away.length === 1 ? ["this group", "it", "it"] : ["these groups", "them", "one"];
   return (
     <section className="stack">
       {groups.length ? (
         <>
-          <p>You're in <b>{s.group.name}</b> now. Tap another group to switch to it.</p>
-          {groups.map((g) => <GroupButton key={g.id} of={g} onClick={() => void leaveFor(api("POST", "/switch", { person: g.id }))} />)}
+          <p>You're in <b>{s.group.name}</b> now.{here.length > 0 && " Tap another group to switch to it."}</p>
+          {here.map((g) => <GroupButton key={g.id} of={g} onClick={() => void leaveFor(api("POST", "/switch", { person: g.id }))} />)}
+          {away.length > 0 && <p>You're also in {these}, but not signed in to {them} on this device. Tap {one} and we'll email you a code.</p>}
+          {away.map((g) => <GroupButton key={g.id} of={g} disabled={sending} onClick={() => void signIn(g)} />)}
           {(s.pushKey || s.pushApp) && <p>Notifications on this device only come from the group you're in now. Messages from the others go to your email, unless you've turned those off there.</p>}
         </>
       ) : (
-        <p>You can be in more than one, and switch between them here.</p>
+        <>
+          <p>You can be in more than one, and switch between them here.</p>
+          {s.me.email && <p style={{ overflowWrap: "anywhere" }}><b>{s.me.email}</b> is only in this one. If you joined another group with a different email, sign in to it here.</p>}
+        </>
       )}
       <A href="/sign-in" className="btn">Sign in to another group</A>
       <A href="/start" className="btn">Start a new group</A>

@@ -146,6 +146,13 @@ export const membership = (db: DB, p: PersonRow): Membership => ({ id: p.id, nam
 
 const withEmail = (db: DB, email: string) => db.prepare("SELECT * FROM people WHERE email = ? ORDER BY joined_at").all(email) as unknown as PersonRow[];
 
+/**
+ * Who else somebody is, going by the emails of who a device is signed in as: the groups they got into on another one. It's only for saying so. Getting into
+ * one takes a code, since a device that came in by a link has never shown that the email is theirs. Someone with no email yet is nobody else.
+ */
+export const elsewhere = (db: DB, here: PersonRow[]) =>
+  [...new Set(here.map((p) => p.email))].filter(Boolean).flatMap((email) => withEmail(db, email)).filter((p) => !here.some((x) => x.id === p.id));
+
 /** Whether a code can go to an address nobody has signed in with: only when it came with an invite to a group that has room. */
 export function mayGetCode(db: DB, email: string, invite: unknown) {
   if (withEmail(db, email).length) return;

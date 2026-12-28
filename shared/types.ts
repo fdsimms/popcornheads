@@ -506,5 +506,7 @@ export type GuestView =
     };
 /** Who you are in one of your groups, and what that group is called. */
 export type Membership = Pick<Person, "id" | "name" | "box" | "outfit"> & { group: string };
+/** Another of your groups. `email` is there when this device isn't signed in to that one, and it's where a code for it goes. */
+export type OtherGroup = Membership & { email?: string };
 /** The answer to an email and its code: you're in, you need to add yourself, or that email is in several groups and it's for you to say which. */
 export type SignedIn = { ok: true } | { join: true } | { which: Membership[] };

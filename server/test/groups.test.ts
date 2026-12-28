@@ -44,7 +44,8 @@ describe("being in more than one group", () => {
     expect((await x.state()).group.name).toBe("Movie night");
     await start(a, x, { group: " " });
     expect((await x.state()).group.name).toBe("Popcornheads");
-    expect(await others(x)).toEqual(["Movie night"]);
+    // The last is the one Ben was in already, on another device.
+    expect(await others(x)).toEqual(["Movie night", "Popcornheads"]);
   });
   it("signs a new device in to all of them with one code, and doesn't repeat one it had", async () => {
     const a = await both();
@@ -57,6 +58,29 @@ describe("being in more than one group", () => {
     await sign(a.test);
     expect([await here(x), await others(x)]).toEqual([["Test", a.test], ["Popcornheads"]]);
     expect(devices()).toBe(before);
+  });
+  it("says which others your email is in, and takes a code to get into one", async () => {
+    const a = await setup();
+    const phone = a.device();
+    await start(a, phone, { group: "Test" });
+    const test = (await phone.state()).me.id;
+    // Neither device has signed in to what the other has.
+    const away = { name: "Ben", box: expect.any(Number), outfit: expect.any(Object), email: BEN };
+    expect((await a.Ben.call("GET", "/api/groups")).body).toEqual([{ ...away, id: test, group: "Test" }]);
+    expect((await phone.call("GET", "/api/groups")).body).toEqual([{ ...away, id: a.ids.Ben, group: "Popcornheads" }]);
+    expect(await others(a.Ana)).toEqual([]);
+    expect(await a.Ben.no("/api/switch", { person: test })).toBe("This device isn't signed in to that group. Sign in to it first.");
+    expect(await here(a.Ben)).toEqual(["Popcornheads", a.ids.Ben]);
+    await a.Ben.post("/api/sign-in", { email: BEN, emailCode: await a.codeFor(a.Ben, BEN), person: test });
+    expect(await here(a.Ben)).toEqual(["Test", test]);
+    // Signed in to both now, so there's nothing left to send a code for.
+    expect((await a.Ben.call("GET", "/api/groups")).body).toEqual([{ id: a.ids.Ben, name: "Ben", box: 1, outfit: expect.any(Object), group: "Popcornheads" }]);
+  });
+  it("doesn't take people with no email for the same person", async () => {
+    const a = await both();
+    a.db.exec("UPDATE people SET email = ''");
+    expect(await others(a.Ana)).toEqual([]);
+    expect(await others(a.Ben)).toEqual(["Popcornheads"]);
   });
   it("signs out of all of them at once", async () => {
     const a = await both();

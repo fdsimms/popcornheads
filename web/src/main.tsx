@@ -51,7 +51,7 @@ function Screen() {
   if (first === "join" && second) return <Join code={second} />;
   if (first === "in" && second) return <In token={second} as={searchParams.get("as")} to={searchParams.get("to")} />;
   if (first === "start") return <Start />;
-  if (first === "sign-in") return <SignIn />;
+  if (first === "sign-in") return <SignIn as={searchParams.get("as")} />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
     <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Loading />}>
