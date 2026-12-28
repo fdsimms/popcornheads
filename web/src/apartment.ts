@@ -55,9 +55,11 @@ const gilt = (x: number, y: number, w: number, h: number, inner: string) => {
 };
 const PLAQUE = solid(tile(34, 186, 52, 11, 2), "#E9C46A", HAIR) + pen("M44 191.5H76", 1.8, "#7A5520");
 // It hangs well up from where it is, or the front row would be in front of it.
-const portrait = turn("translate(0 -44) scale(.9) translate(-60 -201)", gilt(-22, -22, 164, 206, oil(-22, -22, 164, 206) + turn("translate(0 4)", sitter())) + PLAQUE);
+const portrait = turn("translate(0 -57) scale(.9) translate(-60 -201)", gilt(-22, -22, 164, 206, oil(-22, -22, 164, 206) + turn("translate(0 4)", sitter())) + PLAQUE);
 
-// ===== What's on the floor =====
+// ===== What was on the floor =====
+
+// It's put away (`away`, shared/scenery.ts), and only still drawn for what was finished with it. What's there now is in furniture.ts.
 
 const IRON = "#4A3A55", LINEN = "#F6E9C8", STALK = "#2F6B4A";
 const table =
@@ -74,7 +76,7 @@ const flowers =
 const pigeon = turn("translate(0 -8) scale(1.1)", part("struts", PIGEON));
 
 export const APARTMENT: Record<Extract<ThingId, "portrait" | "cafe-table" | "flower-bucket" | "street-pigeon">, { svg: string; view: string }> = {
-  portrait: { svg: portrait, view: "-100 -296 200 264" },
+  portrait: { svg: portrait, view: "-100 -309 200 264" },
   "cafe-table": { svg: table, view: "-64 -176 128 188" },
   "flower-bucket": { svg: flowers, view: "-48 -108 96 116" },
   "street-pigeon": { svg: pigeon, view: "-36 -62 72 72" },
@@ -109,15 +111,15 @@ const montmartre = (x: number, light: Light) => {
   const stone = night ? "#D8D2EA" : light === "sunset" ? "#FBDCCF" : "#FFFDF4", hill = lit("#7FAE5A");
   const dome = (a: number, y: number, w: number, h: number) =>
     solid(tile(a - w / 2, y, w, 22, 1), stone, 1.2) + solid(`M${a - w / 2 - 1} ${y}C${a - w / 2 - 1} ${y - h} ${a - 3} ${y - h} ${a} ${y - h - 8}C${a + 3} ${y - h} ${a + w / 2 + 1} ${y - h} ${a + w / 2 + 1} ${y}Z`, stone, 1.2) + pen(`M${a} ${y - h - 8}v-7`, 1.6, mix(stone, DARK, 0.5));
-  const balloon = turn(`translate(${x + 20} -362)`, solid("M0 14C-22 -2 -16 -24 0 -24C16 -24 22 -2 0 14Z", lit(RED), 1.4) + bit("M0 14C-9 -4 -7 -23 0 -24C7 -23 9 -4 0 14Z", lit(GOLD)) + pen("M-3 12L-3 20M3 12L3 20", 1) + solid(tile(-5, 19, 10, 7, 1), lit("#8A5733"), 1));
-  const sails = turn(`translate(${x + 28} -290)`, solid("M-11 40L-7 2H7L11 40Z", lit("#C8203A"), 1.4) + solid("M-9 3Q0 -10 9 3Z", lit("#8E3B52"), 1.4) + [20, 110, 200, 290].map((a) => turn(`rotate(${a})`, solid("M2 -2H28V-10H8Z", lit(TRIM), 1.2) + pen("M0 0H28M14 -2V-10M21 -2V-10", 1, mix("#C8203A", DARK, 0.3)))).join("") + solid(oval(0, 0, 3.4), GOLD, 1));
+  const balloon = turn(`translate(${x + 38} -364) scale(.75)`, solid("M0 14C-22 -2 -16 -24 0 -24C16 -24 22 -2 0 14Z", lit(RED), 1.4) + bit("M0 14C-9 -4 -7 -23 0 -24C7 -23 9 -4 0 14Z", lit(GOLD)) + pen("M-3 12L-3 20M3 12L3 20", 1) + solid(tile(-5, 19, 10, 7, 1), lit("#8A5733"), 1));
+  const sails = turn(`translate(${x + 22} -288) scale(.8)`, solid("M-11 40L-7 2H7L11 40Z", lit("#C8203A"), 1.4) + solid("M-9 3Q0 -10 9 3Z", lit("#8E3B52"), 1.4) + [20, 110, 200, 290].map((a) => turn(`rotate(${a})`, solid("M2 -2H28V-10H8Z", lit(TRIM), 1.2) + pen("M0 0H28M14 -2V-10M21 -2V-10", 1, mix("#C8203A", DARK, 0.3)))).join("") + solid(oval(0, 0, 3.4), GOLD, 1));
   return (
     balloon + solid(`M${x - 10} -205V-250Q${x + 30} -268 ${x + 52} -298Q${x + 82} -322 ${x + 112} -298Q${x + 126} -280 ${x + 134} -276V-205Z`, hill, THIN) +
     dome(x + 66, -326, 16, 22) + dome(x + 98, -326, 16, 22) + dome(x + 82, -338, 28, 36) + solid(tile(x + 60, -316, 44, 20, 1), stone, 1.2) + bit([68, 78, 88].map((d) => tile(x + d, -311, 6, 15, 3)).join(""), night ? "#FFD98A" : mix(stone, DARK, 0.35)) +
     bit([[x + 50, -288], [x + 112, -286], [x + 100, -270], [x + 62, -272]].map(([a, b]) => oval(a, b, 8)).join(""), lit("#4F8040")) + sails +
     ([[-6, 30, 40, "#F3C9A0"], [24, 26, 56, "#F6E9C8"], [50, 34, 36, "#E9A6A0"], [84, 24, 52, "#F3D58A"], [108, 30, 42, "#F6E9C8"]] as const)
       .map(([d, w, h, c]) => solid(tile(x + d, -205 - h, w, h, 1), lit(c), 1.4) + solid(`M${x + d - 3} ${-205 - h}l${w / 2 + 3} -14l${w / 2 + 3} 14Z`, lit("#B5654A"), 1.4) + bit([0.2, 0.62].map((q) => tile(x + d + w * q, -196 - h, 7, 11, 3)).join(""), of.lamp)).join("") +
-    (night ? bit([[14, -392], [44, -372], [104, -378], [58, -398], [116, -350], [8, -320]].map(([a, b]) => oval(x + a, b, 2)).join(""), "#FFF3CF") : "")
+    (night ? bit([[14, -392], [14, -356], [104, -378], [58, -398], [116, -350], [8, -320]].map(([a, b]) => oval(x + a, b, 2)).join(""), "#FFF3CF") : "")
   );
 };
 /** The wrought iron across the bottom of a window, with red flowers in a box behind it. */
@@ -138,26 +140,21 @@ const tall = (x: number, id: string, light: Light) => {
   );
 };
 /** The molding on the walls, as far up as a phone shows over its whole screen, and as far across as a wide window does. */
-const panels = [-416, -676, -936, -1196, -1456].map((y) => across(128, (x) => `<path d="${tile(x + 8, y, 112, 228, 6)}" fill="none" stroke="${MOULDING}" stroke-width="7"/>`)).join("");
+const panels = [-416, -676, -936, -1196, -1456].map((y) => across(128, (x) => `<path d="${tile(x + 8, y, 112, y === -416 ? 212 : 228, 6)}" fill="none" stroke="${MOULDING}" stroke-width="7"/>`)).join("");
 /** A lamp on the wall with two candles. */
 const sconce = (x: number) =>
-  pen(`M${x} -316V-296M${x} -302q-18 2 -18 -20M${x} -302q18 2 18 -20`, 4, mix(GOLD, DARK, 0.2)) + solid(oval(x, -314, 8, 12), GOLD, THIN) +
-  [-18, 18].map((d) => solid(tile(x + d - 3, -340, 6, 18, 1), TRIM, 1.4) + solid(`M${x + d} -356q7 9 0 14q-7 -5 0 -14Z`, "#FFC94D", 1.4)).join("");
-/** A small picture in a gold frame. */
+  pen(`M${x} -496V-476M${x} -482q-18 2 -18 -20M${x} -482q18 2 18 -20`, 4, mix(GOLD, DARK, 0.2)) + solid(oval(x, -494, 8, 12), GOLD, THIN) +
+  [-18, 18].map((d) => solid(tile(x + d - 3, -520, 6, 18, 1), TRIM, 1.4) + solid(`M${x + d} -536q7 9 0 14q-7 -5 0 -14Z`, "#FFC94D", 1.4)).join("");
+/** A small picture in a gold frame. What's on the wall hangs higher than what stands in front of it, or it would show around that. */
 const picture = (x: number, y: number, inner: string) => solid(tile(x - 21, y - 25, 42, 50, 3), GOLD, THIN) + solid(tile(x - 16, y - 20, 32, 40, 1), TRIM, 1.4) + inner;
 const PICTURES =
   picture(262, -406, tower(262, -390, 0.34, IRON)) + picture(506, -406, solid(heartD(506, -408, 10), ROSE, 1.6) + pen("M496 -392H516", 1.6, IRON)) +
-  picture(262, -258, solid("M250 -254q12 -22 24 0q-6 -7 -12 -6q-6 -1 -12 6Z", "#E3A04F", 1.6)) + picture(506, -258, bloom(506, -266, RED).replace(/L[^ ]+ -46/, `L506 -244`));
-/** Under the painting, a little table against the wall with books, a clock and a vase on it. */
-const CONSOLE =
-  strap("M330 -172q14 -12 0 -34M438 -172q-14 -12 0 -34", 6, GOLD, THIN) + solid(tile(314, -212, 140, 10, 3), TRIM, THIN) +
-  solid(tile(326, -221, 36, 9, 1), "#7FA3C7", 1.6) + solid(tile(330, -229, 30, 8, 1), ROSE, 1.6) + solid(oval(384, -223, 11), GOLD, THIN) + solid(oval(384, -223, 7), TRIM, 1.4) + pen("M384 -228V-223H388", 1.4) +
-  solid("M420 -212q-12 -10 -4 -20h-2v-4h16v4h-2q8 10 -4 20Z", "#1FB5A6", THIN) + pen("M422 -236q-4 -10 -10 -12M422 -236q3 -12 10 -14", 2, STALK) + bit(oval(411, -249, 4) + oval(433, -251, 4), ROSE);
+  picture(262, -506, solid("M250 -502q12 -22 24 0q-6 -7 -12 -6q-6 -1 -12 6Z", "#E3A04F", 1.6)) + picture(506, -506, pen("M506 -504V-491", 2.4, STALK) + solid(oval(506, -511, 9.4), RED, 1.6) + bit(oval(506, -511, 3), CREAM));
 /** Small flowers on the wall between the moldings. */
 const sprigs = across(128, (x) => [-362, -622, -882].map((y) => bit(oval(x, y - 5, 3.4) + oval(x + 5, y, 3.4) + oval(x, y + 5, 3.4) + oval(x - 5, y, 3.4), MOULDING)).join(""));
-const dado = solid(`M${FROM} -184H${TO}V-168H${FROM}Z`, TRIM, THIN) + pen(`M${FROM} -188H${TO}`, 3, MOULDING);
+const dado = solid(`M${FROM} -200H${TO}V-184H${FROM}Z`, TRIM, THIN) + pen(`M${FROM} -204H${TO}`, 3, MOULDING);
 export const apartmentBack = (light: Light) =>
-  bit(`M${FROM} -168V-2400H${TO}V-168Z`, PANELS) + panels + sprigs + PICTURES + sconce(262) + sconce(506) + tall(70, "window-left", light) + tall(574, "window-right", light) + dado + CONSOLE;
+  bit(`M${FROM} -184V-2400H${TO}V-184Z`, PANELS) + panels + sprigs + PICTURES + sconce(330) + sconce(438) + dado + tall(70, "window-left", light) + tall(574, "window-right", light);
 /** The rug in the middle of the floor, from the far end forward. */
 const rug = (top: number) =>
   solid(`M200 ${top + 26}H568L612 ${top + 112}H156Z`, "#8E3B52", THIN) + pen(`M212 ${top + 34}H556L594 ${top + 104}H174Z`, 3, GOLD) +
@@ -165,10 +162,10 @@ const rug = (top: number) =>
   pen(Array.from({ length: 30 }, (_, i) => `M${160 + i * 15.4} ${top + 112}v8`).join(""), 2, TRIM);
 /** Herringbone, whose far end is `up` further back than in a wide picture. */
 export const apartmentFloor = (up: number) => {
-  const top = -170 - up;
+  const top = -186 - up;
   return solid(`M${FROM} 80V${top}H${TO}V80Z`, PARQUET) + across(40, (x) => {
     let d = `M${x} ${top + 4}`;
     for (let y = top + 4, i = 0; y < 80; y += 34, i++) d += `l${i % 2 ? -40 : 40} 34`;
     return pen(d, 2, mix(PARQUET, DARK, 0.28));
-  }) + rug(top);
+  }) + rug(top + 16);
 };

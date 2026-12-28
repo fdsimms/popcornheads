@@ -87,6 +87,8 @@ interface Thing {
    * Something new goes there by itself only for a group that hasn't changed theirs, and comes up in front of each person. Anyone else puts it there.
    */
   first?: true;
+  /** It was there once. Nobody can put it out anymore, and it's only still there in what was finished with it (`readPlaced`, `sceneOf`), so its drawing stays. */
+  away?: true;
 }
 export const THINGS = [
   { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 3, half: 170, tall: 320, at: [142, -132], first: true },
@@ -97,17 +99,19 @@ export const THINGS = [
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -156], first: true },
-  { id: "portrait", name: "Portrait", from: "paris", season: 5, episode: 9, background: "apartment", half: 90, tall: 280, at: [384, -182], first: true },
-  { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], first: true },
-  { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], first: true },
-  { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], first: true },
-  { id: "sofa", name: "Sofa", from: "paris", background: "apartment", half: 120, tall: 118, at: [384, -126], first: true },
-  { id: "clothes-rack", name: "Clothes rack", from: "paris", background: "apartment", half: 98, tall: 240, at: [538, -150], first: true },
-  { id: "dress-form", name: "Dress form", from: "paris", background: "apartment", half: 60, tall: 238, at: [256, -150], first: true },
-  { id: "champagne-cart", name: "Champagne cart", from: "paris", background: "apartment", half: 74, tall: 180, at: [256, -150], first: true },
-  { id: "dressing-table", name: "Dressing table", from: "paris", background: "apartment", half: 70, tall: 206, at: [512, -150], first: true },
-  { id: "ring-light", name: "Ring light", from: "paris", background: "apartment", half: 50, tall: 234, at: [512, -150], first: true },
-  { id: "bouquet", name: "Bouquet", from: "paris", background: "apartment", half: 64, tall: 238, at: [256, -150], first: true },
+  { id: "portrait", name: "Portrait", from: "paris", season: 5, episode: 9, background: "apartment", half: 90, tall: 292, at: [384, -182], first: true },
+  // The owner put these three away for the furniture after them, which suits an apartment (28 December 2026).
+  { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], away: true },
+  { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], away: true },
+  { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], away: true },
+  // The first three are there from the start (the owner's choice, 28 December 2026). Where each one goes is clear of those, and of what's on the wall.
+  { id: "sofa", name: "Sofa", from: "paris", background: "apartment", half: 108, tall: 106, at: [384, -128], first: true },
+  { id: "clothes-rack", name: "Clothes rack", from: "paris", background: "apartment", half: 88, tall: 222, at: [554, -150], first: true },
+  { id: "dress-form", name: "Dress form", from: "paris", background: "apartment", half: 60, tall: 238, at: [213, -150], first: true },
+  { id: "champagne-cart", name: "Champagne cart", from: "paris", background: "apartment", half: 74, tall: 180, at: [76, -150] },
+  { id: "dressing-table", name: "Dressing table", from: "paris", background: "apartment", half: 70, tall: 214, at: [698, -150] },
+  { id: "ring-light", name: "Ring light", from: "paris", background: "apartment", half: 62, tall: 248, at: [698, -150] },
+  { id: "bouquet", name: "Bouquet", from: "paris", background: "apartment", half: 72, tall: 244, at: [76, -150] },
   { id: "model-in-red", name: "Model in red", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [572, -156], first: true },
   { id: "model-in-teal", name: "Model in teal", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [186, -152], first: true },
   { id: "model-in-yellow", name: "Model in yellow", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [690, -152], first: true },
@@ -144,9 +148,11 @@ export const goesIn = (id: ThingId, background: BackgroundId) => (thingFor(id).b
 type On = Pick<Title, "kind" | "name" | "season">;
 /** Where what's on is, or null when there's no scenery for that. With nothing on (null), it's home. */
 export const placeOf = (t: Pick<On, "kind" | "name"> | null): PlaceId | null => (!t ? HOME : t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
+/** It was there once, and isn't anymore. */
+export const isAway = (id: ThingId) => !!thingFor(id).away;
 /** Everything there is for what's on, or for when nothing is, whether it's out or not. */
 export function thingsFor(t: On | null): (Thing & { id: ThingId })[] {
-  const all = THINGS as readonly (Thing & { id: ThingId })[], at = PLACES.find((p) => p.id === placeOf(t));
+  const all = (THINGS as readonly (Thing & { id: ThingId })[]).filter((x) => !x.away), at = PLACES.find((p) => p.id === placeOf(t));
   if (!t) return all.filter((x) => x.from === HOME);
   return at ? all.filter((x) => (x.from === at.id || x.from === at.show) && (x.season === undefined || x.season === t.season)) : [];
 }

@@ -105,8 +105,8 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   },
   // It goes along the rail, one after another, from the left.
   "clothes-rack": {
-    ...Object.fromEntries([2, 4, 3, 1, 0].map((n, i) => [`swings${n}`, [[0, {}], ...shake(1.5, [-13, 11, -8, 5, -2]).map(([at, to]): Stop => [at + 0.04 + i * 0.09, to]), [LASTS["clothes-rack"], {}]] as Stop[]])),
-    hops: [[0, {}], [0.4, {}, "out"], [0.72, { y: -40, turn: -34 }, "in"], [1.04, { turn: 16 }], [1.16, { y: -7, turn: -8 }], [1.28, {}], [LASTS["clothes-rack"], {}]],
+    ...Object.fromEntries([0, 1, 2, 3].map((i) => [`swings${i}`, [[0, {}], ...shake(1.5, [-13, 11, -8, 5, -2]).map(([at, to]): Stop => [at + 0.04 + i * 0.09, to]), [LASTS["clothes-rack"], {}]] as Stop[]])),
+    hops: [[0, {}], [0.4, {}, "out"], [0.64, { y: -19, turn: -16 }, "in"], [0.88, { turn: 6 }], [0.98, { y: -4, turn: -3 }], [1.08, {}], [LASTS["clothes-rack"], {}]],
   },
   // It spins into another color, and back into its own.
   "dress-form": {
@@ -116,6 +116,7 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   },
   "champagne-cart": {
     rocks: shake(0.55, [-9, 8, -6, 4]),
+    cork: [[0, {}], [0.45, {}], [0.451, { shows: 0 }], [2.2, { shows: 0 }], [2.4, {}], [LASTS["champagne-cart"], {}]],
     pops: [[0, { shows: 0 }], [0.45, { shows: 0 }], [0.46, {}, "out"], [0.9, { x: 20, y: -46, turn: 160 }, "in"], [1.4, { x: 38, y: 20, turn: 380, shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
     // It looks as if all of it is about to come down.
     wobbles: [[0, {}], [0.5, {}], ...shake(1.8, [7, -9, 10, -8, 6, -3]).map(([at, { turn = 0 }]): Stop => [at + 0.51, { lean: turn }]), [LASTS["champagne-cart"], {}]],
@@ -134,7 +135,7 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   bouquet: {
     rustles: shake(0.8, [-6, 6, -4, 3, -1]),
     // One petal lets go, floats down, and grows back.
-    floats: [[0, {}], [0.3, { y: 5, turn: 20 }], [0.8, { x: 22, y: 36, turn: 80 }], [1.3, { x: -2, y: 74, turn: -20 }], [1.8, { x: 18, y: 112, turn: 70 }], [2.2, { x: 18, y: 134, turn: 80 }], [2.4, { x: 18, y: 134, turn: 80, shows: 0 }], [2.401, { wide: 0, tall: 0 }, "out"], [LASTS.bouquet, {}]],
+    floats: [[0, {}], [0.3, { y: 5, turn: 20 }], [0.8, { x: 22, y: 36, turn: 80 }], [1.3, { x: -2, y: 74, turn: -20 }], [1.8, { x: 24, y: 112, turn: 70 }], [2.2, { x: 24, y: 139, turn: 80 }], [2.4, { x: 24, y: 139, turn: 80, shows: 0 }], [2.401, { wide: 0, tall: 0 }, "out"], [LASTS.bouquet, {}]],
   },
   gondolier: {
     rocks: [[0, {}], [0.4, { turn: 4 }], [0.9, { turn: -3 }], [1.4, { turn: 2.5 }], [1.9, { turn: -1.5 }], [LASTS.gondolier, {}]],

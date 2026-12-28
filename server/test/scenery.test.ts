@@ -177,17 +177,18 @@ describe("what's around everyone on Now", () => {
     return a;
   };
   const idsIn = async (p: { state: () => Promise<State> }) => (await p.state()).scenery!.things.map((x) => x.id);
+  const ROOM = ["sofa", "clothes-rack", "dress-form", "champagne-cart", "dressing-table", "ring-light", "bouquet"];
   it("is an apartment or a flooded show in Venice for Emily in Paris, each with its own things, and each from its episode", async () => {
     const PARIS = { kind: "show", name: "Emily in Paris", season: 5, episodes: 12, to: "now" } as const;
     const a = await setup();
     await a.Ana.post("/api/titles", { ...PARIS, watched: 8 });
     const early = await a.Ana.state();
-    expect(early.scenery).toMatchObject({ background: "apartment", backgrounds: ["apartment"], offered: ["cafe-table", "flower-bucket", "street-pigeon"], later: null });
+    expect(early.scenery).toMatchObject({ background: "apartment", backgrounds: ["apartment"], offered: ROOM, later: null });
     // Nothing tells of either one.
     for (const word of ["portrait", "venice", "model-in"]) expect(JSON.stringify(early)).not.toContain(word);
     expect(await a.Ana.no("/api/scenery", { background: "venice" })).toBe("Pick a background.");
     const nine = (await a.Ana.post("/api/progress", { watched: 9 })).scenery!;
-    expect([nine.backgrounds, nine.things.map((p) => p.id)]).toEqual([["apartment"], ["portrait", "cafe-table", "flower-bucket", "street-pigeon"]]);
+    expect([nine.backgrounds, nine.things.map((p) => p.id)]).toEqual([["apartment"], ["portrait", "sofa", "clothes-rack", "dress-form"]]);
     await a.Ana.post("/api/progress", { watched: 10 });
     const there = (await a.Ben.post("/api/scenery", { background: "venice" })).scenery!;
     expect([there.background, there.backgrounds, there.things.map((p) => p.id)]).toEqual(["venice", ["apartment", "venice"], ["model-in-red", "model-in-teal", "model-in-yellow", "gondolier"]]);
@@ -197,8 +198,24 @@ describe("what's around everyone on Now", () => {
     expect((await a.Ana.post("/api/scenery", { background: "apartment" })).scenery!.things).toEqual(nine.things);
   });
   it("has neither of them from another season of Emily in Paris", () => {
-    expect(thingsFor({ kind: "show", name: "Emily in Paris", season: 6 }).map((x) => x.id)).toEqual(["cafe-table", "flower-bucket", "street-pigeon"]);
+    expect(thingsFor({ kind: "show", name: "Emily in Paris", season: 6 }).map((x) => x.id)).toEqual(ROOM);
     expect(backgroundsIn("paris", 6).map((b) => b.id)).toEqual(["apartment"]);
+  });
+  it("has what's in the apartment now instead of what was put away, and leaves that in what was finished with it", async () => {
+    const PARIS = { kind: "show", name: "Emily in Paris", season: 5, episodes: 12, to: "now", watched: 9 } as const, OLD: Placed[] = (["cafe-table", "street-pigeon"] as const).map(fresh);
+    const a = await setup(), ids = async () => (await a.Ana.state()).scenery!.things.map((p) => p.id);
+    await a.Ana.post("/api/titles", PARIS);
+    const save = (things: Placed[]) => a.db.prepare("INSERT OR REPLACE INTO scenery (group_id, place, things) VALUES (?, 'paris', ?)").run(a.group, JSON.stringify(things));
+    // They had moved the table and taken the portrait away, and it stays away.
+    save([fresh("bouquet"), ...OLD]);
+    expect(await ids()).toEqual(["bouquet", "sofa", "clothes-rack", "dress-form"]);
+    // Whoever takes one of them away doesn't get it back.
+    await a.Ana.post("/api/scenery", { take: "sofa" });
+    expect(await ids()).toEqual(["bouquet", "clothes-rack", "dress-form"]);
+    for (const x of [{ put: OLD[0] }, { take: "street-pigeon" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("That doesn't go with what's on now.");
+    await a.Ana.post("/api/finish");
+    a.db.prepare("UPDATE titles SET scene = ? WHERE scene IS NOT NULL").run(JSON.stringify(OLD));
+    expect((await a.Ana.state()).history[0].scene!.things).toEqual(OLD);
   });
   it("keeps what's from an episode until the group has seen it", async () => {
     const a = await setup();

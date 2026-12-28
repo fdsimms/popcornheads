@@ -12,6 +12,7 @@ paths:
   - "server/src/exile.ts"
   - "server/src/scenery.ts"
   - "server/src/unveil.ts"
+  - "web/src/apartment.ts"
   - "web/src/backdrop.ts"
   - "web/src/beach.ts"
   - "web/src/behind.tsx"
@@ -21,6 +22,7 @@ paths:
   - "web/src/exile.tsx"
   - "web/src/exileArt.ts"
   - "web/src/firelight.tsx"
+  - "web/src/furniture.ts"
   - "web/src/hut.tsx"
   - "web/src/lodger.ts"
   - "web/src/ride.ts"
@@ -30,6 +32,7 @@ paths:
   - "web/src/still.tsx"
   - "web/src/tint.ts"
   - "web/src/unveiling.tsx"
+  - "web/src/venice.ts"
   - "web/src/ways.ts"
   - "web/src/wet.ts"
   - "web/src/wind.ts"
@@ -55,8 +58,12 @@ paths:
 - **The helicopter's wind moves the whole camp** (`shared/wind.ts`; what's drawn is `web/src/wind.ts` and `gust` in `camp.ts`; the owner's idea, 27 December 2026): leaves, vines, the roof, the canoe, fires, loose popcorn, crabs and hats, which all come
   back. It's hardest right under it. None of it is ever a hit, and it never changes how full somebody is. Something new in the scenery that would move in wind gets a `gust`, or `leans` when it stands up from its foot.
 - **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle, and an apartment for Emily in Paris). There's one for the group, anyone in it
-  can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, `room.ts`, `apartment.ts` or `venice.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
-  what has happened in it. An id that has shipped is never renamed or removed.
+  can change it, and everyone sees it change. A new thing needs an entry in `THINGS`, a drawing in `web/src/camp.ts`, `room.ts`, `apartment.ts`, `furniture.ts` or `venice.ts`, and what a tap does (`shared/stir.ts`, `LASTS`), and it's taken from the show's setting, never from
+  what has happened in it. An id that has shipped is never renamed or removed. One that's put away is `away`: nobody can put it out anymore, whoever had it out has what's there at the start now instead (`kept`, `server/src/scenery.ts`), and it stays in what was finished with it.
+- **The apartment has furniture, and it starts with a sofa, a clothes rack and a dress form** (`web/src/furniture.ts`; the owner's choice from a mock, 28 December 2026, over the café table, the bucket of flowers and the pigeon it had at first,
+  which didn't suit an apartment). A champagne cart, a dressing table, a ring light and a bouquet can be added. The pigeon that gets to the painting when that's tapped stays.
+- **Nothing floats over what it stands on, and nothing covers something it shouldn't** (the owner's word, 28 December 2026). A drawing's pieces go down to the line of what's under them, and what's in something (ice in a bucket, stems in a vase)
+  is drawn before it, but flowers go over the rim. Where things start, they're clear of each other, and what's on the wall hangs higher than any of them. Look at each piece big, at rest and at a few moments of what a tap does.
 - **Scenery goes with the place a season is in, and most things with that season alone** (`PLACES`, and `from` and `season` in `THINGS`; the owner's choice, 27 December 2026, over all of it going with the show). So
   something new from what's on gets that season's number, as the crab tree has. Only what suits the place in any season (a palm tree) goes without one, and only what suits the show anywhere (a campfire) is from the show
   itself. Another season in the same place has the same camp, without what was only from the last one. A season somewhere else has the show's picture and no scenery until its place is drawn (`BEHIND`, `web/src/camp.ts`).
