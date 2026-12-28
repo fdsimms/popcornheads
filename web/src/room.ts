@@ -59,8 +59,9 @@ const lamp =
 const stem = (d: string) => strap(d, 5, "#5C8A45", HAIR);
 const houseplant =
   turn("translate(0 -56)", part("rustles", stem("M-4 6Q-14 -50 -44 -78M4 6Q12 -60 40 -88M0 6Q-6 -70 -6 -112M-8 6Q-34 -20 -58 -30M8 6Q34 -14 58 -34") + split(-50, -72, -46, 42, FERN) + split(44, -82, 42, 44, LEAF) + split(-6, -102, -4, 46, LIME) + split(-54, -26, -84, 32, LEAF) + split(56, -30, 82, 32, FERN))) +
-  turn("translate(24 -70)", part("floats", split(0, 0, 24, 26, LIME))) +
-  solid("M-40 -56H40L31 0H-31Z", CREAM) + bit("M-37.5 -40L-30 -26L-20 -40L-10 -26L0 -40L10 -26L20 -40L30 -26L37.5 -40L36 -30L30 -18L20 -32L10 -18L0 -32L-10 -18L-20 -32L-30 -18L-36 -30Z", "#5BA8A0") + solid(tile(-46, -66, 92, 16, 6), CREAM);
+  solid("M-40 -56H40L31 0H-31Z", CREAM) + bit("M-37.5 -40L-30 -26L-20 -40L-10 -26L0 -40L10 -26L20 -40L30 -26L37.5 -40L36 -30L30 -18L20 -32L10 -18L0 -32L-10 -18L-20 -32L-30 -18L-36 -30Z", "#5BA8A0") + solid(tile(-46, -66, 92, 16, 6), CREAM) +
+  // After the pot, so the leaf that lets go comes down in front of it.
+  turn("translate(24 -70)", part("floats", split(0, 0, 24, 26, LIME)));
 
 export const ROOM: Record<Extract<ThingId, "couch" | "tv" | "floor-lamp" | "houseplant">, { svg: string; view: string }> = {
   couch: { svg: couch, view: "-214 -240 428 252" },
