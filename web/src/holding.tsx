@@ -287,7 +287,9 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
     <>
       <div className="beside" onPointerDown={() => (beside.current = true)} onClick={() => beside.current && close()} onContextMenu={(e) => e.preventDefault()} />
       <Bubble box={box} floor={floor} role="dialog" aria-label={outfits.length ? "In your hand, and saved outfits" : "In your hand"} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()} onContextMenu={(e) => e.preventDefault()}>
-        <p aria-hidden="true">{outfit < 0 ? <><b>{nameOf("hand", on)}</b><span>{tapText(on)}</span></> : <><b>Outfit {outfit + 1}</b><span>Saved outfit</span></>}</p>
+        {/* An empty hand has no name line: the ⊘ button, marked, already says it (the owner's choice, 28 December 2026, over an icon on the line and
+            moving the button down there). The line is on the far side from the tip, so no button moves when it comes and goes. */}
+        {(outfit >= 0 || on !== "none") && <p aria-hidden="true">{outfit < 0 ? <><b>{nameOf("hand", on)}</b><span>{tapText(on)}</span></> : <><b>Outfit {outfit + 1}</b><span>Saved outfit</span></>}</p>}
         <div ref={all} className="wardrobe" {...away}>
           {outfits.length > 0 && (
             <div className="outfits">
