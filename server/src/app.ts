@@ -440,7 +440,7 @@ export function createApp(deps: Deps) {
   change("/past", (ctx, b) => {
     const lines = (Array.isArray(b.titles) ? b.titles : []).map((raw) => {
       const t = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-      // A show can come with several seasons. The latest goes first, so it's on top in History.
+      // A show can come with several seasons. The latest goes first, so the show's card in History is on it.
       const seasons = t.kind === "show" && Array.isArray(t.seasons) ? t.seasons.slice(0, 60) : null;
       if (!seasons) return [newTitle(t, false)];
       return seasons.map((s) => newTitle({ ...t, ...(s && typeof s === "object" ? s : {}) }, false)).sort((x, y) => (y.season ?? 0) - (x.season ?? 0));

@@ -1,7 +1,7 @@
 import { seasonText } from "./found.tsx";
 import type { FoundShow } from "../../shared/types.ts";
 
-// Which seasons of a show they've finished, for adding to History. Each one picked gets a card of its own there.
+// Which seasons of a show they've finished, for adding to History. They share the show's card there, with a button for each.
 
 /** The ones that can be picked. With nothing to go by, ten, and more as the last of them is tapped. */
 const choices = (info: FoundShow | null, picked: number[]) =>
