@@ -10,8 +10,8 @@ import type { Person } from "../../shared/types.ts";
 /** How many pieces one poke throws, and how long they're in the air, in milliseconds. */
 const PIECES = 7, FLIGHT = 1300;
 
-/** Whoever added an idea, sitting on top of it. Their name shows under a mouse, and for a moment after a poke. */
-export function Sitter({ who, name, label }: { who: Person; name: string; label: string }) {
+/** Whoever added an idea, sitting on top of it, with whose idea it is beside them. */
+export function Sitter({ who, says, label }: { who: Person; says: string; label: string }) {
   const [pokes, setPokes] = useState<{ n: number; to: number[][] }[]>([]), [start] = useState(() => -Math.random() * 4);
   const poke = () => {
     const n = (pokes.at(-1)?.n ?? 0) + 1;
@@ -23,7 +23,7 @@ export function Sitter({ who, name, label }: { who: Person; name: string; label:
       <span className="sways" style={{ animationDelay: `${start}s` }}>
         <span key={pokes.at(-1)?.n ?? 0} className={pokes.length ? "hops" : undefined}><Box of={who} size="3rem" /></span>
       </span>
-      <span className={`whose${pokes.length ? " said" : ""}`} aria-hidden="true">{name}</span>
+      <span className="whose">{says}</span>
       {pokes.map(({ n, to }) => to.map(([x, y], i) => (
         <span key={`${n}-${i}`} className="bit" aria-hidden="true" style={{ "--x": `${x}rem`, "--y": `${y}rem` } as object}>
           <Corn popped outlined v={i} flavor={who.outfit.flavor} size="1.2rem" />

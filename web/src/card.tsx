@@ -6,7 +6,7 @@ import { Opens } from "./opening.tsx";
 import { Sticker } from "./popcorn.tsx";
 import { Facts, Name, Poster, Thumb, inLook, kindText, lengthText, lookOf } from "./ui.tsx";
 import type { Release, Suggestion, Title } from "../../shared/types.ts";
-import { copiesText, dayText, dustyWeeks, nightFor } from "../../shared/rules.ts";
+import { VOTE_SAYS, copiesText, dayText, dustyWeeks, nightFor } from "../../shared/rules.ts";
 
 // A show or a game in its own colors: on the shelf and among the suggestions.
 
@@ -33,7 +33,7 @@ export function Card({ t, opens, to, first, on, over, wide, children, under }: {
   );
 }
 
-/** An idea, with whoever added it sitting on top. What can be done with it is on its page (screens/Title.tsx). */
+/** An idea, with whoever added it sitting on top, and your own vote while one is open. What can be done with it is on its page (screens/Title.tsx). */
 export function Idea({ t }: { t: Title }) {
   const { s, person, name } = useApp();
   const missing = useMissing()(t);
@@ -44,6 +44,7 @@ export function Idea({ t }: { t: Title }) {
   // Asked straight away until you've said, since the others are waiting to hear whether you can play it.
   const ask = t.kind === "game" && !(s.me.id in t.copies);
   const waiting = dustyWeeks(t, s.today);
+  const voting = s.round?.state === "voting" && s.round.options.some((o) => o.id === t.id) ? s.round : null;
   return (
     <Card
       t={t} opens={t}
@@ -51,7 +52,7 @@ export function Idea({ t }: { t: Title }) {
       first={kindText(t) && <span className="b">{kindText(t)}</span>}
       on={<>
         {waiting !== null && <Cobweb />}
-        {t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <Sitter who={adder} name={name(adder.id)} label={`Throw popcorn from ${adder.id === s.me.id ? "your" : `${adder.name}'s`} popcornhead`} />}
+        {t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <Sitter who={adder} says={adder.id === s.me.id ? "Your idea" : `${adder.name}'s idea`} label={`Throw popcorn from ${adder.id === s.me.id ? "your" : `${adder.name}'s`} popcornhead`} />}
       </>}
       under={ask && <Fix t={t} />}
     >
@@ -63,7 +64,9 @@ export function Idea({ t }: { t: Title }) {
           ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)],
           ["Waiting", waiting !== null && `${waiting} weeks`],
           ["Set for", night && <span className="b">{dayText(night.on, s.today)}</span>],
-          ["From", !t.fromApp && (t.addedBy === s.me.id ? "You" : t.addedBy && name(t.addedBy))],
+          ["Your vote", voting && <span className="b">{voting.mine[t.id] ? VOTE_SAYS[voting.mine[t.id]!] : "No answer"}</span>],
+          // Only when there's nobody to sit on top and say it.
+          ["From", !t.fromApp && !adder && t.addedBy && name(t.addedBy)],
           ["", missing && <span className="b">{missing}</span>],
         ]}
       />
