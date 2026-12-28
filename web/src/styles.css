@@ -1786,3 +1786,7 @@ details > p { margin-top: 0.75rem; }
 .racing.at-night > .wait { color: #fff9e8; }
 .racing .keys { display: none; }
 @media (hover: hover) and (pointer: fine) { .racing .keys { display: inline; } .racing .touch { display: none; } }
+
+/* Pictures from somewhere else (arriving.tsx). */
+img.arrives:not(.in) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { img.arrives { transition: opacity 0.25s; } }

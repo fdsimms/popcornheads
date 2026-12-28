@@ -13,6 +13,7 @@ import { raisedBy, showFor } from "../../shared/outfit.ts";
 import { allRight, isRight, pickedText, rightOf } from "../../shared/questions.ts";
 import { NONE, fromTie, pastOf, revealOf, wonText } from "../../shared/reveal.ts";
 import type { Person, Question, Title } from "../../shared/types.ts";
+import { Arriving } from "./arriving.tsx";
 
 // Seeing who was right (the owner asked for something exciting, inspired by the show, 27 December 2026). It's played after somebody asks to be told
 // what happened, and never before, over the whole screen: everyone's box is on that show's set (scenes.ts), and each answer takes off whoever can't
@@ -86,7 +87,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
   return (
     <div className={`reveal${doors ? " blind" : ""}${now.close && !told ? " close" : ""}${open ? " open" : ""}${past ? " memory" : ""}${end ? " end" : ""}`} role="dialog" aria-modal="true" aria-label={q.words} style={{ "--page": scene.ground, "--ink": past ? scene.letters : scene.ink, "--main": scene.board, "--on-main": scene.letters, "--light": shots?.light, ...rows(stage.length || 1) } as CSSProperties}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><defs><clipPath id="doorway"><path d={DOORWAY} /></clipPath></defs></svg>
-      {!show && t.art && <img className="shot" src={t.art} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+      {!show && t.art && <Arriving className="shot" src={t.art} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
       <svg className="around" viewBox="0 0 600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Art svg={scene.back} /></svg>
       {shots && now.out.length > 0 && <div key={now.out.length} className="glow" />}
       <div className="dim" />
