@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, whereChoices,
 } from "../../shared/rules.ts";
 import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -201,5 +201,18 @@ describe("what a vote would be on", () => {
   it("leaves out what's already set for a night", () => {
     expect(upForVote({ shelf, night: night("a"), after: null }).map((x) => x.id)).toEqual(["b"]);
     expect(upForVote({ shelf, night: null, after: night("b") }).map((x) => x.id)).toEqual(["a"]);
+  });
+});
+
+describe("where something is", () => {
+  it("lists what someone here has first, and keeps anything else it's on", () => {
+    const services = [["Peacock", "Crunchyroll"], null, ["apple tv+"]];
+    const c = whereChoices("Apple TV+", services);
+    expect(c.had).toEqual(["Apple TV", "Peacock", "Crunchyroll"]);
+    expect(c.others).toContain("Netflix");
+    expect(c.others).not.toContain("Peacock");
+    expect([c.picked, c.own]).toEqual(["Apple TV", ""]);
+    expect(whereChoices("NBC", services)).toMatchObject({ picked: "NBC", own: "NBC" });
+    expect(whereChoices("", services)).toMatchObject({ picked: "", own: "" });
   });
 });
