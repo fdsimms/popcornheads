@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText,
+  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote,
 } from "../../shared/rules.ts";
-import type { Vote } from "../../shared/types.ts";
+import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
 
 const ballots = (o: Record<string, Vote[]>) => Object.entries(o).flatMap(([titleId, vs]) => vs.map((vote) => ({ titleId, vote })));
@@ -166,4 +166,40 @@ it("an idea gets a cobweb after eight weeks of waiting, unless it isn't out", ()
   expect(dustyWeeks({ addedOn: "2026-01-01", notOut: null }, "2026-02-25")).toBe(null);
   expect(dustyWeeks({ addedOn: "2026-01-01", notOut: null }, "2026-02-26")).toBe(8);
   expect(dustyWeeks({ addedOn: "2026-01-01", notOut: { on: null } }, "2026-06-01")).toBe(null);
+});
+
+describe("what's news on Now", () => {
+  const r = { state: "out", startOn: "2026-10-01", endOn: "2026-11-26", when: "all", maybe: false, onShelf: false } as const;
+  it("is a season that all came out in the last two months", () => {
+    expect(isNews(r, "2026-12-28")).toBe(true);
+    expect(isNews(r, "2027-01-25")).toBe(true);
+    expect(isNews(r, "2027-01-26")).toBe(false);
+  });
+  it("isn't once it's on the shelf, where it's one of the ideas", () => {
+    expect(isNews({ ...r, onShelf: true }, "2026-12-28")).toBe(false);
+  });
+  it("isn't something that may not be a sequel at all", () => {
+    expect(isNews({ ...r, maybe: true }, "2026-12-28")).toBe(false);
+  });
+  it("is one that has only started when that's what they're waiting for", () => {
+    const started = { ...r, state: "airing", startOn: "2026-12-20", endOn: "2027-02-01" } as const;
+    expect(isNews(started, "2026-12-28")).toBe(false);
+    expect(isNews({ ...started, when: "start" }, "2026-12-28")).toBe(true);
+  });
+  it("isn't one with only a month or a year for a date", () => {
+    expect(isNews({ ...r, endOn: "2026-12" }, "2026-12-28")).toBe(false);
+  });
+});
+
+describe("what a vote would be on", () => {
+  const t = (id: string, notOut: Title["notOut"] = null) => ({ id, notOut }) as Title;
+  const night = (id: string) => ({ instead: { id } }) as Night;
+  const shelf = [t("a"), t("b"), t("c", { on: null })];
+  it("is everything on the shelf that's out", () => {
+    expect(upForVote({ shelf, night: null, after: null }).map((x) => x.id)).toEqual(["a", "b"]);
+  });
+  it("leaves out what's already set for a night", () => {
+    expect(upForVote({ shelf, night: night("a"), after: null }).map((x) => x.id)).toEqual(["b"]);
+    expect(upForVote({ shelf, night: null, after: night("b") }).map((x) => x.id)).toEqual(["a"]);
+  });
 });

@@ -336,10 +336,10 @@ body:has(.scenery.full) .nav { display: none; }
 .kit button > i { position: absolute; top: 0.3rem; right: 0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--main); color: var(--on-main); display: grid; place-items: center; }
 .kit button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--pick); }
 @media (min-width: 40rem) { .page > .poster { margin-top: 1.5rem; border-radius: 28px 28px 0 0; } .home + .poster { margin-top: 0; } }
-.thumb { flex: none; width: 5.75rem; height: 5.75rem; border-radius: 20px; object-fit: cover; font-size: 2.75rem; }
+/* A square of a tall poster is from near its top, where the faces are, the same as in Poster. */
+.thumb { flex: none; width: 5.75rem; height: 5.75rem; border-radius: 20px; object-fit: cover; object-position: 50% 25%; font-size: 2.75rem; }
 .thumb.s { width: 4.5rem; height: 4.5rem; border-radius: 16px; font-size: 2.2rem; }
-.thumb.xs { width: 3rem; height: 3rem; border-radius: 12px; font-size: 1.5rem; }
-span.thumb { display: flex; align-items: center; justify-content: center; line-height: 1; color: var(--title); }
+span.thumb { display: flex; align-items: center; justify-content: center; line-height: 1; background: var(--tile); color: var(--title); }
 
 /* Drawings (popcorn.tsx). */
 .box { flex: none; overflow: visible; height: auto; }
@@ -838,7 +838,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .ticket .note { background: var(--paper-soft); }
 .ticket .note .btn:not(.main) { background: var(--paper); }
 
-.prompts { display: flex; flex-direction: column; gap: 0.75rem; }
+.prompts { display: flex; flex-direction: column; gap: 0.75rem; container: prompts / inline-size; }
 .prompt { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 2.5rem 0.75rem 0.875rem; min-height: 4.25rem; border-radius: 22px; background: var(--soft); text-decoration: none; }
 .prompt > .tight { flex: 1 1 9rem; gap: 0; line-height: 1.3; }
 .prompt .b { font-weight: 800; }
@@ -847,6 +847,24 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .prompt > .who { display: flex; }
 /* Beside the words even when they've gone under the picture. */
 .prompt > svg:last-child { position: absolute; right: 0.875rem; top: calc(50% - 10px); }
+/* About one show or game, with its poster down the whole side. */
+.prompt.look { flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 0; min-height: 6.75rem; background: var(--page); overflow: hidden; }
+/* On a page that's in a show's colors too, which can be the same ones. */
+.look .prompt.look { background: var(--soft); }
+.look .prompt.look > span.thumb { background: var(--page); }
+.prompt.look > .thumb { width: 4.75rem; height: auto; border-radius: 0; }
+.prompt.look > .tight { flex: 1; justify-content: center; gap: 0.3rem; padding: 0.875rem 2.75rem 0.875rem 1rem; }
+/* With large text there's no room for the poster beside the words, the same as on the shelf. */
+@container prompts (max-width: 15rem) { .prompt.look { flex-direction: column; } .prompt.look > .thumb { width: 100%; height: 7rem; object-position: 50% 15%; } .prompt.look > svg:last-child { top: auto; bottom: 1rem; } }
+.fan { --wide: min(2.625rem, 10.5vw); flex: none; display: grid; place-items: center; width: calc(var(--wide) * 2.2); height: calc(var(--wide) * 1.62); }
+.fan > .thumb { grid-area: 1 / 1; width: var(--wide); height: calc(var(--wide) * 1.43); border-radius: 7px; font-size: 1.5rem; box-shadow: 0 0 0 2.5px var(--soft); }
+.prompt > .fan + .tight { flex-basis: 8rem; }
+.fan > :first-child { z-index: 1; }
+.fan > :nth-child(2) { transform: translateX(-46%) rotate(-10deg); }
+.fan > :nth-child(3) { transform: translateX(46%) rotate(10deg); }
+.fan:has(> :nth-child(2):last-child) > :first-child { transform: translateX(24%) rotate(5deg); }
+.fan:has(> :nth-child(2):last-child) > :last-child { transform: translateX(-24%) rotate(-7deg); }
+.fan:has(> :only-child) { width: calc(var(--wide) * 1.15); }
 /* What there is to pick from in a question, and what everyone picked (asking.tsx). */
 .opts { display: grid; gap: 0.5rem; }
 .opt { border: 0; border-radius: 18px; min-height: 3.375rem; padding: 0.5rem 0.875rem 0.5rem 1.125rem; background: var(--soft); font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; cursor: pointer; }
@@ -925,7 +943,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 @media (prefers-reduced-motion: reduce) { .sitting > .sways, .sitting .hops { animation: none; } .sitting > .bit { display: none; } .card > .front > .curtain { transition: none; } }
 @container cards (max-width: 19rem) { .card > .front > .thumb, .card > .front > .curtain { width: 5.25rem; } }
 /* With large text there's no room for the picture beside the words. */
-@container cards (max-width: 15rem) { .card > .front { flex-direction: column; } .card > .front > .thumb { width: 100%; height: 7rem; } .card > .front > .curtain { width: 100%; height: 7rem; } .card > .front > .curtain[aria-pressed="true"] { width: 1.25rem; } }
+@container cards (max-width: 15rem) { .card > .front { flex-direction: column; } .card > .front > .thumb { width: 100%; height: 7rem; object-position: 50% 15%; } .card > .front > .curtain { width: 100%; height: 7rem; } .card > .front > .curtain[aria-pressed="true"] { width: 1.25rem; } }
 
 .found { width: 100%; display: flex; gap: 0.875rem; align-items: center; text-align: left; border: 0; border-radius: 22px; background: var(--soft); padding: 0.75rem; cursor: pointer; }
 .finds { display: flex; flex-direction: column; gap: 0.75rem; }
