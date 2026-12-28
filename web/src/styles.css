@@ -369,7 +369,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .going .meter { background: var(--page); }
 .flying { position: absolute; inset: 0 0 1rem; }
 .flying > span { position: absolute; }
-.sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
+.sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
 .sticker > svg { position: absolute; inset: 0; }
 .sticker > b { position: relative; font: 400 1.05rem/1.02 "Bagel Fat One", "Arial Black", sans-serif; max-width: 4rem; }
 /* Signing in (welcome.tsx). How long it takes to leave is there too. */
