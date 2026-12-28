@@ -4,12 +4,13 @@ import { HAIR, KERNEL, ROSE, bit, looseArt, oval, solid, turn } from "./draw.ts"
 import { Outline } from "./outline.tsx";
 import { LOVE } from "./loveisblind.ts";
 import { BILL, OLD_SHELL, hermit } from "./outlast.ts";
+import { POPPED } from "./paris.ts";
 import { CRUST } from "./parts.ts";
 import { TOOL_ART } from "./toolArt.ts";
 import { SHAPES, TOOLS } from "../../shared/tools.ts";
 import type { Prop, Shell, Walker } from "../../shared/toss.ts";
 
-// What comes off some of the things people hold on Now when they're tapped (shared/tricks.ts): prize money in the air, drops of soda, a pizza crust, hearts, and
+// What comes off some of the things people hold on Now when they're tapped (shared/tricks.ts): prize money in the air, drops of soda, a pizza crust, a cork, hearts, and
 // the hermit crab while it's out, with whatever it has on. And a tool that somebody threw on another phone (tools.tsx).
 
 /** Popcorn on a hermit crab, in place of its shell. */
@@ -17,13 +18,17 @@ export const wornArt = ({ flavor, v, popped }: Shell) => turn(popped ? "translat
 const DROP = solid(oval(0, 0, 5.4), ROSE, HAIR) + bit(oval(-1.5, -1.8, 1.8), "#FFDCE9");
 /** Rain that somebody shakes off. */
 const WATER = solid(oval(0, 0, 5), "#BFE6F7", HAIR) + bit(oval(-1.4, -1.6, 1.7), "#FFFFFF");
-const ART = { bill: BILL, drop: DROP, water: WATER, crust: turn("translate(-1.5 -1)", CRUST), shell: OLD_SHELL };
+/** Champagne that drips off somebody. */
+const FIZZ = solid(oval(0, 0, 5), "#FFE291", HAIR) + bit(oval(-1.4, -1.6, 1.7), "#FFFBE6");
+/** The ones that are too small, and gone too soon, for an outline. They get longer the faster they go. */
+export const isDrop = (kind: Prop["kind"]) => kind === "drop" || kind === "water" || kind === "fizz";
+const ART = { bill: BILL, drop: DROP, water: WATER, fizz: FIZZ, cork: POPPED, crust: turn("translate(-1.5 -1)", CRUST), shell: OLD_SHELL };
 const AT = { width: 80, height: 80, margin: "0 0 -40px -40px" };
 const TOOL = TOOLS.map((id) => turn(`translate(${SHAPES[id].mid.map((x) => -x).join(" ")})`, TOOL_ART[id]));
-/** One of them, with the middle of it at 0, 0. `v` is which of the hearts or the tools it is. A drop is too small, and gone too soon, for an outline, and a tool doesn't come off a box. */
+/** One of them, with the middle of it at 0, 0. `v` is which of the hearts or the tools it is. A drop has no outline (`isDrop`), and a tool doesn't come off a box. */
 export const PropArt = memo(function PropArt({ kind, v }: Pick<Prop, "kind" | "v">) {
   const art = <Art svg={kind === "heart" ? LOVE[v % LOVE.length] : kind === "tool" ? TOOL[v] : ART[kind]} />;
-  return <svg viewBox="-40 -40 80 80" style={AT}>{kind === "drop" || kind === "water" || kind === "tool" ? art : <Outline>{art}</Outline>}</svg>;
+  return <svg viewBox="-40 -40 80 80" style={AT}>{isDrop(kind) || kind === "tool" ? art : <Outline>{art}</Outline>}</svg>;
 });
 /** The crab on its own feet, which are at 0, 0. */
 export const CrabWalking = ({ shell, bare }: Pick<Walker, "shell" | "bare">) => (

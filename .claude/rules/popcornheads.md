@@ -19,7 +19,9 @@ paths:
   - "web/src/magnolia.ts"
   - "web/src/outlast.ts"
   - "web/src/outline.tsx"
+  - "web/src/paris.ts"
   - "web/src/parts.ts"
+  - "web/src/pigeon.tsx"
   - "web/src/popcorn.tsx"
   - "web/src/raster.tsx"
   - "web/src/titles.tsx"
@@ -43,7 +45,7 @@ paths:
   them, and two people can wear the same thing. How full it is is their answer: full is yes, kernels are not yet, a lid is no, so nothing it wears may hide
   that. Draw it with `Box` or `People` (`web/src/popcorn.tsx`, `ui.tsx`), never a dot or initials.
 - **What holds the popcorn is a choice too**: a box, a tub, a slim paper bag or a microwave bag (the owner's choice, 27 December 2026; what was turned down is at the
-  top of `web/src/bodies.ts`, where they're drawn). It's called Body on the page where you make yours, whichever it is. How wide each is
+  top of `web/src/bodies.ts`, where they're drawn), and a show can have one of its own, as Emily in Paris has a designer bag. It's called Body on the page where you make yours, whichever it is. How wide each is
   to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
   outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
   has the box until they pick another.

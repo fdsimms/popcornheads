@@ -34,7 +34,7 @@ come up at every finale: what's next, and when.
   before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
 - **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
-  winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. You can skip it, or watch it again.
+  winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. In Emily in Paris everyone is at a window, and the shutters close on whoever can't win. You can skip it, or watch it again.
 - **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
   word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
 - **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
@@ -66,7 +66,7 @@ come up at every finale: what's next, and when.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
 - **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes and what color they are, popcorn, face and hat, and something for it to hold. There are a few everyday things, and then whatever was
-  drawn for a show, like the jungle things for Outlast, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
+  drawn for a show, like the jungle things for Outlast or the pigeon for Emily in Paris, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your popcornhead is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
   sent. The code is the outfit itself, so it never runs out. It leaves out the color and anything you won, and anything that's put away stays off.
 - **Suggesting things to add**: while a show is on, each of those tabs ends with a way to suggest something to wear from it, and the credits of an episode
@@ -76,11 +76,11 @@ come up at every finale: what's next, and when.
 - **Popcorn**: on Now, pull a piece off anyone's popcornhead and throw it. Everyone else with the app open sees it fly right away, and
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
-  it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
+  it's on. The pigeon flies back, and coos, pecks and washes in the rain while it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
 - **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. One that's from a show is under that show's name. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
   The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
-  can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off.
+  can go back on. The tree frog hangs on to it when it gets too close, until you let go or shake it off. The pigeon flies away from it as fast as it can, and gets nowhere.
   The scoop fills up as you push it along, or in somebody's popcornhead. Flick it to throw what's in it, or hold it still over one and let go to tip it in.
   The duster brushes popcorn off a popcornhead, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
   In the jungle there's also a ferro rod. Strike it back and forth over loose popcorn a few times to set it on fire. The rain puts it out.
@@ -99,7 +99,8 @@ come up at every finale: what's next, and when.
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
-  flies off through a flare or a firework, it catches fire. Everyone who has Now open sees all of it as it happens.
+  flies off through a flare or a firework, it catches fire. Champagne sprays everyone, and wet popcorn goes limp until it dries. Perfume wafts off whoever is beside them for a
+  while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Each show's
   things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.

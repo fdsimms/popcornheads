@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { showFor } from "../../shared/outfit.ts";
-import { HOME, ITEMS, PROPOSE, itemFor } from "../../shared/weekly.ts";
+import { HOME, PROPOSE, hasItem, itemFor } from "../../shared/weekly.ts";
 import type { State } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
 
@@ -130,6 +130,6 @@ describe("being reminded to have things drawn", () => {
 });
 
 it("has an item for each set there is, and a mystery box for anything else", () => {
-  for (const name of ["Outlast", "Love Is Blind", "Magnolia Motel"]) expect(ITEMS[showFor({ kind: "show", name })!]).toBeTruthy();
+  for (const name of ["Outlast", "Love Is Blind", "Magnolia Motel"]) expect(hasItem(showFor({ kind: "show", name })), name).toBe(true);
   expect(itemFor(showFor({ kind: "show", name: "Rose Island" }))).toBe("mystery");
 });

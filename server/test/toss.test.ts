@@ -12,7 +12,7 @@ const MOODS: Mood[] = ["in", "in", "out", "wait"];
 const BODIES = PARTS.body.map((b) => b.id);
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none", body: Outfit["body"] = "box") => ({ id, hat, hand, body, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -454,7 +454,7 @@ describe("hats", () => {
     }
   });
   it("come off when they're hit hard, and are back on a few seconds later", () => {
-    for (const above of [false, true]) for (const hat of SIT.filter((id) => !TIED.includes(id))) {
+    for (const above of [false, true]) for (const hat of SIT.filter((id) => !TIED.includes(id) && !sitsOf(id).flies)) {
       const a = wearing(hat), about = `${hat} ${above ? "from above" : "from the side"}`;
       at(a, KNOCK * 2, above);
       a.run(0.2);
@@ -539,8 +539,77 @@ describe("hats", () => {
     a.rest();
     expect(hatOf(a).loose).toBeNull();
   });
+  describe("when it's a pigeon", () => {
+    it("is knocked off by a hard throw, never lands, and flies home by itself with its feet down", () => {
+      for (const above of [false, true]) {
+        const a = wearing("pigeon"), poses = new Set<Pose>(), way: [number, number][] = [];
+        at(a, KNOCK * 2, above);
+        for (let i = 0; i < 60 * 6 && (i < 12 || hatOf(a).loose); i++) {
+          a.run(1 / 60);
+          const l = hatOf(a).loose;
+          if (!l) continue;
+          poses.add(poseOf(l));
+          way.push([l.x, l.y]);
+          expect([l.on, l.back, l.cling, l.kept], `${above}`).toEqual([null, null, null, false]);
+          // It never leaves the page, and never jumps from one place to another.
+          expect(l.x > 0 && l.x < 390 && l.y > 0, `${above}: ${l.x}, ${l.y}`).toBe(true);
+        }
+        expect([...poses], `${above}`).toEqual(["flail", "fly"]);
+        expect(Math.max(...way.slice(1).map(([x, y], i) => Math.hypot(x - way[i][0], y - way[i][1]))), `${above}`).toBeLessThan(28);
+        expect([hatOf(a).loose, hatOf(a).on, a.t.tubs.get("ben")!.look.off]).toEqual([null, true, false]);
+        a.rest();
+      }
+    });
+    /** Brings the vacuum right up to it. */
+    const chased = () => {
+      const a = wearing("pigeon"), { shape, mood } = a.t.tubs.get("ben")!, [seat, brim] = seatOf(shape, mood), [x, y] = a.spot("ben", seat, brim), mouth = { x: x + 25, y: y - 32 };
+      const go = (to: { x: number; y: number }, seconds: number, each?: () => void) => {
+        const from = { ...mouth }, n = Math.round(seconds * 60);
+        for (let i = 1; i <= n; i++) {
+          a.t.vacuum((mouth.x = from.x + ((to.x - from.x) * i) / n), (mouth.y = from.y + ((to.y - from.y) * i) / n));
+          a.run(1 / 60);
+          each?.();
+        }
+      };
+      return { ...a, mouth, go };
+    };
+    it("flies from the vacuum as fast as it can and stays where it is, and is never taken in or hangs from it", () => {
+      const a = chased(), { mouth, go } = a, away = () => { const l = hatOf(a).loose!; return Math.hypot(l.x - mouth.x, l.y - mouth.y) / l.k; };
+      go(mouth, 1.2);
+      expect(poseOf(hatOf(a).loose!)).toBe("race");
+      const held: number[] = [];
+      go(mouth, 6, () => {
+        const l = hatOf(a).loose!;
+        expect([poseOf(l), l.kept, l.cling]).toEqual(["race", false, null]);
+        // It faces away from it.
+        expect(l.face).toBe(Math.sign(l.x - mouth.x) || 1);
+        held.push(away());
+      });
+      expect(Math.max(...held) - Math.min(...held)).toBeLessThan(30);
+      expect(Math.min(...held)).toBeGreaterThan(30);
+      expect([a.t.clinging, a.t.kept]).toEqual([[], []]);
+      // Wherever that goes, if it isn't too fast.
+      go({ x: 300, y: 260 }, 1.5, () => expect(away()).toBeLessThan(130));
+      expect(poseOf(hatOf(a).loose!)).toBe("race");
+      a.t.vacuumOff();
+      a.run(0.6);
+      expect(poseOf(hatOf(a).loose!)).toBe("fly");
+      a.rest();
+      expect([hatOf(a).loose, hatOf(a).on]).toEqual([null, true]);
+    });
+    it("gets away when that's swung hard", () => {
+      const a = chased(), { mouth, go } = a;
+      go({ x: 60, y: mouth.y }, 0.9);
+      expect(poseOf(hatOf(a).loose!)).toBe("race");
+      go({ x: 380, y: mouth.y }, 0.12);
+      expect(hatOf(a).loose!.race).toBeNull();
+      a.t.vacuumOff();
+      a.rest();
+      expect([hatOf(a).loose, hatOf(a).on]).toEqual([null, true]);
+    });
+  });
   describe("and the popcorn that's lying about", () => {
-    const FALLS = SIT.filter((id) => !TIED.includes(id));
+    const FALLS = SIT.filter((id) => !TIED.includes(id) && !sitsOf(id).flies);
     const heaps = new Map<string, Bit[]>();
     /** So many pieces of popcorn, dropped on the tabs around `x`. A few lie side by side, and a lot make a pile. */
     const heaped = (x: number, pieces: number) => {
@@ -1472,13 +1541,13 @@ it("always comes to rest with nothing in the air and nothing outside the window,
   }
 });
 
-describe("a frog that catches popcorn", () => {
-  /** Everyone is in, and Cam has the frog, which catches this many of them. */
-  const pond = (catches = 1, hand: Outfit["hand"] = "none") => {
+describe("a frog or a pigeon that catches popcorn", () => {
+  /** Everyone is in, and Cam has the frog or the pigeon, which catches this many of them. */
+  const pond = (catches = 1, hand: Outfit["hand"] = "none", hat: Outfit["hat"] = "tree-frog") => {
     const caught: [string, Came][] = [], hits: string[] = [];
     const t = new Toss({ random: seeded(4), caught: (who, _, came) => caught.push([who, came]), hit: (who) => hits.push(who) }), room = phone();
     t.catches = catches;
-    t.seat(IDS.map((id, i) => seated(id, i, "in", id === "cam" ? "tree-frog" : "none", false, id === "cam" ? hand : "none")));
+    t.seat(IDS.map((id, i) => seated(id, i, "in", id === "cam" ? hat : "none", false, id === "cam" ? hand : "none")));
     t.place(room);
     const run = (seconds: number) => { for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60); };
     const rest = () => { for (let i = 0; i < 2400 && !t.settled; i++) t.tick(1 / 60); return t.settled; };
@@ -1501,6 +1570,19 @@ describe("a frog that catches popcorn", () => {
       a.run(0.5);
       expect(a.t.bits, about).not.toContain(b);
       expect([a.hits, a.t.tongueOf(a.cam()), a.cam().look.licks], about).toEqual([[], null, 0]);
+      expect(a.rest(), about).toBe(true);
+    }
+  });
+  it("is as often a pigeon, which takes it in its beak and turns to where it came from", () => {
+    for (const [x, y, vx, vy] of [[-40, -60, 900, 200], [160, -60, -900, 200], [60, -130, 0, 700]]) {
+      const a = pond(1, "none", "pigeon"), b = a.toss(x, y, vx, vy), about = `from ${x}, ${y}`;
+      for (let i = 0; i < 60 && !a.caught.length; i++) a.run(1 / 60);
+      expect(a.caught.map(([who]) => who), about).toEqual(["cam"]);
+      a.run(0.05);
+      if (vx) expect(a.cam().look.licks, about).toBe(Math.sign(-vx));
+      a.run(0.6);
+      expect(a.t.bits, about).not.toContain(b);
+      expect([a.hits, a.cam().lick, a.cam().look.licks], about).toEqual([[], null, 0]);
       expect(a.rest(), about).toBe(true);
     }
   });

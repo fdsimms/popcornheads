@@ -1,7 +1,7 @@
 import { prizeOf, showFor } from "./outfit.ts";
 import { hasWay, placeOf } from "./scenery.ts";
 import type { Title } from "./types.ts";
-import { ITEMS } from "./weekly.ts";
+import { hasItem } from "./weekly.ts";
 
 // What there is to have drawn for a show, best before a season of it starts (the owner asked for it, 27 December 2026). All of it is drawn by hand when it's
 // asked for, so it's a list for one person: whoever has been in the group longest (`isKeeper`, server/src/weekly.ts). They're reminded on Now and by message
@@ -26,7 +26,7 @@ export function checklistFor(t: Pick<Title, "kind" | "name">, passes: boolean): 
   if (t.kind !== "show") return [];
   const show = showFor(t), place = placeOf(t), set = !!show;
   const list: { what: Drawing; done: boolean }[] = [{ what: "set", done: set }, { what: "title", done: set }, { what: "scene", done: set }, { what: "prize", done: !!prizeOf(show) }, { what: "place", done: !!place }, { what: "way", done: hasWay(place) }];
-  return passes ? [...list, { what: "item", done: !!(show && ITEMS[show]) }] : list;
+  return passes ? [...list, { what: "item", done: hasItem(show) }] : list;
 }
 export const missingIn = (list: readonly { what: Drawing; done: boolean }[]) => list.filter((x) => !x.done).map((x) => x.what);
 /** What to ask for, to paste to whoever draws them. */

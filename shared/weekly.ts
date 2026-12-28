@@ -8,12 +8,14 @@ import type { Title } from "./types.ts";
 
 export const HOME = "Who goes home?", PROPOSE = "Does anyone propose?";
 export const MOST_PEOPLE = 40, MOST_OWN = 4;
-/** What's held, by the show it's from, or the stand-in for one that hasn't been drawn. The scroll is only from one season (`SCROLL`). */
-export type ItemId = ShowId | "scroll" | "mystery";
 /** What each drawn item is called, for the middle of a sentence. A show that isn't here yet has the mystery box. */
-export const ITEMS: Partial<Record<ShowId, string>> = { "love-is-blind": "love letter", "magnolia-motel": "Do Not Disturb sign", outlast: "ferro rod" };
-export const itemFor = (show: ShowId | null): ItemId => (show && ITEMS[show] ? show : "mystery");
-export const itemName = (item: ItemId) => (item === "mystery" ? "mystery box" : item === "scroll" ? "scroll" : ITEMS[item]!);
+export const ITEMS = { "love-is-blind": "love letter", "magnolia-motel": "Do Not Disturb sign", outlast: "ferro rod" } as const satisfies Partial<Record<ShowId, string>>;
+/** What's held, by the show it's from, or the stand-in for one that hasn't been drawn. The scroll is only from one season (`SCROLL`). */
+export type ItemId = keyof typeof ITEMS | "scroll" | "mystery";
+/** Whether a show has one of its own yet. */
+export const hasItem = (show: ShowId | null): show is keyof typeof ITEMS => !!show && show in ITEMS;
+export const itemFor = (show: ShowId | null): ItemId => (hasItem(show) ? show : "mystery");
+export const itemName = (item: ItemId) => (item === "mystery" ? "mystery box" : item === "scroll" ? "scroll" : ITEMS[item]);
 /**
  * In The Jungle it's a scroll instead of the ferro rod (the owner's choice, 27 December 2026), and it's good for something: whoever has it can vote one
  * of the others off the island (server/src/exile.ts). It's from this episode, so whoever hasn't seen that still sees the ferro rod.

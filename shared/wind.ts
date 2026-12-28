@@ -75,7 +75,7 @@ export class Wind {
     this.others.forEach((t, i) => {
       const way = Math.sign(t.spot.x + 60 * t.spot.k - this.x) || 1, at = 0.26 + i * 0.21;
       // An animal holds on.
-      if (!t.hat.hops) soon(at + 0.3, () => toss.blowOff(t.id, [way * toss.between(120, 260), -toss.between(380, 540), way * toss.between(5, 10)]));
+      if (!t.hat.alive) soon(at + 0.3, () => toss.blowOff(t.id, [way * toss.between(120, 260), -toss.between(380, 540), way * toss.between(5, 10)]));
       if (t.mood === "in") for (const n of [0, 1]) soon(at + n * 0.42, () => toss.blowOut(t.id, way));
     });
     for (const crab of [1, 4, 6, 9, 11]) soon(toss.between(0.1, 1.3), () => toss.offTheTree(crab, toss.between(200, 700)));

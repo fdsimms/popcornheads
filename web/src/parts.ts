@@ -9,6 +9,7 @@ import { BODIES, type Body, front } from "./bodies.ts";
 import * as loveisblind from "./loveisblind.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
+import * as paris from "./paris.ts";
 import { BOX, CREAM, CYAN, type Cloth, DARK, EY, type Face, GOLD, HAIR, HAIRS, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, creamOver, fist, goldOver, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
@@ -133,6 +134,7 @@ export const CLOTHES: Record<IdOf<"clothes">, Cloth> = {
       pen("M19 112Q14 126 14 136M101 112Q106 126 106 136", 2.4, fold),
   },
   ...outlast.CLOTHES,
+  ...paris.CLOTHES,
 };
 /** What color something to wear is on somebody's box: what they picked, or its own. */
 export const dyeOn = (dye: IdOf<"dye">, clothes: IdOf<"clothes">, box: number) => (dye === "own" ? CLOTHES[clothes].own[0] : inkOn(dye, box));
@@ -314,6 +316,7 @@ export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {
   "eye-patch": () =>
     strap(`M27 ${EY - 13}L94 ${EY + 1}`, 1.6, DARK, HAIR) +
     solid(`M62 ${EY - 7}Q71 ${EY - 9} 80 ${EY - 5}Q81 ${EY + 8} 71 ${EY + 8.5}Q61 ${EY + 8} 62 ${EY - 7}Z`, DARK, THIN),
+  ...paris.GLASSES,
 };
 
 // ===== Mouths are small. The popcorn already says what their answer is. =====
@@ -436,6 +439,7 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor, hair: IdOf<"hairColor"
   "full-beard": (_, hair) => solid("M33 96Q36 99 39 100Q41 110 49 107Q54 101 60 103.5Q66 101 71 107Q79 110 81 100Q84 99 87 96Q89 118 76 126Q69 134 60 131Q51 134 44 126Q31 118 33 96Z", HAIRS[hair]),
   stubble: (_, hair) => STUBBLE.map(([x, y], i) => pen(`M${x} ${y}l${[-0.6, 0.5, 0][i % 3]} 1.8`, 1.8, lip(hair), 0.7)).join(""),
   ...outlast.FACES,
+  ...paris.FACES,
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
 export const UNDER = new Set<IdOf<"face">>(["goatee", "beard", "full-beard", "stubble"]);
@@ -591,6 +595,7 @@ export const HATS: Record<IdOf<"hat">, Hat> = {
       bit(oval(0, -35.5, 2), CREAM),
   },
   ...outlast.HATS,
+  ...paris.HATS,
 };
 
 // ===== In their hand =====
@@ -702,11 +707,12 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   ...outlast.HANDS,
   ...loveisblind.HANDS,
   ...magnolia.HANDS,
+  ...paris.HANDS,
 };
 
 // ===== The title of each show =====
 
-export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love-is-blind": loveisblind.TITLE, "magnolia-motel": magnolia.TITLE };
+export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love-is-blind": loveisblind.TITLE, "magnolia-motel": magnolia.TITLE, "emily-in-paris": paris.TITLE };
 
 // ===== All of it =====
 
