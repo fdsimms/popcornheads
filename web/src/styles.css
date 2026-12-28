@@ -163,6 +163,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .look .bad { color: var(--ink); }
 .note { background: var(--soft); border-radius: 22px; padding: 1.125rem; }
 .note .btn:not(.main, [aria-pressed="true"]) { background: var(--page); }
+.say-box { min-height: 5rem; padding: 0.875rem 1.125rem; display: flex; align-items: flex-start; border: 2px solid color-mix(in srgb, currentColor 28%, transparent); border-radius: 22px; background: color-mix(in srgb, var(--soft) 60%, transparent); text-align: left; cursor: text; }
+.say-note { align-self: center; text-align: center; font-size: 0.875rem; }
 /* What's on, on Now. What opens inside it has no box of its own. */
 .going { background: var(--soft); border-radius: 22px; padding: 1.125rem; }
 .going .far { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 0.875rem; }
@@ -1001,6 +1003,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 /* With large text the names wrap onto more rows, or they'd break in the middle. */
 @container cards (max-width: 15rem) { .ranks.under { flex-wrap: wrap; } .ranks.under > div { flex: 0 1 40%; } }
 .ranks .b { max-width: 100%; overflow-wrap: anywhere; }
+.ranks .link.change { align-self: center; font-size: 0.875rem; }
 .kernels { display: flex; justify-content: center; align-items: center; min-height: 1.4rem; font-size: 0.875rem; }
 .kernels .corn { width: 20%; max-width: 1.05rem; }
 .past-card > .what { padding: 0.5rem 1.125rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }

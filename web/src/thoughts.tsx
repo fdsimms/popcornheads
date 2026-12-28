@@ -12,7 +12,7 @@ import { MOST_LINE, listText } from "../../shared/rules.ts";
 // All of it waits until you've rated it (`pastView`, server/src/views.ts).
 
 /** One line to write or change. `extra` goes over it. */
-export function Line({ label, value, example, save, close, extra }: { label: string; value: string; example: string; save: (words: string) => Promise<unknown>; close: () => void; extra?: ReactNode }) {
+export function Line({ label, value, example, save, close, extra, focus }: { label: string; value: string; example: string; save: (words: string) => Promise<unknown>; close: () => void; extra?: ReactNode; focus?: boolean }) {
   const { busy } = useApp();
   const [words, setWords] = useState(value);
   const send = async (e: FormEvent) => {
@@ -22,7 +22,7 @@ export function Line({ label, value, example, save, close, extra }: { label: str
   return (
     <form className="note stack" onSubmit={send}>
       {extra}
-      <Field label={label} optional>{(id) => <textarea id={id} rows={3} value={words} onChange={(e) => setWords(e.target.value)} placeholder={example} maxLength={MOST_LINE} />}</Field>
+      <Field label={label} optional>{(id) => <textarea id={id} autoFocus={focus} rows={3} value={words} onChange={(e) => setWords(e.target.value)} placeholder={example} maxLength={MOST_LINE} />}</Field>
       <div className="row">
         <button className="btn main" disabled={busy}>Save</button>
         <button type="button" className="btn" onClick={close}>Cancel</button>
@@ -31,17 +31,22 @@ export function Line({ label, value, example, save, close, extra }: { label: str
   );
 }
 
+/** Somewhere to write your line, before you have: it looks like the box that a tap on it opens. */
+export const SayBox = ({ onClick }: { onClick: () => void }) => <button type="button" className="say-box" onClick={onClick}>Say something about it</button>;
+
+/** What's open to change: your line, from the box you write it in, or your rating, from under your popcorn. */
+export type Writing = "line" | "rating" | null;
+
 /** Everyone who was there for it, or has rated it since. */
 const thereFor = (p: Past, people: Person[]) => people.filter((x) => !p.missed.includes(x.id) || x.id in p.ratings);
 /** Until somebody has said something there's only what they gave it, so they stand in front of the picture as they do on its card. */
-export function Standing({ p }: { p: Past }) {
+export function Standing({ p, change }: { p: Past; change: () => void }) {
   const { s, me } = useApp();
-  return me.id in p.ratings && !Object.keys(p.lines ?? {}).length ? <Ranks p={p} there={thereFor(p, s.people)} /> : null;
+  return me.id in p.ratings && !Object.keys(p.lines ?? {}).length ? <Ranks p={p} there={thereFor(p, s.people)} change={change} /> : null;
 }
 
-export function Thoughts({ p }: { p: Past }) {
+export function Thoughts({ p, writing, write }: { p: Past; writing: Writing; write: (w: Writing) => void }) {
   const { s, act, busy, name, me } = useApp();
-  const [open, setOpen] = useState(false);
   const t = p.title, lines = p.lines ?? {}, mine = p.ratings[me.id];
   const rate = (stars: number) => act(`/titles/${t.id}/rate`, { stars });
   if (!mine) {
@@ -56,16 +61,16 @@ export function Thoughts({ p }: { p: Past }) {
   const there = thereFor(p, s.people), all = [...there].sort((a, b) => +(b.id === me.id) - +(a.id === me.id));
   const waiting = there.filter((x) => !(x.id in p.ratings)).map((x) => name(x.id));
   const said = Object.keys(lines).length > 0;
-  const form = open && (
+  const form = writing && (
     <Line
-      label="Say something about it" value={lines[me.id] ?? ""} example="e.g. I'd watch it again tomorrow" close={() => setOpen(false)}
+      label="Say something about it" value={lines[me.id] ?? ""} example="e.g. I'd watch it again tomorrow" close={() => write(null)} focus={writing === "line"}
       save={(line) => act(`/titles/${t.id}/line`, { line })}
       extra={<Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(n) => void rate(n)} />}
     />
   );
   return (
     <section className="stack">
-      <h2>{said ? "What everyone thought" : "What you thought"}</h2>
+      {said && <h2>What everyone thought</h2>}
       {said && all.map((x) => {
         const n = p.ratings[x.id];
         return (
@@ -80,9 +85,10 @@ export function Thoughts({ p }: { p: Past }) {
       })}
       {form || (
         <div className="tight">
-          {!lines[me.id] && <button className="btn" onClick={() => setOpen(true)}>Say something about it</button>}
-          {!lines[me.id] && waiting.length > 0 && <span>{listText(waiting)} can see it after rating it</span>}
-          <button className="link" onClick={() => setOpen(true)}>{lines[me.id] ? "Change what you said" : "Change my rating"}</button>
+          {lines[me.id] ? <button className="link" onClick={() => write("line")}>Change what you said</button> : <SayBox onClick={() => write("line")} />}
+          {!lines[me.id] && waiting.length > 0 && <span className="say-note">{listText(waiting)} can see it after rating it</span>}
+          {/* With nothing said yet, this is under your popcorn instead (`Standing`). */}
+          {!lines[me.id] && said && <button className="link" onClick={() => write("rating")}>Change my rating</button>}
         </div>
       )}
     </section>

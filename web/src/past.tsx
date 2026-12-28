@@ -39,17 +39,20 @@ const Ranked = ({ p, x }: { p: Past; x: Person }) => <Box of={x} mood={p.ratings
 /** What somebody gave something, as popcorn. */
 export const Stars = ({ n, who }: { n: number; who: Person }) => <span className="kernels" role="img" aria-label={`${n} of 5`}>{[1, 2, 3, 4, 5].map((k) => <Corn key={k} popped={k <= n} v={k} flavor={who.outfit.flavor} />)}</span>;
 /** Everyone who was there in front of the bottom of its picture, each over what they gave it. `under` is only the words, for when they're up in a scene. */
-export function Ranks({ p, there, under }: { p: Past; there: Person[]; under?: boolean }) {
-  const { name } = useApp();
+export function Ranks({ p, there, under, change }: { p: Past; there: Person[]; under?: boolean; change?: () => void }) {
+  const { name, me } = useApp();
   return (
     <div className={`ranks${there.length > 3 ? " many" : ""}${under ? " under" : ""}`}>
       {there.map((x) => {
         const n = p.ratings[x.id];
+        // A picture can't have a button in it, so yours is read piece by piece when it has one.
+        const mine = !!change && x.id === me.id;
         return (
-          <div key={x.id} className={n ? "" : "none"} role="img" aria-label={`${name(x.id)}: ${n ?? "not rated"}`}>
+          <div key={x.id} className={n ? "" : "none"} role={mine ? undefined : "img"} aria-label={mine ? undefined : `${name(x.id)}: ${n ?? "not rated"}`}>
             {!under && <Ranked p={p} x={x} />}
             <span className="b">{name(x.id)}</span>
             {n ? <Stars n={n} who={x} /> : <span className="kernels">Not rated</span>}
+            {mine && <button type="button" className="link change" aria-label="Change my rating" onClick={change}>Change</button>}
           </div>
         );
       })}
