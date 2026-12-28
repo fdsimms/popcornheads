@@ -29,6 +29,7 @@ export async function moreOf(ctx: Ctx, sources: Sources, id: string): Promise<Sh
   return {
     episodes: (mine?.episodes ?? []).filter((e) => hasSeenOne(ctx, t, e.number)),
     startOn: mine ? startOf(mine) : null,
+    minutes: mine?.minutes ?? null,
     seasons: seasonChoices(show, ctx.today)
       .filter((x) => x.number !== t.season)
       .map((x) => ({ number: x.number, episodes: x.episodes, out: x.out, year: startOf(show.seasons.find((y) => y.number === x.number)!)?.slice(0, 4) ?? null, id: here.get(x.number) ?? null })),

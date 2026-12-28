@@ -115,7 +115,7 @@ main > .box { align-self: center; }
 /* Your own face (face.tsx), as big as the logo at the other end, and as far from the edge. */
 .home > .corner { width: auto; min-width: 2.75rem; margin-right: 0; justify-content: flex-end; }
 .face { flex: none; display: block; width: min(2.5rem, 12vw); aspect-ratio: 1; border: 2px solid; border-radius: 50%; overflow: hidden; }
-main > .rest { display: flex; flex-direction: column; gap: 1.5rem; }
+main > .lead, main > .rest { display: flex; flex-direction: column; gap: 1.5rem; }
 .top { padding: calc(1.5rem + var(--notch)) 1.25rem 0; display: flex; flex-direction: column; gap: 1rem; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 0 1rem; flex-wrap: wrap; }
 .stack { display: flex; flex-direction: column; gap: 0.875rem; }
@@ -322,7 +322,7 @@ body:has(.scenery.full) .nav { display: none; }
 .thing.loose { cursor: grab; touch-action: none; }
 .poster:has(> .editing) { position: sticky; top: 0; z-index: 3; }
 /* On a phone it's instead of the rest of Now. A wide window has room for how far everyone is as well. */
-.page.now > main:has(> .arranging) > .stack { display: none; }
+.page.now > main:has(> .arranging) > .lead > .stack { display: none; }
 .arranging h2 { outline: none; }
 .kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.5rem; }
 .kit > li { display: grid; }
@@ -1715,7 +1715,7 @@ button.band { cursor: pointer; }
   .page.now { display: grid; grid-template-columns: minmax(0, 3fr) minmax(22rem, 2fr); grid-template-rows: auto 1fr; gap: 1.25rem var(--between); align-items: start; }
   .page.now > main { display: contents; }
   .page.now > .poster { height: auto; aspect-ratio: 16 / 9; }
-  .page.now > main:has(> .arranging) > .stack { display: flex; }
+  .page.now > main:has(> .arranging) > .lead > .stack { display: flex; }
   .page.scene { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--between); align-items: start; }
   .page.scene > .poster { height: auto; aspect-ratio: 16 / 9; }
   .going > .poster { aspect-ratio: 9 / 4; }

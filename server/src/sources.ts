@@ -20,7 +20,7 @@ export interface ShowFacts {
   imdb: string | null;
   /** What it's about, to read before watching. Empty when TVmaze doesn't say. */
   about: string;
-  seasons: (SeasonFacts & { about: string; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
+  seasons: (SeasonFacts & { about: string; /** How long an episode of it usually is. */ minutes: number | null; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
 }
 export interface GameFacts {
   id: string;
@@ -143,6 +143,13 @@ export function blurb(html: unknown): string {
     .trim();
 }
 
+/** The average of its episodes' running times, to the minute. One that isn't listed yet goes by the show's own. */
+function usualMinutes(episodes: any[], otherwise: unknown): number | null {
+  const all = episodes.map((e) => e.runtime).filter((m): m is number => typeof m === "number" && m > 0);
+  if (all.length) return Math.round(all.reduce((sum, m) => sum + m, 0) / all.length);
+  return typeof otherwise === "number" && otherwise > 0 ? otherwise : null;
+}
+
 export function showFacts(s: any): ShowFacts {
   const episodes = (s._embedded?.episodes ?? []) as any[];
   return {
@@ -162,6 +169,7 @@ export function showFacts(s: any): ShowFacts {
         endOn: x.endDate || null,
         order: x.episodeOrder || null,
         about: blurb(x.summary),
+        minutes: usualMinutes(episodes.filter((e) => e.season === x.number && e.type === "regular"), s.averageRuntime),
         // Specials air whenever they like (one of The Bear's came out seven weeks before its season), so they don't count.
         dates: episodes.filter((e) => e.season === x.number && e.type === "regular" && e.airdate).map((e) => e.airdate as string),
         episodes: episodes
