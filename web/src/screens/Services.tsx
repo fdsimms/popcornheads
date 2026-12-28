@@ -28,7 +28,7 @@ export function Services() {
   return (
     <>
       <section className="stack">
-        <p>Tap the ones {home} have. Ideas will show who can't watch them.</p>
+        <p>Tap the ones {home} have, so the group knows what {home} can watch.</p>
         <div className="row fit" role="group" aria-label="Streaming services">
           {all.map((x) => <button key={x} type="button" className="btn" aria-pressed={has(x)} onClick={() => flip(x)}>{x}</button>)}
           <button type="button" className="btn" aria-pressed={mine?.length === 0} onClick={() => save([])}>{home === "you" ? "I don't have any" : "We don't have any"}</button>

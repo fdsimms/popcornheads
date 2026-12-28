@@ -65,9 +65,9 @@ export function History() {
             );
           })}
         </div>
-        {!s.history.length && <p>Nothing here yet. Add what you've already finished, and we'll tell you when there's a new season or a sequel.</p>}
+        {!s.history.length && <p>Nothing here yet. Add shows and games you've finished to hear about new seasons and sequels.</p>}
         <div className="stack">
-          <A href="/paste" className={`btn${s.history.length ? "" : " main"}`}>Paste a list of what you've finished</A>
+          <A href="/paste" className={`btn${s.history.length ? "" : " main"}`}>Paste a list of shows and games</A>
           <A href="/add?to=past" className="btn">Add one at a time</A>
         </div>
       </main>
