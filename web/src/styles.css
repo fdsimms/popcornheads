@@ -1423,6 +1423,7 @@ button.band { cursor: pointer; }
 .placard.yes { animation: pop 0.4s ease-out; }
 .placard.no { animation: shrug 0.4s ease-in-out; }
 .placard .alone { width: 100%; height: min(11rem, 21dvh); animation: gift 1.9s ease-in-out; }
+.placard.gives > svg { justify-self: center; }
 .placard.final { animation: win 0.7s cubic-bezier(0.3, 1.5, 0.6, 1); }
 .placard.final.nobody { animation: put 0.5s; }
 .stamp { position: absolute; right: -0.4rem; top: max(-2.1rem, -4.6dvh); width: min(3.4rem, 7.4dvh); height: min(3.4rem, 7.4dvh); border-radius: 50%; border: 4px solid color-mix(in srgb, var(--main) 45%, #2b1020); display: grid; place-items: center; background: var(--on-main); color: var(--main); rotate: 8deg; animation: stamp 0.28s ease-in backwards; }
