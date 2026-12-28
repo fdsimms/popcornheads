@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShowMore } from "../../shared/types.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
+import { showFacts } from "../src/sources.ts";
 import { SHOWS, setup } from "./helpers.ts";
 
 // What the page for one show, game or movie has (server/src/titles.ts). What's hidden on it until you've rated it is in visibility.test.ts, and
@@ -10,6 +11,14 @@ const severance = (season: number, more: object = {}) => ({ kind: "show", name: 
 
 describe("a show's page", () => {
   const more = async (d: Awaited<ReturnType<typeof setup>>["Ana"], id: string) => (await d.call("GET", `/api/titles/${id}/more`)).body as ShowMore;
+
+  it("says how long an episode of that season usually is, or the show's usual while none has a time", async () => {
+    const a = await setup();
+    const { now } = await a.Ana.post("/api/titles", severance(1, { to: "now" }));
+    expect((await more(a.Ana, now!.id)).minutes).toBe(48);
+    const { seasons } = showFacts({ id: 1, name: "Moss", averageRuntime: 30, _embedded: { seasons: [{ number: 1 }], episodes: [{ season: 1, number: 1, type: "regular", runtime: null }] } });
+    expect(seasons[0].minutes).toBe(30);
+  });
 
   it("names only the episodes they've watched", async () => {
     const a = await setup();
