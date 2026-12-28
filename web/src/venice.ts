@@ -21,6 +21,14 @@ const LINE = 34;
 /** The water around them, as it is by day. It's the one part of a model that changes with the light (`thingIn`, camp.ts). */
 export const WADED = "#5FA9AE";
 
+/** Water standing up around somebody's feet, `half` to each side of them and `deep` above where they stand, seen through enough to make them out. */
+const pool = (half: number, deep: number, color: string) => {
+  const step = half / 2;
+  return bit(`M${-half} ${-deep}q${step / 2} 5 ${step} 0t${step} 0t${step} 0t${step} 0C${half} 6 ${-half} 6 ${-half} ${-deep}Z`, color, 0.78);
+};
+/** The same around everyone in the front row, who are at `mids` with their feet at `y` and drawn `size` times as big as usual. It's low enough to leave their faces alone. */
+export const waders = (mids: readonly number[], y: number, size: number, light: Light) =>
+  mids.map((x) => turn(`translate(${x} ${y}) scale(${size})`, pool(64, 26, COLORS[light].water) + pen("M-58 -27q12 5 24 0t24 0t24 0t24 0t20 0", 2.6, "#E8F6F4") + pen("M-70 -8q10 4 20 0M50 -12q10 4 20 0", 2.2, "#E8F6F4"))).join("");
 const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashes" | "side-eye") => {
   const art = heapArt(shape, "butter"), pieces = fullHeap(shape, "in", "box");
   const heap = (["line", "corn"] as const).map((k) => pieces.map((p) => turn(`translate(${p.x} ${p.y})`, art[p.id][k])).join("")).join("");
@@ -35,7 +43,7 @@ const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashe
   return (
     cut("above", -220, 220 - LINE) + cut("below", -LINE, 60) +
     `<g clip-path="url(#below-${name})">${wading}</g><g clip-path="url(#above-${name})">${wading}</g>` +
-    bit(`M-56 ${-LINE}q14 5 28 0t28 0t28 0t28 0C56 6 -56 6 -56 ${-LINE}Z`, WADED, 0.78) +
+    pool(56, LINE, WADED) +
     turn(`translate(0 ${-LINE})`, pen("M-46 -1q12 5 24 0t24 0t24 0t20 0M-50 9q25 9 50 9t50 -9", 2.6, water) +
       `<g class="splashes" opacity="0">${pen("M-42 -10l-10 -14M42 -10l10 -14M-30 -14l-3 -18M30 -14l3 -18", 3, water) + bit(oval(-55, -30, 3) + oval(55, -30, 3) + oval(-34, -38, 2.4) + oval(34, -38, 2.4), water)}</g>`)
   );

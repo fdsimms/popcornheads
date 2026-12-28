@@ -15,6 +15,7 @@ import { tinted } from "./tint.ts";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
+import { waders } from "./venice.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
 import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, goesIn, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
@@ -147,6 +148,12 @@ export const CanoeBack = ({ background, light }: { background: BackgroundId | nu
   </>
 );
 
+/** In Venice everyone in the front row is standing in the water too (the owner asked for it, 28 December 2026). It's over them, and no higher than their feet and the bottom of their box. */
+export const Wading = ({ row, light }: { row: Measured; light: Light }) => (
+  <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <Dawning light={light}>{(it) => <Art svg={waders(row.mids, row.up - row.foot, row.size, it)} />}</Dawning>
+  </svg>
+);
 /** Where the boxes are on this screen, in the units of the picture, and how much further back everything else is. Null until they've been measured. */
 type Measured = Row & { k: number; up: number };
 /** How big a box is on Now on a phone, where the canoe is as big as it's drawn. With the whole of an upright screen they're bigger, and so is the canoe. */
@@ -371,6 +378,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
         {canoe && layer([canoe], "back")}
         {children(aboard, stay, row && castsOf(shown, light, row.mids, up, row.foot, !stage.toss.burning))}
         {canoe && layer([canoe], "front")}
+        {background === "venice" && row && <Wading row={row} light={light} />}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>
       {!editing && <SceneryMenu choices={choices} button={menu} />}

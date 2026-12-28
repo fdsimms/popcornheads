@@ -101,6 +101,7 @@ paths:
   whoever is in it sits up high enough that its side is under their mouth, and it's big enough that their feet don't show under it (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
   a drawing of its side that was only made narrower looked like a cup when it was end on. It goes by where the seats are (`useRow`), so whatever moves somebody in the row moves what's inside their seat, never the seat. Moving the seats made
   the canoe fill the screen when a show was unveiled.
+- **In Venice everyone in the front row stands in the water** (`Wading`, `web/src/scenery.tsx`; `waders`, `web/src/venice.ts`; the owner's choice, 28 December 2026). It's the other thing that's in front of the boxes, so it stays under their faces and can be seen through.
 - **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
   and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
