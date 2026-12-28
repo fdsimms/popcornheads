@@ -9,7 +9,7 @@ import { BODIES, type Body, front } from "./bodies.ts";
 import * as loveisblind from "./loveisblind.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
-import { BOX, CREAM, CYAN, type Cloth, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, creamOver, fist, goldOver, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
+import { BOX, CREAM, CYAN, type Cloth, DARK, EY, type Face, GOLD, HAIR, HAIRS, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, creamOver, fist, goldOver, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
 // drawing here doesn't compile. What was made for one show is in a file of its own.
@@ -402,7 +402,11 @@ export const DOING = {
   bare: () => bit(oval(60, MY + 1, 3.6, 4)),
 };
 
-export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
+/** A mustache, which is darker than a beard when it's black: there's no mouth on it to lose. */
+const lip = (hair: IdOf<"hairColor">) => (hair === "black" ? DARK : HAIRS[hair]);
+/** Where each bit of stubble is, around the mouth and along the jaw. */
+const STUBBLE = [[38, 103], [42, 108], [37.5, 110], [46, 113], [40, 115.5], [44, 120], [50, 117.5], [49.5, 123.5], [55, 121], [60, 125], [60, 119.5], [65, 121], [70.5, 123.5], [70, 117.5], [76, 120], [74, 113], [80, 115.5], [78, 108], [82.5, 110], [82, 103], [54, 126], [66, 126], [55, 102.5], [59, 101.5], [65, 102.5]];
+export const FACES: Record<IdOf<"face">, (flavor: Flavor, hair: IdOf<"hairColor">) => string> = {
   none: () => "",
   blush: blushing,
   freckles: () =>
@@ -420,19 +424,21 @@ export const FACES: Record<IdOf<"face">, (flavor: Flavor) => string> = {
         bit(`M${cheek(s, 15)} 108.5L${cheek(s, 25)} 107V110L${cheek(s, 15)} 111.5Z`, DARK),
     ),
   stars: () => cheeks((s) => solid(starD(cheek(s, 20), 107, 4.8), GOLD, HAIR)),
-  mustache: () => solid("M60 102.5Q53.5 99.8 48 105.6Q54.5 107.5 60 104.8Q65.5 107.5 72 105.6Q66.5 99.8 60 102.5Z", DARK, THIN),
-  "curled-mustache": () =>
+  mustache: (_, hair) => solid("M60 102.5Q53.5 99.8 48 105.6Q54.5 107.5 60 104.8Q65.5 107.5 72 105.6Q66.5 99.8 60 102.5Z", lip(hair), THIN),
+  "curled-mustache": (_, hair) =>
     solid(
       "M60 102.8Q54.5 99.8 50.5 103.6Q46.5 106.4 43.6 102.4Q43.8 108.4 50 107.8Q56.5 107.2 60 105Q63.5 107.2 70 107.8Q76.2 108.4 76.4 102.4Q73.5 106.4 69.5 103.6Q65.5 99.8 60 102.8Z",
-      DARK,
+      lip(hair),
       THIN,
     ),
   goatee: (f) => clump([[54.5, 118, 6], [65.5, 118, 6], [60, 123, 6.5]], f),
   beard: (f) => clump([[41, 106, 6], [79, 106, 6], [44, 115, 7], [76, 115, 7], [52, 121, 7.5], [68, 121, 7.5], [60, 124, 8]], f),
+  "full-beard": (_, hair) => solid("M33 96Q36 99 39 100Q41 110 49 107Q54 101 60 103.5Q66 101 71 107Q79 110 81 100Q84 99 87 96Q89 118 76 126Q69 134 60 131Q51 134 44 126Q31 118 33 96Z", HAIRS[hair]),
+  stubble: (_, hair) => STUBBLE.map(([x, y], i) => pen(`M${x} ${y}l${[-0.6, 0.5, 0][i % 3]} 1.8`, 1.8, lip(hair), 0.7)).join(""),
   ...outlast.FACES,
 };
 /** Beards grow under the mouth. Anything else goes over the whole face. */
-export const UNDER = new Set<IdOf<"face">>(["goatee", "beard"]);
+export const UNDER = new Set<IdOf<"face">>(["goatee", "beard", "full-beard", "stubble"]);
 
 // ===== Hats =====
 
@@ -716,7 +722,7 @@ export function hatAlone({ hat, tint }: Outfit, lean: number) {
 /** Somebody's box in one mood, as layers from the back. The popcorn goes between them, because each piece of it can be pulled off. */
 export function dress({ box, outfit, gray, left, spent }: Dressed, mood: Mood) {
   const skin = boxColor(box);
-  const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor), under = UNDER.has(outfit.face);
+  const hat = HATS[outfit.hat], held = HANDS[outfit.hand], face = FACES[outfit.face](outfit.flavor, outfit.hairColor), under = UNDER.has(outfit.face);
   const { over, rim, lid } = BODIES[outfit.body], folds = over?.(skin) ?? "", tuck = tuckOf(outfit.body), sides: Sides = [BOX[0] + tuck, BOX[1] - tuck];
   const hair = hairOf(outfit), [x, y, lean] = seatOf(hair, mood), full = fullHeap(hair, mood, outfit.body), wide = mood === "in" ? sidesOf(full, y, x) : sides;
   const drawn = turn("translate(101 113)", held.draw(outfit.flavor, mood)), holding = gray ? grayOf(drawn) : drawn;

@@ -19,6 +19,8 @@ export const goldOver = (cloth: string) => (cloth === GOLD ? CREAM : GOLD);
 export interface Cloth { own: readonly string[]; draw: (...colors: string[]) => string; back?: (...colors: string[]) => string }
 export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };
 
+/** Hair on a face. Black is lighter than `DARK`, so a mouth still shows on a beard of it. */
+export const HAIRS: Record<Outfit["hairColor"], string> = { black: "#4F3A3C", brown: "#7A4A2C", ginger: "#D9662B", blond: "#E9B54A", gray: "#C9CDD6" };
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 export const mix = (a: string, b: string, t: number) => {
   const to = rgb(b);

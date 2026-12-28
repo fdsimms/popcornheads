@@ -144,8 +144,12 @@ export const PARTS = {
   ],
   face: [
     { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers", away: "cartoon" }, { id: "bandage", name: "Bandage", away: "sports" },
-    { id: "game-face", name: "Game face", away: "sports" }, { id: "stars", name: "Stars", away: "talent" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache", away: "costume drama" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Beard" },
+    { id: "game-face", name: "Game face", away: "sports" }, { id: "stars", name: "Stars", away: "talent" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache", away: "costume drama" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Popcorn beard" }, { id: "full-beard", name: "Full beard" }, { id: "stubble", name: "Stubble" },
     { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+  ],
+  /** What color a mustache, a full beard or stubble is (`HAIRY`). Black is first, which the mustaches were before there was a choice. */
+  hairColor: [
+    { id: "black", name: "Black" }, { id: "brown", name: "Brown" }, { id: "ginger", name: "Ginger" }, { id: "blond", name: "Blond" }, { id: "gray", name: "Gray" },
   ],
   hat: [
     { id: "none", name: "No hat" }, { id: "usher", name: "Usher", away: "movies", over: true, sits: [23, 26] }, { id: "cap", name: "Cap", over: true, sits: [27, 29] }, { id: "beanie", name: "Beanie", over: true, sits: [27, 40] },
@@ -207,6 +211,10 @@ export const prizesOn = (outfit: Outfit) => PART_NAMES.flatMap((part) => { const
 export const putBack = (outfit: Outfit, parts: readonly Part[], had: Record<string, unknown>, box: number): Outfit =>
   parts.length ? drawable({ ...outfit, ...Object.fromEntries(parts.map((part) => [part, had[part]])) }, box) : outfit;
 
+/** The facial hair that comes in hair colors. The popcorn ones are the color of their popcorn. */
+export const HAIRY: ReadonlySet<Outfit["face"]> = new Set<Outfit["face"]>(["mustache", "curled-mustache", "full-beard", "stubble"]);
+/** With no facial hair to color, the color is the plain one, which keeps a code short (outfitCode.ts). */
+const trimmed = (outfit: Outfit): Outfit => (HAIRY.has(outfit.face) ? outfit : { ...outfit, hairColor: "black" });
 const make = (pick: (part: Part) => string) => Object.fromEntries(PART_NAMES.map((part) => [part, pick(part)])) as Outfit;
 /** Nothing picked yet: the popcorn its color used to come with, so nobody's box changes until they change it. */
 export const plainOutfit = (box: number): Outfit => ({ ...make((part) => PARTS[part][0].id), shape: SHAPES[box % 8]?.id ?? "mound" });
@@ -246,7 +254,7 @@ export const justPicking = (outfit: Outfit, picking: readonly string[]): Outfit 
 /** How many outfits someone can keep to put back on. A color isn't part of one: it could be somebody else's by then. */
 export const MOST_SAVED = 24;
 /** The parts that are only what color another one is. */
-const COLORS: readonly Part[] = ["ink", "dye", "tint"];
+const COLORS: readonly Part[] = ["ink", "dye", "tint", "hairColor"];
 /** What there is to see of an outfit, in words. */
 export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => !COLORS.includes(part) && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
@@ -257,12 +265,12 @@ const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.
  */
 export function firstOutfit(random: () => number = Math.random): Outfit {
-  return make((part) => {
+  return trimmed(make((part) => {
     const all = offered(part, [], []), often = OFTEN[part];
     if ((often !== undefined && random() >= often) || (part === "flavor" && random() < 0.35)) return all[0].id;
     const from = often === undefined ? 0 : 1;
     return all[from + Math.floor(random() * (all.length - from))].id;
-  });
+  }));
 }
 /** How often Surprise me puts on something from a show: seldom, so it's still something special (the owner's choice, 27 December 2026). */
 const FROM_A_SHOW = 0.25;
@@ -277,5 +285,5 @@ export function surpriseOutfit(sets: readonly ShowId[], random: () => number = M
     const { part, id } = one(set);
     on[part] = id;
   }
-  return make((part) => on[part] ?? outfit[part]);
+  return trimmed(make((part) => on[part] ?? outfit[part]));
 }

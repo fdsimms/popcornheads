@@ -23,16 +23,17 @@ export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[
   eyes: ["dots", "big", "wide", "lashes", "sleepy", "smiling", "wink", "side-eye", "brows", "starry", "love", "one", "laughing", "teary", "crying", "worried", "scared", "angry", "suspicious", "doubtful", "eye-roll", "dizzy"],
   glasses: ["none", "round", "square", "cat-eye", "3d", "shades", "hearts", "stars", "visor", "mask", "monocle", "eye-patch", "binoculars"],
   mouth: ["happy", "smile", "toothy", "buck-teeth", "tongue", "smirk", "cat", "fangs", "braces", "lipstick", "ooh", "gum", "laughing", "kiss", "gasp", "serious", "wobbly", "gritted", "frown", "pout", "wailing", "grub"],
-  face: ["none", "blush", "freckles", "beauty-mark", "whiskers", "bandage", "game-face", "stars", "mustache", "curled-mustache", "goatee", "beard", "mud", "camo", "bug-bites", "crabs"],
+  face: ["none", "blush", "freckles", "beauty-mark", "whiskers", "bandage", "game-face", "stars", "mustache", "curled-mustache", "goatee", "beard", "mud", "camo", "bug-bites", "crabs", "full-beard", "stubble"],
   hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs"],
   tint: ["red", "yellow", "teal", "blue", "pink", "white", "plum"],
   body: ["box", "tub", "paper-bag", "microwave-bag"],
   hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key", "bow-and-arrow"],
+  hairColor: ["black", "brown", "ginger", "blond", "gray"],
 };
 /** How many of each part a code has room for. There's the most for what every show brings more of. */
 export const ROOM: readonly (readonly [part: Part, most: number])[] = [
   ["print", 40], ["ink", 16], ["clothes", 60], ["shape", 24], ["flavor", 20], ["eyes", 40], ["glasses", 40], ["mouth", 40], ["face", 60], ["hat", 120], ["tint", 12], ["hand", 120], ["body", 20],
-  ["dye", 20],
+  ["dye", 20], ["hairColor", 12],
 ];
 
 /** Without I, L, O and U, which are easy to take for something else. */
