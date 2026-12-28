@@ -140,7 +140,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
     }
     setPicking(null);
   };
-  // A show has a card in History for each season.
+  // Each season of a show counts as one in History.
   const total = ready.reduce((n, r) => n + (r.pick!.kind === "show" ? r.seasons.length : 1), 0);
   const none = ready.find((r) => r.pick!.kind === "show" && !r.seasons.length);
   const add = async () => {

@@ -48,6 +48,8 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   kind: t.kind,
   name: t.name,
   season: t.season,
+  // Two shows can have the same name, so that's only for one that was typed in.
+  show: t.kind !== "show" ? null : t.source_id ? `${t.source}:${t.source_id}` : t.name.toLowerCase(),
   episodes: t.episodes,
   perNight: t.per_night,
   nights: t.nights ?? (t.kind === "show" && t.episodes ? Math.ceil(t.episodes / t.per_night) : null),
