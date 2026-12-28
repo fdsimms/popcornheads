@@ -31,6 +31,19 @@ export function dayText(date: string, today: string): string {
   return `${DAYS[weekday(date)]}, ${MONTHS[Number(m) - 1]} ${Number(d)}${year}`;
 }
 
+const LONG_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "February", from "2027-02". Only for a month in the year to come, so it needs no year. */
+export const monthText = (month: string) => LONG_MONTHS[Number(month.slice(5, 7)) - 1];
+/** When one that's waiting is back (`Title.back`). */
+export const backText = (back: string, today: string) =>
+  back.length === 7 ? `Back in ${monthText(back)}` : back <= today ? "New episodes are out" : `Back ${dayText(back, today)}`;
+/** This month and the eleven after it, to say when something is back. */
+export const comingMonths = (today: string) =>
+  Array.from({ length: 12 }, (_, i) => {
+    const m = Number(today.slice(5, 7)) - 1 + i;
+    return `${Number(today.slice(0, 4)) + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, "0")}`;
+  });
+
 /** "8:30 PM", from "20:30". */
 export function timeText(hhmm: string): string {
   const [h, m] = hhmm.split(":").map(Number);

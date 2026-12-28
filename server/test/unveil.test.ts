@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
 import { MIGRATIONS, openDb } from "../src/db.ts";
 import { type Placed, TALL, PLACES, backgroundsOf, goesIn, isAway, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
-import { COMES_UP, KNOCKING, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
+import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
 import { ACROSS, DRAPE, VALANCE, WAYS } from "../../web/src/ways.ts";
 
 const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now", watched: 0 };
@@ -96,7 +96,7 @@ describe("what happens when", () => {
   it("fits itself to how much is there", () => {
     // As many as one background can have in front of it.
     const most = Math.max(...PLACES.flatMap((p) => backgroundsOf(p.id).map((b) => THINGS.filter((t) => (t.from === p.id || t.from === p.show) && goesIn(t.id, b.id) && !isAway(t.id)).length)));
-    for (const way of ["in", "curtain"] as const) for (let n = 0; n <= most; n++) for (const people of [1, 4, 12]) {
+    for (const way of ["in", "doors", "curtain"] as const) for (let n = 0; n <= most; n++) for (const people of [1, 4, 12]) {
       const p = planOf(way, some(n), people), ups = [...p.up.values()];
       expect(p.up.size).toBe(n);
       for (const at of ups) expect(at > p.opens && at + COMES_UP < p.cheers).toBe(true);
@@ -104,17 +104,30 @@ describe("what happens when", () => {
       // Everybody has gone in before the leaves part.
       for (const at of p.leaves) expect(at + 0.56).toBeLessThan(p.opens);
       p.stops.reduce((was, s) => (expect(s.at).toBeGreaterThan(was), expect(s.until).toBeGreaterThan(s.at), s.until), p.opens);
-      expect(p.opens < p.back + 0.01 && p.back < p.cheers && p.cheers < p.shrinks && p.shrinks < p.ends).toBe(true);
+      expect(p.opens < p.back + 0.01 && p.back < p.cheers && p.cheers < p.shrinks && p.shrinks + GROWS < p.ends).toBe(true);
       expect(p.ends).toBeLessThan(15);
       if (n > 1) expect(p.ends).toBeGreaterThanOrEqual(planOf(way, [], people).ends);
     }
     expect(planOf("curtain", [], 4).ends).toBeLessThan(8);
-    // Somebody knocking first only puts it all off.
-    const straight = planOf("in", some(3), 4), knocked = planOf("in", some(3), 4, KNOCKING);
-    expect(knocked.ends).toBeCloseTo(straight.ends + KNOCKING);
-    expect(knocked.leaves[0]).toBeGreaterThan(KNOCKS.at(-1)!);
     // With nothing there yet, they still have a look around.
-    expect(planOf("in", [], 4).stops).toHaveLength(2);
+    for (const way of ["in", "doors"] as const) expect(planOf(way, [], 4).stops).toHaveLength(2);
+  });
+  it("opens the doors after the last knock, and has everybody walk while where they're looking moves", () => {
+    for (const n of [0, 1, 4]) for (const people of [1, 4, 12]) {
+      const p = planOf("doors", some(n), people);
+      expect(p.opens).toBeGreaterThan(KNOCKS.at(-1)! + 0.34);
+      // Nobody leaves the front row: they go through the doors in it.
+      expect(p.leaves).toEqual([]);
+      expect(p.walks).toHaveLength(p.stops.length);
+      expect(p.walks[0][0]).toBeGreaterThan(p.opens);
+      p.walks.forEach(([from, to], i) => {
+        expect(to).toBe(p.stops[i].at);
+        expect(from).toBeGreaterThanOrEqual(i ? p.stops[i - 1].until - 1e-9 : p.opens);
+      });
+      // The name is gone before anything comes up, and nothing moves anymore when they hop to their places, or there'd be two of everybody.
+      expect(p.title[1] + 0.52).toBeLessThan(p.stops[0].at);
+      for (const at of p.inside) expect(at >= p.back && at + HOPS_IN <= p.cheers).toBe(true);
+    }
   });
   it("shows everything that's there, one part after the other", () => {
     const JUNGLE = startWith({ kind: "show", name: SHOW.name, season: 1 });
@@ -126,14 +139,19 @@ describe("what happens when", () => {
     }
   });
   it("never looks past the edge of the picture, and has all of a part in view when it can", () => {
-    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1440, 900]]) for (const things of [[], some(1), all.slice(0, 7)]) for (const part of partsOf(things)) for (const closer of [1, 1.25]) {
-      const { x, y, z } = lookAt(part, w, h, closer), k = Math.min(w / WIDE, h / TALL);
+    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1440, 900]]) for (const things of [[], some(1), all.slice(0, 7)]) for (const part of [AHEAD, ...partsOf(things)]) for (const closer of [1, 1.25]) for (const row of [0, h * 0.3]) {
+      const { x, y, z } = lookAt(part, w, h, { closer, row }), k = Math.min(w / WIDE, h / TALL);
       expect(z).toBeGreaterThanOrEqual(1);
       expect(x <= 0 && x + w * z >= w - 1e-6 && y <= 0 && y + h * z >= h - 1e-6).toBe(true);
       // The middle of it is on the screen, whatever the shape of the window.
       const mid = x + (w / 2 + ((part.left + part.right) / 2 - WIDE / 2) * k) * z;
       expect(mid > 0 && mid < w).toBe(true);
     }
+  });
+  it("comes no closer than it's told to", () => {
+    const [part] = partsOf([fresh("street-pigeon")]);
+    expect(lookAt(part, 1440, 900).z).toBeGreaterThan(1.5);
+    expect(lookAt(part, 1440, 900, { most: 1.5 }).z).toBe(1.5);
   });
   it("has nothing in its drawings that a page here won't show", () => {
     for (const wide of [false, true]) for (const way of Object.values(WAYS)) {

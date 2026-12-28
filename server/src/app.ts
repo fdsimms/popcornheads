@@ -41,6 +41,7 @@ import { ID } from "../../shared/talk.ts";
 import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
+import { checkBack } from "./back.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { loudIn, addSeason, moreOf } from "./titles.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
@@ -421,6 +422,11 @@ export function createApp(deps: Deps) {
     const checked = checkOut(db, sources, deps.now, id).catch((e) => console.error("Couldn't look up whether it's out:", e));
     return Promise.race([checked, new Promise((done) => setTimeout(done, 2500).unref())]);
   };
+  /** So what was just set aside says when it's back. If this is slow, it finishes on its own. */
+  const backSoon = (ctx: Ctx) => {
+    const checked = checkBack(db, sources, deps.now, ctx.group.id).catch((e) => console.error("Couldn't look up when it's back:", e));
+    return Promise.race([checked, new Promise((done) => setTimeout(done, 2500).unref())]);
+  };
   change("/titles", async (ctx, b) => {
     const t = newTitle(b, b.to !== "past" && b.to !== "now");
     if (b.why !== undefined) t.why = act.line(b.why);
@@ -430,9 +436,12 @@ export function createApp(deps: Deps) {
       if (d) Object.assign(t, { art: t.art ?? d.art, hours: t.kind === "game" ? d.hours : null });
     }
     await colorSoon(t.art);
+    if (b.to === "now") {
+      act.addToNow(ctx, t, act.count(b.watched, 0, 200) ?? 0);
+      return backSoon(ctx);
+    }
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
-    if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
-    else if (b.to !== "past" && t.sourceId) await outSoon(id);
+    if (b.to !== "past" && t.sourceId) await outSoon(id);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
     if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
   });
@@ -452,7 +461,14 @@ export function createApp(deps: Deps) {
   change("/titles/:id/out", (ctx, b, id) => act.sayOut(ctx, id, b.out));
   change("/titles/:id/edit", (ctx, b, id) => act.editTitle(ctx, id, b));
   change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
-  change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
+  change("/titles/:id/start", async (ctx, _b, id) => {
+    act.startWatching(ctx, id);
+    await backSoon(ctx);
+  });
+  change("/titles/:id/stop", (ctx, _b, id) => {
+    act.stopAside(ctx, id);
+  });
+  change("/titles/:id/back", (ctx, b, id) => act.sayBack(ctx, id, b.month));
   change("/titles/:id/rate", (ctx, b, id) => act.rate(ctx, id, b.stars));
   change("/titles/:id/line", (ctx, b, id) => act.sayLine(ctx, id, b.line));
   change("/titles/:id/heart", (ctx, b, id) => act.heartEpisode(ctx, id, b.episode, b.on));
@@ -478,6 +494,10 @@ export function createApp(deps: Deps) {
     const t = getNow(db, ctx.group.id);
     act.logProgress(ctx, b.watched);
     lookPast(ctx, t);
+  });
+  change("/break", async (ctx) => {
+    act.takeBreak(ctx);
+    await backSoon(ctx);
   });
   change("/finish", (ctx, b) => {
     const t = getNow(db, ctx.group.id);

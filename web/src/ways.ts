@@ -11,7 +11,7 @@ export interface WayIn {
   again: string;
   /** What's behind all of it, so nothing shows through. */
   deep: string;
-  /** Its halves are doors, which open a crack to let everyone by and then swing all the way, on hinges at the sides of the screen. Without it they're pushed through and go by. */
+  /** Its halves are doors, which are knocked on and then swing open on hinges at the sides of the screen, for everyone to walk in between them. Without it they're pushed through and go by. */
   swings?: true;
   /** From the furthest away to the closest: the left half of each and the right half, which are moved apart to go through. Both are `ACROSS` wide for a phone, twice that for a wide window, and `UP` high with their bottom at 0. */
   rows: (wide: boolean) => readonly (readonly [left: string, right: string])[];
@@ -37,12 +37,12 @@ function thicket(wide: boolean): ReturnType<WayIn["rows"]> {
   return [0, 1, 2].map((row) => [far(half(row, -1), row), far(half(row, 1), row)] as const);
 }
 const WOOD = "#F6E9C8", RECESS = "#EADBB2", GILT = "#F2C14E";
-/** The apartment's tall double doors, with a molded panel above, one in the middle and one below, and a gilt handle. */
+/** The apartment's tall double doors, with a molded panel above, one in the middle and one below, and a gilt handle. Between the lower two is where the handle is, which has to show over the front row on Now and under the button there. */
 function doors(wide: boolean): ReturnType<WayIn["rows"]> {
-  const half = (wide ? ACROSS * 2 : ACROSS) / 2;
-  const panel = (y: number, h: number) => solid(tile(24, y, half - 48, h, 8), WOOD) + solid(tile(36, y + 12, half - 72, h - 24, 5), RECESS, THIN);
-  const door = solid(tile(0, -UP - 20, half, UP + 30, 0), WOOD) + panel(-UP + 40, 250) + panel(-420, 244) + panel(-122, 92) +
-    solid(oval(half - 18, -150, 11), GILT) + solid(oval(half - 18, -150, 4), WOOD, 1.6) + solid(tile(half - 22, -135, 8, 18, 4), GILT, THIN);
+  const half = (wide ? ACROSS * 2 : ACROSS) / 2, rail = wide ? -168 : -122;
+  const panel = (y: number, to: number) => solid(tile(24, y, half - 48, to - y, 8), WOOD) + solid(tile(36, y + 12, half - 72, to - y - 24, 5), RECESS, THIN);
+  const door = solid(tile(0, -UP - 60, half, UP + 120, 0), WOOD) + panel(-UP + 40, -450) + panel(-420, rail - 26) + panel(rail + 26, -26) +
+    solid(oval(half - 18, rail - 6, 11), GILT) + solid(oval(half - 18, rail - 6, 4), WOOD, 1.6) + solid(tile(half - 22, rail + 9, 8, 18, 4), GILT, THIN);
   return [[door, turn(`translate(${half * 2} 0) scale(-1 1)`, door)]];
 }
 /** Only drawn when there's something to go into. */

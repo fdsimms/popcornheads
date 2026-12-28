@@ -24,7 +24,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   // An idea can be added while picking what to do on a night, and then it goes back there. It has to take one night.
   const tonight = to === "shelf" && then === "instead";
   const from = tonight ? "/instead" : BACK[to];
-  const { say } = useApp();
+  const { s, say } = useApp();
   const [kind, setKind] = useState<Kind>(tonight ? "movie" : "show");
   // Something else is added by name: there's nowhere to look it up.
   const looks = kind !== "other";
@@ -63,6 +63,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
     <Page>
       <Back title={HEAD[to]} to={from} />
       <main>
+        {to === "now" && s.now && <p>{s.now.name} moves to Also on.</p>}
         {to === "shelf" ? <Choice label="What kind of thing?" value={kind} options={tonight ? [["movie", "Movie"], ["game", "Game"], ["other", "Something else"]] : [["show", "Show"], ["game", "Game"], ["movie", "Movie"], ["other", "Something else"]]} onPick={setKind} /> : <Choice label="Show or game?" value={kind} options={[["show", "Show"], ["game", "Game"]]} onPick={setKind} />}
         <Field label={NAME[kind][0]}>
           {(id) => <input id={id} type={looks ? "search" : "text"} value={q} onChange={(e) => setQ(e.target.value)} placeholder={NAME[kind][1]} autoComplete="off" autoFocus maxLength={80} />}

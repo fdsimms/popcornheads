@@ -35,7 +35,7 @@ const homeOf = (past: boolean) => (past ? "/history" : "/");
 /** Every episode with something to read back. */
 function Episodes({ id, from, q }: { id: string; from: string | null; q: string }) {
   const { s } = useApp();
-  const t = [s.visit?.title, s.now, ...s.history.map((p) => p.title), ...s.shelf].find((x) => x?.id === id);
+  const t = [s.visit?.title, s.now, ...s.history.map((p) => p.title), ...s.shelf, ...s.aside].find((x) => x?.id === id);
   const all = s.talked.filter((x) => x.title === id);
   if (!t || !all.length) return <Gone />;
   return (

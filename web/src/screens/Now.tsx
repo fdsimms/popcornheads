@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
 import { MyFace } from "../face.tsx";
+import { AlsoOn } from "../alsoOn.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
@@ -49,7 +50,7 @@ export function Now() {
             {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, stay, casts) => <RidingRow aboard={aboard} stay={stay} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
           </Poster>
         )}
-        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
+        {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} repeated={unveils.repeated} onDone={unveils.done} />}
         {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
         {!scenery?.full && <main>
           {/* One piece, so a wide window keeps it all in the column under the picture. */}
@@ -63,6 +64,7 @@ export function Now() {
               {s.together?.title.id !== s.now?.id && <Tonight />}
               {(s.now || s.night) && <NextNight />}
               <Prompts />
+              <AlsoOn />
             </div>
           )}
         </main>}
