@@ -7,6 +7,8 @@ set -e
 cd "$(dirname "$0")/.."
 # eas reads app.json here first, and the plugins in it need what's in node_modules. Only when package-lock.json has changed since.
 [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci
+# eas runs this too, but drops what it prints when it fails ("config --json exited with non-zero code: 1"), so run it here first to see why.
+EXPO_NO_DOTENV=1 node_modules/.bin/expo config --json >/dev/null
 DIR="${IOS_BUILDS_DIR:-$HOME/Builds}"
 mkdir -p "$DIR"
 OUT="$DIR/$(date +%Y-%m-%d_%H%M)_popcornheads.ipa"
