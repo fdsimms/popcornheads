@@ -13,7 +13,7 @@ import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts } from "../thoughts.tsx";
 import { Facts, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
 import { dueOn, isRight } from "../../../shared/questions.ts";
-import { copiesText, dayText, dustyWeeks, hoursText, listText, nightFor } from "../../../shared/rules.ts";
+import { copiesText, dayText, dustyWeeks, hoursText, listText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
 
 /**
@@ -74,6 +74,9 @@ function useMore(t: OneTitle) {
   return { more, nameOf: (n: number) => more?.episodes.find((e) => e.number === n)?.name || `Episode ${n}` };
 }
 
+/** For a row of facts. */
+const episodeLength = (more: ShowMore | null | undefined) => more?.minutes && `About ${runtimeText(more.minutes / 60)}`;
+
 const Part = ({ head, children }: { head: string; children: ReactNode }) => <section className="stack"><h2>{head}</h2>{children}</section>;
 
 /** Whose idea it was, for a row of facts. */
@@ -94,7 +97,7 @@ function AboutQuestions({ t, back }: { t: OneTitle; back: string }) {
 
 function Waiting({ t }: { t: OneTitle }) {
   const { s, act, busy, me, name, person } = useApp();
-  const missing = useMissing()(t), from = useFrom()(t);
+  const missing = useMissing()(t), from = useFrom()(t), { more } = useMore(t);
   const [open, setOpen] = useState(false), [saying, setSaying] = useState(false);
   const adder = person(t.addedBy), night = nightFor([s.night, s.after], t.id), waiting = dustyWeeks(t, s.today), mine = t.addedBy === me.id;
   // Picked, and waiting for what's on to end. The vote decided that, so it isn't an idea anyone can take back.
@@ -117,6 +120,7 @@ function Waiting({ t }: { t: OneTitle }) {
           rows={[
             ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date yet"}</span>],
             ["Episodes", t.kind === "show" && t.episodes],
+            ["Each one", episodeLength(more)],
             ["Length", lengthText(t)],
             ["To beat", t.hours !== null && `About ${hoursText(t.hours)}`],
             ["On", t.whereOn],
@@ -151,7 +155,7 @@ function Waiting({ t }: { t: OneTitle }) {
 /** For when a season's length is unknown or wrong, or they watch more or fewer at a time, or stop. */
 function Going({ t, here }: { t: OneTitle; here: string }) {
   const { s, act } = useApp();
-  const { nameOf } = useMore(t), missing = useMissing()(t), from = useFrom()(t), people = useNamed();
+  const { more, nameOf } = useMore(t), missing = useMissing()(t), from = useFrom()(t), people = useNamed();
   const back = `?${new URLSearchParams({ back: here })}`, game = t.kind === "game";
   // A movie or anything else that's one night is stopped from Now, where it's also finished.
   const once = t.kind === "movie" || t.kind === "other";
@@ -177,7 +181,7 @@ function Going({ t, here }: { t: OneTitle; here: string }) {
         </Part>
       )}
       <Part head="About it">
-        <Facts rows={[["On", t.whereOn], ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)], ["To beat", t.hours !== null && `About ${hoursText(t.hours)}`], ["Idea from", from], ["", missing && <span className="b">{missing}</span>]]} />
+        <Facts rows={[["On", t.whereOn], ["Episodes", episodeLength(more) && `${episodeLength(more)} each`], ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)], ["To beat", t.hours !== null && `About ${hoursText(t.hours)}`], ["Idea from", from], ["", missing && <span className="b">{missing}</span>]]} />
         <div className="tight">
           <Fix t={t} always />
           {t.hasAbout && <TitleAbout t={t} />}
@@ -267,6 +271,7 @@ function Finished({ p, here }: { p: Past; here: string }) {
             [p.quit ? "Stopped" : "Finished", p.finishedOn && dayText(p.finishedOn, s.today)],
             ["On", t.whereOn],
             ["Episodes", t.kind === "show" && (p.quit && t.episodes ? `${t.watched} of ${t.episodes}` : t.episodes)],
+            ["Each one", episodeLength(more)],
             ["Came out", more?.startOn && dayText(more.startOn.slice(0, 7), s.today)],
             // What was only put in History was never an idea.
             ["Idea from", p.finishedOn && from],

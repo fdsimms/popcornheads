@@ -1,6 +1,7 @@
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Boxes } from "./asking.tsx";
+import { heartD } from "./draw.ts";
 import { Ranks, Stars } from "./past.tsx";
 import { Speech } from "./speech.tsx";
 import { Field, Rate, moodOf, title } from "./ui.tsx";
@@ -94,28 +95,36 @@ export function favoriteText(ids: string[], me: string, name: (id: string) => st
   return `${ids.includes(me) ? (others ? "Your and " : "Your") : ""}${others && `${others}'s`} favorite`;
 }
 
-/** Everyone's favorite episode, and picking yours. `nameOf` is what an episode is called to somebody who may not have seen it. */
+/** Everyone's favorite episodes, and a heart for each of yours. `nameOf` is what an episode is called to somebody who may not have seen it. */
 export function Favorites({ p, nameOf }: { p: Past; nameOf: (n: number) => string }) {
   const { s, act, busy, me } = useApp();
-  const t = p.title, favorites = p.favorites ?? {}, mine = favorites[me.id] ?? null;
+  const t = p.title, hearts = p.hearts ?? {}, mine = hearts[me.id] ?? [];
   const last = p.quit ? t.watched : (t.episodes ?? 0);
-  const picked = [...new Set(Object.values(favorites))];
-  const [open, setOpen] = useState(!picked.length && last <= 12);
+  const picked = [...new Set(Object.values(hearts).flat())];
+  // A long season is only the ones with a heart, until you ask for all of it.
+  const long = last > 12;
+  const [open, setOpen] = useState(!picked.length && !long);
   if (t.kind !== "show" || last < 2 || !(me.id in p.ratings)) return null;
-  const list = Array.from({ length: last }, (_, i) => i + 1).filter((n) => open || picked.includes(n));
-  const pick = async (n: number) => {
-    if ((await act(`/titles/${t.id}/favorite`, { episode: n === mine ? null : n })) && last > 12) setOpen(false);
-  };
+  const all = open || !long;
+  const list = Array.from({ length: last }, (_, i) => i + 1).filter((n) => all || picked.includes(n));
   const row = (n: number) => {
-    const inside = <><b className="h">{n}</b><span className="b">{nameOf(n)}</span><Boxes of={s.people.filter((x) => favorites[x.id] === n)} /></>;
-    return <li key={n}>{open ? <button type="button" aria-pressed={n === mine} disabled={busy} onClick={() => void pick(n)}>{inside}</button> : <div>{inside}</div>}</li>;
+    const on = mine.includes(n);
+    return (
+      <li key={n}>
+        <button type="button" aria-pressed={on} disabled={busy} onClick={() => void act(`/titles/${t.id}/heart`, { episode: n, on: !on })}>
+          <b className="h">{n}</b>
+          <span className="b">{nameOf(n)}</span>
+          <Boxes of={s.people.filter((x) => x.id !== me.id && hearts[x.id]?.includes(n))} />
+          <svg className="heart" viewBox="0 0 24 24" aria-hidden="true"><path d={heartD(12, 12.6, 8.6)} /></svg>
+        </button>
+      </li>
+    );
   };
   return (
     <section className="stack">
-      <h2>{picked.length > 1 ? "Favorite episodes" : "Favorite episode"}</h2>
-      {open && !mine && <span>Tap yours</span>}
+      <h2>Favorite episodes</h2>
       {list.length > 0 && <ol className="eps">{list.map(row)}</ol>}
-      {!open ? <button className={mine ? "link" : "btn"} onClick={() => setOpen(true)}>{mine ? "Change my favorite" : "Pick your favorite"}</button> : picked.length > 0 && <button className="link" onClick={() => setOpen(false)}>Done</button>}
+      {long && (!open ? <button className={mine.length ? "link" : "btn"} onClick={() => setOpen(true)}>{mine.length ? "Change my favorites" : "Pick your favorites"}</button> : picked.length > 0 && <button className="link" onClick={() => setOpen(false)}>Done</button>)}
     </section>
   );
 }

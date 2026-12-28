@@ -26,7 +26,7 @@ import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
 // the voting is over and only to whoever is picking), other people's ratings until you've given your own, with what they say about it and
-// their favorite episode, and what's been said about a minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
+// their favorite episodes, and what's been said about a minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
 // `seenOn` (prizes.ts), and what a suggestion of something to wear does to `wantsFor` (wanted.ts). A guest only sees the night they're here for (`guestState`).
 
 /** Worked out once for each answer, since everyone's box is in it many times over. */
@@ -120,7 +120,7 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
 }
 
 const ratingsOf = (ctx: Ctx, titleId: string) =>
-  ctx.db.prepare("SELECT person_id AS who, stars, line, favorite FROM ratings WHERE title_id = ?").all(titleId) as { who: string; stars: number; line: string; favorite: number | null }[];
+  ctx.db.prepare("SELECT person_id AS who, stars, line, hearts FROM ratings WHERE title_id = ?").all(titleId) as { who: string; stars: number; line: string; hearts: string }[];
 
 /** Who couldn't make the night it was done instead of what was on. */
 const missedBy = (ctx: Ctx, t: TitleRow) =>
@@ -129,13 +129,15 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
 function pastView(ctx: Ctx, t: TitleRow): Past {
   const all = ratingsOf(ctx, t.id);
   const told = all.some((r) => r.who === ctx.me?.id) ? all : [];
+  const hearts = told.map((r) => [r.who, JSON.parse(r.hearts) as number[]] as const).filter(([, episodes]) => episodes.length);
   return {
     title: titleView(ctx, t),
     finishedOn: t.finished_on,
     addedBy: t.added_by,
     ratings: Object.fromEntries(told.map((r) => [r.who, r.stars])),
     lines: Object.fromEntries(told.filter((r) => r.line).map((r) => [r.who, r.line])),
-    favorites: Object.fromEntries(told.flatMap((r) => (r.favorite === null ? [] : [[r.who, r.favorite]]))),
+    hearts: Object.fromEntries(hearts),
+    favorites: Object.fromEntries(hearts.map(([who, [first]]) => [who, first])),
     rated: all.length,
     quit: t.status === "quit",
     missed: missedBy(ctx, t),
