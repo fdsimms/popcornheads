@@ -65,7 +65,9 @@ export interface TitleRow {
   source_id: string | null;
   added_by: string | null;
   why: string;
-  status: "shelf" | "picked" | "now" | "done" | "quit";
+  /** `now` is the one up front. One that's `aside` is on too, and waits under Also on. */
+  status: "shelf" | "picked" | "now" | "aside" | "done" | "quit";
+  back_on: string | null;
   watched: number;
   finished_on: string | null;
   /** How the scenery was when it was finished, as a JSON list (scenery.ts). */

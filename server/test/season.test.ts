@@ -244,6 +244,14 @@ describe("the shelf and History", () => {
     await a.Ben.post("/api/titles", { ...idea("Quarry"), to: "past" });
     expect(await a.Ana.no("/api/titles", idea("Quarry"))).toContain("already finished");
   });
+  it("puts one that's already on the shelf on Now", async () => {
+    const a = await setup();
+    const shelved = (await a.Ana.post("/api/titles", idea("Moss", { whereOn: "Hulu" }))).shelf[0];
+    const s = await a.Ben.post("/api/titles", idea("moss", { to: "now", watched: 3, episodes: 10 }));
+    expect(s.now).toMatchObject({ id: shelved.id, addedBy: shelved.addedBy, watched: 3, episodes: 10, whereOn: "Hulu" });
+    expect(s.shelf).toEqual([]);
+    expect(await a.Ana.no("/api/titles", idea("Moss", { to: "now" }))).toBe("You're watching Moss, season 1 now.");
+  });
   it("stops partway without asking for a rating", async () => {
     const a = await midSeason();
     const s = await a.Ana.post("/api/finish", { quit: true });

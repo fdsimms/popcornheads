@@ -11,9 +11,9 @@ import { A, DEMO, go } from "../route.tsx";
 import { talkPath } from "../saying.tsx";
 import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
-import { Facts, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
+import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
 import { dueOn, isRight } from "../../../shared/questions.ts";
-import { copiesText, dayText, dustyWeeks, hoursText, listText, nightFor, runtimeText } from "../../../shared/rules.ts";
+import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
 
 /**
@@ -25,8 +25,8 @@ export function Title({ id, back }: { id: string; back: string | null }) {
   const { s } = useApp();
   const [writing, write] = useState<Writing>(null);
   const t = titleIn(s, id) ?? (s.round?.picked?.id === id ? s.round.picked : undefined);
-  const past = s.history.find((p) => p.title.id === id), on = !!t && s.now?.id === t.id;
-  const home = back ?? (past ? "/history" : on ? "/" : "/shelf");
+  const past = s.history.find((p) => p.title.id === id), on = !!t && s.now?.id === t.id, aside = s.aside.some((x) => x.id === id);
+  const home = back ?? (past ? "/history" : on || aside ? "/" : "/shelf");
   if (!t) {
     return (
       <Page>
@@ -48,7 +48,7 @@ export function Title({ id, back }: { id: string; back: string | null }) {
           <Name as="h1" most={3} first>{t.name}</Name>
           {kindText(t) && <span className="b">{kindText(t)}</span>}
         </header>
-        {past ? <Finished p={past} here={here} writing={writing} write={write} /> : on ? <Going t={t} here={here} /> : <Waiting t={t} />}
+        {past ? <Finished p={past} here={here} writing={writing} write={write} /> : on || aside ? <Going t={t} here={here} aside={aside} /> : <Waiting t={t} />}
       </main>
     </Page>
   );
@@ -70,7 +70,7 @@ function useAsked<T>(path: string | null, ...when: unknown[]): T | null {
 /** What TVmaze has about it, and what to call an episode: only its number, unless you've seen it. */
 function useMore(t: OneTitle) {
   const { s } = useApp();
-  const seen = s.talked.filter((x) => x.title === t.id && x.done).length, others = [s.now, ...s.shelf, ...s.history.map((p) => p.title)].map((x) => x?.id).join();
+  const seen = s.talked.filter((x) => x.title === t.id && x.done).length, others = [s.now, ...s.aside, ...s.shelf, ...s.history.map((p) => p.title)].map((x) => x?.id).join();
   const more = useAsked<ShowMore>(t.kind === "show" && t.hasAbout ? `/titles/${t.id}/more` : null, t.watched, seen, others);
   return { more, nameOf: (n: number) => more?.episodes.find((e) => e.number === n)?.name || `Episode ${n}` };
 }
@@ -135,7 +135,7 @@ function Waiting({ t }: { t: OneTitle }) {
       </Part>
       {idea && (
         <div className="stack">
-          {!s.now && !t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
+          {!t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.${s.now ? ` ${s.now.name} moves to Also on.` : ""}`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
           <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Change it"}</button>
           {open && (
             <div className="note stack">
@@ -154,8 +154,8 @@ function Waiting({ t }: { t: OneTitle }) {
 // ===== What's on =====
 
 /** For when a season's length is unknown or wrong, or they watch more or fewer at a time, or stop. */
-function Going({ t, here }: { t: OneTitle; here: string }) {
-  const { s, act } = useApp();
+function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }) {
+  const { s, act, busy } = useApp();
   const { more, nameOf } = useMore(t), missing = useMissing()(t), from = useFrom()(t), people = useNamed();
   const back = `?${new URLSearchParams({ back: here })}`, game = t.kind === "game";
   // A movie or anything else that's one night is stopped from Now, where it's also finished.
@@ -164,13 +164,14 @@ function Going({ t, here }: { t: OneTitle; here: string }) {
   const asked = s.questions.some((q) => q.title === t.id) || s.later.some((x) => x.title === t.id), ask = canAsk(s, t);
   return (
     <>
+      {aside && <Aside t={t} />}
       {!once && (
         <div className="stack" style={{ gap: "0.5rem" }}>
           <span className="b">{game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes` : t.watched === 1 ? "1 episode so far" : `${t.watched} episodes so far`}</span>
           {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
         </div>
       )}
-      {t.kind === "show" && <Episodes key={t.watched} t={t} nameOf={nameOf} back={back} />}
+      {t.kind === "show" && <Episodes key={t.watched} t={t} nameOf={nameOf} back={back} aside={aside} />}
       {t.kind !== "show" && s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}${back}`} left={<Mark d={ICONS.talk} />} head="What everyone said" />}
       {(asked || ask || t.kind === "show") && (
         <Part head="Questions">
@@ -196,18 +197,39 @@ function Going({ t, here }: { t: OneTitle; here: string }) {
               <Stepper label="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} onChange={(episodes) => void act(`/titles/${t.id}/edit`, { episodes })} />
             </>
           )}
-          <Stop t={t} onStop={async () => { if (await act("/finish", { quit: true })) go("/"); }} />
+          {!aside && <Sure ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep it on" onYes={() => void act("/break")} />}
+          {!aside && <Stop t={t} onStop={async () => { if (await act("/finish", { quit: true })) go("/"); }} />}
         </Part>
       )}
+      {aside && <Stop t={t} onStop={async () => { if (await act(`/titles/${t.id}/stop`)) go("/"); }} />}
     </>
+  );
+}
+
+/** For one that's waiting under Also on. */
+function Aside({ t }: { t: OneTitle }) {
+  const { s, act, busy } = useApp();
+  return (
+    <div className="stack">
+      <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>{s.now ? "Switch to this" : t.kind === "game" ? "Start playing again" : "Start watching again"}</button>
+      {s.now && <span>{s.now.name} moves to Also on, and the nights you've set are for {t.name}.</span>}
+      {t.back?.length === 10 ? <span className="b">{backText(t.back, s.today)}</span> : <Field label="When is it back?" optional>
+        {(id) => (
+          <select id={id} value={t.back ?? ""} onChange={(e) => void act(`/titles/${t.id}/back`, { month: e.target.value || null })}>
+            <option value="">Pick a month</option>
+            {comingMonths(s.today).map((m) => <option key={m} value={m}>{monthText(m)}</option>)}
+          </select>
+        )}
+      </Field>}
+    </div>
   );
 }
 
 /** Which episodes there are, how each one can be read back, and which are next. A long season is cut to around where they are. */
 const LONG = 12;
-function Episodes({ t, nameOf, back }: { t: OneTitle; nameOf: (n: number) => string; back: string }) {
+function Episodes({ t, nameOf, back, aside }: { t: OneTitle; nameOf: (n: number) => string; back: string; aside: boolean }) {
   const { s } = useApp();
-  const last = t.episodes ?? t.watched + t.perNight, next = s.night && !s.night.instead ? dayText(s.night.on, s.today) : null;
+  const last = t.episodes ?? t.watched + t.perNight, next = !aside && s.night && !s.night.instead ? dayText(s.night.on, s.today) : null;
   const [all, setAll] = useState(last <= LONG);
   if (last < 1) return null;
   const from = all ? 1 : Math.max(1, t.watched - 4), to = all ? last : Math.min(last, t.watched + 4);
@@ -293,7 +315,7 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
 function Season({ t, x, here }: { t: OneTitle; x: ShowMore["seasons"][number]; here: string }) {
   const { s, act, busy } = useApp();
   const add = (watched: boolean) => void act(`/titles/${t.id}/season`, { season: x.number, watched });
-  const shelved = s.shelf.some((y) => y.id === x.id), at = s.now?.id === x.id ? "On now" : shelved ? "On the Shelf" : "In History";
+  const shelved = s.shelf.some((y) => y.id === x.id), at = s.now?.id === x.id ? "On now" : s.aside.some((y) => y.id === x.id) ? "Also on" : shelved ? "On the Shelf" : "In History";
   return (
     <div className="season-row">
       <span className="tight">
