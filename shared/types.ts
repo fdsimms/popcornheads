@@ -186,6 +186,8 @@ export interface Release {
   onShelf: boolean;
   /** What everyone gave the last one, lowest and highest, once you've rated it yourself. */
   liked: [number, number] | null;
+  /** The last one, which this follows: its id in History. */
+  after: string | null;
 }
 
 /** Something like what they've finished. */
@@ -203,6 +205,8 @@ export interface Suggestion {
   nights: number | null;
   /** What they finished that it's like. */
   because: string;
+  /** The one this is like, which they finished: its id in History. */
+  after: string | null;
 }
 
 export interface Past {
@@ -506,6 +510,18 @@ export interface FoundSeason {
 export interface About {
   show: string;
   season: string;
+}
+/** More about something suggested, for its page (screens/Suggested.tsx). */
+export interface MoreAbout extends About {
+  genres: string[];
+  /** The year it first aired or came out. */
+  year: string | null;
+  /** How many seasons a show has that have started. */
+  seasons: number | null;
+  /** Actors' names only, since who they play can give something away. */
+  cast: string[];
+  /** A trailer on YouTube. */
+  trailer: string | null;
 }
 
 /** What someone who opens the invite link sees before they've joined. */

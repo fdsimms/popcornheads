@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { blurb, premise } from "../src/sources.ts";
+import { blurb, liveSources, premise } from "../src/sources.ts";
+import { suggest } from "../src/suggest.ts";
+import { liveTmdb } from "../src/tmdb.ts";
 import { SHOWS, setup } from "./helpers.ts";
 
 describe("what a show is about", () => {
@@ -35,5 +37,52 @@ describe("what a show is about", () => {
     const s = await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1 });
     expect(s.shelf[0].hasAbout).toBe(false);
     expect((await a.Ana.call("GET", `/api/titles/${s.shelf[0].id}/about`)).status).toBe(404);
+  });
+});
+
+describe("more about something suggested", () => {
+  /** TVmaze and TMDB, with a show of two seasons that only has a trailer for the whole of it and for season 2. */
+  const sites = (seasons: number) => {
+    const asked: string[] = [];
+    const video = (key: string, type = "Trailer") => ({ results: [{ site: "YouTube", key, type, official: true }] });
+    const fake = (async (url: string) => {
+      asked.push(String(url));
+      const json = (x: unknown) => new Response(JSON.stringify(x));
+      if (url.includes("tvmaze.com/shows/1?")) {
+        return json({
+          id: 1, name: "One", summary: "<p>A family.</p>", genres: ["Drama"], premiered: "1999-01-10", externals: { imdb: "tt0000001" },
+          _embedded: { seasons: Array.from({ length: seasons }, (_, i) => ({ number: i + 1, premiereDate: "1999-01-10", summary: `<p>Season ${i + 1}.</p>` })), cast: [{ person: { name: "Ann Actor" }, character: { name: "Secret Twin" } }, { person: { name: "Ann Actor" } }] },
+        });
+      }
+      if (url.includes("/find/tt0000001")) return json({ tv_results: [{ id: 5 }] });
+      if (url.includes("/tv/5/season/2/videos")) return json(video("seasontwo_2"));
+      if (url.includes("/tv/5/videos")) return json(video("wholeshow_1"));
+      return json({ results: [] });
+    }) as typeof fetch;
+    return { sources: liveSources("test", fake, { tmdb: liveTmdb("k", fake) }), asked };
+  };
+
+  it("has the actors but not who they play, and that season's trailer", async () => {
+    expect(await sites(2).sources.more("show", "1", 2)).toEqual({
+      show: "A family.", season: "Season 2.", genres: ["Drama"], year: "1999", seasons: 2, cast: ["Ann Actor"], trailer: "https://www.youtube.com/watch?v=seasontwo_2",
+    });
+  });
+
+  it("takes no trailer from a later season, unless there's only the one", async () => {
+    expect((await sites(2).sources.more("show", "1", 1)).trailer).toBeNull();
+    expect((await sites(1).sources.more("show", "1", 1)).trailer).toBe("https://www.youtube.com/watch?v=wholeshow_1");
+  });
+
+  it("is read for a suggestion", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    await a.Ana.post("/api/titles", { kind: "show", name: SHOWS.pitt.name, season: 1, source: "tvmaze", sourceId: String(SHOWS.pitt.id), to: "past" });
+    a.sources.likes.set(String(SHOWS.pitt.id), ["a"]);
+    a.sources.similar.set("a", { sourceId: String(SHOWS.severance.id), name: "Severance", art: null, wide: null, whereOn: "", hours: null });
+    const { group_id } = a.db.prepare("SELECT group_id FROM people LIMIT 1").get() as { group_id: string };
+    await suggest(a.db, a.sources, group_id, a.now);
+    const [x] = (await a.Ana.state()).suggestions;
+    expect(x.after).toBeTruthy();
+    const got = await a.Ben.call("GET", `/api/suggestions/${x.id}/about`);
+    expect(got.body).toMatchObject({ show: a.sources.shows.get(String(SHOWS.severance.id))!.about });
   });
 });

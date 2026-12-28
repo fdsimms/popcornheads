@@ -31,6 +31,7 @@ paths:
   - "web/src/screens/Nights.tsx"
   - "web/src/screens/Paste.tsx"
   - "web/src/screens/Shelf.tsx"
+  - "web/src/screens/Suggested.tsx"
   - "web/src/screens/Suggestions.tsx"
   - "web/src/screens/Title.tsx"
   - "web/src/screens/Vote.tsx"
@@ -72,4 +73,7 @@ paths:
   is for everyone in the group, but not for guests.
 - **An episode's name is only shown to somebody who has seen it**, and another season is only its number, length and year (`moreOf`, `server/src/titles.ts`). How loud an episode got (`loudIn`) counts only
   the ones they're done with, and never what was said since. Its bars have no number, because pieces of popcorn are what somebody thinks and never a count.
+- **Something suggested has a page too** (`/new/:id`, `web/src/screens/Suggested.tsx`; the owner's choice, 28 December 2026, over a link that opens in place on the
+  card and over always saying it on the card). Whoever's reading it may not have seen any of it, so the cast is actors' names without who they play, and a show's
+  trailer is that season's, never another's (`sources.more`).
 - **The whole card is the link** (`Opens`, `web/src/opening.tsx`), under everything else on it. So anything new that can be tapped on a card goes above it, or a tap opens the page instead.

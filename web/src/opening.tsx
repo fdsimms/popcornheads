@@ -37,15 +37,16 @@ function morph(before: HTMLElement | null, after: () => HTMLElement | null, chan
 }
 
 /** What makes a whole card open its page. It's under everything else on the card that can be tapped (`.opens`, styles.css). */
-export function Opens({ t }: { t: Pick<Title, "id" | "kind" | "name" | "season"> }) {
+export function Opens({ t, to }: { t: Pick<Title, "id" | "kind" | "name" | "season">; /** A page of its own, for what isn't a title yet. */ to?: string }) {
+  const href = to ?? titlePath(t);
   return (
     <A
-      href={titlePath(t)} className="opens" aria-label={fullName(t)}
+      href={href} className="opens" aria-label={fullName(t)}
       onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
         left = { from: here(), at: scrollY };
-        morph(cardOf(t.id), page, () => go(titlePath(t)), true);
+        morph(cardOf(t.id), page, () => go(href), true);
       }}
     />
   );

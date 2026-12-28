@@ -6,6 +6,8 @@ export interface Igdb {
   games(slugs: string[]): Promise<Map<string, { art: string | null; hours: number | null }>>;
   /** The slugs of the games IGDB says are like one. */
   like(slug: string): Promise<string[]>;
+  /** The YouTube key of a game's trailer. */
+  trailer(slug: string): Promise<string | null>;
 }
 
 const SLUG = /^[a-z0-9]+(-+[a-z0-9]+)*$/;
@@ -32,6 +34,13 @@ export function liveIgdb(id: string, secret: string, fetcher: typeof fetch = fet
       if (!SLUG.test(slug)) return [];
       const [game] = await ask("games", `fields similar_games.slug; where slug = "${slug}"; limit 1;`);
       return ((game?.similar_games ?? []) as any[]).map((g) => String(g.slug)).filter((s) => SLUG.test(s));
+    },
+    async trailer(slug) {
+      if (!SLUG.test(slug)) return null;
+      const [game] = await ask("games", `fields videos.name,videos.video_id; where slug = "${slug}"; limit 1;`);
+      const videos = ((game?.videos ?? []) as any[]).filter((v) => /^[\w-]{11}$/.test(String(v.video_id)));
+      // IGDB keeps gameplay and interviews in the same list, told apart only by name.
+      return videos.find((v) => /trailer/i.test(String(v.name)))?.video_id ?? null;
     },
     async games(slugs) {
       const clean = [...new Set(slugs)].filter((s) => SLUG.test(s)).slice(0, 500);

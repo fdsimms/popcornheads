@@ -164,6 +164,7 @@ function releaseView(ctx: Ctx, r: ReleaseRow): Release {
     maybe: !!r.maybe,
     onShelf: !!r.title_id,
     liked: stars.length ? [Math.min(...stars), Math.max(...stars)] : null,
+    after: r.after_id,
   };
 }
 
@@ -308,6 +309,7 @@ export function stateFor(ctx: Ctx, webUrl: string, here: string[], card: string 
       hours: x.kind === "movie" ? x.hours : null,
       nights: x.kind === "game" && x.hours ? gameNights(x.hours, group.night_minutes) : null,
       because: x.after_name,
+      after: x.after_id,
     })),
     round: round ? roundView(ctx, round) : null,
     nextPickerId: nextPicker(everyone(ctx), group.last_picker_id).id,

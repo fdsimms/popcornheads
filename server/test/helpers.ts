@@ -12,7 +12,7 @@ import { sweepVotes } from "../src/questions.ts";
 import { type GameFacts, type ShowFacts, type Similar, type Sources, gameFacts, showFacts } from "../src/sources.ts";
 import { lookUp } from "../src/track.ts";
 import type { Volley } from "../../shared/thrown.ts";
-import type { State } from "../../shared/types.ts";
+import type { State, MoreAbout } from "../../shared/types.ts";
 
 // The real app over an in-memory database, with a clock the test moves and lookups that answer from saved ones.
 
@@ -64,6 +64,11 @@ export class FakeSources implements Sources {
   async about(id: string) {
     this.up();
     return this.abouts.get(id) ?? "";
+  }
+  async more(_kind: string, sourceId: string, season: number | null): Promise<MoreAbout> {
+    this.up();
+    const s = this.shows.get(sourceId);
+    return { show: s?.about ?? this.abouts.get(sourceId) ?? "", season: s?.seasons.find((x) => x.number === season)?.about ?? "", genres: [], year: null, seasons: null, cast: [], trailer: null };
   }
   async show(id: string) {
     this.up();

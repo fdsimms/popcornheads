@@ -1,7 +1,7 @@
 import { HttpError } from "./errors.ts";
 import type { Igdb } from "./igdb.ts";
 import type { Tmdb } from "./tmdb.ts";
-import type { Found, FoundSeason } from "../../shared/types.ts";
+import type { Found, FoundSeason, MoreAbout } from "../../shared/types.ts";
 import { type SeasonFacts, episodeCount, hasCome, runtimeText, seasonDates } from "../../shared/rules.ts";
 import { nameKey } from "../../shared/paste.ts";
 
@@ -20,6 +20,10 @@ export interface ShowFacts {
   imdb: string | null;
   /** What it's about, to read before watching. Empty when TVmaze doesn't say. */
   about: string;
+  genres: string[];
+  /** The day it first aired. */
+  premiered: string | null;
+  cast: string[];
   seasons: (SeasonFacts & { about: string; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
 }
 export interface GameFacts {
@@ -49,6 +53,11 @@ export interface Similar {
   hours: number | null;
 }
 export interface Sources {
+  /**
+   * Who's in something, its trailer and the rest of what's on its page while it's only suggested. `season` is the one a show is suggested at: another
+   * season's trailer can give it away, so only that one's is taken. Anything that can't be asked is left empty.
+   */
+  more(kind: "show" | "game" | "movie", sourceId: string, season: number | null): Promise<MoreAbout>;
   /** Things like one, the best match first, as numbers for `lookLike`. Shows and movies are TMDB's and games are IGDB's, so none without their keys. */
   like(kind: "show" | "game" | "movie", sourceId: string): Promise<string[]>;
   /** One of those, found where it's added from. Null when it isn't there, or isn't out. */
@@ -154,6 +163,9 @@ export function showFacts(s: any): ShowFacts {
     ended: s.status === "Ended",
     imdb: s.externals?.imdb ?? null,
     about: blurb(s.summary),
+    genres: (s.genres ?? []).map(String),
+    premiered: s.premiered || null,
+    cast: [...new Set(((s._embedded?.cast ?? []) as any[]).map((c) => String(c.person?.name ?? "")).filter(Boolean))],
     seasons: ((s._embedded?.seasons ?? []) as any[])
       .filter((x) => Number.isInteger(x.number) && x.number > 0)
       .map((x) => ({
@@ -326,13 +338,68 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
     for (const [k, v] of kept) if (Date.now() - v.at > KEEP) kept.delete(k);
     const had = kept.get(id);
     if (had) return had.show;
-    const s = await tv(`${TV}/shows/${id}?embed[]=seasons&embed[]=episodes&embed[]=images`, LATER);
+    const s = await tv(`${TV}/shows/${id}?embed[]=seasons&embed[]=episodes&embed[]=images&embed[]=cast`, LATER);
     if (!s) return null;
     const show = showFacts(s);
     kept.set(id, { at: Date.now(), show });
     return show;
   };
+  const youtube = (key: string | null) => (key ? `https://www.youtube.com/watch?v=${key}` : null);
+  /** A site that's down only means the page says less. */
+  const without = <T>(asked: Promise<T>, none: T): Promise<T> =>
+    asked.catch((e) => {
+      console.error("Couldn't get more about something:", e instanceof Error ? e.message : e);
+      return none;
+    });
+  const aboutOf = async (id: string): Promise<string> => {
+    if (!isId(id)) return "";
+    const had = abouts.get(id);
+    if (had && Date.now() - had.at < 24 * 60 * 60_000) return had.text;
+    const r = await wiki({ action: "wbgetentities", ids: id, props: "sitelinks", sitefilter: "enwiki" }, SOON);
+    const page = r?.entities?.[id]?.sitelinks?.enwiki?.title;
+    let text = "";
+    if (page) {
+      const q = new URLSearchParams({ action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", format: "json", formatversion: "2", titles: page });
+      text = premise(String((await wp(`${WP}?${q}`, SOON))?.query?.pages?.[0]?.extract ?? ""));
+    }
+    abouts.set(id, { at: Date.now(), text });
+    return text;
+  };
+  const CAST = 6;
+  const trailerOfShow = async (show: ShowFacts, season: number | null): Promise<string | null> => {
+    const id = also.tmdb && show.imdb ? await also.tmdb.showByImdb(show.imdb) : null;
+    if (!id) return null;
+    const own = await also.tmdb!.trailer("tv", id, season);
+    // With only the one season, the show's own trailer can't be for a later one.
+    return own ?? (show.seasons.length === 1 ? also.tmdb!.trailer("tv", id, null) : null);
+  };
   return {
+    async more(kind, sourceId, season) {
+      if (kind === "show") {
+        const s = await showById(sourceId);
+        const started = s?.seasons.filter((x) => x.startOn || x.dates.length).length;
+        return {
+          show: s?.about ?? "",
+          season: s?.seasons.find((x) => x.number === season)?.about ?? "",
+          genres: s?.genres ?? [],
+          year: s?.premiered?.slice(0, 4) ?? null,
+          seasons: started || null,
+          cast: s?.cast.slice(0, CAST) ?? [],
+          trailer: youtube(s ? await without(trailerOfShow(s, season), null) : null),
+        };
+      }
+      const show = await aboutOf(sourceId);
+      const item = isId(sourceId) ? (await without(entities([sourceId], SOON), []))[0] : null;
+      const ref = item && textOf(item, kind === "movie" ? "P4947" : "P5794");
+      const kinds = item ? linked(item, "P136").slice(0, 3) : [];
+      const genres = (await without(entities(kinds, SOON), [])).map(label).filter(Boolean).map((g) => g[0].toUpperCase() + g.slice(1));
+      const year = item ? (earliest(claims(item, "P577"))?.slice(0, 4) ?? null) : null;
+      const [cast, key] = await Promise.all([
+        kind === "movie" && ref && also.tmdb ? without(also.tmdb.cast(ref), []) : [],
+        ref ? without((kind === "movie" ? also.tmdb?.trailer("movie", ref, null) : also.igdb?.trailer(ref)) ?? Promise.resolve(null), null) : null,
+      ]);
+      return { show, season: "", genres, year, seasons: null, cast: cast.slice(0, CAST), trailer: youtube(key) };
+    },
     async like(kind, sourceId) {
       if (kind === "show") {
         const imdb = also.tmdb && (await showById(sourceId))?.imdb;
@@ -375,20 +442,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
       });
     },
     details: async (kind, ids) => detailsOf(kind, await entities(ids, LATER)),
-    async about(id) {
-      if (!isId(id)) return "";
-      const had = abouts.get(id);
-      if (had && Date.now() - had.at < 24 * 60 * 60_000) return had.text;
-      const r = await wiki({ action: "wbgetentities", ids: id, props: "sitelinks", sitefilter: "enwiki" }, SOON);
-      const page = r?.entities?.[id]?.sitelinks?.enwiki?.title;
-      let text = "";
-      if (page) {
-        const q = new URLSearchParams({ action: "query", prop: "extracts", exintro: "1", explaintext: "1", redirects: "1", format: "json", formatversion: "2", titles: page });
-        text = premise(String((await wp(`${WP}?${q}`, SOON))?.query?.pages?.[0]?.extract ?? ""));
-      }
-      abouts.set(id, { at: Date.now(), text });
-      return text;
-    },
+    about: aboutOf,
     // Not one of their lookups: pictures are plain files from their own server, with no limit on them.
     async picture(url) {
       if (!isPicture(url)) return null;

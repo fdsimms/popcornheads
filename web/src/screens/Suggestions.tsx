@@ -1,6 +1,5 @@
 import { useApp } from "../app.tsx";
 import { Choice, Page, title } from "../ui.tsx";
-import { TitleAbout } from "../about.tsx";
 import { Card } from "../card.tsx";
 import { useMissing } from "../have.tsx";
 import { Credits, Head } from "./Shelf.tsx";
@@ -35,22 +34,29 @@ export function Suggestions() {
   );
 }
 
-const KIND = { show: "Show", game: "Game", movie: "Movie", other: "" };
+export const KIND = { show: "Show", game: "Game", movie: "Movie", other: "" };
+export const newPath = (id: string) => `/new/${id}`;
+
+/** What can be done with one that's like something they finished, on its card and on its page. `after` is for leaving the page once it's gone. */
+export function LikeActions({ x, after }: { x: Suggestion; after?: () => void }) {
+  const { act, busy } = useApp();
+  const post = (what: string) => async () => {
+    if (await act(`/suggestions/${x.id}/${what}`)) after?.();
+  };
+  return (
+    <>
+      <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>
+      <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${x.name}`}>Not interested</button>
+    </>
+  );
+}
 
 function Like({ x }: { x: Suggestion }) {
-  const { act, busy } = useApp();
-  const post = (what: string) => () => void act(`/suggestions/${x.id}/${what}`);
   return (
     <Card
-      t={x}
+      t={x} opens={{ ...x, season: null }} to={newPath(x.id)}
       first={<span className="b">{KIND[x.kind]}</span>}
-      under={(
-        <>
-          <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>
-          <TitleAbout t={{ id: x.id, name: x.name, season: null }} from={`/suggestions/${x.id}`} />
-          <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${x.name}`}>Not interested</button>
-        </>
-      )}
+      under={<LikeActions x={x} />}
     >
       {x.nights && <span>{`About ${x.nights} ${x.nights === 1 ? "night" : "nights"}`}</span>}
       {x.hours && <span>{runtimeText(x.hours)}</span>}
@@ -60,7 +66,7 @@ function Like({ x }: { x: Suggestion }) {
   );
 }
 
-function facts(r: Release, today: string): string[] {
+export function facts(r: Release, today: string): string[] {
   const day = (d: string) => dayText(d, today);
   const end = r.endOn && `Last episode ${r.endGuessed ? "around " : ""}${day(r.endOn)}`;
   if (r.kind === "game") {
@@ -75,34 +81,45 @@ function facts(r: Release, today: string): string[] {
   return ["Announced", "No date yet"];
 }
 
-function One({ r }: { r: Release }) {
-  const { s, act, busy } = useApp();
-  const missing = useMissing()(r);
+/** What everyone gave the last one, which is only said once you've rated it. */
+export const likedText = (r: Release) => r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
+
+export function ReleaseActions({ r, after }: { r: Release; after?: () => void }) {
+  const { act, busy } = useApp();
   const out = r.state === "out";
-  const liked = r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
   const post = (what: string, body?: unknown) => () => void act(`/releases/${r.id}/${what}`, body);
+  const hide = async () => {
+    if (await act(`/releases/${r.id}/hide`)) after?.();
+  };
+  return r.maybe ? (
+    <>
+      <p>It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
+      <div className="row">
+        <button className="btn" disabled={busy} onClick={post("keep")}>Follow it</button>
+        <button className="btn" disabled={busy} onClick={hide}>Not interested</button>
+      </div>
+    </>
+  ) : (
+    <>
+      {r.onShelf ? <p className="b">It's on the shelf</p> : (out || r.state === "early" || r.state === "airing") && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
+      {!out && !r.onShelf && (
+        <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
+      )}
+      {!r.onShelf && <button className="link" disabled={busy} onClick={hide} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
+    </>
+  );
+}
+
+function One({ r }: { r: Release }) {
+  const { s } = useApp();
+  const missing = useMissing()(r);
+  const liked = likedText(r);
   return (
     <Card
-      t={r}
-      wide={out && !!r.wide}
+      t={r} opens={r} to={newPath(r.id)}
+      wide={r.state === "out" && !!r.wide}
       first={r.season ? <span className="b">Season {r.season}</span> : undefined}
-      under={r.maybe ? (
-        <>
-          <p>It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
-          <div className="row">
-            <button className="btn" disabled={busy} onClick={post("keep")}>Follow it</button>
-            <button className="btn" disabled={busy} onClick={post("hide")}>Not interested</button>
-          </div>
-        </>
-      ) : (
-        <>
-          {r.onShelf ? <p className="b">It's on the shelf</p> : (out || r.state === "early" || r.state === "airing") && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
-          {!out && !r.onShelf && (
-            <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
-          )}
-          {!r.onShelf && <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
-        </>
-      )}
+      under={<ReleaseActions r={r} />}
     >
       {facts(r, s.today).map((f) => <span key={f}>{f}</span>)}
       {liked && <span>{liked}</span>}

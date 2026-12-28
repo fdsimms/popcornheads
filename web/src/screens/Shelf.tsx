@@ -50,14 +50,14 @@ export function Credits() {
   return (
     <div className="stack g">
       <p>
-        Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers update both, so some dates may be missing or out of date. Game covers and times to beat come from <a href="https://www.igdb.com">IGDB</a>.
+        Shows come from <a href="https://www.tvmaze.com">TVmaze</a> and games from <a href="https://www.wikidata.org">Wikidata</a>. Volunteers update both, so some dates may be missing or out of date. Game covers, times to beat and trailers come from <a href="https://www.igdb.com">IGDB</a>.
       </p>
       <p>
         Descriptions of games and movies are shortened from <a href="https://en.wikipedia.org">Wikipedia</a>, under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" style={{ whiteSpace: "nowrap" }}>CC BY-SA 4.0</a> license.
       </p>
       <p>
         <img className="tmdb" src="/tmdb.svg" alt="TMDB" />
-        Movie posters and lengths come from <a href="https://www.themoviedb.org">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.
+        Movie posters, lengths and casts, and trailers for movies and shows, come from <a href="https://www.themoviedb.org">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.
       </p>
     </div>
   );
