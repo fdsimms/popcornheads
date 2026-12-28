@@ -3,7 +3,7 @@ import { bestMatch, nameKey, readList } from "../../shared/paste.ts";
 import type { Found } from "../../shared/types.ts";
 import { SHOWS, setup } from "./helpers.ts";
 
-const read = (text: string) => readList(text).map((l) => [l.name, l.season, ...(l.year ? [l.year] : [])]);
+const read = (text: string) => readList(text).map((l) => [l.name, l.seasons.at(-1) ?? null, ...(l.year ? [l.year] : [])]);
 
 describe("reading a pasted list", () => {
   it("takes one thing from each line and leaves out bullets, ratings and notes", () => {
@@ -17,6 +17,10 @@ describe("reading a pasted list", () => {
       ["Severance", 2], ["The Wire", 5], ["Slow Horses", 3], ["Fargo", 4], ["The Bear", 3], ["Lost", 3], ["Silo", 2], ["The Americans", 6], ["Dark", 3], ["Taskmaster", 9],
     ]);
     expect(read("The Sopranos (all seasons)\nVeep complete series")).toEqual([["The Sopranos", null], ["Veep", null]]);
+  });
+  it("finds every season it names", () => {
+    const seasons = (text: string) => readList(text).map((l) => (l.all ? "all" : l.seasons));
+    expect(seasons("Fargo s1-4\nLost, seasons 1, 2 and 5\nDark S01 to S03\nVeep seasons 1-3, 6\nThe Wire (all seasons)\nSilo season 2")).toEqual([[1, 2, 3, 4], [1, 2, 5], [1, 2, 3], [1, 2, 3, 6], "all", [2]]);
   });
   it("leaves numbers that belong to the name alone", () => {
     expect(read("Ocean's 8\n3 Body Problem\n1923\nBlake's 7\nBrooklyn Nine-Nine\nStation Eleven\nOvercooked 2\nX-Men '97\n9-1-1")).toEqual([
@@ -68,6 +72,15 @@ describe("adding the list", () => {
     await new Promise((done) => setTimeout(done, 20));
     expect((await a.Ana.state()).releases.map((r) => [r.name, r.season])).toEqual([["Severance", 3]]);
     expect(a.told("Ben")).toEqual([]);
+  });
+  it("gives each season of a show a card of its own, the latest on top", async () => {
+    const a = await setup();
+    const moss = { kind: "show", name: "Moss", seasons: [{ season: 1, episodes: 8 }, { season: 3, episodes: 6 }] };
+    const s = await a.Ana.post("/api/past", { titles: [moss, { kind: "show", name: "Quarry", season: 1 }] });
+    expect(s.history.map((p) => [p.title.name, p.title.season])).toEqual([["Moss", 3], ["Moss", 1], ["Quarry", 1]]);
+    // The most at once counts shows, not seasons.
+    const many = Array.from({ length: 100 }, (_, i) => ({ kind: "show", name: `Show ${i}`, seasons: [{ season: 1 }, { season: 2 }] }));
+    expect((await a.Ana.post("/api/past", { titles: many })).history.length).toBe(203);
   });
   it("adds none of it when something in it is wrong", async () => {
     const a = await setup();

@@ -419,8 +419,15 @@ export function createApp(deps: Deps) {
   });
   // A whole list of what they'd already finished.
   change("/past", (ctx, b) => {
-    const ids = act.addPast(ctx, (Array.isArray(b.titles) ? b.titles : []).map((t) => newTitle(t && typeof t === "object" ? t : {}, false)));
-    if (ids.length) lookSoon(ctx, ids);
+    const lines = (Array.isArray(b.titles) ? b.titles : []).map((raw) => {
+      const t = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+      // A show can come with several seasons. The latest goes first, so it's on top in History.
+      const seasons = t.kind === "show" && Array.isArray(t.seasons) ? t.seasons.slice(0, 60) : null;
+      if (!seasons) return [newTitle(t, false)];
+      return seasons.map((s) => newTitle({ ...t, ...(s && typeof s === "object" ? s : {}) }, false)).sort((x, y) => (y.season ?? 0) - (x.season ?? 0));
+    });
+    const ids = act.addPast(ctx, lines);
+    if (ids.length) lookSoon(ctx, [...new Set(ids)]);
   });
   change("/titles/:id/copy", (ctx, b, id) => act.sayCopy(ctx, id, b));
   change("/titles/:id/out", (ctx, b, id) => act.sayOut(ctx, id, b.out));

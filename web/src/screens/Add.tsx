@@ -3,7 +3,8 @@ import { SeasonAbout } from "../about.tsx";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
 import { A, go } from "../route.tsx";
-import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
+import { FoundRow, addedText, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
+import { SeasonPicker, picks } from "../seasons.tsx";
 import { useMissing } from "../have.tsx";
 import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
@@ -51,7 +52,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   const done = (name: string) => {
     if (to !== "past") return go(from);
     // Usually there are several to add, so it's ready for the next one.
-    say(`Added ${name}. Add another, or go back.`);
+    say(`${name} Add another, or go back.`);
     setChosen(null);
     setQ("");
   };
@@ -84,6 +85,10 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
       </main>
     </Page>
   );
+}
+
+function Episodes({ value, onChange }: { value: number | null; onChange: (n: number | null) => void }) {
+  return <Field label="How many episodes?" optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={200} value={value ?? ""} onChange={(e) => onChange(Number(e.target.value) || null)} placeholder="e.g. 8" />}</Field>;
 }
 
 /** How long a game takes, from its time to beat and how long this group's nights are. */
@@ -123,13 +128,15 @@ function PlayOn({ value, onChange }: { value: string; onChange: (v: string) => v
 }
 
 function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: Found; back: () => void; done: (name: string) => void }) {
-  const { act, busy } = useApp();
+  const { s: state, act, busy } = useApp();
   const [whereOn, setWhereOn] = useState(f.whereOn);
   const missing = useMissing()({ kind: f.kind, whereOn });
   const show = f.kind === "show";
   const known = f.sourceId !== "";
   const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { about: "", seasons: [], wide: null });
   const [season, setSeason] = useState(1);
+  // Something finished can be several seasons at once.
+  const [seasons, setSeasons] = useState<number[]>(known ? [] : [1]);
   const [about, setAbout] = useState("");
   useEffect(() => {
     if (show || !known) return;
@@ -152,21 +159,33 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
         setInfo(r);
         // Finished something: most likely up to its latest season. Starting something: most likely from the first.
         const s = to === "past" ? lastFinished(r) : r.seasons[0];
-        if (s) (setSeason(s.number), setEpisodes(s.episodes));
+        if (s) (setSeason(s.number), setSeasons([s.number]), setEpisodes(s.episodes));
       },
       // Fine without: the season can still be typed.
-      () => current && setInfo({ about: "", seasons: [], wide: null }),
+      () => current && (setInfo({ about: "", seasons: [], wide: null }), setSeasons([1])),
     );
     return () => {
       current = false;
     };
   }, [f, show, known, to]);
   const choose = (n: number) => (setSeason(n), setWatched(0), setEpisodes(info?.seasons.find((x) => x.number === n)?.episodes ?? null));
+  const several = show && to === "past";
   const send = async () => {
+    if (several) {
+      // With nothing looked up, how many episodes can only be said of one season.
+      const chosen = info?.seasons.length || seasons.length > 1 ? picks(info, seasons) : [{ season: seasons[0], episodes }];
+      const before = state.history.length;
+      const next = await act("/past", { titles: [toAdd(f, info, { whereOn, seasons: chosen })] });
+      if (!next) return;
+      const added = next.history.length - before;
+      return done(addedText(added, seasons.length - added, true));
+    }
     const body = { to, ...toAdd(f, info, { whereOn, ...(show ? { season, episodes } : { nights: Number(nights) || null }) }), watched };
-    if (await act("/titles", body)) done(show ? `${f.name}, season ${season}` : f.name);
+    if (await act("/titles", body)) done(to === "past" ? `Added ${f.name}.` : "");
   };
   const list = info?.seasons ?? [];
+  // What happens going in is read about one season: the latest picked.
+  const shown = several ? seasons.at(-1) : season;
   return (
     <>
       <header className="top">
@@ -187,8 +206,17 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
         ) : (
           <>
             {(info.about || about) && <p className="g">{info.about || about}</p>}
-            {show && (list.length ? (
-              <Field label={to === "past" ? "The last season you finished" : "Which season?"} hint={to === "past" ? "We'll tell you when the next one is out." : undefined}>
+            {several ? (
+              <>
+                <div className="field">
+                  <span className="b">The seasons you finished</span>
+                  <SeasonPicker name={f.name} info={info} picked={seasons} onPick={setSeasons} />
+                  <span className="g">We'll tell you when the next one is out.</span>
+                </div>
+                {!list.length && seasons.length === 1 && <Episodes value={episodes} onChange={setEpisodes} />}
+              </>
+            ) : show && (list.length ? (
+              <Field label="Which season?">
                 {(id) => (
                   <select id={id} value={season} onChange={(e) => choose(Number(e.target.value))}>
                     {list.map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>)}
@@ -198,17 +226,18 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             ) : (
               <>
                 <Stepper label="Season" value={season} min={1} max={60} onChange={setSeason} />
-                <Field label="How many episodes?" optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={200} value={episodes ?? ""} onChange={(e) => setEpisodes(Number(e.target.value) || null)} placeholder="e.g. 8" />}</Field>
+                <Episodes value={episodes} onChange={setEpisodes} />
               </>
             ))}
-            {show && <SeasonAbout key={season} season={season} text={list.find((x) => x.number === season)?.about ?? ""} />}
+            {show && shown != null && <SeasonAbout key={shown} season={shown} text={list.find((x) => x.number === shown)?.about ?? ""} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours != null && <Takes hours={f.hours} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && f.kind !== "game" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
-            <button className="btn main tall" disabled={busy} onClick={send}>{BUTTON[to]}</button>
+            {several && !seasons.length && <p className="bad">Tap a season you finished.</p>}
+            <button className="btn main tall" disabled={busy || several && !seasons.length} onClick={send}>{several && seasons.length > 1 ? `Add ${seasons.length} seasons to History` : BUTTON[to]}</button>
           </>
         )}
       </main>

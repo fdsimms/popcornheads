@@ -4,8 +4,10 @@ import type { Found } from "./types.ts";
 
 export interface Line {
   name: string;
-  /** The last season it mentions: 5 for "seasons 1-5". */
-  season: number | null;
+  /** The seasons it mentions, lowest first: 1 to 5 for "seasons 1-5". */
+  seasons: number[];
+  /** It says all of them. */
+  all: boolean;
   year: string | null;
 }
 
@@ -19,18 +21,33 @@ const SEASON = new RegExp(`(?:\\b(?:seasons?|series)\\s*|(?<=^|[\\s,(\\[\u2013\u
 const RANGE = /\s\(?\d{1,2}\s*[-\u2013\u2014]\s*\d{1,2}\)?\s*$/;
 const ALL = /\b(?:all|every|whole|complete|full)\s+(?:the\s+)?(?:seasons?|series)\b/i;
 
+/** "1-3, 5" is 1, 2, 3 and 5. */
+function seasonNumbers(text: string): number[] {
+  const out = new Set<number>();
+  let last = 0, gap = 0;
+  for (const m of text.matchAll(/\d+/g)) {
+    const n = Number(m[0]);
+    const range = last > 0 && /[-\u2013\u2014]|to\b|thr(?:ough|u)\b/i.test(text.slice(gap, m.index));
+    if (n > 0) for (let i = range && n > last ? last + 1 : n; i <= n; i++) out.add(i);
+    last = n;
+    gap = m.index + m[0].length;
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
 function readLine(raw: string): Line | null {
   let s = raw.slice(0, 200).replace(BULLET, "");
   const year = s.match(/[([]((?:19|20)\d\d)[)\]]/);
   if (year) s = s.replace(year[0], " ");
   const seasons = s.match(SEASON) ?? s.match(RANGE);
   if (seasons) s = s.replace(seasons[0], " ");
-  const numbers = (seasons?.[0].match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
+  const numbers = seasonNumbers(seasons?.[0] ?? "");
+  const all = ALL.test(s);
   s = s.replace(ALL, " ").replace(/\b\d(?:\.\d)?\s*\/\s*(?:5|10)\b/, " ");
   // A note after a dash ("Silo - so good") isn't part of the name.
   s = s.replace(/(\S)\s+[-\u2013\u2014]+(?:\s.*)?$/, "$1").replace(/[([]\s*[)\]]/g, " ");
   s = s.replace(/\s+/g, " ").trim().replace(/[\s,;:\u2013\u2014-]+$/, "").slice(0, 80);
-  return /[\p{L}\p{N}]/u.test(s) ? { name: s, season: numbers.length ? Math.max(...numbers) : null, year: year?.[1] ?? null } : null;
+  return /[\p{L}\p{N}]/u.test(s) ? { name: s, seasons: numbers, all, year: year?.[1] ?? null } : null;
 }
 
 /** One thing on each line, or a single line with commas between them. Bullets, numbers, ratings and notes are ignored, and so are repeats. */
@@ -40,7 +57,7 @@ export function readList(text: string): Line[] {
   const out: Line[] = [];
   for (const r of raw) {
     const l = readLine(r);
-    if (l && !out.some((o) => nameKey(o.name) === nameKey(l.name) && o.season === l.season && o.year === l.year)) out.push(l);
+    if (l && !out.some((o) => nameKey(o.name) === nameKey(l.name) && String(o.seasons) === String(l.seasons) && o.all === l.all && o.year === l.year)) out.push(l);
   }
   return out;
 }
