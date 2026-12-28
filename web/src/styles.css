@@ -196,6 +196,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .poster { position: relative; height: clamp(12rem, 35dvh, 19rem); overflow: hidden; background: linear-gradient(var(--soft) calc(100% - 4px), var(--page) 0); }
 .poster.more { height: clamp(11rem, 43dvh, 27rem); }
 .poster img { width: 100%; height: calc(100% - 4px); object-fit: cover; }
+/* What's drawn stops short too. An iPhone rounds a picture and the edge over it differently, and a line of it showed under the edge. */
+.poster:not(:has(> .scenery.full)) > :is(.scenery, .cover), .poster:not(:has(> .scenery.full)) > .backdrop > svg { clip-path: inset(0 0 4px); }
 .poster > .letter { position: absolute; inset: 0 0 1.5rem; display: flex; align-items: center; justify-content: center; font-size: clamp(6rem, 21dvh, 12rem); color: var(--title); text-shadow: 0 0.06em 0 var(--shade); }
 .edge { position: absolute; left: 0; bottom: -1px; pointer-events: none; }
 /* Under the name there's less room for it, and the next night should still show. */
