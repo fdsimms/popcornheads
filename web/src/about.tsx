@@ -9,7 +9,7 @@ export function SeasonAbout({ season, text }: { season: number; text: string }) 
   if (!text) return null;
   return (
     <>
-      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? `Hide season ${season}` : `About season ${season}`}</button>
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? `Hide season ${season} description` : `About season ${season}`}</button>
       {open && <p>{text}</p>}
     </>
   );
