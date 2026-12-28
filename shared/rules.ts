@@ -168,6 +168,17 @@ export const halfway = (t: Pick<Title, "episodes">, watched: number) => !!t.epis
 /** "Severance, season 2", or a game's name. */
 export const fullName = (t: { name: string; season: number | null }) => (t.season ? `${t.name}, season ${t.season}` : t.name);
 
+/** What's in History, with every season of a show together, where the first of them is in it. Anything else is by itself. */
+export function byShow<P extends { title: Pick<Title, "id" | "show"> }>(list: P[]): P[][] {
+  const all = new Map<string, P[]>();
+  for (const p of list) {
+    const key = p.title.show ? `show ${p.title.show}` : p.title.id, had = all.get(key);
+    if (had) had.push(p);
+    else all.set(key, [p]);
+  }
+  return [...all.values()];
+}
+
 /** "A, B, and C" */
 export const listText = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`);
 
