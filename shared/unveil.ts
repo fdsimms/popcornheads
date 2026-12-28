@@ -53,6 +53,8 @@ export interface Plan {
 
 /** How long it takes to fill the screen, and to go back. */
 export const GROWS = 0.65;
+/** How long it then takes to fade into the page. Not before it's back in its place, or everything is there twice, a little apart. */
+export const FADES = 0.15;
 /** How long something takes to come up, before it does what it does when it's tapped. */
 export const COMES_UP = 0.7;
 /** How long it takes to look from one part to the next. */
@@ -87,7 +89,7 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
     const opens = 3.05, row = [...things].sort((a, b) => a.x - b.x), apart = Math.min(0.35, 2.4 / Math.max(1, row.length));
     row.forEach((p, i) => up.set(p.id, opens + 0.9 + i * apart));
     const cheers = Math.max(opens + 1.3, ...[...up.values()].map((at) => at + COMES_UP + 0.4)), shrinks = cheers + 2;
-    return { leaves: [], walks: [], title: [1.05, shrinks - 0.55], opens, stops: [], up, back: opens, inside: [], cheers, shrinks, ends: shrinks + GROWS };
+    return { leaves: [], walks: [], title: [1.05, shrinks - 0.55], opens, stops: [], up, back: opens, inside: [], cheers, shrinks, ends: shrinks + GROWS + FADES };
   }
   // The doors open soon after the last knock, and the name is up while everyone goes through them, so there's never a wait with nothing moving.
   const doors = way === "doors", opens = doors ? KNOCKS[2] + 0.55 : 2.95;
@@ -101,7 +103,7 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
     return { ...part, ids, at: from, until };
   });
   const back = at + 0.2, inside = doors ? each(back, 0.07, 0.3) : each(back - 0.4, 0.13, 0.8), cheers = back + (doors ? 0.85 : 0.75), shrinks = cheers + 1.15;
-  return { leaves: doors ? [] : each(0.5, 0.17, 0.9), walks, title: doors ? [opens + 0.75, opens + 2.05] : [1.45, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS };
+  return { leaves: doors ? [] : each(0.5, 0.17, 0.9), walks, title: doors ? [opens + 0.75, opens + 2.05] : [1.45, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS + FADES };
 }
 
 const between = (low: number, v: number, high: number) => Math.min(high, Math.max(low, v));

@@ -213,18 +213,20 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
     go(whole, shrinks, GROWS, [{ transform: home }, { transform: at }], SMOOTH, "forwards");
     go(root, shrinks, GROWS, [{ clipPath: open }, { clipPath: cut }], SMOOTH, "forwards");
     // The front row on Now is a little higher up and further apart, so each comes from where they are there and ends up there. Otherwise there are two of everybody as this goes.
-    const seats = [...poster!.querySelectorAll(".seats > span")].map((el) => el.getBoundingClientRect()), places = $$(".view .seats > span");
+    const seats = [...poster!.querySelectorAll<HTMLElement>(".seats > span")], places = $$(".view .seats > span");
     if (seats.length === stand.length) stand.forEach((mine, i) => {
-      const it = seats[i], x = (it.left + it.width / 2 - left) / small - mine.left - mine.width / 2, y = (it.bottom - top) / small - mine.bottom;
-      const there = { translate: `${x}px ${y}px`, scale: `${it.width / small / mine.width}` }, here = { translate: "0px 0px", scale: "1" };
-      go(before[i], 0, GROWS, [there, here], SMOOTH);
-      go(places[i], shrinks, GROWS, [here, there], SMOOTH, "forwards");
+      const it = seats[i].getBoundingClientRect(), x = (it.left + it.width / 2 - left) / small - mine.left - mine.width / 2, y = (it.bottom - top) / small - mine.bottom;
+      const scale = `${it.width / small / mine.width}`, here = { translate: "0px 0px", scale: "1" };
+      // Whoever is in the canoe sits higher up in it there. It's the canoe that says how high, so at the end they're in their place already (`--moves`, styles.css).
+      const sits = seats[i].matches(".aboard") ? (parseFloat(getComputedStyle(seats[i]).getPropertyValue("--lift")) || 0) / small : 0;
+      go(before[i], 0, GROWS, [{ translate: `${x}px ${y - sits}px`, scale }, here], SMOOTH);
+      go(places[i], shrinks, GROWS, [here, { translate: `${x}px calc(var(--moves, 1) * ${y}px)`, scale }], SMOOTH, "forwards");
     });
   }
   // Nobody can see the rest of the page meanwhile, and a phone has enough to draw. Not by `visibility`: what a drawing in here is cut to is looked up by its
   // id, which finds the same one on the page first, and when that's hidden the stripes on a box and what's out of the windows are gone in here too.
   for (const el of document.body.children) if (el !== root) go(el, GROWS, shrinks - GROWS, [{ opacity: 0 }, { opacity: 0 }], "linear", "none");
-  const all = go(root, 0, ends, [{ opacity: 1 }, { opacity: 1, offset: 1 - 0.2 / ends }, { opacity: 0 }], "linear")!;
+  const all = go(root, 0, ends, [{ opacity: 1 }, { opacity: 1, offset: (shrinks + GROWS) / ends }, { opacity: 0 }], "linear")!;
   all.onfinish = done;
   go($(".skip"), 0.4, 0.3, [{ opacity: 0 }, { opacity: 1 }]);
   go($(".skip"), shrinks, 0.2, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");

@@ -1463,6 +1463,7 @@ button.band { cursor: pointer; }
 .unveil-whole .seats > span { flex-basis: max(5.5rem, min(16cqw, 29cqh)); transform-origin: 50% 100%; }
 .unveil-whole .seats > span > span { display: block; transform-origin: 50% 100%; }
 .unveil-whole .seats > .aboard > span { translate: 0 calc(-1 * var(--lift)); }
+.unveil-whole .seats > .aboard { --moves: 0; transform-origin: 50% calc(100% - var(--lift)); }
 .unveil-whole > .before { inset: auto 1rem 0.3rem; }
 .unveil-whole .piece { position: absolute; left: 37%; bottom: 55%; width: 26%; opacity: 0; }
 .unveil-whole > .billing { --across: min(78cqw, 25rem, 56cqh); inset: calc(var(--notch) + 14cqh) auto auto 50%; width: var(--across); margin-left: calc(var(--across) / -2); opacity: 0; text-align: center; }

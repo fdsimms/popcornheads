@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
 import { MIGRATIONS, openDb } from "../src/db.ts";
 import { type Placed, TALL, PLACES, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
-import { AHEAD, COMES_UP, HOPS_IN, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
+import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
 import { ACROSS, DRAPE, VALANCE, WAYS } from "../../web/src/ways.ts";
 
 const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now", watched: 0 };
@@ -104,7 +104,7 @@ describe("what happens when", () => {
       // Everybody has gone in before the leaves part.
       for (const at of p.leaves) expect(at + 0.56).toBeLessThan(p.opens);
       p.stops.reduce((was, s) => (expect(s.at).toBeGreaterThan(was), expect(s.until).toBeGreaterThan(s.at), s.until), p.opens);
-      expect(p.opens < p.back + 0.01 && p.back < p.cheers && p.cheers < p.shrinks && p.shrinks < p.ends).toBe(true);
+      expect(p.opens < p.back + 0.01 && p.back < p.cheers && p.cheers < p.shrinks && p.shrinks + GROWS < p.ends).toBe(true);
       expect(p.ends).toBeLessThan(15);
       if (n > 1) expect(p.ends).toBeGreaterThanOrEqual(planOf(way, [], people).ends);
     }
