@@ -78,18 +78,29 @@ describe("a show's page", () => {
   });
 });
 
-describe("a favorite episode", () => {
-  it("is one they watched, of a show", async () => {
+describe("favorite episodes", () => {
+  it("are ones they watched, of a show, as many as they like", async () => {
     const a = await setup();
     const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Moss", season: 1, episodes: 8, to: "now", watched: 3 });
     await a.Ana.post("/api/finish", { quit: true });
     await a.Ana.post(`/api/titles/${now!.id}/rate`, { stars: 1 });
-    for (const episode of [0, 4, 1.5, "2"]) expect(await a.Ana.no(`/api/titles/${now!.id}/favorite`, { episode })).toBe("Pick an episode you've watched.");
-    expect((await a.Ana.post(`/api/titles/${now!.id}/favorite`, { episode: 3 })).history[0].favorites).toEqual({ [a.ids.Ana]: 3 });
+    for (const episode of [0, 4, 1.5, "2"]) expect(await a.Ana.no(`/api/titles/${now!.id}/heart`, { episode, on: true })).toBe("Pick an episode you've watched.");
+    const heart = async (episode: number, on: boolean) => (await a.Ana.post(`/api/titles/${now!.id}/heart`, { episode, on })).history[0].hearts;
+    await heart(3, true);
+    await heart(1, true);
+    expect(await heart(3, true)).toEqual({ [a.ids.Ana]: [3, 1] });
+    expect(await heart(3, false)).toEqual({ [a.ids.Ana]: [1] });
+    expect(await heart(1, false)).toEqual({});
+    // A page from before hearts changes the first one only.
+    await heart(1, true);
+    await heart(2, true);
+    const old = async (episode: number | null) => (await a.Ana.post(`/api/titles/${now!.id}/favorite`, { episode })).history[0].hearts;
+    expect(await old(3)).toEqual({ [a.ids.Ana]: [3, 2] });
+    expect(await old(null)).toEqual({ [a.ids.Ana]: [2] });
     const { history } = await a.Ana.post("/api/titles", { kind: "game", name: "Quarry", to: "past" });
     const game = history.find((p) => p.title.name === "Quarry")!.title.id;
     await a.Ana.post(`/api/titles/${game}/rate`, { stars: 4 });
-    expect(await a.Ana.no(`/api/titles/${game}/favorite`, { episode: 1 })).toBe("Pick an episode you've watched.");
+    expect(await a.Ana.no(`/api/titles/${game}/heart`, { episode: 1, on: true })).toBe("Pick an episode you've watched.");
   });
 });
 

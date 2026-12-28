@@ -128,11 +128,11 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   const as = (x: Who) => contextFor(db, groupId, getPeople(db, groupId).find((p) => p.id === idOf(x))!, now);
   const { today } = as("you");
 
-  const rate = db.prepare("INSERT INTO ratings (title_id, person_id, stars, line, favorite) VALUES (?, ?, ?, ?, ?)");
+  const rate = db.prepare("INSERT INTO ratings (title_id, person_id, stars, line, hearts) VALUES (?, ?, ?, ?, ?)");
   for (const { t, daysAgo, theirs, yours } of PAST) {
     const id = addTitle(as(0), t, "done", addDays(today, -daysAgo));
-    theirs.forEach(([stars, line, favorite], i) => rate.run(id, them[i].id, stars, line, favorite));
-    if (yours) rate.run(id, you.id, yours, "", null);
+    theirs.forEach(([stars, line, hearts], i) => rate.run(id, them[i].id, stars, line, JSON.stringify(hearts)));
+    if (yours) rate.run(id, you.id, yours, "", "[]");
   }
   const on = addTitle(as(0), ON, "shelf");
   startWatching(as(0), on, WATCHED);

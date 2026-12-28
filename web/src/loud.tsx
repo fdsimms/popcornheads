@@ -23,7 +23,7 @@ export function LoudEpisodes({ p, loud, nameOf, back }: { p: Past; loud: Loud[];
   if (!on || loud.length < 3) return null;
   const t = p.title, by = person(on.said?.by ?? null);
   const talk = s.talked.find((x) => x.title === t.id && x.episode === on.episode);
-  const fans = s.people.filter((x) => p.favorites?.[x.id] === on.episode);
+  const fans = s.people.filter((x) => p.hearts?.[x.id]?.includes(on.episode));
   return (
     <section className="stack">
       <h2>How loud you all got</h2>

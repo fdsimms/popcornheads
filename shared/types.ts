@@ -211,8 +211,10 @@ export interface Past {
   addedBy: string | null;
   /** Ratings by person. Empty until you've given yours. */
   ratings: Record<string, number>;
-  /** What each of them says about it, and their favorite episode, for whoever has said. Empty until you've given your rating, as those are. */
+  /** What each of them says about it, and the episodes they gave a heart, for whoever has said. Empty until you've given your rating, as those are. */
   lines?: Record<string, string>;
+  hearts?: Record<string, number[]>;
+  /** The first of each one's hearts, for a page opened before there were hearts. */
   favorites?: Record<string, number>;
   rated: number;
   quit: boolean;
