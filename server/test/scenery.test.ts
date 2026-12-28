@@ -190,7 +190,7 @@ describe("what's around everyone on Now", () => {
     expect([nine.backgrounds, nine.things.map((p) => p.id)]).toEqual([["apartment"], ["portrait", "cafe-table", "flower-bucket", "street-pigeon"]]);
     await a.Ana.post("/api/progress", { watched: 10 });
     const there = (await a.Ben.post("/api/scenery", { background: "venice" })).scenery!;
-    expect([there.background, there.backgrounds, there.things.map((p) => p.id)]).toEqual(["venice", ["apartment", "venice"], ["model-in-red", "model-in-teal", "model-in-yellow"]]);
+    expect([there.background, there.backgrounds, there.things.map((p) => p.id)]).toEqual(["venice", ["apartment", "venice"], ["model-in-red", "model-in-teal", "model-in-yellow", "gondolier"]]);
     expect(await a.Ana.no("/api/scenery", { take: "portrait" })).toBe("Pick something to move or take away.");
     // Moving something there leaves the apartment as it was.
     await a.Ana.post("/api/scenery", { put: { ...fresh("model-in-red"), x: 300 } });

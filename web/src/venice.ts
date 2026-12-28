@@ -49,10 +49,33 @@ const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashe
   );
 };
 const VIEW = "-64 -160 128 176";
-export const VENICE: Record<Extract<ThingId, "model-in-red" | "model-in-teal" | "model-in-yellow">, { svg: string; view: string }> = {
+
+// ===== The gondolier =====
+
+const HULL = "#2B2233";
+/** Nobody in particular either: a popcornhead in a striped shirt and a straw hat, standing 170 down as the others do. */
+const rower = () => {
+  const skin = "#F9C22E", art = heapArt("big", "butter"), pieces = fullHeap("big", "in", "box"), face = { mood: "in", x: 0, y: 0, skin } as const;
+  const heap = (["line", "corn"] as const).map((k) => pieces.map((p) => turn(`translate(${p.x} ${p.y})`, art[p.id][k])).join("")).join("");
+  return (
+    heap + solid(BODIES.box.front, skin) + BODIES.box.rim!(skin) + EYES.smiling(face, false) + MOUTHS.smirk("in") +
+    solid("M29 130H91L87 170H33Z", "#FFF6DC", THIN) + pen("M30 140H90M31 151H89M32 162H88", 5, "#27407A") +
+    solid(oval(60, 24, 40, 9), "#E9C46A", THIN) + solid("M40 23Q40 2 60 2Q80 2 80 23Z", "#E9C46A", THIN) + solid("M41 15H79L80 23H40Z", "#C8203A", 1.6)
+  );
+};
+/** A long black boat with its comb of iron at the front, and whoever rows it standing at the back with the oar in the water. */
+const gondolier =
+  part("rocks",
+    turn("translate(-78 -167) scale(.84)", rower()) +
+    solid("M-112 -62Q-92 -6 -40 -4H38Q92 -6 114 -66L96 -38Q70 -24 30 -24H-40Q-80 -26 -98 -46Z", HULL, THIN) + pen("M-94 -38Q-70 -16 -34 -15H36Q72 -16 98 -38", 2.4, GOLD) +
+    solid("M113 -66l9 -12v34h-7v-5h-9v-5h9v-4h-8v-5h7Z", "#B8C4D4", 1.6) + solid(tile(2, -33, 40, 12, 5), "#C8203A", THIN) +
+    turn("translate(-14 -88)", part("rows", pen("M-12 -20L58 78", 6, "#8A5733") + solid("M50 64L68 82L62 94L46 74Z", "#8A5733", THIN) + solid(oval(0, -3, 7), "#F9C22E", THIN) + solid(oval(16, 19, 7), "#F9C22E", THIN))),
+  ) + pool(112, 14, WADED) + pen("M-112 -14q16 6 32 0t32 0M16 -13q16 6 32 0t32 0t32 0", 2.6, "#E8F6F4");
+export const VENICE: Record<Extract<ThingId, "model-in-red" | "model-in-teal" | "model-in-yellow" | "gondolier">, { svg: string; view: string }> = {
   "model-in-red": { svg: model("#F6E9C8", "#C8203A", "tower", "sleepy"), view: VIEW },
   "model-in-teal": { svg: model("#F78CBB", "#1FB5A6", "swoop", "lashes"), view: VIEW },
   "model-in-yellow": { svg: model("#B9A4DB", "#F9C22E", "big", "side-eye"), view: VIEW },
+  gondolier: { svg: gondolier, view: "-124 -190 256 202" },
 };
 
 // ===== The square =====
@@ -76,14 +99,18 @@ const skyline = (c: Colors, light: Light) => {
       bit([0.18, 0.6].map((q) => tile(x + d + w * q, -176 - h, 9, 12, 4)).join(""), lit)).join(""));
 };
 const cloud = (x: number, y: number) => bit(oval(x, y, 22, 8) + oval(x + 18, y - 6, 15, 11) + oval(x + 36, y, 19, 7), "#FFFFFF", 0.4);
-const gull = (x: number, y: number) => pen(`M${x - 11} ${y}q6 -8 11 0q5 -8 11 0`, 2.2);
+const gull = (x: number, y: number, k = 1, tilt = 0) => turn(`translate(${x} ${y}) rotate(${tilt}) scale(${k})`, pen("M-11 0q6 -8 11 0q5 -8 11 0", 2.2 / k));
+/** A few of them, never the same few twice in a row. */
+const GULLS = [
+  [[190, -346, 1, 0], [218, -334, 1, 0]],
+  [[140, -338, 0.7, -12], [168, -354, 1.15, 6], [186, -330, 0.6, 10]],
+  [[232, -348, 0.85, 14]],
+  [[96, -326, 0.6, 0], [112, -340, 0.75, -8], [150, -352, 1, -4], [168, -332, 0.55, 8]],
+] as const;
 /** Lights strung from column to column, and a red banner at every other one. */
 const strings = (c: Colors, light: Light) =>
   across(128, (x, i) => pen(`M${x + 6} -288Q${x + 70} -248 ${x + 134} -288`, 1.6) + solid([0.2, 0.4, 0.6, 0.8].map((q) => oval(x + 6 + 128 * q, -282 + 80 * q * (1 - q) + 1, 3.6)).join(""), light === "day" ? "#FFF6DC" : "#FFD98A", 1.2) +
     (i % 2 ? solid(`M${x - 4} -284h20v56l-10 -10l-10 10Z`, "#C8203A", 1.6) + solid(oval(x + 6, -262, 6), GOLD, 1.4) : "")) + pen(`M${FROM} -358H${TO}`, 2, c.shade);
-/** A gondola tied up behind the runway. */
-const gondola = (x: number, y: number) =>
-  turn(`translate(${x} ${y})`, solid("M-66 -16Q-40 6 0 6Q44 6 70 -26L60 -8Q40 -2 0 -2Q-40 -2 -58 -18Z", "#2B2233", THIN) + pen("M70 -26l4 -8M-66 -16l-4 -6", 3) + solid(tile(-14, -12, 30, 10, 3), "#C8203A", 1.6));
 /** A striped post for tying a boat to, standing in the water. */
 const post = (x: number, y: number) =>
   solid(tile(x - 5, y - 74, 10, 74, 3), "#F6E9C8", THIN) + bit([0, 1, 2, 3].map((i) => `M${x - 4} ${y - 68 + i * 18}l8 6v8l-8 -6Z`).join(""), "#C8203A") + solid(oval(x, y - 78, 7), GOLD, THIN) + pen(`M${x - 13} ${y + 2}q13 5 26 0`, 2.4, "#E8F6F4");
@@ -94,7 +121,7 @@ export const veniceBack = (light: Light) => {
   const arcade = (svg: string) => turn("translate(0 -44)", svg);
   return (
     bit(`M${FROM} -184V-2400H${TO}V-184Z`, c.sky) + heaven(bit(oval(328, light === "sunset" ? -332 : -350, 24), c.orb), light === "sunset" ? "sets" : "rises") +
-    across(384, (x) => cloud(x + 60, -352) + cloud(x + 250, -322) + gull(x + 190, -346) + gull(x + 218, -334)) + skyline(c, light) +
+    across(384, (x, i) => cloud(x + 60, -352) + cloud(x + 250, -322) + GULLS[i % GULLS.length].map(([a, b, k, tilt]) => gull(x + a, b, k, tilt)).join("")) + skyline(c, light) +
     arcade(across(128, (x) => solid(`M${x} -290V-362H${x + 128}V-290Q${x + 72} -360 ${x + 16} -290Z`, c.stone, THIN)) +
     across(128, (x) => solid(tile(x - 8, -292, 28, 150, 3), c.stone) + pen(`M${x + 1} -282V-160M${x + 11} -282V-160`, 2, c.shade) + solid(tile(x - 14, -300, 40, 14, 2), c.shade, THIN) + solid(tile(x - 14, -156, 40, 12, 2), c.shade, THIN) + solid(oval(x - 14, -296, 5) + oval(x + 26, -296, 5), c.stone, 1.4)) +
     across(128, (x) => solid(oval(x + 6, -330, 13), c.shade, THIN) + solid(oval(x + 6, -330, 6), GOLD, 1.4)) +
@@ -109,7 +136,7 @@ export const veniceFloor = (light: Light) => (up: number) => {
     solid(`M${FROM} 80V${top}H${TO}V80Z`, c.water) + across(128, (x) => bit(tile(x - 8, top + 3, 28, 34, 6), c.stone, 0.35)) +
     Array.from({ length: Math.ceil((up + 240) / 26) }, (_, row) => across(230, (x) => pen(`M${x + ((row * 89) % 230)} ${top + 14 + row * 26}q12 -5 24 0t24 0`, 2.4, c.glint, 0.6))).join("") +
     across(128, (x) => pen(`M${x - 4} ${top + 42}h18M${x} ${top + 50}h12`, 3, c.stone, 0.4)) +
-    across(256, (x) => post(x + 60, -178 - up)) + gondola(276, -181 - up) +
+    across(256, (x) => post(x + 60, -178 - up)) +
     bit(runway, "#E9E2F0", 0.22) + across(32, (x) => bit(oval(x, -136 - up, 3.4), "#FFF6DC")) +
     across(170, (x, i) => bit(oval(x + ((i * 53) % 90), -104 - up + ((i * 37) % 60), 6, 3), i % 2 ? "#E2607F" : "#C8203A")) + pen(`M${FROM} ${-174 - up}H${TO}M${FROM} ${-136 - up}H${TO}`, 3, c.glint, 0.5)
   );

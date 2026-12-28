@@ -101,9 +101,10 @@ export const THINGS = [
   { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], first: true },
   { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], first: true },
   { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], first: true },
-  { id: "model-in-red", name: "Model in red", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [384, -156], first: true },
-  { id: "model-in-teal", name: "Model in teal", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [196, -152], first: true },
-  { id: "model-in-yellow", name: "Model in yellow", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [572, -152], first: true },
+  { id: "model-in-red", name: "Model in red", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [572, -156], first: true },
+  { id: "model-in-teal", name: "Model in teal", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [186, -152], first: true },
+  { id: "model-in-yellow", name: "Model in yellow", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [690, -152], first: true },
+  { id: "gondolier", name: "Gondolier", from: "paris", season: 5, episode: 10, background: "venice", half: 124, tall: 184, at: [384, -168], first: true },
   { id: "couch", name: "Couch", from: HOME, half: 208, tall: 236, at: [384, -150], first: true },
   { id: "tv", name: "TV", from: HOME, half: 98, tall: 226, at: [104, -168], first: true },
   { id: "floor-lamp", name: "Lamp", from: HOME, half: 62, tall: 302, at: [608, -172], first: true },
@@ -250,7 +251,7 @@ export interface Touched {
   out?: number;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4 };
+export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4, gondolier: 2.6 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

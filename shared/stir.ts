@@ -97,6 +97,10 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "street-pigeon": {
     struts: [[0, {}], [0.2, { y: -14, turn: -6 }, "in"], [0.4, {}], [0.6, { x: 12, turn: 16 }], [0.75, { x: 12 }], [0.9, { x: 12, turn: 16 }], [1.1, { x: 12 }], [1.6, {}], [LASTS["street-pigeon"], {}]],
   },
+  gondolier: {
+    rocks: [[0, {}], [0.4, { turn: 4 }], [0.9, { turn: -3 }], [1.4, { turn: 2.5 }], [1.9, { turn: -1.5 }], [LASTS.gondolier, {}]],
+    rows: [[0, {}], [0.45, { turn: 22 }], [0.95, { turn: -14 }], [1.45, { turn: 20 }], [1.95, { turn: -8 }], [LASTS.gondolier, {}]],
+  },
   "model-in-red": STRUTS,
   "model-in-teal": STRUTS,
   "model-in-yellow": STRUTS,
