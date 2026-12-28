@@ -6,6 +6,7 @@ import { A, go } from "../route.tsx";
 import { FoundRow, addedText, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { SeasonPicker, picks } from "../seasons.tsx";
 import { useMissing } from "../have.tsx";
+import { WhereOnPick } from "../whereOn.tsx";
 import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { MOST_LINE, gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
@@ -236,7 +237,8 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             {f.kind === "game" && to !== "past" && !tonight && f.hours != null && <Takes hours={f.hours} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
-            {to !== "past" && f.kind !== "game" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
+            {to !== "past" && (f.kind === "show" || f.kind === "movie") && <WhereOnPick value={whereOn} onChange={setWhereOn} />}
+            {to !== "past" && f.kind === "other" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
             {to === "shelf" && <Field label="Why are you adding it?" optional>{(id) => <input id={id} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. It's only six episodes" maxLength={MOST_LINE} />}</Field>}
             {several && !seasons.length && <p className="bad">Tap a season you finished.</p>}

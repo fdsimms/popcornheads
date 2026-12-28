@@ -26,6 +26,7 @@ paths:
   - "web/src/opening.tsx"
   - "web/src/past.tsx"
   - "web/src/thoughts.tsx"
+  - "web/src/whereOn.tsx"
   - "web/src/screens/Add.tsx"
   - "web/src/screens/History.tsx"
   - "web/src/screens/Instead.tsx"
@@ -54,7 +55,8 @@ paths:
   Specials don't count, and a season with nothing new for a year is over even when more episodes were announced than are listed
   (`seasonDates`). A game in early access isn't out (`gameDates`).
 - **Only say what's certain about who can watch something** (`missingAt`). A household that hasn't answered, or a channel nobody here has
-  heard of, means nothing is said. TVmaze names the channel a show first aired on, so where it is can always be changed.
+  heard of, means nothing is said. TVmaze names the channel a show first aired on, so where it is can always be changed. It's picked from a dropdown
+  (`WhereOnPick`; the owner's choice, 28 December 2026, over buttons and a text box).
 - **A pasted name is never added on a guess** (`bestMatch`, `shared/paste.ts`). When it could be more than one thing, the person says which.
   Every line ends up added, left out by them, or still on the screen.
 - **More than one thing can be on** (the owner's choice, 28 December 2026, over one at a time). Only one is up front (`status` `now`), and that one has the picture,

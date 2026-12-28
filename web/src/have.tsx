@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useApp } from "./app.tsx";
 import { Box } from "./popcorn.tsx";
 import { Choice } from "./ui.tsx";
+import { WhereOnPick } from "./whereOn.tsx";
 import type { Title } from "../../shared/types.ts";
 import { copiesText, listText, missingText, playOptions } from "../../shared/rules.ts";
 
@@ -82,10 +83,12 @@ export function Fix({ t, always }: { t: Title; always?: boolean }) {
   if (!open) return <button className="link" onClick={() => (setOn(t.whereOn), setOpen(true))} aria-label={t.whereOn ? `Change where ${t.name} is` : `Say where ${t.name} is`}>{t.whereOn ? "Change where it is" : "Say where it is"}</button>;
   return (
     <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act(`/titles/${t.id}/edit`, { whereOn: on })) && setOpen(false))}>
-      <label className="field">
-        <span className="b">Where is it?</span>
-        <input value={on} onChange={(e) => setOn(e.target.value)} placeholder="e.g. Hulu" maxLength={40} />
-      </label>
+      {t.kind === "other" ? (
+        <label className="field">
+          <span className="b">Where is it?</span>
+          <input value={on} onChange={(e) => setOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />
+        </label>
+      ) : <WhereOnPick value={on} onChange={setOn} />}
       <div className="row">
         <button className="btn main" disabled={busy}>Save</button>
         <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
