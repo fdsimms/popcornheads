@@ -87,15 +87,20 @@ export const PANELS = "#8FB7C9";
 const MOULDING = "#A5C8D6", TRIM = "#F6E9C8", DRAPE = "#E2607F", SLATE = "#7C6A93";
 interface Outside { sky: string; tower: string; roofs: string; lamp: string }
 const OUTSIDE: Record<Light, Outside> = {
-  day: { sky: "#BFE3EE", tower: "#8A7AA0", roofs: SLATE, lamp: "#D9E8F2" },
+  day: { sky: "#BFE3EE", tower: "#8A5E4A", roofs: SLATE, lamp: "#D9E8F2" },
   sunset: { sky: "#F9C6C0", tower: "#8A5E8E", roofs: "#6E5C86", lamp: "#FFD98A" },
   night: { sky: "#2A3570", tower: "#E0A93A", roofs: "#3D3768", lamp: "#FFD98A" },
 };
-const tower = (x: number, y: number, k: number, c: string) => turn(`translate(${x} ${y}) scale(${k})`, solid("M-29 0Q-9.6 -26 -5 -72L-2.6 -90V-100H2.6V-90L5 -72Q9.6 -26 29 0H15.4Q9 -13 0 -13Q-9 -13 -15.4 0Z", c, 1) + solid(tile(-18.6, -29, 37.2, 5, 1), c, 0.8) + solid(tile(-10.4, -74.6, 20.8, 4.4, 1), c, 0.8));
+/** The Eiffel Tower, 108 tall at full size: four legs with the arch between them, its two decks, and the lattice. */
+const tower = (x: number, y: number, k: number, c: string) =>
+  turn(`translate(${x} ${y}) scale(${k})`,
+    solid("M-32 0Q-16 -15 -11 -35H11Q16 -15 32 0H19Q15 -21 0 -21Q-15 -21 -19 0Z", c, 1) + solid("M-10 -39Q-6 -51 -5 -63H5Q6 -51 10 -39Z", c, 1) + solid("M-4.5 -67Q-2 -80 -1.7 -94H1.7Q2 -80 4.5 -67Z", c, 1) +
+    pen("M-25 -5L-10 -18M-21 -15L-13 -6M25 -5L10 -18M21 -15L13 -6M-14 -24L-3 -34M-3 -24L-14 -34M14 -24L3 -34M3 -24L14 -34M-8 -42L5 -60M8 -42L-5 -60", 1, mix(c, "#FFF3CF", 0.55)) +
+    solid(tile(-17, -40, 34, 6, 1), c, 0.9) + solid(tile(-9, -68, 18, 5, 1), c, 0.9) + solid(tile(-3.5, -98, 7, 5, 1), c, 0.9) + pen("M0 -98V-108", 1.4, c));
 /** Far off behind them, so the city goes on. */
-const beyond = ({ roofs: c, sky }: Outside) => bit(([[0, 40], [46, 70], [120, 52], [200, 88], [330, 46], [420, 76], [520, 58], [640, 84], [700, 50]] as const).map(([x, h]) => `M${x} -205V${-250 - h}h20v-12h9v12h35V-205Z`).join(""), mix(c, sky, 0.62));
+const beyond = ({ roofs: c, sky }: Outside) => bit(([[46, 24], [76, 14], [112, 8], [146, 20], [176, 30]] as const).map(([x, h]) => `M${x} -205V${-250 - h}h16v-9h8v9h14V-205Z`).join(""), mix(c, sky, 0.62));
 const cloud = (x: number, y: number) => bit(oval(x, y, 17, 7) + oval(x + 14, y - 5, 12, 9) + oval(x + 28, y, 15, 6), "#FFFFFF", 0.55);
-const roofs = ({ roofs: c, lamp }: Outside) => ([[-10, 80, 36], [70, 110, 60], [180, 70, 30], [250, 130, 48], [380, 90, 66], [470, 120, 34], [590, 90, 52], [680, 110, 40]] as const)
+const roofs = ({ roofs: c, lamp }: Outside) => ([[40, 46, 30], [86, 30, 18], [138, 34, 20], [172, 46, 32]] as const)
   .map(([x, w, h]) => solid(tile(x + w * 0.68, -240 - h, 9, 20, 1) + tile(x + w * 0.2, -233 - h, 7, 14, 1), "#B5654A", 1.4) +
     solid(`M${x} -205V${-205 - h}L${x + 12} ${-223 - h}H${x + w - 12}L${x + w} ${-205 - h}V-205Z`, c, THIN) + pen(`M${x} ${-205 - h}H${x + w}`, 2, mix(c, "#FFFFFF", 0.3)) + [0.25, 0.65].map((q) => bit(tile(x + w * q, -195 - h, 12, 16, 5), lamp)).join("")).join("");
 /** Montmartre, out of the other window: the white church on its green hill, a red windmill, warm little houses in front, and a balloon going by. */
@@ -125,8 +130,8 @@ const tall = (x: number, id: string, light: Light) => {
   const of = OUTSIDE[light], glass = `M${x} -205V-360Q${x + 62} -420 ${x + 124} -360V-205Z`;
   const up = light === "night" ? heaven(bit(oval(x + 92, -356, 15), "#FFF3CF") + bit(oval(x + 85, -361, 13), of.sky), "rises") : heaven(bit(oval(x + 92, light === "day" ? -366 : -340, 16), "#FFF0B8"), light === "day" ? "rises" : "sets");
   return (
-    solid(glass, of.sky) + `<clipPath id="${id}"><path d="${glass}"/></clipPath><g clip-path="url(#${id})">${id === "window-left" ? up + cloud(x + 14, -346) + cloud(x + 76, -318) + beyond(of) + tower(x + 52, -225, 1.35, of.tower) + roofs(of) : cloud(x + 74, -384) + montmartre(x, light)}</g>` + railing(x) +
-    pen(`M${x + 62} -390V-205M${x} -290H${x + 124}`, 5, TRIM) + pen(glass, 7, TRIM) + solid(tile(x - 8, -207, 140, 10, 3), TRIM, THIN) +
+    solid(glass, of.sky) + `<clipPath id="${id}"><path d="${glass}"/></clipPath><g clip-path="url(#${id})">${id === "window-left" ? up + cloud(x + 14, -346) + cloud(x + 76, -318) + beyond(of) + tower(x + 62, -253, 1.26, of.tower) + roofs(of) : cloud(x + 74, -384) + montmartre(x, light)}</g>` + railing(x) +
+    pen(`M${x} -234H${x + 124}`, 5, TRIM) + pen(glass, 7, TRIM) + solid(tile(x - 8, -207, 140, 10, 3), TRIM, THIN) +
     solid(`M${x - 12} -392Q${x + 16} -300 ${x - 6} -198H${x - 30}V-392Z`, DRAPE) + solid(`M${x + 136} -392Q${x + 108} -300 ${x + 130} -198H${x + 154}V-392Z`, DRAPE) +
     pen(`M${x - 20} -386Q${x - 8} -320 ${x - 14} -290M${x + 144} -386Q${x + 132} -320 ${x + 138} -290M${x - 18} -268V-204M${x + 142} -268V-204`, 2.4, mix(DRAPE, DARK, 0.28)) +
     solid(tile(x - 32, -288, 26, 9, 4) + tile(x + 130, -288, 26, 9, 4), GOLD, 1.6) + solid(tile(x - 36, -398, 196, 9, 4), GOLD, THIN) + solid(oval(x - 36, -393.5, 7) + oval(x + 160, -393.5, 7), GOLD, THIN)
