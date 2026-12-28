@@ -1,6 +1,7 @@
 import { type CSSProperties, Fragment, type ReactNode, useRef } from "react";
 import { num } from "./draw.ts";
 import { Dark, Shadow, castsOf } from "./firelight.tsx";
+import { Sitting } from "./popcorn.tsx";
 import { CanoeBack, FRAME, Lit, useRow } from "./scenery.tsx";
 import { ByFire } from "./shading.tsx";
 import type { Light } from "../../shared/daylight.ts";
@@ -42,7 +43,7 @@ export function StillScene({ background, light, things, boxes }: { background: B
       {canoe && layer([canoe], "back")}
       {boxes.length > 0 && (
         <div className="seats">
-          {boxes.map(({ id, box, none }, i) => <span key={id} className={[none && "none", moored?.riders.includes(i) && "aboard"].filter(Boolean).join(" ") || undefined}><ByFire casts={casts?.[i] ?? null}><span>{box}</span></ByFire></span>)}
+          {boxes.map(({ id, box, none }, i) => <span key={id} className={[none && "none", moored?.riders.includes(i) && "aboard"].filter(Boolean).join(" ") || undefined}><ByFire casts={casts?.[i] ?? null}><Sitting.Provider value={!!moored?.riders.includes(i)}><span>{box}</span></Sitting.Provider></ByFire></span>)}
         </div>
       )}
       {canoe && layer([canoe], "front")}

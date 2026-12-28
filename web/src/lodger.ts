@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { BASE } from "./route.tsx";
 import type { Stage } from "./toss.tsx";
-import { ENOUGH, type Feet, type Leg, type Nap, type Step, TIPS, type Why, YAWNS, hutIn, runsIn, seenIn, stepIn } from "../../shared/hut.ts";
+import { ENOUGH, type Feet, type Leg, type Nap, type Size, type Step, TIPS, type Why, YAWNS, hutIn, runsIn, seenIn, stepIn } from "../../shared/hut.ts";
 import { canDo } from "../../shared/idle.ts";
 import { type Outfit, halfOf } from "../../shared/outfit.ts";
 import { sceneIn } from "../../shared/scenery.ts";
@@ -14,7 +14,7 @@ const less = matchMedia("(prefers-reduced-motion: reduce)");
 /** Whose place is empty, why, and how far they've got. `since` is by the clock of everything on the page, and `from` is how far along they were then (`stepIn`). `n` is which nap it is, or 0 in the rain. */
 export interface Stay { who: string; why: Why; leg: Leg; since: number; from: number; n: number }
 /** Somebody in the front row. Whoever is `away` is on the island. */
-export interface Camper { id: string; body: Outfit["body"]; away: boolean }
+export interface Camper { id: string; body: Outfit["body"]; /** For what's on their feet (`raisedBy`). */ raised: number; away: boolean }
 const keyOf = (id: string) => `front/${id}`;
 /** What they say when they're woken. */
 const SAYS = ["Huh?!", "What?!", "I'm up!"];
@@ -122,7 +122,7 @@ export class Hut {
 
   private isAway = (id: string) => this.stage.toss.farOff === keyOf(id) || !this.people.some((p) => p.id === id && !p.away);
   private elOf = (id: string) => this.stage.camp?.el.querySelector<HTMLElement>(`.rides[data-person="${id}"]`) ?? null;
-  private half = (id: string) => halfOf(this.people.find((p) => p.id === id)?.body ?? "box");
+  private size = (id: string): Size => { const p = this.people.find((x) => x.id === id); return { half: halfOf(p?.body ?? "box"), raised: p?.raised ?? 0 }; };
   /** Where the lean-to is on this screen, and everybody's place. */
   private look() {
     const { camp } = this.stage;
@@ -137,13 +137,13 @@ export class Hut {
   /** Enough of them can be seen in there, past everyone else. */
   private fits(who: string, why: Why) {
     const at = this.look();
-    return !!at?.seats.has(who) && seenIn(at.hut, why, this.half(who), [...at.seats].filter(([id]) => id !== who && !this.isAway(id)).map(([, feet]) => feet), at.sides) >= ENOUGH;
+    return !!at?.seats.has(who) && seenIn(at.hut, why, this.size(who), [...at.seats].filter(([id]) => id !== who && !this.isAway(id)).map(([, feet]) => feet), at.sides) >= ENOUGH;
   }
   /** Puts them where they are now. They're gone from there when there's no lean-to anymore, or they aren't in the group. */
   place(): Step | null {
     const { now } = this, at = now && this.look(), seat = now && at?.seats.get(now.who), el = now && this.elOf(now.who);
     if (!now || !at || !seat || !el) return null;
-    const it = (this.step = stepIn(now.why, now.leg, this.stage.toss.clock - now.since, { seat, hut: at.hut, half: this.half(now.who), from: now.from })), k = it.k / seat.k;
+    const it = (this.step = stepIn(now.why, now.leg, this.stage.toss.clock - now.since, { seat, hut: at.hut, size: this.size(now.who), from: now.from })), k = it.k / seat.k;
     el.style.transform = `translate(${it.x - seat.x}px, ${it.y - it.up - seat.y}px) rotate(${it.turn}rad) scale(${k}, ${k * it.tall})`;
     // Behind everyone, and behind what's in front of the lean-to once they're in it (scenery.tsx).
     el.style.zIndex = it.inside ? "-2" : it.way > 0.03 ? "-1" : "";
@@ -177,7 +177,7 @@ export class Hut {
   /** Where popcorn finds somebody who's lying down: as if they sat there, because it knows nothing of anybody on their side. */
   spotOf(key: string): { x: number; y: number; k: number } | undefined {
     if (!this.step || !this.has(key) || Math.abs(this.step.turn) < 0.4) return;
-    const { x, y, k, turn } = this.step, middle = [x + Math.sin(turn) * 74 * k, y - Math.cos(turn) * 74 * k];
+    const { x, y, k, turn } = this.step, far = 74 + (this.stage.toss.tubs.get(key)?.raised ?? 0), middle = [x + Math.sin(turn) * far * k, y - Math.cos(turn) * far * k];
     return { x: middle[0] - 60 * k, y: middle[1] - 74 * k, k };
   }
 }

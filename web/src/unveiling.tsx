@@ -156,7 +156,8 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
     return a;
   };
   const { title, opens, shrinks, cheers, ends } = plan;
-  const whole = $(".unveil-whole"), view = $(".view"), before = $$(".before > span"), inside = $$(".view .seats > span"), billing = $(".billing");
+  // Whoever is thrown in moves inside their seat. The seat stays put, because the canoe is measured by where the seats are (`useRow`).
+  const whole = $(".unveil-whole"), view = $(".view"), before = $$(".before > span"), inside = $$(".view .seats > span > span"), billing = $(".billing");
   // How far each is from the middle, before anything moves.
   const off = before.map((el) => { const box = el.getBoundingClientRect(); return w / 2 - box.left - box.width / 2; });
 

@@ -11,7 +11,7 @@ import { hasItem } from "./weekly.ts";
 // Another season of a show has all of that already, and its scenery too when it's in the same place.
 
 export const DRAWINGS = {
-  set: ["Things to wear", "Hats, faces, clothes and things to hold"],
+  set: ["Things to wear", "Hats, faces, clothes, shoes and things to hold"],
   title: ["Its title", "The name in letters of its own"],
   scene: ["A scene for who won", "It plays when you find out who guessed right"],
   prize: ["The prize", "Something to hold that only the winner gets"],

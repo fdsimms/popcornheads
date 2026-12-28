@@ -6,7 +6,7 @@ import { CREAM, DARK, HAIR, LINE, RED, THIN, bit, inkOf, looseArt, mix, num, ova
 import { BARK, FERN, KHAKI, LEAF, LIME, crabArt, leaf, split } from "./outlast.ts";
 import { Outline } from "./outline.tsx";
 import type { Dressed } from "./parts.ts";
-import { Box, Fronts } from "./popcorn.tsx";
+import { Box, Fronts, Sitting } from "./popcorn.tsx";
 import { drawRaft } from "./raft.ts";
 import { drawn } from "./raster.tsx";
 import { tint } from "./tint.ts";
@@ -96,7 +96,7 @@ async function faces(of: Dressed, dots: number): Promise<Faces> {
     of: await drawn(
       <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${w} ${h}`} width={w} height={h}>
         <Fronts />
-        <Box of={sits} size="100%" view={SAT} look={{ ...look, doing: doing === "goes" ? null : doing }} />
+        <Sitting.Provider value><Box of={sits} size="100%" view={SAT} look={{ ...look, doing: doing === "goes" ? null : doing }} /></Sitting.Provider>
       </svg>,
       Math.ceil(w * dots), Math.ceil(h * dots),
     ),

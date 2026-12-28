@@ -1,4 +1,4 @@
-import { type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent as Press, type ReactNode, createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useApp } from "./app.tsx";
 import { buzz, play } from "./buzz.ts";
@@ -9,7 +9,7 @@ import { Holding, useHolding, useTried } from "./holding.tsx";
 import type { Hut } from "./lodger.ts";
 import { type Real, RealPopcorn } from "./idle.ts";
 import { LightArt, PauseSign } from "./lights.tsx";
-import { Box, Corn, CrabAlone, HatAlone, NOBODY } from "./popcorn.tsx";
+import { Box, Corn, CrabAlone, HatAlone, NOBODY, raisedIn, useRaised } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
 import type { ItemId } from "../../shared/weekly.ts";
@@ -227,8 +227,8 @@ export class Stage {
     let ticket: DOMRect | undefined;
     for (const [id, el] of this.boxes) {
       const { x, y, width } = el.getBoundingClientRect(), k = width / WIDE;
-      // The drawing starts a little above and to the left of its 0.
-      boxes.set(id, this.hut?.spotOf(id) ?? { x: x + 2 * k, y: y + 8 * k, k });
+      // The drawing starts a little above and to the left of its 0, and further down for whoever has shoes on.
+      boxes.set(id, this.hut?.spotOf(id) ?? { x: x + 2 * k, y: y + (8 - (this.sitting.get(id)?.raised ?? 0)) * k, k });
       ticket ??= el.closest(".ticket")?.getBoundingClientRect();
     }
     const w = this.air?.clientWidth ?? innerWidth;
@@ -299,7 +299,7 @@ export class Stage {
       const t = toss.tubs.get(id);
       const lean = Math.max(-0.5, Math.min(0.5, t?.rock ?? 0)), squash = Math.max(-0.25, Math.min(0.25, t?.squash ?? 0));
       const up = (t?.lift ?? 0) * (t?.spot.k ?? 0);
-      const flip = t ? toss.flipOf(t) : 0, half = (t?.spot.k ?? 0) * 74;
+      const flip = t ? toss.flipOf(t) : 0, half = (t?.spot.k ?? 0) * (74 + (t?.raised ?? 0) / 2);
       el.style.transform = Math.abs(lean) + Math.abs(squash) > 0.002 || up ? `translateY(${-up}px) ${flip ? `translateY(${-half}px) rotate(${flip}rad) translateY(${half}px) ` : ""}rotate(${lean}rad) scale(${1 + squash * 0.7}, ${1 - squash})` : "";
       this.arm(id, el);
       this.tongue(id, el);
@@ -493,7 +493,7 @@ export class Stage {
   shout(el: Element, text: string, lasts: number) {
     const r = el.getBoundingClientRect();
     // Not over the top of a phone's screen, where it says what time it is.
-    this.word(r.x + r.width / 2, Math.max(150, r.y + 6), text, lasts);
+    this.word(r.x + r.width / 2, Math.max(150, r.y + 6 - raisedIn(el)), text, lasts);
   }
   /** What a seagull leaves behind. They rock from side to side on the way down. */
   private feathers(x: number, y: number) {
@@ -802,8 +802,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const { s, name } = useApp(), p = useTried(who), { asleep } = who;
   const { stage } = useContext(Around)!;
   const key = keyOf(row, p.id), mine = p.id === s.me.id;
-  const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
-  useLayoutEffect(() => stage.sit(key, { me: mine, outside: row === "front", shape, flavor, hat, body, print, face, hand, mood }), [stage, key, row, mine, shape, flavor, hat, body, print, face, hand, mood]);
+  const shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit, raised = useRaised(p.outfit);
+  useLayoutEffect(() => stage.sit(key, { me: mine, outside: row === "front", shape, flavor, hat, body, print, face, hand, mood, raised }), [stage, key, row, mine, shape, flavor, hat, body, print, face, hand, mood, raised]);
   useLayoutEffect(() => () => stage.sit(key, null), [stage, key]);
   const { left, spent } = p;
   useLayoutEffect(() => {
@@ -821,7 +821,7 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const look = t?.mood === mood && t.shape === shape ? t.look : undefined;
   return (
     <>
-    <div className={asleep ? "tosser asleep" : "tosser"} style={{ width: size }} {...(asleep ? {} : hold)} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
+    <div className={asleep ? "tosser asleep" : "tosser"} style={{ width: size, "--raised": raised } as CSSProperties} {...(asleep ? {} : hold)} ref={(el) => void (el ? stage.boxes.set(key, el) : stage.boxes.delete(key))}>
       <Cast><Drawn of={p} mood={mood} size="100%" look={look} shadow /></Cast>
       <div className={stage.toss.paused ? "stopped" : undefined} ref={(el) => void (el ? stage.rocks.set(key, el) : stage.rocks.delete(key))}>
         <RealPopcorn.Provider value={real}>

@@ -10,7 +10,7 @@ import { sceneIn } from "../../shared/scenery.ts";
 /** How far down the sea and the island are when nobody is there, in the units of the picture. */
 const UNDER = 210;
 /** How tall a popcornhead can be with something on, from its feet to the rung over its head, in the units of its drawing. */
-const LEAST = 130, MOST = 215;
+const LEAST = 130, MOST = 242;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /** From their feet to a rung over their head, with whatever is on it. */

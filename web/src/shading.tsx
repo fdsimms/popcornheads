@@ -35,7 +35,7 @@ function edgeOf(away: number): string {
   const at = (y: number) => num(60 + x + (y - 66) * lean);
   let d = `M200 -60H${at(-60)}`;
   for (let y = -60; y < 62; y += 18) d += `A10.5 10.5 0 0 0 ${at(y + 18)} ${y + 18}`;
-  return `${d}L${num(60 + x + 4)} 66Q${num(60 + x + 7)} 104 ${num(60 + x + 3)} 150V170H200Z`;
+  return `${d}L${num(60 + x + 4)} 66Q${num(60 + x + 7)} 104 ${num(60 + x + 3)} 150V182H200Z`;
 }
 /** `children`, which is all of somebody, in the shade down one side. */
 export function Shade({ children }: { children: ReactNode }) {

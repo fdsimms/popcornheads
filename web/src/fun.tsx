@@ -5,12 +5,12 @@ import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { buzz } from "./buzz.ts";
 import { RED, heartD, solid } from "./draw.ts";
-import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { Box, Corn, NOBODY, Sitting } from "./popcorn.tsx";
 import { Air, Stage as Engine } from "./toss.tsx";
 import { type Act, DRAWN, MOST_STUCK, type Stuck } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Tap } from "../../shared/buzz.ts";
-import { hairOf } from "../../shared/outfit.ts";
+import { hairOf, raisedBy } from "../../shared/outfit.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import type { Used } from "../../shared/thrown.ts";
 import type { Doing, Room } from "../../shared/toss.ts";
@@ -101,15 +101,15 @@ const STILL = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0, short: false, 
 /** Somebody's box under what's said. `hop` is how many times it has hopped, `doing` is what their face is doing about something, and `lift` is how much higher they sit, in the canoe. */
 export function ChatBox({ engine, p, mood, hop, doing, lift }: { engine: ChatEngine; p: Person; mood: Mood; hop: number; doing: Doing; lift: number }) {
   useDrawn(engine);
-  const key = seatKey(p.id), mine = p.id === engine.me, shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit;
-  useLayoutEffect(() => engine.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood }), [engine, key, mine, shape, flavor, hat, body, print, face, hand, mood]);
+  const key = seatKey(p.id), mine = p.id === engine.me, shape = hairOf(p.outfit), { flavor, hat, body, print, face, hand } = p.outfit, raised = lift ? 0 : raisedBy(p.outfit);
+  useLayoutEffect(() => engine.sit(key, { me: mine, shape, flavor, hat, body, print, face, hand, mood, raised }), [engine, key, mine, shape, flavor, hat, body, print, face, hand, mood, raised]);
   useLayoutEffect(() => () => engine.sit(key, null), [engine, key]);
   const t = engine.toss.tubs.get(key), look = t?.mood === mood && t.shape === shape ? t.look : undefined;
   return (
     <span className="in-seat">
       <span className="tosser" style={lift ? { translate: `0 ${-lift}px` } : undefined} ref={(el) => void (el ? engine.boxes.set(key, el) : engine.boxes.delete(key))}>
         <span ref={(el) => void (el ? engine.rocks.set(key, el) : engine.rocks.delete(key))}>
-          <Drawn key={`${mood}:${hop}`} of={p} mood={mood} size="100%" pop={!!hop || mine} look={doing ? { ...(look ?? { ...STILL, heap: fullHeap(shape, mood, body) }), doing } : look} />
+          <Sitting.Provider value={lift > 0}><Drawn key={`${mood}:${hop}`} of={p} mood={mood} size="100%" pop={!!hop || mine} look={doing ? { ...(look ?? { ...STILL, heap: fullHeap(shape, mood, body) }), doing } : look} /></Sitting.Provider>
         </span>
       </span>
     </span>

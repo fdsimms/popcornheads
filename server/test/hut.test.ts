@@ -82,11 +82,11 @@ const SCREENS: Record<string, { hut: Feet; seat: Feet }> = {
   laptop: { hut: { x: 900, y: 300, k: 0.75 }, seat: { x: 340, y: 380, k: 0.9 } },
   "full screen": { hut: { x: 1100, y: 640, k: 1.5 }, seat: { x: 300, y: 860, k: 1.5 } },
 };
-const HALF = 40;
+const HALF = 40, SIZE = { half: HALF, raised: 0 };
 const film = (why: Why, leg: Exclude<Leg, "in">, at: { hut: Feet; seat: Feet }, from: number): Step[] => {
   const out: Step[] = [];
   for (let s = 0; s < 12; s += 1 / 60) {
-    out.push(stepIn(why, leg, s, { ...at, half: HALF, from }));
+    out.push(stepIn(why, leg, s, { ...at, size: SIZE, from }));
     if (out.at(-1)!.done) return out;
   }
   throw new Error("It never ends");
@@ -98,7 +98,7 @@ describe("the way to the lean-to and back", () => {
   for (const [name, at] of Object.entries(SCREENS))
     for (const why of ["nap", "rain"] as const)
       it(`never jumps, ${why === "nap" ? "for a nap" : "in the rain"}: ${name}`, () => {
-        const there = film(why, "goes", at, 0), rest = Array.from({ length: 60 }, (_, i) => stepIn(why, "in", i / 60, { ...at, half: HALF, from: 1 }));
+        const there = film(why, "goes", at, 0), rest = Array.from({ length: 60 }, (_, i) => stepIn(why, "in", i / 60, { ...at, size: SIZE, from: 1 }));
         const most = 0.05 * Math.hypot(at.hut.x - at.seat.x, at.hut.y - at.seat.y) + 6 * at.hut.k;
         for (const leg of ["woken", "back"] as const) {
           const all = [...there, ...rest, ...film(why, leg, at, 1)];
@@ -118,7 +118,7 @@ describe("the way to the lean-to and back", () => {
       const goes = film("nap", "goes", at, 0);
       for (const i of [150, 180, 220, 260].filter((i) => i < goes.length)) {
         const here = goes[i], back = film("nap", "woken", at, here.way);
-        const again = stepIn("rain", "goes", 0, { ...at, half: HALF, from: here.way });
+        const again = stepIn("rain", "goes", 0, { ...at, size: SIZE, from: here.way });
         expect(Math.hypot(back[0].x - here.x, back[0].y - here.y)).toBeLessThan(1);
         expect(back.at(-1)!.way).toBe(0);
         // The rain has them end up somewhere else in it, so there it only has to be close.
@@ -127,12 +127,21 @@ describe("the way to the lean-to and back", () => {
     }
   });
   it("ends on their side for a nap, on what's on the ground there, and on their feet in the rain", () => {
-    const { hut, seat } = SCREENS.laptop, nap = stepIn("nap", "in", TIPS + 1, { hut, seat, half: HALF, from: 1 }), rain = stepIn("rain", "in", 3, { hut, seat, half: HALF, from: 1 });
+    const { hut, seat } = SCREENS.laptop, nap = stepIn("nap", "in", TIPS + 1, { hut, seat, size: SIZE, from: 1 }), rain = stepIn("rain", "in", 3, { hut, seat, size: SIZE, from: 1 });
     expect([nap.turn, nap.asleep, nap.done, nap.inside]).toEqual([LIES, true, true, true]);
     // The side they're on is what's lowest.
-    expect(nap.y + HALF * nap.k).toBeCloseTo(standsIn(hut, "nap").y);
+    expect(nap.y + HALF * nap.k).toBeCloseTo(standsIn(hut, "nap", 0).y);
     expect(Math.abs(middle(nap)[0] - hut.x)).toBeLessThan(20 * hut.k);
-    expect(rain).toMatchObject({ ...standsIn(hut, "rain"), turn: 0, asleep: false, inside: true });
+    expect(rain).toMatchObject({ ...standsIn(hut, "rain", 0), turn: 0, asleep: false, inside: true });
+  });
+  it("has room for somebody with shoes on, without the leaves going over any more of them", () => {
+    const { hut } = SCREENS.laptop;
+    // The top of a box's popcorn is about 146 over its foot, which with shoes on is that much further down.
+    for (const why of ["nap", "rain"] as const) {
+      const [plain, shod] = [0, 27].map((raised) => standsIn(hut, why, raised));
+      expect(shod.y).toBe(plain.y);
+      expect((148 + 27) * shod.k).toBeCloseTo(148 * plain.k);
+    }
   });
 });
 
@@ -140,11 +149,11 @@ describe("who can be seen in there", () => {
   const { hut } = SCREENS.laptop, sides = [0, 1200] as const, at = (x: number): Feet => ({ x, y: 380, k: 0.9 });
   it("goes by who's in front of it", () => {
     for (const why of ["nap", "rain"] as const) {
-      expect(seenIn(hut, why, HALF, [], sides)).toBe(1);
-      expect(seenIn(hut, why, HALF, [at(300), at(500)], sides)).toBe(1);
-      expect(seenIn(hut, why, HALF, [at(hut.x - 25), at(hut.x + 25)], sides)).toBeLessThan(ENOUGH);
+      expect(seenIn(hut, why, SIZE, [], sides)).toBe(1);
+      expect(seenIn(hut, why, SIZE, [at(300), at(500)], sides)).toBe(1);
+      expect(seenIn(hut, why, SIZE, [at(hut.x - 25), at(hut.x + 25)], sides)).toBeLessThan(ENOUGH);
       // Past the edge of the picture.
-      expect(seenIn(hut, why, HALF, [], [0, hut.x - 60])).toBeLessThan(ENOUGH);
+      expect(seenIn(hut, why, SIZE, [], [0, hut.x - 60])).toBeLessThan(ENOUGH);
     }
   });
   it("is nowhere when there's no lean-to", () => {

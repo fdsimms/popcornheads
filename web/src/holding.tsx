@@ -6,7 +6,7 @@ import { wonBy } from "./asking.tsx";
 import { buzz } from "./buzz.ts";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
-import { Box } from "./popcorn.tsx";
+import { Box, raisedIn, wholeView } from "./popcorn.tsx";
 import { Strip, board } from "./titles.tsx";
 import { HELD } from "../../shared/buzz.ts";
 import { type Outfit, nameOf, offeredBySet, sameOutfit, showName, wornIn } from "../../shared/outfit.ts";
@@ -222,7 +222,7 @@ function Bubble({ box, floor, children, ...rest }: { box: HTMLElement; floor: ()
       const at = box.getBoundingClientRect(), wide = document.documentElement.clientWidth, { offsetWidth: w, offsetHeight: h } = el;
       // How near it comes to the edges, which on a phone leaves the notch clear.
       const { scrollMarginTop, scrollMarginLeft } = getComputedStyle(el), side = parseFloat(scrollMarginLeft);
-      const mid = at.left + at.width / 2, left = clamp(mid - w / 2, side, wide - side - w), top = at.top - at.width * OVER;
+      const mid = at.left + at.width / 2, left = clamp(mid - w / 2, side, wide - side - w), top = at.top - at.width * OVER - raisedIn(box);
       const above = top - parseFloat(scrollMarginTop), below = floor() - at.bottom - side * 2, under = h > above && below > above;
       el.toggleAttribute("data-under", under);
       el.style.maxHeight = `${under ? below : above}px`;
@@ -293,7 +293,7 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
             <div className="outfits">
               {outfits.map((o, i) => (
                 <button key={o.id} {...chooses(`outfit:${o.id}`)} aria-label={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} aria-pressed={i === outfit}>
-                  <Box of={{ box: me.box, outfit: o.outfit }} size="100%" view="-42 -50 206 206" />
+                  <Box of={{ box: me.box, outfit: o.outfit }} size="100%" view={wholeView(o.outfit)} />
                 </button>
               ))}
             </div>
