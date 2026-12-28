@@ -3,13 +3,13 @@ import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, PAINT, SIGN, behindIn, rain, thingIn } from "./camp.ts";
-import { Dawning, LightButton, useLight } from "./dawn.tsx";
+import { Dawning, lightChoice, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
 import { Dark, Shadow, castsOf } from "./firelight.tsx";
 import { Snores, isAsleep, useHut } from "./hut.tsx";
 import type { Stay } from "./lodger.ts";
 import { Outline, useOutline } from "./outline.tsx";
-import { A } from "./route.tsx";
+import { type Choice, SceneryMenu } from "./sceneryMenu.tsx";
 import type { Casts } from "./shading.tsx";
 import { tinted } from "./tint.ts";
 import { useStage } from "./toss.tsx";
@@ -181,10 +181,8 @@ function around(things: readonly Placed[], up: number) {
  */
 export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, naps, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>, stay: Stay | null, casts: Casts[] | null) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
-  const id = useId().replace(/:/g, ""), ref = useRef<HTMLDivElement>(null), pencil = useRef<HTMLButtonElement>(null);
+  const id = useId().replace(/:/g, ""), ref = useRef<HTMLDivElement>(null), menu = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
-  // Without the buttons, to only look at it. A tap where there's nothing brings them back. It isn't kept, so they're there the next time.
-  const [bare, setBare] = useState(false);
   const row = useRow(ref, s.people.length, full), up = row?.up ?? 0;
   const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
   // It follows the finger, and only stops between two people once it's let go.
@@ -222,7 +220,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   const was = useRef(editing);
   useEffect(() => {
     if (was.current && !editing) {
-      pencil.current?.focus({ preventScroll: true });
+      menu.current?.focus({ preventScroll: true });
       // It stayed in view over the panel, however far down that was.
       ref.current!.scrollIntoView({ block: "nearest" });
     }
@@ -353,11 +351,19 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
       </svg>
     );
   };
+  // With less motion turned on there's no rain, so there's no choice for it either.
+  const choices: Choice[] = [
+    ...(rains(place) && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [{ label: "Make it rain", icon: ICONS.rain, run: () => stage.touch({ id: "rain" }) }] : []),
+    lightChoice(light, setLight),
+    ...(!full && races ? [{ label: "Race to a supply drop", icon: ICONS.drop, href: "/race" }] : []),
+    ...(!full ? [{ label: "Change the scenery", icon: ICONS.pencil, run: () => edit(true) }] : []),
+    full ? { label: "Leave full screen", icon: ICONS.shrink, run: () => fill(false) } : { label: "Full screen", icon: ICONS.expand, run: () => fill(true) },
+  ];
   const downpour = useMemo(() => (rains(place) ? rain(up) : ""), [place, up]);
   const aboard = new Map(canoe ? moored!.riders.map((i) => [i, Math.round(row!.mids[i] - canoe.x)]) : []);
   return (
     <>
-      <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped", bare && !editing && "bare"].filter(Boolean).join(" ")} ref={ref} onClick={(e) => e.target === e.currentTarget && setBare(false)} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
+      <div className={["scenery", editing && "editing", full && "full", stage.toss.paused && "stopped"].filter(Boolean).join(" ")} ref={ref} style={{ "--lift": `${num((moored?.lift ?? 0) * (row?.k ?? 0))}px`, "--back": `${num(up * (row?.k ?? 0))}px` } as CSSProperties}>
         {layer(behind.slice(0, split), "far")}
         {layer(behind.slice(split), "near")}
         {canoe && layer([canoe], "back")}
@@ -365,12 +371,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
         {canoe && layer([canoe], "front")}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>
-      {!editing && rains(place) && <button type="button" className="arrange rainmaker" onClick={() => stage.touch({ id: "rain" })} aria-label="Make it rain"><Icon d={ICONS.rain} size={22} /></button>}
-      {!editing && <LightButton light={light} setLight={setLight} />}
-      {!editing && !full && races && <A href="/race" className="arrange racer" aria-label="Race to a supply drop"><Icon d={ICONS.drop} size={22} /></A>}
-      {!editing && !full && <button type="button" className="arrange" ref={pencil} onClick={() => edit(true)} aria-label="Change the scenery"><Icon d={ICONS.pencil} size={20} /></button>}
-      {!editing && <button type="button" className="arrange expand" onClick={() => fill(!full)} aria-label={full ? "Leave full screen" : "Full screen"}><Icon d={full ? ICONS.shrink : ICONS.expand} size={20} /></button>}
-      {!editing && <button type="button" className="arrange eye" onClick={() => setBare(!bare)} aria-label={bare ? "Show buttons" : "Hide buttons"}><Icon d={ICONS.hide} size={20} /></button>}
+      {!editing && <SceneryMenu choices={choices} button={menu} />}
     </>
   );
 }

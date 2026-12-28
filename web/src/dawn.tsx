@@ -40,8 +40,8 @@ const MAKE: Record<Light, { label: string; icon: string }> = {
   sunset: { label: "Make it sunset", icon: ICONS.sunset },
   night: { label: "Make it night", icon: ICONS.night },
 };
-/** It shows what a tap makes it, as the rain's does. */
-export function LightButton({ light, setLight }: { light: Light; setLight: (to: Light) => void }) {
-  const next = nextLight(light), { label, icon } = MAKE[next];
-  return <button type="button" className="arrange lights" onClick={() => setLight(next)} aria-label={label}><Icon d={icon} size={22} /></button>;
+/** The choice that goes on to the next light. It says what a tap makes it. */
+export function lightChoice(light: Light, setLight: (to: Light) => void) {
+  const next = nextLight(light);
+  return { ...MAKE[next], run: () => setLight(next) };
 }
