@@ -27,6 +27,20 @@ describe("new seasons", () => {
     expect((await a.Ana.post(`/api/releases/${silo.id}/shelve`)).shelf[0]).toMatchObject({ name: "Silo", season: 3, episodes: 10, addedBy: null });
   });
 
+  it("is on the shelf as soon as somebody adds it themselves, only once, and is suggested again when it's taken off", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    await a.Ana.post("/api/titles", seen("severance", 2));
+    await a.lookUp();
+    expect((await a.Ana.state()).releases).toMatchObject([{ name: "Severance", season: 3, onShelf: false }]);
+    const s = await a.Ben.post("/api/titles", { ...seen("severance", 3), to: "shelf" });
+    expect(s.releases).toMatchObject([{ season: 3, onShelf: true }]);
+    // From a page that was open since before.
+    const again = await a.Ana.post(`/api/releases/${s.releases[0].id}/shelve`);
+    expect(again.shelf).toMatchObject([{ season: 3, addedBy: a.ids.Ben, fromApp: false }]);
+    const off = await a.Ben.post(`/api/titles/${again.shelf[0].id}/remove`);
+    expect(off.releases).toMatchObject([{ season: 3, onShelf: false }]);
+  });
+
   it("goes to History when they've already watched it", async () => {
     const a = await setup("2026-12-25T17:00:00Z");
     await a.Ana.post("/api/titles", seen("silo", 2));

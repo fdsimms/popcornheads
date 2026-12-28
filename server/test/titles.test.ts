@@ -9,6 +9,19 @@ import { SHOWS, setup } from "./helpers.ts";
 
 const severance = (season: number, more: object = {}) => ({ kind: "show", name: "Severance", season, episodes: 9, source: "tvmaze", sourceId: String(SHOWS.severance.id), ...more });
 
+it("says which show a season is of, so two called the same aren't taken for one", async () => {
+  const a = await setup();
+  const add = async (more: object) => (await a.Ana.post("/api/titles", { ...severance(1), to: "past", ...more })).history[0].title.show;
+  const looked = await add({}), typed = { source: null, sourceId: null };
+  expect(await add({ season: 2 })).toBe(looked);
+  expect(await add({ sourceId: "999999" })).not.toBe(looked);
+  const byName = await add({ ...typed, name: "Moss" });
+  expect(await add({ ...typed, name: "moss", season: 2 })).toBe(byName);
+  // A number can be a show's name, and somebody else's id.
+  expect(await add({ ...typed, name: String(SHOWS.severance.id), season: 3 })).not.toBe(looked);
+  expect(await add({ ...typed, kind: "game", name: "Quarry" })).toBeNull();
+});
+
 describe("a show's page", () => {
   const more = async (d: Awaited<ReturnType<typeof setup>>["Ana"], id: string) => (await d.call("GET", `/api/titles/${id}/more`)).body as ShowMore;
 

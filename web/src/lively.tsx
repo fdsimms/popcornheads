@@ -4,7 +4,8 @@ import { daysBetween, isDay } from "../../shared/rules.ts";
 import type { Person } from "../../shared/types.ts";
 
 // What makes the cards on the shelf lively (the owner's choice, 27 December 2026, over standing them on a drawn shelf as cases): the box on top
-// sways and throws popcorn when it's poked, an idea that has waited a long time has a cobweb, and one that isn't out is behind a curtain.
+// sways and throws popcorn when it's poked, an idea that has waited a long time has a cobweb, and one that isn't out and has no picture
+// has a curtain (the owner's choice, 28 December 2026, over a curtain over the picture too).
 // All of it is only on this phone. Nothing is sent or saved.
 
 /** How many pieces one poke throws, and how long they're in the air, in milliseconds. */
@@ -39,7 +40,7 @@ export const Cobweb = () => (
   </svg>
 );
 
-/** Over the picture of something that isn't out, saying how long there is when the day is known. A tap draws it aside. */
+/** Where the picture would be for something that isn't out and has none, saying how long there is when the day is known. A tap draws it aside. */
 export function Curtain({ on, today, name }: { on: string | null; today: string; name: string }) {
   const [open, setOpen] = useState(false);
   const days = isDay(on) ? daysBetween(today, on) : 0;

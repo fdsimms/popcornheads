@@ -3,14 +3,19 @@ import { Choice, Page, title } from "../ui.tsx";
 import { Card } from "../card.tsx";
 import { useMissing } from "../have.tsx";
 import { Credits, Head } from "./Shelf.tsx";
-import type { Release, Suggestion } from "../../../shared/types.ts";
+import type { Release, State, Suggestion } from "../../../shared/types.ts";
 import { dayText, runtimeText } from "../../../shared/rules.ts";
+
+/** What's still to decide on. One that's on the shelf is with the ideas, even before it's out (the owner's choice, 28 December 2026, over keeping it here
+ * with "It's on the shelf"). Taken off the shelf, it's back. */
+const undecided = (s: State) => s.releases.filter((r) => !r.onShelf);
 
 export function Suggestions() {
   const { s } = useApp();
-  const here = s.releases.filter((r) => !r.maybe && ["out", "airing", "early"].includes(r.state));
-  const coming = s.releases.filter((r) => !r.maybe && !here.includes(r));
-  const fresh = [...here, ...coming, ...s.releases.filter((r) => r.maybe)];
+  const list = undecided(s);
+  const here = list.filter((r) => !r.maybe && ["out", "airing", "early"].includes(r.state));
+  const coming = list.filter((r) => !r.maybe && !here.includes(r));
+  const fresh = [...here, ...coming, ...list.filter((r) => r.maybe)];
   return (
     <Page tab="/shelf" lay="cards">
       <Head on="/new" />
@@ -87,27 +92,26 @@ export const likedText = (r: Release) => r.liked && (r.liked[0] === r.liked[1] ?
 export function ReleaseActions({ r, after }: { r: Release; after?: () => void }) {
   const { act, busy } = useApp();
   const out = r.state === "out", started = out || r.state === "early" || r.state === "airing", done = r.kind === "game" ? "played" : "watched";
-  const post = (what: string, body?: unknown) => () => void act(`/releases/${r.id}/${what}`, body);
-  // Either of these takes it off the list.
-  const leave = (what: "hide" | "watched") => async () => {
-    if (await act(`/releases/${r.id}/${what}`)) after?.();
+  const post = (what: string, body?: unknown) => async () => {
+    const next = await act(`/releases/${r.id}/${what}`, body);
+    if (next && !undecided(next).some((x) => x.id === r.id)) after?.();
   };
   return r.maybe ? (
     <>
       <p>It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
       <div className="row">
         <button className="btn" disabled={busy} onClick={post("keep")}>Follow it</button>
-        <button className="btn" disabled={busy} onClick={leave("hide")}>Not interested</button>
+        <button className="btn" disabled={busy} onClick={post("hide")}>Not interested</button>
       </div>
     </>
   ) : (
     <>
       {r.onShelf ? <p className="b">It's on the shelf</p> : started && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
-      {!r.onShelf && started && <button className="link" disabled={busy} onClick={leave("watched")} aria-label={`Already ${done} ${title(r)}`}>Already {done} this</button>}
+      {!r.onShelf && started && <button className="link" disabled={busy} onClick={post("watched")} aria-label={`Already ${done} ${title(r)}`}>Already {done} this</button>}
       {!out && !r.onShelf && (
-        <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
+        <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => void post("when", { when })()} />
       )}
-      {!r.onShelf && <button className="link" disabled={busy} onClick={leave("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
+      {!r.onShelf && <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
     </>
   );
 }

@@ -369,7 +369,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .going .meter { background: var(--page); }
 .flying { position: absolute; inset: 0 0 1rem; }
 .flying > span { position: absolute; }
-.sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
+.sticker { position: absolute; left: -0.6rem; top: -1.7rem; width: 5.5rem; height: 5.5rem; transform: rotate(-9deg); z-index: 2; pointer-events: none; display: flex; align-items: center; justify-content: center; text-align: center; color: #2b1020; }
 .sticker > svg { position: absolute; inset: 0; }
 .sticker > b { position: relative; font: 400 1.05rem/1.02 "Bagel Fat One", "Arial Black", sans-serif; max-width: 4rem; }
 /* Signing in (welcome.tsx). How long it takes to leave is there too. */
@@ -1004,9 +1004,9 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .rate { display: flex; }
 .rate > button { flex: 1 1 0; min-width: 0; min-height: 3.75rem; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 16px; }
 .rate .corn { width: min(100%, 3.4rem); }
-/* A card in History (past.tsx). The boxes stand on the bottom of the picture, low enough to leave most of it showing. */
+/* A card in History (past.tsx). The boxes stand on the bottom of the picture, low enough to leave most of it showing. The rows are far enough apart for a hat. */
 .past-card > .poster { height: 14rem; }
-.ranks { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem 0.5rem; margin-top: -3.25rem; padding: 0 0.75rem; }
+.ranks { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 2.25rem 0.5rem; margin-top: -3.25rem; padding: 0 0.75rem; }
 .ranks > div { width: min(5.5rem, 30%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.2; }
 .ranks.many > div { width: min(4.5rem, 50% - 0.25rem); }
 .ranks > div.none, .past-card .seats > .none { opacity: 0.55; }
@@ -1017,11 +1017,19 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .ranks.under { flex-wrap: nowrap; margin-top: 0.25rem; padding: 0 1rem; gap: min(0.75rem, 3%); }
 .ranks.under > div { width: auto; flex: 0 1 5.5rem; min-width: 0; }
 /* With large text the names wrap onto more rows, or they'd break in the middle. */
-@container cards (max-width: 15rem) { .ranks.under { flex-wrap: wrap; } .ranks.under > div { flex: 0 1 40%; } }
+@container cards (max-width: 15rem) { .ranks.under { flex-wrap: wrap; row-gap: 0.75rem; } .ranks.under > div { flex: 0 1 40%; } }
 .ranks .b { max-width: 100%; overflow-wrap: anywhere; }
 .ranks .link.change { align-self: center; font-size: 0.875rem; }
 .kernels { display: flex; justify-content: center; align-items: center; min-height: 1.4rem; font-size: 0.875rem; }
 .kernels .corn { width: 20%; max-width: 1.05rem; }
+/* A button for each season of a show, over the card's own link (screens/History.tsx). When they don't all fit they fade at the edge, which says there are more. */
+.which-season { position: relative; z-index: 1; display: flex; gap: 0.3rem; margin: 0 -1.125rem; padding: 0.15rem 0.6rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; overflow-anchor: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 0.6rem calc(100% - 0.6rem), transparent); mask-image: linear-gradient(90deg, transparent, #000 0.6rem calc(100% - 0.6rem), transparent); }
+.which-season > .btn { flex: none; min-width: 2.625rem; padding: 0.4rem 0.5rem; font-variant-numeric: tabular-nums; }
+.which-season > .btn[aria-pressed="true"] { padding-inline: 0.875rem; background: var(--ink); color: var(--page); }
+.which-season > :first-child { margin-left: auto; }
+.which-season > :last-child { margin-right: auto; }
+/* A mouse can't swipe it. */
+@media (hover: hover) and (pointer: fine) { .which-season { scrollbar-width: thin; scrollbar-color: var(--soft) transparent; } }
 .past-card > .what { padding: 0.5rem 1.125rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }
 
 /* Who someone watches with: a household's boxes, then their names. */

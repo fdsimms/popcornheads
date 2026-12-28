@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote,
+  addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, whereChoices,
 } from "../../shared/rules.ts";
 import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -19,6 +19,18 @@ describe("the vote", () => {
   });
   it("counts one no as a no, not a veto", () => {
     expect(countVotes(["a"], ballots({ a: ["no", "want", "fine", "fine"] })).left).toEqual([{ id: "a", wants: 1, nos: 1 }]);
+  });
+});
+
+describe("a show with several seasons in History", () => {
+  const p = (id: string, show: string | null = null) => ({ title: { id, show } });
+  const ids = (list: ReturnType<typeof p>[]) => byShow(list).map((all) => all.map((x) => x.title.id));
+  it("is one, where the first of its seasons is, with the rest in the order they were in", () => {
+    expect(ids([p("lost6", "lost"), p("heat"), p("lost2", "lost"), p("silo1", "silo"), p("lost4", "lost")])).toEqual([["lost6", "lost2", "lost4"], ["heat"], ["silo1"]]);
+  });
+  it("leaves everything else by itself, even when a show is called what something's id is", () => {
+    expect(ids([p("a"), p("b"), p("1923", null), p("x", "1923")])).toEqual([["a"], ["b"], ["1923"], ["x"]]);
+    expect(ids([])).toEqual([]);
   });
 });
 
@@ -201,5 +213,18 @@ describe("what a vote would be on", () => {
   it("leaves out what's already set for a night", () => {
     expect(upForVote({ shelf, night: night("a"), after: null }).map((x) => x.id)).toEqual(["b"]);
     expect(upForVote({ shelf, night: null, after: night("b") }).map((x) => x.id)).toEqual(["a"]);
+  });
+});
+
+describe("where something is", () => {
+  it("lists what someone here has first, and keeps anything else it's on", () => {
+    const services = [["Peacock", "Crunchyroll"], null, ["apple tv+"]];
+    const c = whereChoices("Apple TV+", services);
+    expect(c.had).toEqual(["Apple TV", "Peacock", "Crunchyroll"]);
+    expect(c.others).toContain("Netflix");
+    expect(c.others).not.toContain("Peacock");
+    expect([c.picked, c.own]).toEqual(["Apple TV", ""]);
+    expect(whereChoices("NBC", services)).toMatchObject({ picked: "NBC", own: "NBC" });
+    expect(whereChoices("", services)).toMatchObject({ picked: "", own: "" });
   });
 });
