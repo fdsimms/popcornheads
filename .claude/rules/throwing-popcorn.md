@@ -4,6 +4,7 @@ paths:
   - "shared/fire.ts"
   - "shared/hat.ts"
   - "shared/idle.ts"
+  - "shared/paris.ts"
   - "shared/pile.ts"
   - "shared/thrown.ts"
   - "shared/tools.ts"
@@ -20,6 +21,8 @@ paths:
   - "web/src/idle.ts"
   - "web/src/lights.tsx"
   - "web/src/moves.ts"
+  - "web/src/parisAir.tsx"
+  - "web/src/pigeon.tsx"
   - "web/src/props.tsx"
   - "web/src/throwing.tsx"
   - "web/src/thrown.ts"
@@ -31,6 +34,7 @@ paths:
   - "server/test/fire.test.ts"
   - "server/test/hits.test.ts"
   - "server/test/idle.test.ts"
+  - "server/test/paris.test.ts"
   - "server/test/tools.test.ts"
   - "server/test/toss.test.ts"
   - "server/test/toucan.test.ts"
@@ -57,14 +61,16 @@ paths:
 - **A hat wobbles when popcorn hits it, and a hard throw knocks it off for a few seconds** (`shared/hat.ts`), only on Now. A new hat that sits on top of the
   popcorn needs its size (`sits`, `shared/outfit.ts`), and `tied` when part of it hangs down over the box, or popcorn goes straight past it. Ears, horns and
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
-  popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does.
+  popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does. A bird `flies`: it never
+  lands, and flies back a moment after it's knocked off, a few feathers short.
   What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs and the ticket (`under`, `shared/hat.ts`), so it's drawn in front of it.
   The hand vacuum takes in any hat it comes near, on its box or off it, and keeps it until it's let go of. Then the hat is spat out and goes back on by itself, so
   nobody loses one (`goIn` and `spit`, `shared/hat.ts`). One on a box holds on for a moment first, and one that's `tied` only tips and shakes. Crabs stay out of it.
-  When the hand vacuum comes near an animal, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,
+  When the hand vacuum comes near an animal that hops, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,
   `shared/hat.ts`; the owner's choice, 27 December 2026). So its drawing also needs arms that reach up (`cling`), and its hands are drawn on the vacuum.
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
-  die, which the owner didn't want.
+  die, which the owner didn't want. A pigeon flies away from it instead, as fast as it can, and the vacuum is just as strong, so it stays where it is (`flee`; the owner's choice,
+  28 December 2026, over hanging from it as well).
 - **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
   popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
@@ -91,7 +97,7 @@ paths:
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money
   rains on everyone, the hermit crab goes to get a piece of popcorn to wear, the soda fizzes over and shoots what's lying about into the air, the handful of popcorn is
-  thrown up, the pizza is eaten and its crust bounces off everyone beside them, the controller makes everyone jump, the bow and arrow shoots a rubber plunger at a seagull (below), and the Just-married goblets clink (below). Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. So a second tap is only another tap: two of them used to shake off what had landed on the box, and the owner had that taken out (27 December 2026). All of it goes by the clock in `toss.ts`, never a timer of its own
+  thrown up, the pizza is eaten and its crust bounces off everyone beside them, the controller makes everyone jump, the bow and arrow shoots a rubber plunger at a seagull (below), the Just-married goblets clink (below), and what's from Emily in Paris has a file of its own (below). Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. So a second tap is only another tap: two of them used to shake off what had landed on the box, and the owner had that taken out (27 December 2026). All of it goes by the clock in `toss.ts`, never a timer of its own
   (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
 - **A tap on what anybody is holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
   the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever taps next starts it
@@ -106,8 +112,13 @@ paths:
   behind, and flies off with the plunger stuck to it. It gets none of the popcorn, and nobody is hit by anything.
   One that flies off through a flare or a firework catches fire (`scorch`; the owner asked for both, 27 December 2026). It goes around in circles first, or it would be off the page before anybody
   saw. It's only luck, about one time in eight with a flare and one in two with fireworks when both are tapped together, and each phone decides for itself, as with the toucan.
-- **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda, a
-  crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
+- **Champagne sprays everyone, perfume wafts off whoever is beside them, a camera phone's photos pop up on the page, and a croissant brings a pigeon** (`shared/paris.ts`, drawn in
+  `web/src/parisAir.tsx`; the owner's choice, 28 December 2026, from sketches). What each does is worked out there, and `toss.paris` is where the rest of `toss.ts` asks about it.
+  Anything that sprays is one stream of liquid with runs that hang off it. Separate drops, a burst at the bottle's neck, straight tubes and round lumps were all turned down: they looked like an explosion, straws, corn or bananas. Scent is ribbons,
+  never clouds. Champagne makes popcorn limp until it dries, as the rain does, and stays off what a lid, an umbrella or a leaf keeps dry. It only gets the row it's sprayed in, because in a wide window the ticket's boxes stand right beside the ones
+  up front (`row`). The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
+- **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda or champagne, a
+  cork, a crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
   drawing, and everywhere but on Now the drawing is shown as it is, so it has to look right before anything has been tapped.
 - **Holding your own box on Now opens everything you could hold instead** (`web/src/holding.tsx`; the owner's choice, 27 December 2026, over a button under the
@@ -122,11 +133,11 @@ paths:
 - **A machete or a sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past
   every box until they land, or cutting one piece would hit two people. After that they're loose popcorn like any other, and one that's thrown says so (`half`). Half
   a piece cut again is only crumbs, or two blades would turn one piece into more and more. A box swallows a half that lands in it, and a kernel that's cut never pops.
-- **The tree frog ribbits and catches flies by itself** (`web/src/frog.tsx`), only on a `lively` box: Now, your own in Settings and the one being dressed. It
-  stays still everywhere else, above all in the chat during a show.
-- **The tree frog catches about one in three of the throws that come near it, only on Now** (`snap`, `shared/toss.ts`), before they hit whoever is wearing it. It has one
-  chance at each throw. The phone it was thrown on decides, and sends it as `caught`, which is also `blocked`, so it's never a hit and every other phone shows the frog eating it. A blade or an
-  umbrella that's up gets it first. Tests about something else that's thrown at a frog set `catches` to 0.
+- **The tree frog ribbits and catches flies by itself** (`web/src/frog.tsx`), **and the pigeon coos, pecks at the popcorn and washes in the rain** (`web/src/pigeon.tsx`), only on a `lively` box: Now, your own in Settings and the one being dressed. They
+  stay still everywhere else, above all in the chat during a show.
+- **The tree frog and the pigeon catch about one in three of the throws that come near them, only on Now** (`snap` and `CATCHERS`, `shared/toss.ts`), before they hit whoever is wearing one. It has one
+  chance at each throw. The phone it was thrown on decides, and sends it as `caught`, which is also `blocked`, so it's never a hit and every other phone shows it being eaten. A blade or an
+  umbrella that's up gets it first. Tests about something else that's thrown at one set `catches` to 0.
 - **Faces do small things by themselves when nothing is going on** (the owner's choice, 27 December 2026, over scrunching up, a wider grin and whistling as well): they
   blink, glance about, munch, yawn, catch each other's eye, and do whatever goes with the eyes or mouth they picked. Who does what and when is `shared/idle.ts`, how it
   looks is `web/src/moves.ts`, and what runs it is `web/src/idle.ts`. It's one thing at a time for the whole page, every 5 to 10 seconds, and only on a box that `idles`: on

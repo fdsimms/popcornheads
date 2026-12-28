@@ -1,5 +1,5 @@
 import { KNOCK } from "./hat.ts";
-import { APART, CLIMB, HOPS, MEETS, SHELLS, type Trick, WHEN } from "./tricks.ts";
+import { APART, CLICKS, CLIMB, HOPS, MEETS, SHELLS, type Trick, WHEN } from "./tricks.ts";
 import type { Reaction } from "./talk.ts";
 import type { ItemId } from "./weekly.ts";
 
@@ -63,6 +63,11 @@ export const TRICK_FEELS: Record<Trick, Feel> = {
   clink: [[WHEN.clink, "rigid"], [WHEN.clink + 0.06, "light"], [WHEN.clink + 0.14, "soft"]],
   // The string is pulled, a notch at a time, and let go.
   gull: [...run(0.86, 4, 0.12, "soft"), [WHEN.gull, "rigid"]],
+  // Shaken, the cork, and then it goes on for as long as it sprays.
+  spray: [...run(0.02, 6, 0.08, "light"), [WHEN.spray, "heavy"], ...run(WHEN.spray + 0.12, 14, 0.12, "soft")],
+  scent: [[WHEN.scent, "light"], [WHEN.scent + 0.08, "soft"]],
+  selfie: CLICKS.map((at) => [at, "rigid"] as const),
+  croissant: [[WHEN.croissant, "light"], [WHEN.croissant + 0.06, "soft"], [WHEN.croissant + 0.12, "soft"]],
 };
 /** Your own reaction, in seconds since it landed on what was said: that, and then what it does of its own (web/src/landing.ts). */
 export const REACTION_FEELS: Record<Reaction, Feel> = {

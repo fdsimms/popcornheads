@@ -1,0 +1,289 @@
+import { CREAM, type Cloth, DARK, EY, GOLD, HAIR, type Hat, type Held, RED, ROSE, type Scene, type ShowTitle, THIN, type Worn, bit, cheek, creamOver, goldOver, heartD, inkOf, mix, num, oval, pen, solid, starD, strap, tile, turn } from "./draw.ts";
+
+// What was made for Emily in Paris (shared/outfit.ts), its title, and where it's shown who was right (the owner's choice, 28 December 2026, from sketches). All of it is from
+// what the show is in any season, and nothing from what happens in the one that's on.
+
+const deep = (t: string, k = 0.2) => mix(t, DARK, k), light = (t: string, k = 0.45) => mix(t, CREAM, k);
+const part = (name: string, svg: string, shown = true) => `<g class="${name}"${shown ? "" : ` opacity="0"`}>${svg}</g>`;
+const hidden = (name: string, svg: string) => part(name, svg, false);
+
+// ===== The bag that holds the popcorn =====
+
+// It's nobody's in particular, with no logo on it (the owner's choice, 28 December 2026, over a quilted one on a chain and a shopping bag with a ribbon).
+
+/** A handle of rolled leather, with where it's sewn on. */
+const handle = (d: string, c: string) => strap(d, 4.6, deep(c, 0.26), THIN) + pen(d, 1.3, light(c, 0.35), 0.75);
+const tabs = (c: string) => [39, 81].map((x) => solid(tile(x - 4.4, 58, 8.8, 13, 3), deep(c, 0.26), HAIR) + bit(oval(x, 66.6, 1.5), goldOver(c))).join("");
+/** The lock in the middle, and the padlock that hangs from it when it's shut. */
+const lock = (c: string, shut: boolean) => { const g = goldOver(c);
+  return solid(tile(52, 67.4, 16, 8.6, 1.8), g, HAIR) + (shut ? "" : solid(oval(60, 71.7, 2.7), light(g, 0.5), 1.3)) + (shut ? strap("M56.6 75.4V71.4Q56.6 68.2 60 68.2Q63.4 68.2 63.4 71.4V75.4", 1.7, light(g, 0.4), 1.3) + solid(tile(53.6, 74, 12.8, 10.4, 2.2), g, HAIR) + bit(oval(60, 78.2, 1.5) + "M59.3 78.4H60.7L61.1 81.6H58.9Z", inkOf(g)) : ""); };
+const FLAP = "M20.6 57H99.4L100.6 74.6Q100.6 78.6 96.6 78.6H88L85.4 73.4H72L69.4 78.6H50.6L48 73.4H34.6L32 78.6H23.4Q19.4 78.6 19.4 74.6Z";
+const belt = (c: string) => solid(tile(15.4, 68.4, 89.2, 6.6, 2.4), deep(c, 0.26), THIN) + [27, 93].map((x) => solid(tile(x - 3.4, 67.2, 6.8, 9, 1.6), goldOver(c), HAIR)).join("");
+export const BAG = {
+  front: "M21.6 60H98.4L103.4 136.4Q103.8 143 97.4 143H22.6Q16.2 143 16.6 136.4Z",
+  edges: [[20.6, 99.4], [16.8, 103.2]] as [[number, number], [number, number]],
+  inside: "M22 62Q60 42 98 62Z",
+  over: (c: string) => bit("M10 134.6H110V150H10Z", deep(c, 0.16)) + pen("M16 134.6H104", 1.5, deep(c, 0.4)) + pen("M24.6 82L21.6 129.6M95.4 82L98.4 129.6", 1.4, light(c, 0.5), 0.8),
+  rim: (c: string) => handle("M39 62C37 17 83 17 81 62", c) + solid(FLAP, c) + tabs(c) + belt(c) + lock(c, false),
+  lid: (c: string) => handle("M39 52C37 16 83 16 81 52", c) + solid("M25 46H95L99.4 58H20.6Z", deep(c, 0.12)) + solid(FLAP, c) + tabs(c) + belt(c) + lock(c, true),
+};
+
+// ===== On their head =====
+
+// Gray, green and purple, like the ones in any city.
+const PIG = { body: "#A7B1C6", wing: "#C3CBDB", bars: "#59637C", head: "#7B88A6", neck: "#3E9C90", bib: "#9B74C4", feet: "#EC7F86", beak: "#F3C24B" };
+type Eye = "open" | "shut" | "set" | "up";
+const EYES: Record<Eye, string> = {
+  open: bit(oval(16.4, -33.6, 3.9), "#FF8A34") + bit(oval(16.9, -33.6, 1.9)),
+  shut: pen("M12.6 -33Q16.4 -37 20.2 -33", 2.2),
+  // Set on getting there: a flat lid over the top of it.
+  set: bit(oval(16.4, -33.2, 3.9), "#FF8A34") + bit(oval(17.6, -32.8, 1.9)) + bit("M11.4 -38.6L21.4 -35.4L21 -33.4L11.4 -35.8Z", PIG.head) + pen("M11.6 -36L21.2 -33.2", 2.2),
+  up: bit(oval(16.4, -33.6, 3.9), "#FF8A34") + bit(oval(17, -35, 1.9)),
+};
+const BEAK = solid("M22 -34.6L31.4 -31Q30.6 -28.2 22 -28.8Z", PIG.beak, HAIR);
+const GAPE = solid("M20 -36L32.6 -41.4Q32.4 -36.6 24 -32.6Z", PIG.beak, HAIR) + solid("M21 -30.6L31 -27.4Q28.6 -24 20.6 -26.4Z", PIG.beak, HAIR);
+/** A wing that's open, from its shoulder at 0, 0. */
+const wing = (tone = PIG.wing) => solid("M-6 2C-10 -10 -17 -23 -30 -32Q-24 -34 -19.6 -32.4Q-18.6 -37 -14 -39.4Q-10.6 -36.4 -9.4 -33Q-5.6 -37 -1 -37.6C8 -24 11 -11 8 2Q1 5 -6 2Z", tone, THIN);
+const OPEN = wing() + pen("M-14.6 -24Q-6 -26.6 4 -23.4M-10.4 -14.6Q-2 -17 7 -14", 3, PIG.bars);
+const SHUT = solid("M-24 -6C-17 -18 -4 -19 7 -14C9 -6 2 -1 -8 -1.4C-14 -1.6 -19 -3 -24 -6Z", PIG.wing, THIN) + pen("M-8.4 -15.4Q-4.4 -9 -7.6 -3.6M-1.6 -15.6Q3 -9.4 -.4 -4.2", 3, PIG.bars);
+/** Its body with its head on: how far its chest is out, where its head has gone from where it is when it sits, and how that's turned. Its neck is drawn from there back to its body. */
+const bust = ({ chest = 0, at: [hx, hy, turned = 0] = [0, 0], gape = false, eye = "open" }: { chest?: number; at?: [x: number, y: number, turn?: number]; gape?: boolean; eye?: Eye } = {}) => {
+  const top = (x: number, y: number) => `${num(x + hx)} ${num(y + hy)}`;
+  return (
+    solid(`M-20 -8C-17 -20 -3 -21 6 -22C${17 + chest} -22 ${num(23.4 + chest * 1.3)} -14 ${19 + chest} -6C15 2 3 4 -6 2.4C-14 1 -20 -3 -20 -8Z`, PIG.body) +
+    solid(`M1.6 -18C5 -23 ${top(6.4, -26)} ${top(6.6, -30)}L${top(23.6, -29)}C${top(22.6, -25)} ${num(24.4 + chest * 1.4)} -20 ${22 + chest} -14C${16 + chest} ${num(-8 + chest * 0.5)} 5.4 -10.4 1.6 -18Z`, PIG.neck, THIN) +
+    bit(`M3.8 -17.8Q12 -14.6 ${num(22.6 + chest * 1.15)} -18.4Q${num(22.8 + chest * 1.1)} -15.6 ${num(21.4 + chest)} -14C${16 + chest} ${num(-9.4 + chest * 0.5)} 6.8 -11.6 3.8 -17.8Z`, PIG.bib) +
+    turn(`translate(${hx} ${hy}) rotate(${turned} 14 -30)`, (gape ? GAPE : BEAK) + solid(oval(15, -32, 9.6, 9.2), PIG.head) + (gape ? "" : bit(oval(23, -34, 2.7, 2.1), CREAM)) + EYES[eye])
+  );
+};
+const leg = (x: number) => strap(`M${x} 0V6M${x} 6L${x - 4} 8.4M${x} 6L${x + 4.4} 8.4`, 1.6, PIG.feet, HAIR), tucked = (x: number) => strap(`M${x} 1Q${x - 5} 4 ${x - 10} 4.6M${x - 10} 4.6L${x - 14} 2.6M${x - 10} 4.6L${x - 13.6} 7`, 1.6, PIG.feet, HAIR);
+/** A pigeon in every way it holds itself, which are groups with names (pigeon.tsx, and styles.css). As it is, it's sitting down and looking ahead. A pigeon moves in jerks, so its head goes from one way to the next with nothing in between. */
+export const PIGEON =
+  hidden("wing-far", turn("translate(4 -17) rotate(20) scale(.94)", part("beats", wing(mix(PIG.wing, DARK, 0.14))))) +
+  part("fantail", solid("M-2 -10L-13 -11L-35 -13Q-38 -9.6 -35.6 -4.6L-12 -1.6L-2 -2Z", PIG.wing, THIN) + bit("M-29.6 -12.4L-34 -12.9Q-36.8 -9.6 -34.8 -4.9L-30.2 -4Z", PIG.bars)) +
+  hidden("legs-down", [-3, 7].map(leg).join("")) + hidden("legs-back", [-3, 7].map(tucked).join("")) +
+  part("head-on", bust()) +
+  hidden("head-coo", bust({ chest: 5, at: [-1, 2, -6], eye: "shut" })) +
+  hidden("head-peck", bust({ at: [4, 3, 34] })) +
+  hidden("head-gape", bust({ at: [5, -7, -28], gape: true, eye: "up" })) +
+  hidden("head-tuck", bust({ at: [-1, 1, -10], eye: "shut" })) +
+  hidden("head-off", bust({ at: [7, 6, 4], eye: "set" })) +
+  part("wing-shut", SHUT) +
+  hidden("wing-wash", turn("translate(-3 -12) rotate(-14) scale(.86)", OPEN)) +
+  hidden("wing-up", turn("translate(-2 -14) rotate(-10)", part("beats", OPEN))) +
+  // It's hard work to get away from a vacuum.
+  hidden("strain", [[2, -40, 1], [-12, -30, 0.8]].map(([x, y, k], i) => part(`sweat${i}`, turn(`translate(${x} ${y}) rotate(-62) scale(${k})`, solid("M0 -6C3.4 -1.6 4.4 .6 4.4 2.6A4.4 4.4 0 0 1 -4.4 2.6C-4.4 .6 -3.4 -1.6 0 -6Z", "#8FD3F2", 1.6)))).join(""));
+/** One of its feathers. */
+export const FEATHER = solid("M0 -9C6 -5 6 4 0 9C-5 4 -5 -5 0 -9Z", PIG.wing, 1.6) + pen("M0 -5Q1 2 0 12", 1.4, PIG.bars);
+export const HATS = {
+  beret: {
+    tint: true,
+    // The band is the bottom of the same shape, so that nothing sticks out under it, and the cloth hangs over on the left.
+    draw: ({ tint: t }) =>
+      turn("translate(0 1) rotate(-8)",
+        strap("M-2 -27Q-2 -32 2 -35.6", 3.2, t, THIN) +
+        solid("M-25 5C-39 5.6 -46 -5 -41 -14.6C-35 -26 -15 -31.4 3 -30C22 -28.6 34.6 -21.6 33.4 -10.6C32.6 -2 29.4 3.6 24 4.4Q0 8.4 -25 5Z", t) +
+        bit("M-24.4 -.6Q2 4 30.4 -3.6Q28 2.6 23.8 3.2Q0 7 -24.6 3.7Q-26.6 1.6 -24.4 -.6Z", deep(t, t === CREAM ? 0.14 : 0.26)) + pen("M-26 -.8Q2 4 31 -3.8", 1.7, inkOf(t)) +
+        pen("M-37.4 -9.6Q-35.4 -17.8 -25.6 -22", 2.8, t === CREAM ? "#FFFFFF" : light(t, 0.55))),
+  },
+  // Sitting down, so its feet don't show.
+  pigeon: { draw: () => turn("translate(0 4)", PIGEON) },
+} satisfies Record<string, Hat>;
+
+// ===== On the front =====
+
+const TICKS = [[33, 120.4], [27.5, 124.6], [39, 121.6], [44.6, 127.4], [50, 134], [24, 119.6], [51.4, 141.4], [21.6, 126]];
+export const CLOTHES = {
+  // It starts a bit higher than the everyday clothes do, so there's room for its buttons and pockets.
+  "tweed-jacket": {
+    own: ["#F7A8C4", "#5B2E52"],
+    draw: (c, trim) => {
+      const half = (s: number) => {
+        const x = (v: number) => num(60 - s * (60 - v));
+        return TICKS.map(([a, y], i) => pen(`M${x(a - 1.9)} ${y}H${x(a + 1.9)}M${x(a)} ${y - 1.9}V${y + 1.9}`, 1.4, i % 2 ? mix(c, CREAM, 0.72) : mix(c, trim, 0.4))).join("") +
+          solid(tile(s > 0 ? 32.6 : 73.4, 130, 14, 9.6, 1.4), mix(c, CREAM, 0.22), HAIR) + pen(`M${x(33.4)} 130.6H${x(45.8)}`, 3.2, trim) + bit(oval(+x(39.6), 135.6, 1.6), goldOver(c));
+      };
+      return solid("M14 115.4L40 113.6Q45 127.4 60 129.6Q75 127.4 80 113.6L106 115.4V152H14Z", c) + half(1) + half(-1) +
+        pen("M40 114.4Q45 128.2 60 130.4Q75 128.2 80 114.4", 4.2, trim) + pen("M60 130V150", 4.6, trim) +
+        [134.4, 140.4].map((y) => bit(oval(55.2, y, 1.9), goldOver(c)) + bit(oval(64.8, y, 1.9), goldOver(c))).join("");
+    },
+  },
+} satisfies Record<string, Cloth>;
+
+// ===== On their face =====
+
+/** What's seen through a lens: darker on top. */
+const lens = (d: string, low: string, c: string) => bit(d, c) + bit(low, light(c, 0.26));
+/** A bit of light on a lens. */
+const shine = (x: number, y: number, tall = 7) => pen(`M${x} ${y}l${num(tall * 0.42)} ${-tall}`, 1.7, CREAM, 0.7);
+const both = (draw: (at: (x: number) => number) => string) => draw((x) => x) + draw((x) => 120 - x);
+/** Three pairs (the owner asked for some, with pictures, 28 December 2026). Nobody can see through them, and none has a brand on it. */
+export const GLASSES = {
+  "cream-shades": () =>
+    solid(`M28.6 ${EY - 13.4}Q36 ${EY - 10.6} 45 ${EY - 10.4}Q54 ${EY - 10} 60 ${EY - 6.6}Q66 ${EY - 10} 75 ${EY - 10.4}Q84 ${EY - 10.6} 91.4 ${EY - 13.4}Q92 ${EY + 11} 74 ${EY + 11}Q64.4 ${EY + 11} 62.4 ${EY}Q60 ${EY - 2} 57.6 ${EY}Q55.6 ${EY + 11} 46 ${EY + 11}Q28 ${EY + 11} 28.6 ${EY - 13.4}Z`, "#FFF4D6", THIN) +
+    both((x) => lens(`M${x(35.2)} ${EY - 5.4}Q${x(36.4)} ${EY - 7.2} ${x(45)} ${EY - 7}Q${x(54.6)} ${EY - 6.8} ${x(55.2)} ${EY - 2}Q${x(54.6)} ${EY + 7.4} ${x(46)} ${EY + 7.4}Q${x(35.4)} ${EY + 7.4} ${x(35.2)} ${EY - 5.4}Z`, `M${x(36.6)} ${EY + 1.4}H${x(54.8)}Q${x(53)} ${EY + 7.4} ${x(46)} ${EY + 7.4}Q${x(38.6)} ${EY + 7.4} ${x(36.6)} ${EY + 1.4}Z`, "#6E4330")) +
+    shine(41.6, EY + 3) + shine(69.4, EY + 3),
+  "gold-shades": () =>
+    solid(`M28.8 ${EY - 12}L57.4 ${EY - 7.6}H62.6L91.2 ${EY - 12}L85.8 ${EY + 7.8}Q85.2 ${EY + 9.8} 83 ${EY + 9.8}H69Q67 ${EY + 9.8} 66.4 ${EY + 7.8}L64 ${EY - 1}H56L53.6 ${EY + 7.8}Q53 ${EY + 9.8} 51 ${EY + 9.8}H37Q34.8 ${EY + 9.8} 34.2 ${EY + 7.8}Z`, "#2F1B2C", THIN) +
+    both((x) => lens(`M${x(35)} ${EY - 7}L${x(54.8)} ${EY - 4}L${x(51.2)} ${EY + 6.6}H${x(38.4)}Z`, `M${x(37)} ${EY + 0.8}H${x(53.2)}L${x(51.2)} ${EY + 6.6}H${x(38.4)}Z`, "#54405A")) +
+    strap(`M29.6 ${EY - 11.7}L57.4 ${EY - 7.6}H62.6L90.4 ${EY - 11.7}`, 2, GOLD, HAIR) + shine(41.8, EY + 3) + shine(69.4, EY + 3),
+  "oval-shades": () =>
+    solid(`M60 ${EY - 5}Q65 ${EY - 11.4} 74 ${EY - 11.4}C83.6 ${EY - 11.4} 88.6 ${EY - 6.4} 88.6 ${EY}C88.6 ${EY + 6.4} 83.6 ${EY + 11.4} 74 ${EY + 11.4}Q65 ${EY + 11.4} 62 ${EY + 4.4}Q60 ${EY + 2.6} 58 ${EY + 4.4}Q55 ${EY + 11.4} 46 ${EY + 11.4}C36.4 ${EY + 11.4} 31.4 ${EY + 6.4} 31.4 ${EY}C31.4 ${EY - 6.4} 36.4 ${EY - 11.4} 46 ${EY - 11.4}Q55 ${EY - 11.4} 60 ${EY - 5}Z`, "#9C2743", THIN) +
+    both((x) => lens(oval(x(46), EY, 9.8, 6.9), `M${x(36.6)} ${EY + 1.6}H${x(55.4)}Q${x(53)} ${EY + 6.9} ${x(46)} ${EY + 6.9}Q${x(39)} ${EY + 6.9} ${x(36.6)} ${EY + 1.6}Z`, "#5B5468")) +
+    pen(`M36 ${EY - 5.8}Q39.6 ${EY - 9} 44.6 ${EY - 9.2}`, 1.6, "#E0748C") + shine(42, EY + 2.6, 6) + shine(70, EY + 2.6, 6),
+};
+
+const LIPS = "#C4123F";
+const kiss = solid("M-7 .2Q-3.6 -5.4 0 -2.9Q3.6 -5.4 7 .2Q3.4 -.6 0 .5Q-3.4 -.6 -7 .2ZM-6.2 1.5Q-3 1 0 2.1Q3 1 6.2 1.5Q3.8 6.4 0 6.4Q-3.8 6.4 -6.2 1.5Z", LIPS, 1.1);
+export const FACES = {
+  "kiss-marks": () => turn(`translate(${cheek(-1, 21.6)} 107) rotate(-18)`, kiss) + turn(`translate(${cheek(1, 22)} 105.4) rotate(14)`, kiss),
+};
+
+// ===== In their hand =====
+
+const GLASS = "#D8F0F2", BAKED = "#E8A24A", CRISP = "#B8672A", GREEN = "#2F6B4A", FOIL = "#F2BE3A", LABEL = "#FFF1CF";
+const CASE = { gray: "#C7CFDA", skin: "#4A3440", lens: "#2F3E63" };
+
+/** Where one wrap of a croissant goes under the next: where it starts on top, how it bends, and where it ends on the inside. */
+type Seam = readonly [top: readonly [number, number], bend: readonly [number, number], end: readonly [number, number]];
+const SEAMS: Seam[] = [[[-26.6, -13.4], [-28, -3.4], [-19.8, 4.8]], [[-9.4, -27.6], [-19, -13.6], [-10, -4]], [[19.4, -23.6], [24, -12], [14.4, -3.2]], [[30, -10], [30.6, -1.6], [23.2, 5.4]]];
+const along = ([p, q, r]: Seam, u: number) => [0, 1].map((k) => (1 - u) ** 2 * p[k] + 2 * u * (1 - u) * q[k] + u * u * r[k]) as [number, number];
+/** The same, `by` further over, and a little uneven, because it's made of flakes. */
+const flaky = (seam: Seam, by: number, start = 0, stop = 1) =>
+  "M" + [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const [x, y] = along(seam, start + ((stop - start) * i) / 8); return `${num(x + by + [0, 0.5, 0.9, -0.3, 0.3, 0.8, -0.2, 0.5, 0][i] * Math.sign(by || 1))} ${num(y)}`; }).join("L");
+/** The layers in the wrap between two seams: how far over from the first each is, where along it it starts and stops, and whether it's a dark one. The top of the wrap is `rise` higher in the middle. */
+const layers = (from: Seam, to: Seam, rise: number, at: readonly (readonly [over: number, start: number, stop: number, dark?: 1])[]) =>
+  [0, 1].map((dark) => pen(at.filter((l) => !!l[3] === !!dark).map(([t, start, stop]) => {
+    const between = from.map((p, k) => p.map((v, xy) => v + (to[k][xy] - v) * t - (xy && k < 2 ? rise * Math.sin(Math.PI * t) * (k ? 0.5 : 1) : 0))) as unknown as Seam;
+    return "M" + [0, 0.25, 0.5, 0.75, 1].map((n) => along(between, start + (stop - start) * n).map(num).join(" ")).join("L");
+  }).join(""), dark ? 1.4 : 1.5, dark ? CRISP : "#FFDC9A", dark ? 0.9 : 1)).join("");
+/** A croissant with that many bites out of it. It's one shape with a few uneven wraps in it: made of one roll after another, it looked like the same shape pasted over and over. The owner asked for it to be flaky, so it has layers and ragged edges. */
+const croissant = (bites: 0 | 1 | 2) => {
+  const ink = inkOf(BAKED), toasted = (d: string) => bit(d, CRISP, 0.62), soft = (d: string) => bit(d, "#FFEBC0") + pen(d, 1.2, CRISP, 0.8);
+  // From the top of the middle to the inside, down one side and back up the other.
+  const right = bites ? "M17.6 -26.4Q12.4 -19.4 19.4 -14.8Q11.6 -11.4 14.8 -3.4C11 -5 7.4 -5.7 3.6 -5.8" : "M19.4 -23.6C23 -23.6 25.8 -22.2 27.8 -20L29.6 -20.4C31.6 -17 31.4 -13 30 -10C33 -8.4 34.8 -5.4 35.6 -2.2L37 -1.6C37.2 2.4 36 5.6 33.6 8.6C30.4 13 25.6 11.4 24 7C21 -.6 13 -5.4 3.6 -5.8";
+  const left = bites > 1 ? "C-1.4 -6 -6 -5.4 -10 -4Q-7.4 -10.6 -13.6 -14.4Q-6 -18.6 -10.4 -26.8" : "C-8 -6.2 -17.4 -.8 -21 7.4C-23.6 12.4 -29 14 -32 9.6C-34.6 6 -35.6 2 -35.4 -1.8L-36.6 -2.8C-35 -7.8 -31.6 -11.2 -26.6 -13.4C-26.4 -17 -25 -20 -22.8 -22.4L-23.4 -24.2C-19.4 -27.4 -14.4 -28.4 -9.4 -27.6";
+  const whole = `${right}${left}${bites > 1 ? "C-6.4 -30.6 -2.6 -32.4 1.6 -32.8L2.8 -34.2C8.6 -34 14 -31 17.6 -26.4" : bites ? "C-5.8 -31.2 -2 -32.9 2.2 -33.1L3.4 -34.5C9 -34 14 -31 17.6 -26.4" : "C-5.8 -31.2 -2 -33.1 2.4 -33.3L3.8 -34.9C11.4 -34.6 17 -30 19.4 -23.6"}Z`;
+  const [a, b, c, d] = SEAMS;
+  /** Where a wrap ends, with the layers under it showing past it, each a step further. */
+  const edge = (seam: Seam, side: number) => pen(flaky(seam, side * 2.4, 0.12, 0.92), 3, "#FFE0A6") + pen(flaky(seam, side * 2.5, 0.1, 0.9), 1, CRISP) + pen(flaky(seam, side * 4.4, 0.24, 0.82), 1.2, CRISP, 0.8) + pen(flaky(seam, 0), 1.9, ink);
+  /** Where the top layer has come off, with the paler one under it showing and what's left curling up along one side. */
+  const patch = (x: number, y: number, turned: number, k = 1) =>
+    turn(`translate(${x} ${y}) rotate(${turned}) scale(${k})`, bit("M-5.4 -.4L-3.4 -2.6L-.6 -2L1.6 -3.4L5.6 -1.6L4.4 .8L5 2.4L1.4 2.2L-1 3.4L-3.4 2Z", "#FFE6B4") + pen("M-5.4 -.4L-3.4 -2.6L-.6 -2L1.6 -3.4L5.6 -1.6", 1.5, ink) + pen("M-3 .4Q0 -.6 3 .4", 1.1, CRISP, 0.8));
+  return turn("translate(-1.4 .8) rotate(-9) scale(.77)",
+    solid(whole, BAKED, THIN) +
+    toasted(bites ? "M-4 -29.6C0 -32.4 8 -32 13.4 -27.6C12 -24.4 6 -24.4 2 -25.4C-2 -26.4 -4.4 -27.4 -4 -29.6Z" : "M-5 -30C1 -33.6 11 -32.4 15.6 -26C13 -23 7 -24 2 -25.4C-2.4 -26.6 -5.4 -27.6 -5 -30Z") +
+    (bites > 1 ? "" : toasted("M-24.4 -16.4C-23 -22 -17.6 -26 -12 -25.6C-13.4 -21.6 -18.4 -17 -24.4 -16.4Z M-33.6 -2C-33.4 -7 -30.4 -10.6 -27.4 -11.4C-27 -7.6 -29.6 -3.4 -33.6 -2Z")) +
+    (bites ? "" : toasted("M21.6 -21.6C26 -20.6 28.8 -17 28.6 -12.6C24.6 -13.8 21.8 -17 21.6 -21.6Z M30.6 -7.8C33.6 -6 35 -2.6 34.8 .4C32 -1 30.2 -4.2 30.6 -7.8Z")) +
+    layers(b, c, 6.6, bites ? [[0.24, 0.1, 0.86], [0.38, 0.34, 0.86, 1], [0.54, 0.16, 0.7], [0.68, 0.36, 0.88, 1]] : [[0.14, 0.12, 0.6], [0.26, 0.3, 0.86, 1], [0.4, 0.1, 0.78], [0.54, 0.34, 0.88, 1], [0.68, 0.14, 0.84], [0.84, 0.3, 0.86, 1]]) +
+    (bites > 1 ? "" : layers(a, b, 4.6, [[0.3, 0.12, 0.6], [0.52, 0.3, 0.86, 1], [0.76, 0.1, 0.5]]) + pen("M-33 .6Q-32.6 5.6 -28.6 9.6M-29.6 -5.4Q-29.6 1.6 -25.4 7.6", 1.4, "#FFDC9A")) +
+    (bites ? "" : layers(c, d, 4, [[0.34, 0.14, 0.62], [0.66, 0.3, 0.86, 1]]) + pen("M34.4 3.4Q33.6 6.4 31.4 8.6", 1.4, "#FFDC9A")) +
+    (bites > 1 ? "" : edge(b, -1) + edge(a, -1)) + (bites ? "" : edge(c, 1) + edge(d, 1)) +
+    // What's soft inside, where it has been bitten.
+    (bites ? soft("M17.6 -26.4Q12.4 -19.4 19.4 -14.8Q11.6 -11.4 14.8 -3.4L10.4 -4.9Q6.4 -11.4 13 -15.6Q7.4 -20.4 13 -29.6Z") : "") +
+    (bites > 1 ? soft("M-10.4 -26.8Q-6 -18.6 -13.6 -14.4Q-7.4 -10.6 -10 -4L-5.4 -5.2Q-3 -11 -8 -14.8Q-1.6 -19.4 -5.6 -29.6Z") : "") +
+    patch(bites ? 3 : 5.4, -23.4, 8) + (bites > 1 ? "" : patch(-20.6, -13.4, -56, 0.86)) + (bites ? "" : patch(26.6, -14, 62, 0.62)) +
+    pen(whole, THIN, ink));
+};
+
+const heart = (x: number, y: number, r: number, c = RED) => solid(heartD(x, y, r), c, HAIR);
+/** The back of it is made to look like an old camera. */
+const PHONE = turn("rotate(8)",
+  strap("M-10 -8Q-21 2 -14 13Q-9 19 -6 10", 2, "#8A4B3A", HAIR) +
+  solid(tile(4, -49.5, 8, 5, 1.6), GOLD, HAIR) +
+  solid(tile(-12.5, -46, 27, 48, 5.4), CASE.gray) + bit(tile(-11, -35.4, 24, 27.4, 0.5), CASE.skin) +
+  pen("M-11 -35.6H13M-11 -7.8H13", 1.5, inkOf(CASE.gray)) +
+  solid(tile(-8.6, -43, 8.4, 5.4, 1.4), GLASS, 1.4) + solid(oval(8.4, -40.2, 2.6), RED, 1.3) +
+  solid(oval(1, -21.6, 10.4), CASE.gray, THIN) + solid(oval(1, -21.6, 6.8), CASE.lens, HAIR) + bit(oval(-1.4, -24.2, 2), CREAM) + bit(oval(3, -19.4, 1), CREAM, 0.7) +
+  pen("M-6.4 -3.2H8.4", 1.8, deep(CASE.gray, 0.3)) +
+  hidden("flash", solid(starD(-4.4, -40.4, 15, 0.36), "#FFF6D6", THIN)));
+
+const NECK = "M-4.4 -31V-22Q-10.6 -17 -10.6 -9V9Q-10.6 12.6 -7 12.6H8Q11.6 12.6 11.6 9V-9Q11.6 -17 5.4 -22V-31Z";
+const CORK = solid("M-3.6 -38.4Q-3.8 -42 -6 -43.4Q-6 -48.6 .5 -48.6Q7 -48.6 7 -43.4Q4.8 -42 4.6 -38.4Z", "#D9A56B", THIN) + pen("M-3 -45.4Q.5 -47 4 -45.4", 1.5, "#F0CD9A");
+/** With its cork in, and how it is once that has gone (`cork`, toss.tsx). */
+const BOTTLE = turn("rotate(12) translate(0 -13) scale(.94)",
+  part("cork", CORK) + solid(NECK, GREEN) + pen("M-6.6 -13Q-7.4 -10 -7.2 -5", 2.4, "#6FAE86") +
+  solid("M-5.2 -39H6.2L7 -25Q7 -21.4 .5 -20Q-6 -21.4 -6 -25Z", FOIL, THIN) + pen("M-5.6 -33.6H6.6", 1.5, deep(FOIL, 0.4)) +
+  solid("M-10.6 -10.4Q.5 -7.6 11.6 -10.4V4.4Q.5 7 -10.6 4.4Z", LABEL, HAIR) + heart(0.5, -2.8, 4.4, ROSE) +
+  hidden("froth", solid(oval(-4.6, -40.6, 4.4) + oval(5.6, -41, 4.6) + oval(0.4, -44.6, 5.2), "#FFF6D6", HAIR) + bit(oval(-4.6, -40.6, 4) + oval(5.6, -41, 4.2) + oval(0.4, -44, 4.8), "#FFF6D6")));
+
+const SCENT = "#F58CB8";
+const BULB = solid(oval(-15.4, -27, 7, 8), ROSE, THIN) + bit(oval(-17.8, -30, 1.8, 2.2), CREAM, 0.85);
+const PINCHED = solid("M-15 -34.6Q-9.4 -33.6 -10.6 -29.6Q-13 -27 -10.4 -24Q-9.4 -19.6 -15.4 -19Q-21.6 -19.6 -20.4 -24Q-17.8 -27 -20.2 -29.6Q-21 -33.6 -15 -34.6Z", ROSE, THIN);
+/** A cut-glass bottle, with a bulb that's squeezed. It sprays to the right. */
+const PERFUME = turn("translate(2 -2)",
+  strap("M-1 -37.4Q-11 -43 -15 -35", 2.4, GOLD, HAIR) +
+  // The tassel, then the bulb.
+  pen("M-16.4 -18L-18.4 -9.6M-15.4 -18V-8.8M-14.4 -18L-12.4 -9.6", 2, "#B4356F") + solid(oval(-15.4, -18.4, 2.2), GOLD, 1.3) +
+  part("bulb", BULB) + hidden("pinched", PINCHED) +
+  solid("M-3 -34H7V-29H-3Z", GOLD, HAIR) + solid("M-3.4 -40.6H8L12.6 -39V-36.4L8 -34.8H-3.4Z", GOLD, HAIR) +
+  solid("M-6 -30H10L17 -22V-3L12 2H-8L-13 -3V-22Z", GLASS) +
+  bit("M-10.6 -17.6Q-4 -20 2 -17.6T14.6 -17.6V-4.2L11 -.6H-7L-10.6 -4.2Z", SCENT) + pen("M-6 -28.4L-10.8 -22.6V-4M-10.8 -22.6H14.8M14.8 -22.6L10 -28.4", 1.4, "#8FB6C4") +
+  solid(heartD(2, -10, 5.6), LABEL, HAIR) + pen("M-7.2 -14V-7", 2, CREAM));
+/** What has popped off the bottle on Now (props.tsx). */
+export const POPPED = turn("translate(-.5 43.5)", CORK);
+/** One of the crumbs that a pigeon comes for, so big. */
+export const flake = (r: number) => solid(`M${num(-r)} ${num(r * 0.3)}L${num(-r * 0.4)} ${num(-r * 0.8)}L${num(r * 0.7)} ${num(-r * 0.6)}L${num(r)} ${num(r * 0.4)}L${num(-r * 0.2)} ${num(r * 0.8)}Z`, BAKED, 1.4);
+/** The colors of what comes out of the two bottles: all of it, its edge, where the light is on it, and where it's deeper. */
+export const WET = { champagne: ["#FFE291", "#9A6A1C", "#FFFBE6", "#F7C95C"], perfume: ["#FFC4DC", "#B94F87", "#FFF2F8", "#F48DB9"] } as const;
+/** The same for a ribbon of scent: the ones in front, and the soft ones. */
+export const AIRY = { front: ["#F7A9CB", "#C2568C"], soft: ["#FBC3DB", "#D57BA6"] } as const;
+export const HANDS = {
+  champagne: { draw: () => BOTTLE },
+  perfume: { draw: () => PERFUME },
+  "camera-phone": { draw: () => PHONE },
+  // Eaten as the pizza is, so what's left of it has the same names.
+  croissant: { draw: () => part("slice", part("left0", croissant(0)) + hidden("left1", croissant(1)) + hidden("left2", croissant(2))) },
+} satisfies Record<string, Held>;
+
+// ===== Its title, and seeing who was right =====
+
+/** The Eiffel Tower, standing at 0, 0 and 100 high. */
+const tower = (c: string) => {
+  const beams = deep(c, 0.34);
+  return solid("M-29 0Q-9.6 -26 -5 -72L-2.6 -90V-100H2.6V-90L5 -72Q9.6 -26 29 0H15.4Q9 -13 0 -13Q-9 -13 -15.4 0Z", c, THIN) +
+    pen("M-20.6 -10.6L-9.4 -19L-14.4 -23.4M20.6 -10.6L9.4 -19L14.4 -23.4M-8.6 -36L6 -44L-6.4 -52L5 -60L-4.6 -68M8.6 -36L-6 -44L6.4 -52L-5 -60L4.6 -68", 1.5, beams) +
+    solid(tile(-18.6, -29, 37.2, 5, 1.2), c, HAIR) + solid(tile(-10.4, -74.6, 20.8, 4.4, 1.2), c, HAIR);
+};
+const BERET = HATS.beret.draw({ tint: RED } as Worn);
+export const TITLE: ShowTitle = {
+  lines: ["Emily in", "Paris"],
+  ground: "#24357A",
+  ink: "#FFC6D9",
+  bob: 0.9,
+  left: turn("translate(-2 26) scale(.53)", tower(GOLD)) + turn("translate(15 -13) rotate(12)", heart(0, 0, 6, ROSE)),
+  right: turn("translate(-2 22) scale(.96)", PIGEON) + turn("translate(12 -14.6) rotate(8) scale(.34)", BERET),
+};
+
+const EVENING = "#2A3570", STONE = "#665680", LEDGE = "#C9B7D6", ZINC = "#51619A", LAMP = "#FFD98A", IRON = "#241F45", SHUTTER = "#7FA3C7";
+/** One of a pair of shutters, `x` across: its slats, and the frame around them. */
+const shutter = (x: number, wide: number) => solid(tile(x, -13, wide, 156, 1.6), SHUTTER, THIN) + pen([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => `M${x + 4} ${-4 + i * 14}H${x + wide - 4}`).join(""), 2, deep(SHUTTER, 0.4));
+const chimney = (x: number, y: number) => solid(tile(x - 19, y, 38, 46, 1), mix(STONE, "#E08A5B", 0.35), THIN) + [-10, 2, 14].map((d) => solid(tile(x + d - 5.4, y - 13, 8, 14, 1.4), "#D9784F", HAIR)).join("");
+const attic = (x: number, on: boolean) => solid(`M${x - 16} 348V316Q${x} 296 ${x + 16} 316V348Z`, LEDGE, THIN) + bit(`M${x - 10} 344V319Q${x} 306 ${x + 10} 319V344Z`, on ? LAMP : "#1D2450") + pen(`M${x} 310V344M${x - 10} 328H${x + 10}`, 1.8, LEDGE);
+/** The top floors of a building in Paris, in the evening. Everybody is at their own window over a balcony, and whoever is out has the light go off and the shutters pulled to. */
+export const SCENE: Scene = {
+  ground: EVENING,
+  ink: CREAM,
+  board: "#FFE3EC",
+  letters: "#8E1F4A",
+  back:
+    [[196, 60], [396, 92], [184, 158], [424, 206], [272, 40], [70, 240], [540, 262], [20, 170], [584, 120], [120, 110], [492, 60]].map(([x, y], i) => bit(starD(x, y, 3.2 + (i % 3), 0.4), "#FFF3CF", 0.8)).join("") +
+    bit("M-20 216Q30 198 84 210Q120 188 172 206Q204 202 226 218H-20ZM380 180Q420 162 462 174Q506 156 552 172Q590 166 620 178V190H380Z", light(EVENING, 0.12)) +
+    turn("translate(300 306) scale(2.4)", tower(mix(GOLD, STONE, 0.45)) + [[-12, -14], [12, -14], [-7, -34], [7, -34], [0, -47], [-3.4, -60], [3, -68], [0, -84], [-22, -5], [22, -5]].map(([x, y]) => bit(oval(x, y, 1.1), "#FFF6D6")).join("")) +
+    [66, 214, 392, 548].map((x, i) => chimney(x, i % 2 ? 272 : 258)).join("") +
+    solid("M-20 366V312Q-10 292 10 292H590Q610 292 620 312V366Z", ZINC, THIN) + pen(Array.from({ length: 24 }, (_, i) => `M${i * 27 - 8} 296V364`).join(""), 1.6, deep(ZINC, 0.22)) +
+    [30, 120, 210, 300, 390, 480, 570].map((x, i) => attic(x, i % 3 !== 1)).join("") +
+    solid("M-20 1100V372H620V1100Z", STONE) + pen(Array.from({ length: 21 }, (_, i) => `M-20 ${408 + i * 32}H620`).join(""), 1.6, deep(STONE, 0.2)) +
+    solid("M-20 354H620V372H-20Z", LEDGE, THIN) + pen(Array.from({ length: 33 }, (_, i) => `M${i * 20 - 14} 374V380`).join(""), 5, LEDGE),
+  behind:
+    solid(tile(-9, -23, 138, 173, 4), LEDGE) + solid(tile(34, -30, 52, 11, 3), LEDGE, THIN) + bit(tile(1, -13, 118, 156, 2), "#1D2450") +
+    // Folded back, so what somebody's holding goes in front of them.
+    `<g class="lit">${bit(tile(1, -13, 118, 156, 2), LAMP) + shutter(-14, 14) + shutter(120, 14)}</g><g class="won">${bit(tile(1, -13, 118, 156, 2), "#FFF0B8")}</g>`,
+  before:
+    `<g class="shut">${bit(tile(1, -13, 118, 156, 2), "#141A3D", 0.6) + shutter(-10, 40) + shutter(90, 40)}</g>` +
+    strap("M-13 146V128M133 146V128" + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `M${1.5 + i * 13} 129V146`).join(""), 1.8, IRON, 1) +
+    pen([0, 2, 4, 6, 8].map((i) => `M${1.5 + i * 13} 141q6.5 -11 13 0`).join(""), 1.8, IRON) + strap("M-15 128H135", 3.4, IRON, HAIR) + solid(tile(-15, 144, 150, 8, 2), LEDGE, THIN) +
+    [-7, 127].map((x) => [[-6, 1], [6, 2], [0, -3], [-1, 5]].map(([a, b]) => solid(oval(x + a, 135 + b, 5.2), "#4F9A5B", HAIR)).join("") + [[-5, -2], [4, -4], [0, 3], [7, 3], [-7, 5]].map(([a, b]) => solid(oval(x + a, 133 + b, 3.6), "#F2547D", HAIR)).join("")).join("") +
+    `<g class="won">${pen("M-6 -20Q27 -4 60 -13Q93 -4 126 -20", 2, IRON) + [[4, -14], [26, -9], [48, -10.4], [72, -10.4], [94, -9], [116, -14]].map(([x, y], i) => heart(x, y, 6.4, i % 2 ? GOLD : ROSE)).join("")}</g>`,
+  falls: [heart(0, 0, 11, ROSE), turn("translate(0 8.4) scale(.42)", croissant(0)), turn("translate(1 5) scale(.32)", BERET)],
+};

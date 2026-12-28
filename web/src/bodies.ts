@@ -1,9 +1,10 @@
 import { DARK, LINE, THIN, bit, inkOf, mix, num, pen, solid, turn } from "./draw.ts";
+import { BAG } from "./paris.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 
 // What holds the popcorn: a box, a tub and two bags (the owner's choice, 27 December 2026). These are what came of a few of each. Turned down were a
 // pail with a handle, a tub with a rounded bottom, which didn't look like it was standing on anything, a box seen from its corner, and a paper bag as
-// wide as the others, because one of the four should be slim.
+// wide as the others, because one of the four should be slim. A show can bring one of its own: the designer bag is Emily in Paris's (paris.ts).
 //
 // They all stand on the same ground, 143 down, and leave the face where it is. How wide each is to popcorn that hits it is `half` in shared/outfit.ts.
 
@@ -80,6 +81,7 @@ export const BODIES: Record<Body, Shell> = {
       pen("M14.4 61Q60 65.4 105.6 61", THIN, inkOf(c)) +
       crimps(c, 24, 96, 13, () => 50.6, 7),
   },
+  "designer-bag": BAG,
 };
 
 /** The line around its front goes over what's on it, which is cut to it (`Shared`, popcorn.tsx). */

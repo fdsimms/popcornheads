@@ -9,6 +9,7 @@ import { BOX, underOf, CREAM, DARK, halfArt, inkOf, looseArt, mix, outlineOf, pe
 import * as loveisblind from "../../web/src/loveisblind.ts";
 import * as magnolia from "../../web/src/magnolia.ts";
 import * as outlast from "../../web/src/outlast.ts";
+import * as paris from "../../web/src/paris.ts";
 import { CLOTHES, EYES, GLASSES, HATS, INKED, MOUTHS, PRINTS, TITLES, dress, dyeOn, hatAlone, inkOn } from "../../web/src/parts.ts";
 import type { JoinView } from "../../shared/types.ts";
 import { setup } from "./helpers.ts";
@@ -344,10 +345,13 @@ describe("a show's things", () => {
       outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
+      "emily-in-paris": { body: { "designer-bag": paris.BAG }, clothes: paris.CLOTHES, glasses: paris.GLASSES, face: paris.FACES, hat: paris.HATS, hand: paris.HANDS },
     };
     for (const show of sets) {
       const ids = Object.entries(drawn[show]).flatMap(([part, art]) => Object.keys(art).map((id) => `${part}: ${id}`));
-      expect([...setFor(show), prizeOf(show)!].map((t) => `${t.part}: ${t.id}`).sort(), show).toEqual(ids.sort());
+      // One can have no prize, which is nobody's to win until it does.
+      const prize = prizeOf(show);
+      expect([...setFor(show), ...(prize ? [prize] : [])].map((t) => `${t.part}: ${t.id}`).sort(), show).toEqual(ids.sort());
     }
   });
   it("come after the everyday ones, a show at a time, and all of them are there", () => {

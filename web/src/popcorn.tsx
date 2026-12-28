@@ -5,6 +5,7 @@ import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, pen, solid, tu
 import { Frog, useFrog } from "./frog.tsx";
 import { useIdle } from "./idle.ts";
 import { type Moves, agape } from "./moves.ts";
+import { Pigeon, usePigeon } from "./pigeon.tsx";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, Silhouette, useOutline } from "./outline.tsx";
 import { Shade, Thrown } from "./shading.tsx";
@@ -38,7 +39,7 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
  * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
  * how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
  * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it. An animal on a
- * `lively` one does things by itself (frog.tsx, and the crabs), and so does the face of one that `idles` (idle.ts), which is for the bigger ones: a chat
+ * `lively` one does things by itself (frog.tsx, pigeon.tsx, and the crabs), and so does the face of one that `idles` (idle.ts), which is for the bigger ones: a chat
  * full of them would never sit still. An `alive` one does both, and moves its arm too (screens/Dress.tsx). A `shadow` is only its shape (firelight.tsx).
  */
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
@@ -65,6 +66,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   const turnOf = (c: Crab) => (start + (BEFORE[c.on] + Number(c.id.slice(c.on.length))) * WIGGLES * 0.618) % WIGGLES;
   const climbing = (on: Crab["on"]) => crabs.filter((c) => c.on === on).map((c) => <g key={c.id} transform={`translate(${c.x} ${c.y}) rotate(${c.turn})`}><Art svg={crabArt(c)} className={lively ? "climb" : undefined} style={lively ? { animationDelay: `${-turnOf(c)}s` } : undefined} /></g>);
   const frog = useFrog(outfit.hat === "tree-frog" && lively, off, licks !== 0, !!look?.wets);
+  const pigeon = usePigeon(outfit.hat === "pigeon" && lively, off, licks, !!look?.wets);
   const hangs = (p: Piece) => p.id >= behind && p.id < heapArt(hair, outfit.flavor).length;
   const hands = (
     <>
@@ -92,7 +94,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
           <Art svg={GLASSES[outfit.glasses](squeezes ? { ...face, mood: "out" } : face)} />
         </g>
         <Heap pieces={heap.filter(hangs)} mood={mood} outfit={outfit} />
-        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, does.tip ?? tip)} doing={frog} licks={licks} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
+        {outfit.hat === "tree-frog" ? !off && <Frog {...parts.hat(hat, heap, does.tip ?? tip)} doing={frog} licks={licks} /> : outfit.hat === "pigeon" ? !off && <Pigeon {...parts.hat(hat, heap, does.tip ?? tip)} doing={pigeon} licks={licks} /> : !parts.ears && !off && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
         {climbing("hat")}
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[1]} /></g>}
         {/* The arm, which moves when what it holds is tapped (toss.tsx). */}

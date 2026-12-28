@@ -16,7 +16,8 @@ import type { ItemId } from "../../shared/weekly.ts";
 import { FireDrawn, ashIn, sparksIn } from "./fire.ts";
 import { Cast, lightCamp } from "./firelight.tsx";
 import { ByFire } from "./shading.tsx";
-import { CrabWalking, PropArt, wornArt } from "./props.tsx";
+import { ParisDrawn, type ParisEls, ParisLoose, drawParis } from "./parisAir.tsx";
+import { CrabWalking, PropArt, isDrop, wornArt } from "./props.tsx";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
 import { ToucanArt, drawToucan } from "./toucan.tsx";
@@ -32,7 +33,7 @@ import { type PlaceId, type Placed, type Touched, sceneIn } from "../../shared/s
 import type { Thrown, Tooled, Used } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { toolsIn } from "../../shared/tools.ts";
-import { AJAR, SLASH, TAKES, type Trick, WHEN, armOf, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
+import { AJAR, SLASH, TAKES, type Arm, type Trick, WHEN, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
 
 // The boxes on Now, whose popcorn can be pulled off and thrown, and who do something with what they're holding when it's tapped. What happens is
@@ -46,7 +47,7 @@ import type { Person, State } from "../../shared/types.ts";
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 const keyOf = (row: string, person: string) => `${row}/${person}`;
-const personOf = (key: string) => key.slice(key.indexOf("/") + 1);
+export const personOf = (key: string) => key.slice(key.indexOf("/") + 1);
 const rowOf = (key: string) => key.slice(0, key.indexOf("/"));
 /** How long after each other pieces that were sent together are thrown, in milliseconds. */
 const EACH = 90;
@@ -73,6 +74,10 @@ const DOES: Record<Trick, string> = {
   jump: "Make everything jump",
   clink: "Clink your {it}",
   gull: "Shoot a rubber plunger at a seagull with your bow",
+  spray: "Spray your champagne over everyone",
+  scent: "Spray your perfume at whoever is beside you",
+  selfie: "Take photos with whoever is beside you",
+  croissant: "Take a bite of your croissant",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -126,6 +131,7 @@ export class Stage {
   props = new Map<number, HTMLElement>();
   walkers = new Map<string, HTMLElement>();
   gulls: GullEls = new Map();
+  paris: ParisEls = new Map();
   /** The whole page, in the light of a flare. */
   tint: HTMLElement | null = null;
   /** The scenery around the front row (scenery.tsx): the element it's all in, and what's there. */
@@ -137,6 +143,7 @@ export class Stage {
   /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
   scroll: (() => void) | null = null;
   private fire = new FireDrawn();
+  private sprays = new ParisDrawn();
   /** Something in it isn't as it rests. */
   private stirred = false;
   /** Whose arm isn't where it rests. */
@@ -284,7 +291,7 @@ export class Stage {
     for (const { key, loose } of toss.fallen) {
       const el = this.fallen.get(key);
       if (!el) continue;
-      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad) scale(${loose.small / Math.sqrt(loose.stretch)}, ${loose.small * loose.stretch})`;
+      el.style.transform = `translate(${loose.x}px, ${loose.y - this.tall}px) rotate(${loose.turn}rad) scale(${(loose.face * loose.small) / Math.sqrt(loose.stretch)}, ${loose.small * loose.stretch})`;
       // Only an animal is drawn differently for it (styles.css).
       el.dataset.pose = poseOf(loose);
     }
@@ -304,9 +311,9 @@ export class Stage {
     for (const p of toss.props) {
       const el = this.props.get(p.id);
       if (!el) continue;
-      const wide = p.kind === "drop" || p.kind === "water" ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
+      const wide = isDrop(p.kind) ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
       el.style.transform = `translate(${p.x}px, ${p.y - this.tall}px) rotate(${p.turn}rad) scale(${wide}, ${tall})`;
-      el.style.opacity = `${p.kind === "drop" || p.kind === "water" ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
+      el.style.opacity = `${isDrop(p.kind) ? Math.min(1, p.left * 2) : Math.min(1, p.left * 1.5)}`;
     }
     for (const w of toss.walkers) {
       const el = this.walkers.get(w.id), k = toss.tubs.get(w.id)?.spot.k ?? 0;
@@ -326,6 +333,8 @@ export class Stage {
     }
     this.stirred = stirred;
     this.fire.draw(toss, this.air, this.tall);
+    this.sprays.draw(toss, this.air, this.tall);
+    drawParis(toss, this.paris, this.tall);
     let glow = toss.flames.glow;
     for (const l of toss.lights) {
       const el = this.lights.get(l.id);
@@ -350,7 +359,7 @@ export class Stage {
     const part = (name: string, attr: "transform" | "opacity", value: string) => {
       for (const it of el.querySelectorAll(`.arm .${name}`)) it.setAttribute(attr, value);
     };
-    const a = act ? armOf(act.trick, this.toss.since(act), less.matches) : { turn: 0, up: 0, part: 0 };
+    const a: Arm = t ? this.toss.armNow(t, this.toss.since(act ?? null)) : { turn: 0, up: 0, part: 0 };
     let at = `translate(0 ${-a.up}) rotate(${a.turn} 97 116)`;
     if (t && trickOf(t.hand) === "sword") {
       const s = this.toss.since(t.cut), cut = t.cut && s < SLASH ? slashOf(t.cut, s) : null;
@@ -379,12 +388,29 @@ export class Stage {
       part("handful", "opacity", t.stock.gone ? "0" : "1");
       part("handful", "transform", back === 1 ? "" : `translate(2 -14) scale(${back}) translate(-2 14)`);
     }
-    if (t?.hand === "pizza") {
+    if (t?.hand === "pizza" || t?.hand === "croissant") {
       for (const i of [0, 1, 2]) part(`left${i}`, "opacity", t.bites === i ? "1" : "0");
       part("slice", "opacity", t.stock.gone ? "0" : "1");
       part("slice", "transform", back === 1 ? "" : `scale(${back})`);
       // Each bite is a little further along.
-      if (act?.trick === "pizza") at = `translate(${-(a.near ?? 0) * Math.max(0, t.bites - (this.toss.since(act) > WHEN.pizza ? 1 : 0)) * 11} 0) ${at}`;
+      if (act?.trick === t.hand) at = `translate(${-(a.near ?? 0) * Math.max(0, t.bites - (this.toss.since(act) > WHEN[act.trick] ? 1 : 0)) * 11} 0) ${at}`;
+    }
+    if (t?.hand === "champagne") {
+      part("cork", "opacity", t.stock.gone ? "0" : "1");
+      part("cork", "transform", back === 1 ? "" : `translate(.5 -38) scale(${back}) translate(-.5 38)`);
+      part("froth", "opacity", a.part > 0.02 ? "1" : "0");
+      part("froth", "transform", `translate(.4 -38) scale(${0.4 + a.part * 0.6}) translate(-.4 38)`);
+    }
+    if (t?.hand === "perfume") {
+      part("bulb", "opacity", a.part ? "0" : "1");
+      part("pinched", "opacity", a.part ? "1" : "0");
+      // In their other hand, turned around, when it's for somebody on the left.
+      const over = this.toss.paris.wayOf(t) < 0 ? (a.near ?? 0) : 0;
+      if (over) at = `translate(${-74 * over} 0) ${at} translate(97 116) scale(${1 - 2 * over} 1) translate(-97 -116)`;
+    }
+    if (t?.hand === "camera-phone") {
+      part("flash", "opacity", a.part > 0.04 ? "1" : "0");
+      part("flash", "transform", `translate(-4.4 -40.4) scale(${0.5 + a.part * 0.6}) translate(4.4 40.4)`);
     }
     if (t?.hand === "soda") {
       part("foam", "opacity", a.part > 0.02 ? "1" : "0");
@@ -764,6 +790,7 @@ export function Air({ stage }: { stage: Stage }) {
         <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
       ))}
       <Gulls gulls={stage.toss.gulls} els={stage.gulls} />
+      <ParisLoose toss={stage.toss} els={stage.paris} />
       <div ref={(el) => void (stage.dust = el)} />
       {stage.toss.lights.map((l) => <div key={l.id} className="fallen" ref={(el) => void (el ? stage.lights.set(l.id, el) : stage.lights.delete(l.id))}><LightArt kind={l.kind} lit={l.lit} /></div>)}
     </div>

@@ -46,6 +46,10 @@ const TAP: Record<Trick, string> = {
   fling: "Gone in three bites",
   jump: "Makes everyone jump",
   gull: "Shoots at a seagull",
+  spray: "Sprays everyone",
+  scent: "Sprays whoever's near",
+  selfie: "Takes photos",
+  croissant: "Gone in three bites",
 };
 const tapText = (hand: Thing) => (hand === "none" ? "" : TAP[trickOf(hand)]);
 

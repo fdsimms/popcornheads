@@ -1,6 +1,7 @@
 import { CREAM, type Scene, THIN, bit, inkOf, mix, oval, pen, solid } from "./draw.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
+import * as paris from "./paris.ts";
 import * as pods from "./pods.ts";
 import type { Look } from "../../shared/look.ts";
 import type { ShowId } from "../../shared/outfit.ts";
@@ -8,7 +9,7 @@ import type { ShowId } from "../../shared/outfit.ts";
 // Where it's shown who was right about a question (reveal.tsx). Each show with a set of its own has one made for it, from what happens to people there, and is drawn
 // beside its things. Anything else is on a stage in the colors of its picture.
 
-export const SCENES: Record<ShowId, Scene> = { outlast: outlast.SCENE, "love-is-blind": pods.SCENE, "magnolia-motel": magnolia.SCENE };
+export const SCENES: Record<ShowId, Scene> = { outlast: outlast.SCENE, "love-is-blind": pods.SCENE, "magnolia-motel": magnolia.SCENE, "emily-in-paris": paris.SCENE };
 
 /** A stage, with a light on everybody that goes off when they're out. */
 export const stageFor = (l: Look): Scene => ({

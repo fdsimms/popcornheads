@@ -2,6 +2,7 @@ import type { Mood } from "./boxes.ts";
 import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { Fire } from "./fire.ts";
+import { Paris } from "./paris.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
@@ -11,7 +12,7 @@ import { isFlat, pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
 import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
-import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
+import { AIMS, APART, BANG, BEATS, BIG_HEART, BITES, BURNS, CLIMB, type Cut, FALLS, FLIES, FLIPS, HEARTS, LANDS, LEAPS, MEETS, NEXT, PAIRS, PECKS, PUFFS, REACH, SHELLS, SHOWS, SMITTEN, SPLITS, STAYS, TAKES, TIP_AT, type Trick, WHEN, armOf, beating, blocks, burning, bursting, liftOf, openOf, popIn, trickOf } from "./tricks.ts";
 import { ARCS, CATCHES, IN_BILL, IN_THROAT, type Pose, SWALLOWS, THROAT, TIP, TOSSES, eating, onBill, swallowing } from "./toucan.ts";
 import { Wind } from "./wind.ts";
 
@@ -76,10 +77,14 @@ const ROLLS = 55, HELD_UP = 3;
 
 /** A frog's tongue: how far it reaches from its mouth, in the units of the drawing, and how far down to the side, in radians from straight up. */
 const REACHES = 72, LOWEST = 1.75;
-/** Where its mouth is, up from the middle of its feet, and what it rocks around, down from there. */
-const GOB = 7, ROCKS = 12;
+/** What either of them rocks around, down from the middle of its feet. */
+const ROCKS = 12;
+/** What catches popcorn that comes near it: how far up from the middle of its brim its mouth or its head is, and how far away it gets something from, in the units of the drawing. */
+const CATCHERS: Partial<Record<Seated["hat"], readonly [gob: number, reach: number]>> = { "tree-frog": [7, REACHES], pigeon: [30, 50] };
 /** How long its tongue takes to get there, stays there, and takes to come back with the popcorn, in seconds. */
 const OUT = 0.06, STUCK = 0.07, BACK = 0.17;
+/** How long it takes a pigeon to get what it catches into its beak, in seconds. */
+const NABS = 0.08;
 
 /** The drawing of a box (popcorn.tsx): how wide it is, and where the eyes, the mouth and the top of a lid are. */
 export const WIDE = 124;
@@ -103,6 +108,8 @@ const ON_TOP = 30;
 
 /** How long popcorn that has just been shaken dry is fluffier than usual, in seconds. */
 const FLUFFS = 0.4;
+/** How long somebody is wet after the last of the champagne has come down on them, in seconds. */
+const SOAKS = 2.6;
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
 /** Where a box is: where its drawing's 0, 0 is, and how many pixels one of the drawing's units is. */
@@ -232,10 +239,10 @@ export interface Gull {
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
-/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, or a heart. Or a tool that was thrown on another phone. It's never popcorn, so nobody can pick it up. */
+/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone. It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water";
+  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz";
   /** Sways the bills differently from each other, and says what color a heart is, and which of `TOOLS` a tool is. */
   v: number;
   x: number;
@@ -307,7 +314,7 @@ export interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   puff: { n: number; size: number; v: number; to: number; till: number; gone: number };
   /** What it's holding is used up until `gone`, and there was a new one at `back`. */
   stock: { gone: number; back: number };
-  /** How many bites are out of its pizza. */
+  /** How many bites are out of its pizza or its croissant. */
   bites: number;
   /** How long the vacuum has been pulling at the hat on it. */
   pulled: number;
@@ -321,6 +328,8 @@ export interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   scareTill: number;
   /** It has hearts for eyes until then. */
   loveTill: number;
+  /** There's champagne all over it until then, or 0. */
+  soakedTill: number;
   /** Which of `GRIPS` its animal has, or is after. */
   grip: number;
   lift: number;
@@ -458,7 +467,7 @@ export interface Hooks {
   hit?: (person: string, b: Bit, came: Came) => void;
   /** Something thrown here was kept off somebody by what they're holding. */
   blocked?: (person: string, b: Bit, came: Came) => void;
-  /** Something thrown here was caught by the frog on somebody's box. */
+  /** Something thrown here was caught by the frog or the pigeon on somebody's box. */
   caught?: (person: string, b: Bit, came: Came) => void;
   /** The duster here has tickled somebody until they sneeze. */
   tickled?: (person: string) => void;
@@ -523,10 +532,12 @@ export class Toss {
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
   still = false;
-  /** How many of the throws that come near a frog it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
+  /** How many of the throws that come near a frog or a pigeon it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
   catches = 1 / 3;
   /** Popcorn that's on fire, and the wind under a helicopter. */
   flames: Fire;
+  /** What comes of the things from Emily in Paris. */
+  paris: Paris;
   wind = new Wind(this);
   /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
   farOff: string | null = null;
@@ -540,6 +551,7 @@ export class Toss {
   constructor(hooks: Hooks = {}) {
     this.hooks = hooks;
     this.flames = new Fire(this, hooks);
+    this.paris = new Paris(this, hooks);
   }
 
   /**
@@ -585,9 +597,9 @@ export class Toss {
       };
       if (old && !same) this.spit(old);
       const pile = new Pile(shape, mood, body);
-      const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops } = sitsOf(hat);
+      const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops, flies } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, outside, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, outside, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, soakedTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops, flies), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null, wets: false },
       };
       this.tubs.set(id, tub);
@@ -672,7 +684,7 @@ export class Toss {
 
   // ===== Boxes =====
 
-  private at(t: Tub, x: number, y: number): [number, number] {
+  at(t: Tub, x: number, y: number): [number, number] {
     return [t.spot.x + x * t.spot.k, t.spot.y + y * t.spot.k];
   }
   /** The other way round: a place in the window, on the drawing. */
@@ -681,11 +693,11 @@ export class Toss {
   }
 
   /** Where a place on its drawing is right now, with the box leaning, squashed or off the ground. */
-  private drawnAt(t: Tub, x: number, y: number): [number, number] {
+  drawnAt(t: Tub, x: number, y: number): [number, number] {
     const lean = clamp(t.rock, -0.5, 0.5), squash = clamp(t.squash, -0.25, 0.25), dx = (x - 60) * (1 + squash * 0.7), dy = (y - FOOT) * (1 - squash);
     return this.at(t, 60 + dx * Math.cos(lean) - dy * Math.sin(lean), FOOT - t.lift + dx * Math.sin(lean) + dy * Math.cos(lean));
   }
-  private inView = ({ spot: { y, k } }: Tub) => k > 0 && y + 70 * k > 0 && y + 70 * k < this.room.floor;
+  inView = ({ spot: { y, k } }: Tub) => k > 0 && y + 70 * k > 0 && y + 70 * k < this.room.floor;
 
   /** Where the middle of a hat's brim goes, and how far it's turned there. */
   private hatAt(t: Tub): { at: [number, number]; turn: number } {
@@ -751,6 +763,8 @@ export class Toss {
     t.rockV += (-t.rock * 260 - t.rockV * 9) * dt;
     t.rock += t.rockV * dt;
     this.getWet(t, dt);
+    // In for a photo.
+    t.rockV += this.paris.leans(t) * 0.15 * 260 * dt;
     t.squashV += (-t.squash * 420 - t.squashV * 14) * dt;
     t.squash += t.squashV * dt;
     // Everyone watches what's in a hand, or else the fastest thing in the air.
@@ -821,17 +835,18 @@ export class Toss {
     // It hangs back when the box leans, and is shaken when what it's on drops.
     t.hat.nudge((t.leant - t.rockV) * 0.35 + (thud ? this.between(-1, 1) * thud * 0.01 : 0));
     t.leant = t.rockV;
-    const rim = this.rimFor(t), has = () => !!t.hat.loose?.cling || !!t.hat.loose?.kept, had = has();
+    const rim = this.rimFor(t), has = () => !!t.hat.loose?.cling || !!t.hat.loose?.kept || !!t.hat.loose?.race, had = has();
     this.snatch(t, rim, at, turn, dt);
     // Out of its mouth, which is on the left, and up over what's lying about.
     if (!rim && t.hat.loose?.kept) t.hat.spit([-this.between(90, 420), -this.between(520, 760), -this.between(5, 11)]);
     const back = t.hat.tick(dt, ground, at, turn, rim), got = has();
     if (got !== had) this.stale = true;
     // Beside it, or under it when there's no room for that on the left.
-    if (rim && got && !had) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, t.hat.hops ? "Whee!" : "Slurp!");
+    if (rim && got && !had) this.hooks.word?.(rim.x - 115 * t.spot.k, rim.y + (rim.x > 200 * t.spot.k ? 60 : 125) * t.spot.k, t.hat.hops ? "Whee!" : t.hat.flies ? "Flap flap!" : "Slurp!");
+    if (got !== had && t.hat.flies) this.molt(t);
     if (!back) return;
     // An animal lands on its feet, and doesn't rock.
-    if (!t.hat.hops) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
+    if (!t.hat.alive) t.hat.nudge(this.between(1.5, 3) * (this.between(-1, 1) < 0 ? -1 : 1));
     t.squashV += 5;
     this.stir();
   }
@@ -840,9 +855,9 @@ export class Toss {
   private snatch(t: Tub, rim: Rim | null, at: [number, number], turn: number, dt: number) {
     if (!rim || !t.hat.on || Math.hypot(rim.x - at[0], rim.y - at[1]) > rim.reach * SNATCHES) return void (t.pulled = 0);
     t.pulled += dt;
-    if ((t.hat.hops || t.pulled > HOLDS_ON) && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) {
+    if ((t.hat.alive || t.pulled > HOLDS_ON) && t.hat.knock(at, turn, t.spot.k, [0, -120, 0])) {
       t.squashV -= 4;
-      if (!t.hat.hops) t.ouchTill = this.clock + 0.28;
+      if (!t.hat.alive) t.ouchTill = this.clock + 0.28;
     } else t.hat.nudge(clamp((rim.x - at[0]) / (20 * this.wide), -1, 1) * TIPS * dt + this.between(-RATTLES, RATTLES));
   }
 
@@ -1079,6 +1094,8 @@ export class Toss {
   private start(t: Tub, to?: string) {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
     if (t.bites > 2 && !t.stock.gone) return;
+    // There's no stopping it once it's open.
+    if (t.act?.trick === "spray" && this.clock - t.act.at >= WHEN.spray) return;
     if (t.stock.gone || this.walkers.some((w) => w.id === t.id)) return void (t.act = { trick: "raise", at: this.clock });
     // A torch that the rain has put out is only held up.
     if (t.hand === "torch" && t.outside && this.flame < 0.5) return void (t.act = { trick: "raise", at: this.clock });
@@ -1088,6 +1105,7 @@ export class Toss {
     t.act = { trick, at: this.clock - (open ? 0.5 : 0) };
     if (open) return;
     if (trick === "gull") this.callGull(t, to);
+    if (trick === "scent") this.paris.aim(t, to);
     this.later(WHEN[trick], () => {
       // They've put it down since.
       if (this.tubs.get(t.id) !== t) return;
@@ -1109,6 +1127,10 @@ export class Toss {
       if (trick === "jump") this.jump(t);
       if (trick === "clink") this.clink(t);
       if (trick === "gull") this.loose(t);
+      if (trick === "spray") this.paris.spray(t);
+      if (trick === "scent") this.paris.puff(t);
+      if (trick === "selfie") this.paris.pose(t);
+      if (trick === "croissant") this.bite(t);
     });
   }
 
@@ -1409,14 +1431,14 @@ export class Toss {
     });
   }
 
-  // ----- A frog
+  // ----- A frog, and a pigeon
 
-  /** Whether its frog could catch something now. A blade or an umbrella that's up gets it first. */
-  private canLick = (t: Tub) => t.worn === "tree-frog" && !!t.spot.k && t.hat.on && !t.lick && !t.lift && !this.still && !(t.act && blocks(t.hand));
-  /** Where the frog's mouth is, and how far the frog is turned. */
+  /** Whether its frog or its pigeon could catch something now. A blade or an umbrella that's up gets it first. */
+  private canLick = (t: Tub) => !!CATCHERS[t.worn] && !!t.spot.k && t.hat.on && !t.lick && !t.lift && !this.still && !(t.act && blocks(t.hand));
+  /** Where the frog's mouth or the pigeon's head is, and how far it's turned. */
   private gob(t: Tub): { x: number; y: number; turn: number } {
-    const { at, turn } = this.hatAt(t), { k } = t.spot, to = turn + t.hat.tip;
-    return { x: at[0] - Math.sin(turn) * ROCKS * k + Math.sin(to) * (GOB + ROCKS) * k, y: at[1] + Math.cos(turn) * ROCKS * k - Math.cos(to) * (GOB + ROCKS) * k, turn: to };
+    const { at, turn } = this.hatAt(t), { k } = t.spot, to = turn + t.hat.tip, [gob] = CATCHERS[t.worn] ?? [0];
+    return { x: at[0] - Math.sin(turn) * ROCKS * k + Math.sin(to) * (gob + ROCKS) * k, y: at[1] + Math.cos(turn) * ROCKS * k - Math.cos(to) * (gob + ROCKS) * k, turn: to };
   }
   /** How far a place is from a frog's mouth, in the units of the drawing, and which way: in radians from straight up, as the frog sits. */
   private toGob(t: Tub, x: number, y: number) {
@@ -1427,7 +1449,7 @@ export class Toss {
   private snap(t: Tub, b: Bit): boolean {
     if (!b.thrown || b.jolted || b.past === t.id || b.tried.includes(t.id) || !this.canLick(t)) return false;
     const { far, a } = this.toGob(t, b.x, b.y);
-    if (far > REACHES || Math.abs(a) > LOWEST) return false;
+    if (far > CATCHERS[t.worn]![1] || Math.abs(a) > LOWEST) return false;
     b.tried.push(t.id);
     if (this.between(0, 1) >= this.catches) return false;
     this.mark(t, b);
@@ -1462,11 +1484,25 @@ export class Toss {
     const { bit, x, y, at } = t.lick, b = this.bits.find((o) => o.id === bit), s = this.clock - at;
     // Somebody can still take it off its tongue, and the frog can be knocked off with its tongue out.
     if (!b?.beak || !t.hat.on) return this.spit(t);
+    if (t.hat.flies) return this.peck(t, b, s);
     if (s < OUT) return;
     const from = this.gob(t), out = this.outBy(at);
     [b.x, b.y] = [from.x + (x - from.x) * out, from.y + (y - from.y) * out];
     b.scale = 0.4 + 0.6 * out;
     if (out) return;
+    t.lick = null;
+    t.squashV += 3;
+    this.crumbs(b, 3);
+    this.remove(b);
+  }
+
+  /** A pigeon has it in its beak, on the side it came from, and swallows it whole. */
+  private peck(t: Tub, b: Bit, s: number) {
+    const { x, y, side } = { ...t.lick!, side: this.tongueOf(t)!.side }, from = this.gob(t), { k } = t.spot, u = clamp(s / NABS, 0, 1);
+    const [bx, by] = [from.x + side * Math.cos(from.turn) * 23 * k, from.y + side * Math.sin(from.turn) * 23 * k - 7 * k];
+    [b.x, b.y] = [x + (bx - x) * u, y + (by - y) * u];
+    b.scale = 1 - 0.75 * clamp((s - NABS - 0.1) / 0.14, 0, 1);
+    if (s < NABS + 0.24) return;
     t.lick = null;
     t.squashV += 3;
     this.crumbs(b, 3);
@@ -1670,8 +1706,11 @@ export class Toss {
 
   // ----- A bow, and the seagull it's for
 
-  /** Whose head the seagull that this box has just brought is coming to, so that it's the same one's on every phone. */
-  landsOn = (id: string): string | undefined => this.gulls.find((g) => g.by === id && g.born === this.clock)?.on;
+  /** Whose head the seagull that this box has just brought is coming to, or who its perfume is for, so that it's the same one's on every phone. */
+  landsOn = (id: string): string | undefined => {
+    const t = this.tubs.get(id);
+    return t?.act?.trick === "scent" && t.act.at === this.clock ? this.paris.forWhom(t).id : this.gulls.find((g) => g.by === id && g.born === this.clock)?.on;
+  };
   /** Where something that lands on somebody stands, in the units of the drawing: on their umbrella, their hat, their popcorn or their lid. */
   private standOn(t: Tub): [x: number, y: number] {
     const shade = this.shadeOf(t), [x, y] = seatOf(t.shape, t.mood);
@@ -1867,6 +1906,8 @@ export class Toss {
     if (gull) return { x: gull.x, y: gull.y - 20 * gull.k };
     const crust = this.props.find((p) => p.kind === "crust" && p.doing !== "goes");
     if (crust) return crust;
+    const paris = this.paris.seenBy(t);
+    if (paris) return paris;
     const heart = this.props.find((p) => p.kind === "heart" && p.path[0] === t.id && p.doing === "down") ?? this.props.find((p) => p.kind === "heart" && (p.doing === "up" || p.doing === "lies"));
     if (heart) return heart.doing === "down" ? heart : { x: heart.mid[0], y: heart.mid[1] };
     const [x, y] = this.at(t, ...EYES), far = (p: Prop) => Math.hypot(p.x - x, p.y - y);
@@ -1874,7 +1915,11 @@ export class Toss {
     if (bills.length) return bills.sort((a, b) => far(a) - far(b))[0];
     return this.walkers.find((w) => w.doing !== "wait") ?? null;
   }
-  private prop(p: Pick<Prop, "kind" | "x" | "y"> & Partial<Prop>): Prop {
+  /** A number that nothing else has. */
+  newId = () => this.next++;
+  /** Where somebody's arm is, that long after they tapped what's in their hand. */
+  armNow = (t: Tub, s: number) => (t.act ? armOf(t.act.trick, s, this.still, this.paris.sidesOf(t)) : { turn: 0, up: 0, part: 0 });
+  prop(p: Pick<Prop, "kind" | "x" | "y"> & Partial<Prop>): Prop {
     const made: Prop = { id: this.next++, v: 0, vx: 0, vy: 0, turn: 0, spin: 0, size: 1, flat: 1, left: 1, born: this.clock, doing: "up", since: this.clock, from: [p.x, p.y], to: [p.x, p.y], takes: 0, bit: -1, on: null, path: [], mid: [0, 0], aims: [], ...p };
     this.props = [...this.props, made];
     this.stale = true;
@@ -1961,10 +2006,12 @@ export class Toss {
     }
   }
 
+  /** The top of what's in a box, or of its lid. */
+  crownOf = (t: Tub) => (t.mood === "out" ? LID : Math.min(RIM, ...t.pile.pieces.map((p) => sag(p.y, t.limp) - p.r)));
   /** The top of whatever is on a box, in the units of its drawing: its popcorn, its hat, or its umbrella. */
-  private headOf(t: Tub): number {
+  headOf(t: Tub): number {
     if (t.act?.trick === "umbrella" && openOf(this.since(t.act)) > 0.6) return 88 - this.canopy(t).up;
-    const top = t.mood === "out" ? LID : Math.min(RIM, ...t.pile.pieces.map((p) => p.y - p.r));
+    const top = this.crownOf(t);
     return t.hat.on ? Math.min(top, this.on(t, 0, this.hatAt(t).at[1])[1] - t.hat.size![1] * 0.7) : top;
   }
 
@@ -2121,6 +2168,12 @@ export class Toss {
     t.squashV += 3;
     const [x, y] = this.at(t, 60, 110);
     if (!this.still) this.hooks.crumbs?.(x, y, 6);
+    if (t.hand === "croissant") {
+      if (t.bites === 2) this.paris.feed(t);
+      // All of it gets eaten.
+      if (t.bites > 2) t.stock.gone = this.clock + 3;
+      return;
+    }
     if (t.bites < 3) return;
     this.later(0.72, () => {
       t.act = { trick: "fling", at: this.clock };
@@ -2377,12 +2430,12 @@ export class Toss {
     for (const p of this.props) {
       if (p.kind === "bill") this.moveBill(p, dt);
       else if (p.kind === "drop") this.moveDrop(p, dt);
-      else if (p.kind === "water") this.moveWater(p, dt);
+      else if (p.kind === "water" || p.kind === "fizz") this.moveWater(p, dt);
       else if (p.kind === "crust") this.moveCrust(p, dt);
       else if (p.kind === "tool") this.moveTool(p, dt);
       else if (p.kind === "heart") this.moveHeart(p);
       else {
-        // An old shell rolls a little way, and is gone.
+        // An old shell or a cork rolls a little way, and is gone.
         const { floor } = this.room, r = 13 * p.size;
         p.vy += GRAVITY * dt;
         [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
@@ -2608,13 +2661,40 @@ export class Toss {
     const t = this.tubs.get(id), s = this.rainedFor();
     return t?.outside && s !== null ? { s, done: this.shaken && t.shakeAt > 0 && !this.sheltered(t) ? this.clock - t.shakeAt - SHAKE : s - SHEDS - SHAKE } : null;
   }
+  /** Champagne has just come down on somebody, from the left (1) or the right (-1). Popcorn that's wet goes limp until it dries (paris.ts). */
+  drench(t: Tub, way: number) {
+    const first = !t.soakedTill, dry = this.sheltered(t);
+    t.rockV += way * (first ? 2.4 : 0.12);
+    t.squashV += 0.4;
+    if (dry && t.mood !== "out") return;
+    if (first) t.ouchTill = this.clock + 0.5;
+    t.soakedTill = this.clock + SOAKS;
+  }
+  private dryOff(t: Tub, dt: number) {
+    if (!t.soakedTill) return;
+    const was = t.limp;
+    if (this.clock < t.soakedTill) {
+      if (t.mood === "in") t.limp = Math.min(1, was + dt / 0.45);
+      if (this.between(0, 1) < dt * 5 && this.props.length < 150) {
+        const [x, y] = this.at(t, this.between(18, 102), this.between(62, 118));
+        this.prop({ kind: "fizz", x, y, size: t.spot.k * this.between(0.6, 1.1), doing: "down", vx: this.between(-14, 14), vy: 20 });
+      }
+    } else if (this.rainAt !== null && t.outside) t.soakedTill = 0;
+    else {
+      t.limp = Math.max(0, was - dt * 2);
+      // Fluffy again.
+      if (!t.limp) [t.soakedTill, t.dryAt, t.stale] = [0, t.mood === "in" ? this.clock : t.dryAt, true];
+    }
+    if (Math.floor(was * 24) !== Math.floor(t.limp * 24)) t.stale = true;
+  }
   /** Limp while it rains, over toward an umbrella that's beside them, and then they shake it off. */
   private getWet(t: Tub, dt: number) {
+    this.dryOff(t, dt);
     if (!t.outside) return;
     const pours = this.rainsOn(t), was = t.limp, s = this.clock - t.shakeAt;
     if (t.mood === "in") {
       if (pours && !this.sheltered(t)) t.limp = Math.min(1, was + dt / 3.4);
-      else if (was && this.rainAt === null) t.limp = Math.max(0, was - dt * 2);
+      else if (was && this.rainAt === null && !t.soakedTill) t.limp = Math.max(0, was - dt * 2);
       // Drawn again only as often as it can be seen.
       if (Math.floor(was * 24) !== Math.floor(t.limp * 24)) t.stale = true;
     }
@@ -2677,6 +2757,7 @@ export class Toss {
   private rimFor(t: Tub): Rim | null {
     const m = this.mouth;
     if (!m || !t.hat.size) return null;
+    if (t.hat.flies) return { ...m, reach: SUCKS * this.wide, others: [...this.tubs.values()].filter((o) => o !== t && o.hat.loose?.race && (!t.hat.loose?.race || o.hat.loose.race.held > t.hat.loose.race.held)).length };
     if (!t.hat.hops) return { ...m, reach: SUCKS * this.wide };
     if (!t.hat.loose?.cling) t.grip = GRIPS.findIndex((_, i) => ![...this.tubs.values()].some((o) => o.grip === i && o.hat.loose?.cling));
     if (t.grip < 0) return null;
@@ -3224,8 +3305,11 @@ export class Toss {
   /** A hat has come off, and `b` is the popcorn that did it, if it was popcorn. */
   private lost(t: Tub, b?: Bit) {
     this.stale = true;
+    if (t.hat.flies) this.molt(t);
     if (t.me || b?.thrown) this.feel(THUMP, b);
   }
+  /** A bird loses a few feathers. */
+  private molt = ({ hat: { loose } }: Tub) => loose && !this.still && this.hooks.feathers?.(loose.x, loose.y);
   /** The last piece that was felt. */
   private felt: { piece: number | null; at: number; tap: Tap } = { piece: null, at: -9, tap: "soft" };
   /** Popcorn is felt. One piece can hit a box a few times in a moment, on its way between two that are side by side, and that's still one tap. */
@@ -3545,6 +3629,7 @@ export class Toss {
     this.topple();
     this.moveProps(dt);
     this.moveWalkers(dt);
+    this.paris.tick(dt);
     for (let i = 0; i < 4; i++) {
       this.pull();
       this.fly(dt / 4);
@@ -3567,11 +3652,11 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.caught && !this.stale;
-    if (this.stirring || this.flames.burning || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.flames.burning || this.paris.busy || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>
-        !t.act && !t.lift && !t.stock.gone && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
+        !t.act && !t.lift && !t.stock.gone && !t.soakedTill && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
         !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
     );
   }

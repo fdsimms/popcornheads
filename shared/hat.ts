@@ -2,7 +2,7 @@
 // jumps back on. It knows of nothing but itself. shared/toss.ts says when it's hit, and what's there for it to land on. Which hats do
 // this is `sits` in shared/outfit.ts. One that's an animal (`hops`) goes back on its own legs: a hop or two along the ground until it's
 // under its place, and then one big one. The hand vacuum takes a hat in, and spits it out again when it's let go of. An animal catches hold of
-// the rim just in time and hangs on. A tool that's let go of (web/src/tools.tsx) falls and jumps back the same way. Places are in pixels, as in toss.ts, and turns are in radians.
+// the rim just in time and hangs on. A bird (`flies`) never lands at all: it flies back, and flies away from the vacuum as fast as it can. A tool that's let go of (web/src/tools.tsx) falls and jumps back the same way. Places are in pixels, as in toss.ts, and turns are in radians.
 
 export const GRAVITY = 1650;
 /** How fast something has to be going to knock a hat off, in pixels a second. Popcorn that only falls on one from the top of a phone isn't. */
@@ -35,6 +35,11 @@ const SHAKEN = 1500, HOLDS = 0.5, LET_BE = 0.9;
 /** How near the mouth a hat has to come to go in, in the units of the drawing, how small it has got by then, and how much longer. */
 const GOES_IN = 40, SMALLEST = 0.35, LONGER = 0.45;
 
+/** How long a bird that was knocked off is thrown about before it has its wings out, and how fast it flies back, in the units of the drawing a second. */
+const TUMBLES = 0.42, WINGS = 330;
+/** How far from the vacuum's mouth a bird gets with all its flapping, and how fast it's off once it's let go, in the same units. */
+const STAYS = 66, OFF = 900;
+
 /** How it swings while the vacuum is still: how fast, and how far each way. */
 const SWAYS = 4.2, SWAY = 0.2;
 
@@ -57,7 +62,7 @@ export interface Ground {
 /** A loose piece of popcorn that's lying on the floor or the shelf, or on others that are. One that's in the `air` was bounced up from there, and takes along only what was on it. */
 export interface Corn { x: number; y: number; r: number; on: "floor" | "shelf"; air: boolean }
 /** Where a vacuum that's running takes a hat in, or where on its rim an animal gets hold of it, and how far away it pulls one from. */
-export interface Rim { x: number; y: number; reach: number }
+export interface Rim { x: number; y: number; reach: number; /** How many other birds are flying away from it already. */ others?: number }
 /** What's under a hat: how high, and what that goes with. On popcorn, `r` is the size of the piece, and `side` how far over its side the hat is: 0 when it's right on top, and -1 or 1 at its edge. */
 interface Under { y: number; on: "floor" | "shelf"; base: number; r: number; side: number; tray?: true }
 /** A hat that has come off. `x` and `y` are the middle of it. */
@@ -82,6 +87,12 @@ export interface Loose {
   hops: number;
   /** An animal's hold on the vacuum: how long it has had it, which way it's hanging and how fast that turns, where the rim is and how fast it's going, and how fast it's stretching. */
   cling: { held: number; turn: number; spin: number; x: number; y: number; vx: number; vy: number; grow: number } | null;
+  /** A bird that's flying away from the vacuum and getting nowhere (the owner's choice, 28 December 2026, over hanging from it as the frog does): for how long, and where the mouth is and how fast it's going. */
+  race: { held: number; x: number; y: number; vx: number; vy: number } | null;
+  /** A bird's way back: where from, how fast it was going, and how long it takes. */
+  home: { x: number; y: number; vx: number; vy: number; at: number; takes: number } | null;
+  /** Which way a bird is facing: right, as it's drawn, or left. */
+  face: 1 | -1;
   /** How long the vacuum still leaves it alone. */
   alone: number;
   /** How far it's stretched, from its hands to its toes, or from a hat's brim to its top: 1 is not at all. */
@@ -93,9 +104,9 @@ export interface Loose {
 }
 interface Jump { x: number; y: number; vy: number; turn: number; far: number; lean: number; at: number; takes: number }
 
-/** How an animal holds itself while it's off: thrown about, sitting there, about to jump, on its way up and down, and hanging from the vacuum. */
-export type Pose = "cling" | "flail" | "sit" | "crouch" | "up" | "down";
-export const poseOf = (l: Loose): Pose => (l.cling ? "cling" : l.back || l.hop ? (l.vy < 0 ? "up" : "down") : !l.on ? "flail" : l.lain > LIES - CROUCHES ? "crouch" : "sit");
+/** How an animal holds itself while it's off: thrown about, sitting there, about to jump, on its way up and down, and hanging from the vacuum. A bird is flying back, or away from the vacuum. */
+export type Pose = "fly" | "race" | "cling" | "flail" | "sit" | "crouch" | "up" | "down";
+export const poseOf = (l: Loose): Pose => (l.race ? "race" : l.home ? "fly" : l.cling ? "cling" : l.back || l.hop ? (l.vy < 0 ? "up" : "down") : !l.on ? "flail" : l.lain > LIES - CROUCHES ? "crouch" : "sit");
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 
@@ -110,11 +121,17 @@ export class Hat {
   readonly size: HatSize | null;
   private tied: boolean;
   readonly hops: boolean;
-  /** `size` is null for one that's part of the box, which nothing hits. One that's `tied` wobbles, but never comes off. One that `hops` is an animal. */
-  constructor(size: HatSize | null, tied = false, hops = false) {
+  readonly flies: boolean;
+  /** `size` is null for one that's part of the box, which nothing hits. One that's `tied` wobbles, but never comes off. One that `hops` is an animal, and one that `flies` is a bird. */
+  constructor(size: HatSize | null, tied = false, hops = false, flies = false) {
     this.size = size;
     this.tied = tied;
     this.hops = hops;
+    this.flies = flies;
+  }
+  /** It's an animal, so it does things for itself: it lets go of the box and holds on to it when it wants to. */
+  get alive() {
+    return this.hops || this.flies;
   }
 
   /** There's a hat on the box for something to hit. */
@@ -147,7 +164,7 @@ export class Hat {
   knock(at: [x: number, y: number], turn: number, k: number, [vx, vy, spin]: [vx: number, vy: number, spin: number]): boolean {
     if (!this.size || this.loose || this.tied) return false;
     const up = middleOf(this.size) * k, a = turn + this.tip;
-    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0, cling: null, alone: 0, stretch: 1, small: 1, kept: false };
+    this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0, cling: null, race: null, home: null, face: 1, alone: 0, stretch: 1, small: 1, kept: false };
     this.tip = this.speed = 0;
     return true;
   }
@@ -181,9 +198,10 @@ export class Hat {
       return false;
     }
     l.gone += dt;
-    if (this.sucked(l, dt, ground.floor, rim)) return false;
+    if (this.sucked(l, dt, ground, rim)) return false;
     l.stretch += (1 - l.stretch) * Math.min(1, dt * 14);
     l.small += (1 - l.small) * Math.min(1, dt * 14);
+    if (this.flies) return this.flap(l, dt, ground, at, turn);
     if (l.back) return this.jump(l, dt, at, turn);
     if (l.hop) return this.along(l, l.hop, dt);
     for (let i = 0; i < 4; i++) this.tumble(l, dt / 4, ground);
@@ -197,9 +215,62 @@ export class Hat {
     }
     return false;
   }
+  /** A bird is thrown about for a moment, and then it's on its way back in one curve, starting the way it was going. */
+  private flap(l: Loose, dt: number, { w, floor }: Ground, at: [x: number, y: number], turn: number): boolean {
+    const to = this.seat(at, turn, l.k), half = Math.min(w / 2, this.size![0] * l.k);
+    if (!l.home) {
+      l.vy += GRAVITY * 0.7 * dt;
+      [l.x, l.y, l.turn] = [clamp(l.x + l.vx * dt, half, w - half), l.y + l.vy * dt, l.turn + l.spin * dt];
+      const low = floor - this.down(l.turn, l.k);
+      if (l.y < half && l.vy < 0) l.vy *= -0.4;
+      if (l.y > low) [l.y, l.vy] = [low, -Math.abs(l.vy) * 0.3];
+      if (l.gone < TUMBLES) return false;
+      const slow = Math.min(1, (OFF * l.k) / (Math.hypot(l.vx, l.vy) || 1)), takes = clamp(Math.hypot(to[0] - l.x, to[1] - l.y) / (WINGS * l.k), 1, 2.1), most = (4 / 27) * takes;
+      // Not so fast that it would be out past the edge of the page before it has turned around.
+      l.home = { x: l.x, y: l.y, vx: clamp(l.vx * slow, (half - l.x) / most, (w - half - l.x) / most), vy: Math.max(l.vy * slow, Math.min(0, (half + 40 * l.k - l.y) / most)), at: 0, takes };
+      l.turn = near(l.turn);
+    }
+    const h = l.home, was = [l.x, l.y];
+    h.at += dt;
+    if (h.at >= h.takes) {
+      this.loose = null;
+      return true;
+    }
+    // Over the top of where it's going, and down onto it.
+    const u = h.at / h.takes, a = u * u * (3 - 2 * u), out = u * (1 - u) ** 2 * h.takes, over = u * u * (1 - u) * 260 * l.k;
+    l.x = h.x + (to[0] - h.x) * a + h.vx * out;
+    l.y = Math.min(h.y + (to[1] - h.y) * a + h.vy * out - over, floor - this.down(0, l.k));
+    [l.vx, l.vy] = [(l.x - was[0]) / dt, (l.y - was[1]) / dt];
+    // It lands facing the way it sits.
+    l.face = h.takes - h.at < 0.2 ? 1 : l.vx < -40 ? -1 : l.vx > 40 ? 1 : l.face;
+    l.turn += (l.face * clamp(l.vy / 1100, -0.4, 0.4) - l.turn) * Math.min(1, dt * 12);
+    return false;
+  }
+  /** It's flying flat out, away from the vacuum, and that's just as strong. It's off as soon as there's no vacuum any more, or when that's swung hard. */
+  private flee(l: Loose, r: NonNullable<Loose["race"]>, dt: number, { w }: Ground, rim: Rim | null): boolean {
+    if (!rim || (r.held > HOLDS && Math.hypot(r.vx, r.vy) > SHAKEN)) {
+      Object.assign(l, { race: null, alone: rim ? LET_BE : 0, gone: TUMBLES, vx: l.face * OFF * l.k, vy: -OFF * 0.5 * l.k });
+      return false;
+    }
+    r.held += dt;
+    const gain = Math.min(1, dt * 20);
+    r.vx += ((rim.x - r.x) / dt - r.vx) * gain;
+    r.vy += ((rim.y - r.y) / dt - r.vy) * gain;
+    [r.x, r.y] = [rim.x, rim.y];
+    // The mouth is on the vacuum's left, so that's where it is, or over it when there's no room for that.
+    const far = STAYS * l.k, room = clamp(rim.x - this.size![0] * 1.5 * l.k, 0, far), side = (rim.others ?? 0) * 44 * l.k, up = Math.sqrt(far ** 2 - room ** 2);
+    const half = Math.min(w / 2, this.size![0] * l.k), x = clamp(rim.x - room + (Math.sin(r.held * 27) * 1.6 + Math.sin(r.held * 3.7) * 5) * l.k, half, w - half), y = rim.y - up - side + Math.sin(r.held * 5.1) * 4 * l.k;
+    [l.x, l.y] = [l.x + (x - l.x) * Math.min(1, dt * 11), l.y + (y - l.y) * Math.min(1, dt * 11)];
+    l.face = -1;
+    l.turn += (near(0.06 + Math.sin(r.held * 21) * 0.03) - near(l.turn)) * Math.min(1, dt * 14);
+    Object.assign(l, { vx: r.vx, vy: r.vy, gone: 0, home: null });
+    return true;
+  }
   /** The vacuum pulls it in. A hat goes all the way, and an animal gets hold of the rim just in time. Answers whether the vacuum has it. */
-  private sucked(l: Loose, dt: number, floor: number, rim: Rim | null): boolean {
+  private sucked(l: Loose, dt: number, ground: Ground, rim: Rim | null): boolean {
+    const { floor } = ground;
     l.alone = Math.max(0, l.alone - dt);
+    if (l.race) return this.flee(l, l.race, dt, ground, rim);
     if (l.cling) return this.hang(l, l.cling, dt, floor, rim);
     if (l.kept) {
       // It goes wherever the vacuum does, until it's let out (`spit`).
@@ -209,6 +280,10 @@ export class Hat {
     if (!rim || l.alone) return false;
     const away = () => [rim.x - l.x, rim.y - l.y] as const, [dx, dy] = away(), far = Math.hypot(dx, dy) || 1;
     if (far > rim.reach) return false;
+    if (this.flies) {
+      l.race = { held: 0, x: rim.x, y: rim.y, vx: 0, vy: 0 };
+      return this.flee(l, l.race, dt, ground, rim);
+    }
     const speed = PULLS + HARDER * (1 - far / rim.reach), gain = Math.min(1, dt * 10);
     l.vx += ((dx / far) * speed - l.vx) * gain;
     l.vy += ((dy / far) * speed - l.vy) * gain;

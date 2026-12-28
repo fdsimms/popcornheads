@@ -8,8 +8,8 @@ import type { Kind } from "./types.ts";
 // A pattern, its color, what's worn over it and what color that is are picked separately, so a box can have any pattern under its clothes (the owner's choice,
 // 27 December 2026, over one list of patterns and clothes with every pattern in white).
 //
-// What holds the popcorn is a choice too: a box, a tub or one of two bags (the owner's choice, 27 December 2026). "Your box" is what the app
-// calls all of them.
+// What holds the popcorn is a choice too: a box, a tub or one of two bags (the owner's choice, 27 December 2026), and a show can bring one of its own.
+// "Your box" is what the app calls all of them.
 //
 // A show can have a set of its own. The owner asks for one when they start it, and it's drawn by hand, never made up by the app (the owner's
 // choice, 26 December 2026). To add one, put the show at the front of SHOWS, give each new part `from`, and draw them and
@@ -23,6 +23,9 @@ import type { Kind } from "./types.ts";
 // A show can also wait (`waits`): its things are drawn, but they aren't anywhere in the app until the group has it on, that day or later.
 // Love Is Blind does, until they watch it next (the owner's choice, 27 December 2026). Magnolia Motel is the show in the demo.
 //
+// Emily in Paris has no prize yet: the owner is keeping it a mystery until something in the season suits (the owner's choice, 28 December 2026, over a champagne
+// tower). Nothing in its set is from the season that's on.
+//
 // Everything else is what somebody might really have on or be holding at home on a normal night. That's kept short, so a show's set is
 // something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
 // things there were are `away`: nobody new can pick one, and each says what kind of show it would suit. When there's a show like that, one can come
@@ -33,6 +36,7 @@ import type { Kind } from "./types.ts";
 interface Show { id: string; kind: Kind; name: string; starts?: string; waits?: string }
 /** The newest first. */
 export const SHOWS = [
+  { id: "emily-in-paris", kind: "show", name: "Emily in Paris", waits: "2026-12-28" },
   { id: "love-is-blind", kind: "show", name: "Love Is Blind", waits: "2026-12-27" },
   { id: "magnolia-motel", kind: "show", name: "Magnolia Motel", waits: "2026-12-27" },
   { id: "outlast", kind: "show", name: "Outlast: The Jungle", starts: "Outlast" },
@@ -90,16 +94,17 @@ export const hairOf = ({ shape, hat }: Pick<Outfit, "shape" | "hat">): Hair => D
 /**
  * `over` is for a hat that needs the middle of the popcorn, so anything that sticks up beside it is pushed down. `sits` is for one that
  * only sits there, so popcorn bounces off it and can knock it off (shared/hat.ts): how far it goes to each side of its middle, and how
- * tall it is. One that's `tied` too never comes off, and one that `hops` is an animal, and goes back on its own legs. Without `sits`, a
- * hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it, and `prize` for what
+ * tall it is. One that's `tied` too never comes off, one that `hops` is an animal, and goes back on its own legs, and one that `flies` is a bird, and goes
+ * back on its wings. Without `sits`, a hat is part of the popcorn or strapped on, and nothing hits it. `away` is for what's put away until a show suits it, and `prize` for what
  * has to be won. `half` is for a body: how far it goes to each side of its middle, for popcorn to hit.
  */
-interface Choice { id: string; name: string; from?: ShowId; prize?: true; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true; half?: number }
+interface Choice { id: string; name: string; from?: ShowId; prize?: true; away?: Suits; over?: true; sits?: HatSize; tied?: true; hops?: true; flies?: true; half?: number }
 /** Everything to choose from, a list for each part of a box. The first is what a part is when nothing has been picked. */
 export const PARTS = {
   /** What holds the popcorn. The drawings are web/src/bodies.ts. */
   body: [
     { id: "box", name: "Box", half: 41 }, { id: "tub", name: "Tub", half: 44 }, { id: "paper-bag", name: "Paper bag", half: 32 }, { id: "microwave-bag", name: "Microwave bag", half: 46 },
+    { id: "designer-bag", name: "Designer bag", from: "emily-in-paris", half: 43 },
   ],
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
@@ -115,6 +120,7 @@ export const PARTS = {
     { id: "none", name: "None" }, { id: "t-shirt", name: "T-shirt" }, { id: "hoodie", name: "Hoodie" }, { id: "sweater", name: "Sweater" }, { id: "pajamas", name: "Pajamas" }, { id: "bathrobe", name: "Bathrobe" },
     { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
     { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
+    { id: "tweed-jacket", name: "Tweed jacket", from: "emily-in-paris" },
   ],
   /** What color what it's wearing is. All of it comes in colors, and in its own until another is picked. */
   dye: [
@@ -135,6 +141,7 @@ export const PARTS = {
   glasses: [
     { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
+    { id: "cream-shades", name: "Cat-eye shades", from: "emily-in-paris" }, { id: "gold-shades", name: "Gold-edged shades", from: "emily-in-paris" }, { id: "oval-shades", name: "Oval shades", from: "emily-in-paris" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
@@ -146,6 +153,7 @@ export const PARTS = {
     { id: "none", name: "Nothing" }, { id: "blush", name: "Blush" }, { id: "freckles", name: "Freckles" }, { id: "beauty-mark", name: "Beauty mark" }, { id: "whiskers", name: "Whiskers", away: "cartoon" }, { id: "bandage", name: "Bandage", away: "sports" },
     { id: "game-face", name: "Game face", away: "sports" }, { id: "stars", name: "Stars", away: "talent" }, { id: "mustache", name: "Mustache" }, { id: "curled-mustache", name: "Curled mustache", away: "costume drama" }, { id: "goatee", name: "Goatee" }, { id: "beard", name: "Popcorn beard" }, { id: "full-beard", name: "Full beard" }, { id: "stubble", name: "Stubble" },
     { id: "mud", name: "Mud", from: "outlast" }, { id: "camo", name: "Camo paint", from: "outlast" }, { id: "bug-bites", name: "Bug bites", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "kiss-marks", name: "Kiss marks", from: "emily-in-paris" },
   ],
   /** What color a mustache, a full beard or stubble is (`HAIRY`). Black is first, which the mustaches were before there was a choice. */
   hairColor: [
@@ -158,6 +166,7 @@ export const PARTS = {
     { id: "cat-ears", name: "Cat ears", away: "cartoon", over: true }, { id: "horns", name: "Horns", away: "spooky", over: true }, { id: "halo", name: "Halo", away: "spooky" }, { id: "propeller", name: "Propeller", away: "cartoon", over: true, sits: [26, 38] },
     { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
     { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25], hops: true }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "beret", name: "Beret", from: "emily-in-paris", over: true, sits: [34, 32] }, { id: "pigeon", name: "Pigeon", from: "emily-in-paris", over: true, sits: [24, 38], flies: true },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [
@@ -170,6 +179,7 @@ export const PARTS = {
     { id: "gold-flare-gun", name: "Gold flare gun", from: "outlast", prize: true },
     { id: "goblet", name: "Gold goblet", from: "love-is-blind" }, { id: "just-married", name: "Just-married goblets", from: "love-is-blind", prize: true },
     { id: "gold-key", name: "Gold room key", from: "magnolia-motel", prize: true },
+    { id: "champagne", name: "Champagne", from: "emily-in-paris" }, { id: "perfume", name: "Perfume", from: "emily-in-paris" }, { id: "camera-phone", name: "Camera phone", from: "emily-in-paris" }, { id: "croissant", name: "Croissant", from: "emily-in-paris" },
   ],
 } as const satisfies Record<string, readonly Choice[]>;
 
@@ -190,7 +200,7 @@ export const offered = (part: Part, theirs: readonly string[], sets: readonly Sh
 export const offeredBySet = (part: Part, theirs: readonly string[], sets: readonly ShowId[]) =>
   [undefined, ...SHOWS.map(({ id }) => id)].map((show) => ({ show, things: offered(part, theirs, sets).filter((c) => c.from === show) })).filter(({ things }) => things.length);
 /** What popcorn hits when it hits someone's hat, or null for one it goes past. */
-export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops }; };
+export const sitsOf = (hat: Outfit["hat"]) => { const { sits = null, tied = false, hops = false, flies = false } = choicesOf("hat").find((c) => c.id === hat) ?? {}; return { size: sits, tied, hops, flies }; };
 /** How far a body goes to each side of its middle, which is 60 in the drawing. */
 export const halfOf = (body: Outfit["body"]): number => PARTS.body.find((b) => b.id === body)!.half;
 /** Everything is drawn to fit the box. This is how much less a narrower one goes to each side, at its top: by the time it's down where a hand is, a box is as narrow. */
