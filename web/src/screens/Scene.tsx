@@ -39,7 +39,7 @@ export function Scene({ id }: { id: string }) {
           </div>
           {visiting.editing ? (
             <>
-              <p>Drag things to move them. Further up is further away.</p>
+              <p>Drag things to move them.</p>
               <p>They go back when you leave.</p>
               <button type="button" className="btn main" onClick={() => visiting.edit(false)}>Done</button>
             </>
