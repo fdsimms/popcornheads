@@ -228,6 +228,8 @@ export interface ShowMore {
   episodes: { number: number; name: string; on: string | null }[];
   /** The day the season started. */
   startOn: string | null;
+  /** How long an episode of the season usually is. */
+  minutes: number | null;
   /** The show's other seasons, and which of them is here already, by id. */
   seasons: { number: number; episodes: number | null; out: boolean; year: string | null; id: string | null }[];
 }
