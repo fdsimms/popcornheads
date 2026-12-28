@@ -192,11 +192,11 @@ export function Poster({ t, more, beside, back, children }: { t: Pictured | null
     </div>
   );
 }
-export function Thumb({ t, size = "" }: { t: Pictured; size?: "" | "s" | "xs" }) {
+export function Thumb({ t, size = "" }: { t: Pictured; size?: "" | "s" }) {
   const [src, broke] = usePicture(t.art);
   if (src) return <Arriving className={`thumb ${size}`} src={src} alt="" onError={broke} loading="lazy" />;
   const l = lookOf(t);
-  return <span className={`thumb h ${size}`} style={{ background: l.soft, "--title": l.title } as CSSProperties} aria-hidden="true">{initial(t.name)}</span>;
+  return <span className={`thumb h ${size}`} style={{ "--tile": l.soft, "--title": l.title } as CSSProperties} aria-hidden="true">{initial(t.name)}</span>;
 }
 
 /** Everyone's box, side by side. It pops when it changes. With no `word`, what the box says is said to anyone who can't see it. `draw` is for boxes that do more (toss.tsx). */

@@ -17,6 +17,7 @@ describe("a page in its picture's colors", () => {
       expect(contrast(x.ink, x.soft), at).toBeGreaterThan(4.5);
       expect(contrast(x.ink, x.well), at).toBeGreaterThan(4.5);
       expect(contrast(x.title, x.page), at).toBeGreaterThan(6.9);
+      expect(contrast(x.title, x.soft), at).toBeGreaterThan(4.5);
       expect(contrast(x.title, x.shade), at).toBeGreaterThan(1.8);
       expect(contrast(x.onMain, x.main), at).toBeGreaterThan(4.5);
     }

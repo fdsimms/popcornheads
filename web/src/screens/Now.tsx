@@ -9,8 +9,8 @@ import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
 import { afterPath, talkPath, thing } from "../saying.tsx";
-import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Thumb, Ticket, kindText, title } from "../ui.tsx";
-import { Mark, Prompt, Who } from "../prompt.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, kindText, title } from "../ui.tsx";
+import { Fan, Mark, Prompt, ShowPrompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
 import { Stop, seasonPath, settingsName } from "./Season.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
@@ -26,7 +26,7 @@ import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
 import type { Person, Release, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, listText, nextEpisodeText, nightFor, timeText } from "../../../shared/rules.ts";
+import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, timeText, upForVote } from "../../../shared/rules.ts";
 
 /**
  * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
@@ -299,11 +299,8 @@ function Tonight() {
   const { s, name } = useApp();
   return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
 }
-/** Out in the last two months. Something older that they'd missed is on Suggestions, but it isn't news. */
-function isNews(r: Release, today: string): boolean {
-  const on = r.state === "out" ? r.endOn : r.state === "early" || (r.state === "airing" && r.when === "start") ? r.startOn : null;
-  return !!on && on.length === 10 && daysBetween(on, today) <= 60;
-}
+/** What's new about it, under its name. */
+const newsText = (r: Release) => (r.season ? (r.state === "out" ? `All of season ${r.season} is out` : `Season ${r.season} has started`) : r.state === "early" ? "It's out in early access" : "It's out");
 
 /** For someone who missed a night: the first thing they haven't seen that others talked during. After two weeks they've seen it or they won't. */
 function CatchUp() {
@@ -328,20 +325,21 @@ function Prompts() {
   const r = s.round;
   const mine = s.shelf.some((t) => t.addedBy === s.me.id);
   const adders = s.people.filter((p) => p.id !== s.me.id && s.shelf.some((t) => t.addedBy === p.id));
-  const fresh = s.releases.find((x) => !x.maybe && isNews(x, s.today));
+  const fresh = s.releases.find((x) => isNews(x, s.today));
   // Halfway through is soon enough to think about it. There's no telling how far along a game is.
   const early = !s.now || !s.now.episodes || halfway(s.now, s.now.watched);
   const voted = r?.state === "voting" ? s.people.filter((p) => r.voted.includes(p.id)) : [];
   const unvoted = r?.state === "voting" && !r.voted.includes(s.me.id);
   const myTurn = r?.state === "picking" && r.pickerId === s.me.id;
   const picker = r && person(r.pickerId);
+  const ideas = upForVote(s);
   const home = useHome();
   const waitingOn = s.people.filter((p) => !s.answered.includes(p.id));
   const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings/name" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
-      {s.toRate && <Prompt href={`/finale/${s.toRate.id}`} left={<Thumb t={s.toRate} size="xs" />} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
+      {s.toRate && <ShowPrompt t={s.toRate} href={`/finale/${s.toRate.id}`} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
       {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
       <CatchUp />
       <TalkAbout />
@@ -358,10 +356,10 @@ function Prompts() {
       {unvoted && <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
       {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
-      {r?.state === "picked" && r.picked && <Prompt href="/vote" left={<Thumb t={r.picked} size="xs" />} head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
-      {fresh && <Prompt href="/new" left={<Thumb t={fresh} size="xs" />} head={`${fresh.name} is ${fresh.kind === "game" ? "out" : "back"}`} text={fresh.season ? `Season ${fresh.season} ${fresh.state === "out" ? "is all out" : "has started"}` : undefined} />}
+      {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
+      {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}
-      {!r && early && s.shelf.some((t) => !t.notOut && !nightFor([s.night, s.after], t.id)) && <Prompt href="/vote" left={<Mark d={ICONS.check} />} head={s.now ? "Vote early" : "Pick what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : undefined} />}
+      {!r && early && ideas.length > 0 && <Prompt href="/vote" left={<Fan of={ideas} />} head={s.now ? "Vote early" : "Vote on what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Add shows and games you've finished" text="Hear about new seasons and sequels" />}
       {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head="Which streaming services do you have?" text="So the group knows what you can watch" />}
     </section>

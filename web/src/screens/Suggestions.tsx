@@ -62,16 +62,16 @@ function Like({ x }: { x: Suggestion }) {
 
 function facts(r: Release, today: string): string[] {
   const day = (d: string) => dayText(d, today);
-  const end = r.endOn && `${r.endGuessed ? "Probably all" : "All"} out by ${day(r.endOn)}`;
+  const end = r.endOn && `Last episode ${r.endGuessed ? "around " : ""}${day(r.endOn)}`;
   if (r.kind === "game") {
     if (r.state === "out") return [r.endOn ? `Came out ${day(r.endOn)}` : "It's out"];
     if (r.state === "early") return ["Playable now, but not finished", ...(r.endOn ? [`Finished version ${day(r.endOn)}`] : ["No date yet for the finished version"])];
     if (r.state === "dated") return r.startOn !== r.endOn ? [`Playable early ${day(r.startOn!)}`, ...(r.endOn ? [`Finished version ${day(r.endOn)}`] : [])] : [`Comes out ${day(r.startOn!)}`];
     return ["Announced", "No release date yet"];
   }
-  if (r.state === "out") return [r.episodes ? `All ${r.episodes} episodes are out` : "It's all out"];
+  if (r.state === "out") return [r.episodes ? `All ${r.episodes} episodes are out` : "Every episode is out"];
   if (r.state === "airing") return [`Started ${day(r.startOn!)}`, end || "More episodes to come"];
-  if (r.state === "dated") return r.startOn === r.endOn ? [`All out ${day(r.startOn!)}`] : [`Starts ${day(r.startOn!)}`, ...(end ? [end] : [])];
+  if (r.state === "dated") return r.startOn === r.endOn ? [`Every episode comes out ${day(r.startOn!)}`] : [`Starts ${day(r.startOn!)}`, ...(end ? [end] : [])];
   return ["Announced", "No date yet"];
 }
 
@@ -98,7 +98,7 @@ function One({ r }: { r: Release }) {
         <>
           {r.onShelf ? <p className="b">It's on the shelf</p> : (out || r.state === "early" || r.state === "airing") && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
           {!out && !r.onShelf && (
-            <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "It's all out"]]} onPick={(when) => post("when", { when })()} />
+            <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
           )}
           {!r.onShelf && <button className="link" disabled={busy} onClick={post("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
         </>
