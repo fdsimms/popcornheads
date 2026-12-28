@@ -78,7 +78,7 @@ function facts(r: Release, today: string): string[] {
 function One({ r }: { r: Release }) {
   const { s, act, busy } = useApp();
   const missing = useMissing()(r);
-  const out = r.state === "out";
+  const out = r.state === "out", done = r.kind === "game" ? "played" : "watched";
   const liked = r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
   const post = (what: string, body?: unknown) => () => void act(`/releases/${r.id}/${what}`, body);
   return (
@@ -97,6 +97,7 @@ function One({ r }: { r: Release }) {
       ) : (
         <>
           {r.onShelf ? <p className="b">It's on the shelf</p> : (out || r.state === "early" || r.state === "airing") && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
+          {!r.onShelf && (out || r.state === "early" || r.state === "airing") && <button className="link" disabled={busy} onClick={post("watched")} aria-label={`Already ${done} ${title(r)}`}>Already {done} this</button>}
           {!out && !r.onShelf && (
             <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
           )}
