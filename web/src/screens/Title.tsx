@@ -292,6 +292,7 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
 /** Another season of the same show. What happens in it isn't here, only what to call it and how long it is. */
 function Season({ t, x, here }: { t: OneTitle; x: ShowMore["seasons"][number]; here: string }) {
   const { s, act, busy } = useApp();
+  const add = (watched: boolean) => void act(`/titles/${t.id}/season`, { season: x.number, watched });
   const shelved = s.shelf.some((y) => y.id === x.id), at = s.now?.id === x.id ? "On now" : shelved ? "On the Shelf" : "In History";
   return (
     <div className="season-row">
@@ -300,7 +301,12 @@ function Season({ t, x, here }: { t: OneTitle; x: ShowMore["seasons"][number]; h
         {x.episodes && <span>{x.episodes === 1 ? "1 episode" : `${x.episodes} episodes`}</span>}
         <span>{x.out ? x.year : x.year ? `Out in ${x.year}` : "Not out yet"}</span>
       </span>
-      {x.id ? <A href={titlePath({ id: x.id }, here)} className="btn">{at}</A> : <button className="btn main" disabled={busy} onClick={() => void act(`/titles/${t.id}/season`, { season: x.number })}>Put it on the Shelf</button>}
+      {x.id ? <A href={titlePath({ id: x.id }, here)} className="btn">{at}</A> : (
+        <span className="season-add">
+          <button className="btn main" disabled={busy} onClick={() => add(false)}>Put it on the Shelf</button>
+          {x.out && <button className="link" disabled={busy} onClick={() => add(true)} aria-label={`Already watched season ${x.number}`}>Already watched this</button>}
+        </span>
+      )}
     </div>
   );
 }

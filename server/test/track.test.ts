@@ -27,6 +27,26 @@ describe("new seasons", () => {
     expect((await a.Ana.post(`/api/releases/${silo.id}/shelve`)).shelf[0]).toMatchObject({ name: "Silo", season: 3, episodes: 10, addedBy: null });
   });
 
+  it("goes to History when they've already watched it", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    await a.Ana.post("/api/titles", seen("silo", 2));
+    await a.lookUp();
+    const { id } = (await a.Ana.state()).releases[0];
+    const s = await a.Ben.post(`/api/releases/${id}/watched`);
+    expect([s.shelf, s.toRate]).toEqual([[], null]);
+    // Season 3 is off the list, and whatever comes after it is looked up right away.
+    expect(s.releases.filter((r) => r.season === 3)).toEqual([]);
+    expect(s.history.find((p) => p.title.season === 3)).toMatchObject({ finishedOn: null, quit: false, title: { name: "Silo", watched: 10 } });
+    expect(await a.Ana.no(`/api/releases/${id}/watched`)).toBe("That isn't on the list anymore.");
+  });
+  it("can't have been watched before it starts", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    await a.Ana.post("/api/titles", seen("pitt", 2));
+    await a.lookUp();
+    const { id } = (await a.Ana.state()).releases[0];
+    expect(await a.Ana.no(`/api/releases/${id}/watched`)).toBe("That isn't out yet.");
+  });
+
   it("goes on the shelf by itself the day the last episode is out, and says so once", async () => {
     const a = await setup("2026-12-25T17:00:00Z");
     await a.Ana.post("/api/titles", seen("pitt", 2));

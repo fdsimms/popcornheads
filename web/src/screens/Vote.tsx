@@ -7,7 +7,7 @@ import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { Back, Meter, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
-import { listText, upForVote } from "../../../shared/rules.ts";
+import { VOTE_SAYS, listText, upForVote } from "../../../shared/rules.ts";
 
 export function Vote() {
   const { s } = useApp();
@@ -44,7 +44,7 @@ function Closed() {
 }
 
 /** Your own box says how you feel about it. */
-const CHOICES: [V, string, Mood][] = [["no", "Rather not", "out"], ["fine", "Fine with it", "wait"], ["want", "Want to", "in"]];
+const CHOICES: [V, string, Mood][] = [["no", VOTE_SAYS.no, "out"], ["fine", VOTE_SAYS.fine, "wait"], ["want", VOTE_SAYS.want, "in"]];
 
 function Voting({ r }: { r: Round }) {
   const { act, me, person } = useApp();
