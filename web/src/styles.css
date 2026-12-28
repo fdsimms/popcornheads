@@ -1856,5 +1856,5 @@ main.titled { gap: 1.9rem; }
 ::view-transition-new(opened) { background: var(--under, none); }
 
 /* Pictures from somewhere else (arriving.tsx). */
-img.arrives:not(.in) { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) { img.arrives { transition: opacity 0.25s; } }
+img.fades:not(.in) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { img.fades { transition: opacity 0.25s; } }
