@@ -68,6 +68,8 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finish
     `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, hours, where_on, art, wide, source, source_id, added_by, why, status, watched, finished_on, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.hours ?? null, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, t.why ?? "", status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
+  // One that was being suggested isn't anymore, and can't be put on the shelf a second time from there.
+  db.prepare("UPDATE releases SET title_id = ? WHERE group_id = ? AND source = ? AND source_id = ? AND IFNULL(season, 0) = ?").run(id, group.id, t.source, t.sourceId, t.season ?? 0);
   return id;
 }
 

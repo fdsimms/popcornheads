@@ -159,8 +159,8 @@ export function shelveIfReady(ctx: Ctx, id: string) {
     about: `out:${id}:${all ? "all" : "start"}`,
     subject: `${r.name} is ${r.kind === "game" ? "out" : "back"}`,
     body: `${r.season ? `Season ${r.season} of ${r.name}` : r.name} ${what} It's on the shelf.`,
-    button: r.kind === "game" ? "See sequels" : "See new seasons",
-    path: "/new",
+    button: "See the shelf",
+    path: "/shelf",
   });
 }
 
