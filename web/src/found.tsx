@@ -20,9 +20,15 @@ export function FoundRow({ f, onPick }: { f: Found; onPick: () => void }) {
 
 /** Most likely they finished the latest season that's all out. Failing that, one that has started. */
 export const lastFinished = (info: FoundShow) => info.seasons.filter((x) => x.over).at(-1) ?? info.seasons.filter((x) => x.out).at(-1) ?? info.seasons[0];
-export const seasonText = (x: FoundShow["seasons"][number]) => `Season ${x.number}${x.episodes ? `, ${x.episodes} episodes` : ""}${x.out ? "" : ", not out yet"}`;
+export const seasonText = (x: Pick<FoundShow["seasons"][number], "number" | "episodes" | "out">) => `Season ${x.number}${x.episodes ? `, ${x.episodes} episodes` : ""}${x.out ? "" : ", not out yet"}`;
+
+/** What happened, after adding to History. What was there already is passed over. */
+export const addedText = (added: number, already: number, seasons: boolean) => {
+  const count = (n: number) => (seasons ? `${n} ${n === 1 ? "season" : "seasons"}` : `${n}`);
+  return [added ? `Added ${count(added)} to History.` : "", already ? `${added ? already : already === 1 ? "That" : `All ${already}`} ${already === 1 ? "was" : "were"} already there.` : ""].filter(Boolean).join(" ");
+};
 
 /** What the server needs to add it. */
-export const toAdd = (f: Found, info: FoundShow | null, more: { season?: number; episodes?: number | null; nights?: number | null; whereOn?: string }) => ({
+export const toAdd = (f: Found, info: FoundShow | null, more: { season?: number; episodes?: number | null; seasons?: { season: number; episodes: number | null }[]; nights?: number | null; whereOn?: string }) => ({
   kind: f.kind, name: f.name, whereOn: f.whereOn, art: f.art, wide: info?.wide, ...(f.sourceId ? { source: f.source, sourceId: f.sourceId } : {}), ...more,
 });

@@ -950,6 +950,10 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .item { display: flex; gap: 0.875rem; align-items: flex-start; }
 .item > .lines { flex: 1 1 9rem; }
 .items { display: flex; flex-direction: column; gap: 1.75rem; }
+/* Which seasons they've finished (seasons.tsx). */
+.season-picks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.season-picks > button { min-width: 3rem; min-height: 3rem; padding: 0 0.5rem; border: 2px solid var(--field-line); border-radius: 0.875rem; background: var(--field); color: var(--on-field); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.season-picks > button[aria-pressed="true"] { background: var(--pick); border-color: var(--pick); color: var(--on-pick); }
 .past { display: flex; flex-direction: column; gap: 1.5rem; }
 
 .pick { text-align: left; border: 0; border-radius: 24px; padding: 0; overflow: hidden; display: flex; cursor: pointer; margin: 7px; }
@@ -1800,3 +1804,7 @@ details > p { margin-top: 0.75rem; }
 .racing.at-night > .wait { color: #fff9e8; }
 .racing .keys { display: none; }
 @media (hover: hover) and (pointer: fine) { .racing .keys { display: inline; } .racing .touch { display: none; } }
+
+/* Pictures from somewhere else (arriving.tsx). */
+img.arrives:not(.in) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { img.arrives { transition: opacity 0.25s; } }

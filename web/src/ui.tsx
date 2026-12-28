@@ -8,6 +8,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import type { Person, Title } from "../../shared/types.ts";
 import { type Colors, type Look, look, standIn } from "../../shared/look.ts";
 import { fullName } from "../../shared/rules.ts";
+import { Arriving } from "./arriving.tsx";
 
 type Named = { name: string; colors?: Colors | null };
 const looks = new Map<string, Look>();
@@ -178,7 +179,7 @@ export function Poster({ t, more, beside, back, children }: { t: Pictured | null
       {back || (src ? (
         <picture>
           {beside && tall && <source media={ROOMY} srcSet={tall} />}
-          <img src={src} alt="" style={t?.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} />
+          <Arriving src={src} alt="" style={t?.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} />
         </picture>
       ) : t && (
         <>
@@ -193,7 +194,7 @@ export function Poster({ t, more, beside, back, children }: { t: Pictured | null
 }
 export function Thumb({ t, size = "" }: { t: Pictured; size?: "" | "s" }) {
   const [src, broke] = usePicture(t.art);
-  if (src) return <img className={`thumb ${size}`} src={src} alt="" onError={broke} loading="lazy" />;
+  if (src) return <Arriving className={`thumb ${size}`} src={src} alt="" onError={broke} loading="lazy" />;
   const l = lookOf(t);
   return <span className={`thumb h ${size}`} style={{ "--tile": l.soft, "--title": l.title } as CSSProperties} aria-hidden="true">{initial(t.name)}</span>;
 }

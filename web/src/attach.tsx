@@ -6,6 +6,7 @@ import { appSendsPhotos, appSendsVideos } from "./phone.ts";
 import { type Talk, makeId } from "./talk.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { type Gif, MOST_PHOTO, MOST_VIDEO, PHOTO_SIDE, tooLongVideo } from "../../shared/pics.ts";
+import { Arriving } from "./arriving.tsx";
 
 // Sending a GIF, a photo or a video: the two buttons beside what you type, and what opens above it.
 
@@ -179,7 +180,7 @@ function Gifs({ pick, busy, close }: { pick: (gif: Gif) => void; busy: boolean; 
       {wrong ? <p role="alert">{wrong}</p> : !found ? <p role="status">Looking…</p> : !found.length ? <p>No GIFs for that.</p> : (
         <div className="gifs" onMouseDown={keepTyping}>
           {found.map((g) => (
-            <button key={g.url} type="button" disabled={busy} onClick={() => pick(g)}><img src={g.preview} alt={g.title || "GIF"} width={g.w} height={g.h} loading="lazy" /></button>
+            <button key={g.url} type="button" disabled={busy} onClick={() => pick(g)}><Arriving src={g.preview} alt={g.title || "GIF"} width={g.w} height={g.h} loading="lazy" /></button>
           ))}
         </div>
       )}
