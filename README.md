@@ -147,6 +147,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 |---|---|
 | `WEB_URL` | The address people open. Required in production. |
 | `SETUP_CODE` | What you type to start a group. Required in production. |
+| `DEVELOPER_EMAIL` | Whoever signs in with this email gets a Test button in the demo, to look at any show's scenery. Without it, nobody does. |
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications in a browser and on the Home Screen. Without both, Settings doesn't offer them there. |

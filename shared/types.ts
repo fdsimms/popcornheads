@@ -404,6 +404,8 @@ export interface State {
   drawings: { title: string; name: string; missing: Drawing[] }[];
   /** I'm the one who has things drawn, so I can look at what there is to ask for (shared/checklist.ts). */
   keeper: boolean;
+  /** There's a Test panel (server/src/testing.ts): only in the developer's own demo. */
+  testing?: { light: Light | null; plain: string };
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
   /** Null when there's nothing to start together today. */

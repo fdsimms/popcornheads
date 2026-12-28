@@ -8,6 +8,7 @@ import { Box, Corn } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { Backdrop } from "./scenery.tsx";
 import { StillScene } from "./still.tsx";
+import { replay } from "./testing.tsx";
 import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, inLook, initial, lookOf, sharp } from "./ui.tsx";
 import { ACROSS, DRAPE, UP, VALANCE, WAYS, type WayIn } from "./ways.ts";
@@ -44,7 +45,15 @@ export function useUnveiling(things: readonly Placed[]) {
   useEffect(() => {
     if (still) latest.current();
   }, [still, key]);
-  return { covered: covered && !still && !playing, playing: playing && !!t, go, again, place, play: () => setShown({ key, ids }), done: () => (setShown(null), covered && saw(shown?.ids ?? ids)) };
+  // The developer's Test panel can have it played whenever.
+  const play = () => setShown({ key, ids }), asked = useRef(play);
+  asked.current = play;
+  useEffect(() => {
+    replay.play = () => asked.current();
+    if (replay.wanted) (replay.wanted = false), asked.current();
+    return () => void (replay.play = null);
+  }, []);
+  return { covered: covered && !still && !playing, playing: playing && !!t, go, again, place, play, done: () => (setShown(null), covered && saw(shown?.ids ?? ids)) };
 }
 export type Unveils = ReturnType<typeof useUnveiling>;
 

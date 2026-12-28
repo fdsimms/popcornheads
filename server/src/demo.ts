@@ -35,7 +35,7 @@ export interface Demo {
 }
 export interface Demos {
   /** Starts one for someone, instead of any they had, and answers its key. */
-  start(who: PersonRow, group: Real): string;
+  start(who: PersonRow, group: Real, testing?: boolean): string;
   /** The one a key opens, unless it's over. */
   find(key: string | undefined): Demo | null;
 }
@@ -63,11 +63,11 @@ export function createDemos(deps: Deps): Demos {
     all.delete(key);
   };
   return {
-    start(who, group) {
+    start(who, group, testing) {
       for (const [key, d] of all) if (d.of === who.id) end(key);
       // Finding one puts it last, so the first is the one to go.
       for (const key of all.keys()) if (all.size >= MOST) end(key);
-      const demo = createDemo(deps, who, group);
+      const demo = createDemo(deps, who, group, testing);
       const { key } = demo;
       const timer = setInterval(() => {
         if (deps.now().getTime() - all.get(key)!.used > IDLE) return end(key);
@@ -86,12 +86,12 @@ export function createDemos(deps: Deps): Demos {
   };
 }
 
-export function createDemo({ sources, gifs, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real): Demo {
+export function createDemo({ sources, gifs, webUrl, now }: Deps, who: PersonRow, { tz, own_countdown }: Real, testing = false): Demo {
   const db = openDb(":memory:");
   const { groupId, you, them, guest } = seed(db, who, tz, now());
   // Who counts down is your group's choice, and there's no Settings in here to make it.
   db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
-  const app = createApp({ db, sources, gifs, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE });
+  const app = createApp({ db, sources, gifs, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE, testing });
   const cast = createCast({ db, app, groupId, you: you.id, them, guest, now });
   return {
     app,
