@@ -410,7 +410,7 @@ export function Arranging({ of: { place, background, light, setBackground, thing
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
   const chosen = picked && there(picked), backgrounds = backgroundsOf(place);
-  const how = <p>Drag things to move them. Further up is further away.</p>;
+  const how = <p>Drag things to move them.</p>;
   return (
     <section className="rest arranging">
       <div className="tight">
