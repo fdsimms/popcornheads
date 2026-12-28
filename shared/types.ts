@@ -86,6 +86,8 @@ export interface Title {
   /** An idea that can't be watched or played yet, and the day it can be (a day, a month or a year) when anyone has said. */
   notOut: { on: string | null } | null;
   watched: number;
+  /** The month it's back ('2027-02'), when it's waiting under Also on and somebody has said. */
+  back: string | null;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;
 }
@@ -425,6 +427,8 @@ export interface State {
   /** Today in the group's time zone. */
   today: string;
   now: Title | null;
+  /** What else is on, under Also on. */
+  aside: Title[];
   night: Night | null;
   /** The night after that, when the first is for something else. */
   after: Night | null;

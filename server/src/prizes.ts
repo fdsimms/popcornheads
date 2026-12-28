@@ -43,7 +43,7 @@ export const prizesFor = (ctx: Ctx): Prize[] =>
 export function setsFor(ctx: Ctx): ShowId[] {
   const had = ctx.db
     .prepare(
-      `SELECT kind, name, CASE status WHEN 'now' THEN ? ELSE finished_on END AS day FROM titles WHERE group_id = ? AND (status = 'now' OR (status IN ('done', 'quit') AND finished_on IS NOT NULL))
+      `SELECT kind, name, CASE WHEN status IN ('now', 'aside') THEN ? ELSE finished_on END AS day FROM titles WHERE group_id = ? AND (status IN ('now', 'aside') OR (status IN ('done', 'quit') AND finished_on IS NOT NULL))
        UNION ALL SELECT z.kind, z.name, z.won_on FROM prizes z JOIN people p ON p.id = z.person_id WHERE p.group_id = ?`,
     )
     .all(ctx.today, ctx.group.id, ctx.group.id) as { kind: Kind; name: string; day: string }[];

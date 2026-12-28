@@ -453,6 +453,10 @@ export function createApp(deps: Deps) {
   change("/titles/:id/edit", (ctx, b, id) => act.editTitle(ctx, id, b));
   change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
   change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
+  change("/titles/:id/stop", (ctx, _b, id) => {
+    act.stopAside(ctx, id);
+  });
+  change("/titles/:id/back", (ctx, b, id) => act.sayBack(ctx, id, b.month));
   change("/titles/:id/rate", (ctx, b, id) => act.rate(ctx, id, b.stars));
   change("/titles/:id/line", (ctx, b, id) => act.sayLine(ctx, id, b.line));
   change("/titles/:id/heart", (ctx, b, id) => act.heartEpisode(ctx, id, b.episode, b.on));

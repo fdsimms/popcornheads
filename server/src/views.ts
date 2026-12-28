@@ -62,6 +62,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   why: t.why,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
+  back: t.status === "aside" && t.back_on && t.back_on >= ctx.today.slice(0, 7) ? t.back_on : null,
   hasAbout: t.source !== null,
   addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
   notOut: t.status === "shelf" && !isOut(t, ctx.today) ? { on: t.out_on } : null,
@@ -259,7 +260,7 @@ function guestState(ctx: Ctx, here: string[], can: Can): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
+    now: null, aside: [], night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
@@ -298,6 +299,7 @@ export function stateFor(ctx: Ctx, webUrl: string, here: string[], card: string 
     guests: pastGuests(db, group.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     now: now ? titleView(ctx, now) : null,
+    aside: titlesIn(db, group.id, "aside").map((t) => titleView(ctx, t)),
     night: set[0] ?? null,
     after: set[1] ?? null,
     nights: asked.map((n) => nightView(ctx, n, webUrl)),

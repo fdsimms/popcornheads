@@ -15,7 +15,7 @@ import type { Person, Question, State, Title } from "../../shared/types.ts";
 // app sends someone to them. The screens are screens/Question.tsx and screens/Ask.tsx.
 
 /** What a question is about, wherever it is now. */
-export const titleIn = (s: State, id: string): Title | undefined => [s.now, s.night?.instead, s.after?.instead, ...s.history.map((p) => p.title), ...s.shelf].find((t) => t?.id === id) ?? undefined;
+export const titleIn = (s: State, id: string): Title | undefined => [s.now, s.night?.instead, s.after?.instead, ...s.history.map((p) => p.title), ...s.shelf, ...s.aside].find((t) => t?.id === id) ?? undefined;
 /** Whether there can be a question about it now: it's on, or a coming night is for it. */
 const isOn = (s: State, t: Title) => [s.now, s.night?.instead, s.after?.instead].some((x) => x?.id === t.id);
 /** The first thing guesses can lock before: what comes after the last thing they've started. */

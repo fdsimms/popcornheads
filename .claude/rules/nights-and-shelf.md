@@ -17,6 +17,7 @@ paths:
   - "server/src/tmdb.ts"
   - "server/src/track.ts"
   - "web/src/about.tsx"
+  - "web/src/alsoOn.tsx"
   - "web/src/conflicts.tsx"
   - "web/src/found.tsx"
   - "web/src/have.tsx"
@@ -56,6 +57,9 @@ paths:
   heard of, means nothing is said. TVmaze names the channel a show first aired on, so where it is can always be changed.
 - **A pasted name is never added on a guess** (`bestMatch`, `shared/paste.ts`). When it could be more than one thing, the person says which.
   Every line ends up added, left out by them, or still on the screen.
+- **More than one thing can be on** (the owner's choice, 28 December 2026, over one at a time). Only one is up front (`status` `now`), and that one has the picture,
+  the scenery, the nights and the vote's "what's next". The others are `aside`, under Also on (`web/src/alsoOn.tsx`; the owner's choice, the same day, over a tab for each
+  and over equal cards). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what's on waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their

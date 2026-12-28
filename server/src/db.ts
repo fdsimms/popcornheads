@@ -595,6 +595,12 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE ratings ADD COLUMN hearts TEXT NOT NULL DEFAULT '[]';
   UPDATE ratings SET hearts = json_array(favorite) WHERE favorite IS NOT NULL;
   `,
+
+  `
+  -- titles.status can be aside: on, but not the one up front (actions.ts). This is the month somebody said it's back ('2027-02'), for one that's
+  -- waiting on new episodes.
+  ALTER TABLE titles ADD COLUMN back_on TEXT;
+  `,
 ];
 
 export function openDb(path: string): DB {

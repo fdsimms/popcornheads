@@ -7,7 +7,7 @@ import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -61,7 +61,7 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finish
   const same = sameAs(ctx, t);
   if (same) {
     const name = fullName(t);
-    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : `${name} is already on the shelf.`);
+    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : same.status === "aside" ? `${name} is under Also on.` : `${name} is already on the shelf.`);
   }
   const id = newId();
   db.prepare(
@@ -131,19 +131,77 @@ export function sayCopy(ctx: Ctx, id: string, b: Record<string, unknown>) {
   ctx.db.prepare("INSERT INTO copies (title_id, person_id, play_on) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET play_on = excluded.play_on").run(id, me(ctx).id, on as string | null);
 }
 
-/** Puts something straight on Now, for when nothing is on: the first thing they add, or something they agreed on out loud. */
-export function startWatching(ctx: Ctx, id: string, watched = 0) {
+/**
+ * Adds something straight to Now. One that's already on the shelf or under Also on is what goes on, as it was left, with anything said
+ * this time about how long it is and where it is.
+ */
+export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
   return tx(ctx.db, () => {
-    if (getNow(ctx.db, ctx.group.id)) throw new HttpError(409, "Finish what you're on first.");
-    const t = getTitle(ctx.db, ctx.group.id, id);
-    if (!t || (t.status !== "shelf" && t.status !== "picked")) throw new HttpError(404, "That isn't on the shelf anymore.");
+    const same = sameAs(ctx, t);
+    const waiting = same && (same.status === "shelf" || same.status === "picked" || same.status === "aside") ? same : null;
+    if (same && !waiting) addTitle(ctx, t, "shelf"); // Refused, with why.
+    if (waiting) ctx.db.prepare("UPDATE titles SET episodes = IFNULL(?, episodes), nights = IFNULL(?, nights), where_on = IFNULL(NULLIF(?, ''), where_on) WHERE id = ?").run(t.episodes, t.nights, t.whereOn, waiting.id);
+    // One that was already on keeps how far it got, unless they've said.
+    startWatching(ctx, waiting?.id ?? addTitle(ctx, t, "shelf"), waiting?.status === "aside" && !watched ? undefined : watched);
+  });
+}
+
+/**
+ * Puts something up front on Now. Whatever was there goes under Also on, as far along as it got, and the nights that are coming are for
+ * the new one. Leave `watched` out to keep how far it got before.
+ */
+export function startWatching(ctx: Ctx, id: string, watched?: number) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = getTitle(db, group.id, id);
+    if (!t || (t.status !== "shelf" && t.status !== "picked" && t.status !== "aside")) throw new HttpError(404, "That isn't on the shelf anymore.");
     notBooked(ctx, t);
     mustBeOut(ctx, t);
-    // Anything picked for later goes back on the shelf, since this is what's on instead.
-    ctx.db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(ctx.group.id);
-    ctx.db.prepare("UPDATE titles SET status = 'now', watched = ? WHERE id = ?").run(t.episodes ? Math.min(watched, t.episodes - 1) : watched, id);
-    ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(ctx.group.id);
+    const was = getNow(db, group.id);
+    if (was) {
+      endNights(ctx);
+      db.prepare("UPDATE titles SET status = 'aside' WHERE id = ?").run(was.id);
+    } else {
+      // Anything picked for later goes back on the shelf, since this is what's on instead.
+      db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
+    }
+    // While something is on, a vote is about what comes after it, so it carries on unless this was the pick.
+    if (!was || t.status === "picked") db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
+    const far = watched === undefined ? t.watched : t.episodes ? Math.min(watched, t.episodes - 1) : watched;
+    db.prepare("UPDATE titles SET status = 'now', watched = ?, back_on = NULL WHERE id = ?").run(far, id);
+    if (was) moveNights(ctx, was, t);
   });
+}
+
+/** The nights that are coming are for what's up front now. */
+function moveNights(ctx: Ctx, was: TitleRow, t: TitleRow) {
+  const { db, group } = ctx;
+  // How many episodes a night was for was said about the other one.
+  db.prepare("UPDATE nights SET title_id = ?, episodes = IIF(instead_id IS NULL, NULL, episodes) WHERE group_id = ? AND state <> 'done'").run(t.id, group.id);
+  const set = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
+  tellOfGuests(ctx, set, `You're doing ${t.name} that night now`, { still: true });
+  for (const n of set) {
+    tell(ctx, others(ctx), { about: `switch:${n.id}:${ctx.now.getTime()}`, subject: `${t.name} on ${dayText(n.on_date, ctx.today)}`, body: `You're doing ${fullName(naming(t))} on ${whenText(ctx, n)} instead of ${was.name}.`, button: "See it", path: "/", nightId: n.id });
+  }
+}
+
+const getAside = (ctx: Ctx, id: string) => {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t || t.status !== "aside") throw new HttpError(404, "That isn't under Also on anymore.");
+  return t;
+};
+
+/** Done with one that was waiting, partway through. */
+export function stopAside(ctx: Ctx, id: string) {
+  const t = getAside(ctx, id);
+  ctx.db.prepare("UPDATE titles SET status = 'quit', finished_on = ? WHERE id = ?").run(ctx.today, t.id);
+}
+
+/** The month one that's waiting is back, or null to take it off. */
+export function sayBack(ctx: Ctx, id: string, month: unknown) {
+  const t = getAside(ctx, id);
+  if (month !== null && !comingMonths(ctx.today).includes(month as string)) throw new HttpError(400, "Pick a month in the year to come.");
+  ctx.db.prepare("UPDATE titles SET back_on = ? WHERE id = ?").run(month as string | null, t.id);
 }
 
 // ===== What's on now =====
@@ -153,19 +211,6 @@ const current = (ctx: Ctx) => {
   if (!t) throw new HttpError(409, "Nothing is on right now.");
   return t;
 };
-
-/**
- * Adds something straight to Now. One that's already on the shelf is what goes on, as whoever added it left it, with anything said
- * this time about how long it is and where it is.
- */
-export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
-  return tx(ctx.db, () => {
-    const same = sameAs(ctx, t);
-    const waiting = same?.status === "shelf" || same?.status === "picked" ? same.id : null;
-    if (waiting) ctx.db.prepare("UPDATE titles SET episodes = IFNULL(?, episodes), nights = IFNULL(?, nights), where_on = IFNULL(NULLIF(?, ''), where_on) WHERE id = ?").run(t.episodes, t.nights, t.whereOn, waiting);
-    startWatching(ctx, waiting ?? addTitle(ctx, t, "shelf"), watched);
-  });
-}
 
 /**
  * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,

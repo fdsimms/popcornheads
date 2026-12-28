@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
 import { MyFace } from "../face.tsx";
+import { AlsoOn } from "../alsoOn.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
@@ -63,6 +64,7 @@ export function Now() {
               {s.together?.title.id !== s.now?.id && <Tonight />}
               {(s.now || s.night) && <NextNight />}
               <Prompts />
+              <AlsoOn />
             </div>
           )}
         </main>}

@@ -366,14 +366,14 @@ const LATELY = 14;
 export function lately(ctx: Ctx): State["chat"] {
   const { db, group } = ctx, me = ctx.me!.id;
   const rows = db.prepare(`
-    SELECT t.*, p.episode AS mine, IIF(t.status = 'now', (SELECT MAX(n.on_date) FROM plays x JOIN nights n ON n.id = x.night_id WHERE x.title_id = t.id), t.finished_on) AS last_on
-    FROM places p JOIN titles t ON t.id = p.title_id WHERE p.person_id = ? AND t.group_id = ? AND t.status IN ('now', 'done') AND last_on >= ? ORDER BY last_on DESC, t.status = 'now', t.created_at DESC, p.episode DESC
+    SELECT t.*, p.episode AS mine, IIF(t.status IN ('now', 'aside'), (SELECT MAX(n.on_date) FROM plays x JOIN nights n ON n.id = x.night_id WHERE x.title_id = t.id), t.finished_on) AS last_on
+    FROM places p JOIN titles t ON t.id = p.title_id WHERE p.person_id = ? AND t.group_id = ? AND t.status IN ('now', 'aside', 'done') AND last_on >= ? ORDER BY last_on DESC, t.status = 'now', t.created_at DESC, p.episode DESC
   `).all(me, group.id, addDays(ctx.today, -LATELY)) as unknown as (TitleRow & { mine: number; last_on: string })[];
   const last = rows.find((r) => doneWith(ctx, { title: r, episode: r.mine || null }));
   if (!last) return null;
   // They've logged another of it, or it has begun, or there has been a night with something else on.
   const begun = "(p.starts_at IS NOT NULL OR p.position > 0)";
-  const next = (last.status === "now" && last.watched > last.mine)
+  const next = ((last.status === "now" || last.status === "aside") && last.watched > last.mine)
     || db.prepare(`SELECT 1 FROM plays p WHERE p.title_id = ? AND p.episode > ? AND ${begun}`).get(last.id, last.mine)
     || db.prepare(`SELECT 1 FROM nights n LEFT JOIN plays p ON p.night_id = n.id WHERE n.group_id = ? AND n.on_date > ? AND (n.state = 'done' OR ${begun})`).get(group.id, last.last_on);
   if (next) return null;
