@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
 import { contrast, hexToLch, shadesIn } from "../../shared/color.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, HAIRY, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
@@ -426,5 +426,21 @@ describe("the shapes popcorn comes in", () => {
       const heap = fullHeap(id, "in", "box");
       for (let x = LEFT; x <= RIGHT; x += 0.5) expect(heap.some((p) => Math.hypot(p.x - x, p.y - RIM) < p.r), `${id}, ${x} across`).toBe(true);
     }
+  });
+});
+
+describe("the color of the hair on a face", () => {
+  it("is kept when a page from before there was one saves an outfit", async () => {
+    const a = await setup();
+    const worn: Outfit = { ...plainOutfit(0), face: "full-beard", hairColor: "ginger" };
+    await a.Ben.post("/api/me", { outfit: worn });
+    const { hairColor: _, ...old } = { ...worn, hat: "cap" as const };
+    await a.Ben.post("/api/me", { outfit: old });
+    expect((await outfitOf(a, "Ben")).outfit).toEqual({ ...worn, hat: "cap" });
+  });
+  it("is only made up for somebody with hair to color", () => {
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 2000; i++) for (const o of [firstOutfit(random), surpriseOutfit(sets, random)]) expect(HAIRY.has(o.face) || o.hairColor === "black").toBe(true);
   });
 });

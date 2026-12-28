@@ -4,7 +4,7 @@ import { wonBy } from "../asking.tsx";
 import { OutfitCode } from "../codes.tsx";
 import { lightOn } from "../icon.tsx";
 import { OnlyButton } from "../only.tsx";
-import { TINTS } from "../draw.ts";
+import { HAIRS, TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, dyeOn, inkOn } from "../parts.ts";
 import { Box, Corn, Edge } from "../popcorn.tsx";
 import { go } from "../route.tsx";
@@ -12,7 +12,7 @@ import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
 import { ICONS, Icon, NOTHING, Page } from "../ui.tsx";
 import { BOXES, GUEST_BOX, type Mood, freeBoxes } from "../../../shared/boxes.ts";
-import { type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, plainOutfit, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
+import { HAIRY, type Outfit, PARTS, type Part, PART_NAMES, SHOWS, type ShowId, nameOf, offeredBySet, justPicking, plainOutfit, prizeOf, sameOutfit, setFor, showFor, showName, surpriseOutfit, type Thing, wornIn } from "../../../shared/outfit.ts";
 import { listText } from "../../../shared/rules.ts";
 import type { Person } from "../../../shared/types.ts";
 
@@ -32,7 +32,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
   { id: "box", label: "Body", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["dye", "Clothes color"], ["clothes", "Clothes"]] },
   { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
-  { id: "mouth", label: "Face", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9.5h.01M15 9.5h.01M8 14q4 4 8 0", sets: [["mouth", "Mouth"], ["face", "On your face"]] },
+  { id: "mouth", label: "Face", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9.5h.01M15 9.5h.01M8 14q4 4 8 0", sets: [["mouth", "Mouth"], ["hairColor", "Hair color"], ["face", "On your face"]] },
   { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },
   { id: "hand", label: "Hand", icon: "M7 9h10l-1.5 12h-7zM5.5 9h13M12 9l1.5-6H17", sets: [["hand", "In your hand"]] },
 ];
@@ -43,7 +43,7 @@ const DICE = "M5 5h14v14H5zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01", UNDO
 const HANGER = TABS[0].icon;
 
 /** The part of the drawing a choice is in, up close. */
-const CLOSE: Record<Exclude<Part, "tint" | "ink" | "dye">, string> = {
+const CLOSE: Record<Exclude<Part, "tint" | "ink" | "dye" | "hairColor">, string> = {
   body: "-8 34 136 118", print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
 };
 /** What's left off, up close, so nothing covers what's being picked. */
@@ -148,7 +148,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
   const shown = only && canHide ? { ...on, outfit: justPicking(on.outfit, tab.sets.map(([kind]) => kind)) } : on;
   if (made) return <Made me={me} others={others} />;
   if (over) return over;
-  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "ink" ? INKED.has(on.outfit.print) : kind === "dye" ? on.outfit.clothes !== "none" : !guest || (kind !== "color" && kind !== "saved")));
+  const sets = tab.sets.filter(([kind]) => (isShow(kind) ? kind === show : kind === "tint" ? HATS[on.outfit.hat].tint : kind === "hairColor" ? HAIRY.has(on.outfit.face) : kind === "ink" ? INKED.has(on.outfit.print) : kind === "dye" ? on.outfit.clothes !== "none" : !guest || (kind !== "color" && kind !== "saved")));
   const keep = fresh ? "Done" : "Wear now";
   /** What Reset to default puts on. Their color stays, because it's how everyone knows who it is. */
   const plain = plainOutfit(on.box);
@@ -196,6 +196,8 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
                 </Grid>
               ) : kind === "tint" ? (
                 <Dabs all={PARTS.tint.map((t) => ({ ...t, color: TINTS[t.id] }))} on={on.outfit.tint} onPick={(id) => pick("tint", id)} />
+              ) : kind === "hairColor" ? (
+                <Dabs all={PARTS.hairColor.map((t) => ({ ...t, color: HAIRS[t.id] }))} on={on.outfit.hairColor} onPick={(id) => pick("hairColor", id)} />
               ) : kind === "ink" ? (
                 <Dabs all={PARTS.ink.map((t) => ({ ...t, color: inkOn(t.id, on.box) }))} on={on.outfit.ink} onPick={(id) => pick("ink", id)} />
               ) : kind === "dye" ? (
