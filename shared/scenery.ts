@@ -32,13 +32,13 @@ interface Place {
   /** It has a way in of its own, for when it's unveiled (`WAYS`, web/src/ways.ts). Without one there's a curtain. */
   way?: true;
 }
-export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }] as const satisfies readonly Place[];
+export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }, { id: "paris", show: "emily-in-paris", name: "Emily in Paris" }] as const satisfies readonly Place[];
 /** Where everyone is while nothing is on. */
 export const HOME = "living-room";
 export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
 /** A place with a way in of its own. */
 export type WithWay = Extract<(typeof PLACES)[number], { way: true }>["id"];
-export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && p.way);
+export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && "way" in p);
 /** What can be behind everyone in a place. The first one there is what's behind them until somebody picks another. */
 interface Background {
   id: string;
@@ -52,6 +52,7 @@ interface Background {
 export const BACKGROUNDS = [
   { id: "jungle", place: "jungle", name: "Jungle" },
   { id: "beach", place: "jungle", name: "Beach" },
+  { id: "apartment", place: "paris", name: "Apartment" },
   { id: "living-room", place: HOME, name: "Living room" },
 ] as const satisfies readonly Background[];
 export type BackgroundId = (typeof BACKGROUNDS)[number]["id"];
@@ -88,6 +89,10 @@ export const THINGS = [
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -156], first: true },
+  { id: "portrait", name: "Portrait", from: "paris", half: 90, tall: 236, at: [384, -182], first: true },
+  { id: "cafe-table", name: "Café table", from: "paris", half: 56, tall: 164, at: [232, -112], first: true },
+  { id: "flower-bucket", name: "Flowers", from: "paris", half: 40, tall: 96, at: [548, -108], first: true },
+  { id: "street-pigeon", name: "Pigeon", from: "paris", half: 34, tall: 52, at: [384, -108], first: true },
   { id: "couch", name: "Couch", from: HOME, half: 208, tall: 236, at: [384, -150], first: true },
   { id: "tv", name: "TV", from: HOME, half: 98, tall: 226, at: [104, -168], first: true },
   { id: "floor-lamp", name: "Lamp", from: HOME, half: 62, tall: 302, at: [608, -172], first: true },
@@ -232,7 +237,7 @@ export interface Touched {
   out?: number;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
+export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

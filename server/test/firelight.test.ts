@@ -7,7 +7,7 @@ import { CAMP, MOONS } from "../../web/src/camp.ts";
 import { outlineOf } from "../../web/src/draw.ts";
 
 const at = (id: Placed["id"], x: number, y: number): Placed => ({ ...fresh(id), x, y });
-const camp = THINGS.filter((t) => t.from !== HOME).map((t) => fresh(t.id));
+const camp = THINGS.filter((t) => t.from !== HOME && t.from !== "paris").map((t) => fresh(t.id));
 /** On a phone the scenery in full screen goes back about this far. */
 const UPS = [0, 240, 480];
 

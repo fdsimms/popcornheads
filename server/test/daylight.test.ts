@@ -94,7 +94,7 @@ describe("the light the scenery is in", () => {
       // Only the colors are different, or it would jump as the light changes.
       const shape = (s = "") => s.replace(/#[0-9a-f]{6}/gi, "");
       expect([shape(svg), shape(back)], id).toEqual([shape(CAMP[id].svg), shape(CAMP[id].back)]);
-      expect(svg === CAMP[id].svg, id).toBe(light === "day" || id === "campfire" || THINGS.find((t) => t.id === id)!.from === "living-room");
+      expect(svg === CAMP[id].svg, id).toBe(light === "day" || id === "campfire" || ["living-room", "paris"].includes(THINGS.find((t) => t.id === id)!.from));
     }
   });
   it("never gives two lights a name in common, because both are on the page while one becomes the other", () => {
