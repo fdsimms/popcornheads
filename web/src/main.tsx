@@ -32,6 +32,7 @@ import { Question, Questions } from "./screens/Question.tsx";
 import { Title } from "./screens/Title.tsx";
 import { FirstServices } from "./screens/Services.tsx";
 import { Shelf } from "./screens/Shelf.tsx";
+import { Suggested } from "./screens/Suggested.tsx";
 import { Suggestions } from "./screens/Suggestions.tsx";
 import { Talk } from "./screens/Talk.tsx";
 import { Together } from "./screens/Together.tsx";
@@ -80,7 +81,7 @@ function Inside({ address }: { address: string }) {
   const back = searchParams.has("back") ? inside(searchParams.get("back")) : null;
   return first === "" ? <Now />
     : first === "shelf" ? <Shelf />
-    : first === "new" ? <Suggestions />
+    : first === "new" ? (second ? <Suggested key={second} id={second} /> : <Suggestions />)
     : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />

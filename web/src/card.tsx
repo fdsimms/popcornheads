@@ -10,11 +10,11 @@ import { copiesText, dayText, dustyWeeks, nightFor } from "../../shared/rules.ts
 
 // A show or a game in its own colors: on the shelf and among the suggestions.
 
-/** `children` go under the picture and the words, across the whole card. A tap anywhere on it opens the page for `opens`, if it has one. */
-export function Card({ t, opens, first, on, over, wide, children, under }: { opens?: Title; t: Pick<Title | Release | Suggestion, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; /** Over its picture. */ over?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
+/** `children` go under the picture and the words, across the whole card. A tap anywhere on it opens the page for `opens`, if it has one, or `to`. */
+export function Card({ t, opens, to, first, on, over, wide, children, under }: { opens?: Pick<Title, "id" | "kind" | "name" | "season">; to?: string; t: Pick<Title | Release | Suggestion, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; /** Over its picture. */ over?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
   return (
     <article className="card look" data-title={opens?.id} style={inLook(lookOf(t))}>
-      {opens && <Opens t={opens} />}
+      {opens && <Opens t={opens} to={to} />}
       {on}
       {wide && <Poster t={t} />}
       <div className="front">

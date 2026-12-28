@@ -3,7 +3,7 @@ import { useApp } from "../app.tsx";
 import { QuestionPrompts } from "../asking.tsx";
 import { titlePath } from "../opening.tsx";
 import { A } from "../route.tsx";
-import { Line } from "../thoughts.tsx";
+import { Line, SayBox } from "../thoughts.tsx";
 import { Box, Corn, Flying } from "../popcorn.tsx";
 import { Back, Name, Page, Poster, Rate, title } from "../ui.tsx";
 
@@ -57,8 +57,8 @@ export function Finale({ of }: { of?: string }) {
           <span className="b" style={{ textAlign: "center" }}>Your rating</span>
           <Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(stars) => void act(`/titles/${t.id}/rate`, { stars })} />
         </div>
-        {saying && <Line label="Say something about it" value="" example="e.g. I'd watch it again tomorrow" save={(line) => act(`/titles/${t.id}/line`, { line })} close={() => setSaying(false)} />}
-        {mine && !saying && !last.lines?.[s.me.id] && <button className="btn" onClick={() => setSaying(true)}>Say something about it</button>}
+        {saying && <Line label="Say something about it" value="" example="e.g. I'd watch it again tomorrow" save={(line) => act(`/titles/${t.id}/line`, { line })} close={() => setSaying(false)} focus />}
+        {mine && !saying && !last.lines?.[s.me.id] && <SayBox onClick={() => setSaying(true)} />}
         {mine && Object.keys(last.lines ?? {}).length > 0 && <A href={titlePath(t, `/finale/${t.id}`)} className="btn">See what everyone thought</A>}
         <section className="prompts"><QuestionPrompts of={t} /></section>
         <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate it later"}</A>

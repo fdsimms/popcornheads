@@ -10,7 +10,7 @@ import { Mark, Prompt } from "../prompt.tsx";
 import { A, DEMO, go } from "../route.tsx";
 import { talkPath } from "../saying.tsx";
 import { Speech } from "../speech.tsx";
-import { Favorites, Line, Standing, Thoughts } from "../thoughts.tsx";
+import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { Facts, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
 import { dueOn, isRight } from "../../../shared/questions.ts";
 import { copiesText, dayText, dustyWeeks, hoursText, listText, nightFor, runtimeText } from "../../../shared/rules.ts";
@@ -23,6 +23,7 @@ import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/ty
  */
 export function Title({ id, back }: { id: string; back: string | null }) {
   const { s } = useApp();
+  const [writing, write] = useState<Writing>(null);
   const t = titleIn(s, id) ?? (s.round?.picked?.id === id ? s.round.picked : undefined);
   const past = s.history.find((p) => p.title.id === id), on = !!t && s.now?.id === t.id;
   const home = back ?? (past ? "/history" : on ? "/" : "/shelf");
@@ -42,12 +43,12 @@ export function Title({ id, back }: { id: string; back: string | null }) {
         <Closes t={t} to={home} className="btn round leaves" aria-label="Back"><Icon d={ICONS.back} /></Closes>
       </Poster>
       <main className="titled">
-        {past && <Standing p={past} />}
+        {past && <Standing p={past} change={() => write("rating")} />}
         <header className="tight">
           <Name as="h1" most={3} first>{t.name}</Name>
           {kindText(t) && <span className="b">{kindText(t)}</span>}
         </header>
-        {past ? <Finished p={past} here={here} /> : on ? <Going t={t} here={here} /> : <Waiting t={t} />}
+        {past ? <Finished p={past} here={here} writing={writing} write={write} /> : on ? <Going t={t} here={here} /> : <Waiting t={t} />}
       </main>
     </Page>
   );
@@ -242,7 +243,7 @@ export function Stop({ t, onStop }: { t: OneTitle; onStop: () => void }) {
 
 // ===== Finished =====
 
-function Finished({ p, here }: { p: Past; here: string }) {
+function Finished({ p, here, writing, write }: { p: Past; here: string; writing: Writing; write: (w: Writing) => void }) {
   const { s, act, me, name } = useApp();
   const t = p.title, back = `?${new URLSearchParams({ back: here })}`, from = useFrom()(t);
   const { more, nameOf } = useMore(t);
@@ -251,7 +252,7 @@ function Finished({ p, here }: { p: Past; here: string }) {
   const lost = [title(t), "everyone's ratings of it", ...(Object.keys(p.lines ?? {}).length ? ["what they thought of it"] : []), ...(talks.length ? ["what everyone said during it"] : []), ...(asked.length ? ["everyone's guesses about it"] : []), ...(p.scene ? ["the scene saved with it"] : []), ...([...s.wants.list, ...s.wants.later].some((x) => x.title === t.id) ? ["what people suggested to wear from it"] : [])];
   return (
     <>
-      <Thoughts p={p} />
+      <Thoughts p={p} writing={writing} write={write} />
       <Favorites key={`${me.id in p.ratings}`} p={p} nameOf={nameOf} />
       {loud && <LoudEpisodes p={p} loud={loud} nameOf={nameOf} back={here} />}
       {(talks.length > 0 || asked.length > 0 || p.scene || s.later.some((x) => x.title === t.id)) && (

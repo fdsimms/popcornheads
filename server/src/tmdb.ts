@@ -9,6 +9,10 @@ export interface Tmdb {
   imdbOfShow(id: string): Promise<string | null>;
   /** The numbers of the shows or movies TMDB recommends after one, its best first. */
   like(kind: "tv" | "movie", id: string): Promise<string[]>;
+  /** The YouTube key of a trailer: a movie's, a show's, or one season's of a show. */
+  trailer(kind: "tv" | "movie", id: string, season: number | null): Promise<string | null>;
+  /** Who's in a movie, the biggest parts first. */
+  cast(movie: string): Promise<string[]>;
 }
 
 /** `key` is either of the two things TMDB hands out: the short API key, or the long read access token. */
@@ -49,6 +53,19 @@ export function liveTmdb(key: string, fetcher: typeof fetch = fetch): Tmdb {
       if (!number(id)) return [];
       const r = await ask(`${kind}/${id}/recommendations`);
       return ((r?.results ?? []) as any[]).map((x) => String(x.id)).filter(number);
+    },
+    async trailer(kind, id, season) {
+      if (!number(id)) return null;
+      const r = await ask(`${kind}/${id}${kind === "tv" && season ? `/season/${Math.trunc(season)}` : ""}/videos`);
+      const videos = ((r?.results ?? []) as any[]).filter((v) => v.site === "YouTube" && /^[\w-]{11}$/.test(String(v.key)) && (v.type === "Trailer" || v.type === "Teaser"));
+      // A trailer before a teaser, the maker's own before anyone else's, and the first one out.
+      const rank = (v: any) => `${v.type === "Trailer" ? 0 : 1}${v.official ? 0 : 1}${v.published_at ?? ""}`;
+      return videos.sort((a, b) => rank(a).localeCompare(rank(b)))[0]?.key ?? null;
+    },
+    async cast(movie) {
+      if (!number(movie)) return [];
+      const r = await ask(`movie/${movie}/credits`);
+      return ((r?.cast ?? []) as any[]).map((x) => String(x.name ?? "")).filter(Boolean);
     },
   };
 }
