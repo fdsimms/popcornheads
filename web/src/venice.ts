@@ -19,7 +19,7 @@ import type { ThingId } from "../../shared/scenery.ts";
 /** How far up from where they stand the water comes. */
 const LINE = 34;
 /** The water around them, as it is by day. It's the one part of a model that changes with the light (`thingIn`, camp.ts). */
-export const WADED = "#5FA9AF";
+export const WADED = "#5FA9AE";
 
 const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashes" | "side-eye") => {
   const art = heapArt(shape, "butter"), pieces = fullHeap(shape, "in", "box");
@@ -51,7 +51,7 @@ export const VENICE: Record<Extract<ThingId, "model-in-red" | "model-in-teal" | 
 
 interface Colors { sky: string; stone: string; shade: string; arch: string; water: string; glint: string; orb: string }
 const COLORS: Record<Light, Colors> = {
-  day: { sky: "#BFE3EE", stone: "#F1D9B5", shade: "#D9B98F", arch: "#7FB5C8", water: "#5FA9AE", glint: "#CDEBE6", orb: "#FFF0B8" },
+  day: { sky: "#BFE3EE", stone: "#F1D9B5", shade: "#D9B98F", arch: "#7FB5C8", water: WADED, glint: "#CDEBE6", orb: "#FFF0B8" },
   sunset: { sky: "#F7A98C", stone: "#E0B99A", shade: "#C09580", arch: "#8E6E8C", water: "#7D7B98", glint: "#FBD3C0", orb: "#FFE9A8" },
   night: { sky: "#1F2A5C", stone: "#8C7A8E", shade: "#6B5C78", arch: "#2A3570", water: "#2E4E78", glint: "#8FB4D8", orb: "#FFF3CF" },
 };

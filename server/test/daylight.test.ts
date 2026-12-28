@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { onNow, setup } from "./helpers.ts";
-import { BACKGROUNDS, type BackgroundId, THINGS } from "../../shared/scenery.ts";
+import { BACKGROUNDS, type BackgroundId, THINGS, thingFor } from "../../shared/scenery.ts";
 import { BEGINS, LIGHTS, lastsFor, lightAt, nextLight } from "../../shared/daylight.ts";
 import { WAYS_OUT } from "../../shared/exile.ts";
 import { CAMP, behindIn, thingIn } from "../../web/src/camp.ts";
@@ -94,7 +94,9 @@ describe("the light the scenery is in", () => {
       // Only the colors are different, or it would jump as the light changes.
       const shape = (s = "") => s.replace(/#[0-9a-f]{6}/gi, "");
       expect([shape(svg), shape(back)], id).toEqual([shape(CAMP[id].svg), shape(CAMP[id].back)]);
-      expect(svg === CAMP[id].svg, id).toBe(light === "day" || id === "campfire" || ["living-room", "paris"].includes(THINGS.find((t) => t.id === id)!.from));
+      // The water over the models in Venice is the one thing there that changes, or it wouldn't be the water around them.
+      const { from, background } = thingFor(id);
+      expect(svg === CAMP[id].svg, id).toBe(light === "day" || id === "campfire" || (["living-room", "paris"].includes(from) && background !== "venice"));
     }
   });
   it("never gives two lights a name in common, because both are on the page while one becomes the other", () => {
