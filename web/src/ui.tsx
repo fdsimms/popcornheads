@@ -344,6 +344,19 @@ export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: s
   );
 }
 
+/** An iPhone can come back from the share sheet with the tabs partway up the screen, until it's touched. A scroll there and back should make
+ * it measure the screen again. Twice, in case the sheet's keyboard is still on its way down. */
+function measureAgain() {
+  const nudge = () => {
+    const at = scrollY;
+    // One of the two moves, even at the top or the bottom of the page.
+    scrollTo(0, at + 1);
+    scrollTo(0, at - 1);
+    scrollTo(0, at);
+  };
+  nudge();
+  setTimeout(nudge, 500);
+}
 interface Sent { text: string; path?: string; copied?: string }
 /** Opens the phone's share sheet, or copies where there isn't one. With no `path`, the text is all there is to send. */
 export function useSend({ text, path, copied = "Copied. Paste it into your group chat." }: Sent) {
@@ -352,7 +365,7 @@ export function useSend({ text, path, copied = "Copied. Paste it into your group
   const all = `${text} ${url}`.trim();
   return async () => {
     try {
-      if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: all });
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text: all }).finally(measureAgain);
       await navigator.clipboard.writeText(all);
       say(copied);
     } catch (e) {
