@@ -65,7 +65,7 @@ paths:
   out somebody's hours. Guests get none of it. A link is as good as a password: it's never logged or sent back, and only calendar hosts are fetched
   (`CALENDAR_HOSTS`). The iPhone app sends times only, and names stay on that phone. Anything new that shows any of it gets a case in `server/test/nights.test.ts`.
 - **The cards on the shelf are lively** (`web/src/lively.tsx`; the owner's choice, 27 December 2026, over standing them on a drawn shelf as cases): the box on top sways
-  and throws popcorn when poked, a tag beside it always says whose idea it is (the owner's choice, 28 December 2026, over moving the popcornhead beside a From row), an idea that has waited `DUSTY_WEEKS` has a cobweb, and one that isn't out is behind a curtain. Nothing is sent or saved.
+  and throws popcorn when poked, a tag beside it always says whose idea it is (the owner's choice, 28 December 2026, over moving the popcornhead beside a From row), an idea that has waited `DUSTY_WEEKS` has a cobweb, and one that isn't out and has no picture has a curtain (the owner's choice, 28 December 2026, over a curtain over the picture too). Nothing is sent or saved.
 - **Everything about one show, game or movie is on its own page** (`/title/:id`, `web/src/screens/Title.tsx`), which a tap on its card opens. It's one page that fills in as it goes from the
   Shelf to Now to History, with what everyone thought at the top and how loud each episode got under it (the owner's choice, 28 December 2026, over a ticket for each night and over the
   episodes first). So a card only says what's needed to pick it out of a list, and something new to do with one title goes on its page, under the state it's for. A `/season` link from before still opens it.
