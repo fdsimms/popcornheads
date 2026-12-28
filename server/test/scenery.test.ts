@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
-import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsIn, backgroundsOf, boat, fresh, inFront, keelAt, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsIn, backgroundsOf, boat, covers, fresh, freshBeside, inFront, keelAt, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { Heard } from "../../shared/race.ts";
@@ -18,6 +18,8 @@ const SHOW = { ...JUNGLE, episodes: 8, to: "now", watched: 5 };
 /** What's there from the start, and once they've seen episode 3. The canoe comes with episode 4. */
 const CAMPS = backgroundsOf("jungle").map((b) => b.id);
 const EARLY: ThingId[] = ["lean-to", "campfire", "palm", "ferns", "camp-sign"], AFTER_3 = CAMPING.filter((id) => id !== "canoe");
+/** What there is for the apartment in any season. */
+const ROOM: ThingId[] = ["sofa", "clothes-rack", "dress-form", "champagne-cart", "dressing-table", "ring-light", "bouquet"];
 
 describe("what's around everyone on Now", () => {
   const on = async () => {
@@ -182,12 +184,12 @@ describe("what's around everyone on Now", () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { ...PARIS, watched: 8 });
     const early = await a.Ana.state();
-    expect(early.scenery).toMatchObject({ background: "apartment", backgrounds: ["apartment"], offered: ["cafe-table", "flower-bucket", "street-pigeon"], later: null });
+    expect(early.scenery).toMatchObject({ background: "apartment", backgrounds: ["apartment"], offered: ROOM, later: null });
     // Nothing tells of either one.
     for (const word of ["portrait", "venice", "model-in"]) expect(JSON.stringify(early)).not.toContain(word);
     expect(await a.Ana.no("/api/scenery", { background: "venice" })).toBe("Pick a background.");
     const nine = (await a.Ana.post("/api/progress", { watched: 9 })).scenery!;
-    expect([nine.backgrounds, nine.things.map((p) => p.id)]).toEqual([["apartment"], ["portrait", "cafe-table", "flower-bucket", "street-pigeon"]]);
+    expect([nine.backgrounds, nine.things.map((p) => p.id)]).toEqual([["apartment"], ["portrait", "sofa", "clothes-rack", "dress-form"]]);
     await a.Ana.post("/api/progress", { watched: 10 });
     const there = (await a.Ben.post("/api/scenery", { background: "venice" })).scenery!;
     expect([there.background, there.backgrounds, there.things.map((p) => p.id)]).toEqual(["venice", ["apartment", "venice"], ["model-in-red", "model-in-teal", "model-in-yellow", "gondolier"]]);
@@ -197,8 +199,24 @@ describe("what's around everyone on Now", () => {
     expect((await a.Ana.post("/api/scenery", { background: "apartment" })).scenery!.things).toEqual(nine.things);
   });
   it("has neither of them from another season of Emily in Paris", () => {
-    expect(thingsFor({ kind: "show", name: "Emily in Paris", season: 6 }).map((x) => x.id)).toEqual(["cafe-table", "flower-bucket", "street-pigeon"]);
+    expect(thingsFor({ kind: "show", name: "Emily in Paris", season: 6 }).map((x) => x.id)).toEqual(ROOM);
     expect(backgroundsIn("paris", 6).map((b) => b.id)).toEqual(["apartment"]);
+  });
+  it("has what's in the apartment now instead of what was put away, and leaves that in what was finished with it", async () => {
+    const PARIS = { kind: "show", name: "Emily in Paris", season: 5, episodes: 12, to: "now", watched: 9 } as const, OLD: Placed[] = (["cafe-table", "street-pigeon"] as const).map(fresh);
+    const a = await setup(), ids = async () => (await a.Ana.state()).scenery!.things.map((p) => p.id);
+    await a.Ana.post("/api/titles", PARIS);
+    const save = (things: Placed[]) => a.db.prepare("INSERT OR REPLACE INTO scenery (group_id, place, things) VALUES (?, 'paris', ?)").run(a.group, JSON.stringify(things));
+    // They had moved the table and taken the portrait away, and it stays away.
+    save([fresh("bouquet"), ...OLD]);
+    expect(await ids()).toEqual(["bouquet", "sofa", "clothes-rack", "dress-form"]);
+    // Whoever takes one of them away doesn't get it back.
+    await a.Ana.post("/api/scenery", { take: "sofa" });
+    expect(await ids()).toEqual(["bouquet", "clothes-rack", "dress-form"]);
+    for (const x of [{ put: OLD[0] }, { take: "street-pigeon" }]) expect(await a.Ana.no("/api/scenery", x)).toBe("That doesn't go with what's on now.");
+    await a.Ana.post("/api/finish");
+    a.db.prepare("UPDATE titles SET scene = ? WHERE scene IS NOT NULL").run(JSON.stringify(OLD));
+    expect((await a.Ana.state()).history[0].scene!.things).toEqual(OLD);
   });
   it("keeps what's from an episode until the group has seen it", async () => {
     const a = await setup();
@@ -303,6 +321,23 @@ describe("where things go", () => {
     }
     expect([inFront(settled(at("canoe", 300, -60))), inFront(settled(at("canoe", 300, -90)))]).toEqual([true, false]);
     for (const id of IDS) expect(settled(fresh(id))).toEqual(fresh(id));
+  });
+  it("puts what's added to the apartment where there's room, whichever are added first", () => {
+    const room = startWith({ kind: "show", name: "Emily in Paris", season: 6 }), more = ROOM.filter((id) => !room.some((p) => p.id === id));
+    const clear = (things: Placed[]) => Math.max(...things.flatMap((a) => things.filter((b) => b !== a).map((b) => covers(a, b))));
+    expect([more.length, clear(room) < 0.02]).toEqual([4, true]);
+    for (const a of more) for (const b of more.filter((id) => id !== a)) {
+      const one = [...room, freshBeside(a, room)], two = [...one, freshBeside(b, one)];
+      expect(clear(two), `${a}, ${b}`).toBeLessThan(0.02);
+      // With all of them there isn't room, but none is hidden, and nothing that was there is moved.
+      const all = more.filter((id) => id !== a && id !== b).reduce((things, id) => [...things, freshBeside(id, things)], two);
+      expect(clear(all), `${a}, ${b}, the rest`).toBeLessThan(0.75);
+      expect([all.slice(0, 5), all.map(settled)]).toEqual([two, all]);
+    }
+  });
+  it("puts everything else back in its own spot, whatever is there", () => {
+    const camp = startWith(JUNGLE), home = startWith(null);
+    for (const things of [camp, home]) for (const { id } of things) expect(freshBeside(id, things.filter((p) => p.id !== id))).toEqual(fresh(id));
   });
   it("takes the canoe past the boxes and back with the arrow keys", () => {
     let p = settled(at("canoe", 300, -300));

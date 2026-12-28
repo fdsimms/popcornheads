@@ -1,6 +1,7 @@
 import { FROM, TO, across, again, frondD } from "./backdrop.ts";
 import { SUN, beach, stars } from "./beach.ts";
 import { APARTMENT, PANELS, PARQUET, apartmentBack, apartmentFloor } from "./apartment.ts";
+import { FURNITURE } from "./furniture.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
@@ -87,6 +88,7 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string;
   "camp-sign": { svg: POSTS, view: "-122 -152 244 168", casts: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
   ...ROOM,
   ...APARTMENT,
+  ...FURNITURE,
   ...VENICE,
 };
 
@@ -94,7 +96,7 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string;
 export function thingIn(id: ThingId, light: Light): { svg: string; back?: string; front?: string } {
   const { svg, back, front } = CAMP[id];
   if (id in VENICE) return { svg: svg.replaceAll(WADED, VENICE_WATER[light]) };
-  return id in ROOM || id in APARTMENT || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
+  return id in ROOM || id in APARTMENT || id in FURNITURE || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
 }
 
 // What's behind everything.

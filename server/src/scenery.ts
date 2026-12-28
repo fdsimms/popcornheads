@@ -5,7 +5,7 @@ import { hasSeen } from "./questions.ts";
 import { type TitleRow, getNow } from "./rows.ts";
 import { timeIn } from "./time.ts";
 import { type Light, isLight, lastsFor, lightAt } from "../../shared/daylight.ts";
-import { type PlaceId, type Placed, TREE_CRABS, type Touched, backgroundIn, backgroundsIn, backgroundsOf, goesIn, isBackground, isThing, placeOf, rains, readPlaced, startWith, thingsFor } from "../../shared/scenery.ts";
+import { type PlaceId, type Placed, TREE_CRABS, type Touched, backgroundIn, backgroundsIn, backgroundsOf, goesIn, isAway, isBackground, isThing, placeOf, rains, readPlaced, startWith, thingFor, thingsFor } from "../../shared/scenery.ts";
 import type { Around, Past } from "../../shared/types.ts";
 
 // What the group has around everyone's boxes on Now (shared/scenery.ts). It's kept for each place, so another season there finds it as it was left, but
@@ -19,7 +19,11 @@ function on(ctx: Ctx): { now: TitleRow | null; place: PlaceId } | null {
 /** All that was left there, from any season, and what I can't see as well. */
 function kept(ctx: Ctx, { now, place }: NonNullable<ReturnType<typeof on>>): Placed[] {
   const row = ctx.db.prepare("SELECT things FROM scenery WHERE group_id = ? AND place = ?").get(ctx.group.id, place) as { things: string } | undefined;
-  return row ? (JSON.parse(row.things) as unknown[]).map(readPlaced).filter((p) => p !== null) : startWith(now);
+  if (!row) return startWith(now);
+  const left = (JSON.parse(row.things) as unknown[]).map(readPlaced).filter((p) => p !== null), there = left.filter((p) => !isAway(p.id)), gone = left.filter((p) => isAway(p.id));
+  // What's there at the start now takes the place of what was put away. What's from an episode was there with it, so when it's gone, somebody took it away.
+  const instead = startWith(now).filter(({ id }) => thingFor(id).episode === undefined && !there.some((p) => p.id === id) && gone.some((p) => thingFor(p.id).background === thingFor(id).background));
+  return [...there, ...instead];
 }
 /** What the group picked to be behind it there, or null when nobody has. */
 function pickedFor(ctx: Ctx, place: PlaceId): string | null {
@@ -67,7 +71,7 @@ export function sceneOf(ctx: Ctx, t: TitleRow): Past["scene"] {
   const place = placeOf(t);
   if (!t.scene || !place) return null;
   const { background, offered, later } = known(ctx, t, place, t.scene_background);
-  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && offered.includes(p.id)) as Placed[], background, light: isLight(t.scene_light) ? t.scene_light : "day", later };
+  return { things: (JSON.parse(t.scene) as unknown[]).map(readPlaced).filter((p) => p !== null && (offered.includes(p.id) || (isAway(p.id) && goesIn(p.id, background)))) as Placed[], background, light: isLight(t.scene_light) ? t.scene_light : "day", later };
 }
 
 /** Puts one thing somewhere (`put`), takes one away (`take`), or picks what's behind them all (`background`) or what light it's all in (`light`). One at a time, so two people changing it at once don't undo each other. */

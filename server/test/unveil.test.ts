@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
 import { MIGRATIONS, openDb } from "../src/db.ts";
-import { type Placed, TALL, PLACES, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
+import { type Placed, TALL, PLACES, backgroundsOf, goesIn, isAway, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
 import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
 import { ACROSS, DRAPE, VALANCE, WAYS } from "../../web/src/ways.ts";
 
@@ -94,8 +94,8 @@ describe("unveiling what's on", () => {
 describe("what happens when", () => {
   const all = THINGS.map((t) => fresh(t.id)), some = (n: number): Placed[] => all.slice(0, n);
   it("fits itself to how much is there", () => {
-    // As many as one place can have.
-    const most = Math.max(...PLACES.map((p) => THINGS.filter((t) => t.from === p.id || t.from === p.show).length));
+    // As many as one background can have in front of it.
+    const most = Math.max(...PLACES.flatMap((p) => backgroundsOf(p.id).map((b) => THINGS.filter((t) => (t.from === p.id || t.from === p.show) && goesIn(t.id, b.id) && !isAway(t.id)).length)));
     for (const way of ["in", "doors", "curtain"] as const) for (let n = 0; n <= most; n++) for (const people of [1, 4, 12]) {
       const p = planOf(way, some(n), people), ups = [...p.up.values()];
       expect(p.up.size).toBe(n);

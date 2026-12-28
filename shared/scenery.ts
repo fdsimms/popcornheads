@@ -87,6 +87,8 @@ interface Thing {
    * Something new goes there by itself only for a group that hasn't changed theirs, and comes up in front of each person. Anyone else puts it there.
    */
   first?: true;
+  /** It was there once. Nobody can put it out anymore, and it's only still there in what was finished with it (`readPlaced`, `sceneOf`), so its drawing stays. */
+  away?: true;
 }
 export const THINGS = [
   { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 3, half: 170, tall: 320, at: [142, -132], first: true },
@@ -97,10 +99,19 @@ export const THINGS = [
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -156], first: true },
-  { id: "portrait", name: "Portrait", from: "paris", season: 5, episode: 9, background: "apartment", half: 90, tall: 280, at: [384, -182], first: true },
-  { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], first: true },
-  { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], first: true },
-  { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], first: true },
+  { id: "portrait", name: "Portrait", from: "paris", season: 5, episode: 9, background: "apartment", half: 90, tall: 292, at: [384, -182], first: true },
+  // The owner put these three away for the furniture after them, which suits an apartment (28 December 2026).
+  { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], away: true },
+  { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], away: true },
+  { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], away: true },
+  // The first three are there from the start (the owner's choice, 28 December 2026). Where each one goes is clear of those, and of what's on the wall.
+  { id: "sofa", name: "Sofa", from: "paris", background: "apartment", half: 108, tall: 106, at: [384, -128], first: true },
+  { id: "clothes-rack", name: "Clothes rack", from: "paris", background: "apartment", half: 88, tall: 222, at: [554, -150], first: true },
+  { id: "dress-form", name: "Dress form", from: "paris", background: "apartment", half: 60, tall: 238, at: [213, -150], first: true },
+  { id: "champagne-cart", name: "Bar cart", from: "paris", background: "apartment", half: 74, tall: 180, at: [76, -150] },
+  { id: "dressing-table", name: "Dressing table", from: "paris", background: "apartment", half: 70, tall: 214, at: [698, -150] },
+  { id: "ring-light", name: "Ring light", from: "paris", background: "apartment", half: 62, tall: 248, at: [698, -150] },
+  { id: "bouquet", name: "Bouquet", from: "paris", background: "apartment", half: 72, tall: 244, at: [76, -150] },
   { id: "model-in-red", name: "Model in red", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [572, -156], first: true },
   { id: "model-in-teal", name: "Model in teal", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [186, -152], first: true },
   { id: "model-in-yellow", name: "Model in yellow", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [690, -152], first: true },
@@ -137,9 +148,11 @@ export const goesIn = (id: ThingId, background: BackgroundId) => (thingFor(id).b
 type On = Pick<Title, "kind" | "name" | "season">;
 /** Where what's on is, or null when there's no scenery for that. With nothing on (null), it's home. */
 export const placeOf = (t: Pick<On, "kind" | "name"> | null): PlaceId | null => (!t ? HOME : t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
+/** It was there once, and isn't anymore. */
+export const isAway = (id: ThingId) => !!thingFor(id).away;
 /** Everything there is for what's on, or for when nothing is, whether it's out or not. */
 export function thingsFor(t: On | null): (Thing & { id: ThingId })[] {
-  const all = THINGS as readonly (Thing & { id: ThingId })[], at = PLACES.find((p) => p.id === placeOf(t));
+  const all = (THINGS as readonly (Thing & { id: ThingId })[]).filter((x) => !x.away), at = PLACES.find((p) => p.id === placeOf(t));
   if (!t) return all.filter((x) => x.from === HOME);
   return at ? all.filter((x) => (x.from === at.id || x.from === at.show) && (x.season === undefined || x.season === t.season)) : [];
 }
@@ -169,6 +182,23 @@ export const wayOf = (p: Pick<Placed, "x">) => (p.x > WIDE / 2 ? "left" : "right
 
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
+/**
+ * Something as it goes in with what's there already. Two things can have the same spot, as the bar cart and the bouquet do, because there isn't room for all of
+ * them. When something is in its spot, one of those goes where there's room, or it would be put right on top of that. With no room left, it's where nothing is hidden more than it has to be.
+ */
+export function freshBeside(id: ThingId, things: readonly Placed[]): Placed {
+  const p = fresh(id), { half } = thingFor(id), over = (at: Placed) => Math.max(0, ...things.filter((q) => q.id !== id).map((q) => covers(at, q)));
+  if (!THINGS.some((t) => t.id !== id && String(t.at) === String(thingFor(id).at)) || over(p) < 0.02) return p;
+  return Array.from({ length: Math.floor((WIDE - 2 * half) / 2) + 1 }, (_, i) => ({ ...p, x: half + i * 2 }))
+    .map((at) => ({ at, over: over(at), far: Math.abs(at.x - p.x) }))
+    .reduce((a, b) => (b.over < a.over || (b.over === a.over && b.far < a.far) ? b : a)).at;
+}
+/** How much of the smaller of two things is over the other, from 0 to 1, going by how big they are. */
+export function covers(a: Placed, b: Placed): number {
+  const [m, n] = [a, b].map((p) => ({ x: p.x, y: p.y, half: thingFor(p.id).half * sizeAt(p.y), tall: thingFor(p.id).tall * sizeAt(p.y) }));
+  const wide = Math.min(m.x + m.half, n.x + n.half) - Math.max(m.x - m.half, n.x - n.half), tall = Math.min(m.y, n.y) - Math.max(m.y - m.tall, n.y - n.tall);
+  return (Math.max(0, wide) * Math.max(0, tall)) / Math.min(m.half * 2 * m.tall, n.half * 2 * n.tall);
+}
 /** What's there until somebody changes it. */
 export const startWith = (t: On | null): Placed[] => thingsFor(t).filter((t) => t.first).map((t) => fresh(t.id));
 /** One thing somebody put somewhere, or null when it makes no sense. */
@@ -251,7 +281,7 @@ export interface Touched {
   out?: number;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4, gondolier: 2.6 };
+export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, sofa: 2.6, "clothes-rack": 2.6, "dress-form": 3.4, "champagne-cart": 2.6, "dressing-table": 3, "ring-light": 2.6, bouquet: 2.8, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4, gondolier: 2.6 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

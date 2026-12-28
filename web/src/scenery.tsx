@@ -18,7 +18,7 @@ import type { Unveils } from "./unveiling.tsx";
 import { waders } from "./venice.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
-import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, goesIn, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
+import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, freshBeside, goesIn, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -446,7 +446,7 @@ export function Arranging({ of: { place, background, backgrounds: mine, light, s
       <ul className="kit">
         {offered.map(thingFor).map(({ id, name }) => (
           <li key={id}>
-            <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, fresh(id), "now"), pick(id))}>
+            <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, freshBeside(id, things), "now"), pick(id))}>
               <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} light="day" /></svg>
               <span>{name}</span>
               {!there(id) && <i><Icon d={ICONS.plus} size={14} /></i>}
