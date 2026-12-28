@@ -22,6 +22,7 @@ const SHIPPED: Record<Part, [count: number, hash: string]> = {
   tint: [7, "56a425936ee6"],
   hand: [28, "30fdb57ddf06"],
   body: [5, "2b71c5c680be"],
+  shoes: [17, "8797cef68e2d"],
 };
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 
@@ -38,10 +39,11 @@ describe("an outfit's code", () => {
       expect(outfitIn(code)).toEqual(outfit);
     }
   });
-  it("is only longer when a color for clothes has been picked", () => {
+  it("is only longer with shoes on, or when a color for clothes has been picked", () => {
     const length = (outfit: Outfit) => codeOf(outfit).replaceAll("-", "").length;
     expect(length({ ...plain, clothes: "pajamas" })).toBe(15);
     expect(length({ ...plain, clothes: "pajamas", dye: "black" })).toBe(20);
+    expect(length({ ...plain, shoes: "sneakers" })).toBe(20);
   });
   it("is read however it's typed, and out of the message it came in", () => {
     for (const dye of ["own", "purple"] as const) {
@@ -77,14 +79,14 @@ describe("an outfit's code", () => {
   it("still works once there's a new part, which it has nothing of", () => {
     const outfit: Outfit = { ...plain, hat: "bush-hat", clothes: "safari-vest", ink: "teal" }, before = codeOf(outfit);
     const rooms = ROOM as unknown as [string, number][], numbers = NUMBERS as unknown as Record<string, string[]>;
-    rooms.push(["shoes", 4]);
-    numbers.shoes = ["none", "boots"];
-    const [without, boots] = ["none", "boots"].map((shoes) => codeOf({ ...outfit, shoes } as Outfit));
+    rooms.push(["gloves", 4]);
+    numbers.gloves = ["none", "mittens"];
+    const [without, mittens] = ["none", "mittens"].map((gloves) => codeOf({ ...outfit, gloves } as Outfit));
     rooms.pop();
-    delete numbers.shoes;
+    delete numbers.gloves;
     expect(without).toBe(before);
     // And whoever's app doesn't have the new part yet is told so.
-    expect(outfitIn(boots)).toBe("newer");
+    expect(outfitIn(mittens)).toBe("newer");
   });
 });
 

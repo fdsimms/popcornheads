@@ -4,7 +4,7 @@ import { Art } from "./art.tsx";
 import { CREAM, RED, bit, heartD, num, solid } from "./draw.ts";
 import { Outline } from "./outline.tsx";
 import { AIRY, PIGEON, WET, flake } from "./paris.ts";
-import { Box, NOBODY } from "./popcorn.tsx";
+import { Box, NOBODY, Sitting } from "./popcorn.tsx";
 import { personOf } from "./toss.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Outfit } from "../../shared/outfit.ts";
@@ -169,7 +169,7 @@ export const PhotoArt = memo(function PhotoArt({ pose, who, moods }: { pose: Pos
     const p = person(personOf(who[n]!)) ?? NOBODY, of = { box: p.box, outfit: { ...p.outfit, eyes, mouth, ...(n === 1 && { hand: "none" as const }) } };
     return (
       <g key={n} transform={`${over ? "rotate(180 115 68) " : ""}translate(${x + by} ${y}) scale(${k}) translate(-2 0) rotate(${turn} 60 151)`}>
-        <Box of={of} mood={moods[n]} size="124px" style={{ height: 156 }} />
+        <Sitting.Provider value><Box of={of} mood={moods[n]} size="124px" style={{ height: 156 }} /></Sitting.Provider>
       </g>
     );
   });

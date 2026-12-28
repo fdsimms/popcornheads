@@ -178,6 +178,22 @@ describe("the heap in a box", () => {
     for (const now of [{ hat: "cap" }, { print: "crabs" }, { face: "crabs" }, { shape: "bun" }, { flavor: "caramel" }, { mood: "wait" }, ...BODIES.filter((body) => body !== "box").map((body) => ({ body }))] as Partial<Seated>[]) expect(pileFor(now), JSON.stringify(now)).toBe(false);
     for (const now of [{}, { hand: "soda" }] as Partial<Seated>[]) expect(pileFor(now), JSON.stringify(now)).toBe(true);
   });
+  it("stays as it is when they put shoes on, which leave the ground where it was", () => {
+    const { t } = { t: new Toss() }, was: Seated = { id: "ana", hat: "cap", hand: "none", body: "box", print: "plain", face: "none", shape: "mound", flavor: "butter", mood: "in" }, k = 0.5, foot = 141.8;
+    t.seat([was]);
+    // Somebody with shoes on is drawn that much higher, so what's 27 further down in their drawing is where the ground is for everyone.
+    const stand = (raised: number) => (t.seat([{ ...was, raised }]), t.place({ w: 390, floor: 700, shelf: null, boxes: new Map([["ana", { x: 20, y: 300 - raised * k, k }]]) }), t.tubs.get("ana")!);
+    const { pile, hat, spot } = stand(0), ground = t.drawnAt(t.tubs.get("ana")!, 60, foot)[1], top = spot.y;
+    const raised = stand(27);
+    expect(raised.pile).toBe(pile);
+    expect(raised.hat).toEqual(hat);
+    expect(raised.spot.y).toBe(top - 27 * k);
+    // However they lean or squash, their feet don't move.
+    for (const [lean, squash] of [[0, 0], [0.12, 0], [0, 0.1], [-0.12, 0.1]]) {
+      Object.assign(raised, { lean, squash });
+      expect(t.drawnAt(raised, 60, foot + 27)[1], `${lean}, ${squash}`).toBeCloseTo(ground);
+    }
+  });
   it("keeps the flavor of what came from somebody else, until it's taken again", () => {
     const p = new Pile("mound", "in", "box");
     p.take(3);

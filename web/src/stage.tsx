@@ -11,7 +11,7 @@ import { land } from "./landing.ts";
 import { Chips, Picker, reactText, reactionsText, useHold } from "./reactions.tsx";
 import { ByFire } from "./shading.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
-import { Box, Corn, NOBODY } from "./popcorn.tsx";
+import { Box, Corn, NOBODY, raisedIn } from "./popcorn.tsx";
 import { Picture } from "./pics.tsx";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
@@ -635,7 +635,7 @@ function Piece({ f, hit, spot, lands, done }: { f: Flight; hit: () => void; spot
     /** Where in the sky a piece is when it's over the middle of someone's box, this far down it. */
     const over = (box: Element, down: number) => {
       const r = box.getBoundingClientRect();
-      return [r.left - sky.left + r.width / 2 - size / 2, r.top - sky.top + r.height * down];
+      return [r.left - sky.left + r.width / 2 - size / 2, r.top - sky.top + r.height * down - raisedIn(box)];
     };
     /** `where` says how far across and down it is, and how far it has turned, after this many seconds. */
     const fly = (seconds: number, after: number, where: (t: number) => [x: number, y: number, turn: number]) =>

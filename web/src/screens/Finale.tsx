@@ -44,8 +44,8 @@ export function Finale({ of }: { of?: string }) {
                 <span className="tower">
                   {Array.from({ length: n ?? 0 }, (_, k) => <span key={k} className="drop" style={{ animationDelay: `${(n! - k) * 90 + i * 60}ms` }}><Corn popped v={k + i} flavor={p.outfit.flavor} size="calc(var(--w) * 0.44)" style={{ transform: `translateX(${(k + i) % 2 ? 7 : -5}%) rotate(${((k * 97 + i * 53) % 60) - 30}deg)` }} /></span>)}
                 </span>
-                {/* What they gave it is piled on top, so there's no room for a hat. */}
-                <Box of={n ? { box: p.box, outfit: { ...p.outfit, hat: "none" } } : p} mood={n ? "in" : "wait"} size="calc(var(--w) * 0.62)" />
+                {/* What they gave it is piled on top, so there's no room for a hat, and everyone's pile starts at the same height, so no shoes either. */}
+                <Box of={n ? { box: p.box, outfit: { ...p.outfit, hat: "none", shoes: "none" } } : p} mood={n ? "in" : "wait"} size="calc(var(--w) * 0.62)" />
                 <span className="b">{name(p.id)}</span>
               </div>
             );

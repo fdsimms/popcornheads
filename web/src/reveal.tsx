@@ -5,11 +5,11 @@ import { Cloud } from "./cloud.tsx";
 import { PrizeAlone, called, prizeFor } from "./asking.tsx";
 import type { Past, Scene } from "./draw.ts";
 import { DOORWAY } from "./pods.ts";
-import { Box, Corn } from "./popcorn.tsx";
+import { Box, Corn, Sitting } from "./popcorn.tsx";
 import { SCENES, curtain, stageFor } from "./scenes.ts";
 import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, lookOf, useBack } from "./ui.tsx";
-import { showFor } from "../../shared/outfit.ts";
+import { raisedBy, showFor } from "../../shared/outfit.ts";
 import { allRight, isRight, pickedText, rightOf } from "../../shared/questions.ts";
 import { NONE, fromTie, pastOf, revealOf, wonText } from "../../shared/reveal.ts";
 import type { Person, Question, Title } from "../../shared/types.ts";
@@ -147,7 +147,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
           // The usual flare gun only goes off for whoever is out.
           const fires = shots && (out ? shots.out : wins && prize && shots.won);
           return (
-            <div key={p.id} className={`spot${out ? " out" : ""}${wins ? " wins" : ""}${on && (now.is === "spin" || (q.one && now.is === "ask")) ? " picked" : ""}`} style={{ "--k": k, zIndex: people.length - k } as CSSProperties}>
+            <div key={p.id} className={`spot${out ? " out" : ""}${wins ? " wins" : ""}${on && (now.is === "spin" || (q.one && now.is === "ask")) ? " picked" : ""}`} style={{ "--k": k, "--raised": raisedBy(of.outfit), zIndex: people.length - k } as CSSProperties}>
               <div className={fires ? "set fires" : "set"}>
                 <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={scene.behind} /></svg>
                 <span className="theirs"><Box key={out ? "out" : open && !tied ? "open" : wins ? "wins" : "on"} of={of} mood={out ? "out" : sure ? "in" : "wait"} size="100%" pop={(!open || !!tied) && (out || wins)} lively={wins} /></span>
@@ -202,7 +202,7 @@ function Memory({ of, was }: { of: Person; was: Past }) {
     <div className="spot">
       <div className={`set was-${was.id}`}>
         <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={was.behind} /></svg>
-        <span className="theirs"><Box of={{ box: of.box, outfit: { ...of.outfit, ...was.wears } }} mood={was.mood} size="100%" /></span>
+        <span className="theirs"><Sitting.Provider value><Box of={{ box: of.box, outfit: { ...of.outfit, ...was.wears } }} mood={was.mood} size="100%" /></Sitting.Provider></span>
         <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={was.before} /></svg>
       </div>
     </div>

@@ -6,7 +6,7 @@ import { lightOn } from "../icon.tsx";
 import { OnlyButton } from "../only.tsx";
 import { HAIRS, TINTS } from "../draw.ts";
 import { type Dressed, HANDS, HATS, INKED, dyeOn, inkOn } from "../parts.ts";
-import { Box, Corn, Edge } from "../popcorn.tsx";
+import { Box, Corn, Edge, wholeView } from "../popcorn.tsx";
 import { go } from "../route.tsx";
 import { Fold, Titles } from "../titles.tsx";
 import { Wants } from "../wanted.tsx";
@@ -35,6 +35,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
   { id: "mouth", label: "Face", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9.5h.01M15 9.5h.01M8 14q4 4 8 0", sets: [["mouth", "Mouth"], ["hairColor", "Hair color"], ["face", "On your face"]] },
   { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },
   { id: "hand", label: "Hand", icon: "M7 9h10l-1.5 12h-7zM5.5 9h13M12 9l1.5-6H17", sets: [["hand", "In your hand"]] },
+  { id: "shoes", label: "Shoes", icon: "M3.5 7q2.5 1.6 5 0l1.6 3q1.9 2.6 5.4 3.1q5.5 .8 5.5 4.9H3zM3 14.8h7.5M10.1 10l2.2 -1.2M12.6 12.2l1.8 -1.7", sets: [["shoes", "On your feet"]] },
 ];
 /** What a part is called here. */
 const labelOf = (part: Part) => TABS.flatMap((t) => t.sets).find(([kind]) => kind === part)![1];
@@ -44,12 +45,12 @@ const HANGER = TABS[0].icon;
 
 /** The part of the drawing a choice is in, up close. */
 const CLOSE: Record<Exclude<Part, "tint" | "ink" | "dye" | "hairColor">, string> = {
-  body: "-8 34 136 118", print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92",
+  body: "-8 34 136 118", print: "12 52 96 96", clothes: "12 52 96 96", shape: "-10 -24 140 112", flavor: "14 0 92 68", eyes: "35 81 50 32", glasses: "27 77 66 40", mouth: "35 87 50 36", face: "24 83 72 50", hat: "0 -44 120 120", hand: "52 56 92 92", shoes: "8 76 104 104",
 };
 /** What's left off, up close, so nothing covers what's being picked. */
 const BARE: Partial<Record<Part, Partial<Outfit>>> = {
   body: { hat: "none", hand: "none" }, print: { clothes: "none", hat: "none", hand: "none", face: "none" }, clothes: { hat: "none", hand: "none", face: "none" }, shape: { hat: "none", hand: "none" }, flavor: { hat: "none" }, eyes: { glasses: "none", hand: "none" }, glasses: { hand: "none" },
-  mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" },
+  mouth: { face: "none", glasses: "none", hand: "none" }, face: { glasses: "none", hand: "none" }, hat: { hand: "none" }, shoes: { hand: "none" },
 };
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -191,7 +192,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
                   {BOXES.map(({ name }, i) => {
                     const whose = others.find((p) => p.box === i);
                     if (whose) return <div key={i} className="cell whose"><Box of={whose} size="62%" />{whose.name}</div>;
-                    return <Cell key={i} name={name} on={on.box === i} onPick={() => wear({ ...on, box: i })} whole><Box of={{ box: i, outfit: { ...on.outfit, hat: "none", hand: "none" } }} size="62%" /></Cell>;
+                    return <Cell key={i} name={name} on={on.box === i} onPick={() => wear({ ...on, box: i })} whole><Box of={{ box: i, outfit: { ...on.outfit, hat: "none", hand: "none", shoes: "none" } }} size="62%" /></Cell>;
                   })}
                 </Grid>
               ) : kind === "tint" ? (
@@ -287,7 +288,7 @@ const Dabs = ({ all, on, onPick }: { all: { id: string; name: string; color: str
 function Up({ part, id, on: { box, outfit, gray } }: { part: Part; id: string; on: Dressed }) {
   // A cape sticks out at the sides, so it's seen from further back.
   const view = part === "hand" && HANDS[id as Outfit["hand"]].floats ? "26 6 128 140" : id === "cape" ? "-2 30 124 124" : CLOSE[part as keyof typeof CLOSE];
-  return <Box of={{ box, outfit: { ...outfit, ...BARE[part], [part]: id }, gray }} size="100%" view={view} />;
+  return <Box of={{ box, outfit: { ...outfit, shoes: "none", ...BARE[part], [part]: id }, gray }} size="100%" view={view} />;
 }
 /**
  * Whether the outfit that's on is one of the saved ones, and the toggle that adds it or takes it back out. Both the stage's button and the
@@ -315,7 +316,7 @@ function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: 
       <button type="button" className="btn" disabled={busy} onClick={toggle}>{kept ? "Remove from saved outfits" : "Add to saved outfits"}</button>
       {outfits.length > 0 && (
         <div className="grid whole">
-          {outfits.map((o, i) => <Cell key={o.id} name={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} on={o === kept} onPick={() => onPick(o.outfit)}><Box of={{ box, outfit: o.outfit }} size="100%" view="-42 -50 206 206" /></Cell>)}
+          {outfits.map((o, i) => <Cell key={o.id} name={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} on={o === kept} onPick={() => onPick(o.outfit)}><Box of={{ box, outfit: o.outfit }} size="100%" view={wholeView(o.outfit)} /></Cell>)}
         </div>
       )}
     </>

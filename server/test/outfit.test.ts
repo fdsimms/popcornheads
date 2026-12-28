@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOXES, GUEST_BOX, boxColor } from "../../shared/boxes.ts";
 import { contrast, hexToLch, shadesIn } from "../../shared/color.ts";
-import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, HAIRY, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
+import { HAIR, MOST_SAVED, type Outfit, PARTS, type Part, SHOWS, type ShowId, choicesOf, HAIRY, firstOutfit, hairOf, justPicking, offered, offeredBySet, plainOutfit, prizeOf, prizesOn, raisedBy, readAnswer, savedOutfit, setFor, setsOut, showFor, surpriseOutfit } from "../../shared/outfit.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { fullHeap } from "../../shared/pile.ts";
 import { front } from "../../web/src/bodies.ts";
@@ -342,10 +342,10 @@ describe("a show's things", () => {
   });
   it("are all marked as that show's, and drawn in its own file", () => {
     const drawn: Record<ShowId, Record<string, object>> = {
-      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS },
+      outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS, shoes: outlast.SHOES },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
-      "emily-in-paris": { body: { "designer-bag": paris.BAG }, clothes: paris.CLOTHES, glasses: paris.GLASSES, face: paris.FACES, hat: paris.HATS, hand: paris.HANDS },
+      "emily-in-paris": { body: { "designer-bag": paris.BAG }, clothes: paris.CLOTHES, glasses: paris.GLASSES, face: paris.FACES, hat: paris.HATS, hand: paris.HANDS, shoes: paris.SHOES },
     };
     for (const show of sets) {
       const ids = Object.entries(drawn[show]).flatMap(([part, art]) => Object.keys(art).map((id) => `${part}: ${id}`));
@@ -430,6 +430,42 @@ describe("the shapes popcorn comes in", () => {
       const heap = fullHeap(id, "in", "box");
       for (let x = LEFT; x <= RIGHT; x += 0.5) expect(heap.some((p) => Math.hypot(p.x - x, p.y - RIM) < p.r), `${id}, ${x} across`).toBe(true);
     }
+  });
+});
+
+describe("shoes", () => {
+  const { shoes: all } = PARTS, worn: Outfit = { ...plainOutfit(0), shoes: "sneakers" };
+  it("are kept when a page from before there were any saves an outfit", async () => {
+    const a = await setup();
+    await a.Ben.post("/api/me", { outfit: worn });
+    const { shoes: _, ...old } = { ...worn, hat: "cap" as const };
+    await a.Ben.post("/api/me", { outfit: old });
+    expect((await outfitOf(a, "Ben")).outfit).toEqual({ ...worn, hat: "cap" });
+    await a.Ben.post("/api/me", { outfit: { ...worn, shoes: "none" } });
+    expect((await outfitOf(a, "Ben")).outfit.shoes).toBe("none");
+  });
+  it("come with legs, which nobody has without them", () => {
+    for (const { id } of all) {
+      const { feet } = dress({ box: 1, outfit: { ...plainOutfit(1), shoes: id } }, "in");
+      expect(!!feet, id).toBe(id !== "none");
+      expect(raisedBy({ shoes: id }) > 0, id).toBe(id !== "none");
+    }
+  });
+  it("keep their feet on the ground, as far down as somebody's higher", () => {
+    // The bottom of a box is at 141.8, with half its line under that, and nothing may be under the ground.
+    const ground = 143.2 + raisedBy(worn);
+    for (const { id } of all.slice(1)) {
+      const { feet } = dress({ box: 1, outfit: { ...plainOutfit(1), shoes: id } }, "in"), soles = [...feet.matchAll(/translate\(\S+ ([\d.]+)\) scale\((-?1) 1\)/g)];
+      expect(soles.map(([, , side]) => side).sort(), id).toEqual(["-1", "1"]);
+      for (const [, y] of soles) expect(Math.abs(+y + 15 - ground), id).toBeLessThan(2.5);
+    }
+  });
+  it("are on somebody who starts out now and then, and never a show's", () => {
+    let seed = 5;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const some = Array.from({ length: 4000 }, () => firstOutfit(random).shoes), share = some.filter((id) => id !== "none").length / some.length;
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.4);
   });
 });
 
