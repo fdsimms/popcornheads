@@ -202,6 +202,17 @@ export function serviceKey(name: string): string {
 }
 
 /**
+ * What to pick from for where something is: the services someone in the group has, then the other common ones. `picked` is the one
+ * that's on now, spelled as it is in the list. Anything else it's on (a channel, "Hulu or Netflix") is listed by itself, so it isn't lost.
+ */
+export function whereChoices(whereOn: string, services: (string[] | null)[]): { had: string[]; others: string[]; own: string; picked: string } {
+  const all = [...SERVICES, ...services.flatMap((l) => l ?? [])].filter((x, i, list) => list.findIndex((y) => serviceKey(y) === serviceKey(x)) === i);
+  const has = (x: string) => services.some((l) => l?.some((y) => serviceKey(y) === serviceKey(x)));
+  const match = whereOn && all.find((x) => serviceKey(x) === serviceKey(whereOn));
+  return { had: all.filter(has), others: all.filter((x) => !has(x)), own: match ? "" : whereOn, picked: match || whereOn };
+}
+
+/**
  * Which households can't watch something, by their numbers. Only what's certain: a household that hasn't said what it has is left
  * out, and so is a show on something nobody has heard of here (TVmaze often names the channel it first aired on). When it's
  * on more than one ("Hulu or Netflix"), either will do.
