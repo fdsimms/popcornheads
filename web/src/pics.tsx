@@ -4,6 +4,7 @@ import { addressOf } from "./api.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { type Pic, picName } from "../../shared/pics.ts";
 import { clockText } from "../../shared/together.ts";
+import { Arriving } from "./arriving.tsx";
 
 // A GIF, a photo or a video in the chat. Its size is known before it has loaded, so nothing jumps. Tapping it shows it on the whole screen, and
 // that's the only way a video plays, because eyes are on the TV.
@@ -20,7 +21,7 @@ export function Picture({ pic, id, by }: { pic: Pic; id: string; by: string }) {
     return () => document.removeEventListener("keydown", esc);
   }, [big]);
   const picture = (
-    <img
+    <Arriving
       className="pic" src={src} alt={label} width={pic.w} height={pic.h} style={{ "--across": pic.w / pic.h } as CSSProperties} role="button" tabIndex={0} draggable={false}
       onClick={() => setBig(true)} onKeyDown={(e) => e.key === "Enter" && setBig(true)}
     />

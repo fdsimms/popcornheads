@@ -18,6 +18,7 @@ import { showFor } from "../../shared/outfit.ts";
 import { type BackgroundId, LASTS, type PlaceId, type Placed, type ThingId, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
 import { COMES_UP, GROWS, type Part, type Plan, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
+import { Arriving } from "./arriving.tsx";
 
 // Unveiling a new show on Now (shared/unveil.ts says what happens when, and what was picked over what). Until somebody has, what's behind everyone is covered
 // up, with their boxes in front of it as usual. Then it's played once over the whole screen, and ends where it began, with the cover gone.
@@ -73,7 +74,7 @@ export const Again = ({ of }: { of: Unveils }) => (calm() ? null : <button type=
 function Picture({ t }: { t: Title }) {
   const [broken, setBroken] = useState(false);
   const tall = sharp(t.art), src = innerHeight > innerWidth ? (tall ?? t.wide) : (t.wide ?? tall);
-  return src && !broken ? <img src={src} alt="" onError={() => setBroken(true)} /> : <span className="letter h">{initial(t.name)}</span>;
+  return src && !broken ? <Arriving src={src} alt="" onError={() => setBroken(true)} /> : <span className="letter h">{initial(t.name)}</span>;
 }
 
 /** How many pieces fly out of each box, and where one goes: how far across and up, in box widths, and how far around. It looks picked at random, and is the same every time. */
