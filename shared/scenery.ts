@@ -32,33 +32,40 @@ interface Place {
   /** It has a way in of its own, for when it's unveiled (`WAYS`, web/src/ways.ts). Without one there's a curtain. */
   way?: true;
 }
-export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }] as const satisfies readonly Place[];
+export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }, { id: "paris", show: "emily-in-paris", name: "Emily in Paris", way: true }] as const satisfies readonly Place[];
 /** Where everyone is while nothing is on. */
 export const HOME = "living-room";
 export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
 /** A place with a way in of its own. */
 export type WithWay = Extract<(typeof PLACES)[number], { way: true }>["id"];
-export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && p.way);
+export const hasWay = (place: PlaceId | null): place is WithWay => PLACES.some((p) => p.id === place && "way" in p);
 /** What can be behind everyone in a place. The first one there is what's behind them until somebody picks another. */
 interface Background {
   id: string;
   place: PlaceId;
   name: string;
+  /** When it's something that happens in a season, the season it's there for and the episode it waits for, as a thing's are. */
+  season?: number;
+  episode?: number;
 }
 /**
- * Everyone in the group has the same one, and anyone can change it. Only what's behind the things changes, so all of them stay where they were put, whichever it is. It's only ever a part
- * of the place a season is in, never of what happens there: one from an episode would have to wait for it, as a thing does, and none does. Each is drawn in every light (daylight.ts) by `behindIn` (web/src/camp.ts).
+ * Everyone in the group has the same one, and anyone can change it. What's behind the things changes, and in a place where a thing goes with one of them (`background`, `Thing`), which things
+ * there are. One from an episode waits for it, as a thing does: until somebody has seen it, they're shown the first one instead. Each is drawn in every light (daylight.ts) by `behindIn` (web/src/camp.ts).
  */
 export const BACKGROUNDS = [
   { id: "jungle", place: "jungle", name: "Jungle" },
   { id: "beach", place: "jungle", name: "Beach" },
+  { id: "apartment", place: "paris", name: "Apartment" },
+  { id: "venice", place: "paris", name: "Venice", season: 5, episode: 10 },
   { id: "living-room", place: HOME, name: "Living room" },
 ] as const satisfies readonly Background[];
 export type BackgroundId = (typeof BACKGROUNDS)[number]["id"];
 export const isBackground = (id: unknown): id is BackgroundId => BACKGROUNDS.some((b) => b.id === id);
 export const backgroundsOf = (place: PlaceId): readonly (Background & { id: BackgroundId })[] => BACKGROUNDS.filter((b) => b.place === place);
-/** The one that was `picked` there, or the first when none was, or when it isn't there anymore. */
-export const backgroundIn = (place: PlaceId, picked: string | null): BackgroundId => { const all = backgroundsOf(place); return (all.find((b) => b.id === picked) ?? all[0]).id; };
+/** The ones there for a season, whether or not somebody has seen far enough for them. */
+export const backgroundsIn = (place: PlaceId, season: number | null) => backgroundsOf(place).filter((b) => b.season === undefined || b.season === season);
+/** The one that was `picked`, or the first when none was, or when it isn't one of those anymore. */
+export const backgroundIn = (among: readonly { id: BackgroundId }[], picked: string | null): BackgroundId => (among.find((b) => b.id === picked) ?? among[0]).id;
 interface Thing {
   id: string;
   name: string;
@@ -68,6 +75,8 @@ interface Thing {
   season?: number;
   /** The episode of that season it's from, which it waits for. Without one, there's nothing in it to give away. */
   episode?: number;
+  /** The one background it goes with, in a place whose backgrounds have things of their own. Without one, it stays whichever is behind it. */
+  background?: string;
   /** How far it goes to each side of its middle, and how tall it is. */
   half: number;
   tall: number;
@@ -88,6 +97,14 @@ export const THINGS = [
   { id: "palm", name: "Palm tree", from: "jungle", half: 104, tall: 270, at: [690, -128], first: true },
   { id: "ferns", name: "Ferns", from: "jungle", half: 156, tall: 130, at: [146, -182], first: true },
   { id: "camp-sign", name: "Camp sign", from: "outlast", half: 107, tall: 138, at: [318, -156], first: true },
+  { id: "portrait", name: "Portrait", from: "paris", season: 5, episode: 9, background: "apartment", half: 90, tall: 280, at: [384, -182], first: true },
+  { id: "cafe-table", name: "Café table", from: "paris", background: "apartment", half: 56, tall: 164, at: [232, -112], first: true },
+  { id: "flower-bucket", name: "Flowers", from: "paris", background: "apartment", half: 40, tall: 96, at: [548, -108], first: true },
+  { id: "street-pigeon", name: "Pigeon", from: "paris", background: "apartment", half: 34, tall: 52, at: [384, -108], first: true },
+  { id: "model-in-red", name: "Model in red", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [572, -156], first: true },
+  { id: "model-in-teal", name: "Model in teal", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [186, -152], first: true },
+  { id: "model-in-yellow", name: "Model in yellow", from: "paris", season: 5, episode: 10, background: "venice", half: 56, tall: 160, at: [690, -152], first: true },
+  { id: "gondolier", name: "Gondolier", from: "paris", season: 5, episode: 10, background: "venice", half: 124, tall: 184, at: [384, -168], first: true },
   { id: "couch", name: "Couch", from: HOME, half: 208, tall: 236, at: [384, -150], first: true },
   { id: "tv", name: "TV", from: HOME, half: 98, tall: 226, at: [104, -168], first: true },
   { id: "floor-lamp", name: "Lamp", from: HOME, half: 62, tall: 302, at: [608, -172], first: true },
@@ -115,6 +132,8 @@ export function signLines(words: string): string[] {
 
 export const isThing = (id: unknown): id is ThingId => THINGS.some((t) => t.id === id);
 export const thingFor = (id: ThingId): Thing & { id: ThingId } => THINGS.find((t) => t.id === id)!;
+/** Whether something is there with that behind it. */
+export const goesIn = (id: ThingId, background: BackgroundId) => (thingFor(id).background ?? background) === background;
 type On = Pick<Title, "kind" | "name" | "season">;
 /** Where what's on is, or null when there's no scenery for that. With nothing on (null), it's home. */
 export const placeOf = (t: Pick<On, "kind" | "name"> | null): PlaceId | null => (!t ? HOME : t.kind === "show" && PLACES.find((p) => startsAs(t.name, p.name))?.id) || null;
@@ -232,7 +251,7 @@ export interface Touched {
   out?: number;
 }
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
-export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3 };
+export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4, gondolier: 2.6 };
 export const ROUND = 3.4;
 /** From when until when the lean-to is lying on the ground. */
 export const FLAT: readonly [number, number] = [0.45, 2.1];

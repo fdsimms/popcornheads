@@ -1,11 +1,13 @@
 import { FROM, TO, across, again, frondD } from "./backdrop.ts";
 import { SUN, beach, stars } from "./beach.ts";
+import { APARTMENT, PANELS, PARQUET, apartmentBack, apartmentFloor } from "./apartment.ts";
 import { CANOE, riderAt, turnCanoe } from "./canoe.ts";
 import { CREAM, DARK, GOLD, HAIR, THIN, bit, mix, num, oval, pen, solid, strap, turn } from "./draw.ts";
 import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, part, split } from "./outlast.ts";
 import { CLEARING, VIEW } from "./exileArt.ts";
 import { heaven, named, tint, tinted } from "./tint.ts";
 import { gust, leans } from "./wind.ts";
+import { VENICE, VENICE_SKY, WADED, VENICE_WATER, veniceBack, veniceFloor } from "./venice.ts";
 import { FLOOR, ROOM, WALL, roomBack, roomFloor } from "./room.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
@@ -84,12 +86,15 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string;
   ferns: { svg: ferns, view: "-158 -138 316 164" },
   "camp-sign": { svg: POSTS, view: "-122 -152 244 168", casts: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
   ...ROOM,
+  ...APARTMENT,
+  ...VENICE,
 };
 
-/** One of them as it is in some light. Nothing in the living room changes, where there's a lamp, and a fire doesn't either. */
+/** One of them as it is in some light. Nothing indoors changes, where there's a lamp, and a fire doesn't either. */
 export function thingIn(id: ThingId, light: Light): { svg: string; back?: string; front?: string } {
   const { svg, back, front } = CAMP[id];
-  return id in ROOM || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
+  if (id in VENICE) return { svg: svg.replaceAll(WADED, VENICE_WATER[light]) };
+  return id in ROOM || id in APARTMENT || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
 }
 
 // What's behind everything.
@@ -147,6 +152,8 @@ const BEHIND: Record<BackgroundId, (light: Light) => Behind> = {
     return { far: jungle(of, light, ""), sea: jungle(of, light, tint(VIEW, light)), floor: groundOf(of), near: nearOf(of), high: canopyOf(of), sky: of.trees, ground: of.ground, water: tint(WATER, light) };
   },
   beach,
+  apartment: (light) => ({ far: apartmentBack(light), floor: apartmentFloor, near: "", high: "", sky: PANELS, ground: PARQUET, water: "" }),
+  venice: (light) => ({ far: veniceBack(light), floor: veniceFloor(light), near: "", high: "", sky: VENICE_SKY[light], ground: VENICE_WATER[light], water: "" }),
   "living-room": (light) => ({ far: roomBack(light), floor: roomFloor, near: "", high: "", sky: WALL, ground: FLOOR, water: "" }),
 };
 /** A screen asks for the same one each time it's drawn again. */

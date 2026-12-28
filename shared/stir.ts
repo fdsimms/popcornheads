@@ -33,6 +33,11 @@ export const HIDES = 70;
 const OFF = { wide: 0.06, tall: 0.03 } as const;
 const DOWN = { lean: 28, tall: 0.2 } as const;
 /** What each part does. The names are the classes in the drawings. The canoe (`rockAt`, `spinAt`) is further down. The crabs on the tree are hats once they're off it (shared/toss.ts). */
+/** A model takes a few steps and turns, and the water goes everywhere. */
+const STRUTS: Record<string, Stop[]> = {
+  struts: [[0, {}], [0.25, { x: 14, y: -10, turn: 7 }], [0.5, { x: 26, turn: -4 }], [0.75, { x: 14, y: -10, turn: 7 }], [1, { turn: -6 }], [1.4, { turn: 10 }], [1.7, { turn: -10 }], [LASTS["model-in-red"], {}]],
+  splashes: [[0, { shows: 0 }], [0.45, { wide: 0.6, tall: 0.3, shows: 0 }], [0.5, { wide: 0.7, tall: 0.5 }], [0.75, { wide: 1.2, tall: 1.2 }], [0.95, { shows: 0 }], [1.05, { wide: 0.7, tall: 0.5 }], [1.3, { wide: 1.2, tall: 1.2 }], [1.6, { shows: 0 }], [LASTS["model-in-red"], { shows: 0 }]],
+};
 const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "crab-tree": { sway: shake(0.65, [-3, 3, -2.4, 2, -1]) },
   "lean-to": { falls: [[0, {}], [0.15, { turn: 3 }], [0.3, { turn: -4 }, "in"], [0.6, DOWN, "out"], [0.72, { ...DOWN, tall: 0.32 }, "in"], [0.84, DOWN], [1.8, DOWN, "out"], [2.2, { lean: -3, tall: 1.08 }], [2.4, { tall: 0.97 }], [LASTS["lean-to"], {}]] },
@@ -72,6 +77,33 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
     pulls: [[0, {}], [0.12, { y: 12 }, "out"], [0.3, {}], [1.3, {}], [1.42, { y: 12 }, "out"], [1.6, {}], [LASTS["floor-lamp"], {}]],
     shines: [[0, {}], [0.12, {}], [0.16, { shows: 0 }], [1.42, { shows: 0 }], [1.46, {}], [LASTS["floor-lamp"], {}]],
   },
+  portrait: {
+    // The leaf slips, and a pigeon is there before anybody sees a thing. Whoever sat for it looks shocked until the leaf is back.
+    slips: [[0, {}], [0.15, { turn: -10 }, "in"], [0.55, { x: -12, y: 46, turn: -80 }], [2.2, { x: -12, y: 46, turn: -80 }], [2.7, {}], [LASTS.portrait, {}]],
+    swoops: [[0, { x: 70, y: -120, shows: 0 }], [0.2, { x: 70, y: -120, shows: 0 }], [0.21, { x: 66, y: -110 }, "out"], [0.6, {}], [1.9, {}, "in"], [2.45, { x: -70, y: -120 }], [2.46, { x: -70, y: -120, shows: 0 }], [LASTS.portrait, { x: 70, y: -120, shows: 0 }]],
+    calm: [[0, {}], [0.2, {}], [0.21, { shows: 0 }], [2.6, { shows: 0 }], [2.61, {}], [LASTS.portrait, {}]],
+    shocked: [[0, { shows: 0 }], [0.2, { shows: 0 }], [0.21, {}], [2.6, {}], [2.61, { shows: 0 }], [LASTS.portrait, { shows: 0 }]],
+  },
+  "cafe-table": {
+    rocks: shake(0.55, [-9, 8, -6, 4]),
+    pops: [[0, { shows: 0 }], [0.45, { shows: 0 }], [0.46, {}, "out"], [0.9, { x: 22, y: -46, turn: 160 }, "in"], [1.4, { x: 40, y: 20, turn: 380, shows: 0 }], [LASTS["cafe-table"], { shows: 0 }]],
+    hops: [[0, {}], [0.5, {}, "out"], [0.72, { y: -26, turn: -20 }, "in"], [0.95, {}], [LASTS["cafe-table"], {}]],
+  },
+  "flower-bucket": {
+    rustles: shake(0.7, [-7, 7, -5, 4, -2]),
+    // One petal lets go, floats down, and grows back.
+    floats: [[0, {}], [0.3, { y: 4, turn: 20 }], [0.8, { x: 20, y: 22, turn: 80 }], [1.3, { x: 4, y: 40, turn: -20 }], [1.7, { x: 18, y: 55, turn: 70 }], [2, { x: 18, y: 55, turn: 70 }], [2.2, { x: 18, y: 55, turn: 70, shows: 0 }], [2.201, { wide: 0, tall: 0 }, "out"], [LASTS["flower-bucket"], {}]],
+  },
+  "street-pigeon": {
+    struts: [[0, {}], [0.2, { y: -14, turn: -6 }, "in"], [0.4, {}], [0.6, { x: 12, turn: 16 }], [0.75, { x: 12 }], [0.9, { x: 12, turn: 16 }], [1.1, { x: 12 }], [1.6, {}], [LASTS["street-pigeon"], {}]],
+  },
+  gondolier: {
+    rocks: [[0, {}], [0.4, { turn: 4 }], [0.9, { turn: -3 }], [1.4, { turn: 2.5 }], [1.9, { turn: -1.5 }], [LASTS.gondolier, {}]],
+    rows: [[0, {}], [0.45, { turn: 22 }], [0.95, { turn: -14 }], [1.45, { turn: 20 }], [1.95, { turn: -8 }], [LASTS.gondolier, {}]],
+  },
+  "model-in-red": STRUTS,
+  "model-in-teal": STRUTS,
+  "model-in-yellow": STRUTS,
   houseplant: {
     rustles: shake(0.8, [-5, 5, -4, 3, -1]),
     // One leaf lets go, floats down from side to side, and grows back.

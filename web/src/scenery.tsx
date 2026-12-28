@@ -15,9 +15,10 @@ import { tinted } from "./tint.ts";
 import { useStage } from "./toss.tsx";
 import { Field, ICONS, Icon } from "./ui.tsx";
 import type { Unveils } from "./unveiling.tsx";
+import { waders } from "./venice.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { COMES_UP, showsOff } from "../../shared/unveil.ts";
-import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
+import { type BackgroundId, MOST_WORDS, type Placed, type Row, TALL, type PlaceId, type ThingId, WIDE, backBy, backgroundsOf, boat, fresh, goesIn, inFront, placeOf, rains, sceneIn, settled, signLines, sizeAt, stepped, thingFor, wayOf } from "../../shared/scenery.ts";
 
 // What the group has around the front row on Now (shared/scenery.ts): showing it, and changing it. Tapping something in it goes through the same
 // place as the popcorn (toss.tsx), so it does the same on every phone.
@@ -66,14 +67,16 @@ export function useScenery() {
   const screen = useFull();
   if (!s.scenery || !place) return null;
   // What's on may have changed since, and taken what was being moved with it.
-  const { offered, later } = s.scenery, things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))];
+  const { offered, later, backgrounds } = s.scenery, background = picking && backgrounds.includes(picking) ? picking : s.scenery.background;
+  // While one that was just picked is being saved, what only goes with the last one is already gone.
+  const things = [...s.scenery.things.filter((p) => !changed.has(p.id)), ...[...changed.values()].filter((p) => p !== null).filter((p) => offered.includes(p.id))].filter((p) => goesIn(p.id, background));
   // What came up here already isn't new, also when the server never hears.
   const t = s.now?.id, fresh = (s.unveil?.fresh ?? []).filter((id) => !met.has(`${t} ${id}`));
   const saw = () => {
     for (const id of fresh) met.add(`${t} ${id}`);
     void act("/unveiled", { title: t, things: fresh });
   };
-  return { ...screen, ...lights, naps: t, place, background: picking && backgroundsOf(place).some((b) => b.id === picking) ? picking : s.scenery.background, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
+  return { ...screen, ...lights, naps: t, place, background, backgrounds, setBackground, things, offered, later, races: offered.includes("canoe"), fresh, saw, editing, picked, pick, change, edit: (on: boolean) => (flush.current(), pick(null), setEditing(on)) };
 }
 /** What has come up on this phone since the page was opened. */
 const met = new Set<string>();
@@ -145,6 +148,12 @@ export const CanoeBack = ({ background, light }: { background: BackgroundId | nu
   </>
 );
 
+/** In Venice everyone in the front row is standing in the water too (the owner asked for it, 28 December 2026). It's over them, and no higher than their feet and the bottom of their box. */
+export const Wading = ({ row, light }: { row: Measured; light: Light }) => (
+  <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <Dawning light={light}>{(it) => <Art svg={waders(row.mids, row.up - row.foot, row.size, it)} />}</Dawning>
+  </svg>
+);
 /** Where the boxes are on this screen, in the units of the picture, and how much further back everything else is. Null until they've been measured. */
 type Measured = Row & { k: number; up: number };
 /** How big a box is on Now on a phone, where the canoe is as big as it's drawn. With the whole of an upright screen they're bigger, and so is the canoe. */
@@ -369,6 +378,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
         {canoe && layer([canoe], "back")}
         {children(aboard, stay, row && castsOf(shown, light, row.mids, up, row.foot, !stage.toss.burning))}
         {canoe && layer([canoe], "front")}
+        {background === "venice" && row && <Wading row={row} light={light} />}
         {rains(place) && <svg className="downpour" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true"><Art svg={downpour} /></svg>}
       </div>
       {!editing && <SceneryMenu choices={choices} button={menu} />}
@@ -405,11 +415,11 @@ export function Backdrop({ of, light, sea, whole }: { of: BackgroundId; light: L
 }
 
 /** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
-export function Arranging({ of: { place, background, light, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
+export function Arranging({ of: { place, background, backgrounds: mine, light, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
   const { s } = useApp(), head = useRef<HTMLHeadingElement>(null), less = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
   const there = (id: ThingId) => things.find((p) => p.id === id);
-  const chosen = picked && there(picked), backgrounds = backgroundsOf(place);
+  const chosen = picked && there(picked), backgrounds = backgroundsOf(place).filter((b) => mine.includes(b.id));
   const how = <p>Drag things to move them.</p>;
   return (
     <section className="rest arranging">

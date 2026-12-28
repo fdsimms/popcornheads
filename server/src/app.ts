@@ -1,4 +1,5 @@
 import { Readable } from "node:stream";
+import { changeTest, testingOn } from "./testing.ts";
 import type { ReadableStream } from "node:stream/web";
 import { Hono, type Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -67,6 +68,10 @@ export interface Deps {
   deliver: () => void;
   /** Where someone can try it with pretend people. A demo has none of its own. */
   demos?: Demos;
+  /** This is the developer's demo, which has a Test panel (testing.ts). */
+  testing?: boolean;
+  /** Whoever signs in with this email is the developer. Unset, nobody is. */
+  developer?: string;
   /** Reads a calendar link (busy.ts). A demo has none. */
   readLink?: busy.ReadLink;
   /** GIFs for the chat. Without it there are none. */
@@ -299,7 +304,7 @@ export function createApp(deps: Deps) {
     app.post("/api/demo", (c) => {
       const p = member(c);
       guard(c, tries, p.id);
-      setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id)), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
+      setCookie(c, DEMO_COOKIE, demos.start(p, getGroup(db, p.group_id), !!p.email && p.email === deps.developer?.trim().toLowerCase()), { httpOnly: true, sameSite: "Lax", secure, path: "/api/demo" });
       return c.json({ ok: true });
     });
     app.all("/api/demo/*", (c) => {
@@ -327,7 +332,8 @@ export function createApp(deps: Deps) {
     const old = c.get("ctx");
     const p = known(c)!;
     const ctx = contextFor(db, old.group.id, p, deps.now());
-    return c.json(stateFor(ctx, webUrl, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), can));
+    const s = stateFor(ctx, webUrl, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), can);
+    return c.json(deps.testing ? { ...s, testing: testingOn(ctx) } : s);
   };
   /** Does something, sends any messages it lined up, and answers with everything as it is now. */
   const change = (path: string, fn: (ctx: Ctx, b: Record<string, unknown>, id: string) => unknown) =>
@@ -340,6 +346,7 @@ export function createApp(deps: Deps) {
     });
 
   me.get("/state", state);
+  if (deps.testing) change("/test", changeTest);
 
   const lookSoon = (ctx: Ctx, ids: string[]) =>
     void lookUp(db, sources, ctx.group.id, deps.now, ids)

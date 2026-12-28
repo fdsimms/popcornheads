@@ -384,6 +384,8 @@ export interface Around {
   things: Placed[];
   /** What's behind all of it. */
   background: BackgroundId;
+  /** The ones I can pick. A page from before there was a choice of which doesn't read it. */
+  backgrounds: BackgroundId[];
   /** Everything I can put there. */
   offered: ThingId[];
   /** The episode I have to have seen for the rest of it, when the group already has. */
@@ -402,6 +404,8 @@ export interface State {
   drawings: { title: string; name: string; missing: Drawing[] }[];
   /** I'm the one who has things drawn, so I can look at what there is to ask for (shared/checklist.ts). */
   keeper: boolean;
+  /** There's a Test panel (server/src/testing.ts): only in the developer's own demo. */
+  testing?: { light: Light | null; plain: string };
   /** When the server sent this, in milliseconds, to tell which of two is newer. */
   sentAt: number;
   /** Null when there's nothing to start together today. */

@@ -2,7 +2,7 @@ import { type CSSProperties, Fragment, type ReactNode, useRef } from "react";
 import { num } from "./draw.ts";
 import { Dark, Shadow, castsOf } from "./firelight.tsx";
 import { Sitting } from "./popcorn.tsx";
-import { CanoeBack, FRAME, Lit, useRow } from "./scenery.tsx";
+import { CanoeBack, FRAME, Lit, Wading, useRow } from "./scenery.tsx";
 import { ByFire } from "./shading.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, boat, inFront, sizeAt } from "../../shared/scenery.ts";
@@ -47,6 +47,7 @@ export function StillScene({ background, light, things, boxes }: { background: B
         </div>
       )}
       {canoe && layer([canoe], "front")}
+      {background === "venice" && boxes.length > 0 && row && <Wading row={row} light={light} />}
     </div>
   );
 }
