@@ -17,7 +17,9 @@ import type { ThingId } from "../../shared/scenery.ts";
 // ===== The models =====
 
 /** How far up from where they stand the water comes. */
-const LINE = 26;
+const LINE = 34;
+/** The water around them, as it is by day. It's the one part of a model that changes with the light (`thingIn`, camp.ts). */
+export const WADED = "#5FA9AF";
 
 const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashes" | "side-eye") => {
   const art = heapArt(shape, "butter"), pieces = fullHeap(shape, "in", "box");
@@ -27,12 +29,13 @@ const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashe
     turn("translate(46 155.4) scale(-1 1)", BAREFOOT(skin)) + turn("translate(74 152) rotate(-18)", BAREFOOT(skin)) + heap + solid(BODIES.box.front, skin) + BODIES.box.rim!(skin) +
     solid("M27 126Q60 138 93 126L108 164Q60 178 12 164Z", dress) + pen("M40 134L30 164M60 136V169M80 134L92 164", 2, mix(dress, DARK, 0.3)) + EYES[eyes](face, false) + MOUTHS.pout("in");
   const water = "#E8F6F4";
-  // Their feet and the bottom of the dress are under the water, and only show faintly through it. The line stays where it is while they walk.
+  // Their feet and the bottom of them are under the water, which is over that part of them. The line stays where it is while they walk.
   const wading = turn("scale(.9)", part("struts", turn("translate(-60 -170)", walker))), name = skin.slice(1);
   const cut = (id: string, y: number, height: number) => `<clipPath id="${id}-${name}"><path d="${tile(-90, y, 180, height, 0)}"/></clipPath>`;
   return (
     cut("above", -220, 220 - LINE) + cut("below", -LINE, 60) +
-    `<g clip-path="url(#below-${name})" opacity=".35">${wading}</g><g clip-path="url(#above-${name})">${wading}</g>` +
+    `<g clip-path="url(#below-${name})">${wading}</g><g clip-path="url(#above-${name})">${wading}</g>` +
+    bit(`M-56 ${-LINE}q14 5 28 0t28 0t28 0t28 0C56 6 -56 6 -56 ${-LINE}Z`, WADED, 0.78) +
     turn(`translate(0 ${-LINE})`, pen("M-46 -1q12 5 24 0t24 0t24 0t20 0M-50 9q25 9 50 9t50 -9", 2.6, water) +
       `<g class="splashes" opacity="0">${pen("M-42 -10l-10 -14M42 -10l10 -14M-30 -14l-3 -18M30 -14l3 -18", 3, water) + bit(oval(-55, -30, 3) + oval(55, -30, 3) + oval(-34, -38, 2.4) + oval(34, -38, 2.4), water)}</g>`)
   );
@@ -99,7 +102,7 @@ export const veniceFloor = (light: Light) => (up: number) => {
     Array.from({ length: Math.ceil((up + 240) / 26) }, (_, row) => across(230, (x) => pen(`M${x + ((row * 89) % 230)} ${top + 14 + row * 26}q12 -5 24 0t24 0`, 2.4, c.glint, 0.6))).join("") +
     across(128, (x) => pen(`M${x - 4} ${top + 42}h18M${x} ${top + 50}h12`, 3, c.stone, 0.4)) +
     across(256, (x) => post(x + 60, -178 - up)) + gondola(276, -181 - up) +
-    solid(runway, "#E9E2F0", THIN) + bit(runway, c.water, 0.4) + across(32, (x) => bit(oval(x, -136 - up, 3.4), "#FFF6DC")) +
-    across(170, (x, i) => bit(oval(x + ((i * 53) % 90), -104 - up + ((i * 37) % 60), 6, 3), i % 2 ? "#E2607F" : "#C8203A")) + pen(`M${FROM} ${-174 - up}H${TO}M${FROM} ${-136 - up}H${TO}`, 4, c.glint)
+    bit(runway, "#E9E2F0", 0.22) + across(32, (x) => bit(oval(x, -136 - up, 3.4), "#FFF6DC")) +
+    across(170, (x, i) => bit(oval(x + ((i * 53) % 90), -104 - up + ((i * 37) % 60), 6, 3), i % 2 ? "#E2607F" : "#C8203A")) + pen(`M${FROM} ${-174 - up}H${TO}M${FROM} ${-136 - up}H${TO}`, 3, c.glint, 0.5)
   );
 };
