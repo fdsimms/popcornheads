@@ -37,6 +37,7 @@ export const COPIES = [null, "PC", "Switch"];
 export const PAST: { t: NewTitle; daysAgo: number; theirs: [stars: number, line: string, hearts: number[]][]; yours?: number }[] = [
   { t: show("Lanternfish", 2, 8, "Hulu"), daysAgo: 16, theirs: [[5, "I need the next season by Friday", [6, 8]], [4, "It took me three episodes. Then I was gone", [6]], [2, "I still don't know whose boat it was", []]] },
   { t: show("Second Breakfast Club", 1, 10, "Netflix"), daysAgo: 48, theirs: [[3, "It made me hungry, and that's all", [2]], [5, "I've made the waffles from episode 4 twice", [4, 9]], [4, "", [4]]], yours: 4 },
+  { t: show("Lanternfish", 1, 8, "Hulu"), daysAgo: 121, theirs: [[4, "The boat was the best part", [3]], [5, "I called it in episode 2 and nobody listened", [2, 8]], [4, "", []]], yours: 5 },
 ];
 /** What they say about what you finish tonight, once they've rated it, and their favorite episodes of it. */
 export const VERDICTS: [stars: number, line: string, hearts: number[]][] = [[5, "Nobody talk to me for a week", [5, 7]], [4, "I'm never trusting a motel dog again", [8]], [4, "I'd still stay there for one night", [3, 8]]];

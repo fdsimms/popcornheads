@@ -60,6 +60,8 @@ export interface Title {
   kind: Kind;
   name: string;
   season: number | null;
+  /** Which show it's a season of, the same for every season of one. Null for anything else. */
+  show: string | null;
   episodes: number | null;
   /** How many episodes they watch in a night. */
   perNight: number;
