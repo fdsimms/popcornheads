@@ -36,9 +36,12 @@ export class Actor {
   private lag = Math.random() * 0.35;
   constructor(readonly id: string, private show: (moves: Moves | null) => void) {}
 
+  private get calm() {
+    return !faces.covered && (this.real?.calm() ?? true);
+  }
   /** All of it is on the screen, and nothing is going on around it. */
   get free() {
-    if (this.doing || !this.el || !(this.real?.calm() ?? true)) return false;
+    if (this.doing || !this.el || !this.calm) return false;
     const { top, bottom, width } = this.el.getBoundingClientRect();
     return width > 0 && top >= 0 && bottom <= innerHeight;
   }
@@ -86,7 +89,7 @@ export class Actor {
       return this.show(wetMoves(wet.dry && this.mood === "in" ? "dry" : takesRain(this), wet.s, wet.done, this.wetSide, this.lag, this.outfit)), true;
     }
     // Something has started going on, and what's going on comes first. What came out of a sneeze is the exception, because it's their own.
-    if (!doing?.out && !doing?.tickled && !(this.real?.calm() ?? true)) return this.stop(), false;
+    if (!doing?.out && !doing?.tickled && !this.calm) return this.stop(), false;
     if (doing && !doing.out && doing.act === "sneeze" && t - doing.at >= ACHOO) {
       doing.out = true;
       this.real?.sneeze(doing.side);
@@ -104,6 +107,8 @@ export class Actor {
 class Faces {
   readonly here = new Map<string, Actor>();
   idle = new Idle();
+  /** Something is playing over the whole page (unveiling.tsx). Every face that's drawn again has the browser go over everything on the page, and on a phone that shows in what's playing. */
+  covered = false;
   private moving = new Set<Actor>();
   private timer = 0;
   private frame = 0;
