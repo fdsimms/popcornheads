@@ -65,7 +65,7 @@ come up at every finale: what's next, and when.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
 - **A page for everything**: tap any card, or the name of what's on, to open it. An idea's page says what it's about, how long it is, why somebody added it and,
   for a game, who has it. What's on has its episodes, its questions and its settings. What you've finished has a line from each person beside their rating,
-  everyone's favorite episode, how loud each episode got when you watched it here, and its other seasons, to put on the Shelf. You see what anyone thought once you've rated it.
+  everyone's favorite episodes (a heart on as many as you like), how loud each episode got when you watched it here, and its other seasons, to put on the Shelf. You see what anyone thought once you've rated it.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
 - **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes and what color they are, popcorn, face and hat, something for it to hold, and shoes, which come with short legs. There are a few everyday things, and then whatever was

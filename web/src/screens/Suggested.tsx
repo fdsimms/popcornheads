@@ -41,6 +41,7 @@ function useMoreAbout(path: string) {
   return { about, error };
 }
 
+const episodeLength = (about: MoreAbout | null) => about?.minutes && `About ${runtimeText(about.minutes / 60)}`;
 const Part = ({ head, children }: { head: string; children: ReactNode }) => <section className="stack"><h2>{head}</h2>{children}</section>;
 
 function Shown({ t, sub, more, season, children, actions }: {
@@ -100,6 +101,7 @@ function NewOne({ r }: { r: Release }) {
           rows={[
             ["", <div>{dates.map((d) => <div key={d}>{d}</div>)}</div>],
             [game ? "Came out" : "First aired", !game && more.about?.year],
+            ["Each one", episodeLength(more.about)],
             ["Kind", more.about && more.about.genres.length > 0 && <div>{more.about.genres.map((g) => <div key={g}>{g}</div>)}</div>],
             ["On", r.whereOn],
             ["", missing && <span className="b">{missing}</span>],
@@ -123,6 +125,7 @@ function LikeOne({ x }: { x: Suggestion }) {
         <Facts
           rows={[
             ["Seasons", about?.seasons],
+            ["Each one", episodeLength(about)],
             [x.kind === "show" ? "First aired" : "Came out", about?.year],
             ["Kind", about && about.genres.length > 0 && <div>{about.genres.map((g) => <div key={g}>{g}</div>)}</div>],
             ["Length", x.hours !== null && runtimeText(x.hours)],

@@ -215,8 +215,10 @@ export interface Past {
   addedBy: string | null;
   /** Ratings by person. Empty until you've given yours. */
   ratings: Record<string, number>;
-  /** What each of them says about it, and their favorite episode, for whoever has said. Empty until you've given your rating, as those are. */
+  /** What each of them says about it, and the episodes they gave a heart, for whoever has said. Empty until you've given your rating, as those are. */
   lines?: Record<string, string>;
+  hearts?: Record<string, number[]>;
+  /** The first of each one's hearts, for a page opened before there were hearts. */
   favorites?: Record<string, number>;
   rated: number;
   quit: boolean;
@@ -232,6 +234,8 @@ export interface ShowMore {
   episodes: { number: number; name: string; on: string | null }[];
   /** The day the season started. */
   startOn: string | null;
+  /** How long an episode of the season usually is. */
+  minutes: number | null;
   /** The show's other seasons, and which of them is here already, by id. */
   seasons: { number: number; episodes: number | null; out: boolean; year: string | null; id: string | null }[];
 }
@@ -518,6 +522,8 @@ export interface MoreAbout extends About {
   year: string | null;
   /** How many seasons a show has that have started. */
   seasons: number | null;
+  /** How long an episode of a show usually is. */
+  minutes: number | null;
   /** Actors' names only, since who they play can give something away. */
   cast: string[];
   /** A trailer on YouTube. */

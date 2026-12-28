@@ -68,7 +68,7 @@ export class FakeSources implements Sources {
   async more(_kind: string, sourceId: string, season: number | null): Promise<MoreAbout> {
     this.up();
     const s = this.shows.get(sourceId);
-    return { show: s?.about ?? this.abouts.get(sourceId) ?? "", season: s?.seasons.find((x) => x.number === season)?.about ?? "", genres: [], year: null, seasons: null, cast: [], trailer: null };
+    return { show: s?.about ?? this.abouts.get(sourceId) ?? "", season: s?.seasons.find((x) => x.number === season)?.about ?? "", genres: [], year: null, seasons: null, minutes: null, cast: [], trailer: null };
   }
   async show(id: string) {
     this.up();

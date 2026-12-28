@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShowMore } from "../../shared/types.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
+import { showFacts } from "../src/sources.ts";
 import { SHOWS, setup } from "./helpers.ts";
 
 // What the page for one show, game or movie has (server/src/titles.ts). What's hidden on it until you've rated it is in visibility.test.ts, and
@@ -10,6 +11,14 @@ const severance = (season: number, more: object = {}) => ({ kind: "show", name: 
 
 describe("a show's page", () => {
   const more = async (d: Awaited<ReturnType<typeof setup>>["Ana"], id: string) => (await d.call("GET", `/api/titles/${id}/more`)).body as ShowMore;
+
+  it("says how long an episode of that season usually is, or the show's usual while none has a time", async () => {
+    const a = await setup();
+    const { now } = await a.Ana.post("/api/titles", severance(1, { to: "now" }));
+    expect((await more(a.Ana, now!.id)).minutes).toBe(48);
+    const { seasons } = showFacts({ id: 1, name: "Moss", averageRuntime: 30, _embedded: { seasons: [{ number: 1 }], episodes: [{ season: 1, number: 1, type: "regular", runtime: null }] } });
+    expect(seasons[0].minutes).toBe(30);
+  });
 
   it("names only the episodes they've watched", async () => {
     const a = await setup();
@@ -78,18 +87,29 @@ describe("a show's page", () => {
   });
 });
 
-describe("a favorite episode", () => {
-  it("is one they watched, of a show", async () => {
+describe("favorite episodes", () => {
+  it("are ones they watched, of a show, as many as they like", async () => {
     const a = await setup();
     const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Moss", season: 1, episodes: 8, to: "now", watched: 3 });
     await a.Ana.post("/api/finish", { quit: true });
     await a.Ana.post(`/api/titles/${now!.id}/rate`, { stars: 1 });
-    for (const episode of [0, 4, 1.5, "2"]) expect(await a.Ana.no(`/api/titles/${now!.id}/favorite`, { episode })).toBe("Pick an episode you've watched.");
-    expect((await a.Ana.post(`/api/titles/${now!.id}/favorite`, { episode: 3 })).history[0].favorites).toEqual({ [a.ids.Ana]: 3 });
+    for (const episode of [0, 4, 1.5, "2"]) expect(await a.Ana.no(`/api/titles/${now!.id}/heart`, { episode, on: true })).toBe("Pick an episode you've watched.");
+    const heart = async (episode: number, on: boolean) => (await a.Ana.post(`/api/titles/${now!.id}/heart`, { episode, on })).history[0].hearts;
+    await heart(3, true);
+    await heart(1, true);
+    expect(await heart(3, true)).toEqual({ [a.ids.Ana]: [3, 1] });
+    expect(await heart(3, false)).toEqual({ [a.ids.Ana]: [1] });
+    expect(await heart(1, false)).toEqual({});
+    // A page from before hearts changes the first one only.
+    await heart(1, true);
+    await heart(2, true);
+    const old = async (episode: number | null) => (await a.Ana.post(`/api/titles/${now!.id}/favorite`, { episode })).history[0].hearts;
+    expect(await old(3)).toEqual({ [a.ids.Ana]: [3, 2] });
+    expect(await old(null)).toEqual({ [a.ids.Ana]: [2] });
     const { history } = await a.Ana.post("/api/titles", { kind: "game", name: "Quarry", to: "past" });
     const game = history.find((p) => p.title.name === "Quarry")!.title.id;
     await a.Ana.post(`/api/titles/${game}/rate`, { stars: 4 });
-    expect(await a.Ana.no(`/api/titles/${game}/favorite`, { episode: 1 })).toBe("Pick an episode you've watched.");
+    expect(await a.Ana.no(`/api/titles/${game}/heart`, { episode: 1, on: true })).toBe("Pick an episode you've watched.");
   });
 });
 

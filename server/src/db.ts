@@ -589,6 +589,12 @@ export const MIGRATIONS: string[] = [
   -- Why whoever added it did.
   ALTER TABLE titles ADD COLUMN why TEXT NOT NULL DEFAULT '';
   `,
+
+  `
+  -- The episodes somebody gave a heart, as many as they like, in place of one favorite. \`favorite\` isn't read or written anymore.
+  ALTER TABLE ratings ADD COLUMN hearts TEXT NOT NULL DEFAULT '[]';
+  UPDATE ratings SET hearts = json_array(favorite) WHERE favorite IS NOT NULL;
+  `,
 ];
 
 export function openDb(path: string): DB {

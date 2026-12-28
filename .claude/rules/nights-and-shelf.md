@@ -69,7 +69,7 @@ paths:
 - **Everything about one show, game or movie is on its own page** (`/title/:id`, `web/src/screens/Title.tsx`), which a tap on its card opens. It's one page that fills in as it goes from the
   Shelf to Now to History, with what everyone thought at the top and how loud each episode got under it (the owner's choice, 28 December 2026, over a ticket for each night and over the
   episodes first). So a card only says what's needed to pick it out of a list, and something new to do with one title goes on its page, under the state it's for. A `/season` link from before still opens it.
-- **What somebody says about it and their favorite episode are hidden exactly as ratings are** (`pastView`): nobody gets them, or hears that there are any, until they've rated it. Why somebody added an idea
+- **What somebody says about it and the episodes they gave a heart are hidden exactly as ratings are** (`pastView`): nobody gets them, or hears that there are any, until they've rated it. Why somebody added an idea
   is for everyone in the group, but not for guests.
 - **An episode's name is only shown to somebody who has seen it**, and another season is only its number, length and year (`moreOf`, `server/src/titles.ts`). How loud an episode got (`loudIn`) counts only
   the ones they're done with, and never what was said since. Its bars have no number, because pieces of popcorn are what somebody thinks and never a count.

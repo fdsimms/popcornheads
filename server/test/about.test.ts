@@ -64,7 +64,7 @@ describe("more about something suggested", () => {
 
   it("has the actors but not who they play, and that season's trailer", async () => {
     expect(await sites(2).sources.more("show", "1", 2)).toEqual({
-      show: "A family.", season: "Season 2.", genres: ["Drama"], year: "1999", seasons: 2, cast: ["Ann Actor"], trailer: "https://www.youtube.com/watch?v=seasontwo_2",
+      show: "A family.", season: "Season 2.", genres: ["Drama"], year: "1999", seasons: 2, minutes: null, cast: ["Ann Actor"], trailer: "https://www.youtube.com/watch?v=seasontwo_2",
     });
   });
 

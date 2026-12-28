@@ -135,11 +135,11 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
     for (const [i, p] of them.entries()) {
       const t = db.prepare("SELECT id, name FROM titles t WHERE group_id = ? AND status = 'done' AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.title_id = t.id AND r.person_id = ?)").get(groupId, p.id) as { id: string; name: string } | undefined;
       if (!t || !held(`rate:${t.id}:${p.id}`, inTurn(i))) continue;
-      const [stars, line, episode] = VERDICTS[i];
+      const [stars, line, hearts] = VERDICTS[i];
       await post(p, `/titles/${t.id}/rate`, { stars });
       if (t.name !== ON.name) continue;
       await post(p, `/titles/${t.id}/line`, { line });
-      await post(p, `/titles/${t.id}/favorite`, { episode });
+      for (const episode of hearts) await post(p, `/titles/${t.id}/heart`, { episode, on: true });
     }
   }
   /** They guess on whatever you ask, and one of them says what happened in what they'd asked themselves. In yours, that's up to you. Then they vote, when there's a tie for the prize. */

@@ -24,7 +24,7 @@ export interface ShowFacts {
   /** The day it first aired. */
   premiered: string | null;
   cast: string[];
-  seasons: (SeasonFacts & { about: string; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
+  seasons: (SeasonFacts & { about: string; /** How long an episode of it usually is. */ minutes: number | null; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
 }
 export interface GameFacts {
   id: string;
@@ -152,6 +152,13 @@ export function blurb(html: unknown): string {
     .trim();
 }
 
+/** The average of its episodes' running times, to the minute. One that isn't listed yet goes by the show's own. */
+function usualMinutes(episodes: any[], otherwise: unknown): number | null {
+  const all = episodes.map((e) => e.runtime).filter((m): m is number => typeof m === "number" && m > 0);
+  if (all.length) return Math.round(all.reduce((sum, m) => sum + m, 0) / all.length);
+  return typeof otherwise === "number" && otherwise > 0 ? otherwise : null;
+}
+
 export function showFacts(s: any): ShowFacts {
   const episodes = (s._embedded?.episodes ?? []) as any[];
   return {
@@ -174,6 +181,7 @@ export function showFacts(s: any): ShowFacts {
         endOn: x.endDate || null,
         order: x.episodeOrder || null,
         about: blurb(x.summary),
+        minutes: usualMinutes(episodes.filter((e) => e.season === x.number && e.type === "regular"), s.averageRuntime),
         // Specials air whenever they like (one of The Bear's came out seven weeks before its season), so they don't count.
         dates: episodes.filter((e) => e.season === x.number && e.type === "regular" && e.airdate).map((e) => e.airdate as string),
         episodes: episodes
@@ -384,6 +392,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
           genres: s?.genres ?? [],
           year: s?.premiered?.slice(0, 4) ?? null,
           seasons: started || null,
+          minutes: s?.seasons.find((x) => x.number === season)?.minutes ?? null,
           cast: s?.cast.slice(0, CAST) ?? [],
           trailer: youtube(s ? await without(trailerOfShow(s, season), null) : null),
         };
@@ -398,7 +407,7 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
         kind === "movie" && ref && also.tmdb ? without(also.tmdb.cast(ref), []) : [],
         ref ? without((kind === "movie" ? also.tmdb?.trailer("movie", ref, null) : also.igdb?.trailer(ref)) ?? Promise.resolve(null), null) : null,
       ]);
-      return { show, season: "", genres, year, seasons: null, cast: cast.slice(0, CAST), trailer: youtube(key) };
+      return { show, season: "", genres, year, seasons: null, minutes: null, cast: cast.slice(0, CAST), trailer: youtube(key) };
     },
     async like(kind, sourceId) {
       if (kind === "show") {
