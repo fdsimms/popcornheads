@@ -97,6 +97,45 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "street-pigeon": {
     struts: [[0, {}], [0.2, { y: -14, turn: -6 }, "in"], [0.4, {}], [0.6, { x: 12, turn: 16 }], [0.75, { x: 12 }], [0.9, { x: 12, turn: 16 }], [1.1, { x: 12 }], [1.6, {}], [LASTS["street-pigeon"], {}]],
   },
+  // The cushions go up and down, and a shoe somebody lost comes out from behind them.
+  sofa: {
+    bounces: [[0, {}, "out"], [0.12, { tall: 0.6 }], [0.3, { tall: 1.25 }], [0.48, { tall: 0.86 }], [0.66, { tall: 1.08 }], [0.84, {}], [LASTS.sofa, {}]],
+    tosses: [[0, {}], [0.1, {}, "out"], [0.42, { y: -64, turn: -38 }, "in"], [0.76, { turn: 9 }], [0.9, { turn: -5 }], [1.04, {}], [LASTS.sofa, {}]],
+    lost: [[0, { y: 24, shows: 0 }], [0.14, { y: 24, shows: 0 }], [0.15, { y: 24 }, "out"], [0.62, { y: -96, turn: 200 }, "in"], [1.1, { y: -8, turn: 360 }], [1.24, { y: -14, turn: 360 }], [1.36, { y: -8, turn: 360 }], [2, { y: -8, turn: 360 }], [2.4, { y: 24, turn: 360 }], [2.41, { y: 24, turn: 360, shows: 0 }], [LASTS.sofa, { y: 24, shows: 0 }]],
+  },
+  // It goes along the rail, one after another, from the left.
+  "clothes-rack": {
+    ...Object.fromEntries([2, 4, 3, 1, 0].map((n, i) => [`swings${n}`, [[0, {}], ...shake(1.5, [-13, 11, -8, 5, -2]).map(([at, to]): Stop => [at + 0.04 + i * 0.09, to]), [LASTS["clothes-rack"], {}]] as Stop[]])),
+    hops: [[0, {}], [0.4, {}, "out"], [0.72, { y: -40, turn: 180 }, "in"], [1.04, { turn: 360 }], [1.16, { y: -7, turn: 352 }], [1.28, { turn: 360 }], [LASTS["clothes-rack"], { turn: 360 }]],
+  },
+  // It spins into another color, and back into its own.
+  "dress-form": {
+    twirls: [[0, {}, "in"], [0.2, { wide: 0.14 }, "out"], [0.4, { wide: -1 }, "in"], [0.58, { wide: -0.14 }, "out"], [0.8, {}], [2.4, {}, "in"], [2.6, { wide: 0.14 }, "out"], [2.8, { wide: -1 }, "in"], [2.98, { wide: -0.14 }, "out"], [LASTS["dress-form"], {}]],
+    red: [[0, {}], [0.2, {}], [0.201, { shows: 0 }], [2.98, { shows: 0 }], [2.981, {}], [LASTS["dress-form"], {}]],
+    blue: [[0, { shows: 0 }], [0.2, { shows: 0 }], [0.201, {}], [2.98, {}], [2.981, { shows: 0 }], [LASTS["dress-form"], { shows: 0 }]],
+  },
+  "champagne-cart": {
+    rocks: shake(0.55, [-9, 8, -6, 4]),
+    pops: [[0, { shows: 0 }], [0.45, { shows: 0 }], [0.46, {}, "out"], [0.9, { x: 20, y: -46, turn: 160 }, "in"], [1.4, { x: 38, y: 20, turn: 380, shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
+    // It looks as if all of it is about to come down.
+    wobbles: [[0, {}], [0.5, {}], ...shake(1.8, [7, -9, 10, -8, 6, -3]).map(([at, { turn = 0 }]): Stop => [at + 0.51, { lean: turn }]), [LASTS["champagne-cart"], {}]],
+    hops: [[0, {}], [0.5, {}, "out"], [0.8, { y: -26, turn: 14 }, "in"], [1.1, {}], [LASTS["champagne-cart"], {}]],
+  },
+  "dressing-table": {
+    ...Object.fromEntries([0, 1, 2].map((n) => [`glow${n}`, [[0, { shows: 0 }], ...Array.from({ length: 6 }, (_, i) => 0.1 + n * 0.14 + i * 0.42).flatMap((at): Stop[] => [[at, { shows: 0 }], [at + 0.04, {}], [at + 0.2, {}], [at + 0.26, { shows: 0 }]]), [LASTS["dressing-table"], { shows: 0 }]] as Stop[]])),
+    puffs: [[0, {}], [0.12, { tall: 0.8, wide: 1.12 }], [0.3, { tall: 1.08 }], [0.42, {}], [0.55, { tall: 0.8, wide: 1.12 }], [0.72, { tall: 1.08 }], [0.85, {}], [LASTS["dressing-table"], {}]],
+  },
+  // One flash, and then somebody likes it.
+  "ring-light": {
+    flares: [[0, {}], [0.3, { turn: 40 }], [1.6, { turn: 180 }], [LASTS["ring-light"], { turn: 180 }]],
+    snaps: [[0, { shows: 0 }], [0.3, { shows: 0 }], [0.34, {}], [0.42, {}], [0.7, { shows: 0 }], [LASTS["ring-light"], { shows: 0 }]],
+    likes: [[0, { wide: 0.1, tall: 0.1, shows: 0 }], [0.8, { wide: 0.1, tall: 0.1, shows: 0 }], [0.81, { wide: 0.1, tall: 0.1 }, "out"], [1, { wide: 1.25, tall: 1.25 }], [1.14, {}], [1.9, { y: -6 }], [2.4, { y: -20, shows: 0 }], [LASTS["ring-light"], { wide: 0.1, tall: 0.1, shows: 0 }]],
+  },
+  bouquet: {
+    rustles: shake(0.8, [-6, 6, -4, 3, -1]),
+    // One petal lets go, floats down, and grows back.
+    floats: [[0, {}], [0.3, { y: 5, turn: 20 }], [0.8, { x: 22, y: 36, turn: 80 }], [1.3, { x: -2, y: 74, turn: -20 }], [1.8, { x: 18, y: 112, turn: 70 }], [2.2, { x: 18, y: 134, turn: 80 }], [2.4, { x: 18, y: 134, turn: 80, shows: 0 }], [2.401, { wide: 0, tall: 0 }, "out"], [LASTS.bouquet, {}]],
+  },
   gondolier: {
     rocks: [[0, {}], [0.4, { turn: 4 }], [0.9, { turn: -3 }], [1.4, { turn: 2.5 }], [1.9, { turn: -1.5 }], [LASTS.gondolier, {}]],
     rows: [[0, {}], [0.45, { turn: 22 }], [0.95, { turn: -14 }], [1.45, { turn: 20 }], [1.95, { turn: -8 }], [LASTS.gondolier, {}]],
