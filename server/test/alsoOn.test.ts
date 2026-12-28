@@ -55,4 +55,17 @@ describe("more than one thing on", () => {
     expect(s.now).toBeNull();
     expect(s.aside).toMatchObject([{ id: tide }]);
   });
+  it("takes a break with nothing to put in its place", async () => {
+    const { a, tide } = await halfway();
+    let s = await a.Ana.post("/api/break");
+    expect(s).toMatchObject({ now: null, night: null, aside: [{ id: tide, watched: 9 }] });
+    expect(a.told("Ben").at(-1)).toContain("Low Tide");
+    s = await a.Ana.post(`/api/titles/${tide}/start`);
+    expect(s.now).toMatchObject({ id: tide, watched: 9 });
+  });
+  it("opens a vote for a break when there are ideas", async () => {
+    const { a } = await halfway();
+    await a.Ben.post("/api/titles", show("Moss", { to: "shelf" }));
+    expect((await a.Ana.post("/api/break")).round!.options.map((t) => t.name)).toEqual(["Moss"]);
+  });
 });

@@ -173,6 +173,27 @@ export function startWatching(ctx: Ctx, id: string, watched?: number) {
   });
 }
 
+/**
+ * Sets what's up front aside with nothing in its place, for when there are no new episodes for a while. What was picked goes on, as
+ * when something is finished, and otherwise the nights are off and a vote opens.
+ */
+export function takeBreak(ctx: Ctx) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = current(ctx);
+    const next = titlesIn(db, group.id, "picked")[0];
+    if (next) return startWatching(ctx, next.id);
+    endNights(ctx);
+    const off = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
+    tellOfGuests(ctx, off, OFF);
+    db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
+    db.prepare("UPDATE titles SET status = 'aside' WHERE id = ?").run(t.id);
+    if (!getRound(db, group.id) && votable(ctx).length) return startRound(ctx, `${t.name} is on a break.`);
+    // With no vote to say so, a night that was set is still news.
+    if (off.length) tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "See it", path: "/" });
+  });
+}
+
 /** The nights that are coming are for what's up front now. */
 function moveNights(ctx: Ctx, was: TitleRow, t: TitleRow) {
   const { db, group } = ctx;

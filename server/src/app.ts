@@ -483,6 +483,7 @@ export function createApp(deps: Deps) {
     act.logProgress(ctx, b.watched);
     lookPast(ctx, t);
   });
+  change("/break", (ctx) => act.takeBreak(ctx));
   change("/finish", (ctx, b) => {
     const t = getNow(db, ctx.group.id);
     act.finish(ctx, b.quit === true);

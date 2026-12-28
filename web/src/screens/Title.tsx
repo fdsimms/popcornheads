@@ -197,6 +197,7 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
               <Stepper label="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} onChange={(episodes) => void act(`/titles/${t.id}/edit`, { episodes })} />
             </>
           )}
+          {!aside && <Sure ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep it on" onYes={() => void act("/break")} />}
           {!aside && <Stop t={t} onStop={async () => { if (await act("/finish", { quit: true })) go("/"); }} />}
         </Part>
       )}
@@ -210,7 +211,7 @@ function Aside({ t }: { t: OneTitle }) {
   const { s, act, busy } = useApp();
   return (
     <div className="stack">
-      <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>Switch to this</button>
+      <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>{s.now ? "Switch to this" : t.kind === "game" ? "Start playing again" : "Start watching again"}</button>
       {s.now && <span>{s.now.name} moves to Also on, and the nights you've set are for {t.name}.</span>}
       <Field label="When is it back?" optional>
         {(id) => (
