@@ -230,7 +230,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
                 <Episodes value={episodes} onChange={setEpisodes} />
               </>
             ))}
-            {show && shown != null && <SeasonAbout key={shown} season={shown} text={list.find((x) => x.number === shown)?.about ?? ""} />}
+            {show && shown != null && <SeasonAbout key={shown} season={shown} text={list.find((x) => x.number === shown)?.about ?? ""} show={info.about || about} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours != null && <Takes hours={f.hours} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
