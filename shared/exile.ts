@@ -24,6 +24,7 @@ export const WAYS_OUT = {
   jungle: { x: 400, y: -270, hides: 690, clearing: true },
   beach: { x: 400, y: -246, hides: 835, clearing: false },
   apartment: null,
+  venice: null,
   "living-room": null,
 } satisfies Record<BackgroundId, WayOut | null>;
 /** Where somebody stands on it, from its middle, and how wide they are there. */

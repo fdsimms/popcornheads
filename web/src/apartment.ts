@@ -54,7 +54,8 @@ const gilt = (x: number, y: number, w: number, h: number, inner: string) => {
     solid(`M${mid - 30} ${top + 4}Q${mid - 18} ${top - 16} ${mid} ${top - 18}Q${mid + 18} ${top - 16} ${mid + 30} ${top + 4}Z`, GOLD, THIN) + solid(heartD(mid, top - 5, 6), ROSE, 1.6);
 };
 const PLAQUE = solid(tile(34, 186, 52, 11, 2), "#E9C46A", HAIR) + pen("M44 191.5H76", 1.8, "#7A5520");
-const portrait = turn("scale(.9) translate(-60 -201)", gilt(-22, -22, 164, 206, oil(-22, -22, 164, 206) + turn("translate(0 4)", sitter())) + PLAQUE);
+// It hangs well up from where it is, or the front row would be in front of it.
+const portrait = turn("translate(0 -44) scale(.9) translate(-60 -201)", gilt(-22, -22, 164, 206, oil(-22, -22, 164, 206) + turn("translate(0 4)", sitter())) + PLAQUE);
 
 // ===== What's on the floor =====
 
@@ -73,7 +74,7 @@ const flowers =
 const pigeon = turn("translate(0 -8) scale(1.1)", part("struts", PIGEON));
 
 export const APARTMENT: Record<Extract<ThingId, "portrait" | "cafe-table" | "flower-bucket" | "street-pigeon">, { svg: string; view: string }> = {
-  portrait: { svg: portrait, view: "-100 -250 200 260" },
+  portrait: { svg: portrait, view: "-100 -296 200 264" },
   "cafe-table": { svg: table, view: "-64 -176 128 188" },
   "flower-bucket": { svg: flowers, view: "-48 -108 96 116" },
   "street-pigeon": { svg: pigeon, view: "-36 -62 72 72" },

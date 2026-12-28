@@ -7,6 +7,7 @@ import { BARK, FERN, FLARE, KHAKI, LEAF, LIME, PEEKING, crabArt, flame, leaf, pa
 import { CLEARING, VIEW } from "./exileArt.ts";
 import { heaven, named, tint, tinted } from "./tint.ts";
 import { gust, leans } from "./wind.ts";
+import { VENICE, VENICE_SKY, VENICE_WATER, veniceBack, veniceFloor } from "./venice.ts";
 import { FLOOR, ROOM, WALL, roomBack, roomFloor } from "./room.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type ThingId, TREE_CRABS } from "../../shared/scenery.ts";
@@ -86,12 +87,13 @@ export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string;
   "camp-sign": { svg: POSTS, view: "-122 -152 244 168", casts: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
   ...ROOM,
   ...APARTMENT,
+  ...VENICE,
 };
 
 /** One of them as it is in some light. Nothing indoors changes, where there's a lamp, and a fire doesn't either. */
 export function thingIn(id: ThingId, light: Light): { svg: string; back?: string; front?: string } {
   const { svg, back, front } = CAMP[id];
-  return id in ROOM || id in APARTMENT || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
+  return id in ROOM || id in APARTMENT || id in VENICE || id === "campfire" ? { svg, back } : { svg: tinted(id, svg, light), back: back && tinted(`${id} back`, back, light), front: front && tinted(`${id} front`, front, light) };
 }
 
 // What's behind everything.
@@ -150,6 +152,7 @@ const BEHIND: Record<BackgroundId, (light: Light) => Behind> = {
   },
   beach,
   apartment: (light) => ({ far: apartmentBack(light), floor: apartmentFloor, near: "", high: "", sky: PANELS, ground: PARQUET, water: "" }),
+  venice: (light) => ({ far: veniceBack(light), floor: veniceFloor(light), near: "", high: "", sky: VENICE_SKY[light], ground: VENICE_WATER[light], water: "" }),
   "living-room": (light) => ({ far: roomBack(light), floor: roomFloor, near: "", high: "", sky: WALL, ground: FLOOR, water: "" }),
 };
 /** A screen asks for the same one each time it's drawn again. */

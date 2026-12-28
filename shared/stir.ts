@@ -33,6 +33,11 @@ export const HIDES = 70;
 const OFF = { wide: 0.06, tall: 0.03 } as const;
 const DOWN = { lean: 28, tall: 0.2 } as const;
 /** What each part does. The names are the classes in the drawings. The canoe (`rockAt`, `spinAt`) is further down. The crabs on the tree are hats once they're off it (shared/toss.ts). */
+/** A model takes a few steps and turns, and the water goes everywhere. */
+const STRUTS: Record<string, Stop[]> = {
+  struts: [[0, {}], [0.25, { x: 14, y: -10, turn: 7 }], [0.5, { x: 26, turn: -4 }], [0.75, { x: 14, y: -10, turn: 7 }], [1, { turn: -6 }], [1.4, { turn: 10 }], [1.7, { turn: -10 }], [LASTS["model-in-red"], {}]],
+  splashes: [[0, { shows: 0 }], [0.45, { wide: 0.6, tall: 0.3, shows: 0 }], [0.5, { wide: 0.7, tall: 0.5 }], [0.75, { wide: 1.2, tall: 1.2 }], [0.95, { shows: 0 }], [1.05, { wide: 0.7, tall: 0.5 }], [1.3, { wide: 1.2, tall: 1.2 }], [1.6, { shows: 0 }], [LASTS["model-in-red"], { shows: 0 }]],
+};
 const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "crab-tree": { sway: shake(0.65, [-3, 3, -2.4, 2, -1]) },
   "lean-to": { falls: [[0, {}], [0.15, { turn: 3 }], [0.3, { turn: -4 }, "in"], [0.6, DOWN, "out"], [0.72, { ...DOWN, tall: 0.32 }, "in"], [0.84, DOWN], [1.8, DOWN, "out"], [2.2, { lean: -3, tall: 1.08 }], [2.4, { tall: 0.97 }], [LASTS["lean-to"], {}]] },
@@ -92,6 +97,9 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "street-pigeon": {
     struts: [[0, {}], [0.2, { y: -14, turn: -6 }, "in"], [0.4, {}], [0.6, { x: 12, turn: 16 }], [0.75, { x: 12 }], [0.9, { x: 12, turn: 16 }], [1.1, { x: 12 }], [1.6, {}], [LASTS["street-pigeon"], {}]],
   },
+  "model-in-red": STRUTS,
+  "model-in-teal": STRUTS,
+  "model-in-yellow": STRUTS,
   houseplant: {
     rustles: shake(0.8, [-5, 5, -4, 3, -1]),
     // One leaf lets go, floats down from side to side, and grows back.

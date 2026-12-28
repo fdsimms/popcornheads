@@ -20,7 +20,7 @@ import type { Mood } from "../../shared/boxes.ts";
 import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
-import { backgroundIn, placeOf } from "../../shared/scenery.ts";
+import { backgroundsOf, placeOf } from "../../shared/scenery.ts";
 import type { Person } from "../../shared/types.ts";
 import { dayText } from "../../shared/rules.ts";
 import { AFTER, BEFORE, type Line, MOST_PIECES, type Reaction, during, threwText } from "../../shared/talk.ts";
@@ -490,7 +490,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   const around = useAround(root, things, seats.length), casts = around && castsAround(around, things ?? NOTHING, s.light);
   return (
     <section className={`show${puffs.length ? " talking" : ""}${around ? " scene" : ""}`} ref={root} style={around ? ({ "--lift": `${around.lift}px` } as CSSProperties) : undefined} aria-label="What people are saying">
-      {where && around && <Behind background={s.scenery?.background ?? backgroundIn(where, null)} light={s.light} things={things!} at={around} />}
+      {where && around && <Behind background={s.scenery?.background ?? backgroundsOf(where)[0].id} light={s.light} things={things!} at={around} />}
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}

@@ -384,6 +384,8 @@ export interface Around {
   things: Placed[];
   /** What's behind all of it. */
   background: BackgroundId;
+  /** The ones I can pick. A page from before there was a choice of which doesn't read it. */
+  backgrounds: BackgroundId[];
   /** Everything I can put there. */
   offered: ThingId[];
   /** The episode I have to have seen for the rest of it, when the group already has. */
