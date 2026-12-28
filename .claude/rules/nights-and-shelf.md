@@ -13,6 +13,7 @@ paths:
   - "server/src/released.ts"
   - "server/src/sources.ts"
   - "server/src/suggest.ts"
+  - "server/src/titles.ts"
   - "server/src/tmdb.ts"
   - "server/src/track.ts"
   - "web/src/about.tsx"
@@ -20,12 +21,18 @@ paths:
   - "web/src/found.tsx"
   - "web/src/have.tsx"
   - "web/src/lively.tsx"
+  - "web/src/loud.tsx"
+  - "web/src/opening.tsx"
+  - "web/src/past.tsx"
+  - "web/src/thoughts.tsx"
   - "web/src/screens/Add.tsx"
+  - "web/src/screens/History.tsx"
   - "web/src/screens/Instead.tsx"
   - "web/src/screens/Nights.tsx"
   - "web/src/screens/Paste.tsx"
   - "web/src/screens/Shelf.tsx"
   - "web/src/screens/Suggestions.tsx"
+  - "web/src/screens/Title.tsx"
   - "web/src/screens/Vote.tsx"
   - "server/test/about.test.ts"
   - "server/test/details.test.ts"
@@ -35,10 +42,11 @@ paths:
   - "server/test/rules.test.ts"
   - "server/test/season.test.ts"
   - "server/test/suggest.test.ts"
+  - "server/test/titles.test.ts"
   - "server/test/track.test.ts"
 ---
 
-# The shelf, nights and looking things up
+# The shelf, nights, looking things up, and the page for one title
 
 - **"All out" is counted from the episodes that have aired**, never from a season's end date, which TVmaze often has wrong or missing.
   Specials don't count, and a season with nothing new for a year is over even when more episodes were announced than are listed
@@ -57,3 +65,11 @@ paths:
   (`CALENDAR_HOSTS`). The iPhone app sends times only, and names stay on that phone. Anything new that shows any of it gets a case in `server/test/nights.test.ts`.
 - **The cards on the shelf are lively** (`web/src/lively.tsx`; the owner's choice, 27 December 2026, over standing them on a drawn shelf as cases): the box on top sways
   and throws popcorn when poked, an idea that has waited `DUSTY_WEEKS` has a cobweb, and one that isn't out is behind a curtain. Nothing is sent or saved.
+- **Everything about one show, game or movie is on its own page** (`/title/:id`, `web/src/screens/Title.tsx`), which a tap on its card opens. It's one page that fills in as it goes from the
+  Shelf to Now to History, with what everyone thought at the top and how loud each episode got under it (the owner's choice, 28 December 2026, over a ticket for each night and over the
+  episodes first). So a card only says what's needed to pick it out of a list, and something new to do with one title goes on its page, under the state it's for. A `/season` link from before still opens it.
+- **What somebody says about it and their favorite episode are hidden exactly as ratings are** (`pastView`): nobody gets them, or hears that there are any, until they've rated it. Why somebody added an idea
+  is for everyone in the group, but not for guests.
+- **An episode's name is only shown to somebody who has seen it**, and another season is only its number, length and year (`moreOf`, `server/src/titles.ts`). How loud an episode got (`loudIn`) counts only
+  the ones they're done with, and never what was said since. Its bars have no number, because pieces of popcorn are what somebody thinks and never a count.
+- **The whole card is the link** (`Opens`, `web/src/opening.tsx`), under everything else on it. So anything new that can be tapped on a card goes above it, or a tap opens the page instead.

@@ -66,7 +66,7 @@ The full rules are in the files below. This much applies wherever something from
   `.whole` was used for two things, and saved outfits filled the window.
 - **Something that moves or happens by itself starts out rare and slow**, and the PR says how often it happens. The owner had the crabs, the sneezes,
   the helicopter and the canoe's paddle toned down.
-- **Now is for what's needed every time it's opened.** Things for one season go on its page (`web/src/screens/Season.tsx`). The row of buttons over
+- **Now is for what's needed every time it's opened.** Things for one season go on its page (`web/src/screens/Title.tsx`). The row of buttons over
   Make your popcornhead (`Dress.tsx`) is full on a phone, so a new one goes in a tab.
 - **An iPhone does some things that Chromium doesn't show.** A bar at the edge of the window is `fixed`, because a `sticky` one goes along when the page
   is pulled past its end. Two drawings that meet overlap by a few pixels, or a line of what's behind them shows. Whatever comes up under a finger that's
@@ -89,7 +89,7 @@ The rules about one area are in `.claude/rules/`, one file each. Each loads when
 
 | Rules file | Holds |
 |---|---|
-| `nights-and-shelf.md` | The shelf, voting, nights, calendars, looking shows and games up |
+| `nights-and-shelf.md` | The shelf, voting, nights, calendars, looking shows and games up, the page for one title |
 | `groups-and-settings.md` | Joining, signing in, several groups, guests, notifications, Settings |
 | `watching-together.md` | Start together, the chat, reactions, what's acted out, the credits |
 | `iphone-app.md` | The Lock Screen card, what buzzes |

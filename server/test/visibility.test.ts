@@ -81,6 +81,29 @@ describe("ratings wait for yours", () => {
     expect(s.toRate).toBeNull();
     expect(await a.Ana.no(`/api/titles/${id}/rate`, { stars: 6 })).toContain("1 to 5");
   });
+  it("shows what somebody says about it, and their favorite episode, no sooner", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...add("Moss"), to: "now" });
+    await a.Ana.post("/api/progress", { watched: 8 });
+    const { id } = (await a.Ana.state()).toRate!;
+    // Both go with a rating, so there's no saying either without one.
+    expect(await a.Ben.no(`/api/titles/${id}/line`, { line: "The lighthouse did it" })).toBe("Rate it first.");
+    expect(await a.Ben.no(`/api/titles/${id}/favorite`, { episode: 7 })).toBe("Rate it first.");
+    await a.Ben.post(`/api/titles/${id}/rate`, { stars: 2 });
+    await a.Ben.post(`/api/titles/${id}/line`, { line: "  The   lighthouse did it " });
+    await a.Ben.post(`/api/titles/${id}/favorite`, { episode: 7 });
+    let s = await a.Ana.state();
+    expect(s.history[0]).toMatchObject({ ratings: {}, lines: {}, favorites: {}, rated: 1 });
+    expect(JSON.stringify(s)).not.toContain("lighthouse");
+    s = await a.Ana.post(`/api/titles/${id}/rate`, { stars: 5 });
+    expect(s.history[0]).toMatchObject({ lines: { [a.ids.Ben]: "The lighthouse did it" }, favorites: { [a.ids.Ben]: 7 } });
+    // Rating it again keeps them, and either can be taken back.
+    await a.Ben.post(`/api/titles/${id}/rate`, { stars: 3 });
+    expect((await a.Ana.state()).history[0]).toMatchObject({ lines: { [a.ids.Ben]: "The lighthouse did it" }, favorites: { [a.ids.Ben]: 7 } });
+    await a.Ben.post(`/api/titles/${id}/line`, { line: " " });
+    await a.Ben.post(`/api/titles/${id}/favorite`, { episode: null });
+    expect((await a.Ana.state()).history[0]).toMatchObject({ lines: {}, favorites: {} });
+  });
   it("counts a new season's ratings the same way", async () => {
     const a = await setup("2026-12-25T17:00:00Z");
     const s = await a.Ana.post("/api/titles", { kind: "show", name: "Severance", season: 2, episodes: 10, source: "tvmaze", sourceId: String((await import("./helpers.ts")).SHOWS.severance.id), to: "past" });

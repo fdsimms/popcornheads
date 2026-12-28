@@ -6,8 +6,8 @@ come up at every finale: what's next, and when.
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
 - **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
-  out. Early access counts as out. If the date is missing or wrong, anyone can say It's out or It isn't out yet under Change it.
-- **What it's about**: a show's, game's or movie's description is shown as you add it, and behind a tap on the shelf. A season's can give away the seasons before,
+  out. Early access counts as out. If the date is missing or wrong, anyone can say It's out or It isn't out yet under Change it on its page.
+- **What it's about**: a show's, game's or movie's description is shown as you add it, and on its page. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
@@ -49,7 +49,7 @@ come up at every finale: what's next, and when.
 - **Unveiling a new show**: when something new is on, what's behind everyone on Now is covered up until you unveil it. For The Jungle, everyone pushes through the leaves and looks around the camp as it comes up. Anything else is behind a
   curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.
 - **What to get drawn**: whoever has been in the group longest gets a checklist for each show, with what's drawn already and what there still is to ask for before a season starts. It's on Now once the show is picked, and under
-  Change it on the Shelf before that.
+  Change it on its page before that.
 - **Race to the supply drop**: with the canoe in the scenery comes a choice in that menu that takes you to the beach, while a crate comes down on a parachute out at sea. As on the show, one of you gets the canoe, which is
   faster but starts on the beach, with a paddle tied together from scraps. It comes apart now and then, and five taps fix it. Everyone else starts closer to the crate, on slow rafts with real paddles. Tap left and
   right to paddle, go around the rocks and logs, go straight at the white waves, use the water that runs out to sea, and be the first to get to the crate. Somebody else gets the canoe each time. Everyone who's there
@@ -63,6 +63,9 @@ come up at every finale: what's next, and when.
 - **How long a game takes**: its time to beat, as a number of your usual nights (Settings).
 - **Who can watch it**: each household says which streaming services it has, and an idea says when somebody doesn't have the one it's on.
   Each household can also say what it plays games on, to pick from when adding a game. For a game, everyone says whether they have it, and on what.
+- **A page for everything**: tap any card, or the name of what's on, to open it. An idea's page says what it's about, how long it is, why somebody added it and,
+  for a game, who has it. What's on has its episodes, its questions and its settings. What you've finished has a line from each person beside their rating,
+  everyone's favorite episode, how loud each episode got when you watched it here, and its other seasons, to put on the Shelf. You see what anyone thought once you've rated it.
 - **History**: everything you've finished, with everyone's ratings. Paste a list to add years of it at once: each name is looked up, and any
   that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when you finished, to visit and tap.
 - **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes and what color they are, popcorn, face and hat, something for it to hold, and shoes, which come with short legs. There are a few everyday things, and then whatever was

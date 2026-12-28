@@ -1,0 +1,121 @@
+import { type FormEvent, type ReactNode, useState } from "react";
+import { useApp } from "./app.tsx";
+import { Boxes } from "./asking.tsx";
+import { Ranks, Stars } from "./past.tsx";
+import { Speech } from "./speech.tsx";
+import { Field, Rate, moodOf, title } from "./ui.tsx";
+import type { Past, Person } from "../../shared/types.ts";
+import { MOST_LINE, listText } from "../../shared/rules.ts";
+
+// What everyone thought of something that's finished, on its page (screens/Title.tsx): what they gave it, a line each, and their favorite episodes.
+// All of it waits until you've rated it (`pastView`, server/src/views.ts).
+
+/** One line to write or change. `extra` goes over it. */
+export function Line({ label, value, example, save, close, extra }: { label: string; value: string; example: string; save: (words: string) => Promise<unknown>; close: () => void; extra?: ReactNode }) {
+  const { busy } = useApp();
+  const [words, setWords] = useState(value);
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    if (words.trim() === value || (await save(words))) close();
+  };
+  return (
+    <form className="note stack" onSubmit={send}>
+      {extra}
+      <Field label={label} optional>{(id) => <textarea id={id} rows={3} value={words} onChange={(e) => setWords(e.target.value)} placeholder={example} maxLength={MOST_LINE} />}</Field>
+      <div className="row">
+        <button className="btn main" disabled={busy}>Save</button>
+        <button type="button" className="btn" onClick={close}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+/** Everyone who was there for it, or has rated it since. */
+const thereFor = (p: Past, people: Person[]) => people.filter((x) => !p.missed.includes(x.id) || x.id in p.ratings);
+/** Until somebody has said something there's only what they gave it, so they stand in front of the picture as they do on its card. */
+export function Standing({ p }: { p: Past }) {
+  const { s, me } = useApp();
+  return me.id in p.ratings && !Object.keys(p.lines ?? {}).length ? <Ranks p={p} there={thereFor(p, s.people)} /> : null;
+}
+
+export function Thoughts({ p }: { p: Past }) {
+  const { s, act, busy, name, me } = useApp();
+  const [open, setOpen] = useState(false);
+  const t = p.title, lines = p.lines ?? {}, mine = p.ratings[me.id];
+  const rate = (stars: number) => act(`/titles/${t.id}/rate`, { stars });
+  if (!mine) {
+    return (
+      <section className="stack">
+        <h2>What did you think?</h2>
+        <Rate label={`Your rating for ${title(t)}`} value={undefined} disabled={busy} onPick={(n) => void rate(n)} />
+        {p.rated > 0 && <span>Rate it to see {p.rated === 1 ? "1 rating" : `${p.rated} ratings`}</span>}
+      </section>
+    );
+  }
+  const there = thereFor(p, s.people), all = [...there].sort((a, b) => +(b.id === me.id) - +(a.id === me.id));
+  const waiting = there.filter((x) => !(x.id in p.ratings)).map((x) => name(x.id));
+  const said = Object.keys(lines).length > 0;
+  const form = open && (
+    <Line
+      label="Say something about it" value={lines[me.id] ?? ""} example="e.g. I'd watch it again tomorrow" close={() => setOpen(false)}
+      save={(line) => act(`/titles/${t.id}/line`, { line })}
+      extra={<Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(n) => void rate(n)} />}
+    />
+  );
+  return (
+    <section className="stack">
+      <h2>{said ? "What everyone thought" : "What you thought"}</h2>
+      {said && all.map((x) => {
+        const n = p.ratings[x.id];
+        return (
+          <Speech key={x.id} who={x} mood={n ? moodOf(n) : "wait"} dim={!n}>
+            <span className="said-by">
+              <span className="b">{name(x.id)}</span>
+              {n ? <Stars n={n} who={x} /> : <span>Not rated</span>}
+            </span>
+            {lines[x.id] && <span>{lines[x.id]}</span>}
+          </Speech>
+        );
+      })}
+      {form || (
+        <div className="tight">
+          {!lines[me.id] && <button className="btn" onClick={() => setOpen(true)}>Say something about it</button>}
+          {!lines[me.id] && waiting.length > 0 && <span>{listText(waiting)} can see it after rating it</span>}
+          <button className="link" onClick={() => setOpen(true)}>{lines[me.id] ? "Change what you said" : "Change my rating"}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** "Your and Gus's favorite". */
+export function favoriteText(ids: string[], me: string, name: (id: string) => string) {
+  const others = listText(ids.filter((id) => id !== me).map(name));
+  return `${ids.includes(me) ? (others ? "Your and " : "Your") : ""}${others && `${others}'s`} favorite`;
+}
+
+/** Everyone's favorite episode, and picking yours. `nameOf` is what an episode is called to somebody who may not have seen it. */
+export function Favorites({ p, nameOf }: { p: Past; nameOf: (n: number) => string }) {
+  const { s, act, busy, me } = useApp();
+  const t = p.title, favorites = p.favorites ?? {}, mine = favorites[me.id] ?? null;
+  const last = p.quit ? t.watched : (t.episodes ?? 0);
+  const picked = [...new Set(Object.values(favorites))];
+  const [open, setOpen] = useState(!picked.length && last <= 12);
+  if (t.kind !== "show" || last < 2 || !(me.id in p.ratings)) return null;
+  const list = Array.from({ length: last }, (_, i) => i + 1).filter((n) => open || picked.includes(n));
+  const pick = async (n: number) => {
+    if ((await act(`/titles/${t.id}/favorite`, { episode: n === mine ? null : n })) && last > 12) setOpen(false);
+  };
+  const row = (n: number) => {
+    const inside = <><b className="h">{n}</b><span className="b">{nameOf(n)}</span><Boxes of={s.people.filter((x) => favorites[x.id] === n)} /></>;
+    return <li key={n}>{open ? <button type="button" aria-pressed={n === mine} disabled={busy} onClick={() => void pick(n)}>{inside}</button> : <div>{inside}</div>}</li>;
+  };
+  return (
+    <section className="stack">
+      <h2>{picked.length > 1 ? "Favorite episodes" : "Favorite episode"}</h2>
+      {open && !mine && <span>Tap yours</span>}
+      {list.length > 0 && <ol className="eps">{list.map(row)}</ol>}
+      {!open ? <button className={mine ? "link" : "btn"} onClick={() => setOpen(true)}>{mine ? "Change my favorite" : "Pick your favorite"}</button> : picked.length > 0 && <button className="link" onClick={() => setOpen(false)}>Done</button>}
+    </section>
+  );
+}

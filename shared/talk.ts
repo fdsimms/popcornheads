@@ -215,6 +215,12 @@ export const measure = (all: Moment[]): "pieces" | "words" => (all.some((m) => m
 /** Which of them had the most of that. The first one, when there are several. */
 export const best = (all: Moment[], by = measure(all)): number => all.reduce((top, m, i) => (m[by] > all[top][by] ? i : top), 0);
 
+/** Where in the loudest part it really was: the biggest handful, or the first thing said. */
+export function loudest(lines: Line[], all = moments(lines), by = measure(all)): Line | null {
+  const top = all[best(all, by)];
+  return top ? lines.filter((l) => l.at >= top.from && l.at < top.to && (by === "words") === !l.pieces).reduce((a, b) => (b.pieces > a.pieces ? b : a)) : null;
+}
+
 /** Where what was said is read back, and where somebody watches it by themselves. Without an episode it's every one there is. */
 export const talkPath = (t: { id: string }, episode?: number | null) => `/talk/${t.id}${episode === undefined ? "" : `/${episode ?? 0}`}`;
 /** Where everyone who has finished it talks about it. */

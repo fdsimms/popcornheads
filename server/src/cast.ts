@@ -4,7 +4,7 @@ import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
 import { type NightRow, type TitleRow, answersTo, getPeople, getTitle, getRound, guestsOf, hitsOn } from "./rows.ts";
-import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, TONIGHT, WATCHED, WONDERS, type Who } from "./script.ts";
+import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, ON, TONIGHT, VERDICTS, WATCHED, WONDERS, type Who } from "./script.ts";
 import { questionsFor } from "./questions.ts";
 import { lately, linesIn, whoIsDone } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
@@ -133,8 +133,13 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
   }
   async function rate() {
     for (const [i, p] of them.entries()) {
-      const t = db.prepare("SELECT id FROM titles t WHERE group_id = ? AND status = 'done' AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.title_id = t.id AND r.person_id = ?)").get(groupId, p.id) as { id: string } | undefined;
-      if (t && held(`rate:${t.id}:${p.id}`, inTurn(i))) await post(p, `/titles/${t.id}/rate`, { stars: [5, 4, 4][i] });
+      const t = db.prepare("SELECT id, name FROM titles t WHERE group_id = ? AND status = 'done' AND NOT EXISTS (SELECT 1 FROM ratings r WHERE r.title_id = t.id AND r.person_id = ?)").get(groupId, p.id) as { id: string; name: string } | undefined;
+      if (!t || !held(`rate:${t.id}:${p.id}`, inTurn(i))) continue;
+      const [stars, line, episode] = VERDICTS[i];
+      await post(p, `/titles/${t.id}/rate`, { stars });
+      if (t.name !== ON.name) continue;
+      await post(p, `/titles/${t.id}/line`, { line });
+      await post(p, `/titles/${t.id}/favorite`, { episode });
     }
   }
   /** They guess on whatever you ask, and one of them says what happened in what they'd asked themselves. In yours, that's up to you. Then they vote, when there's a tie for the prize. */

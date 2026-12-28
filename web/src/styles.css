@@ -1004,7 +1004,6 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .kernels { display: flex; justify-content: center; align-items: center; min-height: 1.4rem; font-size: 0.875rem; }
 .kernels .corn { width: 20%; max-width: 1.05rem; }
 .past-card > .what { padding: 0.5rem 1.125rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; text-align: center; }
-.does { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.25rem; margin-bottom: -0.625rem; }
 
 /* Who someone watches with: a household's boxes, then their names. */
 .btn.with { text-align: left; gap: 0.5rem; padding: 0.5rem 1rem; min-height: 3.25rem; }
@@ -1804,6 +1803,57 @@ details > p { margin-top: 0.75rem; }
 .racing.at-night > .wait { color: #fff9e8; }
 .racing .keys { display: none; }
 @media (hover: hover) and (pointer: fine) { .racing .keys { display: inline; } .racing .touch { display: none; } }
+
+/* The page for one show, game or movie (screens/Title.tsx), and opening it from its card (opening.tsx). */
+main.titled { gap: 1.9rem; }
+.titled > section > h2 { color: var(--title); }
+.titled .tight > .link { margin-top: 0; }
+.btn.leaves { position: absolute; z-index: 1; left: calc(0.875rem + env(safe-area-inset-left)); top: calc(0.875rem + var(--notch)); width: 3rem; min-height: 3rem; background: var(--page); }
+.named { text-decoration: none; }
+/* The whole card is the way in. What else can be tapped on it is on top of that. */
+.card > .opens { position: absolute; z-index: 1; inset: 0; border-radius: 24px; -webkit-tap-highlight-color: transparent; }
+.card > .front > .curtain { z-index: 1; }
+.card:has(> .opens) > .acts { position: relative; z-index: 1; }
+@media (hover: hover) { .card:has(> .opens:hover) { filter: brightness(1.04); } .named:hover { text-decoration: underline; text-decoration-color: var(--title); text-decoration-thickness: 3px; } }
+.lines > span.link { align-self: center; }
+/* They stand in front of the bottom of the picture, as on the card. */
+.titled > .ranks { margin: -5.25rem 0 -1rem; }
+.titled > .ranks + header { text-align: center; }
+/* What somebody says about it (speech.tsx). */
+.bubble.read { display: flex; flex-direction: column; align-items: stretch; justify-content: center; flex-wrap: nowrap; gap: 0.25rem; font-weight: 400; cursor: auto; }
+.said-by { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 0.75rem; }
+.said-by > .kernels { flex: none; width: 5.25rem; }
+.idea.dim { opacity: 0.6; }
+/* As tall as whoever's saying it, so nobody stands on the one under them when somebody says little. */
+.titled .idea { min-height: min(5.75rem, 25vw); }
+/* Episodes, one to a row: which it is, what it's called, and then whose favorite it is or what can be done with it. */
+.eps, .having { list-style: none; margin: 0; padding: 0; }
+.eps > li + li, .having > li + li { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.eps > li > *, .having > li { width: 100%; min-height: 3.4rem; padding: 0.25rem 0; display: flex; align-items: center; gap: 0.875rem; text-align: left; }
+.eps > li > button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.eps .h { flex: none; min-width: 1.6rem; font-size: 1.4rem; color: var(--title); }
+.eps .h + .b, .having .b { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.eps .ahead > .b { font-weight: 500; }
+.eps .btn.round { width: 2.75rem; min-height: 2.75rem; }
+/* Another season, and putting it on the shelf. */
+.season-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; border-radius: 22px; background: var(--soft); padding: 0.875rem 0.875rem 0.875rem 1.125rem; }
+.season-row > .tight { flex: 1 1 7rem; gap: 0; line-height: 1.35; }
+.season-row > a.btn { background: var(--page); }
+/* How loud each episode got (loud.tsx). A long season goes on to another row. */
+.louds { display: grid; grid-template-columns: repeat(auto-fit, minmax(1.6rem, 1fr)); justify-items: center; gap: 0.75rem 0.375rem; }
+.louds > button { width: 100%; max-width: 4rem; height: 10.5rem; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.375rem; }
+.louds i { flex: none; width: 100%; height: calc((100% - 2.125rem) * var(--much)); border-radius: 9px 9px 3px 3px; background: color-mix(in srgb, var(--ink) 55%, var(--page)); }
+.louds span { flex: none; min-width: min(1.75rem, 100%); line-height: 1.75rem; border-radius: 999px; font-size: 1.15rem; text-align: center; }
+.louds > [aria-pressed="true"] > i, .louds > [aria-pressed="true"] > span { background: var(--ink); }
+.louds > [aria-pressed="true"] > span { color: var(--page); }
+.loudest .bubble { border-color: var(--page); background: var(--page); }
+.loudest .tail { fill: var(--page); }
+.fans { display: flex; align-items: center; gap: 0.625rem; }
+@media (min-width: 56rem) { .btn.leaves { left: 1rem; top: 1rem; } .titled > .ranks { order: 1; margin: 0; justify-content: flex-start; } .titled > .ranks + header { text-align: left; } .titled > .ranks ~ :not(header) { order: 2; } }
+/* The card's shape becomes the page's. What's in it only fades, so nothing is stretched. */
+::view-transition-group(opened) { animation-duration: var(--opening, 0.46s); animation-timing-function: cubic-bezier(0.3, 1.1, 0.4, 1); }
+::view-transition-image-pair(opened) { overflow: clip; border-radius: 24px; }
+::view-transition-new(opened) { background: var(--under, none); }
 
 /* Pictures from somewhere else (arriving.tsx). */
 img.arrives:not(.in) { opacity: 0; }

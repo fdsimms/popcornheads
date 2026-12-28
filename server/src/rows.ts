@@ -64,6 +64,7 @@ export interface TitleRow {
   source: string | null;
   source_id: string | null;
   added_by: string | null;
+  why: string;
   status: "shelf" | "picked" | "now" | "done" | "quit";
   watched: number;
   finished_on: string | null;

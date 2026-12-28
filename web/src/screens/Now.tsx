@@ -12,7 +12,8 @@ import { afterPath, talkPath, thing } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, kindText, title } from "../ui.tsx";
 import { Fan, Mark, Prompt, ShowPrompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
-import { Stop, seasonPath, settingsName } from "./Season.tsx";
+import { Stop } from "./Title.tsx";
+import { titlePath } from "../opening.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
 import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx";
@@ -136,7 +137,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
     <div className="stack">
       <div className="tight">
         <span className="b">{game ? "Playing now" : t.kind === "other" ? "On now" : "Watching now"}</span>
-        <Name most={2.2} first>{t.name}</Name>
+        <A href={titlePath(t)} className="named"><Name most={2.2} first>{t.name}</Name></A>
       </div>
       <QuestionPrompts only="lead" />
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
@@ -150,7 +151,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
               <Where t={t} />
             </div>
           </div>
-          <A href={seasonPath(t)} className="btn round" aria-label={settingsName(t)}><Icon d={ICONS.sliders} size={22} /></A>
+          <A href={titlePath(t)} className="btn round" aria-label={`Everything about ${t.name}`}><Icon d={ICONS.sliders} size={22} /></A>
         </div>
         <Fix t={t} />
         <Passed />

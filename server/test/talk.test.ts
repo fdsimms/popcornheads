@@ -852,6 +852,26 @@ describe("a night", () => {
       // It has no minute to throw popcorn at.
       expect(await a.Ana.no("/api/talk/throw", { ...a.ep, pieces: 2 })).toBe("You've finished this one.");
     });
+    it("shows how loud it got only to whoever has seen it, and never what was said since", async () => {
+      const a = await night();
+      const loud = async (d: typeof a.Ana) => (await d.call("GET", `/api/titles/${a.ep.title}/loud`)).body;
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "Is everyone here" });
+      await a.begin(10 * MIN);
+      await a.Ben.post("/api/talk/say", { ...a.ep, words: "Who left the lamp on" });
+      a.wait(20 * MIN);
+      await a.Ana.post("/api/talk/throw", { ...a.ep, pieces: 3 });
+      a.wait(1000);
+      await a.Ben.post("/api/talk/say", { ...a.ep, words: "NO" });
+      a.wait(14 * MIN);
+      expect(await loud(a.Ana)).toEqual([]);
+      await a.Ana.post("/api/talk/seen", a.ep);
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "All along" });
+      expect(await loud(a.Ana)).toEqual([{ episode: 5, much: 3, at: 30 * MIN, said: { by: a.ids.Ben, words: "NO" } }]);
+      // Cam's home is still watching, so nothing says that there's anything.
+      expect(await loud(a.Cam)).toEqual([]);
+      await a.Cam.post("/api/talk/seen", a.ep);
+      expect(await loud(a.Dee)).toHaveLength(1);
+    });
     it("isn't sent to a page from before there was any", async () => {
       const a = await over();
       await a.Ana.post("/api/talk/say", { ...a.ep, words: "All along" });

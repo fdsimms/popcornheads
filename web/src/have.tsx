@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useApp } from "./app.tsx";
+import { Box } from "./popcorn.tsx";
+import { Choice } from "./ui.tsx";
 import type { Title } from "../../shared/types.ts";
 import { copiesText, listText, missingText, playOptions } from "../../shared/rules.ts";
 
@@ -36,17 +38,37 @@ export function Where({ t }: { t: Title }) {
   );
 }
 
+/** What my household plays on, and what I've already said, if that's something else. */
+function useOptions(t: Title) {
+  const { s, me } = useApp();
+  const mine = t.copies[s.me.id], options = playOptions([s.group.playsOn[me.household] ?? null]);
+  if (mine && !options.includes(mine)) options.push(mine);
+  return { mine, options };
+}
+/** On a game's page: say whether you have it, and see who else does. */
+export function Have({ t }: { t: Title }) {
+  const { s, act, name } = useApp();
+  const { mine, options } = useOptions(t);
+  const others = s.people.filter((p) => p.id !== s.me.id);
+  const said = (id: string) => (!(id in t.copies) ? "Hasn't said" : t.copies[id] === null ? "Doesn't have it" : t.copies[id] ? `On ${t.copies[id]}` : "Has it");
+  return (
+    <>
+      <div className="note">
+        <Choice label="Do you have it?" value={mine === undefined ? null : (mine ?? "no")} options={[...options.map((x): [string, string] => [x, x]), ["", "On something else"], ["no", "I don't have it"]]} onPick={(v) => void act(`/titles/${t.id}/copy`, { playOn: v === "no" ? null : v })} />
+      </div>
+      <ul className="having">{others.map((p) => <li key={p.id}><Box of={p} size="2.5rem" /><span className="b">{name(p.id)}</span><span>{said(p.id)}</span></li>)}</ul>
+    </>
+  );
+}
+
 /** For a game: say whether you have it. For anything else: change where it is, which `always` offers even when everyone can get it there. */
 export function Fix({ t, always }: { t: Title; always?: boolean }) {
-  const { s, act, busy, me } = useApp();
+  const { act, busy } = useApp();
   const missing = useMissing()(t);
+  const { mine, options } = useOptions(t);
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(t.whereOn);
-  const mine = t.copies[s.me.id];
   if (t.kind === "game") {
-    // What my household plays on, and what I've already said, if that's something else.
-    const options = playOptions([s.group.playsOn[me.household] ?? null]);
-    if (mine && !options.includes(mine)) options.push(mine);
     return (
       <select className="small" value={mine === undefined ? "?" : (mine ?? "no")} disabled={busy} aria-label={`Do you have ${t.name}?`} onChange={(e) => void act(`/titles/${t.id}/copy`, { playOn: e.target.value === "no" ? null : e.target.value })}>
         {mine === undefined && <option value="?" disabled>Do you have it?</option>}

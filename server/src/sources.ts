@@ -20,7 +20,7 @@ export interface ShowFacts {
   imdb: string | null;
   /** What it's about, to read before watching. Empty when TVmaze doesn't say. */
   about: string;
-  seasons: (SeasonFacts & { about: string })[];
+  seasons: (SeasonFacts & { about: string; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
 }
 export interface GameFacts {
   id: string;
@@ -164,6 +164,9 @@ export function showFacts(s: any): ShowFacts {
         about: blurb(x.summary),
         // Specials air whenever they like (one of The Bear's came out seven weeks before its season), so they don't count.
         dates: episodes.filter((e) => e.season === x.number && e.type === "regular" && e.airdate).map((e) => e.airdate as string),
+        episodes: episodes
+          .filter((e) => e.season === x.number && e.type === "regular" && Number.isInteger(e.number))
+          .map((e) => ({ number: e.number as number, name: /^(episode \d+|tba)$/i.test(String(e.name ?? "").trim()) ? "" : String(e.name ?? "").trim(), on: e.airdate || null })),
       })),
   };
 }

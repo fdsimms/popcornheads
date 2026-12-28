@@ -26,18 +26,20 @@ export const MISSED = 6;
 
 /** Newest first, with how they've voted, in order. Yours is the last vote, and then it's your turn to pick. */
 export const SHELF: { t: NewTitle; by: Who; votes: [Vote, Vote, Vote] }[] = [
-  { t: show("Marmalade Street", 1, 6, "Hulu"), by: 2, votes: ["want", "fine", "want"] },
+  { t: { ...show("Marmalade Street", 1, 6, "Hulu"), why: "Everybody at work is talking about the marmalade" }, by: 2, votes: ["want", "fine", "want"] },
   { t: { ...base, kind: "movie", name: "Goose Chase", nights: 1, whereOn: "Netflix" }, by: 0, votes: ["want", "want", "fine"] },
-  { t: { ...base, kind: "game", name: "Tiny Lighthouse", nights: 3 }, by: 1, votes: ["no", "want", "no"] },
+  { t: { ...base, kind: "game", name: "Tiny Lighthouse", nights: 3, why: "It's only 3 nights, and one of us gets to be the foghorn" }, by: 1, votes: ["no", "want", "no"] },
   { t: show("The Understudies", 2, 10, "Netflix"), by: "you", votes: ["fine", "want", "no"] },
 ];
 /** What they have the game on, in order. */
 export const COPIES = [null, "PC", "Switch"];
-/** `stars` are theirs, in order. You haven't rated the first one yet. */
-export const PAST: { t: NewTitle; daysAgo: number; stars: number[]; yours?: number }[] = [
-  { t: show("Lanternfish", 2, 8, "Hulu"), daysAgo: 16, stars: [5, 4, 2] },
-  { t: show("Second Breakfast Club", 1, 10, "Netflix"), daysAgo: 48, stars: [3, 5, 4], yours: 4 },
+/** What they gave each one, in order, what they said about it, and their favorite episode. You haven't rated the first one yet. */
+export const PAST: { t: NewTitle; daysAgo: number; theirs: [stars: number, line: string, favorite: number | null][]; yours?: number }[] = [
+  { t: show("Lanternfish", 2, 8, "Hulu"), daysAgo: 16, theirs: [[5, "I need the next season by Friday", 8], [4, "It took me three episodes. Then I was gone", 6], [2, "I still don't know whose boat it was", null]] },
+  { t: show("Second Breakfast Club", 1, 10, "Netflix"), daysAgo: 48, theirs: [[3, "It made me hungry, and that's all", 2], [5, "I've made the waffles from episode 4 twice", 4], [4, "", 4]], yours: 4 },
 ];
+/** What they say about what you finish tonight, once they've rated it, and their favorite episode of it. */
+export const VERDICTS: [stars: number, line: string, favorite: number][] = [[5, "Nobody talk to me for a week", 7], [4, "I'm never trusting a motel dog again", 8], [4, "I'd still stay there for one night", 8]];
 /** What each home can watch: yours, theirs, and then the one who lives alone. */
 export const HAVE = [["Netflix", "Hulu"], ["Netflix", "Hulu"], ["Netflix"]];
 /** What each home plays games on, the same way. You haven't said. */

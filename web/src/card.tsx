@@ -1,20 +1,20 @@
-import { type ReactNode, useState } from "react";
-import { TitleAbout } from "./about.tsx";
+import type { ReactNode } from "react";
 import { useApp } from "./app.tsx";
 import { Fix, useMissing, useNamed } from "./have.tsx";
 import { Cobweb, Curtain, Sitter } from "./lively.tsx";
+import { Opens } from "./opening.tsx";
 import { Sticker } from "./popcorn.tsx";
-import { A, DEMO } from "./route.tsx";
 import { Facts, Name, Poster, Thumb, inLook, kindText, lengthText, lookOf } from "./ui.tsx";
 import type { Release, Suggestion, Title } from "../../shared/types.ts";
 import { copiesText, dayText, dustyWeeks, nightFor } from "../../shared/rules.ts";
 
 // A show or a game in its own colors: on the shelf and among the suggestions.
 
-/** `children` go under the picture and the words, across the whole card. */
-export function Card({ t, first, on, over, wide, children, under }: { t: Pick<Title | Release | Suggestion, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; /** Over its picture. */ over?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
+/** `children` go under the picture and the words, across the whole card. A tap anywhere on it opens the page for `opens`, if it has one. */
+export function Card({ t, opens, first, on, over, wide, children, under }: { opens?: Title; t: Pick<Title | Release | Suggestion, "name" | "art" | "wide" | "colors">; first?: ReactNode; on?: ReactNode; /** Over its picture. */ over?: ReactNode; wide?: boolean; children: ReactNode; under?: ReactNode }) {
   return (
-    <article className="card look" style={inLook(lookOf(t))}>
+    <article className="card look" data-title={opens?.id} style={inLook(lookOf(t))}>
+      {opens && <Opens t={opens} />}
       {on}
       {wide && <Poster t={t} />}
       <div className="front">
@@ -33,13 +33,12 @@ export function Card({ t, first, on, over, wide, children, under }: { t: Pick<Ti
   );
 }
 
-/** An idea, with whoever added it sitting on top. What can be done with it opens underneath. */
-export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
-  const { s, act, busy, person, name } = useApp();
+/** An idea, with whoever added it sitting on top. What can be done with it is on its page (screens/Title.tsx). */
+export function Idea({ t }: { t: Title }) {
+  const { s, person, name } = useApp();
   const missing = useMissing()(t);
   const people = useNamed();
   const copies = t.kind === "game" ? copiesText(t.copies, people) : [];
-  const [open, setOpen] = useState(false);
   const adder = person(t.addedBy);
   const night = nightFor([s.night, s.after], t.id);
   // Asked straight away until you've said, since the others are waiting to hear whether you can play it.
@@ -47,23 +46,14 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
   const waiting = dustyWeeks(t, s.today);
   return (
     <Card
-      t={t}
+      t={t} opens={t}
       over={t.notOut && <Curtain on={t.notOut.on} today={s.today} name={t.name} />}
       first={kindText(t) && <span className="b">{kindText(t)}</span>}
       on={<>
         {waiting !== null && <Cobweb />}
         {t.fromApp ? <Sticker>{t.kind === "game" ? "New sequel" : "New season"}</Sticker> : adder && <Sitter who={adder} name={name(adder.id)} label={`Throw popcorn from ${adder.id === s.me.id ? "your" : `${adder.name}'s`} popcornhead`} />}
       </>}
-      under={(t.hasAbout || ask || open) && (
-        <>
-          {t.hasAbout && <TitleAbout t={t} />}
-          {(ask || open) && <Fix t={t} always={open} />}
-          {open && !night && start}
-          {open && s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See what to get drawn</A>}
-          {open && !night && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>}
-          {open && !night && (t.addedBy === s.me.id || t.addedBy === null) && <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/remove`)}>Remove it</button>}
-        </>
-      )}
+      under={ask && <Fix t={t} />}
     >
       <Facts
         rows={[
@@ -77,7 +67,6 @@ export function Idea({ t, start }: { t: Title; start?: ReactNode }) {
           ["", missing && <span className="b">{missing}</span>],
         ]}
       />
-      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={`${open ? "Close" : start ? "Start or change" : "Change"} ${t.name}`}>{open ? "Close" : start ? "Start or change it" : "Change it"}</button>
     </Card>
   );
 }

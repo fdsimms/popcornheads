@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, messageOf } from "./api.ts";
 import type { About } from "../../shared/types.ts";
 
@@ -15,8 +15,34 @@ export function SeasonAbout({ season, text }: { season: number; text: string }) 
   );
 }
 
-/** On an idea's card: what it is, then its season. */
-export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: { id: string; name: string; season: number | null }; from?: string }) {
+type Told = { id: string; name: string; season: number | null };
+/** What it is, then its season. */
+function Words({ t, about, error }: { t: Told; about: About | null; error: string }) {
+  return (
+    <div className="stack" aria-live="polite">
+      {error && <p className="bad">{error}</p>}
+      {!about && !error && <p className="g wait">Loading</p>}
+      {about?.show && <p>{about.show}</p>}
+      {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} />}
+      {about && !about.show && !about.season && <p>Nobody has written what it's about yet.</p>}
+    </div>
+  );
+}
+/** On its own page, where it's there without asking. */
+export function WhatAbout({ t }: { t: Told }) {
+  const [about, setAbout] = useState<About | null>(null), [error, setError] = useState("");
+  useEffect(() => {
+    let current = true;
+    api<About>("GET", `/titles/${t.id}/about`).then((x) => current && setAbout(x), (e) => current && setError(messageOf(e)));
+    return () => {
+      current = false;
+    };
+  }, [t.id]);
+  return <Words t={t} about={about} error={error} />;
+}
+
+/** Behind a tap, on a card and on the page for what's on. */
+export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: Told; from?: string }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState<About | null>(null);
   const [error, setError] = useState("");
@@ -29,15 +55,7 @@ export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: { id: string; n
   return (
     <>
       <button className="link" aria-expanded={open} aria-label={open ? `Hide what ${t.name} is about` : `What's ${t.name} about?`} onClick={toggle}>{open ? "Hide" : "What's it about?"}</button>
-      {open && (
-        <div className="stack" aria-live="polite">
-          {error && <p className="bad">{error}</p>}
-          {!about && !error && <p className="g wait">Loading</p>}
-          {about?.show && <p>{about.show}</p>}
-          {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} />}
-          {about && !about.show && !about.season && <p>Nobody has written what it's about yet.</p>}
-        </div>
-      )}
+      {open && <Words t={t} about={about} error={error} />}
     </>
   );
 }

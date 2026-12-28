@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
+import { titlePath } from "../opening.tsx";
 import { A, go } from "../route.tsx";
 import { Fix, Where, useMissing } from "../have.tsx";
 import { Box } from "../popcorn.tsx";
@@ -79,7 +80,8 @@ function Voting({ r }: { r: Round }) {
       <main>
         <div style={{ display: "flex", alignItems: "flex-end", gap: "1rem" }}>
           <div className="tight" style={{ flex: 1, gap: "0.5rem" }}>
-            <Name as="h1" most={3.6} first>{t.name}</Name>
+            {/* What's been voted on so far is kept, so coming back is to the same one. */}
+            <A href={titlePath(t, "/vote")} className="named"><Name as="h1" most={3.6} first>{t.name}</Name></A>
             <div className="lines">
               <span className="b">{kindText(t)}</span>
               {lengthText(t) && <span>{lengthText(t)}</span>}

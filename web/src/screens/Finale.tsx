@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { QuestionPrompts } from "../asking.tsx";
+import { titlePath } from "../opening.tsx";
 import { A } from "../route.tsx";
+import { Line } from "../thoughts.tsx";
 import { Box, Corn, Flying } from "../popcorn.tsx";
 import { Back, Name, Page, Poster, Rate, title } from "../ui.tsx";
 
@@ -9,7 +11,7 @@ import { Back, Name, Page, Poster, Rate, title } from "../ui.tsx";
 export function Finale({ of }: { of?: string }) {
   const { s, act, busy, name } = useApp();
   // The same one all the way through: rating it takes it off the list of what there is to rate.
-  const [first] = useState(s.toRate?.id);
+  const [first] = useState(s.toRate?.id), [saying, setSaying] = useState(false);
   const id = of ?? first;
   const last = s.history.find((p) => p.title.id === id) ?? s.history.find((p) => p.finishedOn && !p.quit && !p.missed.includes(s.me.id));
   if (!last) {
@@ -55,6 +57,9 @@ export function Finale({ of }: { of?: string }) {
           <span className="b" style={{ textAlign: "center" }}>Your rating</span>
           <Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(stars) => void act(`/titles/${t.id}/rate`, { stars })} />
         </div>
+        {saying && <Line label="Say something about it" value="" example="e.g. I'd watch it again tomorrow" save={(line) => act(`/titles/${t.id}/line`, { line })} close={() => setSaying(false)} />}
+        {mine && !saying && !last.lines?.[s.me.id] && <button className="btn" onClick={() => setSaying(true)}>Say something about it</button>}
+        {mine && Object.keys(last.lines ?? {}).length > 0 && <A href={titlePath(t, `/finale/${t.id}`)} className="btn">See what everyone thought</A>}
         <section className="prompts"><QuestionPrompts of={t} /></section>
         <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate it later"}</A>
       </main>
