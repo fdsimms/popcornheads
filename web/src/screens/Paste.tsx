@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
 import { BASE, go } from "../route.tsx";
-import { FoundRow, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
+import { FoundRow, addedText, byName, lastFinished, toAdd } from "../found.tsx";
+import { SeasonPicker, everySeason, picks } from "../seasons.tsx";
 import { Back, Choice, Field, Meter, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
 import { type Line, MOST_LINES, bestMatch, readList, sameName } from "../../../shared/paste.ts";
@@ -19,7 +20,8 @@ interface Row {
   found: Found[];
   pick: Found | null;
   info: FoundShow | null;
-  season: number | null;
+  /** The ones they finished. Games have none. */
+  seasons: number[];
 }
 interface Kept {
   kind: Kind;
@@ -33,7 +35,8 @@ const keyOf = (me: string) => `popcornheads-list${BASE}-${me}`;
 const kept = (me: string): Kept => {
   try {
     const k = JSON.parse(localStorage.getItem(keyOf(me)) ?? "null") as Kept | null;
-    if (k && typeof k.text === "string") return k;
+    // A list kept by the page from before several seasons could be picked has one season on each row.
+    if (k && typeof k.text === "string") return { ...k, rows: k.rows && k.rows.map((r: Row & { season?: number | null }) => ({ ...r, line: { ...r.line, seasons: r.line.seasons ?? [] }, seasons: r.seasons ?? (r.season ? [r.season] : []) })) };
   } catch {
     // Not readable: start over.
   }
@@ -64,11 +67,11 @@ export function Paste() {
       <main>
         <p>Paste the shows or games you've finished. We'll tell you when there's a new season or a sequel.</p>
         <Choice label="What's in the list?" value={kind} options={[["show", "Shows"], ["game", "Games"]]} onPick={setKind} />
-        <Field label="Your list" hint={`One on each line.${kind === "show" ? " Add the last season you finished if it isn't the latest." : ""}`}>
+        <Field label="Your list" hint={`One on each line.${kind === "show" ? " Add the seasons you finished if it isn't just the latest." : ""}`}>
           {(id) => <textarea id={id} value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder={kind === "show" ? "e.g.\nSeverance season 2\nThe Bear\nFargo s1-4" : "e.g.\nOvercooked 2\nIt Takes Two\nPortal 2"} autoCapitalize="words" autoCorrect="off" spellCheck={false} />}
         </Field>
         {many && <p className="bad">That's {lines.length} lines. You can add up to {MOST_LINES} at once, so save the rest for a second list.</p>}
-        <button className="btn main tall" disabled={!lines.length || many} onClick={() => setRows(lines.map((line, id) => ({ id, line, state: "waiting", found: [], pick: null, info: null, season: null })))}>
+        <button className="btn main tall" disabled={!lines.length || many} onClick={() => setRows(lines.map((line, id) => ({ id, line, state: "waiting", found: [], pick: null, info: null, seasons: [] })))}>
           {lines.length ? `Look up ${lines.length === 1 ? "1" : `all ${lines.length}`}` : "Look them up"}
         </button>
       </main>
@@ -77,13 +80,17 @@ export function Paste() {
 }
 
 const NOTHING: FoundShow = { about: "", seasons: [], wide: null };
-/** The season a line named, or the latest one they could have finished. */
-const seasonOf = (line: Line, info: FoundShow) => (line.season && (!info.seasons.length || info.seasons.some((x) => x.number === line.season)) ? line.season : (lastFinished(info)?.number ?? line.season ?? 1));
+/** The seasons a line named, or else the latest one they could have finished. */
+const seasonsOf = (line: Line, info: FoundShow) => {
+  if (line.all && info.seasons.length) return everySeason(info);
+  const named = line.seasons.filter((n) => !info.seasons.length || info.seasons.some((x) => x.number === n));
+  return named.length ? named : [lastFinished(info)?.number ?? line.seasons.at(-1) ?? 1];
+};
 
 async function choose(line: Line, f: Found): Promise<Partial<Row>> {
-  if (f.kind !== "show") return { state: "ready", pick: f, info: null, season: null };
+  if (f.kind !== "show") return { state: "ready", pick: f, info: null, seasons: [] };
   const info = f.sourceId ? await api<FoundShow>("GET", `/seasons/${f.sourceId}`) : NOTHING;
-  return { state: "ready", pick: f, info, season: seasonOf(line, info) };
+  return { state: "ready", pick: f, info, seasons: seasonsOf(line, info) };
 }
 async function look(kind: Kind, line: Line): Promise<Partial<Row>> {
   const found = line.name.length < 2 ? [] : await api<Found[]>("GET", `/find?kind=${kind}&q=${encodeURIComponent(line.name)}`);
@@ -133,15 +140,17 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
     }
     setPicking(null);
   };
+  // A show has a card in History for each season.
+  const total = ready.reduce((n, r) => n + (r.pick!.kind === "show" ? r.seasons.length : 1), 0);
+  const none = ready.find((r) => r.pick!.kind === "show" && !r.seasons.length);
   const add = async () => {
     const before = s.history.length;
     const next = await act("/past", {
-      titles: ready.map((r) => toAdd(r.pick!, r.info, r.pick!.kind === "show" ? { season: r.season ?? 1, episodes: r.info?.seasons.find((x) => x.number === r.season)?.episodes ?? null } : {})),
+      titles: ready.map((r) => toAdd(r.pick!, r.info, r.pick!.kind === "show" ? { seasons: picks(r.info, r.seasons) } : {})),
     });
     if (!next) return;
     const added = next.history.length - before;
-    const already = ready.length - added;
-    say([added ? `Added ${added} to History.` : "", already ? `${added ? already : already === 1 ? "That" : `All ${already}`} ${already === 1 ? "was" : "were"} already there.` : ""].filter(Boolean).join(" "));
+    say(addedText(added, total - added, kind === "show"));
     const left = rows.filter((r) => r.state !== "ready");
     if (left.length) return setRows(() => left);
     keep(s.me.id, null);
@@ -191,14 +200,15 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
         {ready.length > 0 && (
           <section className="stack">
             <h2 className="big">Ready to add</h2>
-            {kind === "show" && <p>Pick the last season you finished. We'll tell you when the next one is out.</p>}
+            {kind === "show" && <p>Tap the seasons you finished. We'll tell you when the next one is out.</p>}
             <div className="items">{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
           </section>
         )}
         {ready.length > 0 ? (
           <div className="under">
-            <button className="btn main tall" disabled={busy || waiting.length > 0 && !stopped} onClick={add}>
-              {waiting.length && !stopped ? `Looking up ${waiting.length} more` : `Add ${ready.length} to History`}
+            {none && <p className="bad">Tap a season of {none.pick!.name}, or leave it out.</p>}
+            <button className="btn main tall" disabled={busy || !!none || waiting.length > 0 && !stopped} onClick={add}>
+              {waiting.length && !stopped ? `Looking up ${waiting.length} more` : `Add ${total}${kind === "show" ? (total === 1 ? " season" : " seasons") : ""} to History`}
             </button>
           </div>
         ) : !rows.length && <button className="btn main tall" onClick={over}>Paste another list</button>}
@@ -227,18 +237,13 @@ function Which({ r, loading, pick, name, drop }: { r: Row; loading: boolean; pic
 
 function Ready({ r, put, drop }: { r: Row; put: (more: Partial<Row>) => void; drop: () => void }) {
   const f = r.pick!;
-  const list = r.info?.seasons ?? [];
   return (
     <div className="item">
       <Thumb t={f} size="s" />
       <div className="lines" style={{ gap: "0.25rem" }}>
         <Name as="h3" most={1.4}>{f.name}</Name>
         {f.about && <span>{f.about}</span>}
-        {f.kind === "show" && (
-          <select value={r.season ?? 1} onChange={(e) => put({ season: Number(e.target.value) })} aria-label={`The last season of ${f.name} you finished`}>
-            {list.length ? list.filter((x) => x.out || x.number === r.season).map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>) : Array.from({ length: Math.max(30, r.season ?? 1) }, (_, i) => <option key={i} value={i + 1}>Season {i + 1}</option>)}
-          </select>
-        )}
+        {f.kind === "show" && <SeasonPicker name={f.name} info={r.info} picked={r.seasons} onPick={(seasons) => put({ seasons })} />}
         <div className="bar">
           {r.found.length > 0 && <button className="link" onClick={() => put({ state: "check", pick: null })} aria-label={`${f.name} isn't the right one`}>Not the right one</button>}
           <button className="link" onClick={drop} aria-label={`Leave out ${f.name}`}>Leave it out</button>

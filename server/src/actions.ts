@@ -67,9 +67,10 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finish
 }
 
 /** Adds what they'd already finished before they had this, and answers with where to look for what's next. Repeats are passed over. */
-export function addPast(ctx: Ctx, list: NewTitle[]): string[] {
+export function addPast(ctx: Ctx, lines: NewTitle[][]): string[] {
+  const list = lines.flat();
   if (!list.length) throw new HttpError(400, "There's nothing to add yet.");
-  if (list.length > MOST_LINES) throw new HttpError(400, `That's more than ${MOST_LINES} at once. Add the rest after.`);
+  if (lines.length > MOST_LINES) throw new HttpError(400, `That's more than ${MOST_LINES} at once. Add the rest after.`);
   return tx(ctx.db, () => {
     const added: string[] = [];
     // Last one first, so History shows them in the order they were pasted.
