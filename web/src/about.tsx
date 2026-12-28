@@ -41,8 +41,8 @@ export function WhatAbout({ t }: { t: Told }) {
   return <Words t={t} about={about} error={error} />;
 }
 
-/** Behind a tap, on a card and on the page for what's on. */
-export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: Told; from?: string }) {
+/** Behind a tap, on the page for what's on. */
+export function TitleAbout({ t }: { t: Told }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState<About | null>(null);
   const [error, setError] = useState("");
@@ -50,7 +50,7 @@ export function TitleAbout({ t, from = `/titles/${t.id}` }: { t: Told; from?: st
     setOpen(!open);
     if (open || about) return;
     setError("");
-    api<About>("GET", `${from}/about`).then(setAbout, (e) => setError(messageOf(e)));
+    api<About>("GET", `/titles/${t.id}/about`).then(setAbout, (e) => setError(messageOf(e)));
   };
   return (
     <>

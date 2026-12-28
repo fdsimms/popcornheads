@@ -124,7 +124,7 @@ describe("suggestions", () => {
     const { group_id } = a.db.prepare("SELECT group_id FROM people LIMIT 1").get() as { group_id: string };
     await suggest(a.db, a.sources, group_id, a.now);
     const [x] = (await a.Ana.state()).suggestions;
-    expect(Object.keys(x).sort()).toEqual(["art", "because", "colors", "hours", "id", "kind", "name", "nights", "whereOn", "wide"]);
+    expect(Object.keys(x).sort()).toEqual(["after", "art", "because", "colors", "hours", "id", "kind", "name", "nights", "whereOn", "wide"]);
     const other = a.device();
     await other.post("/api/groups", { setup: "letmein", email: "xan@example.com", emailCode: await a.codeFor(other, "xan@example.com", { setup: "letmein" }), name: "Xan", box: 0, tz: "Europe/London" });
     expect((await other.state()).suggestions).toEqual([]);

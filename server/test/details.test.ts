@@ -72,7 +72,7 @@ describe("asking IGDB and TMDB", () => {
   it("still finds a game when IGDB is down", async () => {
     const entity = { id: "Q1", labels: { en: { value: "Lantern" } }, claims: { P5794: [{ mainsnak: { datavalue: { value: "lantern" } } }] } };
     const wikidata = (async (url: string) => answer(url.includes("list=search") ? { query: { search: [{ title: "Q1" }] } } : { entities: { Q1: entity } })) as typeof fetch;
-    const down = { like: async () => [], games: async () => Promise.reject(new Error("down")) };
+    const down = { like: async () => [], trailer: async () => null, games: async () => Promise.reject(new Error("down")) };
     expect(await liveSources("test", wikidata, { igdb: down }).findGames("lantern")).toMatchObject([{ name: "Lantern", art: null, hours: null }]);
   });
 });

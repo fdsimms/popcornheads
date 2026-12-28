@@ -26,7 +26,7 @@ import { pushNow } from "./notices.ts";
 import { createPings } from "./pings.ts";
 import type { On } from "./places.ts";
 import { type PushSender, subscribe, unsubscribe } from "./push.ts";
-import { type PersonRow, type ReleaseRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
+import { type PersonRow, type ReleaseRow, type SuggestionRow, type TitleRow, getGroup, getNow, getPeople, getTitle } from "./rows.ts";
 import { PICTURE_HOSTS, type Sources, isPicture, seasonChoices } from "./sources.ts";
 import * as questions from "./questions.ts";
 import * as weekly from "./weekly.ts";
@@ -364,6 +364,10 @@ export function createApp(deps: Deps) {
   });
   const read = (id: string) =>
     sources.about(id).catch(() => {
+      throw new HttpError(502, "Couldn't look that up right now. Try again in a minute.");
+    });
+  const more = (x: ReleaseRow | SuggestionRow, season: number | null) =>
+    sources.more(x.kind as "show" | "game" | "movie", x.source_id, season).catch(() => {
       throw new HttpError(502, "Couldn't look that up right now. Try again in a minute.");
     });
   // A game or a movie that's being added. A show's comes with its seasons.
@@ -744,6 +748,12 @@ export function createApp(deps: Deps) {
     db.prepare("UPDATE releases SET hidden = 1 WHERE id = ?").run(release(ctx, id).id);
   });
 
+  me.get("/releases/:id/about", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    const r = release(c.get("ctx"), c.req.param("id"));
+    return c.json(await more(r, r.season));
+  });
+
   // Suggestions
   change("/suggestions/:id/shelve", async (ctx, _b, id) => {
     await shelveSuggestion(ctx, sources, id);
@@ -752,8 +762,8 @@ export function createApp(deps: Deps) {
   me.get("/suggestions/:id/about", async (c) => {
     guard(c, looks, c.get("ctx").me!.id);
     const s = getSuggestion(c.get("ctx"), c.req.param("id"));
-    const show = s.source === "tvmaze" ? ((await sources.show(s.source_id))?.about ?? "") : await read(s.source_id);
-    return c.json({ show, season: "" } satisfies About);
+    // A show goes on the shelf at its first season.
+    return c.json(await more(s, s.kind === "show" ? 1 : null));
   });
 
   // Settings

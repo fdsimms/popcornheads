@@ -151,10 +151,10 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications in a browser and on the Home Screen. Without both, Settings doesn't offer them there. |
 | `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, trailers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `KLIPY_API_KEY` | GIFs in the chat, from [KLIPY](https://partner.klipy.com). Searches go through the server, and phones load the GIFs from KLIPY. Without it, there's no GIF button. |
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Where photos and videos from the chat are kept ("Photos and videos" below). Without the first four, photos are kept beside the database and there's no way to send a video. The region is `auto` unless set. |
-| `TMDB_API_KEY` | Movie posters and lengths, and shows and movies like the ones you've finished, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, there are none of them. |
+| `TMDB_API_KEY` | Movie posters, lengths and casts, trailers for movies and shows, and shows and movies like the ones you've finished, from [TMDB](https://www.themoviedb.org): the API key or the read access token. Without it, there are none of them. |
 | `LOOKUP_CONTACT` | An address or email told to TVmaze and Wikidata with each lookup, which Wikidata asks of busy apps. Nothing is told unless you set it. |
 | `BACKUP_DIR`, `BACKUP_KEEP` | Where the daily copies of the database go, and how many are kept. |
 | `PORT` | 8787 unless set. |
@@ -288,5 +288,6 @@ Movies are looked up on Wikidata too, and a game's or a movie's description is t
 [Wikipedia](https://en.wikipedia.org) article, keeping only what it is and what happens. Only the names searched for, and which of
 the results was picked, are sent to them. With the keys below set, game covers and times to beat come from IGDB, and movie posters and lengths from TMDB.
 Each is only asked about the thing Wikidata names there, not what was typed. Both are also asked what's like the things you've finished, and TMDB finds a show by its IMDb number.
+A suggestion's page asks TVmaze, Wikidata, TMDB or IGDB for its cast, genres and trailer, and the trailer opens on YouTube when tapped.
 A page is drawn in the colors of its show's picture, which the server reads once. Volunteers keep both up to date, so a date can be missing or late, games most of all.
 Where a show is comes from TVmaze too, and is often the channel it first aired on, so anyone can change it.
