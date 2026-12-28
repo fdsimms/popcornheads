@@ -48,7 +48,7 @@ export function Idea({ t }: { t: Title }) {
   return (
     <Card
       t={t} opens={t}
-      over={t.notOut && <Curtain on={t.notOut.on} today={s.today} name={t.name} />}
+      over={t.notOut && !t.art && <Curtain on={t.notOut.on} today={s.today} name={t.name} />}
       first={kindText(t) && <span className="b">{kindText(t)}</span>}
       on={<>
         {waiting !== null && <Cobweb />}
