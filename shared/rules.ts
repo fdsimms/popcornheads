@@ -1,4 +1,4 @@
-import type { Night, ReleaseState, Title, Vote, When } from "./types.ts";
+import type { Night, Release, ReleaseState, State, Title, Vote, When } from "./types.ts";
 
 // The rules the group agreed on, and the dates they're worked out from. Nothing here reads a clock or a database:
 // `today` is always passed in, as the group's own day (YYYY-MM-DD).
@@ -132,6 +132,8 @@ export const oneNight = (t: Pick<Title, "kind" | "nights">) => t.kind === "movie
 
 /** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
 export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
+/** The ideas a vote would be on: everything on the shelf that's out, and isn't set for a night already. */
+export const upForVote = (s: Pick<State, "shelf" | "night" | "after">): Title[] => s.shelf.filter((t) => !t.notOut && !nightFor([s.night, s.after], t.id));
 
 // ===== What they're watching =====
 
@@ -279,6 +281,14 @@ function guessEnd(startOn: string, dates: string[], order: number | null, before
   const mine = dates.length >= 3 ? pace(dates) : null;
   const each = mine ?? pace([...(before?.dates ?? [])].sort());
   return each === null ? null : addDays(startOn, Math.round(each * (order - 1)));
+}
+
+/** A new season or a sequel worth saying on Now: out in the last two months, and not on the shelf already, where it's one of the ideas (the owner's
+ * choice, 28 December 2026, over saying it for the whole two months). Something older that they'd missed is on Suggestions, but it isn't news. */
+export function isNews(r: Pick<Release, "state" | "startOn" | "endOn" | "when" | "maybe" | "onShelf">, today: string): boolean {
+  if (r.maybe || r.onShelf) return false;
+  const on = r.state === "out" ? r.endOn : r.state === "early" || (r.state === "airing" && r.when === "start") ? r.startOn : null;
+  return !!on && on.length === 10 && daysBetween(on, today) <= 60;
 }
 
 /** Whether something should go on the shelf now, given what the group chose for it. */
