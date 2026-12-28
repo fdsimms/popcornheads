@@ -160,7 +160,7 @@ export function startWatching(ctx: Ctx, id: string, watched?: number) {
     const was = getNow(db, group.id);
     if (was) {
       endNights(ctx);
-      db.prepare("UPDATE titles SET status = 'aside' WHERE id = ?").run(was.id);
+      db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(was.id);
     } else {
       // Anything picked for later goes back on the shelf, since this is what's on instead.
       db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
@@ -187,7 +187,7 @@ export function takeBreak(ctx: Ctx) {
     const off = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
     tellOfGuests(ctx, off, OFF);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
-    db.prepare("UPDATE titles SET status = 'aside' WHERE id = ?").run(t.id);
+    db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(t.id);
     if (!getRound(db, group.id) && votable(ctx).length) return startRound(ctx, `${t.name} is on a break.`);
     // With no vote to say so, a night that was set is still news.
     if (off.length) tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "See it", path: "/" });

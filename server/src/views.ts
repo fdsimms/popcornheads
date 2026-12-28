@@ -64,7 +64,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   why: t.why,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
-  back: t.status === "aside" && t.back_on && t.back_on >= ctx.today.slice(0, 7) ? t.back_on : null,
+  back: t.status === "aside" && t.back_on && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
   hasAbout: t.source !== null,
   addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
   notOut: t.status === "shelf" && !isOut(t, ctx.today) ? { on: t.out_on } : null,

@@ -13,7 +13,7 @@ import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
 import { dueOn, isRight } from "../../../shared/questions.ts";
-import { comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
+import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
 
 /**
@@ -213,14 +213,14 @@ function Aside({ t }: { t: OneTitle }) {
     <div className="stack">
       <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>{s.now ? "Switch to this" : t.kind === "game" ? "Start playing again" : "Start watching again"}</button>
       {s.now && <span>{s.now.name} moves to Also on, and the nights you've set are for {t.name}.</span>}
-      <Field label="When is it back?" optional>
+      {t.back?.length === 10 ? <span className="b">{backText(t.back, s.today)}</span> : <Field label="When is it back?" optional>
         {(id) => (
           <select id={id} value={t.back ?? ""} onChange={(e) => void act(`/titles/${t.id}/back`, { month: e.target.value || null })}>
             <option value="">Pick a month</option>
             {comingMonths(s.today).map((m) => <option key={m} value={m}>{monthText(m)}</option>)}
           </select>
         )}
-      </Field>
+      </Field>}
     </div>
   );
 }

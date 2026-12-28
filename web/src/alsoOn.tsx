@@ -1,7 +1,7 @@
 import { useApp } from "./app.tsx";
 import { titlePath } from "./opening.tsx";
 import { A } from "./route.tsx";
-import { monthText } from "../../shared/rules.ts";
+import { backText } from "../../shared/rules.ts";
 import type { Title } from "../../shared/types.ts";
 
 /** How far one that's waiting has got. */
@@ -27,7 +27,7 @@ export function AlsoOn() {
               <A href={titlePath(t)} className="tight">
                 <h3>{t.name}</h3>
                 {farText(t) && <span>{farText(t)}</span>}
-                {t.back && <span className="g">Back in {monthText(t.back)}</span>}
+                {t.back && <span className="g">{backText(t.back, s.today)}</span>}
               </A>
               <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/start`)} aria-label={s.now ? `Switch to ${t.name}` : `Put ${t.name} on Now`}>{s.now ? "Switch" : "Put it on Now"}</button>
             </div>

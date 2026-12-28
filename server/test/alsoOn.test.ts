@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setup } from "./helpers.ts";
+import { checkBack } from "../src/back.ts";
+import { setup, show as facts } from "./helpers.ts";
 
 const show = (name: string, more: Record<string, unknown> = {}) => ({ kind: "show", name, season: 1, episodes: 18, to: "now", ...more });
 
@@ -67,5 +68,36 @@ describe("more than one thing on", () => {
     const { a } = await halfway();
     await a.Ben.post("/api/titles", show("Moss", { to: "shelf" }));
     expect((await a.Ana.post("/api/break")).round!.options.map((t) => t.name)).toEqual(["Moss"]);
+  });
+});
+
+describe("when one that's waiting is back", () => {
+  /** A show nine episodes in, whose tenth is in February. */
+  async function waiting() {
+    const a = await setup();
+    const real = facts("silo");
+    const episodes = Array.from({ length: 18 }, (_, i) => ({ number: i + 1, name: "", on: i < 9 ? "2026-11-01" : "2027-02-04" }));
+    a.sources.shows.set("1", { ...real, id: "1", seasons: [{ ...real.seasons[0], number: 1, episodes }] });
+    const s = await a.Ana.post("/api/titles", show("Low Tide", { watched: 9, source: "tvmaze", sourceId: "1" }));
+    return { a, id: s.now!.id };
+  }
+  it("is looked up, and everyone is told on the day", async () => {
+    const { a } = await waiting();
+    expect((await a.Ana.post("/api/break")).aside[0].back).toBe("2027-02-04");
+    const said = () => a.told("Ben").filter((x) => x === "Low Tide is back").length;
+    // Early in the morning there, and then later, twice.
+    a.go("2027-02-04T12:00:00Z");
+    await checkBack(a.db, a.sources, a.now);
+    expect(said()).toBe(0);
+    a.go("2027-02-04T15:00:00Z");
+    await checkBack(a.db, a.sources, a.now);
+    await checkBack(a.db, a.sources, a.now);
+    expect(said()).toBe(1);
+  });
+  it("goes by what somebody said when there's no date", async () => {
+    const { a, id } = await waiting();
+    a.sources.down = true;
+    await a.Ana.post("/api/break");
+    expect((await a.Ana.post(`/api/titles/${id}/back`, { month: "2027-03" })).aside[0].back).toBe("2027-03");
   });
 });
