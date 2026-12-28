@@ -249,7 +249,7 @@ function SignOut() {
   };
   return (
     <section className="stack">
-      {!!groups?.length && <p>You'll be signed out of all your groups on this device.</p>}
+      {groups?.some((g) => !g.email) && <p>You'll be signed out of all your groups on this device.</p>}
       <p>{s.me.email ? `You can sign back in with ${s.me.email}.` : "You haven't added your email, so you'll need a link from someone in the group to get back in."}</p>
       <button className="btn main" disabled={busy} onClick={() => void out()}>Sign out on this device</button>
     </section>

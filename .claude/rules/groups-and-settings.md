@@ -42,6 +42,9 @@ paths:
   first, and only `keys.ts` reads or writes it. A connection that stays open is held to the one key it was opened with, or somebody who's removed would go on
   hearing that group through another they're in. Opening another group loads the page again. Anything a device keeps for itself about a group goes under who it's
   for (`keyOf`, `Paste.tsx`), and a link in a message says who it's for (`as`, `notices.ts`), so it opens the group it's about.
+- **Your groups lists every group your email is in, and says which ones this device isn't signed in to** (`elsewhere`, `members.ts`). It used to leave those out, so a
+  group started on a phone was missing on a computer with nothing said. Tapping one emails a code rather than opening it, because a device that came in by a
+  link has never shown that the email is theirs.
 - **Notifications come from the group that's open on a device** (`bringPush`, `web/src/push.ts`), so tapping one never opens the wrong group. The others' go to email.
 - **Only the last person in a group can delete it** (`deleteGroup`, `members.ts`), so nobody's History goes with somebody else's tap. A new table goes with its group
   by `ON DELETE CASCADE`, and `server/test/groups.test.ts` says so when something is left behind.

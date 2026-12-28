@@ -40,15 +40,21 @@ const waiting = {
       return "";
     }
   },
-  set(to: string) {
+  set(to: string, page = location.pathname) {
     try {
-      if (to) localStorage.setItem(this.key, JSON.stringify({ to, page: location.pathname, at: Date.now() }));
+      if (to) localStorage.setItem(this.key, JSON.stringify({ to, page, at: Date.now() }));
       else localStorage.removeItem(this.key);
     } catch {
       // Storage is full or off. They can ask for another code.
     }
   },
 };
+
+/** Sends a code to an email that's known already, so an `EmailCode` with `remember` on `page` starts by asking for it. */
+export async function codeFor(email: string, page: string) {
+  await api("POST", "/code", { email });
+  waiting.set(email, page);
+}
 
 /**
  * Asks for an email, sends it a code, and asks for that: for signing in, joining, starting a group and changing an address. `ask`

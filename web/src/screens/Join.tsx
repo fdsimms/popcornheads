@@ -34,11 +34,11 @@ export function Carton({ name, sub = "Decide together what to watch or play next
 }
 
 /** Email, then code. The same for signing in and for joining: whether they're in the group already decides what comes next. */
-function Door({ invite, hint, onIn, onJoin }: { invite?: string; hint: string; onIn: () => unknown; onJoin?: (c: Checked) => void }) {
+function Door({ invite, as, hint, onIn, onJoin }: { invite?: string; /** Who they've said they are already, when that was picked before this. */ as?: string | null; hint: string; onIn: () => unknown; onJoin?: (c: Checked) => void }) {
   // Only when one email is in more than one group.
   const [which, setWhich] = useState<{ checked: Checked; groups: Membership[] } | null>(null);
   const [error, setError] = useState("");
-  const enter = async (checked: Checked, person?: string) => {
+  const enter = async (checked: Checked, person = as) => {
     const r = await api<SignedIn>("POST", "/sign-in", { ...checked, invite, person });
     if ("ok" in r) await welcome(onIn);
     else if ("join" in r) onJoin?.(checked);
@@ -158,11 +158,11 @@ export function In({ token, as, to }: { token: string; as: string | null; to: st
 }
 
 /** Someone the server doesn't know: signed out, or on a new device. The Home Screen app on an iPhone starts out here even when Safari is signed in. */
-export function Out({ onIn, more }: { onIn: () => unknown; /** For someone who's in a group here already, and is getting into another. */ more?: boolean }) {
+export function Out({ onIn, more, as }: { onIn: () => unknown; /** For someone who's in a group here already, and is getting into another. */ more?: boolean; as?: string | null }) {
   return (
     <Carton name="Popcornheads">
       <h2>{more ? "Sign in to another group" : "Sign in"}</h2>
-      <Door hint={more ? "Use the email you joined that group with." : "Use the email you joined with."} onIn={onIn} />
+      <Door hint={more ? "Use the email you joined that group with." : "Use the email you joined with."} as={as} onIn={onIn} />
       <div className="stack">
         <p>New here? Open the invite link your group sent you.</p>
         <A href="/start" className="btn">
@@ -173,8 +173,8 @@ export function Out({ onIn, more }: { onIn: () => unknown; /** For someone who's
     </Carton>
   );
 }
-/** `/sign-in`, from Settings. */
-export const SignIn = () => <Out more onIn={() => go("/", true)} />;
+/** `/sign-in`, from Settings. `as` is who they are in the group they tapped there, and its code is on the way by now. */
+export const SignIn = ({ as }: { as: string | null }) => <Out more as={as} onIn={() => go("/", true)} />;
 
 export function Start() {
   const [needsCode, setNeedsCode] = useState(false);
