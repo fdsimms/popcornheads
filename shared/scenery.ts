@@ -108,7 +108,7 @@ export const THINGS = [
   { id: "sofa", name: "Sofa", from: "paris", background: "apartment", half: 108, tall: 106, at: [384, -128], first: true },
   { id: "clothes-rack", name: "Clothes rack", from: "paris", background: "apartment", half: 88, tall: 222, at: [554, -150], first: true },
   { id: "dress-form", name: "Dress form", from: "paris", background: "apartment", half: 60, tall: 238, at: [213, -150], first: true },
-  { id: "champagne-cart", name: "Champagne cart", from: "paris", background: "apartment", half: 74, tall: 180, at: [76, -150] },
+  { id: "champagne-cart", name: "Bar cart", from: "paris", background: "apartment", half: 74, tall: 180, at: [76, -150] },
   { id: "dressing-table", name: "Dressing table", from: "paris", background: "apartment", half: 70, tall: 214, at: [698, -150] },
   { id: "ring-light", name: "Ring light", from: "paris", background: "apartment", half: 62, tall: 248, at: [698, -150] },
   { id: "bouquet", name: "Bouquet", from: "paris", background: "apartment", half: 72, tall: 244, at: [76, -150] },
@@ -182,6 +182,23 @@ export const wayOf = (p: Pick<Placed, "x">) => (p.x > WIDE / 2 ? "left" : "right
 
 /** Something as it is when it's first put there. */
 export const fresh = (id: ThingId): Placed => ({ id, x: thingFor(id).at[0], y: thingFor(id).at[1], flip: false, words: id === "camp-sign" ? "Camp" : "" });
+/**
+ * Something as it goes in with what's there already. Two things can have the same spot, as the bar cart and the bouquet do, because there isn't room for all of
+ * them. When something is in its spot, one of those goes where there's room, or it would be put right on top of that. With no room left, it's where nothing is hidden more than it has to be.
+ */
+export function freshBeside(id: ThingId, things: readonly Placed[]): Placed {
+  const p = fresh(id), { half } = thingFor(id), over = (at: Placed) => Math.max(0, ...things.filter((q) => q.id !== id).map((q) => covers(at, q)));
+  if (!THINGS.some((t) => t.id !== id && String(t.at) === String(thingFor(id).at)) || over(p) < 0.02) return p;
+  return Array.from({ length: Math.floor((WIDE - 2 * half) / 2) + 1 }, (_, i) => ({ ...p, x: half + i * 2 }))
+    .map((at) => ({ at, over: over(at), far: Math.abs(at.x - p.x) }))
+    .reduce((a, b) => (b.over < a.over || (b.over === a.over && b.far < a.far) ? b : a)).at;
+}
+/** How much of the smaller of two things is over the other, from 0 to 1, going by how big they are. */
+export function covers(a: Placed, b: Placed): number {
+  const [m, n] = [a, b].map((p) => ({ x: p.x, y: p.y, half: thingFor(p.id).half * sizeAt(p.y), tall: thingFor(p.id).tall * sizeAt(p.y) }));
+  const wide = Math.min(m.x + m.half, n.x + n.half) - Math.max(m.x - m.half, n.x - n.half), tall = Math.min(m.y, n.y) - Math.max(m.y - m.tall, n.y - n.tall);
+  return (Math.max(0, wide) * Math.max(0, tall)) / Math.min(m.half * 2 * m.tall, n.half * 2 * n.tall);
+}
 /** What's there until somebody changes it. */
 export const startWith = (t: On | null): Placed[] => thingsFor(t).filter((t) => t.first).map((t) => fresh(t.id));
 /** One thing somebody put somewhere, or null when it makes no sense. */
