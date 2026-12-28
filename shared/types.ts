@@ -516,6 +516,8 @@ export interface FoundSeason {
   out: boolean;
   /** Every episode is out, so they could have finished it. */
   over: boolean;
+  /** The year it started. */
+  year: string | null;
   /** What happens going in, when TVmaze says. It can give away the seasons before, so it waits for a tap. */
   about: string;
 }

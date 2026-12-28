@@ -1,4 +1,4 @@
-import { addTitle } from "./actions.ts";
+import { addTitle, changeSeason } from "./actions.ts";
 import type { Ctx } from "./context.ts";
 import { HttpError } from "./errors.ts";
 import { hasSeenOne } from "./questions.ts";
@@ -32,10 +32,20 @@ export async function moreOf(ctx: Ctx, sources: Sources, id: string): Promise<Sh
     minutes: mine?.minutes ?? null,
     seasons: seasonChoices(show, ctx.today)
       .filter((x) => x.number !== t.season)
-      .map((x) => ({ number: x.number, episodes: x.episodes, out: x.out, year: startOf(show.seasons.find((y) => y.number === x.number)!)?.slice(0, 4) ?? null, id: here.get(x.number) ?? null })),
+      .map((x) => ({ number: x.number, episodes: x.episodes, out: x.out, year: x.year, id: here.get(x.number) ?? null })),
   };
 }
 const startOf = (x: ShowFacts["seasons"][number]) => [...x.dates].sort()[0] ?? x.startOn;
+
+/** Puts right which season something on Now or the shelf is. One that was typed by name has nothing to look up. */
+export async function whichSeason(ctx: Ctx, sources: Sources, id: string, season: unknown) {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (t?.source !== "tvmaze") return changeSeason(ctx, id, season, null);
+  const { show } = await lookedUp(ctx, sources, id);
+  const x = seasonChoices(show, ctx.today).find((y) => y.number === season);
+  if (!x) throw new HttpError(404, "Couldn't find that season anymore.");
+  changeSeason(ctx, id, season, x);
+}
 
 /**
  * Puts another season of the same show on the shelf, as the idea of whoever tapped it, or straight in History when they've `watched` it, as
