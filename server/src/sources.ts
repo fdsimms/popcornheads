@@ -195,7 +195,7 @@ export function showFacts(s: any): ShowFacts {
 export const seasonChoices = (s: ShowFacts, today: string): FoundSeason[] =>
   s.seasons.map((x, i) => {
     const { state } = seasonDates(x, s.seasons[i - 1] ?? null, today);
-    return { number: x.number, episodes: episodeCount(x, state), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today), over: state === "out", about: x.about };
+    return { number: x.number, episodes: episodeCount(x, state), out: x.dates.some((d) => hasCome(d, today)) || hasCome(x.startOn, today), over: state === "out", about: x.about, year: ([...x.dates].sort()[0] ?? x.startOn)?.slice(0, 4) ?? null };
   });
 
 // ===== Wikidata =====

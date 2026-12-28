@@ -43,7 +43,7 @@ import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { checkBack } from "./back.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { loudIn, addSeason, moreOf } from "./titles.ts";
+import { loudIn, addSeason, moreOf, whichSeason } from "./titles.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
 import { putThere, sawUnveiled } from "./unveil.ts";
@@ -481,6 +481,12 @@ export function createApp(deps: Deps) {
     if (!watched) await outSoon(added.id);
     // What's listed with the new seasons should match, and there may be something after one they've watched.
     lookSoon(ctx, [added.sourceId]);
+  });
+  change("/titles/:id/which", async (ctx, b, id) => {
+    if (!looks.take(ctx.me!.id)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
+    await whichSeason(ctx, sources, id, b.season);
+    // Whether it's out, or when it's back, was looked up for the other season.
+    await Promise.all([outSoon(id), backSoon(ctx)]);
   });
   change("/past/:id/remove", (ctx, _b, id) => act.removePast(ctx, id));
 

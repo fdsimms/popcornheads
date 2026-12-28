@@ -56,13 +56,15 @@ const sameAs = (ctx: Ctx, t: NewTitle) =>
     )
     .get(ctx.group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { id: string; status: TitleRow["status"] } | undefined;
 
+const alreadyHere = (t: Pick<NewTitle, "name" | "season">, status: TitleRow["status"]) => {
+  const name = fullName(t);
+  return new HttpError(409, status === "done" ? `You've already finished ${name}. It's in History.` : status === "now" ? `You're watching ${name} now.` : status === "aside" ? `${name} is under Also on.` : `${name} is already on the shelf.`);
+};
+
 export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
   const { db, group } = ctx;
   const same = sameAs(ctx, t);
-  if (same) {
-    const name = fullName(t);
-    throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : same.status === "aside" ? `${name} is under Also on.` : `${name} is already on the shelf.`);
-  }
+  if (same) throw alreadyHere(t, same.status);
   const id = newId();
   db.prepare(
     `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, hours, where_on, art, wide, source, source_id, added_by, why, status, watched, finished_on, created_at)
@@ -232,6 +234,32 @@ const current = (ctx: Ctx) => {
   if (!t) throw new HttpError(409, "Nothing is on right now.");
   return t;
 };
+
+/**
+ * It's a different season than they said when they added it: nobody is sure which one they're on until it's playing. What they've watched and
+ * said goes with it, since it was about this season all along. `looked` is what TVmaze has of that season, when the show was looked up.
+ */
+export function changeSeason(ctx: Ctx, id: string, season: unknown, looked: { episodes: number | null; out: boolean } | null) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = getTitle(db, group.id, id);
+    if (!t || t.kind !== "show" || t.status === "done" || t.status === "quit") throw new HttpError(404, "That isn't on Now or the shelf anymore.");
+    const n = count(season, 1, 100);
+    if (n === null) throw new HttpError(400, "Pick a season.");
+    if (n === t.season) return;
+    const same = sameAs(ctx, { kind: "show", name: t.name, season: n, sourceId: t.source_id } as NewTitle);
+    if (same) throw alreadyHere({ name: t.name, season: n }, same.status);
+    // An idea can be for a season that's still to come. Anything they're watching or have picked can't.
+    if (looked && !looked.out && t.status !== "shelf") throw new HttpError(409, "That season isn't out yet.");
+    const episodes = looked ? looked.episodes : t.episodes;
+    if (episodes && t.watched >= episodes) throw new HttpError(409, `Season ${n} has ${episodes} episodes, and you've watched ${t.watched}. Change how many you've watched first.`);
+    // A month somebody said for when it's back stays. A day that was looked up was for the other season.
+    db.prepare("UPDATE titles SET season = ?, episodes = ?, back_on = CASE WHEN length(back_on) = 10 THEN NULL ELSE back_on END, not_out = 0, out_on = NULL, out_set = 0, out_looked_at = NULL WHERE id = ?").run(n, episodes, id);
+    // The season it was can be suggested again, and the one it is now isn't anymore.
+    db.prepare("UPDATE releases SET title_id = NULL WHERE title_id = ?").run(id);
+    db.prepare("UPDATE releases SET title_id = ? WHERE group_id = ? AND source = ? AND source_id = ? AND IFNULL(season, 0) = ?").run(id, group.id, t.source, t.source_id, n);
+  });
+}
 
 /**
  * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,

@@ -3,6 +3,7 @@ import { TitleAbout, WhatAbout } from "../about.tsx";
 import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { askPath, canAsk, titleIn } from "../asking.tsx";
+import { SeasonSetting } from "../whichSeason.tsx";
 import { Fix, Have, useMissing, useNamed } from "../have.tsx";
 import { LoudEpisodes } from "../loud.tsx";
 import { Closes, titlePath } from "../opening.tsx";
@@ -71,7 +72,7 @@ function useAsked<T>(path: string | null, ...when: unknown[]): T | null {
 function useMore(t: OneTitle) {
   const { s } = useApp();
   const seen = s.talked.filter((x) => x.title === t.id && x.done).length, others = [s.now, ...s.aside, ...s.shelf, ...s.history.map((p) => p.title)].map((x) => x?.id).join();
-  const more = useAsked<ShowMore>(t.kind === "show" && t.hasAbout ? `/titles/${t.id}/more` : null, t.watched, seen, others);
+  const more = useAsked<ShowMore>(t.kind === "show" && t.hasAbout ? `/titles/${t.id}/more` : null, t.watched, t.season, seen, others);
   return { more, nameOf: (n: number) => more?.episodes.find((e) => e.number === n)?.name || `Episode ${n}` };
 }
 
@@ -114,7 +115,7 @@ function Waiting({ t }: { t: OneTitle }) {
             : <button className={t.why ? "link" : "btn"} onClick={() => setSaying(true)}>{t.why ? "Change what you said" : "Say why you added it"}</button>)}
         </div>
       )}
-      {t.hasAbout && <Part head="What it's about"><WhatAbout t={t} /></Part>}
+      {t.hasAbout && <Part head="What it's about"><WhatAbout key={t.season} t={t} /></Part>}
       {t.kind === "game" && <Part head="Who has it"><Have t={t} /></Part>}
       <Part head="About it">
         <Facts
@@ -139,6 +140,7 @@ function Waiting({ t }: { t: OneTitle }) {
           <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Change it"}</button>
           {open && (
             <div className="note stack">
+              {t.kind === "show" && <SeasonSetting t={t} more={more} idea={idea} />}
               {t.kind !== "game" && <Fix t={t} always />}
               <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>
               {s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See what to get drawn</A>}
@@ -186,13 +188,14 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
         <Facts rows={[["On", t.whereOn], ["Episodes", episodeLength(more) && `${episodeLength(more)} each`], ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)], ["To beat", t.hours !== null && `About ${hoursText(t.hours)}`], ["Idea from", from], ["", missing && <span className="b">{missing}</span>]]} />
         <div className="tight">
           <Fix t={t} always />
-          {t.hasAbout && <TitleAbout t={t} />}
+          {t.hasAbout && <TitleAbout key={t.season} t={t} />}
         </div>
       </Part>
       {!once && (
         <Part head="Settings">
           {t.kind === "show" && (
             <>
+              <SeasonSetting t={t} more={more} idea={false} />
               <Stepper label="Episodes a night" value={t.perNight} min={1} max={10} onChange={(perNight) => void act(`/titles/${t.id}/edit`, { perNight })} />
               <Stepper label="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} onChange={(episodes) => void act(`/titles/${t.id}/edit`, { episodes })} />
             </>

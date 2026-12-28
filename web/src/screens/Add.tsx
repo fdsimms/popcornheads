@@ -6,6 +6,7 @@ import { A, go } from "../route.tsx";
 import { FoundRow, addedText, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { SeasonPicker, picks } from "../seasons.tsx";
 import { useMissing } from "../have.tsx";
+import { FindSeason } from "../whichSeason.tsx";
 import { WhereOnPick } from "../whereOn.tsx";
 import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { MOST_LINE, gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
@@ -137,6 +138,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
   const known = f.sourceId !== "";
   const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { about: "", seasons: [], wide: null });
   const [season, setSeason] = useState(1);
+  const [finding, setFinding] = useState(false);
   // Something finished can be several seasons at once.
   const [seasons, setSeasons] = useState<number[]>(known ? [] : [1]);
   const [about, setAbout] = useState("");
@@ -187,15 +189,22 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
     if (await act("/titles", body)) done(to === "past" ? `Added ${f.name}.` : "");
   };
   const list = info?.seasons ?? [];
+  // Something they're about to watch is out already, but an idea doesn't have to be.
+  const findable = list.filter((x) => x.out || to === "shelf");
   // What happens going in is read about one season: the latest picked.
   const shown = several ? seasons.at(-1) : season;
   return (
     <>
       <header className="top">
         <div className="bar">
-          <button className="link" onClick={back}>Back</button>
+          <button className="link" onClick={finding ? () => setFinding(false) : back}>Back</button>
         </div>
       </header>
+      {finding ? (
+        <main>
+          <FindSeason seasons={findable} pick={(n) => (choose(n), setFinding(false))} />
+        </main>
+      ) : (
       <main>
         <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
           <Thumb t={f} />
@@ -219,13 +228,16 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
                 {!list.length && seasons.length === 1 && <Episodes value={episodes} onChange={setEpisodes} />}
               </>
             ) : show && (list.length ? (
-              <Field label="Which season?">
-                {(id) => (
-                  <select id={id} value={season} onChange={(e) => choose(Number(e.target.value))}>
-                    {list.map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>)}
-                  </select>
-                )}
-              </Field>
+              <>
+                <Field label="Which season?">
+                  {(id) => (
+                    <select id={id} value={season} onChange={(e) => choose(Number(e.target.value))}>
+                      {list.map((x) => <option key={x.number} value={x.number}>{seasonText(x)}</option>)}
+                    </select>
+                  )}
+                </Field>
+                {findable.length > 1 && <button className="link" onClick={() => setFinding(true)}>Not sure which?</button>}
+              </>
             ) : (
               <>
                 <Stepper label="Season" value={season} min={1} max={60} onChange={setSeason} />
@@ -246,6 +258,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
           </>
         )}
       </main>
+      )}
     </>
   );
 }
