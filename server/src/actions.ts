@@ -623,11 +623,25 @@ export function sayLine(ctx: Ctx, titleId: string, text: unknown) {
   rated(ctx, titleId);
   ctx.db.prepare("UPDATE ratings SET line = ? WHERE title_id = ? AND person_id = ?").run(line(text), titleId, me(ctx).id);
 }
-export function pickFavorite(ctx: Ctx, titleId: string, episode: unknown) {
-  const t = rated(ctx, titleId);
+function setHearts(ctx: Ctx, t: TitleRow, change: (had: number[]) => number[]) {
+  const where = "FROM ratings WHERE title_id = ? AND person_id = ?";
+  const { hearts } = ctx.db.prepare(`SELECT hearts ${where}`).get(t.id, me(ctx).id) as { hearts: string };
+  ctx.db.prepare("UPDATE ratings SET hearts = ? WHERE title_id = ? AND person_id = ?").run(JSON.stringify([...new Set(change(JSON.parse(hearts)))]), t.id, me(ctx).id);
+}
+function episodeOf(t: TitleRow, episode: unknown) {
   const n = t.kind === "show" ? count(episode, 1, t.status === "quit" ? t.watched : (t.episodes ?? 200)) : null;
-  if (n === null && episode !== null) throw new HttpError(400, "Pick an episode you've watched.");
-  ctx.db.prepare("UPDATE ratings SET favorite = ? WHERE title_id = ? AND person_id = ?").run(n, titleId, me(ctx).id);
+  if (n === null) throw new HttpError(400, "Pick an episode you've watched.");
+  return n;
+}
+/** A heart on an episode, or taking it off. Somebody can have as many as they like. */
+export function heartEpisode(ctx: Ctx, titleId: string, episode: unknown, on: unknown) {
+  const t = rated(ctx, titleId), n = episodeOf(t, episode);
+  setHearts(ctx, t, (had) => (on === true ? [...had, n] : had.filter((x) => x !== n)));
+}
+/** From a page opened before there were hearts, which only knows of the first one: it changes that one and leaves the rest. */
+export function pickFavorite(ctx: Ctx, titleId: string, episode: unknown) {
+  const t = rated(ctx, titleId), n = episode === null ? null : episodeOf(t, episode);
+  setHearts(ctx, t, ([, ...rest]) => (n === null ? rest : [n, ...rest]));
 }
 /** Why I added something. Nobody else can say that for me. */
 export function sayWhy(ctx: Ctx, titleId: string, text: unknown) {

@@ -444,6 +444,7 @@ export function createApp(deps: Deps) {
   change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
   change("/titles/:id/rate", (ctx, b, id) => act.rate(ctx, id, b.stars));
   change("/titles/:id/line", (ctx, b, id) => act.sayLine(ctx, id, b.line));
+  change("/titles/:id/heart", (ctx, b, id) => act.heartEpisode(ctx, id, b.episode, b.on));
   change("/titles/:id/favorite", (ctx, b, id) => act.pickFavorite(ctx, id, b.episode));
   change("/titles/:id/why", (ctx, b, id) => act.sayWhy(ctx, id, b.why));
   change("/titles/:id/season", async (ctx, b, id) => {
