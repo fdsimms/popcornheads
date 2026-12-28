@@ -5,6 +5,7 @@ import { CREAM, THIN, strap } from "./draw.ts";
 import { Hut, type Stay } from "./lodger.ts";
 import { useStage } from "./toss.tsx";
 import { napAt } from "../../shared/hut.ts";
+import { raisedBy } from "../../shared/outfit.ts";
 
 // Somebody having a nap in the lean-to, or out of the rain under it (shared/hut.ts), as far as React draws it. What moves them is lodger.ts.
 
@@ -12,7 +13,7 @@ import { napAt } from "../../shared/hut.ts";
 export function useHut({ naps, coming, editing }: { naps?: string; /** What's coming up for the first time (scenery.tsx). */ coming: string; editing: boolean }): Stay | null {
   const { s } = useApp(), stage = useStage();
   const [now, show] = useState<Stay | null>(null), [hut] = useState(() => new Hut(stage, show));
-  hut.people = s.people.map((p) => ({ id: p.id, body: p.outfit.body, away: !!naps && s.exile?.who === p.id }));
+  hut.people = s.people.map((p) => ({ id: p.id, body: p.outfit.body, raised: raisedBy(p.outfit), away: !!naps && s.exile?.who === p.id }));
   const everyone = s.people.map((p) => p.id).join(" "), opened = useRef(false);
   // Nobody is asleep in it while it's still coming up.
   const on = coming.split(" ").includes("lean-to") ? undefined : naps;

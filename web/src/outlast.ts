@@ -1,4 +1,5 @@
 import { CREAM, CYAN, type Cloth, DARK, GOLD, HAIR, type Hat, type Held, LINE, type Point, RED, ROSE, type Round, type Scene, type ShowTitle, type Sides, THIN, bit, cheek, cheeks, inkOf, mix, num, oval, pen, solid, starD, strap, swish, tile, turn, wrapOf } from "./draw.ts";
+import { BAREFOOT, BARELEG, type Shoe, boot } from "./shoes.ts";
 import type { Crab } from "../../shared/crabs.ts";
 import { type Outfit, tuckedIn } from "../../shared/outfit.ts";
 import { BOW, TIP_AT } from "../../shared/tricks.ts";
@@ -559,6 +560,27 @@ export const HANDS = {
   "hermit-crab": { draw: () => `<g class="crab">${hermit()}</g>` },
   "bow-and-arrow": { draw: bow },
 } satisfies Record<string, Held>;
+
+// ===== On their feet =====
+
+const GRASS = "#57A63B", WET_MUD = "#6E4A30", VINE = "#D9A15C", TREAD = "#4B3A33";
+export const SHOES = {
+  "jungle-boots": () =>
+    solid("M-9 9.4V15H-5.4L-4.4 13.4H-1.4L-.4 15H4L5 13.4H8L9 15H13L14 13.4H16.6L17.6 15H20.8V9.4Z", TREAD, THIN) + solid("M-7.4 -13.4Q0 -11.4 7.2 -13.4V-2Q18 0 20.4 7.4V11H-8.6Q-9 0 -7.4 -13.4Z", "#7E9A4E", THIN) +
+    bit("M10.6 .2Q18.4 2.4 19.3 7.6V9.9H9.2Q7.8 4.4 10.6 .2ZM-7.3 1.6Q-2.2 2.6 -2.4 9.9H-7.5Q-7.9 6 -7.3 1.6Z", "#5E4638") + pen("M1.4 -9.4L6.6 -8.6M1.4 -5.4L6.6 -4.6M2.4 -1.2L8.6 -.2", 1.8, "#EFE3B8") + pen("M-6 -9.6Q-3 -8.8 -1 -9M-6.2 -5H-2", 1.2, "#5F7838"),
+  "muddy-boots": () =>
+    boot("#B3713F") + solid("M-10 15Q-11.4 8.4 -7.2 6.4Q-4.6 4.6 -2.4 7Q0 9.4 2.6 6Q5.6 2.4 8.2 6Q10.6 8.6 13 5.4Q16 2 19.2 5.6Q23.4 9.4 22 15Z", WET_MUD, THIN) + bit(oval(-3.6, -3, 1.7) + oval(3.4, -5.4, 1.3) + oval(1.6, 0.6, 1.1), WET_MUD) +
+    pen("M-5.4 9.8Q-3.6 8.6 -2 10M8 8.6Q9.6 11 12 9.4", 1.4, "#94694A") + solid("M16.6 5.8Q19 -2 25 -3.4Q25.2 3 19.6 7.4Z", GRASS, HAIR) + pen("M18.4 5.4Q20.8 1 23.6 -1.8", 1.1, "#2F6B2A"),
+  // Tied on with vines.
+  "leaf-wraps": (skin) =>
+    BARELEG(skin) + solid("M-7 -9.6Q0 -13.4 6.8 -10.2L7.2 -2Q9 1.6 15 2.6Q21 4 25.4 2Q25 9.6 20 12.8Q17.6 14.8 14 14.8H-2.6Q-8.6 14.6 -8.2 8.4Q-7.4 0 -7 -9.6Z", GRASS, THIN) + solid("M-7.6 6Q2 1.6 10 5Q14 8 15.6 14.6H-2.6Q-8.4 14.4 -7.6 6Z", "#7CC24F", HAIR) +
+    pen("M-4.6 11.4Q4 7 12 12.4M2 9.2L1 6M6.6 9.8L6.4 6.4", 1.3, "#3F8A2C") + strap("M-7.4 -4.6Q0 -1.8 7 -5", 2, VINE, HAIR) + strap("M10.6 2.4Q8 8 10.4 14.6", 2, VINE, HAIR) + pen("M5.8 -4.8L10.6 -8M6 -4.4L11.4 -3.4", 1.8, "#A9743A"),
+  "river-sandals": (skin) =>
+    BAREFOOT(skin) + solid("M-9.4 11.4H21.4V15H17L16 13.8H12L11 15H7L6 13.8H2L1 15H-3L-4 13.8H-6.4L-7 15H-9.4Z", "#47525C", THIN) + strap("M15.4 5.8Q12.4 8.4 13.6 11.4", 3.2, CYAN, HAIR) + strap("M7 3.2Q2 6.8 3.4 11.4", 3.2, CYAN, HAIR) +
+    strap("M-7.2 5.4Q-1 .6 4.6 -.8", 3, CYAN, HAIR) + strap("M-7.2 5.4Q-7.6 8 -7.4 11", 3, CYAN, HAIR) + solid(tile(1, 5.6, 4.6, 3.6, 1), CREAM, 1.2),
+  // One has hold of each foot, and nothing gets it off, so these aren't in shared/crabs.ts with the ones that popcorn knocks down.
+  crabs: (skin, side) => BAREFOOT(skin) + turn(`translate(16.6 2.4) rotate(${side > 0 ? 16 : 8})`, part(side > 0 ? "climb" : "climb later", crabArt({ kind: side > 0 ? "rusty" : "spooky", pose: "proud", lead: 1, k: 0.62 }))),
+} satisfies Record<string, Shoe>;
 
 /** The leaves at one end of the title: `s` is -1 on the left. */
 const LEAVES = (s: number) => split(s * 20, 26, s * 34, 24, FERN) + split(s * -12, 35, s * -25, 16.5, LEAF);

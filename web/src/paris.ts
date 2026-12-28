@@ -1,4 +1,5 @@
 import { CREAM, type Cloth, DARK, EY, GOLD, HAIR, type Hat, type Held, RED, ROSE, type Scene, type ShowTitle, THIN, type Worn, bit, cheek, creamOver, goldOver, heartD, inkOf, mix, num, oval, pen, solid, starD, strap, tile, turn } from "./draw.ts";
+import { BARELEG, type Shoe, boot } from "./shoes.ts";
 
 // What was made for Emily in Paris (shared/outfit.ts), its title, and where it's shown who was right (the owner's choice, 28 December 2026, from sketches). All of it is from
 // what the show is in any season, and nothing from what happens in the one that's on.
@@ -235,6 +236,20 @@ export const HANDS = {
   // Eaten as the pizza is, so what's left of it has the same names.
   croissant: { draw: () => part("slice", part("left0", croissant(0)) + hidden("left1", croissant(1)) + hidden("left2", croissant(2))) },
 } satisfies Record<string, Held>;
+
+// ===== On their feet =====
+
+const PINK = "#E23D8B";
+export const SHOES = {
+  // The foot goes in first: over the arch and under the strap, that's what shows.
+  "platform-heels": (skin) =>
+    solid("M-4 -20V-9.4Q-7 -6 -6.6 -.6L-3 9H9V2.8Q5.4 -2.6 4 -9.4V-20Z", skin, THIN) + solid("M-8.4 1L-7.4 15H-2.4L-.6 7.6Z", deep(PINK, 0.18), THIN) + solid(tile(3.4, 11, 16.6, 4.4, 1.8), deep(PINK, 0.18), THIN) +
+    solid("M-7 -2.6Q-9.4 3 -6.4 6.6Q1 8.6 5 11.4H18.6Q21.6 11 20.2 7.6Q14 4.6 7.6 -1.6Q1 5 -7 -2.6Z", PINK, THIN) + strap("M-6.4 -6.8Q0 -4.8 6 -7", 2.6, PINK, HAIR) + bit(oval(4.8, -6.6, 1.4), GOLD),
+  "ankle-boots": (skin) => BARELEG(skin) + boot("#8A4B3A"),
+  "ballet-flats": (skin) =>
+    solid("M-4 -20V.6Q-7 3.6 -6.4 9L-4 13H14.6L13.4 7.4Q5.4 5.4 4 -.6V-20Z", skin, THIN) + solid("M-7.6 4.4Q-9.4 11 -7 15H17Q21.4 14.4 19 10.4Q14.6 6.6 9.4 6.8Q2 12 -3.4 5.6Q-5.4 2.6 -7.6 4.4Z", RED, THIN) + pen("M-6.6 14.4H17", 1.6, deep(RED, 0.4)) +
+    solid("M11.6 7.4L6.8 4V9.8ZM11.6 7.4L16.4 4.6V10Z", RED, 1.3) + bit(oval(11.6, 7.3, 1.5), deep(RED, 0.4)),
+} satisfies Record<string, Shoe>;
 
 // ===== Its title, and seeing who was right =====
 

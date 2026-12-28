@@ -99,7 +99,8 @@ paths:
   furniture around. The ground or floor of a place is drawn by how far back it goes (`floor`, `behindIn`), and something new that's drawn over the scenery asks `sceneIn` where it is, or it's too low there.
 - **Only the canoe can come in front of the boxes** (`settled`, `shared/scenery.ts`), because how full a box is and its face are somebody's answer. It stops between two people, and
   whoever is in it sits up high enough that its side is under their mouth, and it's big enough that their feet don't show under it (`boat`), however wide the screen is. It's a shape that's seen from any side as it goes around (`web/src/canoe.ts`), because
-  a drawing of its side that was only made narrower looked like a cup when it was end on.
+  a drawing of its side that was only made narrower looked like a cup when it was end on. It goes by where the seats are (`useRow`), so whatever moves somebody in the row moves what's inside their seat, never the seat. Moving the seats made
+  the canoe fill the screen when a show was unveiled.
 - **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
   and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
@@ -112,6 +113,6 @@ paths:
   the group and what's on (`napAt`), so it's the same person on every phone, nothing is sent for it, and it never shows who has the app open. A tap on them or on the lean-to wakes them for everyone (`out`, `Touched`), and so does anything that hits
   them. Who gets out of the rain is up to the phone it was tapped on (`under`). Nobody goes when they'd be mostly behind the others (`seenIn`), and nobody else's place changes. Asleep, their eyes are shut, which otherwise means that they can't make
   it, so what's over their head stays in view, there are Zs, and nobody may be drawn asleep without them. Behind the front row there are layers for this (`.layer-of`, `styles.css`), and only the lean-to's hanging leaves are in front of whoever is in it.
-  What moves somebody away from their place first asks `clear`, as the helicopter does.
+  Somebody with shoes on is drawn smaller in there (`standsIn`), or the leaves would cover their popcorn. What moves somebody away from their place first asks `clear`, as the helicopter does.
 - **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
   thing with a flame asks `burning`.

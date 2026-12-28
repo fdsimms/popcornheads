@@ -30,7 +30,8 @@ import type { Kind } from "./types.ts";
 // something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
 // things there were are `away`: nobody new can pick one, and each says what kind of show it would suit. When there's a show like that, one can come
 // back as part of its set: give it `from` instead of `away`, and move its drawing to that show's file. Whoever has one on keeps it until they
-// take it off, and it stays in any outfit they've saved.
+// take it off, and it stays in any outfit they've saved. The shoes came later, and are only what's worn around the house or to the store (the owner's
+// choice, 28 December 2026).
 
 /** `starts` is what a name starts with for this set to go with it, when that's less than what the set is called. */
 interface Show { id: string; kind: Kind; name: string; starts?: string; waits?: string }
@@ -181,6 +182,13 @@ export const PARTS = {
     { id: "gold-key", name: "Gold room key", from: "magnolia-motel", prize: true },
     { id: "champagne", name: "Champagne", from: "emily-in-paris" }, { id: "perfume", name: "Perfume", from: "emily-in-paris" }, { id: "camera-phone", name: "Camera phone", from: "emily-in-paris" }, { id: "croissant", name: "Croissant", from: "emily-in-paris" },
   ],
+  /** Anything but nothing puts them up on short legs (`raisedBy`). */
+  shoes: [
+    { id: "none", name: "None" }, { id: "sneakers", name: "Sneakers" }, { id: "striped-socks", name: "Striped socks" }, { id: "odd-socks", name: "Odd socks" }, { id: "bunny-slippers", name: "Bunny slippers" },
+    { id: "fluffy-slippers", name: "Fluffy slippers" }, { id: "clogs", name: "Clogs" }, { id: "flip-flops", name: "Flip-flops" }, { id: "socks-and-slides", name: "Socks and slides" },
+    { id: "jungle-boots", name: "Jungle boots", from: "outlast" }, { id: "muddy-boots", name: "Muddy boots", from: "outlast" }, { id: "leaf-wraps", name: "Banana leaf wraps", from: "outlast" }, { id: "river-sandals", name: "River sandals", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "platform-heels", name: "Platform heels", from: "emily-in-paris" }, { id: "ankle-boots", name: "Ankle boots", from: "emily-in-paris" }, { id: "ballet-flats", name: "Ballet flats", from: "emily-in-paris" },
+  ],
 } as const satisfies Record<string, readonly Choice[]>;
 
 export type Part = keyof typeof PARTS;
@@ -207,6 +215,11 @@ export const halfOf = (body: Outfit["body"]): number => PARTS.body.find((b) => b
 export const tuckOf = (body: Outfit["body"]): number => Math.max(0, halfOf("box") - halfOf(body));
 /** What's inside it or climbing on it is that much closer together, so none of it hangs in the air beside it. */
 export const tuckedIn = (body: Outfit["body"], x: number): number => 60 + (x - 60) * Math.min(1, halfOf(body) / halfOf("box"));
+/**
+ * How much higher somebody is with something on their feet, in the units of the drawing. Shoes come with short legs (the owner's choice, 28 December 2026, over only
+ * the toes showing and shoes on the corners of the box), and their feet are on the same ground as everyone else's.
+ */
+export const raisedBy = ({ shoes }: Pick<Outfit, "shoes">): number => (shoes === "none" ? 0 : 27);
 export const nameOf = (part: Part, id: string) => choicesOf(part).find((c) => c.id === id)?.name ?? "";
 const knows = (part: Part, id: unknown) => choicesOf(part).some((c) => c.id === id);
 export interface Thing { part: Part; id: string; name: string }
@@ -257,7 +270,7 @@ export function outfitFrom(value: unknown): Outfit | null {
 /** Every part is the same, so there's no need to save it twice. */
 export const sameOutfit = (a: Outfit, b: Outfit) => PART_NAMES.every((part) => a[part] === b[part]);
 /** What can cover up something else. The rest is the popcorn and who it is, which are always there to see. */
-const COVERS: Part[] = ["print", "clothes", "face", "glasses", "hat", "hand"];
+const COVERS: Part[] = ["print", "clothes", "face", "glasses", "hat", "hand", "shoes"];
 /** An outfit with only what's being picked left on it, for seeing that by itself. Nothing comes off for real. */
 export const justPicking = (outfit: Outfit, picking: readonly string[]): Outfit =>
   ({ ...outfit, ...Object.fromEntries(COVERS.filter((part) => !picking.includes(part)).map((part) => [part, PARTS[part][0].id])) });
@@ -269,7 +282,7 @@ const COLORS: readonly Part[] = ["ink", "dye", "tint", "hairColor"];
 export const wornIn = (outfit: Outfit) => PART_NAMES.filter((part) => !COLORS.includes(part) && outfit[part] !== "none").map((part) => nameOf(part, outfit[part])).join(", ");
 
 /** How often an outfit made up here has one of these. Everything else is always something. */
-const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, dye: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55 };
+const OFTEN: Partial<Record<Part, number>> = { body: 0.5, ink: 0.5, clothes: 0.3, dye: 0.5, glasses: 0.35, face: 0.4, hat: 0.75, hand: 0.55, shoes: 0.3 };
 /**
  * What someone starts with, made up at random from everyday things only: what's from a show is for them to find and put on (the owner's choice,
  * 27 December 2026). A good share of them are plain butter, so a row of boxes still looks like popcorn.

@@ -1,4 +1,4 @@
-import { type CSSProperties, memo, useMemo, useState } from "react";
+import { type CSSProperties, createContext, memo, useContext, useMemo, useState } from "react";
 import { Art } from "./art.tsx";
 import { BODIES, inside } from "./bodies.ts";
 import { KERNEL, MY, bit, halfArt, heapArt, inkOf, looseArt, num, pen, solid, turn } from "./draw.ts";
@@ -12,7 +12,7 @@ import { Shade, Thrown } from "./shading.tsx";
 import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
-import { type Outfit, hairOf, plainOutfit, sitsOf } from "../../shared/outfit.ts";
+import { type Outfit, hairOf, plainOutfit, raisedBy, sitsOf } from "../../shared/outfit.ts";
 import { type Flavor, type Piece, behindOf, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { LID, type Look, WIDE } from "../../shared/toss.ts";
 
@@ -36,9 +36,25 @@ const AHEAD = { x: 0, y: 0, hat: 0, tip: 0, off: false, licks: 0 as const, short
 export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 
 /**
+ * True for whoever is sitting: in a canoe, or in a picture that's drawn around somebody with nothing on their feet. Their legs are out of sight, so they aren't drawn, and
+ * nobody is any higher for having shoes on.
+ */
+export const Sitting = createContext(false);
+/** How much higher somebody is for what's on their feet (`raisedBy`), where they are. */
+export const useRaised = (outfit: Outfit): number => (useContext(Sitting) ? 0 : raisedBy(outfit));
+/** The same in pixels, for somebody on the page who's inside `el`. */
+export function raisedIn(el: Element): number {
+  const svg = el.querySelector<SVGSVGElement>("svg.box");
+  return svg ? ((svg.viewBox.baseVal.y + 8) * svg.getBoundingClientRect().width) / WIDE : 0;
+}
+/** Everything an outfit has, from the top of a hat down to the ground. */
+export const wholeView = (outfit: Outfit) => (raisedBy(outfit) ? "-52 -50 226 226" : "-42 -50 206 206");
+
+/**
  * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
  * how wide it is, as a CSS length. It pops as it appears with `pop`, so give it a new key to do it again. Give it a `label` when nothing beside
- * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it. An animal on a
+ * it says the same. `look` is for one whose popcorn is being pulled off (toss.tsx). `view` is for only part of it. With shoes on, somebody
+ * takes up as much room as anyone, with their feet on the ground, and their popcorn is over the top of it, where hats are. An animal on a
  * `lively` one does things by itself (frog.tsx, pigeon.tsx, and the crabs), and so does the face of one that `idles` (idle.ts), which is for the bigger ones: a chat
  * full of them would never sit still. An `alive` one does both, and moves its arm too (screens/Dress.tsx). A `shadow` is only its shape (firelight.tsx).
  */
@@ -46,7 +62,7 @@ export const NOBODY: Dressed = { box: 0, outfit: plainOutfit(0) };
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
 export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive, shadow }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean; shadow?: boolean }) {
   const Around = shadow ? Silhouette : Outline;
-  const { box, outfit, gray, left, spent, asleep } = of;
+  const { box, outfit, gray, left, spent, asleep } = of, raised = useRaised(outfit), sits = useContext(Sitting);
   const parts = useMemo(() => dress({ box, outfit, gray, left, spent }, mood), [box, outfit, mood, gray, left, spent]);
   const { x, y, hat, tip, off, licks, short, ...rest } = look ?? (mood === "wait" ? AWAY : AHEAD), doing = asleep ? undefined : rest.doing;
   const { moves, ref } = useIdle(idles && !asleep, outfit, mood);
@@ -79,6 +95,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
     <>
         {look && parts.shade && <g className="shade" opacity="0"><Art svg={parts.shade[0]} /></g>}
         <Art svg={parts.back} />
+        {!sits && <Art svg={parts.feet} />}
         {parts.ears && <Art {...parts.hat(hat, heap, does.tip ?? tip)} />}
         {(mood === "wait" || short || jumped > 0) && <Art svg={inside(outfit.body)} />}
         <Heap pieces={heap.filter((p) => !hangs(p))} mood={mood} outfit={outfit} />
@@ -103,7 +120,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
     </>
   );
   return (
-    <svg viewBox={view ?? "-2 -8 124 156"} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg viewBox={view ?? `-2 ${raised - 8} 124 156`} data-raised={raised || undefined} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Around>{all}</Around>
       {!shadow && <Shade>{all}</Shade>}
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}

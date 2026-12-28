@@ -20,6 +20,8 @@ const FROM: Record<string, { ask: string; at: WornAt | null }> = {
   mouth: { ask: "Suggest something for your face", at: "face" },
   hat: { ask: "Suggest a hat", at: "hat" },
   hand: { ask: "Suggest something to hold", at: "hand" },
+  // Not a place of its own, which a page that's been open since before there were shoes couldn't show.
+  shoes: { ask: "Suggest shoes", at: "box" },
 };
 const LIST = "/box?wanted";
 

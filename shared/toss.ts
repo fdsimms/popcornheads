@@ -152,7 +152,7 @@ export interface Look {
 }
 
 /** Someone's box on the page: their popcorn, and what they've answered. `me` is the box of whoever is looking. */
-export interface Seated { me?: boolean; /** In the scenery, so it can rain on them. */ outside?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood }
+export interface Seated { me?: boolean; /** In the scenery, so it can rain on them. */ outside?: boolean; id: string; shape: Hair; flavor: Flavor; hat: IdOf<"hat">; body: Worn["body"]; print: Worn["print"]; face: Worn["face"]; hand: IdOf<"hand">; mood: Mood; /** How much higher they are for what's on their feet (`raisedBy`, shared/outfit.ts). The ground is that much further down in their drawing. */ raised?: number }
 /** Something that has been knocked off a box: the hat, or one of the crabs. One from the crab tree has no `box`. */
 export interface Fallen { key: string; box: string; mood: Mood; crab: Pick<Crab, "kind" | "pose" | "lead" | "k"> | null; loose: Loose }
 /** A hat that's inside the vacuum: whose it is. */
@@ -298,6 +298,7 @@ export interface Walker {
   fresh: number;
 }
 export interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
+  raised: number;
   /** What it's doing with what it holds, and since when. */
   act: { trick: Trick; at: number } | null;
   /** It was tapped on this phone, so whoever is looking feels what comes of it. */
@@ -587,9 +588,11 @@ export class Toss {
       this.spit(this.tubs.get(id)!);
       changed = this.tubs.delete(id);
     }
-    for (const { me = false, outside = false, id, shape, flavor, hat, body, print, face, hand, mood } of people) {
+    for (const { me = false, outside = false, id, shape, flavor, hat, body, print, face, hand, mood, raised = 0 } of people) {
       const old = this.tubs.get(id);
       const same = old?.shape === shape && old.flavor === flavor && old.worn === hat && old.mood === mood && old.body === body && old.covered.print === print && old.covered.face === face;
+      // Shoes don't spill anything.
+      if (old) old.raised = raised;
       if (same && old.hand === hand) continue;
       // Whatever it was doing with what it held is over.
       const held: Pick<Tub, "hand" | "act" | "ours" | "cut" | "shade" | "away" | "puff" | "stock" | "bites" | "shell"> = {
@@ -599,7 +602,7 @@ export class Toss {
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops, flies } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, outside, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, soakedTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops, flies), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, outside, raised, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, soakedTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops, flies), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null, wets: false },
       };
       this.tubs.set(id, tub);
@@ -694,8 +697,8 @@ export class Toss {
 
   /** Where a place on its drawing is right now, with the box leaning, squashed or off the ground. */
   drawnAt(t: Tub, x: number, y: number): [number, number] {
-    const lean = clamp(t.rock, -0.5, 0.5), squash = clamp(t.squash, -0.25, 0.25), dx = (x - 60) * (1 + squash * 0.7), dy = (y - FOOT) * (1 - squash);
-    return this.at(t, 60 + dx * Math.cos(lean) - dy * Math.sin(lean), FOOT - t.lift + dx * Math.sin(lean) + dy * Math.cos(lean));
+    const lean = clamp(t.rock, -0.5, 0.5), squash = clamp(t.squash, -0.25, 0.25), foot = FOOT + t.raised, dx = (x - 60) * (1 + squash * 0.7), dy = (y - foot) * (1 - squash);
+    return this.at(t, 60 + dx * Math.cos(lean) - dy * Math.sin(lean), foot - t.lift + dx * Math.sin(lean) + dy * Math.cos(lean));
   }
   inView = ({ spot: { y, k } }: Tub) => k > 0 && y + 70 * k > 0 && y + 70 * k < this.room.floor;
 
@@ -2273,8 +2276,9 @@ export class Toss {
   }
   private dustUnder(t: Tub, up = 0) {
     // A box that's further down the page is behind the tabs, and dust is drawn in front of them.
-    if (this.at(t, 0, 141)[1] > this.room.floor) return;
-    for (const u of [30, 60, 90]) this.hooks.smoke?.(...this.at(t, u + this.between(-6, 6), 141 - up), t.spot.k * 1.5);
+    const foot = 141 + t.raised;
+    if (this.at(t, 0, foot)[1] > this.room.floor) return;
+    for (const u of [30, 60, 90]) this.hooks.smoke?.(...this.at(t, u + this.between(-6, 6), foot - up), t.spot.k * 1.5);
   }
   private leaping(t: Tub, dt: number): number {
     const l = t.leap;

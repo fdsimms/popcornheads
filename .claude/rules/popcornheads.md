@@ -24,6 +24,7 @@ paths:
   - "web/src/pigeon.tsx"
   - "web/src/popcorn.tsx"
   - "web/src/raster.tsx"
+  - "web/src/shoes.ts"
   - "web/src/titles.tsx"
   - "web/src/wanted.tsx"
   - "web/src/you.tsx"
@@ -69,17 +70,22 @@ paths:
   owner, and look at every one on a box in all three moods. Look at a hat on every shape of popcorn too: one that needs the middle of it to
   itself is marked `over`, and one that goes around it or grows out of it asks where it is (`Under`, `web/src/draw.ts`). Look up what
   the show is known for, and keep anything that gives away what happens out of the set and out of what you say. An id that has shipped is never renamed or removed, because it's what's saved. The two that were, `binoculars` and the `grub` mouth, went at the owner's word, and whoever still had one saved gets the plain one (`GONE`, `shared/outfitCode.ts`).
+- **Shoes come with short legs** (`shoes`, `shared/outfit.ts`; drawn in `web/src/shoes.ts` and each show's file; the owner's choice, 28 December 2026, over only toes showing and shoes on the corners of
+  the box). Nobody has legs without them. The feet are filled in, never an outline with a gap, which the owner asked for. Shoes put a popcornhead up by `raisedBy`, with their feet on the same ground as
+  everyone else's, and `Box` does that by itself by drawing above where it is. So whatever finds a place on or over somebody (what lands on them, what's thrown from their hand, what's put over their head) adds
+  `raised`, and in the styles `--raised`. Whoever is in a canoe, or in the air, goes inside `Sitting`, which leaves their shoes off, or feet stick out under it. A row of them with others above it needs more
+  room between the rows.
 - **Each show has a title drawn for it** (`ShowTitle`, `web/src/draw.ts`; `TITLES`, `web/src/parts.ts`): its name in crooked letters, with something from the show
   at each end. Keep the letters light, because dark ones close up inside the line around them. Look at it as a card and as a narrow band. With more than one show that's out, the Shows tab is a wall
   of these to pick from, and the other tabs list everyday things and then each show's, in sections that fold up (`web/src/titles.tsx`). Both are the owner's
   choice, 27 December 2026, over one long list, folding the shows up in the Shows tab, and a row of them to swipe.
 - **Without a show, there's only what somebody might really have on or be holding at home on a normal night** (the owner's choice, 27 December 2026, over a bit
-  of everything), so a show's set is something special when it comes. Don't add to it. The rest of the first things are put away (`away`,
+  of everything), so a show's set is something special when it comes. Don't add to it: the shoes for around the house were the owner's to add (28 December 2026). The rest of the first things are put away (`away`,
   `shared/outfit.ts`), with the kind of show each would suit. Look through those when a show gets a set: one that suits it can come back as part of it. A
   screen lists what `offered` or `offeredBySet` answers with, never `choicesOf`. Whoever has something on that's put away keeps it until they take it off, and it stays in
   the outfits they've saved, so it still has to be drawn and do what it does.
 - **An outfit code is the outfit itself, written as 15 letters and digits** (`shared/outfitCode.ts`), so nothing is saved and it works for good. It's 20 when there's no
-  room for it in 15, which is mostly when a color for clothes, or for hair other than black, has been picked (`SIZES`). Something new to wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
+  room for it in 15, which is mostly when shoes, a color for clothes, or one for hair other than black, have been picked (`SIZES`). Something new to wear also goes at the end of its list in `NUMBERS` there, and a new part at the end of `ROOM`. Neither order ever changes, and
   `server/test/outfitCode.test.ts` says so when something is missing. A code
   never has their popcornhead's own color in it, and what's put away stays off for whoever uses one (`wearable`). It never has a prize in it either (`sendable`), because whoever got it
   would learn that its sender won.

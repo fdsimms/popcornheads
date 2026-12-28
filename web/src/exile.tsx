@@ -13,6 +13,7 @@ import { Dawning } from "./dawn.tsx";
 import { boxColor } from "../../shared/boxes.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { type Has, type Leg, WAYS_OUT, dueNext } from "../../shared/exile.ts";
+import { raisedBy } from "../../shared/outfit.ts";
 import { type BackgroundId, TALL, WIDE } from "../../shared/scenery.ts";
 import type { Exile, Person } from "../../shared/types.ts";
 import { hasScroll } from "../../shared/weekly.ts";
@@ -105,7 +106,7 @@ export function Spot({ p, rides, children }: { p: Person; rides?: Rides; childre
       {children}
       {mine && (mine.sad || mine.held) && (
         <svg className="overhead" viewBox="-2 -8 124 156" aria-hidden="true">
-          {mine.sad && <Art svg={TEARS} />}
+          {mine.sad && <Art svg={TEARS} at={`translate(0 ${-raisedBy(p.outfit)})`} />}
           {mine.held && <g className="fists"><Outline><Art svg={fists(boxColor(p.box))} /></Outline></g>}
         </svg>
       )}

@@ -210,7 +210,7 @@ export class Paris {
     const { toss } = this, { k } = t.spot;
     if (toss.still || this.visits.some((v) => v.of === t.id)) return;
     // On whichever side there's room for it.
-    const [x, y] = toss.at(t, 60, 144), way = x + 175 * k < toss.room.w ? 1 : -1, mid: Pt = [x + way * 66 * k, y];
+    const [x, y] = toss.at(t, 60, 144 + t.raised), way = x + 175 * k < toss.room.w ? 1 : -1, mid: Pt = [x + way * 66 * k, y];
     const to: Pt = [mid[0] + way * 58 * k, y], from: Pt = [to[0] + way * 260 * k, y - 330 * k];
     this.visits = [...this.visits, { id: toss.newId(), of: t.id, x: from[0], y: from[1], k, face: way > 0 ? -1 : 1, doing: "comes", since: toss.clock + 0.5, from, to, crumbs: CRUMBS, mid, turn: 0, left: 1 }];
     toss.stale = true;
@@ -244,7 +244,7 @@ export class Paris {
   /** One stream, worked out from which way the bottle was pointing when each part of it came out, so it whips around behind it. Then what runs off the underside of that. */
   private jet(j: Stream, t: Tub): Finger[] {
     const { toss } = this, { k } = t.spot, s = toss.clock - j.at, stops = SPRAYS - WHEN.spray, from = Math.max(0, s - stops);
-    const [x, y] = this.mouthOf(t, WHEN.spray + s - from), people = this.row(t), foot = toss.at(t, 0, 143)[1], line: Pt[] = [], ages: number[] = [];
+    const [x, y] = this.mouthOf(t, WHEN.spray + s - from), people = this.row(t), foot = toss.at(t, 0, 143 + t.raised)[1], line: Pt[] = [], ages: number[] = [];
     // About as long as any of it is in the air.
     const last = Math.min(s, 1.3);
     let hit = false;
@@ -293,7 +293,7 @@ export class Paris {
   }
   /** Whether somebody's box, or what's on it, is there. */
   private catches(o: Tub, [x, y]: Pt): boolean {
-    const [left, top] = this.toss.at(o, 14, this.toss.headOf(o) + 7), [right, foot] = this.toss.at(o, 106, 143);
+    const [left, top] = this.toss.at(o, 14, this.toss.headOf(o) + 7), [right, foot] = this.toss.at(o, 106, 143 + o.raised);
     return x > left && x < right && y > top && y < foot;
   }
   /** Whoever it comes down on gets wet, but not whoever is spraying. */

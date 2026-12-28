@@ -10,6 +10,7 @@ import * as loveisblind from "./loveisblind.ts";
 import * as magnolia from "./magnolia.ts";
 import * as outlast from "./outlast.ts";
 import * as paris from "./paris.ts";
+import { SHOES as EVERYDAY, type Shoe, feet } from "./shoes.ts";
 import { BOX, CREAM, CYAN, type Cloth, DARK, EY, type Face, GOLD, HAIR, HAIRS, type Hat, type Held, LINE, MY, OPEN, RED, ROSE, type ShowTitle, type Sides, THIN, TINTS, type Worn, ball, bit, cheek, cheeks, clump, creamOn, creamOver, fist, goldOver, grayOf, heartD, inkOf, mix, num, oval, pair, pen, ring, sad, say, sidesOf, solid, starD, strap, swish, tile, turn, underOf } from "./draw.ts";
 
 // Everything a box can wear and hold, drawn with draw.ts. shared/outfit.ts has the names and the order, and an id there without a
@@ -710,6 +711,10 @@ export const HANDS: Record<IdOf<"hand">, Held> = {
   ...paris.HANDS,
 };
 
+// ===== On their feet =====
+
+const SHOES: Record<Exclude<IdOf<"shoes">, "none">, Shoe> = { ...EVERYDAY, ...outlast.SHOES, ...paris.SHOES };
+
 // ===== The title of each show =====
 
 export const TITLES: Record<ShowId, ShowTitle> = { outlast: outlast.TITLE, "love-is-blind": loveisblind.TITLE, "magnolia-motel": magnolia.TITLE, "emily-in-paris": paris.TITLE };
@@ -737,6 +742,8 @@ export function dress({ box, outfit, gray, left, spent }: Dressed, mood: Mood) {
   return {
     skin,
     back: cloth.back?.(...colors) ?? "",
+    /** Their legs, and what's on them. Nobody has any with nothing on their feet. */
+    feet: outfit.shoes === "none" ? "" : feet(SHOES[outfit.shoes], skin),
     front: front(skin, PRINTS[outfit.print](inkOn(outfit.ink, box), outfit.body) + folds + (covered ? face : "") + cloth.draw(...colors).replaceAll(CREAM, creamOn(box)), outfit.body) + (mood === "out" ? lid(skin) : (rim?.(skin) ?? "")),
     /** Under the mouth, and over it. */
     beard: under ? face : "",

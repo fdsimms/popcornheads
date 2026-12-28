@@ -47,18 +47,23 @@ export function hutIn({ x, y, k, things }: Scene): Feet | null {
 const BIG: Record<Why, number> = { nap: 0.93, rain: 0.66 };
 /** How far over the lean-to's foot what they sleep on is, and how far to the side their feet are when they stand on it, before they lie down and in the rain. */
 const MAT = 6, STANDS: Record<Why, number> = { nap: 62, rain: 0 };
-export const standsIn = (hut: Feet, why: Why): Feet => ({ x: hut.x + STANDS[why] * hut.k, y: hut.y - MAT * hut.k, k: hut.k * BIG[why] });
-/** Asleep they're on their side, with their head to the left: that far around, in radians. `half` is how far their body goes to each side. */
+/** How far somebody's body goes to each side, and how much higher they are for what's on their feet (`raisedBy`, shared/outfit.ts). */
+export interface Size { half: number; raised: number }
+/** From their feet to the top of their popcorn, in their drawing. With shoes on they're drawn that much smaller in there, so their popcorn is still clear of the leaves. */
+const tallOf = (raised: number) => 148 + raised;
+export const standsIn = (hut: Feet, why: Why, raised: number): Feet => ({ x: hut.x + STANDS[why] * hut.k, y: hut.y - MAT * hut.k, k: (hut.k * BIG[why] * tallOf(0)) / tallOf(raised) });
+/** Asleep they're on their side, with their head to the left: that far around, in radians. */
 export const LIES = -Math.PI / 2;
-const liesIn = (hut: Feet, half: number, turn: number): Feet => {
-  const { x, y, k } = standsIn(hut, "nap"), over = Math.sin(-turn);
+const liesIn = (hut: Feet, { half, raised }: Size, turn: number): Feet => {
+  const { x, y, k } = standsIn(hut, "nap", raised), over = Math.sin(-turn);
   // They tip over their left side, which ends up on the mat.
   return { x: x + (71 - STANDS.nap) * hut.k * over, y: y - half * k * over, k };
 };
 
 /** How much of somebody in there can be seen, from 0 to 1: past the `others`, who are all in front of them, and between the sides of the picture. */
-export function seenIn(hut: Feet, why: Why, half: number, others: readonly Feet[], [left, right]: readonly [number, number]): number {
-  const { x, y, k } = why === "nap" ? liesIn(hut, half, LIES) : standsIn(hut, why), [wide, tall] = why === "nap" ? [148, half * 2] : [half * 2, 148];
+export function seenIn(hut: Feet, why: Why, size: Size, others: readonly Feet[], [left, right]: readonly [number, number]): number {
+  const { half, raised } = size, long = tallOf(raised);
+  const { x, y, k } = why === "nap" ? liesIn(hut, size, LIES) : standsIn(hut, why, raised), [wide, tall] = why === "nap" ? [long, half * 2] : [half * 2, long];
   const [from, top] = why === "nap" ? [x - wide * k, y - half * k] : [x - half * k, y - tall * k];
   const hides = (u: number, v: number) => u < left || u > right || others.some((o) => Math.abs(u - o.x) < 42 * o.k && v > o.y - 146 * o.k && v < o.y);
   let seen = 0;
@@ -90,19 +95,19 @@ const smooth = (u: number) => u * u * (3 - 2 * u), clamp = (v: number) => Math.m
  * `s` seconds into going there, being there or coming back. `seat` is their own place in the front row, and `from` how far along they were when they set off,
  * because somebody can be called back or sent in again halfway.
  */
-export function stepIn(why: Why, leg: Leg, s: number, { seat, hut, half, from }: { seat: Feet; hut: Feet; half: number; from: number }): Step {
-  const stands = standsIn(hut, why), still = { turn: 0, tall: 1, up: 0, way: 1, inside: true, asleep: false, done: false };
+export function stepIn(why: Why, leg: Leg, s: number, { seat, hut, size, from }: { seat: Feet; hut: Feet; size: Size; from: number }): Step {
+  const stands = standsIn(hut, why, size.raised), still = { turn: 0, tall: 1, up: 0, way: 1, inside: true, asleep: false, done: false };
   if (leg === "in") {
     if (why === "rain") return { ...still, ...stands };
     // Over like a sack, with a bounce.
     const u = clamp(s / TIPS), turn = LIES * (u < 0.62 ? (u / 0.62) ** 2 : 1 - 0.09 * Math.sin((Math.PI * (u - 0.62)) / 0.38));
-    return { ...still, ...liesIn(hut, half, turn), turn, asleep: true, done: u === 1 };
+    return { ...still, ...liesIn(hut, size, turn), turn, asleep: true, done: u === 1 };
   }
   const rises = why === "nap" && leg !== "goes" && from === 1 ? UP[leg] : 0, waits = leg === "goes" ? (from ? 0 : WAITS[why]) : rises && rises + STAYS[leg];
   if (s < waits && leg !== "goes") {
     const u = clamp(s / rises), turn = LIES * (1 - (leg === "woken" ? 1 - (1 - u) ** 3 : smooth(u)));
     // Woken, they jump: that's the start they get.
-    return { ...still, ...liesIn(hut, half, turn), turn, up: leg === "woken" ? 26 * hut.k * Math.sin(Math.PI * u) : 0, tall: leg === "back" && s > rises ? 1 + 0.05 * Math.sin((Math.PI * (s - rises)) / STAYS.back) : 1 };
+    return { ...still, ...liesIn(hut, size, turn), turn, up: leg === "woken" ? 26 * hut.k * Math.sin(Math.PI * u) : 0, tall: leg === "back" && s > rises ? 1 + 0.05 * Math.sin((Math.PI * (s - rises)) / STAYS.back) : 1 };
   }
   const to = leg === "goes" ? 1 : 0, far = Math.abs(to - from), takes = Math.max(0.25, WAY[why][leg] * far), t = s - waits, u = clamp(t / takes);
   const way = from + (to - from) * (why === "nap" && leg !== "woken" ? u : 1 - (1 - u) ** 1.35);

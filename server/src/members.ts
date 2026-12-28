@@ -53,8 +53,8 @@ const boxFrom = (value: unknown, taken: number[]): number => {
 };
 /** `me` is whose it is: a prize is only for someone who has won it. */
 export const outfitFor = (db: DB, me: PersonRow, value: unknown): Outfit => {
-  // A page from before hair had a color doesn't send one, so theirs stays as it is.
-  const outfit = outfitFrom(value && typeof value === "object" ? { hairColor: savedOutfit(me.outfit, me.box).hairColor, ...value } : value);
+  // A page from before there were shoes, or hair had a color, doesn't send any, so theirs stay as they are.
+  const { hairColor, shoes } = savedOutfit(me.outfit, me.box), outfit = outfitFrom(value && typeof value === "object" ? { hairColor, shoes, ...value } : value);
   if (!outfit) throw new HttpError(400, NOT_HERE_YET);
   checkWon(db, me, outfit);
   return outfit;
