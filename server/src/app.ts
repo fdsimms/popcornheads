@@ -430,9 +430,9 @@ export function createApp(deps: Deps) {
       if (d) Object.assign(t, { art: t.art ?? d.art, hours: t.kind === "game" ? d.hours : null });
     }
     await colorSoon(t.art);
+    if (b.to === "now") return act.addToNow(ctx, t, act.count(b.watched, 0, 200) ?? 0);
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
-    if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
-    else if (b.to !== "past" && t.sourceId) await outSoon(id);
+    if (b.to !== "past" && t.sourceId) await outSoon(id);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
     if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
   });

@@ -47,14 +47,18 @@ export interface NewTitle {
   why?: string;
 }
 
-export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
-  const { db, group } = ctx;
-  const same = db
+/** The one like it that the group already has, unless they stopped partway through it. */
+const sameAs = (ctx: Ctx, t: NewTitle) =>
+  ctx.db
     .prepare(
-      `SELECT status FROM titles WHERE group_id = ? AND kind = ? AND status <> 'quit' AND IFNULL(season, 0) = ?
+      `SELECT id, status FROM titles WHERE group_id = ? AND kind = ? AND status <> 'quit' AND IFNULL(season, 0) = ?
        AND (CASE WHEN ? IS NULL THEN lower(name) = lower(?) ELSE source_id = ? END)`,
     )
-    .get(group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { status: string } | undefined;
+    .get(ctx.group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { id: string; status: TitleRow["status"] } | undefined;
+
+export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
+  const { db, group } = ctx;
+  const same = sameAs(ctx, t);
   if (same) {
     const name = fullName(t);
     throw new HttpError(409, same.status === "done" ? `You've already finished ${name}. It's in History.` : same.status === "now" ? `You're watching ${name} now.` : `${name} is already on the shelf.`);
@@ -147,6 +151,19 @@ const current = (ctx: Ctx) => {
   if (!t) throw new HttpError(409, "Nothing is on right now.");
   return t;
 };
+
+/**
+ * Adds something straight to Now. One that's already on the shelf is what goes on, as whoever added it left it, with anything said
+ * this time about how long it is and where it is.
+ */
+export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
+  return tx(ctx.db, () => {
+    const same = sameAs(ctx, t);
+    const waiting = same?.status === "shelf" || same?.status === "picked" ? same.id : null;
+    if (waiting) ctx.db.prepare("UPDATE titles SET episodes = IFNULL(?, episodes), nights = IFNULL(?, nights), where_on = IFNULL(NULLIF(?, ''), where_on) WHERE id = ?").run(t.episodes, t.nights, t.whereOn, waiting);
+    startWatching(ctx, waiting ?? addTitle(ctx, t, "shelf"), watched);
+  });
+}
 
 /**
  * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,
