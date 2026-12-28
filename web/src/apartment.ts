@@ -92,22 +92,55 @@ const OUTSIDE: Record<Light, Outside> = {
   night: { sky: "#2A3570", tower: "#E0A93A", roofs: "#3D3768", lamp: "#FFD98A" },
 };
 const tower = (x: number, y: number, k: number, c: string) => turn(`translate(${x} ${y}) scale(${k})`, solid("M-29 0Q-9.6 -26 -5 -72L-2.6 -90V-100H2.6V-90L5 -72Q9.6 -26 29 0H15.4Q9 -13 0 -13Q-9 -13 -15.4 0Z", c, 1) + solid(tile(-18.6, -29, 37.2, 5, 1), c, 0.8) + solid(tile(-10.4, -74.6, 20.8, 4.4, 1), c, 0.8));
+/** Far off behind them, so the city goes on. */
+const beyond = ({ roofs: c, sky }: Outside) => bit(([[0, 40], [46, 70], [120, 52], [200, 88], [330, 46], [420, 76], [520, 58], [640, 84], [700, 50]] as const).map(([x, h]) => `M${x} -205V${-250 - h}h20v-12h9v12h35V-205Z`).join(""), mix(c, sky, 0.62));
+const cloud = (x: number, y: number) => bit(oval(x, y, 17, 7) + oval(x + 14, y - 5, 12, 9) + oval(x + 28, y, 15, 6), "#FFFFFF", 0.55);
 const roofs = ({ roofs: c, lamp }: Outside) => ([[-10, 80, 36], [70, 110, 60], [180, 70, 30], [250, 130, 48], [380, 90, 66], [470, 120, 34], [590, 90, 52], [680, 110, 40]] as const)
-  .map(([x, w, h]) => solid(`M${x} -205V${-205 - h}L${x + 12} ${-223 - h}H${x + w - 12}L${x + w} ${-205 - h}V-205Z`, c, THIN) + [0.25, 0.65].map((q) => bit(tile(x + w * q, -195 - h, 12, 16, 5), lamp)).join("")).join("");
+  .map(([x, w, h]) => solid(tile(x + w * 0.68, -240 - h, 9, 20, 1) + tile(x + w * 0.2, -233 - h, 7, 14, 1), "#B5654A", 1.4) +
+    solid(`M${x} -205V${-205 - h}L${x + 12} ${-223 - h}H${x + w - 12}L${x + w} ${-205 - h}V-205Z`, c, THIN) + pen(`M${x} ${-205 - h}H${x + w}`, 2, mix(c, "#FFFFFF", 0.3)) + [0.25, 0.65].map((q) => bit(tile(x + w * q, -195 - h, 12, 16, 5), lamp)).join("")).join("");
+/** The wrought iron across the bottom of a window, with red flowers in a box behind it. */
+const railing = (x: number) =>
+  bit(Array.from({ length: 9 }, (_, i) => oval(x + 16 + i * 12, -238 - (i % 2) * 5, 8)).join(""), "#5F9440") + bit(Array.from({ length: 8 }, (_, i) => oval(x + 20 + i * 12.5, -243 - (i % 3) * 3, 3.6)).join(""), RED) +
+  solid(tile(x + 8, -236, 108, 13, 3), "#B5654A", THIN) +
+  pen(`M${x} -250H${x + 124}M${x} -212H${x + 124}` + Array.from({ length: 6 }, (_, i) => `M${x + 2 + i * 24} -250V-212M${x + 14 + i * 24} -248c-13 8 9 14 0 18c-9 4 13 10 0 18`).join(""), 2.6, IRON);
 /** One of the two tall windows, from x: the sky, the tower and the roofs, then its bars and its curtains. */
 const tall = (x: number, id: string, light: Light) => {
   const of = OUTSIDE[light], glass = `M${x} -205V-360Q${x + 62} -420 ${x + 124} -360V-205Z`;
   const up = light === "night" ? heaven(bit(oval(x + 92, -356, 15), "#FFF3CF") + bit(oval(x + 85, -361, 13), of.sky), "rises") : heaven(bit(oval(x + 92, light === "day" ? -366 : -340, 16), "#FFF0B8"), light === "day" ? "rises" : "sets");
   return (
-    solid(glass, of.sky) + `<clipPath id="${id}"><path d="${glass}"/></clipPath><g clip-path="url(#${id})">${up + tower(x + 52, -225, 1.35, of.tower) + roofs(of)}</g>` +
+    solid(glass, of.sky) + `<clipPath id="${id}"><path d="${glass}"/></clipPath><g clip-path="url(#${id})">${up + cloud(x + 14, -346) + cloud(x + 76, -318) + beyond(of) + tower(x + 52, -225, 1.35, of.tower) + roofs(of)}</g>` + railing(x) +
     pen(`M${x + 62} -390V-205M${x} -290H${x + 124}`, 5, TRIM) + pen(glass, 7, TRIM) + solid(tile(x - 8, -207, 140, 10, 3), TRIM, THIN) +
-    solid(`M${x - 12} -392Q${x + 16} -300 ${x - 6} -198H${x - 30}V-392Z`, DRAPE) + solid(`M${x + 136} -392Q${x + 108} -300 ${x + 130} -198H${x + 154}V-392Z`, DRAPE)
+    solid(`M${x - 12} -392Q${x + 16} -300 ${x - 6} -198H${x - 30}V-392Z`, DRAPE) + solid(`M${x + 136} -392Q${x + 108} -300 ${x + 130} -198H${x + 154}V-392Z`, DRAPE) +
+    pen(`M${x - 20} -386Q${x - 8} -320 ${x - 14} -290M${x + 144} -386Q${x + 132} -320 ${x + 138} -290M${x - 18} -268V-204M${x + 142} -268V-204`, 2.4, mix(DRAPE, DARK, 0.28)) +
+    solid(tile(x - 32, -288, 26, 9, 4) + tile(x + 130, -288, 26, 9, 4), GOLD, 1.6) + solid(tile(x - 36, -398, 196, 9, 4), GOLD, THIN) + solid(oval(x - 36, -393.5, 7) + oval(x + 160, -393.5, 7), GOLD, THIN)
   );
 };
 /** The molding on the walls, as far up as a phone shows over its whole screen, and as far across as a wide window does. */
 const panels = [-416, -676, -936, -1196, -1456].map((y) => across(128, (x) => `<path d="${tile(x + 8, y, 112, 228, 6)}" fill="none" stroke="${MOULDING}" stroke-width="7"/>`)).join("");
+/** A lamp on the wall with two candles. */
+const sconce = (x: number) =>
+  pen(`M${x} -316V-296M${x} -302q-18 2 -18 -20M${x} -302q18 2 18 -20`, 4, mix(GOLD, DARK, 0.2)) + solid(oval(x, -314, 8, 12), GOLD, THIN) +
+  [-18, 18].map((d) => solid(tile(x + d - 3, -340, 6, 18, 1), TRIM, 1.4) + solid(`M${x + d} -356q7 9 0 14q-7 -5 0 -14Z`, "#FFC94D", 1.4)).join("");
+/** A small picture in a gold frame. */
+const picture = (x: number, y: number, inner: string) => solid(tile(x - 21, y - 25, 42, 50, 3), GOLD, THIN) + solid(tile(x - 16, y - 20, 32, 40, 1), TRIM, 1.4) + inner;
+const PICTURES =
+  picture(262, -406, tower(262, -390, 0.34, IRON)) + picture(506, -406, solid(heartD(506, -408, 10), ROSE, 1.6) + pen("M496 -392H516", 1.6, IRON)) +
+  picture(262, -258, solid("M250 -254q12 -22 24 0q-6 -7 -12 -6q-6 -1 -12 6Z", "#E3A04F", 1.6)) + picture(506, -258, bloom(506, -266, RED).replace(/L[^ ]+ -46/, `L506 -244`));
+/** Under the painting, a little table against the wall with books, a clock and a vase on it. */
+const CONSOLE =
+  strap("M330 -172q14 -12 0 -34M438 -172q-14 -12 0 -34", 6, GOLD, THIN) + solid(tile(314, -212, 140, 10, 3), TRIM, THIN) +
+  solid(tile(326, -221, 36, 9, 1), "#7FA3C7", 1.6) + solid(tile(330, -229, 30, 8, 1), ROSE, 1.6) + solid(oval(384, -223, 11), GOLD, THIN) + solid(oval(384, -223, 7), TRIM, 1.4) + pen("M384 -228V-223H388", 1.4) +
+  solid("M420 -212q-12 -10 -4 -20h-2v-4h16v4h-2q8 10 -4 20Z", "#1FB5A6", THIN) + pen("M422 -236q-4 -10 -10 -12M422 -236q3 -12 10 -14", 2, STALK) + bit(oval(411, -249, 4) + oval(433, -251, 4), ROSE);
+/** Small flowers on the wall between the moldings. */
+const sprigs = across(128, (x) => [-362, -622, -882].map((y) => bit(oval(x, y - 5, 3.4) + oval(x + 5, y, 3.4) + oval(x, y + 5, 3.4) + oval(x - 5, y, 3.4), MOULDING)).join(""));
+const dado = solid(`M${FROM} -184H${TO}V-168H${FROM}Z`, TRIM, THIN) + pen(`M${FROM} -188H${TO}`, 3, MOULDING);
 export const apartmentBack = (light: Light) =>
-  bit(`M${FROM} -168V-2400H${TO}V-168Z`, PANELS) + panels + tall(70, "window-left", light) + tall(574, "window-right", light) + solid(`M${FROM} -184H${TO}V-168H${FROM}Z`, TRIM, THIN);
+  bit(`M${FROM} -168V-2400H${TO}V-168Z`, PANELS) + panels + sprigs + PICTURES + sconce(262) + sconce(506) + tall(70, "window-left", light) + tall(574, "window-right", light) + dado + CONSOLE;
+/** The rug in the middle of the floor, from the far end forward. */
+const rug = (top: number) =>
+  solid(`M200 ${top + 26}H568L612 ${top + 112}H156Z`, "#8E3B52", THIN) + pen(`M212 ${top + 34}H556L594 ${top + 104}H174Z`, 3, GOLD) +
+  [268, 326, 384, 442, 500].map((x, i) => solid(`M${x} ${top + 52}l20 17l-20 17l-20 -17Z`, i % 2 ? "#7FA3C7" : TRIM, 1.4)).join("") +
+  pen(Array.from({ length: 30 }, (_, i) => `M${160 + i * 15.4} ${top + 112}v8`).join(""), 2, TRIM);
 /** Herringbone, whose far end is `up` further back than in a wide picture. */
 export const apartmentFloor = (up: number) => {
   const top = -170 - up;
@@ -115,5 +148,5 @@ export const apartmentFloor = (up: number) => {
     let d = `M${x} ${top + 4}`;
     for (let y = top + 4, i = 0; y < 80; y += 34, i++) d += `l${i % 2 ? -40 : 40} 34`;
     return pen(d, 2, mix(PARQUET, DARK, 0.28));
-  });
+  }) + rug(top);
 };

@@ -1,6 +1,6 @@
 import { FROM, TO, across } from "./backdrop.ts";
 import { BODIES } from "./bodies.ts";
-import { DARK, THIN, bit, heapArt, mix, oval, pen, solid, tile, turn } from "./draw.ts";
+import { DARK, GOLD, THIN, bit, heapArt, mix, oval, pen, solid, tile, turn } from "./draw.ts";
 import { part } from "./outlast.ts";
 import { EYES, MOUTHS } from "./parts.ts";
 import { BAREFOOT } from "./shoes.ts";
@@ -54,6 +54,28 @@ const COLORS: Record<Light, Colors> = {
 };
 export const VENICE_SKY: Record<Light, string> = { day: COLORS.day.sky, sunset: COLORS.sunset.sky, night: COLORS.night.sky };
 export const VENICE_WATER: Record<Light, string> = { day: COLORS.day.water, sunset: COLORS.sunset.water, night: COLORS.night.water };
+/** Across the water behind the arches: houses, domes and a bell tower, with their windows lit at night. */
+const skyline = (c: Colors, light: Light) => {
+  const far = mix(c.arch, c.sky, 0.45), near = mix(c.shade, c.sky, 0.3), lit = light === "night" ? "#FFD98A" : c.glint;
+  return across(384, (x) =>
+    solid(`M${x + 20} -184V-236a30 30 0 0 1 60 0V-184Z`, far, 1.4) + pen(`M${x + 50} -266v-14`, 2.4, far) +
+    solid(`M${x + 108} -184V-274L${x + 120} -298L${x + 132} -274V-184Z`, near, 1.4) + bit(tile(x + 115, -266, 10, 14, 5), lit) +
+    ([[140, 56, 46], [196, 44, 66], [240, 62, 38], [302, 40, 56], [342, 42, 40]] as const).map(([d, w, h], i) =>
+      solid(tile(x + d, -184 - h, w, h, 1), i % 2 ? far : near, 1.4) + solid(`M${x + d - 3} ${-184 - h}l${w / 2 + 3} -12l${w / 2 + 3} 12Z`, mix("#B5654A", c.sky, 0.3), 1.4) +
+      bit([0.18, 0.6].map((q) => tile(x + d + w * q, -176 - h, 9, 12, 4)).join(""), lit)).join(""));
+};
+const cloud = (x: number, y: number) => bit(oval(x, y, 22, 8) + oval(x + 18, y - 6, 15, 11) + oval(x + 36, y, 19, 7), "#FFFFFF", 0.4);
+const gull = (x: number, y: number) => pen(`M${x - 11} ${y}q6 -8 11 0q5 -8 11 0`, 2.2);
+/** Lights strung from column to column, and a red banner at every other one. */
+const strings = (c: Colors, light: Light) =>
+  across(128, (x, i) => pen(`M${x + 6} -288Q${x + 70} -248 ${x + 134} -288`, 1.6) + solid([0.2, 0.4, 0.6, 0.8].map((q) => oval(x + 6 + 128 * q, -282 + 80 * q * (1 - q) + 1, 3.6)).join(""), light === "day" ? "#FFF6DC" : "#FFD98A", 1.2) +
+    (i % 2 ? solid(`M${x - 4} -284h20v56l-10 -10l-10 10Z`, "#C8203A", 1.6) + solid(oval(x + 6, -262, 6), GOLD, 1.4) : "")) + pen(`M${FROM} -358H${TO}`, 2, c.shade);
+/** A gondola tied up behind the runway. */
+const gondola = (x: number, y: number) =>
+  turn(`translate(${x} ${y})`, solid("M-66 -16Q-40 6 0 6Q44 6 70 -26L60 -8Q40 -2 0 -2Q-40 -2 -58 -18Z", "#2B2233", THIN) + pen("M70 -26l4 -8M-66 -16l-4 -6", 3) + solid(tile(-14, -12, 30, 10, 3), "#C8203A", 1.6));
+/** A striped post for tying a boat to, standing in the water. */
+const post = (x: number, y: number) =>
+  solid(tile(x - 5, y - 74, 10, 74, 3), "#F6E9C8", THIN) + bit([0, 1, 2, 3].map((i) => `M${x - 4} ${y - 68 + i * 18}l8 6v8l-8 -6Z`).join(""), "#C8203A") + solid(oval(x, y - 78, 7), GOLD, THIN) + pen(`M${x - 13} ${y + 2}q13 5 26 0`, 2.4, "#E8F6F4");
 /** The sky, the moon or the sun in it, and the arcade all the way across in front of that, with a row of windows over its arches. */
 export const veniceBack = (light: Light) => {
   const c = COLORS[light];
@@ -61,9 +83,12 @@ export const veniceBack = (light: Light) => {
   const arcade = (svg: string) => turn("translate(0 -44)", svg);
   return (
     bit(`M${FROM} -184V-2400H${TO}V-184Z`, c.sky) + heaven(bit(oval(328, light === "sunset" ? -332 : -350, 24), c.orb), light === "sunset" ? "sets" : "rises") +
+    across(384, (x) => cloud(x + 60, -352) + cloud(x + 250, -322) + gull(x + 190, -346) + gull(x + 218, -334)) + skyline(c, light) +
     arcade(across(128, (x) => solid(`M${x} -290V-362H${x + 128}V-290Q${x + 72} -360 ${x + 16} -290Z`, c.stone, THIN)) +
-    across(128, (x) => solid(tile(x - 8, -292, 28, 150, 3), c.stone) + solid(tile(x - 14, -300, 40, 14, 2), c.shade, THIN) + solid(tile(x - 14, -156, 40, 12, 2), c.shade, THIN)) +
-    solid(`M${FROM} -362V-420H${TO}V-362Z`, c.stone) + across(66, (x) => solid(`M${x + 8} -368V-392Q${x + 30} -416 ${x + 52} -392V-368Z`, c.arch, 2)) + solid(`M${FROM} -354H${TO}V-366H${FROM}Z`, c.shade, THIN))
+    across(128, (x) => solid(tile(x - 8, -292, 28, 150, 3), c.stone) + pen(`M${x + 1} -282V-160M${x + 11} -282V-160`, 2, c.shade) + solid(tile(x - 14, -300, 40, 14, 2), c.shade, THIN) + solid(tile(x - 14, -156, 40, 12, 2), c.shade, THIN) + solid(oval(x - 14, -296, 5) + oval(x + 26, -296, 5), c.stone, 1.4)) +
+    across(128, (x) => solid(oval(x + 6, -330, 13), c.shade, THIN) + solid(oval(x + 6, -330, 6), GOLD, 1.4)) +
+    solid(`M${FROM} -362V-420H${TO}V-362Z`, c.stone) + across(66, (x) => solid(`M${x + 8} -368V-392Q${x + 30} -416 ${x + 52} -392V-368Z`, c.arch, 2)) + solid(`M${FROM} -354H${TO}V-366H${FROM}Z`, c.shade, THIN) +
+    across(22, (x) => solid(`M${x} -420q9 -10 4 -20h6q-5 10 4 20Z`, c.stone, 1.4)) + solid(`M${FROM} -440H${TO}V-448H${FROM}Z`, c.shade, THIN) + strings(c, light))
   );
 };
 /** The water over all of the ground, whose far end is `up` further back than in a wide picture, and the runway just under it, where the models are. */
@@ -72,6 +97,9 @@ export const veniceFloor = (light: Light) => (up: number) => {
   return (
     solid(`M${FROM} 80V${top}H${TO}V80Z`, c.water) + across(128, (x) => bit(tile(x - 8, top + 3, 28, 34, 6), c.stone, 0.35)) +
     Array.from({ length: Math.ceil((up + 240) / 26) }, (_, row) => across(230, (x) => pen(`M${x + ((row * 89) % 230)} ${top + 14 + row * 26}q12 -5 24 0t24 0`, 2.4, c.glint, 0.6))).join("") +
-    solid(runway, "#E9E2F0", THIN) + bit(runway, c.water, 0.4) + pen(`M${FROM} ${-174 - up}H${TO}M${FROM} ${-136 - up}H${TO}`, 4, c.glint)
+    across(128, (x) => pen(`M${x - 4} ${top + 42}h18M${x} ${top + 50}h12`, 3, c.stone, 0.4)) +
+    across(256, (x) => post(x + 60, -178 - up)) + gondola(276, -181 - up) +
+    solid(runway, "#E9E2F0", THIN) + bit(runway, c.water, 0.4) + across(32, (x) => bit(oval(x, -136 - up, 3.4), "#FFF6DC")) +
+    across(170, (x, i) => bit(oval(x + ((i * 53) % 90), -104 - up + ((i * 37) % 60), 6, 3), i % 2 ? "#E2607F" : "#C8203A")) + pen(`M${FROM} ${-174 - up}H${TO}M${FROM} ${-136 - up}H${TO}`, 4, c.glint)
   );
 };
