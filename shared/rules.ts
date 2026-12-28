@@ -168,6 +168,17 @@ export const halfway = (t: Pick<Title, "episodes">, watched: number) => !!t.epis
 /** "Severance, season 2", or a game's name. */
 export const fullName = (t: { name: string; season: number | null }) => (t.season ? `${t.name}, season ${t.season}` : t.name);
 
+/** What's in History, with every season of a show together, where the first of them is in it. Anything else is by itself. */
+export function byShow<P extends { title: Pick<Title, "id" | "show"> }>(list: P[]): P[][] {
+  const all = new Map<string, P[]>();
+  for (const p of list) {
+    const key = p.title.show ? `show ${p.title.show}` : p.title.id, had = all.get(key);
+    if (had) had.push(p);
+    else all.set(key, [p]);
+  }
+  return [...all.values()];
+}
+
 /** "A, B, and C" */
 export const listText = (names: string[]) => (names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`);
 
@@ -188,6 +199,17 @@ const ALSO: Record<string, string> = { max: "hbomax", hbo: "hbomax", prime: "pri
 export function serviceKey(name: string): string {
   const k = name.toLowerCase().replace(/\bplus\b/g, "").replace(/[^\p{L}\p{N}]/gu, "");
   return ALSO[k] ?? k;
+}
+
+/**
+ * What to pick from for where something is: the services someone in the group has, then the other common ones. `picked` is the one
+ * that's on now, spelled as it is in the list. Anything else it's on (a channel, "Hulu or Netflix") is listed by itself, so it isn't lost.
+ */
+export function whereChoices(whereOn: string, services: (string[] | null)[]): { had: string[]; others: string[]; own: string; picked: string } {
+  const all = [...SERVICES, ...services.flatMap((l) => l ?? [])].filter((x, i, list) => list.findIndex((y) => serviceKey(y) === serviceKey(x)) === i);
+  const has = (x: string) => services.some((l) => l?.some((y) => serviceKey(y) === serviceKey(x)));
+  const match = whereOn && all.find((x) => serviceKey(x) === serviceKey(whereOn));
+  return { had: all.filter(has), others: all.filter((x) => !has(x)), own: match ? "" : whereOn, picked: match || whereOn };
 }
 
 /**
