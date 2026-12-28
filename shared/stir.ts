@@ -106,7 +106,7 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   // It goes along the rail, one after another, from the left.
   "clothes-rack": {
     ...Object.fromEntries([2, 4, 3, 1, 0].map((n, i) => [`swings${n}`, [[0, {}], ...shake(1.5, [-13, 11, -8, 5, -2]).map(([at, to]): Stop => [at + 0.04 + i * 0.09, to]), [LASTS["clothes-rack"], {}]] as Stop[]])),
-    hops: [[0, {}], [0.4, {}, "out"], [0.72, { y: -40, turn: 180 }, "in"], [1.04, { turn: 360 }], [1.16, { y: -7, turn: 352 }], [1.28, { turn: 360 }], [LASTS["clothes-rack"], { turn: 360 }]],
+    hops: [[0, {}], [0.4, {}, "out"], [0.72, { y: -40, turn: -34 }, "in"], [1.04, { turn: 16 }], [1.16, { y: -7, turn: -8 }], [1.28, {}], [LASTS["clothes-rack"], {}]],
   },
   // It spins into another color, and back into its own.
   "dress-form": {
@@ -127,7 +127,7 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   },
   // One flash, and then somebody likes it.
   "ring-light": {
-    flares: [[0, {}], [0.3, { turn: 40 }], [1.6, { turn: 180 }], [LASTS["ring-light"], { turn: 180 }]],
+    flares: [[0, {}], [0.3, { turn: 20 }], [0.7, { turn: 70 }], [LASTS["ring-light"], {}]],
     snaps: [[0, { shows: 0 }], [0.3, { shows: 0 }], [0.34, {}], [0.42, {}], [0.7, { shows: 0 }], [LASTS["ring-light"], { shows: 0 }]],
     likes: [[0, { wide: 0.1, tall: 0.1, shows: 0 }], [0.8, { wide: 0.1, tall: 0.1, shows: 0 }], [0.81, { wide: 0.1, tall: 0.1 }, "out"], [1, { wide: 1.25, tall: 1.25 }], [1.14, {}], [1.9, { y: -6 }], [2.4, { y: -20, shows: 0 }], [LASTS["ring-light"], { wide: 0.1, tall: 0.1, shows: 0 }]],
   },
