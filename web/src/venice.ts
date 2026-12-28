@@ -16,6 +16,9 @@ import type { ThingId } from "../../shared/scenery.ts";
 
 // ===== The models =====
 
+/** How far up from where they stand the water comes. */
+const LINE = 26;
+
 const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashes" | "side-eye") => {
   const art = heapArt(shape, "butter"), pieces = fullHeap(shape, "in", "box");
   const heap = (["line", "corn"] as const).map((k) => pieces.map((p) => turn(`translate(${p.x} ${p.y})`, art[p.id][k])).join("")).join("");
@@ -24,9 +27,15 @@ const model = (skin: string, dress: string, shape: Hair, eyes: "sleepy" | "lashe
     turn("translate(46 155.4) scale(-1 1)", BAREFOOT(skin)) + turn("translate(74 152) rotate(-18)", BAREFOOT(skin)) + heap + solid(BODIES.box.front, skin) + BODIES.box.rim!(skin) +
     solid("M27 126Q60 138 93 126L108 164Q60 178 12 164Z", dress) + pen("M40 134L30 164M60 136V169M80 134L92 164", 2, mix(dress, DARK, 0.3)) + EYES[eyes](face, false) + MOUTHS.pout("in");
   const water = "#E8F6F4";
-  return turn("scale(.9)", part("struts", turn("translate(-60 -170)", walker))) +
-    pen("M-34 -4q34 12 68 0M-46 2q46 15 92 0", 2.6, water) +
-    `<g class="splashes" opacity="0">${pen("M-42 -10l-10 -14M42 -10l10 -14M-30 -14l-3 -18M30 -14l3 -18", 3, water) + bit(oval(-55, -30, 3) + oval(55, -30, 3) + oval(-34, -38, 2.4) + oval(34, -38, 2.4), water)}</g>`;
+  // Their feet and the bottom of the dress are under the water, and only show faintly through it. The line stays where it is while they walk.
+  const wading = turn("scale(.9)", part("struts", turn("translate(-60 -170)", walker))), name = skin.slice(1);
+  const cut = (id: string, y: number, height: number) => `<clipPath id="${id}-${name}"><path d="${tile(-90, y, 180, height, 0)}"/></clipPath>`;
+  return (
+    cut("above", -220, 220 - LINE) + cut("below", -LINE, 60) +
+    `<g clip-path="url(#below-${name})" opacity=".35">${wading}</g><g clip-path="url(#above-${name})">${wading}</g>` +
+    turn(`translate(0 ${-LINE})`, pen("M-46 -1q12 5 24 0t24 0t24 0t20 0M-50 9q25 9 50 9t50 -9", 2.6, water) +
+      `<g class="splashes" opacity="0">${pen("M-42 -10l-10 -14M42 -10l10 -14M-30 -14l-3 -18M30 -14l3 -18", 3, water) + bit(oval(-55, -30, 3) + oval(55, -30, 3) + oval(-34, -38, 2.4) + oval(34, -38, 2.4), water)}</g>`)
+  );
 };
 const VIEW = "-64 -160 128 176";
 export const VENICE: Record<Extract<ThingId, "model-in-red" | "model-in-teal" | "model-in-yellow">, { svg: string; view: string }> = {
