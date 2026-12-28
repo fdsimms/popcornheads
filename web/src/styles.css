@@ -252,15 +252,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .arrange { position: absolute; top: 0.6rem; right: 0.6rem; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; cursor: pointer; }
 /* Over everyone, and never in the way of a tap. It's only there while it pours (`pour`, camp.ts). */
 .downpour { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 4; }
-/* Across from the pencil. With less motion turned on there's no rain, so there's no button either. */
-.arrange.rainmaker { right: auto; left: 0.6rem; }
-@media (prefers-reduced-motion: reduce) { .arrange.rainmaker { display: none; } }
-/* Beside the rain, over the sky, or where that would be. */
-.arrange.lights { right: auto; left: 0.6rem; }
-/* Beside the rain, where there is any. */
-@media (prefers-reduced-motion: no-preference) { .rainmaker ~ .arrange.lights { left: 3.95rem; } }
-/* Under the rain. */
-.arrange.racer { right: auto; left: 0.6rem; top: 3.95rem; }
+/* The one button on the scenery (sceneryMenu.tsx). It's small to look at, and as big as a finger to tap. */
+.arrange.scene-menu { width: 2.25rem; height: 2.25rem; }
+.arrange.scene-menu::before { content: ""; position: absolute; inset: -0.25rem; }
+.scene-menu-list { position: fixed; z-index: 21; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; min-width: 13rem; max-width: calc(100% - 1.2rem); padding: 0.375rem 0; border-radius: 16px; background: var(--paper); color: var(--on-paper); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.scene-menu-list > * { flex-shrink: 0; display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
 /* One light coming up over another (dawn.tsx, which says how long it takes too), with the sun or the moon on its way. */
 .dawns { animation: dawn 1.8s ease-in-out both; }
 .dawns .rises { animation: heaven 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; --from: 104px; }
@@ -301,18 +297,9 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 @keyframes fin-behind { 0%, 50% { opacity: 0; } 50.1% { transform: translate(94px, -10px) scale(-0.75, 0); opacity: 1; } 55% { transform: translate(80px, -12px) scale(-0.75, 0.75); } 95% { transform: translate(-80px, -12px) scale(-0.75, 0.75); } 100% { transform: translate(-94px, -10px) scale(-0.75, 0); opacity: 1; } }
 
 /* Full screen (scenery.tsx). The camp stands at the bottom, and what's behind it goes on up. It's under what's loose (.air). */
-.arrange.expand { top: 3.95rem; }
-.arrange.eye { top: 7.3rem; }
-/* Only the scene. The button that hid them stays where it was, unseen, so a keyboard can still get them back. In full screen the tools go too. */
-.scenery.bare ~ .arrange:not(.eye) { display: none; }
-.scenery.bare ~ .arrange.eye:not(:focus-visible) { opacity: 0; }
-body:has(.scenery.full.bare) :is(.traybox, .tool) { visibility: hidden; }
 .page > .poster:has(> .scenery.full) { position: fixed; inset: 0; z-index: 2; width: auto; height: auto; max-height: none; aspect-ratio: auto; margin: 0; border-radius: 0; }
 .poster:has(> .scenery.full) > .edge { display: none; }
 .scenery.full ~ .arrange { top: calc(0.6rem + var(--notch)); right: calc(0.6rem + env(safe-area-inset-right)); }
-.scenery.full ~ .arrange:is(.rainmaker, .lights) { right: auto; left: calc(0.6rem + env(safe-area-inset-left)); }
-@media (prefers-reduced-motion: no-preference) { .scenery.full ~ .rainmaker ~ .arrange.lights { left: calc(3.95rem + env(safe-area-inset-left)); } }
-.scenery.full ~ .arrange.eye { top: calc(3.95rem + var(--notch)); }
 body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
 .poster:has(> .scenery.full) { --ledge: calc(56px + var(--below)); }

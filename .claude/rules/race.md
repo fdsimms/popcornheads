@@ -14,7 +14,7 @@ paths:
 # The race to the supply drop
 
 - **With the canoe, there's a race from the beach out to sea, to a supply drop** (`shared/race.ts`, `shared/run.ts`; the owner asked for it, 27 December 2026, and for the ocean as on the show, over the river it was
-  on at first), from a button on the scenery. It's there for whoever can have the canoe (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen
+  on at first), from the scenery's menu. It's there for whoever can have the canoe (`canRace`, `server/src/race.ts`), so its episode is the canoe's, and nothing says there's a race to anyone who hasn't seen
   that. It's episode 4, which is when the race was (the owner said so, 27 December 2026). Nothing on its beach is from a later one (the crab tree is from 3), and anything new there that is has to wait by itself.
   Getting there first wins nothing, because the prize is the only thing anybody wins, and nobody gets a message: Now says who's waiting, while they wait. None of it is saved. Guests aren't in it. The demo's show has
   no scenery, so it isn't there either.
