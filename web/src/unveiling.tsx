@@ -4,6 +4,7 @@ import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { poseThing } from "./camp.ts";
 import { lightCamp } from "./firelight.tsx";
+import { faces } from "./idle.ts";
 import { Box, Corn } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { Backdrop } from "./scenery.tsx";
@@ -16,9 +17,9 @@ import type { Mood } from "../../shared/boxes.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { lightOf } from "../../shared/firelight.ts";
 import { showFor } from "../../shared/outfit.ts";
-import { type BackgroundId, LASTS, type PlaceId, type Placed, type ThingId, hasWay, placeOf } from "../../shared/scenery.ts";
+import { type BackgroundId, LASTS, type PlaceId, type Placed, TALL, type ThingId, WIDE, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
-import { COMES_UP, GROWS, KNOCKING, KNOCKS, type Part, type Plan, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
+import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, type Part, type Plan, TURNS, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
 import { Arriving } from "./arriving.tsx";
 
 // Unveiling a new show on Now (shared/unveil.ts says what happens when, and what was picked over what). Until somebody has, what's behind everyone is covered
@@ -33,7 +34,7 @@ const wordsFor = (place: PlaceId | null): Pick<WayIn, "go" | "again"> => (hasWay
 export function useUnveiling(things: readonly Placed[]) {
   const { s, act } = useApp(), t = s.now, place = t && placeOf(t), key = `${t?.id} ${place}`, { go, again } = wordsFor(place);
   // Which one is playing, and what was there when it started: something that's put there in the meantime still has to come up on Now.
-  const [shown, setShown] = useState<{ key: string; ids: ThingId[] } | null>(null), playing = shown?.key === key;
+  const [shown, setShown] = useState<{ key: string; ids: ThingId[]; again: boolean } | null>(null), playing = shown?.key === key;
   const covered = !!t && !!s.unveil?.covered && !been.has(key);
   const ids = things.map((p) => p.id), saw = (seen: ThingId[]) => {
     been.add(key);
@@ -46,14 +47,14 @@ export function useUnveiling(things: readonly Placed[]) {
     if (still) latest.current();
   }, [still, key]);
   // The developer's Test panel can have it played whenever.
-  const play = () => setShown({ key, ids }), asked = useRef(play);
+  const play = () => setShown({ key, ids, again: !covered }), asked = useRef(play);
   asked.current = play;
   useEffect(() => {
     replay.play = () => asked.current();
     if (replay.wanted) (replay.wanted = false), asked.current();
     return () => void (replay.play = null);
   }, []);
-  return { covered: covered && !still && !playing, playing: playing && !!t, go, again, place, play, done: () => (setShown(null), covered && saw(shown?.ids ?? ids)) };
+  return { covered: covered && !still && !playing, playing: playing && !!t, repeated: !!shown?.again, go, again, place, play, done: () => (setShown(null), covered && saw(shown?.ids ?? ids)) };
 }
 export type Unveils = ReturnType<typeof useUnveiling>;
 
@@ -64,7 +65,11 @@ const CoverArt = ({ place }: { place: PlaceId | null }) => {
   return way ? (
     <>
       <i className="deep" style={{ background: way.deep }} />
-      {way.rows(wide).map((halves, row) => halves.map((art, side) => <svg key={`${row}${side}`} className={way.swings ? "leaves door" : "leaves"} data-row={row} data-side={side} viewBox={`0 ${-UP} ${wide ? ACROSS * 2 : ACROSS} ${UP}`} preserveAspectRatio="xMidYMax slice"><Art svg={art} /></svg>))}
+      {way.rows(wide).map((halves, row) => halves.map((art, side) => {
+        const half = <svg key={`${row}${side}`} className={way.swings ? undefined : "leaves"} data-row={row} data-side={side} viewBox={`0 ${-UP} ${wide ? ACROSS * 2 : ACROSS} ${UP}`} preserveAspectRatio="xMidYMax slice"><Art svg={art} /></svg>;
+        // It gets darker as it turns away.
+        return way.swings ? <span key={side} className="door" data-side={side}>{half}<i /></span> : half;
+      }))}
     </>
   ) : (
     <>
@@ -91,25 +96,36 @@ const PIECES = 7;
 const some = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const flies = (i: number, j: number) => ({ x: some(i * 17.3 + j * 41.7 + 1) * 2.6 - 1.3, y: 0.9 + some(i * 17.3 + j * 41.7 + 2) * 2.4, turn: (j % 2 ? 1 : -1) * (160 + j * 40) });
 
-/** `background` is what's behind the scenery, and null while there is none. */
-export function Unveiling({ t, place, background: picked, light, things, moods, onDone }: { t: Title; place: PlaceId | null; background: BackgroundId | null; light: Light; things: readonly Placed[]; moods: (p: Person) => Mood; onDone: () => void }) {
+interface Unveiled { t: Title; place: PlaceId | null; /** What's behind the scenery, and null while there is none. */ background: BackgroundId | null; light: Light; things: readonly Placed[]; people: { p: Person; mood: Mood }[]; way: Way }
+/** `repeated` is when it isn't covered up anymore, and is played again. */
+export function Unveiling({ moods, repeated, onDone, ...of }: Omit<Unveiled, "people" | "way"> & { moods: (p: Person) => Mood; repeated: boolean; onDone: () => void }) {
   const { s } = useApp(), root = useRef<HTMLDivElement>(null), end = useRef(onDone);
   end.current = onDone;
-  // Worked out once, so what anybody changes in the meantime doesn't move things about while it's playing.
-  const [{ way, knocks, plan, all, background, people }] = useState(() => {
-    const way: Way = hasWay(place) ? "in" : "curtain";
-    // There's a knock at a door before anyone goes through it (the owner asked for it, 28 December 2026).
-    const knocks = hasWay(place) && !!WAYS[place].swings;
-    return { way, knocks, plan: planOf(way, things, s.people.length, knocks ? KNOCKING : 0), all: things, background: picked, people: s.people.map((p) => ({ p, mood: moods(p) })) };
+  // Worked out and put together once. So what anybody changes in the meantime doesn't move things about while it's playing, and nothing that
+  // happens in the group, which in the demo is all the time, has all of it worked out again in the middle of something moving.
+  const [{ way, plan, whole }] = useState(() => {
+    const way: Way = !hasWay(of.place) ? "curtain" : WAYS[of.place].swings ? "doors" : "in";
+    return { way, plan: planOf(way, of.things, s.people.length), whole: <Whole {...of} way={way} people={s.people.map((p) => ({ p, mood: moods(p) }))} /> };
   });
   useLayoutEffect(() => {
     const was = document.activeElement as HTMLElement | null, el = root.current!;
     el.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
-    const stop = play(el, way, plan, () => end.current());
+    const stop = play(el, way, plan, repeated, () => end.current());
     const key = (e: KeyboardEvent) => e.key === "Escape" && end.current();
     addEventListener("keydown", key);
-    return () => (stop(), removeEventListener("keydown", key), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
+    faces.covered = true;
+    return () => (stop(), removeEventListener("keydown", key), (faces.covered = false), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
   }, [way, plan]);
+  return createPortal(
+    <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(of.t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${of.t.name}`}>
+      {whole}
+      <button type="button" className="skip" onClick={onDone}>Skip</button>
+    </div>,
+    document.body,
+  );
+}
+/** Everything in it, before any of it moves. */
+function Whole({ t, place, background, light, things, people, way }: Unveiled) {
   const show = showFor(t);
   // Popcorn comes out of whichever ones cheer: once they've gone in, that's the ones in there, and otherwise it's the ones in front of the curtain.
   const box = ({ p, mood }: (typeof people)[number], i: number, cheers: boolean) => (
@@ -118,35 +134,32 @@ export function Unveiling({ t, place, background: picked, light, things, moods, 
       {cheers && Array.from({ length: PIECES }, (_, j) => <span key={j} className="piece"><Corn popped v={i + j} flavor={p.outfit.flavor} size="100%" outlined /></span>)}
     </>
   );
-  return createPortal(
-    <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${t.name}`}>
-      <div className="unveil-whole">
-        <div className="view">
-          {background ? <Backdrop of={background} light={light} /> : <Picture t={t} />}
-          <StillScene
-            background={background}
-            light={light}
-            things={all}
-            boxes={people.map((one, i) => ({ id: one.p.id, none: false, box: box(one, i, way === "in") }))}
-          />
-        </div>
-        <span className="cover" aria-hidden="true"><CoverArt place={place} /></span>
-        {way === "curtain" && (
-          <>
-            <i className="dark" />
-            <svg className="spots" viewBox="0 0 320 640" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 -30H10L70 470Q10 510 -60 470Z" /><path d="M310 -30H340L380 470Q310 510 250 470Z" /></svg>
-          </>
-        )}
-        <div className="seats before">{people.map((one, i) => <span key={one.p.id}>{box(one, i, way === "curtain")}</span>)}</div>
-        {knocks && <div className="knocks" aria-hidden="true">{KNOCKS.map((at) => <span key={at} className="knock h">KNOCK</span>)}</div>}
-        <div className="billing">
-          {way === "curtain" && <i className="ropes" />}
-          {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.4}>{t.name}</Name></div>}
-        </div>
+  return (
+    <div className="unveil-whole">
+      <div className="view">
+        {background ? <Backdrop of={background} light={light} /> : <Picture t={t} />}
+        <StillScene
+          background={background}
+          light={light}
+          things={things}
+          boxes={people.map((one, i) => ({ id: one.p.id, none: false, box: box(one, i, way !== "curtain") }))}
+        />
       </div>
-      <button type="button" className="skip" onClick={onDone}>Skip</button>
-    </div>,
-    document.body,
+      <span className="cover" aria-hidden="true"><CoverArt place={place} /></span>
+      {way === "curtain" && (
+        <>
+          <i className="dark" />
+          <svg className="spots" viewBox="0 0 320 640" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 -30H10L70 470Q10 510 -60 470Z" /><path d="M310 -30H340L380 470Q310 510 250 470Z" /></svg>
+        </>
+      )}
+      <div className="seats before">{people.map((one, i) => <span key={one.p.id}>{box(one, i, way === "curtain")}</span>)}</div>
+      {/* There's a knock at a door before anyone goes through it (the owner asked for it, 28 December 2026). */}
+      {way === "doors" && <div className="knocks" aria-hidden="true">{KNOCKS.map((at) => <span key={at} className="knock h">KNOCK</span>)}</div>}
+      <div className="billing">
+        {way === "curtain" && <i className="ropes" />}
+        {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.4}>{t.name}</Name></div>}
+      </div>
+    </div>
   );
 }
 
@@ -156,8 +169,21 @@ const OUT = "cubic-bezier(0.2, 0.7, 0.2, 1)", SMOOTH = "cubic-bezier(0.6, 0, 0.3
 /** Back and forth `n` times, starting and ending as it is. */
 const shakes = (n: number, one: string, other: string): Keyframe[] => Array.from({ length: n }, (_, i) => ({ transform: i % (n - 1) === 0 ? "none" : i % 2 ? one : other }));
 
-/** Plays all of it. Answers how to stop. Times are in seconds. */
-function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => void {
+/** `n` hops, one after the other, leaning one way and then the other, `high` in pixels. */
+const hopping = (n: number, high: number, lean = 0): Keyframe[] => [
+  { transform: "none" },
+  ...Array.from({ length: n }, (_, i): Keyframe[] => [
+    { transform: "scale(1.07, 0.9)", offset: (i + 0.14) / n, easing: "ease-out" },
+    { transform: `translateY(${-high}px) rotate(${i % 2 ? -lean : lean}deg) scale(0.97, 1.05)`, offset: (i + 0.5) / n, easing: "ease-in" },
+    { transform: "scale(1.06, 0.91)", offset: (i + 0.88) / n, easing: "ease-out" },
+  ]).flat(),
+  { transform: "none" },
+];
+/** How long a hop takes while they're walking, how far a door swings open, in degrees, and how long that takes. */
+const HOP = 0.4, OPEN = 84, SWINGS = 1.25;
+
+/** Plays all of it. When it's `repeated`, what's behind everyone is there to start with, so it's covered up again first. Answers how to stop. Times are in seconds. */
+function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: () => void): () => void {
   const w = root.clientWidth, h = root.clientHeight;
   const $ = <E extends Element = HTMLElement>(s: string) => root.querySelector<E>(s), $$ = <E extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<E>(s)];
   const running: Animation[] = [];
@@ -170,87 +196,155 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
   const { title, opens, shrinks, cheers, ends } = plan;
   // Whoever is thrown in moves inside their seat. The seat stays put, because the canoe is measured by where the seats are (`useRow`).
   const whole = $(".unveil-whole"), view = $(".view"), before = $$(".before > span"), inside = $$(".view .seats > span > span"), billing = $(".billing");
-  // How far each is from the middle, before anything moves.
-  const off = before.map((el) => { const box = el.getBoundingClientRect(); return w / 2 - box.left - box.width / 2; });
+  // Where each is, before anything moves.
+  const stand = before.map((el) => el.getBoundingClientRect());
 
   // It grows out of the picture on Now, and goes back into it. It's fit to the bottom, where everyone is standing.
-  const poster = document.querySelector<HTMLElement>(".page.now > .poster"), r = poster?.getBoundingClientRect();
+  const poster = document.querySelector<HTMLElement>(".page.now > .poster");
+  poster?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  const r = poster?.getBoundingClientRect();
   if (r?.width) {
     const small = Math.max(Math.min(r.width / 768, r.height / 420) / Math.min(w / 768, h / 420), r.width / w, r.height / h);
-    const at = `translate(${r.left + r.width / 2 - (w * small) / 2}px, ${r.bottom - h * small}px) scale(${small})`, home = "translate(0px, 0px) scale(1)";
+    const left = r.left + r.width / 2 - (w * small) / 2, top = r.bottom - h * small;
+    const at = `translate(${left}px, ${top}px) scale(${small})`, home = "translate(0px, 0px) scale(1)";
     const cut = `inset(${r.top}px ${w - r.right}px ${h - r.bottom}px ${r.left}px round ${getComputedStyle(poster!).borderTopLeftRadius})`, open = "inset(0px 0px 0px 0px round 0px)";
     go(whole, 0, GROWS, [{ transform: at }, { transform: home }], SMOOTH);
     go(root, 0, GROWS, [{ clipPath: cut }, { clipPath: open }], SMOOTH);
     go(whole, shrinks, GROWS, [{ transform: home }, { transform: at }], SMOOTH, "forwards");
     go(root, shrinks, GROWS, [{ clipPath: open }, { clipPath: cut }], SMOOTH, "forwards");
+    // The front row on Now is a little higher up and further apart, so each comes from where they are there and ends up there. Otherwise there are two of everybody as this goes.
+    const seats = [...poster!.querySelectorAll(".seats > span")].map((el) => el.getBoundingClientRect()), places = $$(".view .seats > span");
+    if (seats.length === stand.length) stand.forEach((mine, i) => {
+      const it = seats[i], x = (it.left + it.width / 2 - left) / small - mine.left - mine.width / 2, y = (it.bottom - top) / small - mine.bottom;
+      const there = { translate: `${x}px ${y}px`, scale: `${it.width / small / mine.width}` }, here = { translate: "0px 0px", scale: "1" };
+      go(before[i], 0, GROWS, [there, here], SMOOTH);
+      go(places[i], shrinks, GROWS, [here, there], SMOOTH, "forwards");
+    });
   }
+  // Nobody can see the rest of the page meanwhile, and a phone has enough to draw. Not by `visibility`: what a drawing in here is cut to is looked up by its
+  // id, which finds the same one on the page first, and when that's hidden the stripes on a box and what's out of the windows are gone in here too.
+  for (const el of document.body.children) if (el !== root) go(el, GROWS, shrinks - GROWS, [{ opacity: 0 }, { opacity: 0 }], "linear", "none");
   const all = go(root, 0, ends, [{ opacity: 1 }, { opacity: 1, offset: 1 - 0.2 / ends }, { opacity: 0 }], "linear")!;
   all.onfinish = done;
   go($(".skip"), 0.4, 0.3, [{ opacity: 0 }, { opacity: 1 }]);
   go($(".skip"), shrinks, 0.2, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
 
   const things = new Map([...plan.up.keys()].map((id) => [id, $$<SVGElement>(`[data-thing="${id}"]`)]));
-  for (const [id, at] of plan.up) for (const el of things.get(id)!) go(el.querySelector(".up"), at, COMES_UP, SPRINGS, "ease-out");
+  // Whatever is there already stays until it's covered up.
+  const covered = repeated ? GROWS : 0;
+  for (const [id, at] of plan.up) for (const el of things.get(id)!) {
+    go(el.querySelector(".up"), covered, at - covered, [SPRINGS[0], SPRINGS[0]], "linear", "none");
+    go(el.querySelector(".up"), at, COMES_UP, SPRINGS, "ease-out", "forwards");
+  }
+  const leaves = $$<SVGElement>(".leaves"), doors = $$(".door"), drapes = $$<SVGElement>(".drape > svg"), deep = $(".deep");
+  const sideOf = (el: HTMLElement | SVGElement) => (el.dataset.side === "1" ? 1 : -1);
+  const swung = (el: HTMLElement, by: number) => ({ transform: `rotateY(${-sideOf(el) * by}deg)` });
+  const past = (el: SVGElement, by = 0.55) => ({ transform: `translate(${sideOf(el) * w * by}px, ${h * 0.06}px) rotate(${sideOf(el) * 16}deg) scale(1.8)` });
+  if (repeated) {
+    for (const el of leaves) go(el, +el.dataset.row! * 0.06, 0.48, [past(el, 1.6), { transform: "none" }], OUT, "backwards");
+    for (const el of doors) {
+      // From so far open that it's seen edge on, so it isn't suddenly there.
+      go(el, 0, 0.6, [swung(el, 102), swung(el, 0)], SMOOTH, "backwards");
+      go(el.querySelector("i"), 0, 0.6, [{ opacity: 1 }, { opacity: 0 }], SMOOTH, "backwards");
+    }
+    go(deep, 0.3, 0.25, [{ opacity: 0 }, { opacity: 1 }], "linear", "backwards");
+    for (const el of drapes) go(el, 0, 0.6, [{ transform: "scaleX(0.09)" }, { transform: "scaleX(1)" }], SMOOTH, "backwards");
+    go($(".valance"), 0, 0.45, [{ transform: "translateY(-120%)" }, { transform: "none" }], OUT, "backwards");
+  }
+
+  // Through the doors everyone is standing in front of it, so it's looked at over them, and nothing comes so close that it's bigger than they are.
+  const row = way === "doors" ? Math.max(0, ...before.map((el) => el.offsetHeight)) : 0, most = way === "doors" ? Math.max(1, stand[0].width / 66 / Math.min(w / WIDE, h / TALL)) : undefined;
+  const to = (part: Part, closer?: number) => { const { x, y, z } = lookAt(part, w, h, { closer, row, most }); return { transform: `translate(${x}px, ${y}px) scale(${z})` }; };
+  /** From the first part that's looked at to the last, and then back to all of it. */
+  const lookAround = () => {
+    const { stops } = plan, last = stops.at(-1)!;
+    stops.slice(1).forEach((stop, i) => go(view, stops[i].until, stop.at - stops[i].until, [to(stops[i]), to(stop)], SMOOTH, "forwards"));
+    go(view, last.until, plan.back - last.until, [to(last), { transform: "translate(0px, 0px) scale(1)" }], SMOOTH, "forwards");
+  };
+  const pops = (lean: number): Keyframe[] => [{ transform: `scale(0.3) rotate(${-lean * 5}deg)`, opacity: 0 }, { transform: `scale(1.08) rotate(${lean}deg)`, opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }];
+  /** The name comes up on the way in, flies off, and comes `back` at the end. */
+  const announce = (back: number) => {
+    go(billing, title[0], 0.65, pops(1.5), OUT);
+    go(billing, title[1], 0.52, [{ transform: "none", opacity: 1 }, { transform: `translateY(${-h * 0.7}px) scale(1.25) rotate(-5deg)`, opacity: 1 }], "ease-in", "forwards");
+    go(billing, back, 0.6, pops(-1.5), OUT, "forwards");
+    go(billing, shrinks - 0.3, 0.35, [{ transform: "none", opacity: 1 }, { transform: `translateY(${-h * 0.7}px)`, opacity: 1 }], "ease-in", "forwards");
+  };
+  /** From then on it's the one in the scene that's shown, and not the one in front of it. Until then it isn't. */
+  const swap = (i: number, at: number) => (go(before[i], at, 0.001, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards"), go(inside[i], at, 0.001, [{ opacity: 0 }, { opacity: 1 }], "linear"));
 
   if (way === "in") {
     before.forEach((el, i) => {
-      const x = off[i] * 0.5, y = -h * 0.17;
+      const x = (w / 2 - stand[i].left - stand[i].width / 2) * 0.5, y = -h * 0.17;
       go(el, plan.leaves[i], 0.56, [{ transform: "none", opacity: 1 }, { transform: "scale(1.1, 0.86)", offset: 0.2 }, { transform: `translate(${x}px, ${y}px) scale(0.8)`, offset: 0.72, opacity: 1 }, { transform: `translate(${x * 1.25}px, ${y * 0.86}px) scale(0.5)`, opacity: 0 }], "ease-out");
       const from = Math.sign(x || 1) * -w * 0.55;
       go(inside[i], plan.inside[i], 0.62, [{ transform: `translate(${from}px, 0px)`, opacity: 1 }, { transform: `translate(${from / 2}px, -${h * 0.09}px) scale(0.94, 1.08)`, offset: 0.5, easing: "ease-in", opacity: 1 }, { transform: "translate(0px, 0px) scale(1.1, 0.88)", offset: 0.86, opacity: 1 }, { transform: "none", opacity: 1 }], "ease-out", "both");
       inside[i].style.opacity = "0";
     });
-    const swings = !!$(".door");
-    // A crack for everyone to hop through, and then all the way.
-    for (const el of $$<SVGElement>(".door")) {
-      go(el, plan.leaves[0], 0.5, [{ transform: "scaleX(1)" }, { transform: "scaleX(0.82)" }], SMOOTH);
-      go(el, opens, 1.3, [{ transform: "scaleX(0.82)" }, { transform: "scaleX(0.04)" }], SMOOTH, "forwards");
-      go(el, opens + 1.2, 0.2, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
-      // Each knock shakes it, by `translate`, which leaves how far it has swung alone.
-      for (const at of KNOCKS) go(el, at, 0.28, [{ translate: "0px" }, { translate: "7px" }, { translate: "-5px" }, { translate: "3px" }, { translate: "0px" }], "linear", "none");
+    for (const el of leaves) {
+      const row = +el.dataset.row!, side = sideOf(el), at = opens + (2 - row) * 0.33;
+      // They shake where everyone goes in, and then go by on both sides, the closest first.
+      go(el, plan.leaves[0] + 0.3 + row * 0.07, 1.5, shakes(11, `rotate(${side * 1.3}deg)`, `rotate(${side * -0.9}deg)`), "linear", "none");
+      go(el, at, 1.15, [{ transform: "none" }, past(el)], "cubic-bezier(0.4, 0, 0.8, 0.6)", "forwards");
+      go(el, at + 1.05, 0.12, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
+    }
+    go(deep, opens + 0.55, 0.35, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
+    // Where they'll look first, from when nobody can see it move there.
+    go(view, covered, opens + 0.55 - covered, [to(plan.stops[0], 1.25), to(plan.stops[0], 1.25)], "linear", "none");
+    go(view, opens + 0.55, 1.4, [to(plan.stops[0], 1.25), to(plan.stops[0])], OUT, "forwards");
+    lookAround();
+    announce(cheers - 0.4);
+  } else if (way === "doors") {
+    // Everyone stays in front the whole way, and it's the doors and the room that go by them. So they go in where they are, and end up standing where they do on Now.
+    const high = Math.min(w, h) * 0.05, apart = Math.min(0.04, 0.16 / before.length);
+    for (const el of doors) {
+      const shade = el.querySelector("i");
+      // Each knock rattles them on their hinges.
+      for (const at of KNOCKS) go(el, at, 0.34, [swung(el, 0), swung(el, 4.5), swung(el, 0.6), swung(el, 2.2), swung(el, 0)], "linear", "none");
+      go(el, opens, SWINGS, [swung(el, 0), swung(el, OPEN)], "cubic-bezier(0.5, 0, 0.25, 1)", "forwards");
+      go(shade, opens, SWINGS, [{ opacity: 0 }, { opacity: 1 }], "cubic-bezier(0.5, 0, 0.25, 1)", "forwards");
     }
     $$(".knock").forEach((el, i) => {
       go(el, KNOCKS[i], 0.28, [{ transform: "scale(1.9)", opacity: 0 }, { transform: "scale(0.9)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], OUT);
-      go(el, plan.leaves[0], 0.25, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
+      go(el, opens - 0.1, 0.2, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
     });
-    for (const el of $$<SVGElement>(".leaves:not(.door)")) {
-      const row = +el.dataset.row!, side = el.dataset.side === "1" ? 1 : -1, at = opens + (2 - row) * 0.33;
-      // They shake where everyone goes in, and then go by on both sides, the closest first.
-      go(el, plan.leaves[0] + 0.3 + row * 0.07, 1.5, shakes(11, `rotate(${side * 1.3}deg)`, `rotate(${side * -0.9}deg)`), "linear");
-      go(el, at, 1.15, [{ transform: "none" }, { transform: `translate(${side * w * 0.55}px, ${h * 0.06}px) rotate(${side * 16}deg) scale(1.8)` }], "cubic-bezier(0.4, 0, 0.8, 0.6)", "forwards");
-      go(el, at + 1.05, 0.12, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
-    }
-    go($(".deep"), swings ? opens : opens + 0.55, 0.35, [{ opacity: 1 }, { opacity: 0 }]);
-    const to = (part: Part, closer?: number) => { const { x, y, z } = lookAt(part, w, h, closer); return { transform: `translate(${x}px, ${y}px) scale(${z})` }; };
-    const { stops } = plan;
-    go(view, opens + 0.55, 1.4, [to(stops[0], 1.25), to(stops[0])], OUT);
-    stops.slice(1).forEach((stop, i) => go(view, stops[i].until, stop.at - stops[i].until, [to(stops[i]), to(stop)], SMOOTH, "forwards"));
-    const last = stops.at(-1)!;
-    go(view, last.until, plan.back - last.until, [to(last), { transform: "translate(0px, 0px) scale(1)" }], SMOOTH, "forwards");
-    const pops = (lean: number): Keyframe[] => [{ transform: `scale(0.3) rotate(${-lean * 5}deg)`, opacity: 0 }, { transform: `scale(1.08) rotate(${lean}deg)`, opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }];
-    go(billing, title[0], 0.65, pops(1.5), OUT);
-    go(billing, title[1], 0.52, [{ transform: "none", opacity: 1 }, { transform: `translateY(${-h * 0.7}px) scale(1.25) rotate(-5deg)`, opacity: 1 }], "ease-in", "forwards");
-    go(billing, cheers - 0.4, 0.6, pops(-1.5), OUT, "forwards");
-    go(billing, shrinks - 0.3, 0.35, [{ transform: "none", opacity: 1 }, { transform: `translateY(${-h * 0.7}px)`, opacity: 1 }], "ease-in", "forwards");
+    // It's bright inside, and then there's the room. The doors go by on both sides as everyone walks in.
+    go(deep, opens + 0.32, 0.4, [{ opacity: 1 }, { opacity: 0 }], "ease-in-out", "forwards");
+    go($(".cover"), opens + 0.75, 1.3, [{ transform: "scale(1)" }, { transform: "scale(2.6)" }], "cubic-bezier(0.45, 0, 0.8, 0.7)", "forwards");
+    go($(".cover"), opens + 2.05, 0.001, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
+    const first = plan.stops[0], turns = first.at - TURNS;
+    go(view, covered, opens - covered, [to(AHEAD), to(AHEAD)], "linear", "none");
+    go(view, opens, turns - opens, [to(AHEAD), to(AHEAD, 1.25)], "cubic-bezier(0.45, 0, 0.6, 1)", "forwards");
+    go(view, turns, TURNS, [to(AHEAD, 1.25), to(first)], SMOOTH, "forwards");
+    lookAround();
+    before.forEach((el, i) => {
+      for (const at of KNOCKS) go(el, at + 0.03, 0.26, [{ transform: "none" }, { transform: "scale(1.03, 0.95)", offset: 0.4 }, { transform: "none" }], "ease-out", "none");
+      go(el, opens + 0.12 + i * apart, HOP, hopping(1, high * 1.4), "linear", "none");
+      for (const [from, until] of plan.walks) { const n = Math.round((until - from) / HOP); go(el, from + i * apart, until - from, hopping(n, high, 3), "linear", "none"); }
+      const lands = hopping(1, h * 0.07);
+      go(el, plan.inside[i], HOPS_IN, lands, "linear", "none");
+      go(inside[i], plan.inside[i], HOPS_IN, lands, "linear", "none");
+      swap(i, plan.inside[i] + HOPS_IN / 2);
+    });
+    announce(plan.back - 0.15);
   } else {
-    const drapes = $$<SVGElement>(".drape > svg"), dark = $(".dark"), spots = $$<SVGElement>(".spots path");
+    const dark = $(".dark"), spots = $$<SVGElement>(".spots path");
     go(dark, 0.3, 0.6, [{ opacity: 0 }, { opacity: 0.62 }]);
     go($(".spots"), 0.7, 0.3, [{ opacity: 0 }, { opacity: 1 }]);
     spots.forEach((el, i) => { const k = i ? -1 : 1; go(el, 0.7, 2.1, [{ transform: "none" }, { transform: `translateX(${190 * k}px)`, offset: 0.35 }, { transform: `translateX(${30 * k}px)`, offset: 0.68 }, { transform: `translateX(${155 * k}px)` }], "ease-in-out"); });
     go(billing, title[0], 0.9, [{ transform: `translateY(${-h * 0.6}px)`, opacity: 1 }, { transform: "translateY(16px)", opacity: 1, offset: 0.62 }, { transform: "translateY(-8px)", opacity: 1, offset: 0.82 }, { transform: "none", opacity: 1 }], "ease-in");
     go(billing, title[1], 0.5, [{ transform: "none", opacity: 1 }, { transform: `translateY(${-h * 0.6}px)`, opacity: 1 }], "ease-in", "forwards");
     // The drumroll.
-    for (const el of drapes) go(el, opens - 0.8, 0.76, shakes(17, "translateX(1.2%)", "translateX(0%)"), "linear");
+    for (const el of drapes) go(el, opens - 0.8, 0.76, shakes(17, "translateX(1.2%)", "translateX(0%)"), "linear", "none");
     before.forEach((el, i) => go(el, opens - 0.9 + i * 0.04, 0.86, shakes(15, "translate(1.6px, -2px) rotate(1.6deg)", "translate(-1.6px, 0px) rotate(-1.6deg)"), "linear"));
     for (const el of drapes) go(el, opens, 1.2, [{ transform: "scaleX(1)" }, { transform: "scaleX(0.09)" }], SMOOTH, "forwards");
     go(dark, opens, 0.9, [{ opacity: 0.62 }, { opacity: 0 }], "ease", "forwards");
     go($(".spots"), opens + 0.25, 0.9, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
-    go(view, opens, 1.9, [{ transform: `translate(${-w * 0.06}px, ${-h * 0.12}px) scale(1.12)` }, { transform: "translate(0px, 0px) scale(1)" }], OUT);
+    go(view, opens, 1.9, [{ transform: `translate(${-w * 0.06}px, ${-h * 0.12}px) scale(1.12)` }, { transform: "translate(0px, 0px) scale(1)" }], OUT, "forwards");
     go($(".cover"), shrinks - 0.3, 0.5, [{ transform: "none", opacity: 1 }, { transform: "translateY(-4%)", opacity: 0 }], "ease-in", "forwards");
     // They're in front of the curtain until it's gone. Then it's the ones in the scene, where they are on Now.
-    before.forEach((el, i) => (go(el, shrinks, 0.001, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards"), go(inside[i], shrinks, 0.001, [{ opacity: 0 }, { opacity: 1 }], "linear")));
+    before.forEach((_, i) => swap(i, shrinks));
   }
-  (way === "in" ? inside : before).forEach((el, i) => {
+  (way === "curtain" ? before : inside).forEach((el, i) => {
     const wide = el.offsetWidth;
     for (const again of [0, 1]) go(el, cheers + again * 0.75 + i * 0.06, 0.65, CHEERS, "ease", "forwards");
     [...el.querySelectorAll(".piece")].forEach((piece, j) => {
@@ -269,7 +363,7 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
   let frame = 0;
   const next = () => {
     const now = Number(all.currentTime ?? 0) / 1000;
-    if (lit !== undefined) lightCamp(root, lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
+    if (lit !== undefined) lightCamp(root, now < covered ? 1 : lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
     for (const [id, at] of plan.up) {
       const since = now - at - COMES_UP, on = showsOff(id) && since > 0 && since < LASTS[id];
       if (!on && !doing.has(id)) continue;

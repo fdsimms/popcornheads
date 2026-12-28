@@ -1422,10 +1422,16 @@ button.band { cursor: pointer; }
 .cover > *, .drape > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .leaves { overflow: visible; transform-origin: 0 78%; }
 .leaves[data-side="1"] { transform-origin: 100% 78%; }
-.leaves.door { transform-origin: 0 50%; }
-.leaves.door[data-side="1"] { transform-origin: 100% 50%; }
+/* Doors swing away on hinges at the sides, seen from as far off whatever the window is. Each is half of it, with what's drawn on it as wide as all of it. */
+.cover:has(> .door) { perspective: 220cqw; perspective-origin: 50% 64%; transform-origin: 50% 64%; }
+/* They go on a little past the top and the bottom, or there'd be a gap there as they rattle. */
+.cover > .door { top: -4cqh; width: 50%; height: 108cqh; overflow: hidden; transform-origin: 0 50%; }
+.cover > .door[data-side="1"] { left: 50%; transform-origin: 100% 50%; }
+.door > svg { position: absolute; top: 4cqh; left: 0; width: 200%; height: 100cqh; overflow: visible; }
+.door[data-side="1"] > svg { left: -100%; }
+.door > i { position: absolute; inset: 0; background: rgb(74 43 58 / 0.34); opacity: 0; }
 /* The knocking on them, a word for each, with the lines a knock is drawn with on both sides. */
-.unveil-whole > .knocks { display: grid; align-content: center; justify-items: center; gap: 4cqh; pointer-events: none; }
+.unveil-whole > .knocks { bottom: min(30cqh, 26cqw); display: grid; align-content: center; justify-items: center; gap: 4cqh; pointer-events: none; }
 .knock { position: relative; opacity: 0; font-size: min(15cqw, 11cqh); color: #fff7e0; -webkit-text-stroke: 0.14em #4a2b3a; paint-order: stroke fill; rotate: -7deg; translate: -9cqw; }
 .knock:nth-child(2) { rotate: 6deg; translate: 10cqw; }
 .knock:nth-child(3) { rotate: -3deg; translate: -3cqw; }
