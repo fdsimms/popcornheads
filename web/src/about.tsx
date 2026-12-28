@@ -4,13 +4,12 @@ import type { About } from "../../shared/types.ts";
 
 // What a show, a season, a game or a movie is about. A season's can give away what came before it, so it's only there for whoever taps.
 
-/** Season 1's says what the show's already does, so it's only there when nothing is written about the show. */
-export function SeasonAbout({ season, text, show }: { season: number; text: string; show: string }) {
+export function SeasonAbout({ season, text }: { season: number; text: string }) {
   const [open, setOpen] = useState(false);
-  if (!text || (season === 1 && show)) return null;
+  if (!text) return null;
   return (
     <>
-      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? `Hide season ${season}` : `About season ${season}`}</button>
+      <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? `Hide season ${season} description` : `About season ${season}`}</button>
       {open && <p>{text}</p>}
     </>
   );
@@ -24,7 +23,7 @@ function Words({ t, about, error }: { t: Told; about: About | null; error: strin
       {error && <p className="bad">{error}</p>}
       {!about && !error && <p className="g wait">Loading</p>}
       {about?.show && <p>{about.show}</p>}
-      {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} show={about.show} />}
+      {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} />}
       {about && !about.show && !about.season && <p>Nobody has written what it's about yet.</p>}
     </div>
   );
