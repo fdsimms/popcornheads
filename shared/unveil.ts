@@ -72,8 +72,10 @@ export function partsOf(things: readonly Placed[]): (Part & { ids: ThingId[] })[
   });
 }
 
-/** Everything that happens, for what's there and how many people there are. */
-export function planOf(way: Way, things: readonly Placed[], people: number): Plan {
+/** When each knock on a door comes, and how long everyone waits for all of them before going in. */
+export const KNOCKS = [0.75, 1.2, 1.65] as const, KNOCKING = 1.6;
+/** Everything that happens, for what's there and how many people there are. `waits` is how long nobody goes anywhere first, while there's knocking on the way in. */
+export function planOf(way: Way, things: readonly Placed[], people: number, waits = 0): Plan {
   const each = (from: number, apart: number, all: number) => Array.from({ length: people }, (_, i) => from + i * Math.min(apart, all / people));
   const up = new Map<ThingId, number>();
   if (way === "curtain") {
@@ -82,7 +84,7 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
     const cheers = Math.max(opens + 1.3, ...[...up.values()].map((at) => at + COMES_UP + 0.4)), shrinks = cheers + 2;
     return { leaves: [], title: [1.05, shrinks - 0.55], opens, stops: [], up, back: opens, inside: [], cheers, shrinks, ends: shrinks + GROWS };
   }
-  const opens = 2.95;
+  const opens = 2.95 + waits;
   let at = opens + 0.95;
   const stops = partsOf(things).map(({ ids, ...part }): Stop => {
     const from = at, until = from + (ids.length ? 1 + (ids.length - 1) * 0.3 : 0.35);
@@ -91,7 +93,7 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
     return { ...part, ids, at: from, until };
   });
   const back = at + 0.2, inside = each(back - 0.4, 0.13, 0.8), cheers = back + 0.75, shrinks = cheers + 1.15;
-  return { leaves: each(0.5, 0.17, 0.9), title: [1.45, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS };
+  return { leaves: each(0.5 + waits, 0.17, 0.9), title: [1.45 + waits, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS };
 }
 
 const between = (low: number, v: number, high: number) => Math.min(high, Math.max(low, v));

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
 import { MIGRATIONS, openDb } from "../src/db.ts";
 import { type Placed, TALL, PLACES, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
-import { COMES_UP, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
+import { COMES_UP, KNOCKING, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
 import { ACROSS, DRAPE, VALANCE, WAYS } from "../../web/src/ways.ts";
 
 const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now", watched: 0 };
@@ -109,6 +109,10 @@ describe("what happens when", () => {
       if (n > 1) expect(p.ends).toBeGreaterThanOrEqual(planOf(way, [], people).ends);
     }
     expect(planOf("curtain", [], 4).ends).toBeLessThan(8);
+    // Somebody knocking first only puts it all off.
+    const straight = planOf("in", some(3), 4), knocked = planOf("in", some(3), 4, KNOCKING);
+    expect(knocked.ends).toBeCloseTo(straight.ends + KNOCKING);
+    expect(knocked.leaves[0]).toBeGreaterThan(KNOCKS.at(-1)!);
     // With nothing there yet, they still have a look around.
     expect(planOf("in", [], 4).stops).toHaveLength(2);
   });

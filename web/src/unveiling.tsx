@@ -17,7 +17,7 @@ import { lightOf } from "../../shared/firelight.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { type BackgroundId, LASTS, type PlaceId, type Placed, type ThingId, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
-import { COMES_UP, GROWS, type Part, type Plan, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
+import { COMES_UP, GROWS, KNOCKING, KNOCKS, type Part, type Plan, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
 import { Arriving } from "./arriving.tsx";
 
 // Unveiling a new show on Now (shared/unveil.ts says what happens when, and what was picked over what). Until somebody has, what's behind everyone is covered
@@ -87,9 +87,11 @@ export function Unveiling({ t, place, background: picked, light, things, moods, 
   const { s } = useApp(), root = useRef<HTMLDivElement>(null), end = useRef(onDone);
   end.current = onDone;
   // Worked out once, so what anybody changes in the meantime doesn't move things about while it's playing.
-  const [{ way, plan, all, background, people }] = useState(() => {
+  const [{ way, knocks, plan, all, background, people }] = useState(() => {
     const way: Way = hasWay(place) ? "in" : "curtain";
-    return { way, plan: planOf(way, things, s.people.length), all: things, background: picked, people: s.people.map((p) => ({ p, mood: moods(p) })) };
+    // There's a knock at a door before anyone goes through it (the owner asked for it, 28 December 2026).
+    const knocks = hasWay(place) && !!WAYS[place].swings;
+    return { way, knocks, plan: planOf(way, things, s.people.length, knocks ? KNOCKING : 0), all: things, background: picked, people: s.people.map((p) => ({ p, mood: moods(p) })) };
   });
   useLayoutEffect(() => {
     const was = document.activeElement as HTMLElement | null, el = root.current!;
@@ -127,6 +129,7 @@ export function Unveiling({ t, place, background: picked, light, things, moods, 
           </>
         )}
         <div className="seats before">{people.map((one, i) => <span key={one.p.id}>{box(one, i, way === "curtain")}</span>)}</div>
+        {knocks && <div className="knocks" aria-hidden="true">{KNOCKS.map((at) => <span key={at} className="knock h">KNOCK</span>)}</div>}
         <div className="billing">
           {way === "curtain" && <i className="ropes" />}
           {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.4}>{t.name}</Name></div>}
@@ -194,7 +197,13 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
       go(el, plan.leaves[0], 0.5, [{ transform: "scaleX(1)" }, { transform: "scaleX(0.82)" }], SMOOTH);
       go(el, opens, 1.3, [{ transform: "scaleX(0.82)" }, { transform: "scaleX(0.04)" }], SMOOTH, "forwards");
       go(el, opens + 1.2, 0.2, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
+      // Each knock shakes it, by `translate`, which leaves how far it has swung alone.
+      for (const at of KNOCKS) go(el, at, 0.28, [{ translate: "0px" }, { translate: "7px" }, { translate: "-5px" }, { translate: "3px" }, { translate: "0px" }], "linear", "none");
     }
+    $$(".knock").forEach((el, i) => {
+      go(el, KNOCKS[i], 0.28, [{ transform: "scale(1.9)", opacity: 0 }, { transform: "scale(0.9)", opacity: 1, offset: 0.6 }, { transform: "scale(1)", opacity: 1 }], OUT);
+      go(el, plan.leaves[0], 0.25, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
+    });
     for (const el of $$<SVGElement>(".leaves:not(.door)")) {
       const row = +el.dataset.row!, side = el.dataset.side === "1" ? 1 : -1, at = opens + (2 - row) * 0.33;
       // They shake where everyone goes in, and then go by on both sides, the closest first.
