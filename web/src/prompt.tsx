@@ -19,7 +19,7 @@ export function Prompt({ href, left, head, text }: { href: string; left?: ReactN
   );
 }
 /** One about a single show or game: its whole poster and its own colors, as on the shelf (the owner's choice, 28 December 2026, over every card in one list,
- * and over voting first, with the main button). */
+ * and over voting with the main button). Where voting goes is `VoteFirst` (screens/Now.tsx). */
 export function ShowPrompt({ t, href, head, text }: { t: Pick<Title, "name" | "art" | "colors">; href: string; head: string; text: string }) {
   return (
     <A href={href} className="prompt look" style={inLook(lookOf(t))}>

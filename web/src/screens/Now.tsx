@@ -52,8 +52,12 @@ export function Now() {
         {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} onDone={unveils.done} />}
         {/* Not drawn under the full screen, or popcorn would land on boxes nobody can see. */}
         {!scenery?.full && <main>
-          <RacePrompt />
-          {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
+          {/* One piece, so a wide window keeps it all in the column under the picture. */}
+          <div className="lead">
+            {!scenery?.editing && <VoteFirst />}
+            <RacePrompt />
+            {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
+          </div>
           {scenery?.editing ? <Arranging of={scenery} unveils={unveils} /> : (
             <div className="rest">
               {s.together?.title.id !== s.now?.id && <Tonight />}
@@ -320,6 +324,27 @@ function TalkAbout() {
   return <Prompt href={afterPath(t, episode)} left={<Mark d={ICONS.talk} />} head={`Talk about ${thing(t, episode)}`} text={fresh ? `${fresh} new ${fresh === 1 ? "message" : "messages"}` : undefined} />;
 }
 
+/** A vote that's waiting for you, or with nothing on, one you can start: first under the picture (the owner's choice, 28 December 2026, over staying among
+ * the cards, over being the main button, and over first of the cards). "Vote early" during something stays with the rest, in `Prompts`. */
+function VoteFirst() {
+  const { s, me } = useApp();
+  const r = s.round, ideas = upForVote(s);
+  const card = r?.state === "picking" && r.pickerId === s.me.id ? (
+    <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Every idea was voted out"} />
+  ) : r?.state === "voting" && !r.voted.includes(s.me.id) ? (
+    <Unvoted voted={s.people.filter((p) => r.voted.includes(p.id))} />
+  ) : !r && !s.now && ideas.length > 0 ? (
+    <Prompt href="/vote" left={<Fan of={ideas} />} head="Vote on what's next" text={onShelf(ideas)} />
+  ) : null;
+  return card && <section className="prompts">{card}</section>;
+}
+function Unvoted({ voted }: { voted: Person[] }) {
+  const { me } = useApp();
+  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />;
+}
+const onShelf = (ideas: Title[]) => (ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`);
+const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
+
 /** What's waiting for you, most pressing first. */
 function Prompts() {
   const { s, name, me, person } = useApp();
@@ -328,7 +353,7 @@ function Prompts() {
   const adders = s.people.filter((p) => p.id !== s.me.id && s.shelf.some((t) => t.addedBy === p.id));
   const fresh = s.releases.find((x) => isNews(x, s.today));
   // Halfway through is soon enough to think about it. There's no telling how far along a game is.
-  const early = !s.now || !s.now.episodes || halfway(s.now, s.now.watched);
+  const early = !s.now?.episodes || halfway(s.now, s.now.watched);
   const voted = r?.state === "voting" ? s.people.filter((p) => r.voted.includes(p.id)) : [];
   const unvoted = r?.state === "voting" && !r.voted.includes(s.me.id);
   const myTurn = r?.state === "picking" && r.pickerId === s.me.id;
@@ -336,7 +361,6 @@ function Prompts() {
   const ideas = upForVote(s);
   const home = useHome();
   const waitingOn = s.people.filter((p) => !s.answered.includes(p.id));
-  const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
   return (
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings/name" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
@@ -353,14 +377,12 @@ function Prompts() {
           text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No night works for everyone yet"}
         />
       )}
-      {myTurn && <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Every idea was voted out"} />}
-      {unvoted && <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
       {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
       {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}
-      {!r && early && ideas.length > 0 && <Prompt href="/vote" left={<Fan of={ideas} />} head={s.now ? "Vote early" : "Vote on what's next"} text={s.now?.kind === "show" ? "Voting opens automatically when there's one night left" : ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`} />}
+      {!r && s.now && early && ideas.length > 0 && <Prompt href="/vote" left={<Fan of={ideas} />} head="Vote early" text={s.now.kind === "show" ? "Voting opens automatically when there's one night left" : onShelf(ideas)} />}
       {!s.history.length && <Prompt href="/paste" left={<Mark d={ICONS.history} />} head="Add shows and games you've finished" text="Hear about new seasons and sequels" />}
       {!s.group.services[me.household] && <Prompt href="/services" left={<Mark d={ICONS.now} />} head="Which streaming services do you have?" text="So the group knows what you can watch" />}
     </section>
