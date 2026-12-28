@@ -1,4 +1,4 @@
-import { DARK, mix, turn } from "./draw.ts";
+import { DARK, THIN, mix, oval, solid, tile, turn } from "./draw.ts";
 import { FERN, LEAF, LIME, leaf, split } from "./outlast.ts";
 import type { WithWay } from "../../shared/scenery.ts";
 
@@ -11,6 +11,8 @@ export interface WayIn {
   again: string;
   /** What's behind all of it, so nothing shows through. */
   deep: string;
+  /** Its halves are doors, which open a crack to let everyone by and then swing all the way, on hinges at the sides of the screen. Without it they're pushed through and go by. */
+  swings?: true;
   /** From the furthest away to the closest: the left half of each and the right half, which are moved apart to go through. Both are `ACROSS` wide for a phone, twice that for a wide window, and `UP` high with their bottom at 0. */
   rows: (wide: boolean) => readonly (readonly [left: string, right: string])[];
 }
@@ -34,12 +36,25 @@ function thicket(wide: boolean): ReturnType<WayIn["rows"]> {
   const far = (svg: string, row: number) => svg.replace(/#[0-9a-f]{6}/gi, (c) => mix(c, DARK, [0.3, 0.14, 0][row]));
   return [0, 1, 2].map((row) => [far(half(row, -1), row), far(half(row, 1), row)] as const);
 }
+const WOOD = "#F6E9C8", RECESS = "#EADBB2", GILT = "#F2C14E";
+/** The apartment's tall double doors, with a molded panel above, one in the middle and one below, and a gilt handle. */
+function doors(wide: boolean): ReturnType<WayIn["rows"]> {
+  const half = (wide ? ACROSS * 2 : ACROSS) / 2;
+  const panel = (y: number, h: number) => solid(tile(24, y, half - 48, h, 8), WOOD) + solid(tile(36, y + 12, half - 72, h - 24, 5), RECESS, THIN);
+  const door = solid(tile(0, -UP - 20, half, UP + 30, 0), WOOD) + panel(-UP + 40, 250) + panel(-420, 244) + panel(-122, 92) +
+    solid(oval(half - 18, -150, 11), GILT) + solid(oval(half - 18, -150, 4), WOOD, 1.6) + solid(tile(half - 22, -135, 8, 18, 4), GILT, THIN);
+  return [[door, turn(`translate(${half * 2} 0) scale(-1 1)`, door)]];
+}
 /** Only drawn when there's something to go into. */
 const once = (draw: WayIn["rows"]): WayIn["rows"] => {
   const drawn = new Map<boolean, ReturnType<WayIn["rows"]>>();
   return (wide) => drawn.get(wide) ?? (drawn.set(wide, draw(wide)), drawn.get(wide)!);
 };
-export const WAYS: Record<WithWay, WayIn> = { jungle: { go: "Go in", again: "Go in again", deep: "#24381F", rows: once(thicket) } };
+export const WAYS: Record<WithWay, WayIn> = {
+  jungle: { go: "Go in", again: "Go in again", deep: "#24381F", rows: once(thicket) },
+  // Picked from three sketches (the owner's choice, 28 December 2026, over coming up out of the Métro and going out through a window's shutters). What shows in the crack is the light inside.
+  paris: { go: "Go in", again: "Go in again", deep: "#FFE3A3", swings: true, rows: once(doors) },
+};
 
 const VELVET = "#C8203A", DARK_VELVET = "#5F1426", FRINGE = "#F9C22E", DARK_FRINGE = "#8A5A14";
 /** The left half of the curtain, which ends in the middle: 172 by 640, stretched to whatever shape the window is. The other half is the other way around. */

@@ -55,7 +55,7 @@ const CoverArt = ({ place }: { place: PlaceId | null }) => {
   return way ? (
     <>
       <i className="deep" style={{ background: way.deep }} />
-      {way.rows(wide).map((halves, row) => halves.map((art, side) => <svg key={`${row}${side}`} className="leaves" data-row={row} data-side={side} viewBox={`0 ${-UP} ${wide ? ACROSS * 2 : ACROSS} ${UP}`} preserveAspectRatio="xMidYMax slice"><Art svg={art} /></svg>))}
+      {way.rows(wide).map((halves, row) => halves.map((art, side) => <svg key={`${row}${side}`} className={way.swings ? "leaves door" : "leaves"} data-row={row} data-side={side} viewBox={`0 ${-UP} ${wide ? ACROSS * 2 : ACROSS} ${UP}`} preserveAspectRatio="xMidYMax slice"><Art svg={art} /></svg>))}
     </>
   ) : (
     <>
@@ -188,14 +188,21 @@ function play(root: HTMLElement, way: Way, plan: Plan, done: () => void): () => 
       go(inside[i], plan.inside[i], 0.62, [{ transform: `translate(${from}px, 0px)`, opacity: 1 }, { transform: `translate(${from / 2}px, -${h * 0.09}px) scale(0.94, 1.08)`, offset: 0.5, easing: "ease-in", opacity: 1 }, { transform: "translate(0px, 0px) scale(1.1, 0.88)", offset: 0.86, opacity: 1 }, { transform: "none", opacity: 1 }], "ease-out", "both");
       inside[i].style.opacity = "0";
     });
-    for (const el of $$<SVGElement>(".leaves")) {
+    const swings = !!$(".door");
+    // A crack for everyone to hop through, and then all the way.
+    for (const el of $$<SVGElement>(".door")) {
+      go(el, plan.leaves[0], 0.5, [{ transform: "scaleX(1)" }, { transform: "scaleX(0.82)" }], SMOOTH);
+      go(el, opens, 1.3, [{ transform: "scaleX(0.82)" }, { transform: "scaleX(0.04)" }], SMOOTH, "forwards");
+      go(el, opens + 1.2, 0.2, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
+    }
+    for (const el of $$<SVGElement>(".leaves:not(.door)")) {
       const row = +el.dataset.row!, side = el.dataset.side === "1" ? 1 : -1, at = opens + (2 - row) * 0.33;
       // They shake where everyone goes in, and then go by on both sides, the closest first.
       go(el, plan.leaves[0] + 0.3 + row * 0.07, 1.5, shakes(11, `rotate(${side * 1.3}deg)`, `rotate(${side * -0.9}deg)`), "linear");
       go(el, at, 1.15, [{ transform: "none" }, { transform: `translate(${side * w * 0.55}px, ${h * 0.06}px) rotate(${side * 16}deg) scale(1.8)` }], "cubic-bezier(0.4, 0, 0.8, 0.6)", "forwards");
       go(el, at + 1.05, 0.12, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
     }
-    go($(".deep"), opens + 0.55, 0.35, [{ opacity: 1 }, { opacity: 0 }]);
+    go($(".deep"), swings ? opens : opens + 0.55, 0.35, [{ opacity: 1 }, { opacity: 0 }]);
     const to = (part: Part, closer?: number) => { const { x, y, z } = lookAt(part, w, h, closer); return { transform: `translate(${x}px, ${y}px) scale(${z})` }; };
     const { stops } = plan;
     go(view, opens + 0.55, 1.4, [to(stops[0], 1.25), to(stops[0])], OUT);

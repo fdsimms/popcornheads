@@ -2,7 +2,7 @@ import { type Placed, TALL, type ThingId, WIDE, sizeAt, thingFor } from "./scene
 
 // Making a big thing of what's behind everyone when a new show starts (the owner asked for it, 27 December 2026). It's covered up on Now until each person
 // unveils it on their own phone, over the whole screen (web/src/unveiling.tsx). In a place that has a way in drawn for it (WAYS, web/src/ways.ts) everyone goes
-// in: for The Jungle they push through the leaves, and look around the camp as things come up. Everything else gets a curtain, which opens on the scenery, or on
+// in: for The Jungle they push through the leaves, for Paris they go through the apartment's tall doors, and look around as things come up. Everything else gets a curtain, which opens on the scenery, or on
 // the show's picture while it has none (the owner's choice, 27 December 2026, over a sheet to pull off, and over the same curtain for every show).
 //
 // There's little there when a season starts, because most things are drawn as the group watches it. So how long it takes goes by how much there is, down to

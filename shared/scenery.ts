@@ -32,7 +32,7 @@ interface Place {
   /** It has a way in of its own, for when it's unveiled (`WAYS`, web/src/ways.ts). Without one there's a curtain. */
   way?: true;
 }
-export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }, { id: "paris", show: "emily-in-paris", name: "Emily in Paris" }] as const satisfies readonly Place[];
+export const PLACES = [{ id: "jungle", show: "outlast", name: "Outlast: The Jungle", way: true }, { id: "paris", show: "emily-in-paris", name: "Emily in Paris", way: true }] as const satisfies readonly Place[];
 /** Where everyone is while nothing is on. */
 export const HOME = "living-room";
 export type PlaceId = (typeof PLACES)[number]["id"] | typeof HOME;
