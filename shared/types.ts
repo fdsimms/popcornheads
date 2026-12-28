@@ -75,6 +75,8 @@ export interface Title {
   colors: Colors | null;
   /** Whose idea it was. Null for something the app put there, or from someone who isn't in the group anymore. */
   addedBy: string | null;
+  /** Why they added it, in their own words. Empty when they haven't said, and for a guest. */
+  why?: string;
   /** The app put it there: a new season, or a sequel. */
   fromApp: boolean;
   /** It was looked up, so there may be something to read about it. */
@@ -209,12 +211,33 @@ export interface Past {
   addedBy: string | null;
   /** Ratings by person. Empty until you've given yours. */
   ratings: Record<string, number>;
+  /** What each of them says about it, and their favorite episode, for whoever has said. Empty until you've given your rating, as those are. */
+  lines?: Record<string, string>;
+  favorites?: Record<string, number>;
   rated: number;
   quit: boolean;
   /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
   /** The scenery it was left with, to visit (shared/scenery.ts), but for what's from an episode you haven't seen. `later` is as in `Around`. */
   scene: (Pick<Around, "things" | "background" | "later"> & { /** What light it was in when it was finished. */ light: Light }) | null;
+}
+
+/** What a show's page has from TVmaze (server/src/titles.ts). */
+export interface ShowMore {
+  /** Only the episodes you've seen, because a name can give one away. Without one, it's just a number. */
+  episodes: { number: number; name: string; on: string | null }[];
+  /** The day the season started. */
+  startOn: string | null;
+  /** The show's other seasons, and which of them is here already, by id. */
+  seasons: { number: number; episodes: number | null; out: boolean; year: string | null; id: string | null }[];
+}
+/** How much was said and thrown during an episode you've seen (`loudIn`, server/src/titles.ts). */
+export interface Loud {
+  episode: number;
+  much: number;
+  /** How far in it was at its loudest, in milliseconds, and something that was said around then. */
+  at: number;
+  said: { by: string; words: string } | null;
 }
 
 /** Pressing play at the same time tonight: where everyone is (shared/together.ts), and who's there. */

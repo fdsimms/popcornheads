@@ -94,6 +94,14 @@ function behindOn(ctx: Ctx, t: TitleRow, to: number): number | null {
 
 /** Whether I've seen everything up to an episode, as far as the app knows. */
 export const hasSeen = (ctx: Ctx, t: TitleRow, n: number) => (t.status === "done" || reached(ctx, t) >= n) && behindOn(ctx, t, n) === null;
+/**
+ * Whether I've seen one episode of a show, as far as the app knows, whatever I've seen of the others. When some of them had it on with Start
+ * together, it's whether I was there or have watched it since. Otherwise it's whether the group is past it.
+ */
+export function hasSeenOne(ctx: Ctx, t: TitleRow, n: number): boolean {
+  const on = onOf(t, n), places = placesIn(ctx.db, on);
+  return places.size ? doneWith(ctx, on, places) : t.status === "done" || n <= t.watched;
+}
 /** Whether what it asks, or suggests (wanted.ts), could give something away to me. Someone can ask partway through an episode, and then it waits until the others have finished it. */
 export const waits = (ctx: Ctx, t: TitleRow, q: Pick<QuestionRow, "by_id" | "asked_after">) => q.by_id !== ctx.me!.id && behindOn(ctx, t, q.asked_after) !== null;
 

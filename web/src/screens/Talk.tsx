@@ -16,7 +16,7 @@ import { type Talk as Kept, useTalk } from "../talk.ts";
 import { Back, ICONS, Icon, Name, Page, Sure, kindText, Loading } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
-import { AFTER, BEFORE, type Line, best, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
+import { AFTER, BEFORE, type Line, best, loudest, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
 import { clockText, positionAt } from "../../../shared/together.ts";
 
 // What was said during something, afterward: read back by whoever has seen it, or heard minute by minute by someone who missed the night.
@@ -255,8 +255,7 @@ function Chart({ lines, jump }: { lines: Line[]; jump: (at: number) => void }) {
   // With only a couple there's nothing to compare.
   if (all.filter((m) => m[by]).length < 3) return null;
   const most = all[top][by];
-  // Where in that part it really was: the biggest handful, or the first thing said.
-  const peak = lines.filter((l) => l.at >= all[top].from && l.at < all[top].to && (by === "words") === !l.pieces).reduce((a, b) => (b.pieces > a.pieces ? b : a));
+  const peak = loudest(lines, all, by)!;
   const at = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return Math.max(0, Math.min(all.length - 1, Math.floor(((e.clientX - r.left) / r.width) * all.length)));

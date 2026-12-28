@@ -29,7 +29,7 @@ import { Instead } from "./screens/Instead.tsx";
 import { Paste } from "./screens/Paste.tsx";
 import { Race } from "./screens/Race.tsx";
 import { Question, Questions } from "./screens/Question.tsx";
-import { Season } from "./screens/Season.tsx";
+import { Title } from "./screens/Title.tsx";
 import { FirstServices } from "./screens/Services.tsx";
 import { Shelf } from "./screens/Shelf.tsx";
 import { Suggestions } from "./screens/Suggestions.tsx";
@@ -93,10 +93,11 @@ function Inside({ address }: { address: string }) {
     : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
     : first === "questions" && second ? <Questions key={second} id={second} back={back} />
     : first === "weekly" && second ? <Weekly key={second} id={second} back={back ?? "/"} />
-    : first === "season" && second ? <Season key={second} id={second} />
+    // A page from before this was everything about it, or a link to one, still goes to /season.
+    : (first === "title" || first === "season") && second ? <Title key={second} id={second} back={back} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
-    : first === "scene" && second ? <Scene key={second} id={second} />
+    : first === "scene" && second ? <Scene key={second} id={second} back={back} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
     : first === "settings" && !DEMO ? (SETTINGS[second]?.() ?? <Settings />)

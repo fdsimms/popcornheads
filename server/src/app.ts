@@ -41,6 +41,7 @@ import * as together from "./together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
+import { loudIn, moreOf, shelveSeason } from "./titles.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
 import { putThere, sawUnveiled } from "./unveil.ts";
@@ -378,6 +379,11 @@ export function createApp(deps: Deps) {
     const s = await sources.show(t.source_id);
     return c.json({ show: s?.about ?? "", season: s?.seasons.find((x) => x.number === t.season)?.about ?? "" } satisfies About);
   });
+  me.get("/titles/:id/more", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    return c.json(await moreOf(c.get("ctx"), sources, c.req.param("id")));
+  });
+  me.get("/titles/:id/loud", (c) => c.json(loudIn(c.get("ctx"), c.req.param("id"))));
   const ASK: Record<Kind, string> = { show: "the show's name", game: "the game's name", movie: "the movie's name", other: "what it is" };
   /** Something to add, checked. Only the shelf takes movies and other things, which are one night each. */
   const newTitle = (b: Record<string, unknown>, shelf: boolean): act.NewTitle => {
@@ -399,8 +405,14 @@ export function createApp(deps: Deps) {
       sourceId: known ? (b.sourceId as string) : null,
     };
   };
+  /** So an idea that isn't out never shows as one that is. If this is slow, it finishes on its own. */
+  const outSoon = (id: string) => {
+    const checked = checkOut(db, sources, deps.now, id).catch((e) => console.error("Couldn't look up whether it's out:", e));
+    return Promise.race([checked, new Promise((done) => setTimeout(done, 2500).unref())]);
+  };
   change("/titles", async (ctx, b) => {
     const t = newTitle(b, b.to !== "past" && b.to !== "now");
+    if (b.why !== undefined) t.why = act.line(b.why);
     // Asked here and not taken from the page. Searching just asked too, so it's quick, and it's fine without.
     if (t.sourceId && (t.kind === "game" || t.kind === "movie")) {
       const d = (await sources.details(t.kind, [t.sourceId]).catch(() => null))?.get(t.sourceId);
@@ -409,11 +421,7 @@ export function createApp(deps: Deps) {
     await colorSoon(t.art);
     const id = act.addTitle(ctx, t, b.to === "past" ? "done" : "shelf");
     if (b.to === "now") act.startWatching(ctx, id, act.count(b.watched, 0, 200) ?? 0);
-    // So an idea that isn't out never shows as one that is. If this is slow, it finishes on its own.
-    else if (b.to !== "past" && t.sourceId) {
-      const checked = checkOut(db, sources, deps.now, id).catch((e) => console.error("Couldn't look up whether it's out:", e));
-      await Promise.race([checked, new Promise((done) => setTimeout(done, 2500).unref())]);
-    }
+    else if (b.to !== "past" && t.sourceId) await outSoon(id);
     // What's next for something they've finished, without waiting for tonight's lookup or holding this up.
     if (b.to === "past" && t.sourceId) lookSoon(ctx, [t.sourceId]);
   });
@@ -435,6 +443,16 @@ export function createApp(deps: Deps) {
   change("/titles/:id/remove", (ctx, _b, id) => act.removeIdea(ctx, id));
   change("/titles/:id/start", (ctx, _b, id) => act.startWatching(ctx, id));
   change("/titles/:id/rate", (ctx, b, id) => act.rate(ctx, id, b.stars));
+  change("/titles/:id/line", (ctx, b, id) => act.sayLine(ctx, id, b.line));
+  change("/titles/:id/favorite", (ctx, b, id) => act.pickFavorite(ctx, id, b.episode));
+  change("/titles/:id/why", (ctx, b, id) => act.sayWhy(ctx, id, b.why));
+  change("/titles/:id/season", async (ctx, b, id) => {
+    if (!looks.take(ctx.me!.id)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
+    const added = await shelveSeason(ctx, sources, id, b.season);
+    await outSoon(added.id);
+    // It may be listed with the new seasons, which should say that it's on the shelf now.
+    lookSoon(ctx, [added.sourceId]);
+  });
   change("/past/:id/remove", (ctx, _b, id) => act.removePast(ctx, id));
 
   // What's on now

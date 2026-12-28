@@ -13,7 +13,7 @@ import { placeOf } from "../../../shared/scenery.ts";
  * of History). Its card there shows it too, only to look at (past.tsx). It can be tapped, thrown about in and moved around, all on this phone only. It's called a scene, because not every
  * show's is a camp (the owner's choice, 27 December 2026).
  */
-export function Scene({ id }: { id: string }) {
+export function Scene({ id, back }: { id: string; back: string | null }) {
   const { s } = useApp();
   const p = s.history.find((x) => x.title.id === id), place = p && placeOf(p.title);
   // It may have just been taken out of History.
@@ -31,7 +31,7 @@ export function Scene({ id }: { id: string }) {
           <InScenery of={{ ...visiting, place, background }}>{(aboard, stay, casts) => <FrontRow aboard={aboard} stay={stay} casts={casts} full />}</InScenery>
         </Poster>
         <main>
-          <A href="/history" className="link">Back to History</A>
+          <A href={back ?? "/history"} className="link">{back ? "Back" : "Back to History"}</A>
           <div className="tight">
             <h1>The scene</h1>
             <p>{p.title.name}</p>

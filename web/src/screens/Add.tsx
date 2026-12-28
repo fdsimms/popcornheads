@@ -7,7 +7,7 @@ import { FoundRow, addedText, byName, lastFinished, seasonText, toAdd } from "..
 import { SeasonPicker, picks } from "../seasons.tsx";
 import { useMissing } from "../have.tsx";
 import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
-import { gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
+import { MOST_LINE, gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
@@ -150,6 +150,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
   const [episodes, setEpisodes] = useState<number | null>(null);
   const [watched, setWatched] = useState(0);
   const [nights, setNights] = useState(tonight ? "1" : "");
+  const [why, setWhy] = useState("");
   useEffect(() => {
     if (!show || !known) return;
     let current = true;
@@ -180,7 +181,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
       const added = next.history.length - before;
       return done(addedText(added, seasons.length - added, true));
     }
-    const body = { to, ...toAdd(f, info, { whereOn, ...(show ? { season, episodes } : { nights: Number(nights) || null }) }), watched };
+    const body = { to, ...toAdd(f, info, { whereOn, ...(show ? { season, episodes } : { nights: Number(nights) || null }) }), watched, ...(to === "shelf" ? { why } : {}) };
     if (await act("/titles", body)) done(to === "past" ? `Added ${f.name}.` : "");
   };
   const list = info?.seasons ?? [];
@@ -236,6 +237,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && f.kind !== "game" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder={f.kind === "other" ? "e.g. On our video call" : "e.g. Hulu"} maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
+            {to === "shelf" && <Field label="Why are you adding it?" optional>{(id) => <input id={id} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. It's only six episodes" maxLength={MOST_LINE} />}</Field>}
             {several && !seasons.length && <p className="bad">Tap a season you finished.</p>}
             <button className="btn main tall" disabled={busy || several && !seasons.length} onClick={send}>{several && seasons.length > 1 ? `Add ${seasons.length} seasons to History` : BUTTON[to]}</button>
           </>

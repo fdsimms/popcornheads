@@ -1,6 +1,6 @@
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
-import { Page, Sure } from "../ui.tsx";
+import { Page } from "../ui.tsx";
 import { Idea } from "../card.tsx";
 import type { Title } from "../../../shared/types.ts";
 
@@ -17,8 +17,8 @@ export function Head({ on }: { on: "/shelf" | "/new" }) {
 }
 
 export function Shelf() {
-  const { s, act } = useApp();
-  const idea = (t: Title) => <Idea key={t.id} t={t} start={!s.now && !t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />} />;
+  const { s } = useApp();
+  const idea = (t: Title) => <Idea key={t.id} t={t} />;
   const out = s.shelf.filter((t) => !t.notOut);
   // Soonest first, and the ones with no date last.
   const coming = s.shelf.filter((t) => t.notOut).sort((a, b) => (a.notOut!.on ?? "9").localeCompare(b.notOut!.on ?? "9"));

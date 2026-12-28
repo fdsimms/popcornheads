@@ -25,8 +25,8 @@ import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../sha
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
-// the voting is over and only to whoever is picking), other people's ratings until you've given your own, and what's been said about a
-// minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
+// the voting is over and only to whoever is picking), other people's ratings until you've given your own, with what they say about it and
+// their favorite episode, and what's been said about a minute your TV hasn't got to. What a question gives away is up to `questionsFor` (questions.ts), and who's wearing a prize for one to
 // `seenOn` (prizes.ts), and what a suggestion of something to wear does to `wantsFor` (wanted.ts). A guest only sees the night they're here for (`guestState`).
 
 /** Worked out once for each answer, since everyone's box is in it many times over. */
@@ -59,6 +59,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   ...(t.weekly ? { weekly: weeklySetup(t)! } : {}),
   ...passedOn(ctx, t),
   addedBy: t.added_by,
+  why: t.why,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
   hasAbout: t.source !== null,
@@ -69,7 +70,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
 });
 
 /** For what a guest is sent too, and for what everyone gets the same of, so it says nothing about whose idea it was, who has what, or what somebody may not have seen. */
-const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, fromApp: false, copies: {}, weekly: undefined, item: undefined });
+const plainTitle = (ctx: Ctx, t: TitleRow): Title => ({ ...titleView(ctx, t), addedBy: null, why: "", fromApp: false, copies: {}, weekly: undefined, item: undefined });
 
 function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
   const t = getTitle(ctx.db, ctx.group.id, n.title_id)!;
@@ -119,7 +120,7 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
 }
 
 const ratingsOf = (ctx: Ctx, titleId: string) =>
-  Object.fromEntries((ctx.db.prepare("SELECT person_id, stars FROM ratings WHERE title_id = ?").all(titleId) as { person_id: string; stars: number }[]).map((r) => [r.person_id, r.stars]));
+  ctx.db.prepare("SELECT person_id AS who, stars, line, favorite FROM ratings WHERE title_id = ?").all(titleId) as { who: string; stars: number; line: string; favorite: number | null }[];
 
 /** Who couldn't make the night it was done instead of what was on. */
 const missedBy = (ctx: Ctx, t: TitleRow) =>
@@ -127,8 +128,19 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
 
 function pastView(ctx: Ctx, t: TitleRow): Past {
   const all = ratingsOf(ctx, t.id);
-  const mine = ctx.me && ctx.me.id in all;
-  return { title: titleView(ctx, t), finishedOn: t.finished_on, addedBy: t.added_by, ratings: mine ? all : {}, rated: Object.keys(all).length, quit: t.status === "quit", missed: missedBy(ctx, t), scene: sceneOf(ctx, t) };
+  const told = all.some((r) => r.who === ctx.me?.id) ? all : [];
+  return {
+    title: titleView(ctx, t),
+    finishedOn: t.finished_on,
+    addedBy: t.added_by,
+    ratings: Object.fromEntries(told.map((r) => [r.who, r.stars])),
+    lines: Object.fromEntries(told.filter((r) => r.line).map((r) => [r.who, r.line])),
+    favorites: Object.fromEntries(told.flatMap((r) => (r.favorite === null ? [] : [[r.who, r.favorite]]))),
+    rated: all.length,
+    quit: t.status === "quit",
+    missed: missedBy(ctx, t),
+    scene: sceneOf(ctx, t),
+  };
 }
 
 function releaseView(ctx: Ctx, r: ReleaseRow): Release {

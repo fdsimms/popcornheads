@@ -581,6 +581,14 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX iphones_person ON iphones (person_id);
   `,
+
+  `
+  -- What somebody says about something in one line, and their favorite episode of it. They go with their rating, so they're hidden wherever that is.
+  ALTER TABLE ratings ADD COLUMN line TEXT NOT NULL DEFAULT '';
+  ALTER TABLE ratings ADD COLUMN favorite INTEGER;
+  -- Why whoever added it did.
+  ALTER TABLE titles ADD COLUMN why TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export function openDb(path: string): DB {

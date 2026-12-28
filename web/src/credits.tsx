@@ -4,6 +4,7 @@ import { Box, NOBODY } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { A, go } from "./route.tsx";
 import { afterPath, talkPath, thing } from "./saying.tsx";
+import { Tail } from "./speech.tsx";
 import { type Talk, useTalk } from "./talk.ts";
 import { Title as ShowTitle, Sticker } from "./titles.tsx";
 import { Back, Choice, Field, Name, Page, Sure, lookOf } from "./ui.tsx";
@@ -152,8 +153,7 @@ function Bubble({ x, by }: { x: Wanted; by: Parameters<typeof Box>[0]["of"] }) {
     <div className="idea">
       <Box of={by} size="min(3.5rem, 17vw)" />
       <button type="button" className="bubble" aria-pressed={mine ? undefined : wanted} disabled={busy || mine} onClick={() => void act(`/wanted/${x.id}/too`, { want: !wanted })}>
-        {/* The tail curves down to the mouth of whoever's saying it. */}
-        <svg className="tail" viewBox="0 0 16 20" aria-hidden="true"><path d="M16 0C16 10 10 17 0 20C7 21 13 19 16 16Z" /></svg>
+        <Tail />
         <span>
           <span className="off">{name(x.by)} suggested </span>
           {x.words}

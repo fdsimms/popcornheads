@@ -171,6 +171,7 @@ describe("what a guest can't see or do", () => {
     const { history } = await a.Ana.state();
     await a.Ana.post(`/api/titles/${history[0].title.id}/rate`, { stars: 5 });
     await a.Ana.post("/api/services", { services: ["Hulu"] });
+    await a.Ana.post(`/api/titles/${a.ep.title}/why`, { why: "Because of the foghorn" });
     const { round } = await a.Ana.post("/api/round");
     await a.Ana.post("/api/round/vote", { title: round!.options[0].id, vote: "veto" });
     a.evening();
@@ -180,7 +181,7 @@ describe("what a guest can't see or do", () => {
     const s = await riley.state();
     const ana = await a.Ana.state();
     const sent = [door, JSON.stringify(s), JSON.stringify(await a.hears(riley)), JSON.stringify(await (await a.stream<Live>(riley, "/api/together/live")).next())];
-    for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
+    for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "foghorn", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
     expect(rest).toEqual({ now: null, night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], atRiver: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: ["outlast"], scenery: null, light: "night", unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, pushApp: false, card: null, checkedAt: null, drawings: [], keeper: false, gifs: false, videos: false });

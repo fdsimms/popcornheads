@@ -7,7 +7,7 @@ import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -44,6 +44,7 @@ export interface NewTitle {
   wide: string | null;
   source: string | null;
   sourceId: string | null;
+  why?: string;
 }
 
 export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
@@ -60,9 +61,9 @@ export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finish
   }
   const id = newId();
   db.prepare(
-    `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, hours, where_on, art, wide, source, source_id, added_by, status, watched, finished_on, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.hours ?? null, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
+    `INSERT INTO titles (id, group_id, kind, name, season, episodes, nights, hours, where_on, art, wide, source, source_id, added_by, why, status, watched, finished_on, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, group.id, t.kind, t.name, t.season, t.episodes, t.nights, t.hours ?? null, t.whereOn, t.art, t.wide, t.source, t.sourceId, addedBy, t.why ?? "", status, status === "done" ? (t.episodes ?? 0) : 0, finishedOn, ctx.now.toISOString());
   return id;
 }
 
@@ -608,6 +609,32 @@ export function rate(ctx: Ctx, titleId: string, stars: unknown) {
   const n = count(stars, 1, 5);
   if (n === null) throw new HttpError(400, "Pick a rating from 1 to 5.");
   ctx.db.prepare("INSERT INTO ratings (title_id, person_id, stars) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET stars = excluded.stars").run(titleId, me(ctx).id, n);
+}
+/** What else goes with my rating of something, so it has to have one first: everyone's are hidden from whoever hasn't rated it. */
+function rated(ctx: Ctx, titleId: string): TitleRow {
+  const t = getTitle(ctx.db, ctx.group.id, titleId);
+  if (!t) throw new HttpError(404, "That isn't in History anymore.");
+  if (!ctx.db.prepare("SELECT 1 FROM ratings WHERE title_id = ? AND person_id = ?").get(titleId, me(ctx).id)) throw new HttpError(409, "Rate it first.");
+  return t;
+}
+/** One line, or nothing to take it back. */
+export const line = (value: unknown) => (typeof value === "string" && !value.trim() ? "" : words(value, "something to say", MOST_LINE));
+export function sayLine(ctx: Ctx, titleId: string, text: unknown) {
+  rated(ctx, titleId);
+  ctx.db.prepare("UPDATE ratings SET line = ? WHERE title_id = ? AND person_id = ?").run(line(text), titleId, me(ctx).id);
+}
+export function pickFavorite(ctx: Ctx, titleId: string, episode: unknown) {
+  const t = rated(ctx, titleId);
+  const n = t.kind === "show" ? count(episode, 1, t.status === "quit" ? t.watched : (t.episodes ?? 200)) : null;
+  if (n === null && episode !== null) throw new HttpError(400, "Pick an episode you've watched.");
+  ctx.db.prepare("UPDATE ratings SET favorite = ? WHERE title_id = ? AND person_id = ?").run(n, titleId, me(ctx).id);
+}
+/** Why I added something. Nobody else can say that for me. */
+export function sayWhy(ctx: Ctx, titleId: string, text: unknown) {
+  const t = getTitle(ctx.db, ctx.group.id, titleId);
+  if (!t) throw new HttpError(404, "That isn't here anymore.");
+  if (t.added_by !== me(ctx).id) throw new HttpError(403, "Only whoever added it can say why.");
+  ctx.db.prepare("UPDATE titles SET why = ? WHERE id = ?").run(line(text), titleId);
 }
 
 /** Small corrections to what's on or on the shelf: how many episodes, how many a night, where it is. */

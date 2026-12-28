@@ -306,6 +306,8 @@ describe("the pretend people", () => {
     await a.post(`/titles/${a.title}/rate`, { stars: 5 });
     s = await a.state();
     expect(Object.keys(s.history[0].ratings)).toHaveLength(4);
+    // They say what they thought of it as well.
+    expect([s.history[0].lines, s.history[0].favorites].map((x) => Object.keys(x!).length)).toEqual([3, 3]);
     expect(s.now?.name).toBe(round!.options.find((t) => t.id === s.now!.id)!.name);
     expect(s.answered).toHaveLength(3);
     await a.post("/nights/answers", { answers: Object.fromEntries(s.nights.map((n) => [n.id, true])) });
