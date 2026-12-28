@@ -52,6 +52,8 @@ paths:
   owner's choice, 27 December 2026, over them only being on the island from then on). It comes back for them when the next night starts. Each phone plays it once, when Now is in view, and keeps what it has shown. It takes
   its time, because the owner thought that it came too fast at first. The sea and the island are only there while somebody is on it (the owner's choice, over them always being there), though on the beach there's always the sea, so only the island comes up. Whoever flies past the trees on the right is
   behind them. The shark swims forward, and in front of whoever is out there. With less motion turned on they're just there. A popcornhead is only moved by its `.rides`, so what's thrown at it still hits it, out on the island too.
+- **A part that moves is drawn after everything it should pass in front of**, because a drawing paints in the order it's written. Where it sits at rest doesn't show this, so check it at several points along its whole path (`MOVES`,
+  `shared/stir.ts`), not only at the start.
 - **The helicopter's wind moves the whole camp** (`shared/wind.ts`; what's drawn is `web/src/wind.ts` and `gust` in `camp.ts`; the owner's idea, 27 December 2026): leaves, vines, the roof, the canoe, fires, loose popcorn, crabs and hats, which all come
   back. It's hardest right under it. None of it is ever a hit, and it never changes how full somebody is. Something new in the scenery that would move in wind gets a `gust`, or `leans` when it stands up from its foot.
 - **While there's scenery for what's on, the group has some around everyone's boxes on Now** (`shared/scenery.ts`; so far a camp in a drawn jungle, for Outlast: The Jungle). There's one for the group, anyone in it
