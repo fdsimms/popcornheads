@@ -86,26 +86,28 @@ export const likedText = (r: Release) => r.liked && (r.liked[0] === r.liked[1] ?
 
 export function ReleaseActions({ r, after }: { r: Release; after?: () => void }) {
   const { act, busy } = useApp();
-  const out = r.state === "out";
+  const out = r.state === "out", started = out || r.state === "early" || r.state === "airing", done = r.kind === "game" ? "played" : "watched";
   const post = (what: string, body?: unknown) => () => void act(`/releases/${r.id}/${what}`, body);
-  const hide = async () => {
-    if (await act(`/releases/${r.id}/hide`)) after?.();
+  // Either of these takes it off the list.
+  const leave = (what: "hide" | "watched") => async () => {
+    if (await act(`/releases/${r.id}/${what}`)) after?.();
   };
   return r.maybe ? (
     <>
       <p>It's in the same series as a game you've played, but we can't tell whether it's a sequel.</p>
       <div className="row">
         <button className="btn" disabled={busy} onClick={post("keep")}>Follow it</button>
-        <button className="btn" disabled={busy} onClick={hide}>Not interested</button>
+        <button className="btn" disabled={busy} onClick={leave("hide")}>Not interested</button>
       </div>
     </>
   ) : (
     <>
-      {r.onShelf ? <p className="b">It's on the shelf</p> : (out || r.state === "early" || r.state === "airing") && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
+      {r.onShelf ? <p className="b">It's on the shelf</p> : started && <button className="btn main" disabled={busy} onClick={post("shelve")}>Put it on the shelf</button>}
+      {!r.onShelf && started && <button className="link" disabled={busy} onClick={leave("watched")} aria-label={`Already ${done} ${title(r)}`}>Already {done} this</button>}
       {!out && !r.onShelf && (
         <Choice small label="Put it on the shelf when" value={r.when} options={r.kind === "game" ? [["start", "You can play it early"], ["all", "It's finished"]] : [["start", "It starts"], ["all", "Every episode is out"]]} onPick={(when) => post("when", { when })()} />
       )}
-      {!r.onShelf && <button className="link" disabled={busy} onClick={hide} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
+      {!r.onShelf && <button className="link" disabled={busy} onClick={leave("hide")} aria-label={`Not interested in ${title(r)}`}>Not interested</button>}
     </>
   );
 }

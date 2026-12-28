@@ -77,6 +77,20 @@ describe("a show's page", () => {
     expect(await a.Ana.no(`/api/titles/${id}/season`, { season: 9 })).toBe("Couldn't find that season anymore.");
   });
 
+  it("puts a season they've already watched in History, without asking anyone to rate it", async () => {
+    const a = await setup("2026-12-25T17:00:00Z");
+    const { history } = await a.Ana.post("/api/titles", severance(1, { to: "past" }));
+    const { id } = history[0].title;
+    const s = await a.Ben.post(`/api/titles/${id}/season`, { season: 2, watched: true });
+    expect([s.shelf, s.toRate]).toEqual([[], null]);
+    const added = s.history.find((p) => p.title.season === 2)!;
+    expect(added).toMatchObject({ finishedOn: null, quit: false, title: { watched: 10 } });
+    expect((await more(a.Ana, id)).seasons[0].id).toBe(added.title.id);
+    expect(await a.Ana.no(`/api/titles/${id}/season`, { season: 2 })).toContain("already finished");
+    // One that hasn't started can't have been watched.
+    expect(await a.Ana.no(`/api/titles/${id}/season`, { season: 3, watched: true })).toBe("That season isn't out yet.");
+  });
+
   it("has nothing more for something typed in, or when TVmaze can't be asked", async () => {
     const a = await setup();
     const typed = await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1 });

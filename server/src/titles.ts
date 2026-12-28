@@ -37,12 +37,16 @@ export async function moreOf(ctx: Ctx, sources: Sources, id: string): Promise<Sh
 }
 const startOf = (x: ShowFacts["seasons"][number]) => [...x.dates].sort()[0] ?? x.startOn;
 
-/** Puts another season of the same show on the shelf, as the idea of whoever tapped it. Answers with its id. */
-export async function shelveSeason(ctx: Ctx, sources: Sources, id: string, season: unknown): Promise<{ id: string; sourceId: string }> {
+/**
+ * Puts another season of the same show on the shelf, as the idea of whoever tapped it, or straight in History when they've `watched` it, as
+ * adding it as already finished does. Answers with its id.
+ */
+export async function addSeason(ctx: Ctx, sources: Sources, id: string, season: unknown, watched: boolean): Promise<{ id: string; sourceId: string }> {
   const { t, show } = await lookedUp(ctx, sources, id);
   const x = seasonChoices(show, ctx.today).find((y) => y.number === season);
   if (!x) throw new HttpError(404, "Couldn't find that season anymore.");
-  const added = addTitle(ctx, { kind: "show", name: t.name, season: x.number, episodes: x.episodes, nights: null, whereOn: show.whereOn || t.where_on, art: show.art ?? t.art, wide: show.wide ?? t.wide, source: "tvmaze", sourceId: show.id }, "shelf");
+  if (watched && !x.out) throw new HttpError(409, "That season isn't out yet.");
+  const added = addTitle(ctx, { kind: "show", name: t.name, season: x.number, episodes: x.episodes, nights: null, whereOn: show.whereOn || t.where_on, art: show.art ?? t.art, wide: show.wide ?? t.wide, source: "tvmaze", sourceId: show.id }, watched ? "done" : "shelf");
   return { id: added, sourceId: show.id };
 }
 
