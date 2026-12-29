@@ -1,4 +1,5 @@
 import type { NewTitle } from "./actions.ts";
+import type { AnswerKind } from "../../shared/questions.ts";
 import type { Reaction } from "../../shared/talk.ts";
 import type { Stuck } from "../../shared/stickers.ts";
 import type { Vote } from "../../shared/types.ts";
@@ -98,11 +99,15 @@ export const REACTED: Record<number, [string, Who, Reaction, string][]> = {
  * the prize is the first, and nobody else has got all of it right, so you can. Olive has two of the four right, and if that's as close as anyone gets
  * and you're level, there's a vote.
  */
-export const ASKED: { by: Them; words: string; choices: string[]; one: boolean; after: number; locks: number; prize: boolean; guesses: (number[] | null)[]; happened: number[]; said: boolean }[] = [
+export const ASKED: { by: Them; kind?: AnswerKind; words: string; choices: string[]; one: boolean; after: number; locks: number; prize: boolean; guesses: (number[] | string | null)[]; happened: number[] | string; said: boolean }[] = [
   { by: 0, words: "Who turns out to be in on it?", choices: ["The clerk", "The sister", "The man from Ohio", "The dog"], one: false, after: 2, locks: 7, prize: true, guesses: [[0, 1], [2], null, null], happened: [0, 3], said: false },
   { by: 1, words: "Who does the clerk call?", choices: ["The sister", "The man from Ohio", "Nobody, the phone is broken"], one: true, after: 4, locks: 5, prize: false, guesses: [[0], [2], [1], [2]], happened: [2], said: true },
   { by: 2, words: "What does the ninth key open?", choices: ["The pool", "The laundry room", "The suitcase", "The dog's room"], one: true, after: 5, locks: 7, prize: false, guesses: [[2], null, [3], null], happened: [3], said: false },
+  // Everyone votes on whose is the closest, and there's no prize for it.
+  { by: 1, kind: "own", words: "What's the last line?", choices: [], one: true, after: 5, locks: 8, prize: false, guesses: ["No vacancy.", "Stay, boy.", null, null], happened: "Stay. Good boy.", said: false },
 ];
+/** What they write when it's in their own words, whatever it's about. */
+export const WRITES = ["Somebody turns off the sign.", "The dog says it.", "We should have stayed in Ohio."];
 
 /**
  * Something one of them does tonight, once it has been on for that many seconds. `ads` stops their TV or starts it again, `pause`

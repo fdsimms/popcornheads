@@ -1,5 +1,7 @@
 import type { Busy } from "./busy.ts";
 import type { ItemId, Weekly, WeeklySetup } from "./weekly.ts";
+import type { Suits } from "./kinds.ts";
+import type { AnswerKind } from "./questions.ts";
 // What the server answers with and the web app draws. One GET /api/state holds everything a screen needs, and every
 // change answers with the new one, so the two never disagree.
 
@@ -313,6 +315,18 @@ export interface Talked {
 export interface Question {
   /** Only on one that asks itself every week (weekly.ts). */
   weekly?: Weekly;
+  /** What kind of answer it takes (shared/questions.ts). Missing for answers somebody typed. */
+  kind?: AnswerKind;
+  /** How long it is in minutes, when what's asked is when something happens and that's known. */
+  minutes?: number;
+  /** Who each of `choices` is, by id, when it's one of us. Somebody can have left the group. */
+  who?: string[];
+  /** For one answered in people's own words: mine, everyone's by id once `guesses` is there, and what happened once `answer` is. */
+  wrote?: { mine: string | null; all: Record<string, string> | null; happened: string | null };
+  /** The minute I marked while it was on. Nobody else hears of it before they've seen that far. */
+  marked?: number;
+  /** What the app would say happened, from what it counted or somebody marked. Only once I've seen it, and until somebody has said. */
+  counted?: number[];
   id: string;
   /** The id of what it's about. */
   title: string;
@@ -328,7 +342,7 @@ export interface Question {
   prize: boolean;
   /** Whether guesses are locked: everyone's, or only mine because I'm ahead. */
   locked: "all" | "me" | null;
-  /** What I guessed, as places in `choices`. Empty for none of them, and null when I haven't. */
+  /** What I guessed, as places in `choices`, or the number itself when that's what it asks for. Empty for none of them, and null when I haven't. */
   mine: number[] | null;
   /** Who has guessed. */
   guessed: string[];
@@ -531,6 +545,13 @@ export interface FoundSeason {
 export interface About {
   show: string;
   season: string;
+}
+/** What to ask every week about a show (shared/kinds.ts), and what goes in the answers. */
+export interface KindsFor extends Suits {
+  /** Who's in it, when the parts have names. One of them can be from a later season. */
+  cast: string[];
+  /** How long an episode, or a movie, is. */
+  minutes: number | null;
 }
 /** More about something suggested, for its page (screens/Suggested.tsx). */
 export interface MoreAbout extends About {

@@ -33,7 +33,7 @@ describe("what counts as right", () => {
 });
 
 describe("who's closest", () => {
-  const of = (one: boolean, happened: number[], ...guesses: number[][]): Guessed => ({ choices: 5, one, happened, guesses: guesses.map((g, i) => [`p${i}`, g]) });
+  const of = (one: boolean, happened: number[], ...guesses: number[][]): Guessed => ({ kind: null, choices: 5, one, happened, guesses: guesses.map((g, i) => [`p${i}`, g]) });
   it("is everyone who got all of it right, or else whoever got the most right", () => {
     expect(closest(of(false, [0, 2], [0, 2], [0], [2, 0]))).toEqual(["p0", "p2"]);
     expect(closest(of(false, [0, 2], [0], [1, 3], []))).toEqual(["p0"]);
@@ -184,7 +184,7 @@ describe("guesses", () => {
     expect((await a.guess(a.Ben, [1])).mine).toEqual([1]);
     expect(await a.guess(a.Ben, [])).toMatchObject({ mine: [], guessed: [a.ids.Ben], guesses: null });
     expect(await a.see(a.Cam)).toMatchObject({ mine: null, guessed: [a.ids.Ben], guesses: null, locked: null });
-    expect(await a.Ben.no(`/api/questions/${a.id}/guess`, { picks: [3] })).toBe("Pick from the answers.");
+    expect(await a.Ben.no(`/api/questions/${a.id}/guess`, { picks: [3] })).toBe("Pick everything you think will happen.");
     await a.log(6);
     await a.guess(a.Cam, RIGHT);
     expect((await a.see(a.Ana)).guesses).toBeNull();
@@ -244,7 +244,7 @@ describe("what happened", () => {
     expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: RIGHT })).toBe("Guesses are still open. They lock before episode 7.");
     expect(await a.Dee.no(`/api/questions/${a.id}/look`)).toBe("Nobody has said what happened yet.");
     await a.log(7);
-    expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: "x" })).toBe("Pick what happened.");
+    expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: "x" })).toBe("Pick everything that happened.");
     // Whoever says it has seen it.
     expect(await a.say(a.Dee, RIGHT)).toMatchObject({ answered: true, answer: RIGHT, mine: null, guessed: [a.ids.Ben, a.ids.Cam] });
     expect(await a.see(a.Ben)).toMatchObject({ answered: true, answer: null });

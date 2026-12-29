@@ -20,18 +20,20 @@ function most(all: [string, number][]): { who: string[]; n: number } | null {
   return n ? { who: [...sum].filter(([, x]) => x === n).map(([id]) => id), n } : null;
 }
 
+/** Who threw the most, and who said the most, during it. */
+export const topThrower = (lines: Line[]) => most(during(lines).filter((l) => l.pieces).map((l) => [l.by, l.pieces]));
+export const topTalker = (lines: Line[]) => most(during(lines).filter((l) => l.words || l.pic).map((l) => [l.by, 1]));
 /** Only what happened: nothing is shown for an award that nobody did anything to get. `at` writes a time as the TV shows it. */
 export function credits(all: Line[], at: (ms: number) => string): Credit[] {
   const lines = during(all);
-  const said = lines.filter((l) => l.words || l.pic);
   const thrown = lines.filter((l) => l.pieces);
   const award = (head: string, top: ReturnType<typeof most>, one: string, many: string): Credit[] => (top ? [{ head, who: top.who, detail: count(top.n, one, many) }] : []);
   const parts = moments(lines);
   const loudest = parts.length > 1 ? parts[best(parts)] : null;
   return [
-    ...award("Most popcorn thrown", most(thrown.map((l) => [l.by, l.pieces])), "piece", "pieces"),
+    ...award("Most popcorn thrown", topThrower(all), "piece", "pieces"),
     ...award("Hit the most", most(thrown.flatMap((l) => (l.to ? [[l.to, l.pieces] as [string, number]] : []))), "piece", "pieces"),
-    ...award("Said the most", most(said.map((l) => [l.by, 1])), "message", "messages"),
+    ...award("Said the most", topTalker(all), "message", "messages"),
     ...(loudest ? [{ head: "The loudest minute", who: [], detail: at(loudest.from) }] : []),
   ];
 }

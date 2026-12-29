@@ -91,10 +91,10 @@ function Inside({ address }: { address: string }) {
     : first === "vote" ? <Vote />
     : first === "finale" ? <Finale key={address} of={second} />
     : first === "nights" ? <Nights />
-    : first === "ask" && second ? <Ask key={address} id={second} prize={searchParams.has("prize")} back={back ?? "/"} />
+    : first === "ask" && second ? <Ask key={address} id={second} kind={third} prize={searchParams.has("prize")} back={back ?? "/"} />
     : first === "question" && second ? <Question key={pathname} id={second} says={third === "happened"} back={back} />
     : first === "questions" && second ? <Questions key={second} id={second} back={back} />
-    : first === "weekly" && second ? <Weekly key={second} id={second} back={back ?? "/"} />
+    : first === "weekly" && second ? <Weekly key={second} id={second} at={third} back={back ?? "/"} />
     // A page from before this was everything about it, or a link to one, still goes to /season.
     : (first === "title" || first === "season") && second ? <Title key={second} id={second} back={back} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />

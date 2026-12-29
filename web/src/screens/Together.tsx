@@ -6,6 +6,7 @@ import { OpenDemo } from "../demo.tsx";
 import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
+import { JustHappened } from "../kinds.tsx";
 import { Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
@@ -243,6 +244,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
     >
       <button className="btn" disabled={busy} aria-label="Pause everyone. Pause your TV first, then tap this so the others know to." onClick={() => void act("/together/pause")}>Pause everyone</button>
       <Over t={t} talk={talk} />
+      <JustHappened t={t.title} episode={t.episode} />
     </Playing>
   );
 }

@@ -1,23 +1,25 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { titleIn } from "../asking.tsx";
+import { KindList, KindMark, ThingsField, Wins, WordsField, enoughThings, useKinds } from "../kinds.tsx";
 import { Box } from "../popcorn.tsx";
-import { go } from "../route.tsx";
-import { Back, Choice, Field, Page, title } from "../ui.tsx";
-import { showFor } from "../../../shared/outfit.ts";
-import { MOST_ASK, linesOf } from "../../../shared/questions.ts";
-import { HOME, MOST_OWN, MOST_PEOPLE, PROPOSE, itemName, itemOn } from "../../../shared/weekly.ts";
+import { Prompt } from "../prompt.tsx";
+import { A, go } from "../route.tsx";
+import { Back, Field, Page, Sure, title } from "../ui.tsx";
+import { KINDS, STARTER, isKind } from "../../../shared/kinds.ts";
+import { type AnswerKind, FEWEST_CHOICES, isNames, linesOf } from "../../../shared/questions.ts";
+import type { Title } from "../../../shared/types.ts";
+import { type ItemId, MOST_PEOPLE, MOST_WEEKLY, type WeeklyAsk, itemName, itemOn } from "../../../shared/weekly.ts";
 
-/** `/weekly/:title`: sets up the questions that ask themselves before every episode. */
-export function Weekly({ id, back }: { id: string; back: string }) {
+const starting = (kind: AnswerKind, words: string, pass: boolean): WeeklyAsk => ({ kind, words, pass, list: kind === "list" ? STARTER : [], minutes: null });
+
+/** `/weekly/:title`: sets up the questions that ask themselves before every episode. `/add` picks what kind another one is, a kind's own name is for writing one, and a number is for changing the one in that place. Nothing is saved until the main button on the first page. */
+export function Weekly({ id, at, back }: { id: string; at?: string; back: string }) {
   const { s, act, busy } = useApp();
-  const t = titleIn(s, id), was = t?.weekly;
+  const t = titleIn(s, id), was = t?.weekly, running = !!was?.asks.length;
+  const kinds = useKinds(t);
   const [people, setPeople] = useState(was?.people.join("\n") ?? "");
-  const [home, setHome] = useState(was?.home ?? true);
-  const [ask, setAsk] = useState(was?.ask ?? HOME);
-  const [leaves, setLeaves] = useState(was?.leaves ?? true);
-  const [propose, setPropose] = useState(was?.propose ?? false);
-  const [own, setOwn] = useState(was?.own ?? []);
+  const [changed, setChanged] = useState<WeeklyAsk[] | null>(running ? was!.asks : null);
   if (!t || t.kind !== "show") {
     return (
       <Page>
@@ -26,51 +28,88 @@ export function Weekly({ id, back }: { id: string; back: string }) {
       </Page>
     );
   }
-  const names = linesOf(people), asked = own.filter((o) => o.words.trim());
-  const needs = home || asked.some((o) => !o.yesno), worded = !home || !!ask.trim(), any = home || propose || asked.length > 0;
-  const ready = worded && (!needs || (names.length >= 2 && names.length <= MOST_PEOPLE));
-  const running = !!was && (was.home || was.propose || was.own.length > 0);
-  const show = showFor(t), item = itemOn(t), called = itemName(item);
-  // Only a dating show has proposals. One that's already asking keeps the switch, so it can be turned off.
-  const proposals = show === "love-is-blind" || !!was?.propose;
-  const save = async (body: object) => { if (await act(`/titles/${id}/weekly`, body)) go(back); };
-  const flip = (on: boolean, set: (on: boolean) => void, head: string, text: string) => (
-    <button type="button" role="switch" aria-checked={on} className="flip" onClick={() => set(!on)}>
-      <span className="tight"><span className="b">{head}</span><span>{text}</span></span>
-      <i />
-    </button>
-  );
+  // Until something is changed, it's what suits the show, and the first of those is for the item.
+  const asks = changed ?? kinds?.asks.map((a, i) => starting(a.kind, a.words, i === 0)) ?? null;
+  const to = (page: string | number = "") => `/weekly/${id}${page === "" ? "" : `/${page}`}?${new URLSearchParams({ back })}`;
+  const item = itemOn(t);
+  if (asks && at === "add") {
+    return (
+      <Page of={t}>
+        <Back title="What kind of question?" to={to()} />
+        <main>{kinds ? <KindList kinds={Object.keys(KINDS) as AnswerKind[]} fits={kinds.fits} kind={t.kind} to={to} /> : <p className="g wait">Loading</p>}</main>
+      </Page>
+    );
+  }
+  const place = at && /^\d+$/.test(at) ? +at : null, one = isKind(at) ? starting(at, "", false) : place !== null ? asks?.[place] : undefined;
+  if (asks && one) {
+    // Only one of them can be for the item, so it goes from the one that was.
+    const put = (a: WeeklyAsk) => { const rest = a.pass ? asks.map((x) => ({ ...x, pass: false })) : asks; setChanged(place === null ? [...rest, a] : rest.map((x, i) => (i === place ? a : x))); go(to(), true); };
+    return <Edit key={at} t={t} item={item} was={place === null ? null : one} start={one} asked={asks.filter((_, i) => i !== place).map((a) => a.words)} back={to(place === null ? "add" : "")} onSave={put} onRemove={() => { setChanged(asks.filter((_, i) => i !== place)); go(to(), true); }} />;
+  }
+  const names = linesOf(people), needs = !!asks?.some((a) => isNames(a.kind)), called = itemName(item);
+  const save = async (asks: WeeklyAsk[]) => { if (await act(`/titles/${id}/weekly`, { people: names, asks: asks.map((a) => ({ ...a, minutes: a.kind === "when" ? (kinds?.minutes ?? a.minutes) : null })) })) go(back); };
+  const same = running && JSON.stringify([was!.people, was!.asks]) === JSON.stringify([names, asks]);
+  const row = (a: WeeklyAsk, i: number) => <Prompt key={i} href={to(i)} left={<KindMark kind={a.kind} />} head={a.words} text={KINDS[a.kind].name} />;
+  const main = asks?.findIndex((a) => a.pass) ?? -1, more = !!asks && asks.length < MOST_WEEKLY;
   return (
     <Page of={t}>
       <Back title="Weekly questions" to={back} label="Cancel" />
       <main>
-        <span className="b">{title(t)}</span>
-        <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" clear label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
-        {flip(home, setHome, `Win the ${called}`, `${item === "scroll" ? "Get this question right and you can vote someone off the island with it, until the next night starts" : `Bragging rights. Get this question right and everyone sees you holding ${item === "outlast" ? "a ferro rod, a fire starter you can tap to throw sparks" : `the ${called}`}`}. It's yours until someone else gets it right`)}
-        {home && (
-          <div className="stack">
-            <Field label="The question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder={`e.g. ${HOME}`} value={ask} onChange={(e) => setAsk(e.target.value)} />}</Field>
-            {running && was.home && ask.trim() !== was.ask && <p>Changing the question clears the guesses that haven't locked.</p>}
-            {flip(leaves, setLeaves, "Remove people who leave", "Once someone is the answer, their name isn't a choice anymore")}
-          </div>
-        )}
-        {proposals && flip(propose, setPropose, PROPOSE, "A yes or no question")}
-        {own.map((o, i) => (
-          <div key={i} className="stack">
-            <Field label="Your question">{(x) => <input id={x} autoComplete="off" maxLength={MOST_ASK} placeholder="e.g. Is there a fight?" value={o.words} onChange={(e) => setOwn(own.map((y, n) => (n === i ? { ...y, words: e.target.value } : y)))} />}</Field>
-            <Choice label="How to answer" value={o.yesno ? "yesno" : "who"} options={[["yesno", "Yes or no"], ["who", "Pick a name"]]} onPick={(v) => setOwn(own.map((y, n) => (n === i ? { ...y, yesno: v === "yesno" } : y)))} />
-            <button type="button" className="link" onClick={() => setOwn(own.filter((_, n) => n !== i))}>Remove this question</button>
-          </div>
-        ))}
-        {own.length < MOST_OWN && <button type="button" className="link" onClick={() => setOwn([...own, { words: "", yesno: true }])}>Add your own question</button>}
+        <div className="lines">
+          <span className="b">{title(t)}</span>
+          <span>Everyone guesses the answers before each new episode. You only have to set this up once.</span>
+        </div>
+        <section className="prompts" aria-label={`For the ${called}`}>
+          <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" clear label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
+          <h2>For the {called}</h2>
+          <p>Whoever wins this one holds the {called} until somebody else wins it.</p>
+          <ItemDoes item={item} />
+          {!asks ? <p className="g wait">Loading</p> : main < 0 ? <p className="b">No question is for it.</p> : row(asks[main], main)}
+        </section>
+        <section className="prompts" aria-label="Just for fun">
+          <h2>Just for fun</h2>
+          {asks?.map((a, i) => i !== main && row(a, i))}
+          {more && <A href={to("add")} className="btn">Add a question</A>}
+        </section>
         {needs && (
-          <Field label="Who's on the show?" hint="Put each name on its own line. These are the names people pick from.">{(x) => <textarea id={x} rows={6} value={people} onChange={(e) => setPeople(e.target.value)} />}</Field>
+          <div className="stack">
+            <Field label="Who's on the show?" hint="Put each name on its own line. These are the names people pick from.">{(x) => <textarea id={x} rows={6} value={people} onChange={(e) => setPeople(e.target.value)} />}</Field>
+            {!names.length && !!kinds?.cast.length && <Sure ask="Fill in the main characters" warn="This can name somebody you haven't met yet." yes="Fill them in" no="Don't" onYes={() => setPeople(kinds.cast.join("\n"))} />}
+          </div>
         )}
         {needs && names.length > MOST_PEOPLE && <p>That's {names.length} names. The most there can be is {MOST_PEOPLE}.</p>}
-        {needs && names.length < 2 && <p>Add at least 2 names to {running ? "save" : "start"}.</p>}
-        <button className="btn main tall" disabled={busy || !any || !ready} onClick={() => void save({ people: names, home, ask: ask.trim() || undefined, leaves, propose, own: asked })}>{running ? "Save changes" : "Start weekly questions"}</button>
-        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save({ people: names, home: false, propose: false, own: [] })}>Stop weekly questions</button>}
+        {needs && names.length < FEWEST_CHOICES && <p>Add at least {FEWEST_CHOICES} names to {running ? "save" : "start"}.</p>}
+        <button className="btn main tall" disabled={busy || !asks?.length || same || (needs && (names.length < FEWEST_CHOICES || names.length > MOST_PEOPLE))} onClick={() => void save(asks!)}>{running ? "Save changes" : "Start weekly questions"}</button>
+        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save([])}>Stop weekly questions</button>}
+      </main>
+    </Page>
+  );
+}
+/** What there is to do with the ones that do something. */
+const ItemDoes = ({ item }: { item: ItemId }) =>
+  item === "scroll" ? <p>They can vote someone off the island with it, until the next night starts.</p> : item === "outlast" ? <p>It's a fire starter you can tap to throw sparks.</p> : null;
+
+/** Writing one, or changing it. */
+function Edit({ t, item, was, start, asked, back, onSave, onRemove }: { t: Title; item: ItemId; was: WeeklyAsk | null; start: WeeklyAsk; asked: string[]; back: string; onSave: (a: WeeklyAsk) => void; onRemove: () => void }) {
+  const [words, setWords] = useState(start.words), [list, setList] = useState(start.list.join("\n")), [pass, setPass] = useState(start.pass);
+  const { kind } = start, called = itemName(item), typed = words.replace(/\s+/g, " ").trim(), twice = asked.some((x) => x.toLowerCase() === typed.toLowerCase());
+  const open = !!was && !!t.weekly?.asks.some((a) => a.words === was.words);
+  return (
+    <Page of={t}>
+      <Back title={KINDS[kind].name} to={back} label={was ? "Cancel" : "Back"} />
+      <main>
+        <WordsField kind={kind} words={words} onWords={setWords} />
+        {twice && <p>You already ask that one every week.</p>}
+        {open && typed !== was.words && <p>Changing the question clears the guesses that haven't locked.</p>}
+        {kind === "list" && <ThingsField list={list} onList={setList} />}
+        <Wins kind={kind} />
+        {isNames(kind) && <p>People pick from the names of who's on the show. You add those on the page before this.</p>}
+        <button type="button" role="switch" aria-checked={pass} className="flip" onClick={() => setPass(!pass)}>
+          <span className="tight"><span className="b">This one is for the {called}</span><span>Only one question can be</span></span>
+          <i />
+        </button>
+        <button type="button" className="btn main tall" disabled={!typed || twice || (kind === "list" && !enoughThings(list))} onClick={() => onSave({ ...start, words: typed, list: kind === "list" ? linesOf(list) : [], pass })}>{was ? "Done" : "Add this question"}</button>
+        {was && <button type="button" className="btn" onClick={onRemove}>Remove this question</button>}
       </main>
     </Page>
   );
