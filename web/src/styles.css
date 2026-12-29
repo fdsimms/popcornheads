@@ -207,7 +207,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
   .nav:not(.roomy) ~ .page { padding-bottom: calc(4.375rem + 2px + env(safe-area-inset-bottom)); }
   /* While you're typing they're out of sight, with what rests on them: an iPhone's keyboard covers the page, which leaves them partway up what still
    * shows. Hidden and not gone, because the popcorn and the tools take their floor from how tall the tabs are. */
-  body:has(.nav:not(.roomy)):has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus) :is(.nav, .traybox, .toolroom, .air) { visibility: hidden; }
+  body:has(.nav:not(.roomy)):has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus) :is(.nav, .traybox, .toolroom, .air, .done-bar) { visibility: hidden; }
 }
 .nav a { flex: 1; max-width: 11.667rem; min-height: 4.375rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 0.875rem; font-weight: 600; }
 .nav a > :first-child { width: 3.75rem; height: 2rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
@@ -353,6 +353,12 @@ body:has(.scenery.full) .nav { display: none; }
 /* On a phone it's instead of the rest of Now. A wide window has room for how far everyone is as well. */
 .page.now > main:has(> .arranging) > .lead > .stack { display: none; }
 .arranging h2 { outline: none; }
+.done-bar { display: grid; }
+/* On a phone it takes the tabs' place, and it's exactly as tall as they are, because what lies on them lies on it. They're hidden and not gone for the same reason. */
+@media not all and (min-width: 56rem) {
+  .done-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(4.375rem + 2px + env(safe-area-inset-bottom)); align-content: center; padding: 0 1.25rem env(safe-area-inset-bottom); border-top: 2px solid var(--line); background: var(--page); }
+  body:has(.done-bar) .nav:not(.roomy) { visibility: hidden; }
+}
 .kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.5rem; }
 .kit > li { display: grid; }
 .kit button { position: relative; min-width: 0; border: 0; border-radius: 16px; background: var(--soft); padding: 0.5rem 0.2rem; display: grid; justify-items: center; align-content: space-between; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.1; cursor: pointer; }

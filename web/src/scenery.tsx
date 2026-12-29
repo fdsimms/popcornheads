@@ -426,6 +426,7 @@ export function Arranging({ of: { place, background, backgrounds: mine, light, s
       <div className="tight">
         <h2 ref={head} tabIndex={-1}>Scenery</h2>
         {backgrounds.length < 2 && how}
+        <p>Everyone in the group sees what you change.</p>
       </div>
       {backgrounds.length > 1 && (
         <div className="stack" role="group" aria-labelledby="backgrounds">
@@ -465,8 +466,11 @@ export function Arranging({ of: { place, background, backgrounds: mine, light, s
         </div>
       )}
       {later !== null && <CaughtUp t={s.now!} to={later} text={waitingFor(s.now!, later)} />}
-      <p>Everyone in the group sees what you change.</p>
-      <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      {/* Where the tabs are on a phone (the owner's choice from a mock, 29 December 2026, over a bar above them and a button on the picture), because at the
+          end of all this it was easy to miss. */}
+      <div className="done-bar">
+        <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      </div>
       {s.now && !less && <button type="button" className="link" onClick={() => (edit(false), unveils.play())}>{unveils.again}</button>}
     </section>
   );
