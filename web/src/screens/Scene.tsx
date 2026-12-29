@@ -4,6 +4,7 @@ import { CaughtUp, waitingFor } from "../asking.tsx";
 import { A, go } from "../route.tsx";
 import { Backdrop, InScenery, useVisiting } from "../scenery.tsx";
 import { Tossing } from "../toss.tsx";
+import { FullMoving } from "../fullArranging.tsx";
 import { Page, Poster, kindText } from "../ui.tsx";
 import { useEffect } from "react";
 import { placeOf } from "../../../shared/scenery.ts";
@@ -29,6 +30,7 @@ export function Scene({ id, back }: { id: string; back: string | null }) {
       <Page tab="/history" lay="scene" of={p.title}>
         <Poster t={p.title} back={<Backdrop of={background} light={visiting.light} whole={visiting.full} />}>
           <InScenery of={{ ...visiting, place, background }}>{(aboard, stay, casts) => <FrontRow aboard={aboard} stay={stay} casts={casts} full />}</InScenery>
+          {visiting.full && visiting.editing && <FullMoving of={visiting} />}
         </Poster>
         <main>
           <A href={back ?? "/history"} className="link">{back ? "Back" : "Back to History"}</A>

@@ -365,7 +365,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
     ...(rains(place) && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [{ label: "Make it rain", icon: ICONS.rain, run: () => stage.touch({ id: "rain" }) }] : []),
     lightChoice(light, setLight),
     ...(!full && races ? [{ label: "Race to a supply drop", icon: ICONS.drop, href: "/race" }] : []),
-    ...(!full ? [{ label: "Change the scenery", icon: ICONS.pencil, run: () => edit(true) }] : []),
+    { label: "Change the scenery", icon: ICONS.pencil, run: () => edit(true) },
     full ? { label: "Leave full screen", icon: ICONS.shrink, run: () => fill(false) } : { label: "Full screen", icon: ICONS.expand, run: () => fill(true) },
   ];
   const downpour = useMemo(() => (rains(place) ? rain(up) : ""), [place, up]);
@@ -414,55 +414,75 @@ export function Backdrop({ of, light, sea, whole }: { of: BackgroundId; light: L
   );
 }
 
-/** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. */
-export function Arranging({ of: { place, background, backgrounds: mine, light, setBackground, things, offered, later, picked, pick, change, edit }, unveils }: { of: Scenery; unveils: Unveils }) {
+/** What can be behind it all, when there's more than one. */
+export function Backgrounds({ of: { place, background, backgrounds: mine, light, setBackground } }: { of: Scenery }) {
+  const backgrounds = backgroundsOf(place).filter((b) => mine.includes(b.id));
+  if (backgrounds.length < 2) return null;
+  return (
+    <div className="stack" role="group" aria-labelledby="backgrounds">
+      <h3 id="backgrounds">Background</h3>
+      <ul className="kit views">
+        {backgrounds.map(({ id, name }) => (
+          <li key={id}>
+            <button type="button" aria-pressed={background === id} onClick={() => background !== id && setBackground(id)}>
+              <svg viewBox={FRAME} aria-hidden="true"><Art svg={behindIn(id, light).far + behindIn(id, light).floor(0)} /></svg>
+              <span>{name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+/** Everything there is to put there. A tap on one picks it, and puts it there first when it isn't. */
+export function Things({ of: { things, offered, picked, pick, change } }: { of: Scenery }) {
+  const there = (id: ThingId) => things.find((p) => p.id === id);
+  return (
+    <ul className="kit">
+      {offered.map(thingFor).map(({ id, name }) => (
+        <li key={id}>
+          <button type="button" aria-pressed={!!there(id) && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, freshBeside(id, things), "now"), pick(id))}>
+            <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} light="day" /></svg>
+            <span>{name}</span>
+            {!there(id) && <i><Icon d={ICONS.plus} size={14} /></i>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** What can be done with the one that's picked, besides dragging it. */
+export function Handling({ p, of: { pick, change } }: { p: Placed; of: Scenery }) {
+  return (
+    <>
+      {p.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(p.id, { ...p, flip: !p.flip }, "now")}>Turn it around</button>}
+      <button type="button" className="btn" onClick={() => (change(p.id, null, "now"), pick(null))}>Take it away</button>
+    </>
+  );
+}
+
+/** What there is to put there, and what can be done with the one that's picked. It's where the rest of Now is until it's closed. In full screen, fullArranging.tsx is there instead. */
+export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
   const { s } = useApp(), head = useRef<HTMLHeadingElement>(null), less = matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => head.current?.focus({ preventScroll: true }), []);
-  const there = (id: ThingId) => things.find((p) => p.id === id);
-  const chosen = picked && there(picked), backgrounds = backgroundsOf(place).filter((b) => mine.includes(b.id));
+  const { things, later, picked, change, edit } = of;
+  const chosen = picked && things.find((p) => p.id === picked), many = of.backgrounds.length > 1;
   const how = <p>Drag things to move them.</p>;
   return (
     <section className="rest arranging">
       <div className="tight">
         <h2 ref={head} tabIndex={-1}>Scenery</h2>
-        {backgrounds.length < 2 && how}
+        {!many && how}
         <p>Everyone in the group sees what you change.</p>
       </div>
-      {backgrounds.length > 1 && (
-        <div className="stack" role="group" aria-labelledby="backgrounds">
-          <h3 id="backgrounds">Background</h3>
-          <ul className="kit views">
-            {backgrounds.map(({ id, name }) => (
-              <li key={id}>
-                <button type="button" aria-pressed={background === id} onClick={() => background !== id && setBackground(id)}>
-                  <svg viewBox={FRAME} aria-hidden="true"><Art svg={behindIn(id, light).far + behindIn(id, light).floor(0)} /></svg>
-                  <span>{name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {backgrounds.length > 1 && <div className="tight"><h3>Things</h3>{how}</div>}
-      <ul className="kit">
-        {offered.map(thingFor).map(({ id, name }) => (
-          <li key={id}>
-            <button type="button" aria-pressed={!!chosen && picked === id} aria-label={there(id) ? name : `Add ${name.toLowerCase()}`} className={there(id) ? undefined : "gone"} onClick={() => (there(id) || change(id, freshBeside(id, things), "now"), pick(id))}>
-              <svg viewBox={CAMP[id].view} aria-hidden="true">{CAMP[id].back && <Art svg={CAMP[id].back!} />}<Drawing id={id} words={there(id)?.words ?? "Camp"} light="day" /></svg>
-              <span>{name}</span>
-              {!there(id) && <i><Icon d={ICONS.plus} size={14} /></i>}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Backgrounds of={of} />
+      {many && <div className="tight"><h3>Things</h3>{how}</div>}
+      <Things of={of} />
       {chosen && (
         <div className="note stack">
           <h3>{thingFor(chosen.id).name}</h3>
           {chosen.id === "camp-sign" && <Says key={chosen.id} p={chosen} change={change} />}
-          <div className="row">
-            {chosen.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(chosen.id, { ...chosen, flip: !chosen.flip }, "now")}>Turn it around</button>}
-            <button type="button" className="btn" onClick={() => (change(chosen.id, null, "now"), pick(null))}>Take it away</button>
-          </div>
+          <div className="row"><Handling p={chosen} of={of} /></div>
         </div>
       )}
       {later !== null && <CaughtUp t={s.now!} to={later} text={waitingFor(s.now!, later)} />}
@@ -475,7 +495,7 @@ export function Arranging({ of: { place, background, backgrounds: mine, light, s
     </section>
   );
 }
-function Says({ p, change }: { p: Placed; change: Scenery["change"] }) {
+export function Says({ p, change }: { p: Placed; change: Scenery["change"] }) {
   const [words, setWords] = useState(p.words);
   return <Field label="What it says">{(id) => <input id={id} value={words} maxLength={MOST_WORDS} autoComplete="off" onChange={(e) => (setWords(e.target.value), change(p.id, { ...p, words: e.target.value }, "soon"))} />}</Field>;
 }
