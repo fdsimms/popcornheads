@@ -626,12 +626,20 @@ export class Toss {
     for (const t of this.tubs.values()) {
       const old = t.spot;
       t.spot = room.boxes.get(t.id) ?? old;
+      // A hat or a crab that's off is as big as the box it came off, however big that is now, as in full screen and out of it.
+      if (old.k && this.resized(t.spot.k / old.k)) for (const { loose } of [t.hat, ...t.crabs.values()]) if (loose) loose.k *= t.spot.k / old.k;
       // What's on its way to a box from another phone goes with it when the page moves.
       if (old.k) for (const b of this.bits) if (b.aims[0]?.to === t.id) [b.x, b.y] = [b.x + t.spot.x - old.x, b.y + t.spot.y - old.y];
     }
     // Every piece is the same size, whichever box it came from.
     const biggest = Math.max(0, ...[...room.boxes.values()].map((s) => s.k));
-    if (biggest) [this.wide, this.size] = [(biggest * WIDE) / 64, Math.max(biggest, Math.min(biggest * WIDE, GROWS_TO) / 64)];
+    if (biggest) {
+      const size = Math.max(biggest, Math.min(biggest * WIDE, GROWS_TO) / 64);
+      this.resized(size / this.size);
+      [this.wide, this.size] = [(biggest * WIDE) / 64, size];
+    }
+    const further = was.scenery && room.scenery ? room.scenery.k / was.scenery.k : 1;
+    if (this.resized(further)) for (const { loose } of this.offTree.values()) if (loose) loose.k *= further;
     for (const b of this.bits) {
       if (room.w !== was.w || String(room.tray) !== String(was.tray)) b.calm = 0;
       if (b.held || !b.on) continue;
@@ -654,6 +662,12 @@ export class Toss {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
       if (hat.loose?.on === "shelf" && was.shelf && room.shelf) hat.carry(room.shelf.left - was.shelf.left, room.shelf.y - was.shelf.y);
     }
+  }
+
+  /** Whether something is now `by` times as big as it was. It's only drawn at its new size when everything is drawn again (`stale`). */
+  private resized(by: number): boolean {
+    if (Math.abs(by - 1) < 0.001) return false;
+    return (this.stale = true);
   }
 
   /**
