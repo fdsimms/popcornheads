@@ -123,7 +123,7 @@ describe("being reminded to have things drawn", () => {
     expect([dee.drawings, dee.keeper, (await a.Ana.state()).keeper]).toEqual([[], false, true]);
     await a.log(3);
     await a.Ana.state();
-    expect(a.told("Ana").filter((x) => x.includes("Rose Island"))).toEqual(["Get the drawings for Rose Island before you start", "Rose Island still needs its item drawn"]);
+    expect(a.told("Ana").filter((x) => x.includes("Rose Island"))).toEqual(["Ask for art for Rose Island before you start", "Rose Island is missing art for the item that gets passed around"]);
     expect(await a.Dee.no(`/api/titles/${a.title}/no-drawings`)).toContain("Only whoever");
     expect((await a.Ana.post(`/api/titles/${a.title}/no-drawings`)).drawings).toEqual([]);
   });

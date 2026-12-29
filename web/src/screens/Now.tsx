@@ -1,4 +1,5 @@
 import { itemName } from "../../../shared/weekly.ts";
+import { DRAWINGS } from "../../../shared/checklist.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
@@ -370,7 +371,7 @@ function Prompts() {
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings/name" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <ShowPrompt t={s.toRate} href={`/finale/${s.toRate.id}`} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
-      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
+      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Ask for art for ${d.name}`} text={d.missing.length === 1 ? `Missing: ${DRAWINGS[d.missing[0]][0].toLowerCase()}` : `${d.missing.length} pieces are missing`} />)}
       <CatchUp />
       <TalkAbout />
       <QuestionPrompts only="rest" />

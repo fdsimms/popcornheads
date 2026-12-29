@@ -22,7 +22,7 @@ describe("what there is to have drawn before a season", () => {
     for (const { id } of SHOWS) expect([!!TITLES[id], !!SCENES[id]]).toEqual([true, true]);
   });
   it("can be pasted to whoever draws them", () => {
-    expect(askFor("Rose Island, season 2", ["prize", "place"])).toBe("Draw these for Rose Island, season 2 in Popcornheads:\n- The prize: Something to hold that only the winner gets\n- Scenery: Where this season is, behind everyone on Now");
+    expect(askFor("Rose Island, season 2", ["prize", "place"])).toBe("Draw these for Rose Island, season 2 in Popcornheads:\n- The prize: An accessory prize for the final winner\n- Scenery: Where this season is, behind everyone on Now");
   });
   it("comes up once something is picked, before it's on, and only for whoever has been there longest", async () => {
     const a = await setup();
