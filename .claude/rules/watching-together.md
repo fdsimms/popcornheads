@@ -85,7 +85,8 @@ paths:
   the same way (`used`, `shared/talk.ts`). A prize looks like what they had on before it to whoever hasn't looked at that question yet (`asSeen`, `views.ts`).
   While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
 - **What's said during a show acts itself out** (`shared/acting.ts`, tested; `web/src/fun.tsx`; the owner's choice, 27 December 2026, all four of the ideas in a mock). Capitals are a shout that makes
-  everyone flinch, a laugh bounces, "nooooo" swells, and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
+  everyone flinch, a laugh bounces, each repeated letter in "nooooo" is bigger than the one before (every
+  run of them, in shouts and laughs too; the owner's choice, 29 December 2026, over the letters pulled wide, a wave, and the first run swelling in the middle), and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
   loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
   sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
   nothing keeps moving by itself, because eyes are on the TV.

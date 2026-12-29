@@ -65,6 +65,8 @@ paths:
   and over equal cards). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
   Taking a break (`takeBreak`) sets the front one aside with nothing in its place, for a show between halves of a season.
   When it's back is looked up from TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
+- **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
+  not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what's on waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their

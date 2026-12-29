@@ -189,6 +189,13 @@ export function nextEpisodeText(t: Pick<Title, "episodes" | "watched">): string 
 
 /** One night of it is left, so it's time to vote on what's next. */
 export const nearlyDone = (t: Pick<Title, "episodes" | "perNight">, watched: number) => !!t.episodes && watched < t.episodes && t.episodes - watched <= t.perNight;
+/** How far along something is goes by episodes, and for a game, which has none, by nights, one at a time. */
+export const pace = (t: Pick<Title, "kind" | "episodes" | "perNight" | "nights">) => (t.kind === "game" ? { episodes: t.nights, perNight: 1 } : { episodes: t.episodes, perNight: t.perNight });
+/** A vote for after something with more than a night left, or with no telling how much is left. */
+export function votingEarly(t: Pick<Title, "kind" | "episodes" | "perNight" | "nights">, watched: number): boolean {
+  const { episodes, perNight } = pace(t);
+  return !episodes || episodes - watched > perNight;
+}
 /** Halfway, so it's time to ask for ideas. */
 export const halfway = (t: Pick<Title, "episodes">, watched: number) => !!t.episodes && watched * 2 >= t.episodes && watched < t.episodes;
 

@@ -646,7 +646,7 @@ button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0
 .puff.shouted { padding: 0.85rem 1.35rem 0.9rem; margin-top: 1.35rem; }
 .puff.shouted:first-child { margin-top: 0; }
 .puff.shouted p { font-size: 1.5rem; line-height: 1.02; text-wrap: balance; }
-.puff.drawn p i { line-height: 0.8; margin: 0 -0.02em; }
+.puff p i.more { line-height: 0.85; margin: 0 -0.01em; }
 .puff.laughed p i:nth-child(even) { translate: 0 -0.13em; }
 .puff.laughed p i:nth-child(odd) { rotate: -5deg; }
 .puff.loved p { padding-right: 0.5rem; }
@@ -668,7 +668,7 @@ button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0
   .puff.shouted.fresh { animation: slam 0.42s cubic-bezier(0.3, 1.3, 0.6, 1); }
   .puff.laughed.fresh { animation: puff 0.38s cubic-bezier(0.3, 1.45, 0.6, 1), giggle 0.17s 0.35s ease-in-out 9 alternate; }
   .puff.laughed.fresh p i { animation: haha 0.32s ease-in-out 6 alternate; }
-  .puff.drawn.fresh p i { animation: swell 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+  .puff.fresh:not(.laughed) p i.more { animation: swell 0.45s cubic-bezier(0.3, 1.8, 0.6, 1) backwards; }
   .puff.loved.fresh .rising > svg { animation: hearts-up 1.7s var(--wait) ease-out both; }
 }
 @keyframes slam { 0% { scale: 2.3; opacity: 0; rotate: -7deg; } 45% { scale: 0.9; opacity: 1; rotate: 2deg; } 70% { scale: 1.06; } }
