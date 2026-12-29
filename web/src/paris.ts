@@ -1,8 +1,12 @@
-import { CREAM, type Cloth, DARK, EY, GOLD, HAIR, type Hat, type Held, RED, ROSE, type Scene, type ShowTitle, THIN, type Worn, bit, cheek, creamOver, goldOver, heartD, inkOf, mix, num, oval, pen, solid, starD, strap, tile, turn } from "./draw.ts";
+import { BOX, CREAM, type Cloth, DARK, EY, type Face, GOLD, HAIR, type Hat, type Held, RED, ROSE, type Scene, type ShowTitle, THIN, type Worn, ball, bit, cheek, creamOver, goldOver, heartD, inkOf, mix, num, oval, pair, pen, scatter, solid, starD, strap, tile, turn } from "./draw.ts";
+import type { Outfit } from "../../shared/outfit.ts";
 import { BARELEG, type Shoe, boot } from "./shoes.ts";
 
 // What was made for Emily in Paris (shared/outfit.ts), its title, and where it's shown who was right (the owner's choice, 28 December 2026, from sketches). All of it is from
 // what the show is in any season, and nothing from what happens in the one that's on.
+//
+// The owner picked what else there is to wear and hold on 29 December 2026, from sketches. Turned down were a puffer jacket, ski goggles, croissant crumbs on their face, an
+// Eiffel Tower charm in their hand, and snow boots.
 
 const deep = (t: string, k = 0.2) => mix(t, DARK, k), light = (t: string, k = 0.45) => mix(t, CREAM, k);
 const part = (name: string, svg: string, shown = true) => `<g class="${name}"${shown ? "" : ` opacity="0"`}>${svg}</g>`;
@@ -22,11 +26,26 @@ const FLAP = "M20.6 57H99.4L100.6 74.6Q100.6 78.6 96.6 78.6H88L85.4 73.4H72L69.4
 const belt = (c: string) => solid(tile(15.4, 68.4, 89.2, 6.6, 2.4), deep(c, 0.26), THIN) + [27, 93].map((x) => solid(tile(x - 3.4, 67.2, 6.8, 9, 1.6), goldOver(c), HAIR)).join("");
 export const BAG = {
   front: "M21.6 60H98.4L103.4 136.4Q103.8 143 97.4 143H22.6Q16.2 143 16.6 136.4Z",
+  sides: [[60, 21.6], [136.4, 16.6]] as [number, number][],
   edges: [[20.6, 99.4], [16.8, 103.2]] as [[number, number], [number, number]],
   inside: "M22 62Q60 42 98 62Z",
   over: (c: string) => bit("M10 134.6H110V150H10Z", deep(c, 0.16)) + pen("M16 134.6H104", 1.5, deep(c, 0.4)) + pen("M24.6 82L21.6 129.6M95.4 82L98.4 129.6", 1.4, light(c, 0.5), 0.8),
   rim: (c: string) => handle("M39 62C37 17 83 17 81 62", c) + solid(FLAP, c) + tabs(c) + belt(c) + lock(c, false),
   lid: (c: string) => handle("M39 52C37 16 83 16 81 52", c) + solid("M25 46H95L99.4 58H20.6Z", deep(c, 0.12)) + solid(FLAP, c) + tabs(c) + belt(c) + lock(c, true),
+};
+
+// ===== Its patterns =====
+
+/** A small Eiffel Tower, 14 high, around 0, 0. */
+const towerD = "M-.45 -10H.45L.9 -5.4L1.5 -5.2V-4L1.2 -3.8Q1.7 .2 2.9 2.4H3.7V3.8H3.4Q4.4 6.2 6.4 8.4H3.1Q2.4 4.9 0 4.9Q-2.4 4.9 -3.1 8.4H-6.4Q-4.4 6.2 -3.4 3.8H-3.7V2.4H-2.9Q-1.7 .2 -1.2 -3.8L-1.5 -4V-5.2L-.9 -5.4Z";
+
+export const PRINTS = {
+  "eiffel-towers": (ink: string, b: Outfit["body"]) =>
+    [[32.6, 83, 10], [87.4, 83, -10], [35.4, 107, -8], [84.6, 107, 8], [43.4, 130, 8], [76.6, 130, -8], [60, 130.6, 0]].map(([x, y, turned]) => turn(`translate(${scatter(b, x, y).join(" ")}) rotate(${turned}) scale(1.12)`, bit(towerD, ink) + pen("M0 -9V-4", 0.9, ink))).join(""),
+  houndstooth: (ink: string) =>
+    [0, 1, 2].flatMap((r) => Array.from({ length: 11 }, (_, i) => turn(`translate(${num(7.5 + i * 9.6)} ${num(117.4 + r * 9.6)}) scale(.4)`, bit("M0 18h6l6-6v6h6l-6 6H0ZM24 18v6h-6ZM24 0l-6 6h-6l6-6ZM12 0v6L0 18v-6l6-6H0V0Z", ink)))).join("") + pen("M12 117H108", 1.4, ink),
+  hearts: (ink: string, b: Outfit["body"]) =>
+    [[33, 80, 5], [87, 80, 5], [36.5, 104, 4.2], [83.5, 104, 4.2], [43, 130, 5.4], [77, 130, 5.4], [60, 131, 5.4]].map(([x, y, r]) => bit(heartD(...scatter(b, x, y), r), ink)).join(""),
 };
 
 // ===== On their head =====
@@ -76,6 +95,12 @@ export const PIGEON =
   hidden("strain", [[2, -40, 1], [-12, -30, 0.8]].map(([x, y, k], i) => part(`sweat${i}`, turn(`translate(${x} ${y}) rotate(-62) scale(${k})`, solid("M0 -6C3.4 -1.6 4.4 .6 4.4 2.6A4.4 4.4 0 0 1 -4.4 2.6C-4.4 .6 -3.4 -1.6 0 -6Z", "#8FD3F2", 1.6)))).join(""));
 /** One of its feathers. */
 export const FEATHER = solid("M0 -9C6 -5 6 4 0 9C-5 4 -5 -5 0 -9Z", PIG.wing, 1.6) + pen("M0 -5Q1 2 0 12", 1.4, PIG.bars);
+const INKY = "#43304F";
+/** Something fluffy, with its edge around all of it. */
+const fluffy = (x: number, y: number, r: number, c: string) => {
+  const p = [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i * 2 * Math.PI) / 7; return [x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.74, r * 0.52] as const; });
+  return p.map(([a, b, q]) => bit(oval(num(a), num(b), num(q + THIN)), inkOf(c))).join("") + p.map(([a, b, q]) => bit(oval(num(a), num(b), num(q)), c)).join("") + bit(oval(x, y, r * 0.62, r * 0.74), c) + pen(`M${num(x - r * 0.4)} ${num(y - r * 0.5)}q${num(r * 0.3)} ${num(-r * 0.3)} ${num(r * 0.6)} 0M${num(x - r * 0.1)} ${num(y + r * 0.3)}q${num(r * 0.3)} ${num(-r * 0.24)} ${num(r * 0.56)} 0`, 1.7, light(c, 0.62));
+};
 export const HATS = {
   beret: {
     tint: true,
@@ -89,9 +114,57 @@ export const HATS = {
   },
   // Sitting down, so its feet don't show.
   pigeon: { draw: () => turn("translate(0 4)", PIGEON) },
+  "bucket-hat": {
+    tint: true,
+    draw: ({ tint: t }) => {
+      const pale = t === CREAM ? deep(t, 0.24) : light(t, 0.6);
+      return turn("translate(0 1) rotate(-6)",
+        solid("M-24.6 -6Q-26 -22 -21.6 -27Q-18.6 -30.6 0 -30.6Q18.6 -30.6 21.6 -27Q26 -22 24.6 -6Z", t) + pen("M-20.4 -25.4Q0 -21.4 20.4 -25.4", 1.6, inkOf(t)) + pen("M-20.6 -13.4Q-21 -18.6 -19.4 -21.4", 2.6, pale) + [-3, 2].map((x) => bit(oval(18.4 + x * 0.3, -16 + x, 1.1), inkOf(t))).join("") +
+        solid("M-25.2 -10.6Q0 -4.4 25.2 -10.6Q30 -5 34.6 3.4Q35.6 6 32.6 6.6Q0 13.4 -32.6 6.6Q-35.6 6 -34.6 3.4Q-30 -5 -25.2 -10.6Z", t) + pen("M-27.4 -4.4Q0 1.8 27.4 -4.4M-30.4 .8Q0 7 30.4 .8", 1.5, pale));
+    },
+  },
+  // With black and white stripes around it, and a feather.
+  "big-black-hat": {
+    draw: () =>
+      turn("translate(0 1) rotate(-9)",
+        solid("M-21 -4Q-23 -25 -15 -29Q0 -33.4 15 -29Q23 -25 21 -4Z", INKY) + solid("M-21.6 -13Q0 -7.6 21.6 -13L21.4 -3Q0 2.4 -21.4 -3Z", CREAM, HAIR) + bit([-15, -6, 3, 12].map((x) => `M${x} ${num(-10.6 + Math.abs(x) * -0.06)}h4.4v9h-4.4Z`).join(""), INKY) +
+        solid("M-47 -1Q-28 -9.6 0 -4.6Q28 -9.6 47 -1Q47.6 5.4 38 8Q0 13.6 -38 8Q-47.6 5.4 -47 -1Z", INKY) + pen("M-40 .6Q-22 -4 -4 -1.4", 2.2, light(INKY, 0.4)) +
+        solid("M17 -7Q11 -24 21 -36Q30 -46 42 -41Q49 -35 43 -29.6Q47 -23 38 -20.6Q38 -13.6 29.6 -12.4Q24 -6 17 -7Z", CREAM, THIN) + pen("M18.6 -8.6Q20 -26 38 -36M24 -23L34 -20M28 -30L40 -28.6M22 -20Q20 -26 21.6 -31", 1.6, inkOf(CREAM), 0.75) + solid(oval(18, -8, 4), GOLD, HAIR)),
+  },
+  earmuffs: {
+    tint: true,
+    whole: true,
+    draw: ({ tint: t, at: [x], mood: m, wide: [l], on }) => {
+      const near = m === "in" ? 0 : l - BOX[0], L = 18 + near, R = 102 - near, cy = 76;
+      const top = m === "in" ? Math.min(...[-24, -12, 0, 12, 24].map((d) => on.top(x + d))) - 1 : 24, bend = num(cy - (cy - top) * 0.72);
+      return strap(`M${L} ${cy - 6}C${L - 6} ${bend} 31 ${num(top)} 60 ${num(top)}C89 ${num(top)} ${R + 6} ${bend} ${R} ${cy - 6}`, 4.6, "#D9DEE8", 2.6) + fluffy(L - 1, cy, 14.6, t) + fluffy(R + 1, cy, 14.6, t);
+    },
+  },
 } satisfies Record<string, Hat>;
 
 // ===== On the front =====
+
+/** A band of cloth around them, from `top` to `low` at the sides and lower in the middle: all of it, a line along it that far under its top edge, and where it turns the corner on each side. */
+function wrap(left: (y: number) => number, top: number, low: number) {
+  const DIP = 11, l = num(left(top) - 3), r = num(120 - +l), a = num(left(low) - 3), b = num(120 - +a), bend = (x: number | string) => num(60 - (60 - +x) * 0.5);
+  const down = (y: number, x: number) => `M${num(x)} ${num(y)}Q${bend(x)} ${num(y + DIP)} 60 ${num(y + DIP)}Q${num(120 - +bend(x))} ${num(y + DIP)} ${num(120 - x)} ${num(y)}`;
+  return {
+    whole: `M${l} ${top}Q${bend(l)} ${top + DIP} 60 ${top + DIP}Q${num(120 - +bend(l))} ${top + DIP} ${r} ${top}Q${num(+r + 2.6)} ${num((top + low) / 2)} ${b} ${low}Q${num(120 - +bend(a))} ${low + DIP} 60 ${low + DIP}Q${bend(a)} ${low + DIP} ${a} ${low}Q${num(+l - 2.6)} ${num((top + low) / 2)} ${l} ${top}Z`,
+    line: (under: number) => down(top + under, left(top + under) - 3),
+    turned: (c: string) => [1, -1].map((s) => { const x = (y: number, d: number) => num(60 - s * (60 - left(y) - d)); return pen(`M${x(top, 3)} ${top + 3.4}Q${x(top, 0.6)} ${num((top + low) / 2 + 1)} ${x(low, 3)} ${low + 0.6}`, 1.5, c); }).join(""),
+  };
+}
+/** One puff of feathers, `r` from the middle, turned by `a` so that no two look the same. */
+const puff = (x: number, y: number, r: number, a: number) => {
+  const n = 9, d = Array.from({ length: n }, (_, i) => { const t = (a + (i * 360) / n) * Math.PI / 180, u = (a + ((i + 0.5) * 360) / n) * Math.PI / 180, q = i % 2 ? r * 1.18 : r; return `${i ? "Q" : "M"}${i ? `${num(x + Math.cos(t - 0.42) * r * 0.78)} ${num(y + Math.sin(t - 0.42) * r * 0.78)} ` : ""}${num(x + Math.cos(t) * q)} ${num(y + Math.sin(t) * q)}Q${num(x + Math.cos(u) * r * 0.98)} ${num(y + Math.sin(u) * r * 0.98)} ${num(x + Math.cos(u) * r * 0.8)} ${num(y + Math.sin(u) * r * 0.8)}`; }).join("") + "Z";
+  return { line: `<path d="${d}" fill="none" stroke-linejoin="round" stroke-width="4.4" stroke="INK"/>`, fill: d };
+};
+/** A string of them. The edges are under all of them, so it's one long thing and not a row of balls. */
+const feathers = (c: string, at: readonly (readonly [number, number, number, number])[]) => {
+  const all = at.map((p) => puff(...p)), white = c === CREAM;
+  return all.map((p) => p.line.replace("INK", inkOf(c))).join("") + all.map((p, i) => bit(p.fill, (i >> 1) % 2 ? c : white ? deep(c, 0.07) : light(c, 0.16))).join("") +
+    at.map(([x, y, r, a]) => turn(`translate(${x} ${y}) rotate(${a})`, pen(`M${num(-r * 0.5)} ${num(-r * 0.3)}q${num(r * 0.5)} ${num(-r * 0.4)} ${num(r)} 0`, 1.5, white ? deep(c, 0.26) : light(c, 0.6)))).join("");
+};
 
 const TICKS = [[33, 120.4], [27.5, 124.6], [39, 121.6], [44.6, 127.4], [50, 134], [24, 119.6], [51.4, 141.4], [21.6, 126]];
 export const CLOTHES = {
@@ -107,6 +180,66 @@ export const CLOTHES = {
       return solid("M14 115.4L40 113.6Q45 127.4 60 129.6Q75 127.4 80 113.6L106 115.4V152H14Z", c) + half(1) + half(-1) +
         pen("M40 114.4Q45 128.2 60 130.4Q75 128.2 80 114.4", 4.2, trim) + pen("M60 130V150", 4.6, trim) +
         [134.4, 140.4].map((y) => bit(oval(55.2, y, 1.9), goldOver(c)) + bit(oval(64.8, y, 1.9), goldOver(c))).join("");
+    },
+  },
+  "checked-trench": {
+    own: ["#F4A3C0", "#7B4637"],
+    draw: (c, check) => {
+      const lines = [[24, 116], [35, 115.6], [46, 122], [74, 122], [85, 115.6], [96, 116]].map(([x, y]) => `M${x} ${y}V152`).join(""), rows = `M14 122.4H45M75 122.4H106M14 131H54M66 131H106M14 143.6H106`;
+      const lapel = (s: number) => { const x = (v: number) => num(60 - s * (60 - v)); return solid(`M${x(38)} 112L${x(43)} 111.4L${x(60)} 134L${x(50.4)} 129.4L${x(50.8)} 125.6L${x(39)} 121.6Z`, light(c, 0.34), THIN); };
+      return solid("M14 114L40 111.6L60 135L80 111.6L106 114V152H14Z", c) + pen(lines + rows, 4.6, check, 0.42) + pen(lines + rows, 1.3, CREAM, 0.75) + lapel(-1) + lapel(1) +
+        solid(tile(12, 134, 96, 6, 0.6), check, HAIR) + solid(tile(53.6, 132.6, 12.8, 9, 1.8), goldOver(check), HAIR) + bit(tile(56.8, 135.4, 6.4, 3.4, 0.6), check) +
+        [48.6, 71.4].map((x) => bit(oval(x, 145.4, 1.9), check)).join("");
+    },
+  },
+  // White with black stripes, a bare top, a black skirt that's open in front, and a train.
+  "striped-gown": {
+    own: [INKY],
+    draw: (c) => {
+      const NECKLINE = "M14 118Q28 113 42 114.6Q54 116 60 124Q66 116 78 114.6Q92 113 106 118", at = (s: number, v: number) => num(60 - s * (60 - v));
+      const skirt = (s: number) => solid(`M${at(s, 14)} 124L${at(s, 29)} 127Q${at(s, 42)} 130 ${at(s, 46)} 152H${at(s, 10)}Z`, c, THIN) + pen(`M${at(s, 26)} 131Q${at(s, 32)} 137 ${at(s, 33.6)} 146`, 1.5, light(c, 0.35));
+      // Each stripe starts at the neckline, so it's a bit higher on one side.
+      const stripe = (s: number, i: number, inner: number, outer: number) => { const a = 60 - i * 12.4, b = 60 - i * 9; return `M${at(s, a + 3)} ${inner}L${at(s, a - 3)} ${outer}L${at(s, b - 2.4)} 152H${at(s, b + 2.4)}Z`; };
+      return solid(`${NECKLINE}V152H14Z`, creamOver(c)) + bit(stripe(1, 0, 121.6, 121.6) + [1, -1].map((s) => stripe(s, 1, 117.4, 115.2) + stripe(s, 2, 114.4, 114.6) + stripe(s, 3, 115.4, 116.6)).join(""), c) + pen(NECKLINE, 4, c) + skirt(1) + skirt(-1);
+    },
+    back: (c) => solid("M27 104Q18 122 3 133Q-6 139 -2 145H122Q126 139 117 133Q102 122 93 104Z", c) + pen("M20 123Q15 132 5 138.6M100 123Q105 132 115 138.6M22 131Q20 138 15 141.4M98 131Q100 138 105 141.4", 1.7, light(c, 0.32)),
+  },
+  "striped-shirt": {
+    own: [RED],
+    draw: (c) =>
+      solid("M18 119Q60 129 102 119V150H18Z", creamOver(c)) +
+      [126, 134].map((y) => bit(`M18 ${y}Q60 ${y + 10} 102 ${y}V${y + 4}Q60 ${y + 14} 18 ${y + 4}Z`, c)).join(""),
+  },
+  // It goes around them and is tied in front. Cut to the front as a jacket is, a scarf looked like it was painted on (the owner said so, 29 December 2026), and so did the feathers.
+  "silk-scarf": {
+    own: [RED, "#A8203A"],
+    draw: () => "",
+    around: (left, c, trim) => {
+      const pale = creamOver(c), band = wrap(left, 112.4, 124.4);
+      return solid(band.whole, c) + pen(band.line(9), 1.6, pale) + band.turned(deep(c, 0.34)) + pen("M41 124.6Q36 121 29.6 120.4M56.4 127.4Q63 124.6 70 125.6M57 130.6Q62 129 67 129.4", 1.4, deep(c, 0.34)) +
+        solid("M45.6 129Q35 131 29.6 138.6L38 145.4Q46 139.6 49 132Z", c, THIN) + solid("M49.4 131Q56 136 54.4 147L66 144.6Q65 134 53.4 128Z", c, THIN) +
+        pen("M32.2 137.2L39.2 142.8M55.8 143.4L64.4 141.4", 1.4, pale) + bit(oval(40.4, 136.4, 1.4) + oval(44.6, 134.2, 1.2) + oval(57.2, 135.4, 1.4) + oval(60.6, 138.8, 1.3), pale) +
+        solid("M43.6 126.4Q49 123.2 54.4 126.8Q56 131.6 53 134.6Q47 137 43.6 133Q42 129.4 43.6 126.4Z", trim, THIN) + pen("M46.6 128.4Q48.8 130 48.6 132.6", 1.3, light(trim, 0.5));
+    },
+  },
+  "feather-boa": {
+    own: ["#FF8CC3"],
+    draw: () => "",
+    // Down over both sides first, and then across the front.
+    around: (left, c) => {
+      const side = [[137.4, 6.8, 70], [129.4, 7.8, 25], [120.8, 8.2, 60]].flatMap(([y, r, a]) => [1, -1].map((s) => [60 - s * (60 - left(y) - 1), y, r, a + (s < 0 ? 40 : 0)] as const));
+      const l = left(113) + 1, across = [0, 0.2, 0.42, 0.68].flatMap((t, i) => [1, -1].map((s) => [60 - s * (60 - l) * (1 - t), 113 + 13.4 * (1 - (1 - t) ** 2), 7.9, 15 + i * 35 + (s < 0 ? 20 : 0)] as const));
+      return feathers(c, [...side, ...across, [60, 126.8, 8.2, 0]]);
+    },
+  },
+  "chefs-jacket": {
+    own: ["#FFFDF6"],
+    draw: (c) => {
+      const line = deep(c, 0.26);
+      return solid("M14 116L41 113Q60 130 79 113L106 116V152H14Z", c) + pen("M44 118Q52 128 51 150", 2, line) +
+        [[51.6, 131], [68.4, 131], [51.6, 139], [68.4, 139]].map(([x, y]) => bit(oval(x, y, 2.3), mix(c, "#1B1630", 0.78))).join("") +
+        solid("M39.6 111.4Q60 126 80.4 111.4L82.6 117.4Q60 134.4 37.4 117.4Z", c, THIN) + pen("M39.4 114.4Q50 121.8 60 122.2", 2.1, "#4468C8") + pen("M60 122.2Q70 121.8 80.6 114.4", 2.1, RED) +
+        pen("M75.6 129.4H84.6", 2, line) + pen("M80 128.6V124.8", 2.6, "#4468C8") + pen("M82.6 128.6V126", 1.8, RED);
     },
   },
 } satisfies Record<string, Cloth>;
@@ -132,6 +265,13 @@ export const GLASSES = {
     solid(`M60 ${EY - 5}Q65 ${EY - 11.4} 74 ${EY - 11.4}C83.6 ${EY - 11.4} 88.6 ${EY - 6.4} 88.6 ${EY}C88.6 ${EY + 6.4} 83.6 ${EY + 11.4} 74 ${EY + 11.4}Q65 ${EY + 11.4} 62 ${EY + 4.4}Q60 ${EY + 2.6} 58 ${EY + 4.4}Q55 ${EY + 11.4} 46 ${EY + 11.4}C36.4 ${EY + 11.4} 31.4 ${EY + 6.4} 31.4 ${EY}C31.4 ${EY - 6.4} 36.4 ${EY - 11.4} 46 ${EY - 11.4}Q55 ${EY - 11.4} 60 ${EY - 5}Z`, "#9C2743", THIN) +
     both((x) => lens(oval(x(46), EY, 9.8, 6.9), `M${x(36.6)} ${EY + 1.6}H${x(55.4)}Q${x(53)} ${EY + 6.9} ${x(46)} ${EY + 6.9}Q${x(39)} ${EY + 6.9} ${x(36.6)} ${EY + 1.6}Z`, "#5B5468")) +
     pen(`M36 ${EY - 5.8}Q39.6 ${EY - 9} 44.6 ${EY - 9.2}`, 1.6, "#E0748C") + shine(42, EY + 2.6, 6) + shine(70, EY + 2.6, 6),
+  hearts: () => pen(`M57 ${EY - 2}H63`, 2.2, "#C2456B") + pair((x) => solid(heartD(x, EY, 9), "#F0559A", HAIR) + bit(heartD(x, EY, 5.2), "#8E2F50")),
+  // Their eyes show through it, so a shut one still does.
+  "lace-mask": ({ mood: m, x: gx, y: gy, lid = 0 }: Face) =>
+    solid(`M26 ${EY - 17}Q34 ${EY - 11.6} 46 ${EY - 13}Q55 ${EY - 13.6} 60 ${EY - 7.4}Q65 ${EY - 13.6} 74 ${EY - 13}Q86 ${EY - 11.6} 94 ${EY - 17}Q94.6 ${EY + 2} 85 ${EY + 8.6}Q72 ${EY + 14} 64 ${EY + 5}Q60 ${EY + 2} 56 ${EY + 5}Q48 ${EY + 14} 35 ${EY + 8.6}Q25.4 ${EY + 2} 26 ${EY - 17}Z`, "#3A2C44", THIN) +
+    both((x) => pen(`M${x(30)} ${EY - 10}Q${x(33)} ${EY - 3} ${x(38.6)} ${EY - 4.4}Q${x(40.6)} ${EY - 8.4} ${x(36.6)} ${EY - 8}M${x(32)} ${EY + 1.4}Q${x(36)} ${EY + 7} ${x(41)} ${EY + 8}`, 1.4, "#D9BFE6") + bit([[43.6, EY - 10], [49, EY - 10.6], [54, EY - 9]].map(([a, b]) => oval(x(a), b, 1.1)).join(""), "#D9BFE6")) +
+    solid(oval(60, EY - 3.4, 2.6, 3.2), GOLD, 1.3) +
+    pair((x) => (m === "out" || lid > 0.5 ? pen(`M${x - 4.4} ${EY}Q${x} ${EY + 4} ${x + 4.4} ${EY}`, 2.3, CREAM) : ball(x, EY, 5.8, gx * 2.2, gy * 1.9, 2.6))),
 };
 
 const LIPS = "#C4123F";
@@ -240,10 +380,43 @@ export const flake = (r: number) => solid(`M${num(-r)} ${num(r * 0.3)}L${num(-r 
 export const WET = { champagne: ["#FFE291", "#9A6A1C", "#FFFBE6", "#F7C95C"], perfume: ["#FFC4DC", "#B94F87", "#FFF2F8", "#F48DB9"] } as const;
 /** The same for a ribbon of scent: the ones in front, and the soft ones. */
 export const AIRY = { front: ["#F7A9CB", "#C2568C"], soft: ["#FBC3DB", "#D57BA6"] } as const;
+/** An omelette, folded over, with herbs in it. */
+export const OMELETTE = solid("M-12.9 .6Q-10.5 -10 1.5 -9.6Q12.9 -8.6 13.1 2Q12.9 9 1.5 6.6Q-13.9 11 -12.9 .6Z", "#FFD24A", THIN) + pen("M-9.5 2.6Q.5 -1.4 10.1 1.6", 1.8, "#E09A22") + pen("M-5.5 -4l2 -1.6M1.5 -5.4l2.2 1.4M6.9 -2.6l1.6 -1.8M-1.9 4l2 1M4.5 3.6l1.8 -1.2", 1.7, "#4F9440");
+const macaron = (y: number, c: string, tip: number) =>
+  turn(`translate(1 ${y}) rotate(${tip})`, solid("M-13.4 6.4Q-15 1.4 -11.6 1.6H11.6Q15 1.4 13.4 6.4Q0 8.6 -13.4 6.4Z", c, THIN) + solid("M-12.4 -.6H12.4V2.6H-12.4Z", light(c, 0.72), 1.3) + solid("M-14 -.4Q-14.6 -9.8 0 -9.8Q14.6 -9.8 14 -.4Q12 1 10 -.2Q7.6 1.2 5 0Q2.4 1.2 0 0Q-2.4 1.2 -5 0Q-7.6 1.2 -10 -.2Q-12 1 -14 -.4Z", c, THIN) + pen("M-8.6 -5Q-5.4 -7.4 -1 -7.4", 1.8, light(c, 0.66)));
+const STACK = [[-9, "#A4D07A", 0], [-25, "#F59AC1", -4], [-41, "#B79AF0", 5]] as const;
+const macarons = (n: number) => turn("translate(0 -1)", STACK.slice(0, n).map(([y, c, tip]) => macaron(y, c, tip)).join(""));
+/** Each of them by itself, from the bottom one to the top one, on its way to a mouth. */
+export const MACARONS = STACK.map(([, c, tip]) => turn("translate(-1 1.4)", macaron(0, c, tip)));
+const noteHead = (x: number, y: number, c: string) => turn(`translate(${x} ${y}) rotate(-20)`, solid(oval(0, 0, 5.6, 4.3), c, THIN));
+/** What comes up out of a microphone. */
+export const NOTES = [
+  strap("M2.6 7V-12Q4.6 -5.6 10 -3", 2.6, RED, THIN) + noteHead(-2, 8, RED),
+  strap("M-5 8V-10L10 -13V5", 2.6, "#5B7DFF", THIN) + strap("M-5 -9.4L10 -12.4", 4.4, "#5B7DFF", THIN) + noteHead(-9.4, 9, "#5B7DFF") + noteHead(5.6, 6, "#5B7DFF"),
+  strap("M4 8V-12", 2.6, "#1FB5A6", THIN) + noteHead(-0.6, 9, "#1FB5A6"),
+];
 export const HANDS = {
   champagne: { draw: () => BOTTLE },
   perfume: { draw: () => PERFUME },
   "camera-phone": { draw: () => PHONE },
+  // What's in the pan flies up when it's flipped, and it's gone from here until it's back.
+  "omelette-pan": {
+    draw: () =>
+      turn("rotate(10)", solid("M-3.4 9V-17H4.4V9Q.5 12 -3.4 9Z", "#8A5A3C", THIN) + bit(oval(0.5, 6, 1.3), CREAM) + solid(oval(0.5, -34.6, 20.4), "#4A4453") + solid(oval(0.5, -34.6, 15.6), "#675F74", HAIR) +
+        part("omelette", turn("translate(.5 -37)", OMELETTE))),
+  },
+  microphone: {
+    draw: () =>
+      turn("rotate(-16)", solid("M-5 -20H7L4.4 11Q1 13.4 -2.4 11Z", "#5B4A66", THIN) + pen("M-1.4 -15L-.4 6", 1.8, "#A794B4") + solid(tile(-7, -24.6, 16, 6, 2), GOLD, HAIR) + solid(oval(1, -35, 11.4, 12), "#C7CFDA", THIN) +
+        pen("M-8.6 -39.6Q1 -34.6 10.6 -39.6M-10 -33.6Q1 -28.4 12 -33.6M-3.6 -45.6Q-7 -35 -3.6 -24.8M5.6 -45.6Q9 -35 5.6 -24.8", 1.4, "#7F8AA0")),
+  },
+  // Eaten from the top, one at a time.
+  macarons: { draw: () => part("slice", part("left0", macarons(3)) + hidden("left1", macarons(2)) + hidden("left2", macarons(1))) },
+  baguette: {
+    draw: () =>
+      turn("rotate(14)", solid("M-6.6 8Q-8 -30 -6 -52Q-4 -61 1 -61Q6.6 -60.6 8 -52Q10 -30 8 8Z", "#E2A04C") + [-52, -41.6, -31.2].map((y) => solid(`M-3.6 ${y + 5.4}Q.6 ${y - 2.4} 6 ${y - 2.6}Q4 ${y + 4.6} -3.6 ${y + 5.4}Z`, "#FBDDA0", 1.4)).join("") +
+        solid("M-10 -21L-6.4 -18L-2.6 -22L1 -18L4.6 -22L8.4 -18L12 -21L9.6 11H-7.6Z", CREAM, THIN) + bit("M-9 -8.6H11L10.6 -4.6H-8.7Z", "#4468C8") + bit("M-8.6 -1.4H10.4L10.1 2.6H-8.3Z", RED)),
+  },
   // Eaten as the pizza is, so what's left of it has the same names.
   croissant: { draw: () => part("slice", part("left0", croissant(0)) + hidden("left1", croissant(1)) + hidden("left2", croissant(2))) },
 } satisfies Record<string, Held>;
@@ -260,6 +433,13 @@ export const SHOES = {
   "ballet-flats": (skin) =>
     solid("M-4 -20V.6Q-7 3.6 -6.4 9L-4 13H14.6L13.4 7.4Q5.4 5.4 4 -.6V-20Z", skin, THIN) + solid("M-7.6 4.4Q-9.4 11 -7 15H17Q21.4 14.4 19 10.4Q14.6 6.6 9.4 6.8Q2 12 -3.4 5.6Q-5.4 2.6 -7.6 4.4Z", RED, THIN) + pen("M-6.6 14.4H17", 1.6, deep(RED, 0.4)) +
     solid("M11.6 7.4L6.8 4V9.8ZM11.6 7.4L16.4 4.6V10Z", RED, 1.3) + bit(oval(11.6, 7.3, 1.5), deep(RED, 0.4)),
+  // Only the right one, and it smells.
+  "stepped-in-it": (skin, side) => {
+    const c = "#1FB5A6", pump = solid("M-4 -20V-2Q-7 2 -6.4 8L6 12H14V7.4Q5.4 4.6 4 -2V-20Z", skin, THIN) + solid("M-7.6 4.6L-6.6 15H-2.6L-1.4 9Z", deep(c, 0.24), THIN) + solid("M-7.4 1.6Q-9 6.4 -6.8 9.4Q1 10.6 5 15H17Q21.6 14.4 19 10.4Q14 6.2 9.6 6.4Q1.4 11 -7.4 1.6Z", c, THIN);
+    if (side < 0) return pump;
+    const P = "#8A5A34";
+    return turn("translate(0 -5) rotate(-7)", pump) + solid("M-1.4 15Q-4 9.8 2 9.4Q8 7.4 13 9Q19 6 21.4 8.6Q27 8.4 26.6 12Q29.4 15 25 15Z", P, THIN) + pen("M4 12Q9 10.6 13.4 12.4", 1.5, light(P, 0.5)) + pen("M25 4.6q2.6 -2.8 0 -5.6q-2.6 -2.8 0 -5.6M31 6q2.2 -2.4 0 -4.8q-2.2 -2.4 0 -4.8", 1.6, "#7FA648");
+  },
 } satisfies Record<string, Shoe>;
 
 // ===== Its title, and seeing who was right =====

@@ -244,8 +244,8 @@ export interface Shell { flavor: Flavor; v: number; popped: boolean }
 /** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone, or what flies off the sofa and the bar cart (furniture.ts). It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz" | "cushion" | "lost" | "coupe";
-  /** Sways the bills differently from each other, and says what color a heart is, which of `TOOLS` a tool is, which cushion or which of `LOST` it is, and that a glass is empty. */
+  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz" | "cushion" | "lost" | "coupe" | "omelette" | "note" | "macaron";
+  /** Sways the bills differently from each other, and says what color a heart or a macaron is, which note it is, which of `TOOLS` a tool is, which cushion or which of `LOST` it is, and that a glass is empty. */
   v: number;
   x: number;
   y: number;
@@ -266,9 +266,9 @@ export interface Prop {
   takes: number;
   /** The piece a drop is aimed at. */
   bit: number;
-  /** The box a bill has come down on, which it does once, the one a heart came from, or the one of whoever threw a tool. */
+  /** The box a bill has come down on, which it does once, the one a heart came from, or the one of whoever threw a tool or is singing. */
   on: string | null;
-  /** Who a crust still has to bounce off, in order, or who a heart is for. */
+  /** Who a crust still has to bounce off, in order, or who a heart is for. For an omelette or a macaron it's whose it is, and then whose head it lands on, if it does (paris.ts). */
   path: string[];
   /** The middle of the big heart that this one is part of. */
   mid: [x: number, y: number];
@@ -704,7 +704,7 @@ export class Toss {
   /** Whether something that's lying still has anything under it. What it was on can be nudged away a little at a time. */
   private propped(b: Bit): boolean {
     if (b.on === null) return false;
-    if (b.on === "floor" && (b.y > this.low(b) - 1 || (this.onTray(b)?.deep ?? -9) > -1)) return true;
+    if (b.on === "floor" && (b.y > this.low(b) - 1 || Math.abs(b.y - (this.ledge(b) ?? -9)) < 1 || (this.onTray(b)?.deep ?? -9) > -1)) return true;
     const r = this.radius(b), t = this.tubs.get(b.on);
     const y = b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, LID)[1];
     return (y !== undefined && b.y + r > y - 1) || this.bits.some((o) => o !== b && !o.held && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + this.radius(o) + 1);
@@ -933,8 +933,9 @@ export class Toss {
 
   private draw(t: Tub) {
     const { clock } = this;
+    const sings = this.paris.sings(t);
     const doing: Doing =
-      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
+      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || sings || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const fluff = this.clock - t.dryAt, fluffs = fluff < FLUFFS ? 1 + 0.26 * Math.sin((Math.PI * fluff) / FLUFFS) : 1, wets = this.rainsOn(t);
     const same = !t.stale && !t.moving && !t.fresh.size && fluff > FLUFFS + 0.1;
@@ -1128,8 +1129,8 @@ export class Toss {
   private start(t: Tub, to?: string) {
     // The crust is about to be thrown. After that there's nothing in their hand for a while, or the crab is out, so all they can do is hold it up.
     if (t.bites > 2 && !t.stock.gone) return;
-    // There's no stopping it once it's open.
-    if (t.act?.trick === "spray" && this.clock - t.act.at >= WHEN.spray) return;
+    // There's no stopping it once it's open, and no omelette in the pan until it's back.
+    if ((t.act?.trick === "spray" && this.clock - t.act.at >= WHEN.spray) || this.paris.flipping(t)) return;
     if (t.stock.gone || this.walkers.some((w) => w.id === t.id)) return void (t.act = { trick: "raise", at: this.clock });
     // A torch that the rain has put out is only held up.
     if (t.hand === "torch" && t.outside && this.flame < 0.5) return void (t.act = { trick: "raise", at: this.clock });
@@ -1139,7 +1140,8 @@ export class Toss {
     t.act = { trick, at: this.clock - (open ? 0.5 : 0) };
     if (open) return;
     if (trick === "gull") this.callGull(t, to);
-    if (trick === "scent") this.paris.aim(t, to);
+    if (trick === "scent" || trick === "bop") this.paris.aim(t, to);
+    if (trick === "flip") this.paris.aimPan(t, to);
     this.later(WHEN[trick], () => {
       // They've put it down since.
       if (this.tubs.get(t.id) !== t) return;
@@ -1165,6 +1167,10 @@ export class Toss {
       if (trick === "scent") this.paris.puff(t);
       if (trick === "selfie") this.paris.pose(t);
       if (trick === "croissant") this.bite(t);
+      if (trick === "flip") this.paris.flip(t);
+      if (trick === "sing") this.paris.sing(t);
+      if (trick === "macaron") this.paris.eat(t);
+      if (trick === "bop") this.paris.bop(t);
     });
   }
 
@@ -1741,13 +1747,18 @@ export class Toss {
 
   // ----- A bow, and the seagull it's for
 
-  /** Whose head the seagull that this box has just brought is coming to, or who its perfume is for, so that it's the same one's on every phone. */
+  /** Whose head the seagull that this box has just brought is coming to, or its omelette, or who its perfume or its baguette is for, so that it's the same one's on every phone. */
   landsOn = (id: string): string | undefined => {
     const t = this.tubs.get(id);
-    return t?.act?.trick === "scent" && t.act.at === this.clock ? this.paris.forWhom(t).id : this.gulls.find((g) => g.by === id && g.born === this.clock)?.on;
+    if (t?.act?.at === this.clock && ["scent", "bop", "flip"].includes(t.act.trick)) {
+      const on = this.paris.forWhom(t);
+      // An omelette that comes back to the pan is for nobody.
+      return t.act.trick === "flip" && on === t ? undefined : on.id;
+    }
+    return this.gulls.find((g) => g.by === id && g.born === this.clock)?.on;
   };
   /** Where something that lands on somebody stands, in the units of the drawing: on their umbrella, their hat, their popcorn or their lid. */
-  private standOn(t: Tub): [x: number, y: number] {
+  standOn(t: Tub): [x: number, y: number] {
     const shade = this.shadeOf(t), [x, y] = seatOf(t.shape, t.mood);
     if (shade.open > 0.6) return [shade.x, shade.y];
     if (t.hat.on) return [x, sag(y + t.pile.hat, t.limp) - t.hat.size![1] * 0.86];
@@ -1935,12 +1946,12 @@ export class Toss {
 
   // ----- What flies off prize money, a soda and a slice of pizza
 
-  /** What a box looks at while it's about: a seagull, a crust on its way, a crab that's out, or the bill that's nearest to it. */
+  /** What a box looks at while it's about: a seagull, a crust or an omelette on its way, a crab that's out, or the bill that's nearest to it. */
   private watched(t: Tub): { x: number; y: number } | null {
     const gull = this.gulls.findLast((g) => g.left > 0 && g.on === t.id) ?? this.gulls.findLast((g) => g.left > 0);
     if (gull) return { x: gull.x, y: gull.y - 20 * gull.k };
-    const crust = this.props.find((p) => p.kind === "crust" && p.doing !== "goes");
-    if (crust) return crust;
+    const flies = this.props.find((p) => (p.kind === "crust" || p.kind === "omelette") && p.doing !== "goes");
+    if (flies) return flies;
     const paris = this.paris.seenBy(t), at = this.furniture.seen(t);
     if (paris) return paris;
     if (at) return { x: at[0], y: at[1] };
@@ -2255,12 +2266,7 @@ export class Toss {
       const way = Math.sign(c.x - was) || 1;
       if (p < 1) return;
       c.spin = -c.spin;
-      // A blade or an umbrella that's up keeps it off them as well.
-      if (t.act?.trick === "umbrella" || t.act?.trick === "sword") {
-        if (t.act.trick === "umbrella") [t.shade.dent, t.squashV] = [0.8, t.squashV + 3];
-        else this.slash(t, this.on(t, c.x, c.y), 0);
-        return this.carom(c, next);
-      }
+      if (this.wards(t, c.x, c.y)) return this.carom(c, next);
       const { at, turn } = this.hatAt(t);
       t.squashV += 9;
       t.rockV += way * 3.5;
@@ -2471,6 +2477,7 @@ export class Toss {
       else if (p.kind === "crust") this.moveCrust(p, dt);
       else if (p.kind === "tool") this.moveTool(p, dt);
       else if (p.kind === "heart") this.moveHeart(p);
+      else if (p.kind === "omelette" || p.kind === "note" || p.kind === "macaron") this.paris.carry(p, dt);
       // furniture.ts moves these.
       else if (p.kind === "cushion" || p.kind === "lost" || p.kind === "coupe") continue;
       else {
@@ -3065,16 +3072,23 @@ export class Toss {
     }
     return null;
   }
-  /** A tool hits somebody, unless a blade or an umbrella that's up keeps it off them. `here` is when it was thrown on this phone. Answers whether it did. */
-  private bonk(t: Tub, x: number, y: number, vx: number, vy: number, here: boolean): boolean {
-    if (t.act?.trick === "umbrella") return ([t.shade.dent, t.squashV] = [0.8, t.squashV + 3]), false;
-    if (t.act?.trick === "sword") return this.slash(t, this.on(t, x, y), 0), false;
+  /** A blade or an umbrella that's up keeps something that isn't popcorn off somebody. Whether one did. */
+  wards(t: Tub, x: number, y: number): boolean {
+    if (t.act?.trick === "umbrella") [t.shade.dent, t.squashV] = [0.8, t.squashV + 3];
+    else if (t.act?.trick === "sword") this.slash(t, this.on(t, x, y), 0);
+    else return false;
+    return true;
+  }
+  /** A tool or a baguette hits somebody, unless a blade or an umbrella that's up keeps it off them. `here` is when it was thrown on this phone. Answers whether it did. */
+  bonk(t: Tub, x: number, y: number, vx: number, vy: number, here: boolean): boolean {
+    if (this.wards(t, x, y)) return false;
     const fast = Math.hypot(vx, vy), way = Math.sign(vx) || 1, { at, turn } = this.hatAt(t);
     t.squashV += 3 + Math.min(6, fast * 0.005);
     t.rockV += clamp(vx * 0.01, -8, 8);
     t.ouchTill = this.clock + 0.5;
     const off = fast > KNOCKS && t.hat.knock(at, turn, t.spot.k, [vx * 0.25 + way * this.between(20, 90), -this.between(440, 600), way * this.between(5, 10)]);
     if (off) this.stale = true;
+    if (off && t.hat.flies) this.molt(t);
     if (off && (here || t.me)) this.feel(THUMP);
     else if (t.me) this.feel(hitTap(fast));
     if (fast > KNOCKS && t.mood === "in") this.hop(t.id);
@@ -3499,16 +3513,20 @@ export class Toss {
     }
     return near;
   }
+  /** How low a piece gets on what stands in the tray's corner, or null when it's beside all of it. At an end, half of one can hang over. */
+  private ledge(b: Bit): number | null {
+    const { tray, floor } = this.room, need = this.radius(b) * this.reach, top = tray?.length ? tallest(tray, b.x - need / 2, b.x + need / 2) : 0;
+    return top > 0 ? floor - top - need : null;
+  }
   /**
    * The tray's corner is a ledge: what lands on it stays there, as on the ticket (the owner's choice, 29 December 2026, over it rolling off to the left,
    * over tumbling off, and over moving the pull into the tabs). Only what runs into its side is turned back.
    */
   private meetTray(b: Bit) {
-    const { tray, floor } = this.room;
-    if (!tray?.length) return;
-    const need = this.radius(b) * this.reach, top = tallest(tray, b.x - need / 2, b.x + need / 2), line = floor - top - need;
+    if (!this.room.tray?.length) return;
+    const line = this.ledge(b);
     // From above it's held up as the floor holds it, a little at a time, so one that a tool comes back under doesn't jump.
-    const above = top > 0 && b.wasY <= line + LEDGE_GIVE;
+    const above = line !== null && b.wasY <= line + LEDGE_GIVE;
     if (above && b.y > line) {
       this.bump(b, 0, -1, Math.min(b.y - line, 4));
       b.on = "floor";

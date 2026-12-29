@@ -7,22 +7,22 @@ import { GONE, NUMBERS, ROOM, SIZES, codeOf, outfitIn, sendable, wearable } from
 // something was added, and a hash of their ids in order. Add yours at the end of its list in NUMBERS. If the failing test says that what's there
 // already has moved, put it back. If it only says there's more now, copy the new line here.
 const SHIPPED: Record<Part, [count: number, hash: string]> = {
-  print: [11, "bec7b2c844a1"],
+  print: [13, "2b9bb38a727e"],
   ink: [10, "fb7c86ef4075"],
   dye: [12, "2bca9d0adafe"],
-  clothes: [13, "4f2bf410d602"],
+  clothes: [18, "cfd973e467fe"],
   shape: [12, "ebc173724cc5"],
   flavor: [10, "c6fcfc5d42f9"],
   eyes: [22, "63084bdcc330"],
-  glasses: [16, "4aaba4c872a7"],
+  glasses: [17, "69dfc83a192d"],
   mouth: [22, "b0ca4e39a1a1"],
   face: [19, "2cddde50a4c1"],
   hairColor: [5, "72e408b544f8"],
-  hat: [24, "92c03b563884"],
+  hat: [27, "ad2e8147c60d"],
   tint: [7, "56a425936ee6"],
-  hand: [28, "30fdb57ddf06"],
+  hand: [32, "c31872bf13d6"],
   body: [5, "2b71c5c680be"],
-  shoes: [17, "8797cef68e2d"],
+  shoes: [18, "c78fcf981c52"],
 };
 const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 

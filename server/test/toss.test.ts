@@ -12,7 +12,7 @@ const MOODS: Mood[] = ["in", "in", "out", "wait"];
 const BODIES = PARTS.body.map((b) => b.id);
 /** Somebody whose popcorn is like nobody else's here. */
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none", body: Outfit["body"] = "box") => ({ id, hat, hand, body, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
-const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant"];
+const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant", "omelette-pan", "microphone", "macarons", "baguette"];
 const IDS = ["ana", "ben", "cam", "dee"];
 /** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
 const phone = (y = 330): Room => ({
@@ -1436,6 +1436,13 @@ describe("what's lying about", () => {
       drop(a, 1, x, x);
       const [b] = a.t.bits;
       expect([b.on, b.x > tray[0][0], room.floor - b.y > 18]).toEqual(["floor", true, true]);
+    }
+  });
+  it("lies half over the end of the tray's pull, and comes to rest there too", () => {
+    for (let x = 250; x <= 326; x += 2) {
+      const a = start(seeded(5), MOODS, { ...phone(), tray: standing(390, null) }), b = a.t.hop("ana")!;
+      Object.assign(b, { x, y: 640, vx: 0, vy: 0, past: null, popped: true });
+      expect(a.rest(), `${x}`).toBeLessThan(10);
     }
   });
   it("is never behind the tray's pull or the tool beside it", () => {

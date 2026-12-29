@@ -13,6 +13,8 @@ type Side = [left: number, right: number];
 interface Shell {
   /** Its front, under the rim. */
   front: string;
+  /** How far to the left the edge of its front is, at a few places on the way down. The other side is the same. It's for what goes around it (`Cloth`). */
+  sides: readonly (readonly [y: number, left: number])[];
   /** How far across a pattern goes, at the top of the front and at the bottom. */
   edges: [top: Side, bottom: Side];
   /** What can be seen of the inside of it, over the front. */
@@ -37,6 +39,7 @@ function paperBag(l: number): Shell {
     pen(`M${x(2.4)} 86L${x(7.8)} 88M${x(9.4)} 125L${x(3)} 141M${x(9.4)} 125Q${x(7.2)} 106 ${x(7.8)} 88Q${x(9)} 76 ${x(7.8)} 63`, 1.6, crease(c));
   return {
     front: `M${x(-1)} 66${cut(l - 1, r + 1, 6.5)}Q${z(0)} 77 ${z(2.4)} 86Q${z(0)} 100 ${z(0.4)} 117Q${z(0.8)} 130 ${z(2.6)} 138.6Q${z(3.8)} 143 ${z(8)} 143H${x(8)}Q${x(3.8)} 143 ${x(2.6)} 138.6Q${x(0.8)} 130 ${x(0.4)} 117Q${x(0)} 100 ${x(2.4)} 86Q${x(0)} 77 ${x(-1)} 66Z`,
+    sides: [[86, l + 2.4], [101, l + 0.6], [117, l + 0.4], [130, l + 1], [138.6, l + 2.6]],
     edges: [[l + 3.2, r - 3.2], [l + 3.2, r - 3.2]],
     inside: `M${x(1)} 65Q60 44 ${z(1)} 65Z`,
     over: (c) => fold(c) + turn("translate(120 0) scale(-1 1)", fold(c)),
@@ -51,6 +54,7 @@ const crimps = (c: string, a: number, b: number, n: number, top: (x: number) => 
 export const BODIES: Record<Body, Shell> = {
   box: {
     front: "M20 66H100L90.4 143H29.6Z",
+    sides: [[66, 20], [143, 29.6]],
     edges: [[22, 98], [31.2, 88.8]],
     inside: "M22 64Q60 40 98 64Z",
     rim: (c) => solid("M15 60H105L102 77L92.5 71L83 78L71.5 71L60 78L48.5 71L37 78L27.5 71L18 77Z", c),
@@ -58,6 +62,7 @@ export const BODIES: Record<Body, Shell> = {
   },
   tub: {
     front: "M16.2 62H103.8L100.4 137.6Q100 143 94.6 143H25.4Q20 143 19.6 137.6Z",
+    sides: [[62, 16.2], [137.6, 19.6]],
     edges: [[16.8, 103.2], [20.2, 99.8]],
     inside: "M19 62Q60 40 101 62Z",
     rim: (c) => solid("M17.5 57Q60 67.4 102.5 57Q107.6 56 108 61.2Q108 66 103.4 67.4Q60 79 16.6 67.4Q12 66 12 61.2Q12.4 56 17.5 57Z", c),
@@ -70,6 +75,7 @@ export const BODIES: Record<Body, Shell> = {
   // Puffed up, with a seam along the bottom, and another along the top until it's been opened.
   "microwave-bag": {
     front: "M15 57L22 61L29 56.6L38 62.4L47 58.4L56 63.6L65 59.2L74 63.6L83 58.2L91 61.8L98 56.6L105 58.4Q104 66 99.6 72.4Q108.6 84 108.6 102Q108.4 122 100.4 134L103.6 145.4Q60 140.6 16.4 145.4L19.6 134Q11.6 122 11.4 102Q11.4 84 20.4 72.4Q16 66 15 57Z",
+    sides: [[72.4, 20.4], [80, 15.6], [90, 12.4], [102, 11.4], [111.5, 12], [120, 13.6], [127.5, 16.1], [134, 19.6], [145, 16.4]],
     edges: [[21, 99], [21, 99]],
     inside: "M18 64Q60 42 102 64Z",
     over: (c) =>
@@ -83,6 +89,12 @@ export const BODIES: Record<Body, Shell> = {
   },
   "designer-bag": BAG,
 };
+
+/** How far to the left its edge is, that far down. */
+export function leftOf(body: Body, y: number): number {
+  const { sides } = BODIES[body], next = sides.findIndex(([at]) => at > y), i = next < 0 ? sides.length - 1 : Math.max(1, next), [y0, a] = sides[i - 1], [y1, b] = sides[i];
+  return a + ((b - a) * (y - y0)) / (y1 - y0);
+}
 
 /** The line around its front goes over what's on it, which is cut to it (`Shared`, popcorn.tsx). */
 export const front = (c: string, on: string, body: Body) =>

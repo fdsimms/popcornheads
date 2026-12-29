@@ -5,17 +5,17 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink" | "gull" | "spray" | "scent" | "selfie" | "croissant";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink", "bow-and-arrow": "gull" , champagne: "spray", perfume: "scent", "camera-phone": "selfie", croissant: "croissant" };
+export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink" | "gull" | "spray" | "scent" | "selfie" | "croissant" | "flip" | "sing" | "macaron" | "bop";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink", "bow-and-arrow": "gull" , champagne: "spray", perfume: "scent", "camera-phone": "selfie", croissant: "croissant", "omelette-pan": "flip", microphone: "sing", macarons: "macaron", baguette: "bop" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5, gull: 2.5, spray: 3, scent: 1.05, selfie: 2.55, croissant: 0.66 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5, gull: 2.5, spray: 3, scent: 1.05, selfie: 2.55, croissant: 0.66, flip: 1.3, sing: 3.3, macaron: 0.5, bop: 0.95 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32, gull: 1.5, spray: 0.5, scent: 0.24, selfie: 0.5, croissant: 0.24 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32, gull: 1.5, spray: 0.5, scent: 0.24, selfie: 0.5, croissant: 0.24, flip: 0.2, sing: 0.24, macaron: 0.12, bop: 0.3 };
 
-/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, how far the two goblets lean in, in degrees, how far a bow's string is pulled, how much champagne froths, whether a perfume's bulb is squeezed, or how bright a flash is, from 0 to 1. `near` is how close a slice of pizza or a croissant is to their mouth, how far a bow has been turned to what it's aimed at, or how far over to one side perfume is held, from 0 to 1. */
+/** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, how far the two goblets lean in, in degrees, how far a bow's string is pulled, how much champagne froths, whether a perfume's bulb is squeezed, or how bright a flash is, from 0 to 1. `near` is how close a slice of pizza or a croissant is to their mouth, how far a bow has been turned to what it's aimed at, how far over to one side perfume is held, how close a microphone is to their mouth, or how far a baguette has gone to whoever it's for, from 0 to 1. */
 export interface Arm { turn: number; up: number; part: number; near?: number }
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const ramp = (s: number, a: number, b: number) => { const t = clamp((s - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -89,6 +89,22 @@ function moved(trick: Trick, s: number, sides?: readonly [number, number]): Arm 
     const up = hold(s, 0, 0.32, 2.15, 2.5), since = CLICKS.map((c) => s - c).filter((x) => x >= 0).at(-1);
     return { turn: 7 * up, up: 24 * up, part: since === undefined ? 0 : 1 - ramp(since, 0.1, 0.3) };
   }
+  if (trick === "flip") {
+    // Down, up again with a flick, and it gives a little when the omelette is back in it.
+    const back = WHEN.flip + TURNS;
+    return { turn: 12 * hold(s, 0, 0.1, 0.11, 0.2) - 15 * hold(s, 0.13, 0.24, 0.32, 0.6), up: -7 * hold(s, 0, 0.1, 0.11, 0.21) + 12 * hold(s, 0.13, 0.25, 0.32, 0.62) - 6 * hold(s, back - 0.02, back + 0.05, back + 0.07, TAKES.flip), part: 0 };
+  }
+  if (trick === "sing") {
+    // Held just under their mouth, and it goes along with the song.
+    const at = hold(s, 0, 0.22, 2.95, TAKES.sing);
+    return { turn: (-40 + Math.sin((s * Math.PI * 2) / TEMPO) * 3) * at, up: (-25 + Math.sin((s * Math.PI * 2) / TEMPO) * 1.6) * at, part: 0, near: at };
+  }
+  if (trick === "macaron") return { turn: 0, up: -4 * hold(s, 0, 0.09, 0.11, 0.2) + 6 * hold(s, 0.1, 0.18, 0.22, 0.45), part: 0 };
+  if (trick === "bop") {
+    // Back over their shoulder, down on whoever it's for, and it bounces.
+    const m = WHEN.bop, since = s - m, down = clamp((s - 0.17) / (m - 0.17), 0, 1) ** 2;
+    return { turn: since < 0 ? -34 * ramp(s, 0, 0.16) * (1 - down) + SWUNG * down : (SWUNG - 24 * Math.sin(Math.min(1, since / 0.18) * Math.PI)) * (1 - ramp(s, 0.52, TAKES.bop)), up: 0, part: 0, near: hold(s, 0, 0.2, 0.52, TAKES.bop) };
+  }
   if (trick === "wave") return { turn: Math.sin(s * 14) * 17 * hold(s, 0, 0.15, 0.85, 1.15), up: 18 * hold(s, 0, 0.14, 0.85, 1.15), part: 0 };
   return { turn: 0, up: 13 * Math.sin(Math.PI * clamp(s / TAKES.raise, 0, 1)), part: 0 };
 }
@@ -130,6 +146,8 @@ export function aimOf(s: number, [left, right]: readonly [number, number] = [1, 
   const over = Math.cos((Math.PI * 2 * Math.max(0, s - WHEN.spray)) / 2.5);
   return 50 * ((over * (left + right) + right - left) / 2);
 }
+/** How long an omelette is in the air before it's back in the pan, how long one beat of a song is, in seconds, and how far a baguette has turned when it hits somebody, in degrees. */
+export const TURNS = 0.78, TEMPO = 0.56, SWUNG = 66;
 /** When a camera phone goes off: never more often than this, because each is a flash. */
 export const CLICKS: readonly number[] = [0.5, 1.15, 1.8];
 /** A box's hop: how long it's off the ground, and how high, in the units of the drawing. */
