@@ -207,7 +207,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
   .nav:not(.roomy) ~ .page { padding-bottom: calc(4.375rem + 2px + env(safe-area-inset-bottom)); }
   /* While you're typing they're out of sight, with what rests on them: an iPhone's keyboard covers the page, which leaves them partway up what still
    * shows. Hidden and not gone, because the popcorn and the tools take their floor from how tall the tabs are. */
-  body:has(.nav:not(.roomy)):has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus) :is(.nav, .traybox, .toolroom, .air) { visibility: hidden; }
+  body:has(.nav:not(.roomy)):has(:is(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])):focus) :is(.nav, .traybox, .toolroom, .air, .done-bar) { visibility: hidden; }
 }
 .nav a { flex: 1; max-width: 11.667rem; min-height: 4.375rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; font-size: 0.875rem; font-weight: 600; }
 .nav a > :first-child { width: 3.75rem; height: 2rem; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
@@ -367,6 +367,12 @@ body:has(.full-sheet) :is(.traybox, .toolroom) { display: none; }
 /* On a phone it's instead of the rest of Now. A wide window has room for how far everyone is as well. */
 .page.now > main:has(> .arranging) > .lead > .stack { display: none; }
 .arranging h2 { outline: none; }
+.done-bar { display: grid; }
+/* On a phone it takes the tabs' place, and it's exactly as tall as they are, because what lies on them lies on it. They're hidden and not gone for the same reason. */
+@media not all and (min-width: 56rem) {
+  .done-bar { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; height: calc(4.375rem + 2px + env(safe-area-inset-bottom)); align-content: center; padding: 0 1.25rem env(safe-area-inset-bottom); border-top: 2px solid var(--line); background: var(--page); }
+  body:has(.done-bar) .nav:not(.roomy) { visibility: hidden; }
+}
 .kit { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.5rem; }
 .kit > li { display: grid; }
 .kit button { position: relative; min-width: 0; border: 0; border-radius: 16px; background: var(--soft); padding: 0.5rem 0.2rem; display: grid; justify-items: center; align-content: space-between; gap: 0.25rem; font-size: 0.875rem; font-weight: 700; line-height: 1.1; cursor: pointer; }
@@ -509,7 +515,9 @@ body { --below: env(safe-area-inset-bottom, 0px); }
 .crate { display: none; position: absolute; right: 10px; bottom: calc(-30px + var(--below) / 2); width: 104px; height: 84px; overflow: visible; transition: translate 0.24s; }
 body:has(.scenery.full) .crate { display: block; }
 body:has(.scenery.full) .traybox { --paper: #fff7e0; --on-paper: #2b1020; --paper-soft: #f3dfae; }
-body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; height: calc(62px + var(--below) / 2); margin: 0; border: 0; background: none; }
+/* It's over the tool that sticks out of the toolbox, so it only covers what's drawn of the box and its handle, or a finger on the tool never gets to it. */
+body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; height: calc(38px + var(--below) / 2); margin: 0; border: 0; background: none; }
+body:has(.scenery.full) .tray:not([data-open]) .pull::before { inset: -16px 34px 100% 30px; }
 body:has(.scenery.full) .tray:not([data-open]) .pull > svg, body:has(.scenery.full) .tray:not([data-open]) .pull::after { display: none; }
 .tray[data-open] ~ .crate { translate: 0 110%; }
 .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: translate 0.34s cubic-bezier(0.3, 1.25, 0.5, 1); }
@@ -1251,11 +1259,30 @@ button.band { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
   .lively .climb.later { animation-delay: -3.4s; }
+  /* The ones on the crab tree wiggle too, each from its own moment (camp.ts). */
+  .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out var(--wiggle, 0s) infinite; }
+  .jigs.at1 { --wiggle: -1s; }
+  .jigs.at2 { --wiggle: -2s; }
+  .jigs.at3 { --wiggle: -3s; }
+  .jigs.at4 { --wiggle: -4s; }
+  .jigs.at5 { --wiggle: -5s; }
+  .jigs.at6 { --wiggle: -6s; }
 }
+/* A hermit crab pinches twice every 6 seconds, and then once with its little claw (outlast.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  .pinch { animation: unpinched 6s step-end infinite; }
+  .pinch.nip { animation-name: pinched; }
+  .pinch.other { animation-name: unpinched-after; }
+  .pinch.nip.other { animation-name: pinched-after; }
+}
+@keyframes unpinched { 0%, 76%, 82% { visibility: visible; } 73%, 79% { visibility: hidden; } 100% { visibility: visible; } }
+@keyframes pinched { 0%, 76%, 82% { visibility: hidden; } 73%, 79% { visibility: visible; } 100% { visibility: hidden; } }
+@keyframes unpinched-after { 0%, 89% { visibility: visible; } 86% { visibility: hidden; } 100% { visibility: visible; } }
+@keyframes pinched-after { 0%, 89% { visibility: hidden; } 86% { visibility: visible; } 100% { visibility: hidden; } }
 /* In the rain they dance, and so do the ones on the crab tree (camp.ts puts `pouring` on the scenery). */
 @media (prefers-reduced-motion: no-preference) {
   .pouring .lively .climb { animation: jig 0.46s ease-in-out infinite; }
-  .pouring .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: jig 0.5s ease-in-out infinite; }
+  .pouring .jigs { animation: jig 0.5s ease-in-out infinite; }
   .pouring .jigs.other { animation-delay: -0.25s; }
 }
 @keyframes jig { 0%, 100% { transform: translateX(-2px) rotate(-13deg); } 25%, 75% { transform: translateY(-2.4px); } 50% { transform: translateX(2px) rotate(13deg); } }

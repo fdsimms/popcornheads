@@ -88,15 +88,16 @@ type Shown = Pick<Scenery, "place" | "background" | "light" | "setLight" | "thin
  * asked to fill the screen, not the scenery, because popcorn and everything else that's loose is drawn outside it (toss.tsx).
  */
 function useFull() {
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(false), from = useRef(0);
   const fill = (on: boolean) => {
+    // Read before the rest of the page goes, or it's already back at the top.
+    if (on) from.current = scrollY;
     setFull(on);
     // Refused or not there, it still fills the window.
     if (on) void document.documentElement.requestFullscreen?.().catch(() => {});
   };
   useEffect(() => {
     if (!full) return;
-    const at = scrollY;
     const key = (e: globalThis.KeyboardEvent) => e.key === "Escape" && setFull(false);
     // Left the whole screen with the browser's own way out.
     const changed = () => !document.fullscreenElement && setFull(false);
@@ -107,7 +108,7 @@ function useFull() {
       document.removeEventListener("fullscreenchange", changed);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       // The page was shorter without the rest of it.
-      requestAnimationFrame(() => scrollTo(0, at));
+      requestAnimationFrame(() => scrollTo(0, from.current));
     };
   }, [full]);
   return { full, fill };
@@ -473,6 +474,7 @@ export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
       <div className="tight">
         <h2 ref={head} tabIndex={-1}>Scenery</h2>
         {!many && how}
+        <p>Everyone in the group sees what you change.</p>
       </div>
       <Backgrounds of={of} />
       {many && <div className="tight"><h3>Things</h3>{how}</div>}
@@ -485,8 +487,11 @@ export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
         </div>
       )}
       {later !== null && <CaughtUp t={s.now!} to={later} text={waitingFor(s.now!, later)} />}
-      <p>Everyone in the group sees what you change.</p>
-      <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      {/* Where the tabs are on a phone (the owner's choice from a mock, 29 December 2026, over a bar above them and a button on the picture), because at the
+          end of all this it was easy to miss. */}
+      <div className="done-bar">
+        <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      </div>
       {s.now && !less && <button type="button" className="link" onClick={() => (edit(false), unveils.play())}>{unveils.again}</button>}
     </section>
   );
