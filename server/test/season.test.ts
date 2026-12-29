@@ -63,7 +63,7 @@ describe("a whole season", () => {
     expect(s.history[0]).toMatchObject({ finishedOn: "2026-12-01", rated: 0 });
     expect(s.now!.name).toBe("Moss");
     expect(s.round).toBeNull();
-    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"]);
     // Quarry was vetoed this time, and is still on the shelf for the next.
     expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
     // Ana picked last, so it's the other household's turn.
@@ -77,8 +77,8 @@ describe("a whole season", () => {
     expect((await a.Ana.state()).answered).toEqual([a.ids.Ana, a.ids.Ben, a.ids.Cam]);
     s = await a.Dee.post("/api/nights/answers", { answers: { [two]: true, [three]: true } });
     expect(s.nights).toEqual([]);
-    expect(s.night).toMatchObject({ on: "2026-12-04", what: "Episodes 1 and 2" });
-    expect(a.told("Ana").at(-1)).toBe("Fri, Dec 4 at 8:30 PM");
+    expect(s.night).toMatchObject({ on: "2026-12-02", what: "Episodes 1 and 2" });
+    expect(a.told("Ana").at(-1)).toBe("Wed, Dec 2 at 8:30 PM");
   });
 });
 
@@ -146,6 +146,15 @@ describe("the vote", () => {
     expect(s.now!.name).toBe("Moss");
     expect(s.nights).toHaveLength(7);
     expect(s.round).toBeNull();
+  });
+  it("leaves tonight out once its time has passed", async () => {
+    // 9 PM on December 1 in New York, half an hour after the night would have started.
+    const a = await setup("2026-12-02T02:00:00Z");
+    await a.Ana.post("/api/titles", idea("Moss"));
+    await a.Ana.post("/api/round");
+    await vote(a);
+    const s = await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Moss") });
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"]);
   });
   it("refuses with nothing on the shelf", async () => {
     const a = await setup();

@@ -333,13 +333,13 @@ export function finish(ctx: Ctx, quit = false) {
 const ended = (t: TitleRow) =>
   t.kind === "movie" || t.kind === "other" ? { subject: `How was ${t.name}?`, body: `You did ${t.name}.` } : { subject: `You finished ${t.name}`, body: `That's the end of ${fullName(naming(t))}.` };
 
-/** Puts the pick on Now and asks everyone about the week ahead, leaving a day to answer. */
+/** Puts the pick on Now and asks everyone about the week ahead, today included while its time is still to come. */
 function begin(ctx: Ctx, t: TitleRow) {
   const { db, group } = ctx;
   db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(t.id);
   db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
   const at = lastTime(ctx);
-  for (const on of comingDays(ctx.today, 2)) addNight(ctx, t.id, on, at, "asked", null);
+  for (const on of comingDays(ctx.today, 0).filter((on) => instantOf(on, at, ctx.group.tz) > ctx.now)) addNight(ctx, t.id, on, at, "asked", null);
 }
 
 // ===== The vote and the pick =====
