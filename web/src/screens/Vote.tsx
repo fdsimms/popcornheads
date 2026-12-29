@@ -178,7 +178,7 @@ function Pick({ r }: { r: Round }) {
           ))}
         </div>
         {off.map((x) => <p key={x}>{x}</p>)}
-        <div className="stack" style={{ marginTop: "auto", gap: "0.25rem" }}>
+        <div className="stack" style={{ marginTop: "auto" }}>
           {r.left.length > 0 ? (
             <button className="btn main tall" disabled={!on || busy} onClick={pick}>{on ? `Pick ${on.name}` : "Tap one to pick it"}</button>
           ) : (
