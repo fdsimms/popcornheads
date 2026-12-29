@@ -72,9 +72,9 @@ function Loom({ p, fire, things, up, background, comes }: { p: Placed; fire: Pla
  */
 function Darkened({ p, of, fire, things, up, background, comes }: { p: Placed; of: Of; fire: Placed; things: readonly Placed[]; up: number; background: BackgroundId | null; comes?: Comes }) {
   const dark = darkOn(p, fire, things, up).toFixed(3), ref = useRef<SVGGElement>(null);
-  // The crabs on the tree wiggle by themselves (styles.css). Their dark can start later than they do, and moving the tree starts them again, so both always go by the page's own clock.
+  // The crabs on the tree wiggle by themselves (styles.css). Their dark can start later than they do, and moving the tree starts them again, so both always go by the page's own clock. That would start them while something is played over the page, too (`holdStill`, unveiling.tsx).
   useLayoutEffect(() => {
-    if (p.id === "crab-tree") for (const it of ref.current?.closest("svg")?.querySelectorAll(".jigs") ?? []) for (const a of it.getAnimations()) if ((a as CSSAnimation).animationName === "climb") a.startTime = 0;
+    if (p.id === "crab-tree") for (const it of ref.current?.closest("svg")?.querySelectorAll(".jigs") ?? []) for (const a of it.getAnimations()) if ((a as CSSAnimation).animationName === "climb" && a.playState !== "paused") a.startTime = 0;
   });
   return p !== fire && <g ref={ref} transform={`translate(${p.x} ${p.y - up})`} {...withIt("own-dark", comes?.(fire.id).style)} aria-hidden="true"><g opacity={dark} data-own={dark}><Shape p={p} of={of} background={background} comes={comes} /></g></g>;
 }

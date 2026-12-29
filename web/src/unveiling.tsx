@@ -101,6 +101,14 @@ const flies = (i: number, j: number) => ({ x: some(i * 17.3 + j * 41.7 + 1) * 2.
  * in the picture. Moving them is something Safari does together with making everything in them bigger. A `clip-path` isn't: it was ahead of that or behind it, and cut everyone in half. */
 const CORNERS = ["TopLeft", "BottomRight", "TopRight", "BottomLeft"] as const;
 
+/** Holds what the style sheet moves on the page underneath, which would be drawn again in every frame though nobody can see it: fires, crabs, and whoever starts to snore in the lean-to
+ * in the meantime. Answers how to let go of it. Never with `pause` on each of them: after that, the remote can't stop them anymore (`.stopped`, styles.css). */
+function holdStill(root: HTMLElement): () => void {
+  const page = [...document.body.children].filter((el) => el !== root);
+  for (const el of page) el.classList.add("beneath");
+  return () => page.forEach((el) => el.classList.remove("beneath"));
+}
+
 interface Unveiled { t: Title; place: PlaceId | null; /** What's behind the scenery, and null while there is none. */ background: BackgroundId | null; light: Light; things: readonly Placed[]; people: { p: Person; mood: Mood }[]; way: Way }
 /** `repeated` is when it isn't covered up anymore, and is played again. */
 export function Unveiling({ moods, repeated, onDone, ...of }: Omit<Unveiled, "people" | "way"> & { moods: (p: Person) => Mood; repeated: boolean; onDone: () => void }) {
@@ -115,12 +123,12 @@ export function Unveiling({ moods, repeated, onDone, ...of }: Omit<Unveiled, "pe
   useLayoutEffect(() => {
     const was = document.activeElement as HTMLElement | null, el = root.current!;
     el.querySelector<HTMLElement>("button")!.focus({ preventScroll: true });
-    const stop = play(el, way, plan, repeated, () => end.current());
+    const stop = play(el, way, plan, repeated, () => end.current()), letGo = holdStill(el);
     const key = (e: KeyboardEvent) => e.key === "Escape" && end.current();
     addEventListener("keydown", key);
     faces.covered = true;
     stage.cover(true);
-    return () => (stop(), removeEventListener("keydown", key), (faces.covered = false), stage.cover(false), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
+    return () => (stop(), letGo(), removeEventListener("keydown", key), (faces.covered = false), stage.cover(false), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
   }, [way, plan, stage]);
   return createPortal(
     <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(of.t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${of.t.name}`}>
@@ -145,6 +153,7 @@ function Whole({ t, place, background, light, things, people, way }: Unveiled) {
       <div className="view">
         {background ? <Backdrop of={background} light={light} /> : <Picture t={t} />}
         <StillScene
+          apart
           background={background}
           light={light}
           things={things}
@@ -254,9 +263,10 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   const covered = repeated ? GROWS : 0;
   /** As it is on Now, until it's covered up. */
   const meanwhile = (el: Element | null, as: Keyframe) => repeated && go(el, covered, 0.001, [as, as], "linear", "backwards");
-  for (const [id, at] of plan.up) for (const el of things.get(id)!) {
-    go(el.querySelector(".up"), at, COMES_UP, SPRINGS, "ease-out");
-    meanwhile(el.querySelector(".up"), { transform: "none" });
+  // Its own drawing, and its shadow on the ground in the one with the dark. Nothing stays on once it's up, or it's drawn together with the room again (`.layer-of`, styles.css).
+  for (const [id, at] of plan.up) for (const el of $$(`[data-comes="${id}"], [data-thing="${id}"] > .up`)) {
+    go(el, at, COMES_UP, SPRINGS, "ease-out", "backwards");
+    meanwhile(el, { transform: "none" });
   }
   const leaves = $$<SVGElement>(".leaves"), doors = $$(".door"), drapes = $$<SVGElement>(".drape > svg"), deep = $(".deep");
   const sideOf = (el: HTMLElement | SVGElement) => (el.dataset.side === "1" ? 1 : -1);
