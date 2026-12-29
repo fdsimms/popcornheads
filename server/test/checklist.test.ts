@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
-import { askFor, checklistFor, missingIn } from "../../shared/checklist.ts";
+import { askFor, checklistFor, missingIn, toAsk } from "../../shared/checklist.ts";
 import { SHOWS } from "../../shared/outfit.ts";
 import { SCENES } from "../../web/src/scenes.ts";
 import { TITLES } from "../../web/src/parts.ts";
@@ -24,6 +24,11 @@ describe("what there is to have drawn before a season", () => {
   it("can be pasted to whoever draws them", () => {
     expect(askFor("Rose Island, season 2", ["prize", "place"])).toBe("Draw these for Rose Island, season 2 in Popcornheads:\n- The prize: An accessory prize for the final winner\n- Scenery: Where this season is, behind everyone on Now");
   });
+  it("leaves the prize until they're halfway through the season", () => {
+    const list = checklistFor(show("Rose Island"), false);
+    const asks = (episodes: number | null, watched: number) => toAsk(list, { episodes, watched }).includes("prize");
+    expect([asks(8, 0), asks(8, 3), asks(8, 4), asks(8, 8), asks(9, 4), asks(9, 5), asks(null, 0)]).toEqual([false, false, true, true, false, true, true]);
+  });
   it("comes up once something is picked, before it's on, and only for whoever has been there longest", async () => {
     const a = await setup();
     const { id } = (await a.Ben.post("/api/titles", { kind: "show", name: "Rose Island", season: 2, episodes: 8, to: "shelf" })).shelf[0];
@@ -31,7 +36,7 @@ describe("what there is to have drawn before a season", () => {
     const s = await a.Ana.state();
     expect([s.drawings, s.keeper, (await a.Ben.state()).keeper]).toEqual([[], true, false]);
     await a.Ana.post(`/api/titles/${id}/start`);
-    expect((await a.Ana.state()).drawings).toEqual([{ title: id, name: "Rose Island, season 2", missing: ["set", "title", "scene", "prize", "place", "way"] }]);
+    expect((await a.Ana.state()).drawings).toEqual([{ title: id, name: "Rose Island, season 2", missing: ["set", "title", "scene", "place", "way"] }]);
     expect((await a.Ben.state()).drawings).toEqual([]);
   });
 });

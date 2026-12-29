@@ -28,7 +28,7 @@ describe("a whole season", () => {
     await a.Ben.post("/api/titles", idea("Quarry"));
     s = await a.Ana.post("/api/progress", { watched: 4 });
     // Ana started the group, so is also reminded to have the show drawn (weekly.ts).
-    expect(a.told("Ana")).toEqual(["Ask for art for Low Tide before you start", "What should we do next?"]);
+    expect(a.told("Ana")).toEqual(["Ask for art for Low Tide before you start", "What should we do next?", "Ask for art for the Low Tide prize"]);
     expect(a.told("Ben")).toEqual([]);
     expect(a.told("Dee")).toEqual(["What should we do next?"]);
     // Nothing is planned for them. They agree on Thursday while they're still talking, and everyone else gets it in writing.

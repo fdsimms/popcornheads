@@ -223,7 +223,7 @@ describe("in people's own words", () => {
     expect(last).toMatchObject({ vote: null, won: [a.ids.Ben, a.ids.Cam] });
     expect((await a.q(a.Ana, a.id)).won).toBeNull();
     expect((await a.look(a.Ana, a.id)).won).toEqual([a.ids.Ben, a.ids.Cam]);
-    expect([a.told("Ana"), a.told("Ben"), (await a.Ben.state()).prizes]).toEqual([["What should we do next?"], ["What should we do next?"], []]);
+    expect([a.told("Ana"), a.told("Ben"), (await a.Ben.state()).prizes]).toEqual([["Ask for art for the Rose Island prize", "What should we do next?"], ["What should we do next?"], []]);
   });
   it("needs no vote when somebody has it word for word", async () => {
     const a = await wrote();

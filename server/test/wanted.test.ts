@@ -10,6 +10,8 @@ const LANTERN = { kind: "show", name: "Lantern Hill", season: 2, episodes: 8, to
 async function on() {
   const a = await setup();
   const title = (await a.Ana.post("/api/titles", LANTERN)).now!.id;
+  // Nothing to have drawn, so the only messages are about suggestions.
+  await a.Ana.post(`/api/titles/${title}/no-drawings`);
   a.db.exec("DELETE FROM notices");
   return { ...a, title, HAT: { words: "The captain's hat", place: "hat", title } };
 }
@@ -159,6 +161,7 @@ describe("what a suggestion could give away", () => {
     }
     a.go("2026-12-04T03:20:00Z");
     await there(a)[0].post("/api/progress", { watched: 6 });
+    await a.Ana.post(`/api/titles/${a.title}/no-drawings`);
     a.db.exec("DELETE FROM notices");
     return { ...a, BOAT: { words: "The boat that sinks", place: "hand", title: a.title } };
   };

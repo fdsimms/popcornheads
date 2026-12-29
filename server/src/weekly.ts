@@ -4,7 +4,7 @@ import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, tell } from "./context.ts";
 import { NAMES, type QuestionRow, THINGS, begunTo, choicesOf, hasSeen, minutesIn, rowsFor, typedList, wonOn } from "./questions.ts";
 import { type TitleRow, booked, getRound, getTitle } from "./rows.ts";
-import { checklistFor, missingIn } from "../../shared/checklist.ts";
+import { checklistFor, toAsk } from "../../shared/checklist.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { isKind } from "../../shared/kinds.ts";
 import { FEWEST_CHOICES, FEWEST_LISTED, MOST_ASK, MOST_CHOICES, isNames, lastLock, takesOne, twice } from "../../shared/questions.ts";
@@ -193,10 +193,10 @@ export function drawings(ctx: Ctx): State["drawings"] {
   const picked = getRound(ctx.db, ctx.group.id)?.picked_id;
   return on(ctx)
     .filter((t) => !t.no_drawings && (isOn(ctx, t) || t.id === picked))
-    .map((t) => ({ title: t.id, name: fullName(t), missing: missingIn(checklistFor(t, !!setupOf(t)?.asks.some((a) => a.pass))) }))
+    .map((t) => ({ title: t.id, name: fullName(t), missing: toAsk(checklistFor(t, !!setupOf(t)?.asks.some((a) => a.pass)), t) }))
     .filter((x) => x.missing.length);
 }
-/** Tells them once when there's something to draw, and once more for an item that's still missing a few episodes in. */
+/** Tells them once when there's something to draw, once more for an item that's still missing a few episodes in, and for the prize once it can be asked for. */
 export function remind(ctx: Ctx) {
   const keeper = keeperOf(ctx);
   if (!keeper) return;
@@ -205,7 +205,10 @@ export function remind(ctx: Ctx) {
     const note = (about: string, subject: string) =>
       tell(ctx, [keeper], { about, subject, body: "Ask now so it's ready for everyone.", button: "See what's missing", path: `/drawings/${t.id}` });
     if (t.watched === 0) note(`drawings:${t.id}`, `Ask for art for ${t.name} before you start`);
-    else if (t.watched >= ITEM_BY && d.missing.includes("item")) note(`item:${t.id}`, `${t.name} is missing art for the item that gets passed around`);
+    else {
+      if (t.watched >= ITEM_BY && d.missing.includes("item")) note(`item:${t.id}`, `${t.name} is missing art for the item that gets passed around`);
+      if (d.missing.includes("prize")) note(`prize:${t.id}`, `Ask for art for the ${t.name} prize`);
+    }
   }
 }
 /** Nothing to draw for this one. */

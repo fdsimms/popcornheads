@@ -29,5 +29,12 @@ export function checklistFor(t: Pick<Title, "kind" | "name">, passes: boolean): 
   return passes ? [...list, { what: "item", done: hasItem(show) }] : list;
 }
 export const missingIn = (list: readonly { what: Drawing; done: boolean }[]) => list.filter((x) => !x.done).map((x) => x.what);
+/**
+ * Whether it's too soon to ask for one. The prize waits until they're halfway through the season, when there's a better idea of what it should be (the owner's
+ * choice, 29 December 2026, over asking before the start with the rest). With no count of episodes there's no halfway, so it's asked for with the rest.
+ */
+export const tooSoon = (what: Drawing, t: Pick<Title, "episodes" | "watched">) => what === "prize" && !!t.episodes && t.watched * 2 < t.episodes;
+/** What's missing that can be asked for now. */
+export const toAsk = (list: readonly { what: Drawing; done: boolean }[], t: Pick<Title, "episodes" | "watched">) => missingIn(list).filter((what) => !tooSoon(what, t));
 /** What to ask for, to paste to whoever draws them. */
 export const askFor = (name: string, missing: readonly Drawing[]) => `Draw these for ${name} in Popcornheads:\n${missing.map((m) => `- ${DRAWINGS[m].join(": ")}`).join("\n")}`;
