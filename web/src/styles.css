@@ -1112,6 +1112,21 @@ main.loose { gap: 2.5rem; }
 /* What can be done about whoever was tapped, lined up under their name. */
 .rows > .opened { display: flex; flex-direction: column; padding: 0 1rem 0.7rem 5.25rem; }
 .rows > .opened > .note { padding: 0 0 0.5rem; margin-left: -4.125rem; }
+/* The rows about one show, game or movie (titleRows.tsx). Nobody's box is on one, so what opens is lined up under the words. */
+.rows > .opened.plain { --field: var(--page); --on-field: var(--ink); --field-line: transparent; padding: 0.2rem 1rem 1.1rem 1.125rem; }
+.rows > .opened[hidden] { display: none; }
+/* The row says what it is already. */
+.opened.plain > form > .field > :is(label, .b) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rows > div.picks:not(.opened) { position: relative; flex-wrap: nowrap; }
+.picks > svg { flex: none; opacity: 0.75; }
+.picks > select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.picks:has(> select:focus-visible) { border-radius: 22px; outline: 3px solid var(--ink); outline-offset: -4px; }
+.rows > div.counts:not(.opened) { padding-right: 0.625rem; column-gap: 0.5rem; }
+.counts > .lines { flex-basis: 6rem; line-height: 1.25; }
+.counts > .lines + span { flex: none; display: flex; align-items: center; margin: 0.5rem 0 0.5rem auto; border-radius: 999px; background: var(--page); }
+.counts button { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.counts button:disabled { opacity: 0.4; cursor: default; }
+.counts .h { min-width: 1.75rem; font-size: 1.375rem; text-align: center; }
 /* With large text there's no room for the words beside somebody's box, so they go under it. */
 @container rows (max-width: 15rem) {
   .rows > div:not(.opened) :is(button:has(> .box)), .rows > div:has(> .box) { position: relative; flex-direction: column; align-items: flex-start; }
@@ -1723,7 +1738,7 @@ button.band { cursor: pointer; }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
-  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .rows > div:not(.opened) > :is(a, button):not(.btn):hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover, button.band:hover { filter: brightness(0.94); }
+  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .rows > div:not(.opened) > :is(a, button):not(.btn):hover, .picks:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover, button.band:hover { filter: brightness(0.94); }
   .link:not(:disabled):hover, .retry:hover, .parchment .keeps:not(:disabled):hover, .toast button:hover { filter: brightness(1.08); }
   .six > button:hover { background: var(--paper-soft); }
 }
