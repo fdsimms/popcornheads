@@ -133,8 +133,9 @@ export function sayCopy(ctx: Ctx, id: string, b: Record<string, unknown>) {
 }
 
 /**
- * Adds something straight to Now. One that's already on the shelf or under Also on is what goes on, as it was left, with anything said
- * this time about how long it is and where it is.
+ * Adds something straight to Now. With something already up front, that stays there and this one goes under Also on (the owner's choice,
+ * 29 December 2026, over putting the new one up front). One that's already on the shelf or under Also on is the one that's used, as it
+ * was left, with anything said this time about how long it is and where it is.
  */
 export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
   return tx(ctx.db, () => {
@@ -142,10 +143,29 @@ export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
     const waiting = same && (same.status === "shelf" || same.status === "picked" || same.status === "aside") ? same : null;
     if (same && !waiting) addTitle(ctx, t, "shelf"); // Refused, with why.
     if (waiting) ctx.db.prepare("UPDATE titles SET episodes = IFNULL(?, episodes), nights = IFNULL(?, nights), where_on = IFNULL(NULLIF(?, ''), where_on) WHERE id = ?").run(t.episodes, t.nights, t.whereOn, waiting.id);
+    const id = waiting?.id ?? addTitle(ctx, t, "shelf");
     // One that was already on keeps how far it got, unless they've said.
-    startWatching(ctx, waiting?.id ?? addTitle(ctx, t, "shelf"), waiting?.status === "aside" && !watched ? undefined : watched);
+    const far = waiting?.status === "aside" && !watched ? undefined : watched;
+    if (!getNow(ctx.db, ctx.group.id)) return startWatching(ctx, id, far);
+    const added = canGoOn(ctx, id);
+    ctx.db.prepare("UPDATE titles SET status = 'aside', watched = ?, out_looked_at = NULL WHERE id = ?").run(howFar(added, far), id);
+    // What was picked for next is on already, so nothing is picked. And a vote can't be about it anymore.
+    if (added.status === "picked") ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(ctx.group.id);
+    else settleVote(ctx);
   });
 }
+
+/** Something that's waiting to go on, as long as it can now. */
+function canGoOn(ctx: Ctx, id: string) {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t || (t.status !== "shelf" && t.status !== "picked" && t.status !== "aside")) throw new HttpError(404, "That isn't on the shelf anymore.");
+  notBooked(ctx, t);
+  mustBeOut(ctx, t);
+  return t;
+}
+
+/** How many episodes in it is: what was said, short of the last one, or how far it got before. */
+const howFar = (t: TitleRow, watched: number | undefined) => (watched === undefined ? t.watched : t.episodes ? Math.min(watched, t.episodes - 1) : watched);
 
 /**
  * Puts something up front on Now. Whatever was there goes under Also on, as far along as it got, and the nights that are coming are for
@@ -154,10 +174,7 @@ export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
 export function startWatching(ctx: Ctx, id: string, watched?: number) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
-    const t = getTitle(db, group.id, id);
-    if (!t || (t.status !== "shelf" && t.status !== "picked" && t.status !== "aside")) throw new HttpError(404, "That isn't on the shelf anymore.");
-    notBooked(ctx, t);
-    mustBeOut(ctx, t);
+    const t = canGoOn(ctx, id);
     const was = getNow(db, group.id);
     if (was) {
       endNights(ctx);
@@ -168,8 +185,8 @@ export function startWatching(ctx: Ctx, id: string, watched?: number) {
     }
     // While something is on, a vote is about what comes after it, so it carries on unless this was the pick.
     if (!was || t.status === "picked") db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
-    const far = watched === undefined ? t.watched : t.episodes ? Math.min(watched, t.episodes - 1) : watched;
-    db.prepare("UPDATE titles SET status = 'now', watched = ?, back_on = NULL WHERE id = ?").run(far, id);
+    db.prepare("UPDATE titles SET status = 'now', watched = ?, back_on = NULL WHERE id = ?").run(howFar(t, watched), id);
+    settleVote(ctx);
     if (was) moveNights(ctx, was, t);
   });
 }
@@ -366,8 +383,12 @@ const openRound = (ctx: Ctx) => {
 /** What's in a vote, leaving out anything that's since been set for a night. */
 export const optionIds = (ctx: Ctx, roundId: string) => {
   const taken = booked(ctx.db, ctx.group.id);
-  const out = (id: string) => isOut(getTitle(ctx.db, ctx.group.id, id)!, ctx.today);
-  return (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id).filter((id) => !taken.has(id) && out(id));
+  // One that's gone on since the vote opened isn't on the shelf to be picked.
+  const waiting = (id: string) => {
+    const t = getTitle(ctx.db, ctx.group.id, id)!;
+    return (t.status === "shelf" || t.status === "picked") && isOut(t, ctx.today);
+  };
+  return (ctx.db.prepare("SELECT title_id FROM round_options WHERE round_id = ? ORDER BY place").all(roundId) as { title_id: string }[]).map((o) => o.title_id).filter((id) => !taken.has(id) && waiting(id));
 };
 export const votesIn = (ctx: Ctx, roundId: string) =>
   (ctx.db.prepare("SELECT title_id, person_id, vote FROM votes WHERE round_id = ?").all(roundId) as { title_id: string; person_id: string; vote: Vote }[]).map((v) => ({ titleId: v.title_id, personId: v.person_id, vote: v.vote }));
