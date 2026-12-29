@@ -7,6 +7,7 @@ import { Back, Field, Page, People, Send, Stepper, Sure, Ticket, title } from ".
 import { moodFor } from "./Now.tsx";
 import type { Night } from "../../../shared/types.ts";
 import { addDays, comingDays, dayText, listText, timeText } from "../../../shared/rules.ts";
+import { instantOf } from "../../../shared/time.ts";
 
 export function Nights() {
   const { s } = useApp();
@@ -171,14 +172,17 @@ function Suggest() {
   const [later, setLater] = useState("");
   const [at, setAt] = useState(s.nightTime);
   const [episodes, setEpisodes] = useState(s.now?.perNight ?? 1);
-  const picked = [...days, ...(later && !days.includes(later) ? [later] : [])].sort();
+  // A day whose time has passed isn't offered, and stops counting if the time is changed after it's tapped.
+  const offered = comingDays(s.today, 0).filter((on) => on !== s.night?.on && (!at || instantOf(on, at, s.group.tz) > new Date()));
+  const tapped = days.filter((d) => offered.includes(d));
+  const picked = [...tapped, ...(later && !tapped.includes(later) ? [later] : [])].sort();
   const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at, episodes })), agreed });
   return (
     <form className="stack" style={{ gap: "1.5rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
       {s.night && !s.night.begun && <h2 className="big">Suggest another night</h2>}
       <p>Tap every night you can make, and everyone else gets asked about those. If you've already agreed on one, tap just that one.</p>
       <div className="days" role="group" aria-label="Nights you can make">
-        {comingDays(s.today, 1).filter((on) => on !== s.night?.on).map((on) => (
+        {offered.map((on) => (
           <button key={on} type="button" className="btn" aria-pressed={days.includes(on)} onClick={() => setDays(days.includes(on) ? days.filter((d) => d !== on) : [...days, on])}>
             {dayText(on, s.today)}
             <Clashes on={on} at={at} />

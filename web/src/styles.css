@@ -1025,7 +1025,7 @@ main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(aut
 .votes > button.yes { background: var(--main); color: var(--on-main); }
 .votes > button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--page), 0 0 0 7px var(--ink); }
 .votes > button:active { transform: scale(0.97); }
-.pillbar { --ink: #2b1020; --soft: #f3dfae; --title: #c8203a; position: absolute; z-index: 1; top: calc(1rem + var(--notch)); left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #fff7e0; color: var(--ink); border-radius: 999px; padding: 0 1.125rem; min-height: 3rem; }
+.pillbar { --ink: #2b1020; --soft: #f3dfae; --title: #c8203a; position: absolute; z-index: 1; top: calc(1rem + var(--notch)); left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; background: #fff7e0; color: var(--ink); border-radius: 999px; padding: 0.25rem 0.25rem 0.25rem 1.125rem; min-height: 3.25rem; }
 .pillbar > .meter { flex: 0 1 9rem; }
 
 /* Ratings: a tower of popcorn on each box. --w is each person's share of the width. */
