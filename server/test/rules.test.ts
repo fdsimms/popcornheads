@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, whereChoices, topOf, winnerOf,
+  addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, votingEarly, whereChoices, topOf, winnerOf,
 } from "../../shared/rules.ts";
 import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -241,4 +241,12 @@ describe("where something is", () => {
     expect(whereChoices("NBC", services)).toMatchObject({ picked: "NBC", own: "NBC" });
     expect(whereChoices("", services)).toMatchObject({ picked: "", own: "" });
   });
+});
+
+it("calls a vote early while there's more than a night left, or no telling", () => {
+  const t = { kind: "show" as const, episodes: 8, perNight: 2, nights: 4 };
+  expect(votingEarly(t, 5)).toBe(true);
+  expect(votingEarly(t, 6)).toBe(false);
+  expect(votingEarly({ ...t, episodes: null }, 0)).toBe(true);
+  expect(votingEarly({ kind: "game", episodes: null, perNight: 1, nights: 3 }, 2)).toBe(false);
 });

@@ -90,6 +90,20 @@ describe("the vote", () => {
     expect(s.round).toMatchObject({ state: "voting", voted: [] });
     expect(s.round!.options).toHaveLength(5);
   });
+  it("can be called off by anyone while something is on", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await a.Cam.post("/api/round/vote", { title: await optionNamed(a, "Ben's idea"), vote: "want" });
+    expect((await a.Ben.post("/api/round/off")).round).toBeNull();
+    expect(await a.Ben.no("/api/round/off")).toBe("There's no vote open.");
+    expect((await a.Ana.post("/api/round")).round).toMatchObject({ state: "voting", voted: [] });
+  });
+  it("stays when nothing is on, since it's how the next thing gets chosen", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", idea("Low Tide"));
+    await a.Ana.post("/api/round");
+    expect(await a.Ana.no("/api/round/off")).toBe("Nothing is on, so this vote is for what you do next. Finish it or vote again.");
+  });
   it("picks a winner by itself, without using up anyone's turn", async () => {
     const a = await midSeason();
     await a.Ana.post("/api/round");
