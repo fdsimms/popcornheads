@@ -65,7 +65,7 @@ export function Answering({ q, put, onPut, happened = false }: { q: Question; pu
   const { person } = useApp();
   const kind = q.kind ?? null, label = happened ? "What happened" : "Your guess", left = stillToPick(kind, put, happened);
   if (kind === "own") return <textarea rows={2} maxLength={MOST_ASK} aria-label={label} placeholder="e.g. They all go home" value={(put as string | null) ?? ""} onChange={(e) => onPut(e.target.value)} />;
-  const picks = put as number[] | null, never = happened && kind === "when" ? "It didn't happen" : noneText(kind);
+  const picks = put as number[] | null, never = noneText(kind, happened);
   if (kind === "many") return <Counter label={label} value={picks?.[0] ?? null} most={MOST_COUNT} onPick={(n) => onPut(n === null ? null : [n])} />;
   if (kind === "when") {
     return (
@@ -95,7 +95,7 @@ export function JustHappened({ t, episode }: { t: Title; episode: number | null 
         <span className="b">{q.words}</span>
         <span role="status">{q.marked === undefined ? "The others won't hear about it until they've seen it." : `You said ${minutesText(q.marked)}.`}</span>
       </div>
-      <button className="btn" disabled={busy} onClick={() => void act(`/questions/${q.id}/mark`, q.marked === undefined ? {} : { off: true })}>{q.marked === undefined ? "It just happened" : "Undo"}</button>
+      <button className="btn" disabled={busy} onClick={() => void act(`/questions/${q.id}/mark`, q.marked === undefined ? {} : { off: true })}>{q.marked === undefined ? "Just happened" : "Undo"}</button>
     </div>
   ));
 }
@@ -147,7 +147,7 @@ export function WordsField({ kind, words, onWords, example, season = false }: { 
         </div>
       )}
       {!season && (words.trim() === MOST_THROWN || words.trim() === MOST_SAID) && <p>The app counts this one when you start an episode together.</p>}
-      {kind === "when" && <p>While you watch together, anyone can tap “It just happened”, and that fills in the minute.</p>}
+      {kind === "when" && <p>While you watch together, anyone can tap “Just happened”, and that fills in the minute.</p>}
     </>
   );
 }

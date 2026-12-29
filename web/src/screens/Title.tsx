@@ -144,15 +144,15 @@ function Waiting({ t }: { t: OneTitle }) {
     <>
       {adder && (t.why || mine) && (
         <div className="tight">
-          {t.why && !saying && <Speech who={adder}><span className="b">{mine ? "Why you added it" : `Why ${name(adder.id)} added it`}</span><span>{t.why}</span></Speech>}
+          {t.why && !saying && <Speech who={adder}><span className="b">{mine ? "Your reason" : `${name(adder.id)}'s reason`}</span><span>{t.why}</span></Speech>}
           {mine && (saying
-            ? <Line label="Why did you add it?" value={t.why ?? ""} example="e.g. It's only six episodes" save={why} close={() => setSaying(false)} />
-            : <button className={t.why ? "link" : "btn"} onClick={() => setSaying(true)}>{t.why ? "Change what you said" : "Say why you added it"}</button>)}
+            ? <Line label="Why this one?" value={t.why ?? ""} example="e.g. It's only six episodes" save={why} close={() => setSaying(false)} />
+            : <button className={t.why ? "link" : "btn"} onClick={() => setSaying(true)}>{t.why ? "Change what you said" : "Say why you added this"}</button>)}
         </div>
       )}
-      {t.hasAbout && <Part head="What it's about"><WhatAbout key={t.season} t={t} /></Part>}
-      {t.kind === "game" && <Part head="Who has it"><Have t={t} /></Part>}
-      <Part head="About it">
+      {t.hasAbout && <Part head="Description"><WhatAbout key={t.season} t={t} /></Part>}
+      {t.kind === "game" && <Part head="Who has a copy"><Have t={t} /></Part>}
+      <Part head="Details">
         <Facts
           rows={[
             ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date yet"}</span>],
@@ -171,15 +171,15 @@ function Waiting({ t }: { t: OneTitle }) {
       </Part>
       {idea && (
         <div className="stack">
-          {!t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.${s.now ? ` ${s.now.name} moves to Also on.` : ""}`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
-          <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Change it"}</button>
+          {!t.notOut && <Sure ask="Start without a vote" warn={`${t.name} goes on Now, and nobody votes.${s.now ? ` ${s.now.name} moves to Also on.` : ""}`} yes="Start" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
+          <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Edit"}</button>
           {open && (
             <Rows>
               {t.kind === "show" && <SeasonRow t={t} more={more} idea={idea} />}
               {t.kind !== "game" && <WhereRow t={t} />}
-              <Does head={t.notOut ? "It's out" : "It isn't out yet"} icon={t.notOut ? ICONS.check : ICONS.moon} disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })} />
+              <Does head={t.notOut ? "Mark as out" : "Mark as not out"} icon={t.notOut ? ICONS.check : ICONS.moon} disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })} />
               {s.keeper && !DEMO && t.kind === "show" && <div><A href={`/drawings/${t.id}`}><Said head="See the art checklist" /><Icon d={ICONS.next} size={20} /></A></div>}
-              {(mine || t.addedBy === null) && <Does head="Remove it" icon={ICONS.trash} disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }} />}
+              {(mine || t.addedBy === null) && <Does head="Remove" icon={ICONS.trash} disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }} />}
             </Rows>
           )}
         </div>
@@ -219,7 +219,7 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
           </div>
         </Part>
       )}
-      <Part head="About it">
+      <Part head="Details">
         <Rows>
           {game ? <CopyRow t={t} /> : <WhereRow t={t} />}
           {copies.length > 0 && <Says head="Copies" now={copies} />}
@@ -239,7 +239,7 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
             </Rows>
           )}
           <Rows>
-            {!aside && <SureRow ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep it on" onYes={() => void act("/break")} />}
+            {!aside && <SureRow ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep going" onYes={() => void act("/break")} />}
             {stop}
           </Rows>
         </Part>
@@ -256,7 +256,7 @@ function Aside({ t }: { t: OneTitle }) {
     <div className="stack">
       <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>{s.now ? "Switch to this" : t.kind === "game" ? "Start playing again" : "Start watching again"}</button>
       {s.now && <span>{s.now.name} moves to Also on, and the nights you've set are for {t.name}.</span>}
-      {t.back?.length === 10 ? <span className="b">{backText(t.back, s.today)}</span> : <Field label="When is it back?" optional>
+      {t.back?.length === 10 ? <span className="b">{backText(t.back, s.today)}</span> : <Field label={`When does ${t.name} come back?`} optional>
         {(id) => (
           <select id={id} value={t.back ?? ""} onChange={(e) => void act(`/titles/${t.id}/back`, { month: e.target.value || null })}>
             <option value="">Pick a month</option>
@@ -304,7 +304,7 @@ function Episodes({ t, nameOf, back, aside }: { t: OneTitle; nameOf: (n: number)
 /** What stopping it says, here and on Now. */
 export const stopping = (t: OneTitle) => ({
   ask: t.kind === "game" ? "Stop playing this" : t.kind === "show" ? "Stop watching this" : "Stop this",
-  warn: `${t.name} moves to History as something you stopped partway through.`, yes: "Stop it", no: "Keep going",
+  warn: `${t.name} moves to History as something you stopped partway through.`, yes: "Stop", no: "Keep going",
 });
 
 // ===== Finished =====
@@ -331,7 +331,7 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
         </Part>
       )}
       {!!more?.seasons.length && <Part head="More seasons">{more.seasons.map((x) => <Season key={x.number} t={t} x={x} here={here} />)}</Part>}
-      <Part head="About it">
+      <Part head="Details">
         {t.hasAbout && <WhatAbout t={t} />}
         <Facts
           rows={[
@@ -347,7 +347,7 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
         />
       </Part>
       <Sure
-        ask="Remove it from History" yes="Remove it" no="Keep it"
+        ask="Remove from History" yes="Remove" no="Keep"
         warn={`This deletes ${listText(lost)}.${asked.some((q) => q.prize) ? " Prizes people have won stay theirs." : ""} It can't be undone.`}
         onYes={async () => { if (await act(`/past/${t.id}/remove`)) go("/history"); }}
       />
@@ -369,7 +369,7 @@ function Season({ t, x, here }: { t: OneTitle; x: ShowMore["seasons"][number]; h
       </span>
       {x.id ? <A href={titlePath({ id: x.id }, here)} className="btn">{at}</A> : (
         <span className="season-add">
-          <button className="btn main" disabled={busy} onClick={() => add(false)}>Put it on the Shelf</button>
+          <button className="btn main" disabled={busy} onClick={() => add(false)}>Add to the shelf</button>
           {x.out && <button className="link" disabled={busy} onClick={() => add(true)} aria-label={`Already watched season ${x.number}`}>Already watched this</button>}
         </span>
       )}

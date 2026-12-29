@@ -86,8 +86,8 @@ describe("each kind of question", () => {
     expect(prizeWords(null, false).won).toBe("got the most right");
   });
   it("has words for picking nothing", () => {
-    expect((["leaves", "two", "us", "when", null] as const).map((k) => pickedText(k, PEOPLE, []))).toEqual([["Nobody"], ["Nobody"], ["Nobody"], ["It doesn't happen"], ["None of these"]]);
-    expect([pickedText("many", [], [7]), pickedText("when", [], [1]), pickedText("person", PEOPLE, [0])]).toEqual([["7"], ["1 minute in"], ["Bo"]]);
+    expect((["leaves", "two", "us", "when", null] as const).map((k) => pickedText(k, PEOPLE, [], false))).toEqual([["Nobody"], ["Nobody"], ["Nobody"], ["Never happens"], ["None of these"]]);
+    expect([pickedText("many", [], [7], false), pickedText("when", [], [1], false), pickedText("person", PEOPLE, [0], true), pickedText("when", [], [], true)]).toEqual([["7"], ["1 minute in"], ["Bo"], ["Never happened"]]);
   });
   it("comes with something to ask, and a list there's enough in", () => {
     for (const [kind, k] of Object.entries(KINDS)) {

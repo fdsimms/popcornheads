@@ -69,7 +69,7 @@ export function MyCalendar() {
       {phone && (
         <>
           <span className="b">Connected to your iPhone's calendars</span>
-          <Sure ask="Disconnect your iPhone's calendars" warn="Your busy times from it are deleted." yes="Disconnect" no="Keep it" onYes={() => void act("/calendar/off", { source: "phone" })} />
+          <Sure ask="Disconnect your iPhone's calendars" warn="Your busy times from it are deleted." yes="Disconnect" no="Stay connected" onYes={() => void act("/calendar/off", { source: "phone" })} />
         </>
       )}
       {!phone && app && phoneCalendar && <button className="btn" disabled={asking} onClick={() => void fromPhone()}>Use this iPhone's calendars</button>}
@@ -78,18 +78,18 @@ export function MyCalendar() {
         <>
           <span className="b">Connected with a calendar link</span>
           {link.failed && <p role="status">Couldn't read it the last time. If this stays, disconnect it and paste the link again.</p>}
-          <Sure ask="Disconnect the link" warn="The link and what was read from it are deleted." yes="Disconnect" no="Keep it" onYes={() => void act("/calendar/off", { source: "link" })} />
+          <Sure ask="Disconnect the link" warn="The link and what was read from it are deleted." yes="Disconnect" no="Stay connected" onYes={() => void act("/calendar/off", { source: "link" })} />
         </>
       ) : (
         <form className="stack" onSubmit={connect}>
           <Field label="Private calendar link" hint="It can read that whole calendar, and this app keeps it so it can check for changes.">{(id) => <input id={id} type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="e.g. https://calendar.google.com/calendar/ical/..." required autoComplete="off" />}</Field>
           <details>
-            <summary>Where to find it</summary>
+            <summary>Where to find the link</summary>
             <p>Google Calendar, on a computer: Settings, pick your calendar, then copy "Secret address in iCal format".</p>
             <p>iCloud: in Calendar, share a calendar, turn on Public Calendar and copy the link. Anyone who has that link can see the calendar.</p>
             <p>Outlook: Settings, Calendar, Shared calendars, publish your calendar and copy the ICS link.</p>
           </details>
-          <button className="btn main" disabled={busy}>Connect it</button>
+          <button className="btn main" disabled={busy}>Connect</button>
         </form>
       )}
     </section>

@@ -37,7 +37,7 @@ export interface WeeklyAsk {
   pass: boolean;
   /** What there is to pick from, for "What happens". Empty for the rest. */
   list: string[];
-  /** How long an episode is, for "When it happens", when that's known. */
+  /** How long an episode is, for "When something happens", when that's known. */
   minutes: number | null;
 }
 /** How they were set up before there were kinds. A page that was opened then still reads this, and sends it. */

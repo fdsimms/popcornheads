@@ -15,7 +15,7 @@ export function WhereOnPick({ value, onChange }: { value: string; onChange: (whe
   const { picked } = whereChoices(value, s.group.services);
   const options = (list: string[]) => list.map((x) => <option key={x} value={x}>{x}</option>);
   return (
-    <Field label="Where is it?" optional>
+    <Field label="Where to watch" optional>
       {(id) => (
         <>
           <select id={id} value={typing ? ELSE : picked} onChange={(e) => (setTyping(e.target.value === ELSE), onChange(e.target.value === ELSE ? "" : e.target.value))}>
@@ -29,7 +29,7 @@ export function WhereOnPick({ value, onChange }: { value: string; onChange: (whe
             ) : options(others)}
             <option value={ELSE}>Somewhere else</option>
           </select>
-          {typing && <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="Where else is it?" placeholder="e.g. Crunchyroll" maxLength={40} autoFocus />}
+          {typing && <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="Somewhere else to watch" placeholder="e.g. Crunchyroll" maxLength={40} autoFocus />}
         </>
       )}
     </Field>

@@ -40,7 +40,7 @@ paths:
   `server/src/cast.ts`, and gets a case in `server/test/kinds.test.ts`.
   - When two people leave, naming either is right (the owner's choice, 29 December 2026, over having to name both). The same goes for every kind where one person is picked.
   - What somebody wrote in their own words is as much their answer as a pick is, and `questionsFor` holds it back the same way. They're voted on with or without a prize.
-  - What was marked with "It just happened", or counted by the app, gives away what happened. It's only told to whoever marked it, and to anyone who has seen it, for saying what happened.
+  - What was marked with "Just happened", or counted by the app, gives away what happened. It's only told to whoever marked it, and to anyone who has seen it, for saying what happened.
   - What suits a show comes from what the lookup says it is (`suits`), and never from what has happened in it. The names it fills in can give away who turns up later, so
     that's a button with a warning.
   - A page from before there were kinds gets numbers as answers to pick from, and isn't told of the ones in people's own words (`KNOWS_KINDS`), because it would have nowhere to type.

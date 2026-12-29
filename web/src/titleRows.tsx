@@ -79,7 +79,7 @@ export function Counts({ head, value, min, max, path, body }: { head: string; va
 export function WhereRow({ t }: { t: Title }) {
   const missing = useMissing()(t);
   return (
-    <Folds head={t.whereOn ? "On" : "Where is it?"} now={t.whereOn || "Not sure"} more={missing && <span className="b">{missing}</span>}>
+    <Folds head={t.whereOn ? "On" : t.kind === "other" ? "Where" : "Where to watch"} now={t.whereOn || "Not sure"} more={missing && <span className="b">{missing}</span>}>
       {(close) => <WhereForm t={t} close={close} />}
     </Folds>
   );
@@ -87,10 +87,10 @@ export function WhereRow({ t }: { t: Title }) {
 /** Whether you have a game, and on what. */
 export function CopyRow({ t }: { t: Title }) {
   const { value, choices, pick } = useCopy(t);
-  return <Picks head="Do you have it?" now={value === "?" ? "No answer" : choices.find(([v]) => v === value)![1]} value={value} choices={value === "?" ? [["?", "Pick one", true], ...choices] : choices} onPick={pick} />;
+  return <Picks head="Do you have a copy?" now={value === "?" ? "No answer" : choices.find(([v]) => v === value)![1]} value={value} choices={value === "?" ? [["?", "Pick one", true], ...choices] : choices} onPick={pick} />;
 }
 /** Behind a tap, for what's on. */
-export const AboutRow = ({ t }: { t: Title }) => <Folds key={t.season} head="What's it about?" keep>{() => <WhatAbout t={t} />}</Folds>;
+export const AboutRow = ({ t }: { t: Title }) => <Folds key={t.season} head="Description" keep>{() => <WhatAbout t={t} />}</Folds>;
 
 /** Which season it is. One that was added by name has no list of seasons, so it's counted to. `idea` is for one on the shelf. */
 export function SeasonRow({ t, more, idea }: { t: Title & { hasAbout: boolean }; more: ShowMore | null; idea: boolean }) {

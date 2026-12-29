@@ -298,7 +298,7 @@ const open = (ctx: Ctx, id: string) =>
 /** What somebody guessed, in words. */
 const guessText = (ctx: Ctx, q: QuestionRow) => (person: string) => {
   const g = guessesTo(ctx, q.id).find((x) => x.person_id === person)!;
-  return g.wrote !== null ? [g.wrote] : pickedText(q.kind, choicesOn(ctx, q), listIn(g.picks!));
+  return g.wrote !== null ? [g.wrote] : pickedText(q.kind, choicesOn(ctx, q), listIn(g.picks!), false);
 };
 /**
  * Gives the prize to whoever was closest, or has everyone vote on it when some of them tied. What's guessed in people's own words is voted on with no

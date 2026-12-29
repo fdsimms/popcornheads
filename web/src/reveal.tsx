@@ -57,25 +57,25 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
 
   const prize = q.prize ? prizeFor(t) : null, won = people.filter((p) => !now.out.includes(p.id)), others = won.filter((p) => p.id !== me.id), iWon = others.length < won.length;
   const { kind } = of, few = isFew(of), own = kind === "own";
-  const words = (n: number) => (n === NONE ? (noneText(kind) ?? "None of these") : answerText(kind, choices, n));
+  const words = (n: number) => (n === NONE ? (noneText(kind, true) ?? "None of these") : answerText(kind, choices, n));
   /** Whether they said this one would happen. */
   const said = (p: Person, n: number) => (n === NONE ? !guesses[p.id].length : guesses[p.id].includes(n));
   const big = voting ? (own ? "Whose was the closest?" : "It's a tie!") : wonText({ me: iWon, others: others.map((p) => p.name), all: won.length === s.people.length, prize: q.prize, near: !right });
   const mine = guesses[me.id];
   const mayVote = !!q.vote?.voters.includes(me.id) && !q.vote.mine;
-  const small = voting ? `${mayVote ? "Vote" : "The others are voting"} on ${!q.prize ? "it" : `who gets ${prize ? `the ${called(prize)}` : "the prize"}`}`
+  const small = voting ? `${mayVote ? "Vote" : "The others are voting"}${!q.prize ? "" : ` on who gets ${prize ? `the ${called(prize)}` : "the prize"}`}`
     : iWon && prize ? `You get the ${called(prize)}`
     : !won.length ? nobodyText(of)
-    : tied ? (own ? (won.length > 1 ? "Everyone voted, and it was a tie" : "Everyone voted on it") : won.length > 1 ? "It was a tie, and so was the vote" : "It was a tie, so it went to a vote")
+    : tied ? (own ? (won.length > 1 ? "Everyone voted, and it was a tie" : "Everyone voted") : won.length > 1 ? "It was a tie, and so was the vote" : "It was a tie, so it went to a vote")
     : !right ? `${nobodyText(of)}${won.length > 1 ? "" : ", so the closest guess wins"}`
     : iWon || !mine || own ? null
-    : few ? scoreText(of, mine, true) : `You guessed ${mine.length || kind === "when" ? pickedText(kind, choices, mine)[0] : noneText(kind)?.toLowerCase()}`;
+    : few ? scoreText(of, mine, true) : `You guessed ${mine.length ? pickedText(kind, choices, mine, false)[0] : kind === "when" ? "that it never happens" : noneText(kind, false)?.toLowerCase()}`;
   const told = now.is === "told";
   /** How I'm doing, for when there's nobody to look at. Of a few that can be right, the ones I left out say nothing. With one, it waits until all of it has been told. */
   const doing = !doors || !told || !mine ? null
-    : few ? (kind !== null && !said(me, now.answer!) ? null : `You got it ${said(me, now.answer!) === now.yes ? "right" : "wrong"}`)
+    : few ? (kind !== null && !said(me, now.answer!) ? null : `You were ${said(me, now.answer!) === now.yes ? "right" : "wrong"}`)
     : moments.filter((m) => m.is === "told").at(-1) !== now ? null
-    : !offBy(of, mine) ? "You got it right" : own ? null : scoreText(of, mine, true);
+    : !offBy(of, mine) ? "You were right" : own ? null : scoreText(of, mine, true);
   // Behind doors there's only who a flashback is of, and then whoever won.
   const past = now.is === "past" ? people.find((p) => p.id === now.who)! : null, open = !!doors && (now.is === "doors" || now.is === "tie" || end);
   // Whoever tied and wasn't voted for is still there at the end, only not lit up.
@@ -118,7 +118,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
             {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.6}>{t.name}</Name></div>}
           </div>
         ) : past ? (
-          <Caption key={past.id} who={name(past.id)} did={memory!.did} picked={pickedText(kind, choices, guesses[past.id])} />
+          <Caption key={past.id} who={name(past.id)} did={memory!.did} picked={pickedText(kind, choices, guesses[past.id], false)} />
         ) : now.is === "doors" ? null : now.is === "tie" ? (
           <div key="tie" className="placard">
             <Name as="span" most={2.6}>{own ? "Whose was the closest?" : "It's a tie!"}</Name>

@@ -63,7 +63,7 @@ export function OutfitCode({ on, theirs, sets, label, keep, onPick }: { on: Outf
               <p>Tap {keep} to keep it.</p>
             </div>
           )}
-          <button className="btn">Put it on</button>
+          <button className="btn">Wear this</button>
         </form>
       )}
     </>

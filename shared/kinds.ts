@@ -15,7 +15,7 @@ export const KINDS: Record<AnswerKind, AboutKind> = {
   many: { name: "How many", eg: ["How many people cry?", "How many times does somebody fall over?"], wins: "Whoever's number is the closest." },
   own: { name: "In your own words", eg: ["What's the last line?", "How does it end?"], wins: "Everyone votes on whose is the closest. Nobody can vote for themselves." },
   list: { name: "What happens", eg: ["Which of these happen?"], wins: "Whoever picked the most that happen." },
-  when: { name: "When it happens", eg: ["When's the first kiss?", "When does the first person cry?"], wins: "Whoever's minute is the closest. If it never happens, anyone who said so." },
+  when: { name: "When something happens", eg: ["When's the first kiss?", "When does the first person cry?"], wins: "Whoever's minute is the closest. If it never happens, anyone who said so." },
   two: { name: "Pick two people", eg: ["Who kisses?", "Who gets engaged?", "Who has a fight?"], wins: "Anyone with both right. If nobody has both, one is enough." },
   us: { name: "One of us", eg: ["Which of us cries first?", MOST_THROWN, MOST_SAID], wins: "Anyone who picked the right person." },
   leaves: { name: "Who leaves", eg: ["Who goes home?", "Who gets voted off?"], wins: "Anyone who named somebody who left. If two people leave, either name is right." },
@@ -43,10 +43,10 @@ export function howTo(kind: AnswerKind | null, one: boolean, happened: boolean):
 
 /** How its prize is won, before anybody has: what to do, who that is, who it was, and what happens when that isn't one person. */
 export function prizeWords(kind: AnswerKind | null, one: boolean): { win: string; wins: string; won: string; tie: string } {
-  const vote = "everyone votes on who gets it";
+  const vote = "everyone votes on the winner";
   if (kind === "own") return { win: "Be the closest", wins: "is the closest", won: "was the closest", tie: "Everyone votes on whose is the closest" };
-  if (kind === "many" || kind === "when") return { win: "Be the closest", wins: "is the closest", won: "was the closest", tie: `If it's a tie, ${vote}` };
-  if (kind === null ? !one : kind === "two" || kind === "list") return { win: "Get the most right", wins: "gets the most right", won: "got the most right", tie: `If it's a tie, ${vote}` };
+  if (kind === "many" || kind === "when") return { win: "Be the closest", wins: "is the closest", won: "was the closest", tie: `If there's a tie, ${vote}` };
+  if (kind === null ? !one : kind === "two" || kind === "list") return { win: "Get the most right", wins: "gets the most right", won: "got the most right", tie: `If there's a tie, ${vote}` };
   return { win: "Guess right", wins: "guesses right", won: "guessed right", tie: `If nobody does, ${vote}` };
 }
 

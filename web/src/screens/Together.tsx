@@ -38,7 +38,7 @@ export function Together() {
         <main>
           <p>{s.group.ownCountdown ? "On the day of a night, everyone can get ready here, count down together and press play." : "On the day of a night, everyone can get the same countdown here and press play at the same time."}</p>
           <A href="/" className="btn main">{s.visit ? "See your night" : "Back to Now"}</A>
-          {!DEMO && !s.visit && <OpenDemo label="Try it with pretend people" />}
+          {!DEMO && !s.visit && <OpenDemo label="Try with pretend people" />}
         </main>
       </Page>
     );
@@ -147,7 +147,7 @@ function BeforeIt({ t }: { t: Going }) {
   return (
     <section className="prompts">
       {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed yet", ...(q.prize ? ["The closest guess wins a prize"] : [])]} />)}
-      {canAsk(s, t.title) && <A href={askPath(t.title, { back: "/together" })} className="link">Ask everyone something about it</A>}
+      {canAsk(s, t.title) && <A href={askPath(t.title, { back: "/together" })} className="link">Ask everyone a question</A>}
     </section>
   );
 }
@@ -169,12 +169,12 @@ function Spot({ t, asking }: { t: Going; asking: boolean }) {
     <div className="note">
       <TimeForm
         label="What does your TV say?"
-        hint={asking ? `Everyone will go to that instead of ${clockText(t.position)}. Leave it if it's the same.` : "Everyone will go to that."}
+        hint={asking ? `Everyone will go to that instead of ${clockText(t.position)}. Tap No change if yours says the same.` : "Everyone will go to that."}
         button="Use this time"
         disabled={busy}
         onTime={async (position) => (await act("/together/time", { position })) && setOpen(false)}
       >
-        <button type="button" className="btn" onClick={() => setOpen(false)}>Leave it</button>
+        <button type="button" className="btn" onClick={() => setOpen(false)}>No change</button>
       </TimeForm>
     </div>
   );
@@ -182,7 +182,7 @@ function Spot({ t, asking }: { t: Going; asking: boolean }) {
 
 /** For ending it, without waiting for somebody to say how far the group got. */
 function Over({ t, talk }: { t: Going; talk: Talk }) {
-  if (talk.done) return <A href={afterPath(t.title, t.episode)} className="link">Talk about it</A>;
+  if (talk.done) return <A href={afterPath(t.title, t.episode)} className="link">Talk about {thing(t.title, t.episode)}</A>;
   if (!talk.place || (!talk.place.position && talk.place.startsAt === null)) return null;
   return <RollCredits t={t.title} episode={t.episode} />;
 }
@@ -209,7 +209,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
     return (
       <Plain t={t} live={live}>
         {talk.done ? <p>You've finished this one.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
-        {talk.done && <A href={afterPath(t.title, t.episode)} className="btn main">Talk about it</A>}
+        {talk.done && <A href={afterPath(t.title, t.episode)} className="btn main">Talk about {thing(t.title, t.episode)}</A>}
         {talk.done && <A href={creditsPath(t.title, t.episode)} className="btn">Roll credits</A>}
         {talk.done && <A href={talkPath(t.title, t.episode)} className="btn">What everyone said</A>}
         {onward}
@@ -227,7 +227,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       cue={!t.ownCountdown}
       held="Your TV is stopped for the ads. What the others say will wait."
       stop="Ads are on"
-      resume="It's back on"
+      resume="Ads are over"
       mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
       word={(p, at, now) => {
         if (p.id === s.me.id) return held ? "Ad break" : "";

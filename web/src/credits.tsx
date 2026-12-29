@@ -129,7 +129,7 @@ function After({ talk }: { talk: Talk }) {
     <Page of={t}>
       <Back title="The end" />
       <main>
-        <A href={afterPath(t, episode)} className="btn main tall">Talk about it</A>
+        <A href={afterPath(t, episode)} className="btn main tall">Talk about {thing(t, episode)}</A>
         {asking && (
           <section className="stack">
             <h2>What cosmetics would you like to see added from episode {episode}?</h2>
@@ -183,9 +183,9 @@ function Suggest({ t, episode }: { t: Title; episode: number }) {
   };
   return (
     <div className="note stack">
-      <Field label="What should it be?">{(id) => <textarea id={id} rows={2} maxLength={MOST_WANTED_WORDS} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. The captain's hat" />}</Field>
-      <Choice small label="Where does it go?" value={place} options={PLACES.map(([id, label]) => [id, label])} onPick={setPlace} />
-      <button type="button" className="btn main" disabled={busy || !words.trim() || !place} onClick={() => void save()}>Suggest it</button>
+      <Field label="What would you like to see?">{(id) => <textarea id={id} rows={2} maxLength={MOST_WANTED_WORDS} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. The captain's hat" />}</Field>
+      <Choice small label="Where does this go?" value={place} options={PLACES.map(([id, label]) => [id, label])} onPick={setPlace} />
+      <button type="button" className="btn main" disabled={busy || !words.trim() || !place} onClick={() => void save()}>Suggest</button>
       <button type="button" className="link" onClick={() => setOpen(false)}>Cancel</button>
     </div>
   );

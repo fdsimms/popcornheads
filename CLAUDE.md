@@ -72,6 +72,18 @@ The full rules are in the files below. This much applies wherever something from
   is pulled past its end. Two drawings that meet overlap by a few pixels, or a line of what's behind them shows. Whatever comes up under a finger that's
   held down can't be selectable, or Copy and Look Up open over it (`body:has(.beside)`, `styles.css`). The PR says what wasn't tried on an iPhone.
 
+## Making it move smoothly
+
+- **Anything that moves is played in WebKit before it's called smooth** (the owner asked for this to be written down, 29 December 2026). Every iPhone draws with it. Chromium had 57 frames a second of a way in
+  that was janky on the owner's phone, where WebKit had 8 to 26. The PR has the numbers from before and after.
+- **How to run it here:** `apt-get install webkit2gtk-driver xvfb`, and start `WebKitWebDriver` with a `DISPLAY` and `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Then what's drawn is on threads of its own.
+- **Measure how much is drawn again, not only frames:** the time that the `SkiaCPUWorker` threads of its page process take (`/proc/<pid>/task`). `llvmpipe` only stands in for a graphics chip, which a phone has. Play it many
+  times, because the page isn't the same each time: The Jungle was a lot slower whenever somebody was napping in the lean-to underneath, and at
+  night it was more than twice the work. Record it while it plays, too. Stills can all look right.
+- **Find the cause by taking one thing away at a time, and check that it's gone.** The app's security policy drops a `<style>` that a test adds, and says nothing. `document.adoptedStyleSheets` works.
+- **Moving a whole element costs next to nothing, and anything that moves inside a drawing has all of that drawing drawn again.** So what moves by itself is in a drawing of its own, no bigger than it is.
+- **What nobody can see is drawn as well**, behind something else or at `opacity: 0`, so it has to stop. So is an animation from something to the same thing. And `clip-path` isn't moved in step with what's in it.
+
 ## Working with the owner
 
 - **Mock up a new screen or a layout change as an Artifact, and let the owner pick before building it.** The PR says `Mock: <shown and picked>` or
@@ -111,6 +123,8 @@ commit messages and PR descriptions included. One fact per line, never joined wi
 placeholder is only an example ("e.g. Severance").
 
 - **Don't add a line that says what a button already shows.** Explain only what can't be seen, such as why a button is off.
+- **Don't put "it" in a heading, a button or a label.** Name the thing, or leave the word out: "Details", "Remove", "Where to watch", never "About it", "Remove it"
+  or "Where is it?". A sentence that has already named the thing can use it, and so can what people really say ("Can you make it?", "Loved it").
 - **A status says what hasn't happened** ("Not rated", "No answer"), never "Not yet".
 
 ## Pull requests

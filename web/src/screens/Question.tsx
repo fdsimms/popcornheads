@@ -94,7 +94,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
 }
 function Remove({ q, back }: { q: Asked; back: string }) {
   const { act } = useApp();
-  return <Sure ask="Remove this question" warn="This deletes it, and everyone's guesses. It can't be undone." yes="Remove it" no="Keep it" onYes={async () => { if (await act(`/questions/${q.id}/remove`)) go(back); }} />;
+  return <Sure ask="Remove this question" warn="This deletes it, and everyone's guesses. It can't be undone." yes="Remove" no="Keep" onYes={async () => { if (await act(`/questions/${q.id}/remove`)) go(back); }} />;
 }
 
 /** Nobody can change theirs now, and nobody has said what happened. */
@@ -121,7 +121,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
           <Yours q={q} />
         </>
       )}
-      {q.prize && <PrizeLine t={t} head="Still to be won" text={`It goes to whoever ${prizeWords(q.kind ?? null, q.one).won}`} />}
+      {q.prize && <PrizeLine t={t} head="Still to be won" text={`Goes to whoever ${prizeWords(q.kind ?? null, q.one).won}`} />}
       {/* How it all turns out isn't known until it's over, and somebody who's behind doesn't know yet either. */}
       <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || ((q.season || q.prize) && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
@@ -162,7 +162,7 @@ function Happened({ q, t, back }: { q: Asked; t: Title; back: string }) {
           <HowTo q={q} happened />
         </div>
         {q.answered && !q.answer && <p>Somebody has already said what happened. Saving this replaces it.</p>}
-        {q.counted && <p>{q.kind === "when" ? "The minute is from when somebody tapped “It just happened”." : "This is what the app counted while you watched."}</p>}
+        {q.counted && <p>{q.kind === "when" ? "The minute is from when somebody tapped “Just happened”." : "This is what the app counted while you watched."}</p>}
         <Answering q={q} put={put} onPut={setPut} happened />
         <button className="btn main tall" disabled={busy || !body || same} onClick={() => void save()}>Save what happened</button>
         <p>If this turns out to be wrong, anyone can change it{q.prize ? ", and the prize goes to whoever was closest" : ""}.</p>
@@ -195,7 +195,7 @@ function Everyone({ q, onPlay, holding = (p) => p }: { q: Asked; onPlay: (() => 
         </div>
       )}
       <Tally q={q} />
-      {onPlay && <button type="button" className="btn" onClick={onPlay}>Watch it again</button>}
+      {onPlay && <button type="button" className="btn" onClick={onPlay}>Watch again</button>}
       <A href={`/question/${q.id}/happened`} className="link">That isn't what happened</A>
     </>
   );
@@ -234,7 +234,7 @@ function Tie({ q, t, back, onPlay, onLook }: { q: Asked; t: Title; back: string;
           )}
         </div>
         {!vote ? (
-          <button className="btn main tall" disabled={busy} onClick={() => { onLook(); void act(`/questions/${q.id}/look`); }}>{q.prize ? "Show me who won" : "Show me whose it was"}</button>
+          <button className="btn main tall" disabled={busy} onClick={() => { onLook(); void act(`/questions/${q.id}/look`); }}>{q.prize ? "Show me who won" : "Show me whose was the closest"}</button>
         ) : (
           <>
             {may ? (
@@ -273,7 +273,7 @@ function Result({ q, t, won, back, onPlay }: { q: Asked; t: Title; won: string[]
   const whose = wonText({ me: won.includes(me.id), others: others.map((p) => p.name), all: won.length === s.people.length, prize: false, near: !right }).replace("!", "");
   const score = !guess ? null : own ? (won.length ? whose : null) : scoreText(of, guess, true), wearing = prize && me.outfit[prize.part] === prize.id;
   // How it went to somebody who hadn't got all of it right.
-  const why = q.tied ? (own ? (won.length > 1 ? "Everyone voted, and it was a tie." : "Everyone voted on it.") : won.length > 1 ? "It was a tie, and so was the vote." : "It was a tie, so it went to a vote.") : right || !won.length ? null : `${nobodyText(of)}, so it went to the closest guess.`;
+  const why = q.tied ? (own ? (won.length > 1 ? "Everyone voted, and it was a tie." : "Everyone voted.") : won.length > 1 ? "It was a tie, and so was the vote." : "It was a tie, so it went to a vote.") : right || !won.length ? null : `${nobodyText(of)}, so it went to the closest guess.`;
   const rest = <Everyone q={q} onPlay={onPlay} holding={holding} />;
   const item = q.weekly?.pass ? itemOn(t) : null;
   if (item && won.includes(me.id)) {
@@ -315,7 +315,7 @@ function Result({ q, t, won, back, onPlay }: { q: Asked; t: Title; won: string[]
               {others.length > 0 && <span>{listText(others.map((p) => p.name))} won it too.</span>}
             </div>
           </div>
-          {prize && !wearing && <button className="btn main tall" disabled={busy} onClick={async () => { if (await act("/me", { outfit: { ...me.outfit, [prize.part]: prize.id } })) go("/"); }}>Put it on</button>}
+          {prize && !wearing && <button className="btn main tall" disabled={busy} onClick={async () => { if (await act("/me", { outfit: { ...me.outfit, [prize.part]: prize.id } })) go("/"); }}>Wear this</button>}
           <A href={back} className={`btn${prize && !wearing ? "" : " main"}`}>{wearing ? "Done" : prize ? "Not now" : "Done"}</A>
           <h2>{q.words}</h2>
           {rest}

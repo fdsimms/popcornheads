@@ -29,7 +29,7 @@ export function AlsoOn() {
                 {farText(t) && <span>{farText(t)}</span>}
                 {t.back && <span className="g">{backText(t.back, s.today)}</span>}
               </A>
-              <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/start`)} aria-label={s.now ? `Switch to ${t.name}` : `Put ${t.name} on Now`}>{s.now ? "Switch" : "Put it on Now"}</button>
+              <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/start`)} aria-label={s.now ? `Switch to ${t.name}` : `Move ${t.name} to Now`}>{s.now ? "Switch" : "Move to Now"}</button>
             </div>
           ))}
         </>

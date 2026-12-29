@@ -90,7 +90,7 @@ export function Guess({ t, episode, talk }: { t: Title; episode: number | null; 
         <span>{mine}</span>
         <p>Everyone's guesses open once you've seen {thing(t, episode)}.</p>
         {already}
-        <button className="link" onClick={() => (setText(mine), setOpen(true))}>Change it</button>
+        <button className="link" onClick={() => (setText(mine), setOpen(true))}>Change</button>
       </div>
     );
   }
@@ -103,7 +103,7 @@ export function Guess({ t, episode, talk }: { t: Title; episode: number | null; 
         {(id) => <input id={id} autoComplete="off" placeholder="e.g. The clerk did it" maxLength={MOST_GUESS} value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
       {already}
-      <button className="btn" disabled={!text.trim()}>Seal it</button>
+      <button className="btn" disabled={!text.trim()}>Seal</button>
     </form>
   );
 }
@@ -148,7 +148,7 @@ function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => vo
       </div>
       <p>What the others say waits until your TV gets to the same minute.</p>
       {home.length > 0 && <p>This changes it for {listText(home.map((p) => p.name))} too, since you're watching the same TV.</p>}
-      <TimeForm label="If it's further off, type it" button="Use this time" onTime={async (position) => (await talk.send("place", { position })) && close()}>
+      <TimeForm label="Further off? Type the time" button="Use this time" onTime={async (position) => (await talk.send("place", { position })) && close()}>
         <button type="button" className="btn" onClick={close}>Done</button>
       </TimeForm>
     </div>

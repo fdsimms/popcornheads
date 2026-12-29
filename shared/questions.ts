@@ -165,11 +165,11 @@ export const lastLock = (t: Pick<Title, "kind" | "episodes" | "nights">) => (t.k
 
 export const minutesText = (n: number) => (n === 1 ? "1 minute in" : `${n} minutes in`);
 /** What picking nothing says, or null for a kind that has to have something. */
-export const noneText = (kind: AnswerKind | null) => (kind === null ? "None of these" : isNames(kind) || kind === "us" ? "Nobody" : kind === "when" ? "It doesn't happen" : null);
+export const noneText = (kind: AnswerKind | null, happened: boolean) => (kind === null ? "None of these" : isNames(kind) || kind === "us" ? "Nobody" : kind === "when" ? happened ? "Never happened" : "Never happens" : null);
 /** One answer, in words. */
 export const answerText = (kind: AnswerKind | null, choices: string[], n: number) => (kind === "many" ? String(n) : kind === "when" ? minutesText(n) : choices[n]);
 /** What was picked, as a list of names. */
-export const pickedText = (kind: AnswerKind | null, choices: string[], picks: number[]) => (picks.length ? picks.map((n) => answerText(kind, choices, n)) : [noneText(kind) ?? "Nothing"]);
+export const pickedText = (kind: AnswerKind | null, choices: string[], picks: number[], happened: boolean) => (picks.length ? picks.map((n) => answerText(kind, choices, n)) : [noneText(kind, happened) ?? "Nothing"]);
 
 /** How many days after it's over somebody is still told about a small question. */
 const DAYS = 14;

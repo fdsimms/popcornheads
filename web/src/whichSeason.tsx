@@ -8,7 +8,7 @@ import type { FoundSeason } from "../../shared/types.ts";
 export function FindSeason({ seasons, pick }: { seasons: FoundSeason[]; pick: (season: number) => void }) {
   return (
     <>
-      <h2>Which one is it?</h2>
+      <h2>Which season?</h2>
       {seasons.some((x) => x.about) && <p className="g">A description can give away the seasons before it.</p>}
       <p className="g">You can change it later on the show's page.</p>
       {seasons.map((x) => (

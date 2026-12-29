@@ -65,9 +65,9 @@ function Suggest({ t, title, at, back }: { t: Title; title: string; at: WornAt |
       <main>
         <span className="b">For {called(t)}</span>
         <p>{s.wants.drawer !== me.id && `${name(s.wants.drawer)} adds them. `}Everyone can see what you suggest once they've seen as far as you have.</p>
-        <Field label="What should it be?">{(id) => <textarea id={id} rows={3} maxLength={MOST_WANTED_WORDS} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. The captain's hat" />}</Field>
-        <Choice small label="Where does it go?" value={place} options={PLACES.map(([id, label]) => [id, label])} onPick={setPlace} />
-        <button type="button" className="btn main tall" disabled={busy || !words.trim() || !place} onClick={() => void save()}>Suggest it</button>
+        <Field label="What would you like to see?">{(id) => <textarea id={id} rows={3} maxLength={MOST_WANTED_WORDS} value={words} onChange={(e) => setWords(e.target.value)} placeholder="e.g. The captain's hat" />}</Field>
+        <Choice small label="Where does this go?" value={place} options={PLACES.map(([id, label]) => [id, label])} onPick={setPlace} />
+        <button type="button" className="btn main tall" disabled={busy || !words.trim() || !place} onClick={() => void save()}>Suggest</button>
       </main>
     </Page>
   );
@@ -110,7 +110,7 @@ function List() {
 function One({ x, from, mine }: { x: Wanted; from: string; mine: boolean }) {
   const { s, me, act, busy, name, person } = useApp();
   const by = person(x.by), wanted = x.too.includes(me.id), others = [x.by, ...x.too].filter((id) => id && id !== me.id).length;
-  const remove = (also: string) => <Sure ask="Remove" warn={`This takes it off the list for everyone.${also}`} yes="Remove it" no="Keep it" onYes={() => void act(`/wanted/${x.id}/remove`)} />;
+  const remove = (also: string) => <Sure ask="Remove" warn={`This takes it off the list for everyone.${also}`} yes="Remove" no="Keep" onYes={() => void act(`/wanted/${x.id}/remove`)} />;
   return (
     <article className="note stack">
       <div className="item">
@@ -131,7 +131,7 @@ function One({ x, from, mine }: { x: Wanted; from: string; mine: boolean }) {
       )}
       {mine ? (
         <div className="row fit">
-          <Sure main ask="It's ready" warn={others ? "This takes it off the list, and everyone who wanted it gets a message that they can try it on." : "This takes it off the list."} yes="It's ready" no="Not yet" onYes={() => void act(`/wanted/${x.id}/ready`)} />
+          <Sure main ask="Mark as ready" warn={others ? "This takes it off the list, and everyone who wanted it gets a message that they can try it on." : "This takes it off the list."} yes="Mark as ready" no="Not yet" onYes={() => void act(`/wanted/${x.id}/ready`)} />
           {remove(x.by && x.by !== me.id ? ` ${name(x.by)} won't get a message about it.` : "")}
         </div>
       ) : x.by === me.id ? remove("") : (

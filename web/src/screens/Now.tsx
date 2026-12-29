@@ -178,7 +178,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
             once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
           ) : (
             <button className="btn" onClick={() => setOpen(true)} disabled={busy}>
-              {once ? "Finish or stop it" : "Update progress"}
+              {once ? "Finish or stop" : "Update progress"}
             </button>
           )}
           {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />}
@@ -207,7 +207,7 @@ function Once({ t, asking, close }: { t: Title; asking: boolean; close: () => vo
     <div className="note stack">
       {asking && <h2>Did you do {t.name}?</h2>}
       <div className="row">
-        <button className="btn main" disabled={busy} onClick={() => void act("/finish")}>{asking ? "Yes" : "We did it"}</button>
+        <button className="btn main" disabled={busy} onClick={() => void act("/finish")}>{asking ? "Yes" : "We're done"}</button>
         {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: 0 })}>No, not yet</button> : <button className="btn" onClick={close}>Cancel</button>}
       </div>
     </div>
@@ -312,7 +312,7 @@ function Tonight() {
   return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
 }
 /** What's new about it, under its name. */
-const newsText = (r: Release) => (r.season ? (r.state === "out" ? `All of season ${r.season} is out` : `Season ${r.season} has started`) : r.state === "early" ? "It's out in early access" : "It's out");
+const newsText = (r: Release) => (r.season ? (r.state === "out" ? `All of season ${r.season} is out` : `Season ${r.season} has started`) : r.state === "early" ? "Out now in early access" : "Out now");
 
 /** For someone who missed a night: the first thing they haven't seen that others talked during. After two weeks they've seen it or they won't. */
 function CatchUp() {
@@ -357,7 +357,7 @@ function VoteFirst() {
 }
 function Unvoted({ voted }: { voted: Person[] }) {
   const { s, me } = useApp();
-  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(s.now, voted.length ? have(voted, "voted") : "It takes about a minute")} />;
+  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(s.now, voted.length ? have(voted, "voted") : "Takes about a minute")} />;
 }
 /** A card's lines about a vote, saying first what it's after when something is on. */
 const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`For after ${now.name}`, ...lines] : lines);

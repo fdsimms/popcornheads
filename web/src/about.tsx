@@ -24,7 +24,7 @@ function Words({ t, about, error }: { t: Told; about: About | null; error: strin
       {!about && !error && <p className="g wait">Loading</p>}
       {about?.show && <p>{about.show}</p>}
       {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} />}
-      {about && !about.show && !about.season && <p>Nobody has written what it's about yet.</p>}
+      {about && !about.show && !about.season && <p>There's no description yet.</p>}
     </div>
   );
 }
