@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { TitleAbout, WhatAbout } from "../about.tsx";
 import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
-import { askPath, canAsk, titleIn } from "../asking.tsx";
+import { askPath, canAsk, questionPath, titleIn } from "../asking.tsx";
 import { SeasonSetting } from "../whichSeason.tsx";
 import { Decorates } from "../decorated.tsx";
 import { Fix, Have, useMissing, useNamed } from "../have.tsx";
@@ -14,7 +14,7 @@ import { talkPath } from "../saying.tsx";
 import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
-import { dueOn, isRight } from "../../../shared/questions.ts";
+import { dueOn, isRight, locksText } from "../../../shared/questions.ts";
 import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
 
@@ -97,6 +97,38 @@ function AboutQuestions({ t, back }: { t: OneTitle; back: string }) {
   return <Prompt href={`/questions/${t.id}${back}`} left={<Mark d={ICONS.ask} />} head="Questions and guesses" text={waiting ? `${waiting} to guess on` : told.length ? `You got ${told.filter(Boolean).length} of ${told.length} right` : undefined} />;
 }
 
+/**
+ * A show's questions, by when everyone finds out: after an episode, or at the end of the season. The names are the owner's choice
+ * (29 December 2026, over only renaming "Weekly questions", which weren't weekly).
+ */
+function ShowQuestions({ t, back, here }: { t: OneTitle; back: string; here: string }) {
+  const { s } = useApp();
+  const all = s.questions.filter((q) => q.title === t.id), ask = canAsk(s, t), on = t.weekly && (t.weekly.home || t.weekly.propose || t.weekly.own.length);
+  const row = (q: (typeof all)[number]) => <Prompt key={q.id} href={questionPath(q, here)} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.answered ? "See what happened" : q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`} />;
+  // The ones that ask themselves are all behind one row, or there'd be more of them every episode.
+  const once = all.filter((q) => !q.season && !q.weekly && !q.answered), season = all.filter((q) => q.season);
+  return (
+    <>
+      <Part head="Every episode">
+        <div className="prompts">
+          <Prompt href={`/weekly/${t.id}${back}`} left={<Mark d={ICONS.now} />} head="Episode questions" text={on ? "On" : "Ask before every episode"} />
+          {once.map(row)}
+          {ask && <Prompt href={askPath(t, { back: here })} left={<Mark d={ICONS.plus} />} head="Ask about one episode" />}
+        </div>
+      </Part>
+      {(season.length > 0 || ask) && (
+        <Part head="The whole season">
+          <div className="prompts">
+            {season.map(row)}
+            {ask && <Prompt href={askPath(t, { season: "", back: here })} left={<Mark d={ICONS.plus} />} head="Ask about the season" />}
+          </div>
+        </Part>
+      )}
+      <div className="prompts"><AboutQuestions t={t} back={back} /></div>
+    </>
+  );
+}
+
 // ===== An idea =====
 
 function Waiting({ t }: { t: OneTitle }) {
@@ -177,10 +209,9 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
       )}
       {t.kind === "show" && <Episodes key={t.watched} t={t} nameOf={nameOf} back={back} aside={aside} />}
       {t.kind !== "show" && s.talked.some((x) => x.title === t.id) && <Prompt href={`/talk/${t.id}${back}`} left={<Mark d={ICONS.talk} />} head="What everyone said" />}
-      {(asked || ask || t.kind === "show") && (
+      {t.kind === "show" ? <ShowQuestions t={t} back={back} here={here} /> : (asked || ask) && (
         <Part head="Questions">
           <div className="prompts">
-            {t.kind === "show" && <Prompt href={`/weekly/${t.id}${back}`} left={<Mark d={ICONS.now} />} head="Weekly questions" text={t.weekly && (t.weekly.home || t.weekly.propose || t.weekly.own.length) ? "On" : "Ask before every episode"} />}
             <AboutQuestions t={t} back={back} />
             {!asked && ask && <Prompt href={askPath(t, { prize: "", back: here })} left={<Mark d={ICONS.plus} />} head="Ask everyone a question" />}
           </div>
