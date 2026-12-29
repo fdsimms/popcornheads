@@ -46,7 +46,7 @@ export function Weekly({ id, back }: { id: string; back: string }) {
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
+        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" clear label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
         {flip(home, setHome, `Win the ${called}`, `${item === "scroll" ? "Get this question right and you can vote someone off the island with it, until the next night starts" : `Bragging rights. Get this question right and everyone sees you holding ${item === "outlast" ? "a ferro rod, a fire starter you can tap to throw sparks" : `the ${called}`}`}. It's yours until someone else gets it right`)}
         {home && (
           <div className="stack">

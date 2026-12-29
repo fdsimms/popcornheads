@@ -47,8 +47,10 @@ export function raisedIn(el: Element): number {
   const svg = el.querySelector<SVGSVGElement>("svg.box");
   return svg ? ((svg.viewBox.baseVal.y + 8) * svg.getBoundingClientRect().width) / WIDE : 0;
 }
+/** As high as anything on somebody's head goes, in the units of the drawing. */
+const HIGHEST = -50;
 /** Everything an outfit has, from the top of a hat down to the ground. */
-export const wholeView = (outfit: Outfit) => (raisedBy(outfit) ? "-52 -50 226 226" : "-42 -50 206 206");
+export const wholeView = (outfit: Outfit) => (raisedBy(outfit) ? `-52 ${HIGHEST} 226 226` : `-42 ${HIGHEST} 206 206`);
 
 /**
  * Someone's popcorn box: full of popcorn when they're in, full of unpopped kernels while they haven't said, shut when they can't. `size` is
@@ -57,10 +59,11 @@ export const wholeView = (outfit: Outfit) => (raisedBy(outfit) ? "-52 -50 226 22
  * takes up as much room as anyone, with their feet on the ground, and their popcorn is over the top of it, where hats are. An animal on a
  * `lively` one does things by itself (frog.tsx, pigeon.tsx, and the crabs), and so does the face of one that `idles` (idle.ts), which is for the bigger ones: a chat
  * full of them would never sit still. An `alive` one does both, and moves its arm too (screens/Dress.tsx). A `shadow` is only its shape (firelight.tsx).
+ * A hat goes over the top of the drawing without taking up room there, so one with words over it is `clear`, which leaves room for the tallest.
  */
 /** The seconds from one of a crab's wiggles to its next, as in styles.css, and how many crabs come before the first on each part. */
 const WIGGLES = 7, BEFORE: Record<Crab["on"], number> = { print: 0, face: 8, hat: 11 };
-export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive, shadow }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean; shadow?: boolean }) {
+export function Box({ of, mood = "in", size, label, style, pop, look, view, alive, lively = !!alive, idles = !!alive, shadow, clear }: { of: Dressed; mood?: Mood; size: string; label?: string; style?: CSSProperties; pop?: boolean; look?: Look; view?: string; alive?: boolean; lively?: boolean; idles?: boolean; shadow?: boolean; clear?: boolean }) {
   const Around = shadow ? Silhouette : Outline;
   const { box, outfit, gray, left, spent, asleep } = of, raised = useRaised(outfit), sits = useContext(Sitting);
   const parts = useMemo(() => dress({ box, outfit, gray, left, spent }, mood), [box, outfit, mood, gray, left, spent]);
@@ -120,7 +123,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
     </>
   );
   return (
-    <svg viewBox={view ?? `-2 ${raised - 8} 124 156`} data-raised={raised || undefined} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+    <svg viewBox={view ?? `-2 ${raised - 8} 124 156`} data-raised={raised || undefined} className={["box", pop && "pop", lively && "lively", shadow && "shape"].filter(Boolean).join(" ")} style={{ width: size, ...(clear && { marginTop: `calc(${size} * ${(raised - 8 - HIGHEST) / 124})` }), ...style, ...(lean && { transform: `rotate(${num(lean)}deg)`, transformOrigin: "50% 94%" }) }} ref={ref} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
       <Around>{all}</Around>
       {!shadow && <Shade>{all}</Shade>}
       {does.popped && <Outline>{does.popped.map((p) => <Art key={p.v} svg={looseArt(outfit.flavor, p.v)} at={p.at} />)}</Outline>}

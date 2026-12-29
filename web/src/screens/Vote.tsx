@@ -205,7 +205,7 @@ function Picking({ r }: { r: Round }) {
     <Page>
       <Back title={!r.remaining ? "Every idea was voted out" : `${name(r.pickerId)} is ${r.remaining > 1 ? "breaking the tie" : "picking"}`} />
       <main>
-        {r.remaining > 0 && picker && <Box of={picker} size="9rem" />}
+        {r.remaining > 0 && picker && <Box of={picker} size="9rem" clear />}
         <p>{r.remaining ? r.remaining > 1 ? `${r.remaining} ideas came out even. ${name(r.pickerId)} picks one of them, and we'll tell you which.` : `The voting is over. ${name(r.pickerId)} has one thing to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>

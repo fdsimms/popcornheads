@@ -111,7 +111,7 @@ function NotYet({ talk, back }: { talk: Kept; back: string }) {
     <Page of={t}>
       <Back title={partway ? `Finish ${what} first` : `Watch ${what} first`} to={back} />
       <main>
-        <Box of={me} mood="wait" size="7rem" />
+        <Box of={me} mood="wait" size="7rem" clear />
         <About t={t} episode={episode} />
         <p>What everyone said will show up here at the minute they said it.</p>
         {partway ? (
