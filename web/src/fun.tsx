@@ -1,4 +1,4 @@
-import { type ReactNode, memo, useEffect, useLayoutEffect, useReducer } from "react";
+import { Fragment, type ReactNode, memo, useEffect, useLayoutEffect, useReducer } from "react";
 import { Linked } from "./linked.tsx";
 import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
@@ -7,7 +7,7 @@ import { buzz } from "./buzz.ts";
 import { RED, heartD, solid } from "./draw.ts";
 import { Box, Corn, NOBODY, Sitting } from "./popcorn.tsx";
 import { Air, Stage as Engine } from "./toss.tsx";
-import { type Act, DRAWN, MOST_STUCK, type Stuck } from "../../shared/acting.ts";
+import { type Act, type Grown, MOST_STUCK, type Stuck, louder } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Tap } from "../../shared/buzz.ts";
 import { hairOf, raisedBy } from "../../shared/outfit.ts";
@@ -139,29 +139,40 @@ export function burstPath(w: number, h: number): string {
   return `M${corners.join("L")}Z`;
 }
 
-/** One letter that moves by itself, a little after the one before it. */
-const Letter = ({ c, after, size }: { c: string; after: number; size?: number }) => <i style={{ animationDelay: `${after}ms`, ...(size && { fontSize: `${size}em` }) }}>{c}</i>;
+/** One letter that moves by itself, a little after the one before it. `size` is for one that goes on and on. */
+const Letter = ({ c, after, size }: { c: string; after: number; size?: number }) => <i className={size ? "more" : undefined} style={{ animationDelay: `${after}ms`, ...(size && { fontSize: `${size}em` }) }}>{c}</i>;
+/** A word this long or longer can break onto the next line. */
+const LONG = 12;
 /** What's said, the way it's said. A screen reader is only told the words. */
 export function Words({ words, act }: { words: string; act: Act | null }): ReactNode {
-  if (act === "laugh") {
-    return (
-      <p>
-        <span className="off">{words}</span>
-        <span aria-hidden="true">{words.split(" ").map((w, n) => <span key={n}>{n > 0 && " "}<span className="word">{[...w].map((c, i) => <Letter key={i} c={c} after={(i + n * 3) * 45} />)}</span></span>)}</span>
-      </p>
-    );
-  }
-  const long = act === "drawn" ? DRAWN.exec(words) : null;
-  // The span is for measuring how wide it is (`place`, stage.tsx).
-  if (!long) return <p>{act === "shout" ? <span>{words}</span> : <Linked words={words} />}</p>;
-  // The letter that goes on and on swells and shrinks again. However many there are, only so many of them.
-  const letters = [...long[0]], size = (i: number) => 1 + 0.75 * Math.sin((Math.PI * (i + 0.6)) / (letters.length + 0.2));
-  return (
-    <p>
+  const laughs = act === "laugh", cut = words.split(" ").map(louder);
+  // However many letters go on, only so many of them wait their turn.
+  const grown = (g: Grown) => <Letter key={g.nth} c={g.c} after={Math.min(g.nth, 16) * 75} size={g.size} />;
+  if (!act || (!laughs && !cut.some((parts) => parts.some((x) => typeof x !== "string")))) return <p>{act === "shout" ? <span>{words}</span> : <Linked words={words} />}</p>;
+  const drawn = (
+    <>
       <span className="off">{words}</span>
-      <span aria-hidden="true">{words.slice(0, long.index)}{letters.map((c, i) => <Letter key={i} c={c} after={Math.min(i, 16) * 55} size={size(i)} />)}{words.slice(long.index + long[0].length)}</span>
-    </p>
+      <span aria-hidden="true">
+        {words.split(" ").map((w, n) => {
+          let i = 0;
+          return (
+            <Fragment key={n}>
+              {n > 0 && " "}
+              <span className={w.length < LONG ? "word" : undefined}>
+                {cut[n].map((x, k) => {
+                  // In a laugh every letter bounces, and in anything else only the ones that go on are by themselves.
+                  if (!laughs) return typeof x === "string" ? x : <Fragment key={k}>{x.map(grown)}</Fragment>;
+                  return (typeof x === "string" ? [...x].map((c) => ({ c, size: undefined })) : x).map(({ c, size }) => <Letter key={i} c={c} after={(i++ + n * 3) * 45} size={size} />);
+                })}
+              </span>
+            </Fragment>
+          );
+        })}
+      </span>
+    </>
   );
+  // The span around a shout is for measuring how wide it is (`place`, stage.tsx).
+  return <p>{act === "shout" ? <span>{drawn}</span> : drawn}</p>;
 }
 const heart = (key: number, size: number) => <svg key={key} viewBox="0 0 24 24" className={`h${key}`} style={{ width: `${size}rem` }}><Art svg={solid(heartD(12, 12.6, 8.6), RED, 1.7)} /></svg>;
 /** Two that stay on the corner, and a few that go up once. */

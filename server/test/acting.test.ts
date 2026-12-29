@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
+import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere, louder } from "../../shared/acting.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import { AFTER, BEFORE, type Line, MOST_WORDS, moments, toRead } from "../../shared/talk.ts";
 import { TAKES, trickOf } from "../../shared/tricks.ts";
@@ -58,6 +58,26 @@ describe("everyone going off at once", () => {
   it("doesn't come again right away", () => {
     const soon = uproars([...three(), ...three(30_000, "def"), ...three(8000 + AGAIN, "ghi")]);
     expect(soon.map((u) => u.id)).toEqual(["z", "i"]);
+  });
+});
+
+describe("letters that go on and on", () => {
+  const sizes = (word: string) => louder(word).map((x) => (typeof x === "string" ? x : x.map((g) => g.size)));
+  it("are each bigger than the one before, and end bigger when there are more", () => {
+    const [start, run] = sizes("nooo") as [string, number[]];
+    expect(start).toBe("n");
+    expect(run[0]).toBe(1);
+    expect(run[1]).toBeGreaterThan(run[0]!);
+    expect(run[2]).toBeCloseTo(1.65);
+    expect((sizes("nooooo")[1] as number[]).at(-1)).toBeGreaterThan(run[2]!);
+    expect((sizes("n" + "o".repeat(60))[1] as number[]).at(-1)).toBeCloseTo(2.1);
+  });
+  it("are every run there is, in capitals too, and the rest is left as it was", () => {
+    const text = (word: string) => louder(word).map((x) => (typeof x === "string" ? x : `[${x.map((g) => g.c).join("")}]`)).join("");
+    expect(text("Sooooooo")).toBe("S[ooooooo]");
+    expect(text("YESSS!!!NOOo")).toBe("YE[SSS]!!!N[OOo]");
+    expect(text("good...")).toBe("good...");
+    expect(louder("")).toEqual([]);
   });
 });
 
