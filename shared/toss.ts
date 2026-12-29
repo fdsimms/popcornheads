@@ -3,7 +3,7 @@ import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.t
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { Fire } from "./fire.ts";
 import { Paris } from "./paris.ts";
-import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf } from "./hat.ts";
+import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf, tallest } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
@@ -72,8 +72,8 @@ const HELD = 1.4, WRIGGLES = 0.23;
  * anymore: it drops, and lies where it lands. So everything always comes to rest, and the page stops drawing.
  */
 const TIRED = 8;
-/** How fast one rolls off what stands in the tray's corner, in pixels a second. One that hasn't got off it after so many seconds is held up there by others. */
-const ROLLS = 55, HELD_UP = 3;
+/** How far below the top of what's in the tray's corner a piece can have been, and still land on it. Any lower and it has run into the side of it. */
+const LEDGE_GIVE = 8;
 
 /** A frog's tongue: how far it reaches from its mouth, in the units of the drawing, and how far down to the side, in radians from straight up. */
 const REACHES = 72, LOWEST = 1.75;
@@ -121,7 +121,7 @@ export interface Room {
   floor: number;
   /** The top edge of the ticket the boxes are on, which catches what falls on it. */
   shelf: { y: number; left: number; right: number } | null;
-  /** What stands on the floor in the right corner, which pieces roll off: the tray's pull, and the end of a tool. It's the outline of both, from left to right, and how far up from the floor each of its corners is. */
+  /** What stands on the floor in the right corner, which pieces land on: the tray's pull, and the end of a tool. It's the outline of both, from left to right, and how far up from the floor each of its corners is. */
   tray?: readonly (readonly [x: number, up: number])[] | null;
   boxes: Map<string, Spot>;
   /** What's around the front row, in front of the picture. */
@@ -3377,7 +3377,7 @@ export class Toss {
   }
 
   private fly(dt: number) {
-    const { w, floor, shelf } = this.room, rolling = new Set<Bit>();
+    const { w, floor, shelf } = this.room;
     for (const b of this.bits) {
       [b.wasX, b.wasY] = [b.x, b.y];
       if (b.held || b.going || b.beak || b.calm > 0.5) continue;
@@ -3414,7 +3414,7 @@ export class Toss {
       if (b.x < r) this.bump(b, 1, 0, r - b.x);
       if (b.x > w - r) this.bump(b, -1, 0, b.x - w + r);
       if (b.y < r && b.vy < 0) this.bump(b, 0, 1, r - b.y);
-      if (this.offTray(b)) rolling.add(b);
+      this.meetTray(b);
       if (b.y > this.low(b)) {
         this.bump(b, 0, -1, b.y - this.low(b));
         b.on = "floor";
@@ -3443,7 +3443,7 @@ export class Toss {
         b.turn += (Math.round(b.turn / Math.PI - 0.5) * Math.PI + Math.PI / 2 - b.turn) * Math.min(1, dt * 16);
         b.spin *= 0.8;
       }
-      const resting = !rolling.has(b) && b.on !== null && Math.hypot(b.vx, b.vy) < 34;
+      const resting = b.on !== null && Math.hypot(b.vx, b.vy) < 34;
       b.calm = resting ? b.calm + dt : 0;
       if (b.awake < TIRED) b.awake = b.calm > 0.5 ? 0 : b.awake + dt;
       if (b.calm > 0.5) b.thrown = b.jolted = b.up = false;
@@ -3467,21 +3467,22 @@ export class Toss {
     return near;
   }
   /**
-   * That's in front of popcorn, so a piece lying there would be cut in two by it, and hard to pick up. It rolls off to the left instead, pushes along what's in
-   * its way, and lies beside it. Answers whether it's still on its way.
+   * The tray's corner is a ledge: what lands on it stays there, as on the ticket (the owner's choice, 29 December 2026, over it rolling off to the left,
+   * over tumbling off, and over moving the pull into the tabs). Only what runs into its side is turned back.
    */
-  private offTray(b: Bit): boolean {
+  private meetTray(b: Bit) {
+    const { tray, floor } = this.room;
+    if (!tray?.length) return;
+    const need = this.radius(b) * this.reach, top = tallest(tray, b.x - need / 2, b.x + need / 2), line = floor - top - need;
+    // From above it's held up as the floor holds it, a little at a time, so one that a tool comes back under doesn't jump.
+    const above = top > 0 && b.wasY <= line + LEDGE_GIVE;
+    if (above && b.y > line) {
+      this.bump(b, 0, -1, Math.min(b.y - line, 4));
+      b.on = "floor";
+    }
     const at = this.onTray(b);
-    if (!at || at.deep <= 0) return false;
-    // One that's let go of behind it, or that a tool comes back to, is pushed up a little at a time.
-    this.bump(b, at.nx, at.ny, Math.min(at.deep, 4));
-    if (at.ny > -0.3) return false;
-    // It's in front of everyone there, as what lies on the floor is, or it could get stuck between it and somebody's box.
-    b.jolted = true;
-    b.vx = Math.min(b.vx, -ROLLS);
-    if (b.awake < HELD_UP) return true;
-    b.on = "floor";
-    return false;
+    // One that's up there can still be against the side of what's higher.
+    if (at && at.deep > 0 && (!above || Math.abs(at.nx) > 0.9)) this.bump(b, at.nx, at.ny, Math.min(at.deep, 4));
   }
 
   /** Loose pieces push each other apart. */
