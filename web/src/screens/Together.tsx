@@ -155,7 +155,7 @@ function BeforeIt({ t }: { t: Going }) {
 /** Who else is here for the night. For the group only. */
 function Tonights({ t }: { t: Going }) {
   const { s } = useApp();
-  const n = [s.night, s.after].find((x) => x?.id === t.night);
+  const n = s.coming.find((x) => x.id === t.night);
   if (s.visit) return null;
   return <Guests night={t.night} on={n?.on ?? s.today} at={n?.at ?? s.nightTime} guests={t.guests} url={n?.guestUrl ?? null} what={title(t.title)} begun />;
 }
@@ -264,11 +264,12 @@ function Late({ t, talk, at }: { t: Going; talk: Talk; at: number }) {
 }
 function Cant({ what }: { what: string }) {
   const { s, act, busy } = useApp();
+  const night = s.coming.find((n) => n.id === s.together?.night);
   return (
     <div className="stack">
       <h3>You can't make it tonight</h3>
       <p>When you watch {what} later, what everyone said will be here, at the minute they said it.</p>
-      {s.night?.answers[s.me.id] === false && <button className="btn" disabled={busy} onClick={() => void act(`/nights/${s.night!.id}/rsvp`, { can: true })}>I can make it after all</button>}
+      {night?.answers[s.me.id] === false && <button className="btn" disabled={busy} onClick={() => void act(`/nights/${night.id}/rsvp`, { can: true })}>I can make it after all</button>}
     </div>
   );
 }

@@ -222,11 +222,11 @@ describe("what a vote would be on", () => {
   const night = (id: string) => ({ instead: { id } }) as Night;
   const shelf = [t("a"), t("b"), t("c", { on: null })];
   it("is everything on the shelf that's out", () => {
-    expect(upForVote({ shelf, night: null, after: null }).map((x) => x.id)).toEqual(["a", "b"]);
+    expect(upForVote({ shelf, coming: [] }).map((x) => x.id)).toEqual(["a", "b"]);
   });
   it("leaves out what's already set for a night", () => {
-    expect(upForVote({ shelf, night: night("a"), after: null }).map((x) => x.id)).toEqual(["b"]);
-    expect(upForVote({ shelf, night: null, after: night("b") }).map((x) => x.id)).toEqual(["a"]);
+    expect(upForVote({ shelf, coming: [night("a")] }).map((x) => x.id)).toEqual(["b"]);
+    expect(upForVote({ shelf, coming: [night("b")] }).map((x) => x.id)).toEqual(["a"]);
   });
 });
 

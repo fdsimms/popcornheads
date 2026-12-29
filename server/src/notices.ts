@@ -4,7 +4,7 @@ import { oneNight } from "./calendar.ts";
 import { type Mailer, compose } from "./mail.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
 import { A_DAY, type Iphone, type Push, type PushSender, devicesOf, iphonesOf } from "./push.ts";
-import { type PersonRow, getGroup, getNow, getTitle, nightsIn, whatOn } from "./rows.ts";
+import { type PersonRow, getGroup, getTitle, nightsIn, whatOn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
 import { addDays, fullName, timeText } from "../../shared/rules.ts";
 
@@ -91,10 +91,11 @@ const REMIND_AT = "10:00";
 /** Two days after a night, when nobody has picked the next one. Asked once, so it's never a nag. */
 function askForNext(ctx: Ctx) {
   const { db, group } = ctx;
-  const t = getNow(db, group.id);
-  if (!t || askedNights(ctx).length || nightsIn(db, group.id, "set").length) return;
+  if (askedNights(ctx).length || nightsIn(db, group.id, "set").length) return;
   const last = nightsIn(db, group.id, "done").at(-1);
   if (!last || last.on_date > addDays(ctx.today, -2)) return;
+  const t = getTitle(db, group.id, last.title_id);
+  if (!t || (t.status !== "now" && t.status !== "aside") || t.on_break) return;
   tell(ctx, everyone(ctx), { about: `next:${last.id}`, subject: "When's the next night?", body: `There's no night set for ${fullName(t)} yet. Say which nights you can make, and everyone else gets asked.`, button: "Pick nights", path: "/nights" });
 }
 

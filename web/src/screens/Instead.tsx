@@ -9,7 +9,8 @@ import { dayText, listText, oneNight, timeText } from "../../../shared/rules.ts"
 /** Picking what to do on a night that someone can't make. */
 export function Instead() {
   const { s, act, busy, name } = useApp();
-  const n = s.night;
+  const asked = new URLSearchParams(location.search).get("night");
+  const n = s.coming.find((x) => x.id === asked) ?? s.coming[0];
   const [id, setId] = useState<string | null>(n?.instead?.id ?? null);
   if (!n || n.begun) {
     return (
@@ -27,7 +28,7 @@ export function Instead() {
     <Page>
       <Back title={`What will you do on ${dayText(n.on, s.today)}?`} />
       <main>
-        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{s.now ? ` ${s.now.name} is on hold until the next night.` : ""}</p>
+        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{` ${n.of.name} is on hold until the next night.`}</p>
         {ideas.length > 0 ? (
           <div className="stack" style={{ margin: "0 -7px" }}>
             {ideas.map((t) => (

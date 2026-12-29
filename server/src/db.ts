@@ -641,6 +641,8 @@ export const MIGRATIONS: string[] = [
   UPDATE questions SET kind = CASE leaves WHEN 1 THEN 'leaves' ELSE 'person' END, one = 1
     WHERE weekly IS NOT NULL AND kind IS NULL AND answer IS NULL AND NOT EXISTS (SELECT 1 FROM guesses g WHERE g.question_id = questions.id AND json_array_length(g.picks) > 1);
   `,
+  // Somebody tapped Take a break, so it's under On hiatus on Now (views.ts).
+  `ALTER TABLE titles ADD COLUMN on_break INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(path: string): DB {

@@ -5,6 +5,7 @@ import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
 import { MyFace } from "../face.tsx";
 import { AlsoOn } from "../alsoOn.tsx";
+import { ComingUp, nextNight } from "../coming.tsx";
 import { Decorates } from "../decorated.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
@@ -31,8 +32,8 @@ import { Sitting } from "../popcorn.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
-import type { Person, Release, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
+import type { Night, Person, Release, Title } from "../../../shared/types.ts";
+import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, onList, onlyOn, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
 
 /**
  * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
@@ -61,7 +62,8 @@ export function Now() {
           {/* One piece, so a wide window keeps it all in the column under the picture. */}
           <div className="lead">
             {/* A night that's set is first under the picture, over the vote too, because it can't wait (the owner's choice, 29 December 2026, over staying with what comes after Watching now). */}
-            {!scenery?.editing && s.night && <NextNight />}
+            {!scenery?.editing && <Begun />}
+            {!scenery?.editing && nextNight(s) && <NextNight />}
             {!scenery?.editing && <VoteFirst />}
             <RacePrompt />
             {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
@@ -70,7 +72,8 @@ export function Now() {
             <div className="rest">
               {s.together?.title.id !== s.now?.id && <Tonight />}
               {/* With no night set there's nothing to be on time for, so asking for some waits down here. */}
-              {s.now && !s.night && <NextNight />}
+              {onList(s).length > 0 && !s.coming.length && <NextNight />}
+              <ComingUp />
               <Prompts />
               <AlsoOn />
             </div>
@@ -84,7 +87,7 @@ export function Now() {
 const NONE: readonly Placed[] = [];
 /** How full each box in the front row is: that person's answer for the next night. With no night coming up, they're all full. */
 function useMoods() {
-  const { s } = useApp(), answers = s.night && !s.night.begun ? s.night.answers : null;
+  const { s } = useApp(), answers = nextNight(s)?.answers ?? null;
   return (p: Person) => (answers ? moodFor(answers[p.id]) : "in");
 }
 /** The front row in its scenery, where somebody can be voted off the island (exile.tsx, scroll.tsx). */
@@ -130,7 +133,7 @@ function Nothing() {
         </div>
       )}
       <div className="stack">
-        <p>Nothing is on right now.</p>
+        <p>{s.aside.length ? "Nothing is pinned to the top." : "Nothing is on right now."}</p>
         <A href="/add?to=now" className={`btn${alone ? "" : " main"}`}>
           Add what you're watching or playing
         </A>
@@ -143,7 +146,7 @@ function Nothing() {
 function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
-  const asking = !!s.night?.begun && !s.night.instead;
+  const asking = s.coming.some((n) => n.begun && !n.instead && n.of.id === t.id);
   const game = t.kind === "game";
   // Nothing to count for a movie or anything else that's one night: they did it or they didn't.
   const once = t.kind === "movie" || t.kind === "other";
@@ -184,7 +187,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
               {once ? "Finish or stop" : "Update progress"}
             </button>
           )}
-          {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />}
+          {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true, title: t.id }))} />}
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}
@@ -203,26 +206,43 @@ function Passed() {
   return mine && item === "scroll" ? <div className="tight">{has}<span>Tap it in your hand to vote someone off the island</span></div> : has;
 }
 
+/** What has a night that has begun: something else than planned is asked about here, and so is anything that isn't pinned. */
+function Begun() {
+  const { s } = useApp();
+  return s.coming.filter((n) => n.begun && (n.instead || n.of.id !== s.now?.id)).map((n) => (n.instead ? <DidYou key={n.id} n={n} /> : <Ask key={n.id} n={n} />));
+}
+function Ask({ n }: { n: Night }) {
+  const t = n.of;
+  const once = t.kind === "movie" || t.kind === "other";
+  return (
+    <div className="stack">
+      <span className="h" style={{ fontSize: "1.45rem" }}>{title(t)}</span>
+      {once ? <Once t={t} asking close={() => {}} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking close={() => {}} />}
+    </div>
+  );
+}
+
 /** For a movie or anything else that's one night. */
-function Once({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
+export function Once({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
   const { act, busy } = useApp();
   return (
     <div className="note stack">
       {asking && <h2>Did you do {t.name}?</h2>}
       <div className="row">
-        <button className="btn main" disabled={busy} onClick={() => void act("/finish")}>{asking ? "Yes" : "We're done"}</button>
-        {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: 0 })}>No, not yet</button> : <button className="btn" onClick={close}>Cancel</button>}
+        <button className="btn main" disabled={busy} onClick={() => void act("/finish", { title: t.id })}>{asking ? "Yes" : "We're done"}</button>
+        {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: t.watched, title: t.id })}>No, not yet</button> : <button className="btn" onClick={close}>Cancel</button>}
       </div>
     </div>
   );
 }
 
-function HowFar({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
+export function HowFar({ t, asking, close }: { t: Title; asking: boolean; close: () => void }) {
   const { s, act, busy } = useApp();
   const game = t.kind === "game";
   const max = t.episodes ?? 999;
-  const [n, setN] = useState(asking ? Math.min(max, t.watched + (game ? 1 : (s.night?.begun && !s.night.instead ? s.night.perNight : t.perNight))) : t.watched);
-  const save = async (path: string, body?: unknown) => (await act(path, body)) && close();
+  const night = s.coming.find((n) => n.begun && !n.instead && n.of.id === t.id);
+  const [n, setN] = useState(asking ? Math.min(max, t.watched + (game ? 1 : (night?.perNight ?? t.perNight))) : t.watched);
+  const save = async (path: string, body: object = {}) => (await act(path, { ...body, title: t.id })) && close();
   return (
     <div className="note stack">
       {asking && <h2>{game ? "Did you play?" : "How far did you get?"}</h2>}
@@ -248,7 +268,7 @@ function HowFar({ t, asking, close }: { t: Title; asking: boolean; close: () => 
 
 function NextNight() {
   const { s, act, busy } = useApp();
-  const n = s.night;
+  const n = nextNight(s);
   if (!n) {
     if (s.nights.length) return null;
     return (
@@ -259,7 +279,8 @@ function NextNight() {
       </Ticket>
     );
   }
-  if (n.begun) return n.instead ? <DidYou n={n} /> : null;
+  /** The one after this for the same thing, and whether that thing is still on. */
+  const then = s.coming.find((x) => x.id !== n.id && x.of.id === n.of.id && !x.instead && !x.begun), on = onList(s).some((t) => t.id === n.of.id);
   const mine = n.answers[s.me.id];
   const out = s.people.filter((p) => n.answers[p.id] === false);
   return (
@@ -272,7 +293,7 @@ function NextNight() {
             <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
             {n.what && <span>{n.what}</span>}
           </div>
-          {n.instead && <span className="b">{n.instead.name}</span>}
+          <span className="b">{title(n.instead ?? n.of)}</span>
         </div>
       }
     >
@@ -285,21 +306,21 @@ function NextNight() {
           {mine === false ? "You can't make it" : "Can't make it"}
         </button>
       </div>
-      <Guests night={n.id} on={n.on} at={n.at} guests={n.guests} url={n.guestUrl} what={title(n.instead ?? s.now!)} begun={false} />
+      <Guests night={n.id} on={n.on} at={n.at} guests={n.guests} url={n.guestUrl} what={title(n.instead ?? n.of)} begun={false} />
       {n.instead ? (
         <>
           <div className="lines">
             <Where t={n.instead} />
-            {s.now && <span>{s.after ? `Then ${s.now.name} on ${dayText(s.after.on, s.today)} at ${timeText(s.after.at)}` : `${s.now.name} is on hold until the next night`}</span>}
+            {on && <span>{then ? `Then ${n.of.name} on ${dayText(then.on, s.today)} at ${timeText(then.at)}` : `${n.of.name} is on hold until the next night`}</span>}
           </div>
           <div className="bar">
-            {s.now && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {s.now.name} after all</button>}
-            <A href="/instead" className="link">Pick something else</A>
+            {on && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {n.of.name} after all</button>}
+            <A href={`/instead?night=${n.id}`} className="link">Pick something else</A>
           </div>
         </>
       ) : out.length > 0 && (
         <div className="stack">
-          <A href="/instead" className="btn">Do something else that night</A>
+          <A href={`/instead?night=${n.id}`} className="btn">Do something else that night</A>
           {!s.nights.length && <A href="/nights" className="btn">Suggest another night</A>}
         </div>
       )}
@@ -339,7 +360,7 @@ function useVoteCard() {
   const { s, me } = useApp();
   const r = s.round, ideas = upForVote(s);
   return r?.state === "picking" && r.pickerId === s.me.id ? (
-    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={forAfter(s.now, r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out")} />
+    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={forAfter(onlyOn(s), r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out")} />
   ) : r?.state === "voting" && !r.voted.includes(s.me.id) ? (
     <Unvoted voted={s.people.filter((p) => r.voted.includes(p.id))} />
   ) : !r && !s.now && ideas.length > 0 ? (
@@ -349,7 +370,7 @@ function useVoteCard() {
 /** Whether that vote was opened before it was due, so it waits with the other cards. */
 const useEarly = () => {
   const { s } = useApp();
-  return !!s.round && !!s.now && votingEarly(s.now, s.now.watched);
+  return !!s.round && onList(s).length > 0 && onList(s).every((t) => votingEarly(t, t.watched));
 };
 
 /** Under the picture, after only a night that's set (the owner's choice, 28 December 2026, over staying among the cards, over being the main button, and over first of the cards).
@@ -360,7 +381,7 @@ function VoteFirst() {
 }
 function Unvoted({ voted }: { voted: Person[] }) {
   const { s, me } = useApp();
-  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(s.now, voted.length ? have(voted, "voted") : "Takes about a minute")} />;
+  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(onlyOn(s), voted.length ? have(voted, "voted") : "Takes about a minute")} />;
 }
 /** A card's lines about a vote, saying first what it's after when something is on. */
 const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`For after ${now.name}`, ...lines] : lines);
@@ -401,8 +422,8 @@ function Prompts() {
           text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No night works for everyone yet"}
         />
       )}
-      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={forAfter(s.now, `${voted.length} of ${s.people.length} have voted`)} />}
-      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} text={forAfter(s.now)} />}
+      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={forAfter(onlyOn(s), `${voted.length} of ${s.people.length} have voted`)} />}
+      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} text={forAfter(onlyOn(s))} />}
       {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.byVote ? "Won the vote" : r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}

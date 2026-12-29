@@ -42,6 +42,21 @@ const personView = (ctx: Ctx, p: PersonRow): Person => {
   return { id: p.id, name: p.name, household: p.household, box: p.box, outfit: seenOn(ctx, p), hasEmail: !!p.email, ...(left ? { left: left.item, ...(isSpent(ctx, left, p.id) ? { spent: true as const } : {}) } : {}) };
 };
 
+/**
+ * One that's waiting for more of it: somebody took a break, or there's a day or month to come when it's back and no other season of it is
+ * still to watch. Once that day comes it's simply on again.
+ */
+function onHiatus(ctx: Ctx, t: TitleRow) {
+  if (t.status !== "aside") return false;
+  if (t.back_on?.length === 10 && t.back_on <= ctx.today) return false;
+  if (t.on_break) return true;
+  if (!t.back_on || t.back_on < ctx.today.slice(0, 7)) return false;
+  const seasons = ctx.db
+    .prepare("SELECT * FROM titles WHERE group_id = ? AND id <> ? AND kind = 'show' AND status IN ('shelf', 'picked', 'now', 'aside') AND (CASE WHEN ? IS NULL THEN lower(name) = lower(?) ELSE source_id = ? END)")
+    .all(ctx.group.id, t.id, t.source_id, t.name, t.source_id) as unknown as TitleRow[];
+  return !seasons.some((x) => isOut(x, ctx.today));
+}
+
 /** What it passes around, when that's more than its name says. */
 const passedOn = (ctx: Ctx, t: TitleRow) => { const item = itemOf(ctx, t); return item === itemOn(t) ? {} : { item }; };
 const titleView = (ctx: Ctx, t: TitleRow): Title => ({
@@ -67,6 +82,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   watched: t.watched,
   back: t.status === "aside" && t.back_on && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
   hasAbout: t.source !== null,
+  ...(onHiatus(ctx, t) ? { hiatus: true as const } : {}),
   addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
   notOut: t.status === "shelf" && !isOut(t, ctx.today) ? { on: t.out_on } : null,
   // Who has a game stops mattering once it's finished.
@@ -81,6 +97,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
   const instead = getTitle(ctx.db, ctx.group.id, n.instead_id);
   return {
     id: n.id,
+    of: titleView(ctx, t),
     on: n.on_date,
     at: n.at_time,
     // Once they've said how far they got, that has moved on to the next ones.
@@ -97,7 +114,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
 /** A night as a guest sees it, whether they've joined yet or not. */
 function visitView(ctx: Ctx, n: NightRow): Visit {
   const t = getTitle(ctx.db, ctx.group.id, n.instead_id) ?? getTitle(ctx.db, ctx.group.id, n.title_id)!;
-  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), instead: null, guestUrl: null }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
+  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), of: plainTitle(ctx, t), instead: null, guestUrl: null }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
 }
 
 function roundView(ctx: Ctx, r: RoundRow): Round {
@@ -264,7 +281,7 @@ function guestState(ctx: Ctx, here: string[], can: Can): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, aside: [], night: null, after: null, nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, stickers: {}, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
+    now: null, aside: [], night: null, after: null, coming: [], nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, stickers: {}, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
   };
 }
 
@@ -306,6 +323,7 @@ export function stateFor(ctx: Ctx, webUrl: string, here: string[], card: string 
     aside: titlesIn(db, group.id, "aside").map((t) => titleView(ctx, t)),
     night: set[0] ?? null,
     after: set[1] ?? null,
+    coming: set,
     nights: asked.map((n) => nightView(ctx, n, webUrl)),
     nightTime: lastTime(ctx),
     calendar: myCalendar(ctx),

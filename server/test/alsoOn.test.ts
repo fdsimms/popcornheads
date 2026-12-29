@@ -45,15 +45,16 @@ describe("more than one thing on", () => {
     const s = await a.Ana.post(`/api/titles/${shelf.find((t: { name: string }) => t.name === "Moss")!.id}/start`);
     expect(s.round!.options.map((t) => t.name)).toEqual(["Quarry"]);
   });
-  it("switches to a new one, keeps the other, and moves the night", async () => {
+  it("pins a new one, keeps the other, and leaves the night with what it's for", async () => {
     const { a, tide, night } = await halfway();
     const added = await a.Ana.post("/api/titles", show("Moss"));
+    const told = a.told("Ben").length;
     const s = await a.Ana.post(`/api/titles/${added.aside[0].id}/start`);
     expect(s.now).toMatchObject({ name: "Moss", watched: 0 });
     expect(s.aside).toMatchObject([{ id: tide, watched: 9, back: null }]);
-    expect(s.night).toMatchObject({ id: night });
-    expect(a.told("Ben").at(-1)).toContain("Moss");
-    expect(await a.Ben.no("/api/titles", { ...show("Low Tide"), to: "shelf" })).toBe("Low Tide, season 1 is under Also on.");
+    expect(s.night).toMatchObject({ id: night, of: { id: tide } });
+    expect(a.told("Ben")).toHaveLength(told);
+    expect(await a.Ben.no("/api/titles", { ...show("Low Tide"), to: "shelf" })).toBe("Low Tide, season 1 is on already, further down Now.");
   });
   it("switches back to where it was", async () => {
     const { a, tide } = await halfway();
@@ -102,6 +103,77 @@ describe("more than one thing on", () => {
     const { a } = await halfway();
     await a.Ben.post("/api/titles", show("Moss", { to: "shelf" }));
     expect((await a.Ana.post("/api/break")).round!.options.map((t) => t.name)).toEqual(["Moss"]);
+  });
+});
+
+describe("nights for more than one thing", () => {
+  /** Low Tide with a night on Thursday, and Moss on too. */
+  async function both() {
+    const { a, tide, night } = await halfway();
+    const moss = (await a.Ana.post("/api/titles", show("Moss", { episodes: 4 }))).aside[0].id;
+    return { a, tide, night, moss };
+  }
+  const nightOf = (s: Awaited<ReturnType<Awaited<ReturnType<typeof setup>>["Ana"]["state"]>>, id: string) => s.coming.find((n) => n.of.id === id);
+  it("sets one for each, and a new one only takes the place of its own", async () => {
+    const { a, tide, moss } = await both();
+    let s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-04", at: "20:00" }], agreed: true, title: moss });
+    expect(s.coming.map((n) => [n.of.name, n.on])).toEqual([["Low Tide", "2026-12-03"], ["Moss", "2026-12-04"]]);
+    s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }], agreed: true, title: moss });
+    expect(s.coming.map((n) => [n.of.id, n.on])).toEqual([[tide, "2026-12-03"], [moss, "2026-12-05"]]);
+  });
+  it("settles each one's nights by themselves, one answer at a time", async () => {
+    const { a, moss } = await both();
+    let s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-04", at: "20:00" }, { on: "2026-12-05", at: "20:00" }], title: moss });
+    const [one, two] = s.nights.map((n) => n.id);
+    for (const p of [a.Ben, a.Cam, a.Dee]) await p.post(`/api/nights/${one}/answer`, { can: false });
+    s = await a.Ben.state();
+    expect(s.nights.map((n) => n.answers[a.ids.Ben])).toEqual([false, undefined]);
+    for (const p of [a.Ben, a.Cam, a.Dee]) s = await p.post(`/api/nights/${two}/answer`, { can: true });
+    expect(nightOf(s, moss)).toMatchObject({ on: "2026-12-05" });
+    expect(s.coming).toHaveLength(2);
+  });
+  it("counts a night's episodes for what it was for", async () => {
+    const { a, tide, moss } = await both();
+    await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-04", at: "20:00" }], agreed: true, title: moss });
+    a.go("2026-12-05T03:00:00Z");
+    const s = await a.Ana.post("/api/progress", { watched: 2, title: moss });
+    expect(s.now).toMatchObject({ id: tide, watched: 9 });
+    expect(s.aside).toMatchObject([{ id: moss, watched: 2 }]);
+    expect(nightOf(s, moss)).toBeUndefined();
+    expect(nightOf(s, tide)).toBeDefined();
+  });
+  it("only calls off the nights of the one that takes a break", async () => {
+    const { a, tide, moss } = await both();
+    await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-04", at: "20:00" }], agreed: true, title: moss });
+    const s = await a.Ana.post("/api/break", { title: moss });
+    expect(s.coming.map((n) => n.of.id)).toEqual([tide]);
+    expect(s.now).toMatchObject({ id: tide });
+    expect(s.aside).toMatchObject([{ id: moss, hiatus: true }]);
+    expect((await a.Ana.post(`/api/titles/${moss}/start`)).now!.hiatus).toBeUndefined();
+  });
+  it("puts the pick where the finished one was", async () => {
+    const { a, tide, moss } = await both();
+    await a.Ben.post("/api/titles", show("Quarry", { to: "shelf" }));
+    await a.Ana.post("/api/round");
+    const quarry = (await a.Ana.state()).round!.options[0].id;
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: quarry, vote: "want" });
+    const s = await a.Ana.post("/api/finish", { title: moss });
+    expect(s.now).toMatchObject({ id: tide });
+    expect(s.aside).toMatchObject([{ id: quarry }]);
+    expect(s.history[0].title.id).toBe(moss);
+    expect(s.coming.map((n) => n.of.id)).toEqual([tide]);
+    expect(s.nights.every((n) => n.of.id === quarry)).toBe(true);
+  });
+});
+
+describe("on hiatus", () => {
+  it("isn't for a show with a return date and another season still to watch", async () => {
+    const { a, tide } = await halfway();
+    await switchTo(a, show("Moss"));
+    let s = await a.Ana.post(`/api/titles/${tide}/back`, { month: "2027-02" });
+    expect(s.aside[0].hiatus).toBe(true);
+    s = await a.Ana.post("/api/titles", { ...show("Low Tide", { season: 2 }), to: "shelf" });
+    expect(s.aside[0].hiatus).toBeUndefined();
   });
 });
 

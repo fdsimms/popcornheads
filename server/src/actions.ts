@@ -55,9 +55,9 @@ const sameAs = (ctx: Ctx, t: NewTitle) =>
     )
     .get(ctx.group.id, t.kind, t.season ?? 0, t.sourceId, t.name, t.sourceId) as { id: string; status: TitleRow["status"] } | undefined;
 
-const alreadyHere = (t: Pick<NewTitle, "name" | "season">, status: TitleRow["status"]) => {
+const alreadyHere = (t: Pick<NewTitle, "kind" | "name" | "season">, status: TitleRow["status"]) => {
   const name = fullName(t);
-  return new HttpError(409, status === "done" ? `You've already finished ${name}. It's in History.` : status === "now" ? `You're watching ${name} now.` : status === "aside" ? `${name} is under Also on.` : `${name} is already on the shelf.`);
+  return new HttpError(409, status === "done" ? `You've already finished ${name}. It's in History.` : status === "now" ? `You're watching ${name} now.` : status === "aside" ? `${name} is on already, further down Now.` : `${name} is already on the shelf.`);
 };
 
 export function addTitle(ctx: Ctx, t: NewTitle, status: "shelf" | "done", finishedOn: string | null = null, addedBy: string | null = ctx.me?.id ?? null): string {
@@ -133,8 +133,8 @@ export function sayCopy(ctx: Ctx, id: string, b: Record<string, unknown>) {
 }
 
 /**
- * Adds something straight to Now. With something already up front, that stays there and this one goes under Also on (the owner's choice,
- * 29 December 2026, over putting the new one up front). One that's already on the shelf or under Also on is the one that's used, as it
+ * Adds something straight to Now. With something already up front, that stays there and this one is on further down (the owner's choice,
+ * 29 December 2026, over putting the new one up front). One that's already on the shelf or on is the one that's used, as it
  * was left, with anything said this time about how long it is and where it is.
  */
 export function addToNow(ctx: Ctx, t: NewTitle, watched: number) {
@@ -168,72 +168,66 @@ function canGoOn(ctx: Ctx, id: string) {
 const howFar = (t: TitleRow, watched: number | undefined) => (watched === undefined ? t.watched : t.episodes ? Math.min(watched, t.episodes - 1) : watched);
 
 /**
- * Puts something up front on Now. Whatever was there goes under Also on, as far along as it got, and the nights that are coming are for
- * the new one. Leave `watched` out to keep how far it got before.
+ * Pins something to the top of Now, which gives the page its picture and scenery. Whatever was there is on still, as far along as it got.
+ * Every night stays with what it's for, so nothing moves and nobody is told. Leave `watched` out to keep how far it got before.
  */
 export function startWatching(ctx: Ctx, id: string, watched?: number) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const t = canGoOn(ctx, id);
     const was = getNow(db, group.id);
-    if (was) {
-      endNights(ctx);
-      db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(was.id);
-    } else {
-      // Anything picked for later goes back on the shelf, since this is what's on instead.
-      db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
-    }
+    if (was) db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(was.id);
+    // Anything picked for later goes back on the shelf, since this is what's on instead.
+    else db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
     // While something is on, a vote is about what comes after it, so it carries on unless this was the pick.
     if (!was || t.status === "picked") db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
-    db.prepare("UPDATE titles SET status = 'now', watched = ?, back_on = NULL WHERE id = ?").run(howFar(t, watched), id);
+    db.prepare("UPDATE titles SET status = 'now', watched = ?, back_on = NULL, on_break = 0 WHERE id = ?").run(howFar(t, watched), id);
     settleVote(ctx);
-    if (was) moveNights(ctx, was, t);
   });
+}
+
+/** Calls off the nights that are coming for one of them. Answers with the ones that were set. A night that's for something else goes ahead. */
+function dropNights(ctx: Ctx, t: TitleRow) {
+  const { db, group } = ctx;
+  endNights(ctx, t.id);
+  const off = nightsIn(db, group.id, "set").filter((n) => n.title_id === t.id && !n.instead_id);
+  tellOfGuests(ctx, off, OFF);
+  db.prepare("DELETE FROM nights WHERE title_id = ? AND state <> 'done' AND instead_id IS NULL").run(t.id);
+  return off;
 }
 
 /**
- * Sets what's up front aside with nothing in its place, for when there are no new episodes for a while. What was picked goes on, as
- * when something is finished, and otherwise the nights are off and a vote opens.
+ * Puts one that's on into On hiatus, for when there are no new episodes for a while, and calls off its nights. When it was the pinned one,
+ * what was picked takes its place, as when something is finished, and otherwise a vote opens.
  */
-export function takeBreak(ctx: Ctx) {
+export function takeBreak(ctx: Ctx, titleId?: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
-    const t = current(ctx);
-    const next = titlesIn(db, group.id, "picked")[0];
-    if (next) return startWatching(ctx, next.id);
-    endNights(ctx);
-    const off = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
-    tellOfGuests(ctx, off, OFF);
-    db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
-    db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(t.id);
-    if (!getRound(db, group.id) && votable(ctx).length) return startRound(ctx, `${t.name} is on a break.`);
-    // With no vote to say so, a night that was set is still news.
-    if (off.length) tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "Take a look", path: "/" });
+    const t = onNow(ctx, titleId);
+    const pinned = t.status === "now";
+    const off = dropNights(ctx, t);
+    db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL WHERE id = ?").run(t.id);
+    const next = pinned ? titlesIn(db, group.id, "picked")[0] : undefined;
+    // With no vote or question about nights to say so, a night that was set is still news.
+    const sayOff = () => off.length && tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "Take a look", path: "/" });
+    if (next) {
+      begin(ctx, next, "now");
+      tellNights(ctx, next);
+    } else if (pinned && !getRound(db, group.id) && votable(ctx).length) return startRound(ctx, `${t.name} is on a break.`);
+    sayOff();
   });
-}
-
-/** The nights that are coming are for what's up front now. */
-function moveNights(ctx: Ctx, was: TitleRow, t: TitleRow) {
-  const { db, group } = ctx;
-  // How many episodes a night was for was said about the other one.
-  db.prepare("UPDATE nights SET title_id = ?, episodes = IIF(instead_id IS NULL, NULL, episodes) WHERE group_id = ? AND state <> 'done'").run(t.id, group.id);
-  const set = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
-  tellOfGuests(ctx, set, `You're doing ${t.name} that night now`, { still: true });
-  for (const n of set) {
-    tell(ctx, others(ctx), { about: `switch:${n.id}:${ctx.now.getTime()}`, subject: `${t.name} on ${dayText(n.on_date, ctx.today)}`, body: `You're doing ${fullName(naming(t))} on ${whenText(ctx, n)} instead of ${was.name}.`, button: "Take a look", path: "/", nightId: n.id });
-  }
 }
 
 const getAside = (ctx: Ctx, id: string) => {
   const t = getTitle(ctx.db, ctx.group.id, id);
-  if (!t || t.status !== "aside") throw new HttpError(404, "That isn't under Also on anymore.");
+  if (!t || t.status !== "aside") throw new HttpError(404, "That has changed. Check Now, then try again.");
   return t;
 };
 
 /** Done with one that was waiting, partway through. */
 export function stopAside(ctx: Ctx, id: string) {
-  const t = getAside(ctx, id);
-  ctx.db.prepare("UPDATE titles SET status = 'quit', finished_on = ? WHERE id = ?").run(ctx.today, t.id);
+  getAside(ctx, id);
+  finish(ctx, true, id);
 }
 
 /** The month one that's waiting is back, or null to take it off. */
@@ -245,11 +239,12 @@ export function sayBack(ctx: Ctx, id: string, month: unknown) {
 
 // ===== What's on now =====
 
-const current = (ctx: Ctx) => {
-  const t = getNow(ctx.db, ctx.group.id);
-  if (!t) throw new HttpError(409, "Nothing is on right now.");
+/** Something that's on: the one that's named, or the pinned one, which is what a page from before means by saying nothing. */
+function onNow(ctx: Ctx, id?: string) {
+  const t = id === undefined ? getNow(ctx.db, ctx.group.id) : getTitle(ctx.db, ctx.group.id, id);
+  if (!t || (t.status !== "now" && t.status !== "aside")) throw new HttpError(409, id === undefined ? "Nothing is on right now." : "That isn't on anymore. Check Now, then try again.");
   return t;
-};
+}
 
 /**
  * It's a different season than they said when they added it: nobody is sure which one they're on until it's playing. What they've watched and
@@ -264,7 +259,7 @@ export function changeSeason(ctx: Ctx, id: string, season: unknown, looked: { ep
     if (n === null) throw new HttpError(400, "Pick a season.");
     if (n === t.season) return;
     const same = sameAs(ctx, { kind: "show", name: t.name, season: n, sourceId: t.source_id } as NewTitle);
-    if (same) throw alreadyHere({ name: t.name, season: n }, same.status);
+    if (same) throw alreadyHere({ kind: t.kind, name: t.name, season: n }, same.status);
     // An idea can be for a season that's still to come. Anything they're watching or have picked can't.
     if (looked && !looked.out && t.status !== "shelf") throw new HttpError(409, "That season isn't out yet.");
     const episodes = looked ? looked.episodes : t.episodes;
@@ -281,15 +276,15 @@ export function changeSeason(ctx: Ctx, id: string, season: unknown, looked: { ep
  * How far they've got: episodes watched, or nights played for a game. Reaching the end finishes it. Halfway asks for ideas,
  * and with one night left the vote opens.
  */
-export function logProgress(ctx: Ctx, watched: unknown) {
+export function logProgress(ctx: Ctx, watched: unknown, titleId?: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
-    const t = current(ctx);
+    const t = onNow(ctx, titleId);
     const n = count(watched, 0, t.episodes ?? 999);
     if (n === null) throw new HttpError(400, t.episodes ? `Pick a number from 0 to ${t.episodes}.` : "Pick a number.");
     db.prepare("UPDATE titles SET watched = ? WHERE id = ?").run(n, t.id);
-    endNights(ctx);
-    if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx);
+    endNights(ctx, t.id);
+    if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx, false, t.id);
     if (n <= t.watched) return;
     if (halfway(paceOf(t), n)) {
       const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
@@ -309,24 +304,22 @@ export function logProgress(ctx: Ctx, watched: unknown) {
 }
 
 /** Any night for it that has begun is done now. A night they did something else is asked about on its own. */
-function endNights(ctx: Ctx) {
-  for (const n of nightsIn(ctx.db, ctx.group.id, "set")) if (hasBegun(ctx, n) && !n.instead_id) ctx.db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(n.id);
+function endNights(ctx: Ctx, titleId: string) {
+  for (const n of nightsIn(ctx.db, ctx.group.id, "set")) if (n.title_id === titleId && hasBegun(ctx, n) && !n.instead_id) ctx.db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(n.id);
 }
 
-/** Done with it (`quit` when they stopped partway). Whatever was picked next goes on, and everyone is asked about nights for it. */
-export function finish(ctx: Ctx, quit = false) {
+/** Done with it (`quit` when they stopped partway). Whatever was picked next takes its place, and everyone is asked about nights for it. */
+export function finish(ctx: Ctx, quit = false, titleId?: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
-    const t = current(ctx);
-    keepScene(ctx);
+    const t = onNow(ctx, titleId);
+    const pinned = t.status === "now";
+    if (pinned) keepScene(ctx);
+    dropNights(ctx, t);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
-    endNights(ctx);
-    // A night set aside for something else goes ahead whatever's on.
-    tellOfGuests(ctx, nightsIn(db, group.id, "set").filter((n) => !n.instead_id), OFF);
-    db.prepare("DELETE FROM nights WHERE group_id = ? AND state <> 'done' AND instead_id IS NULL").run(group.id);
     const next = titlesIn(db, group.id, "picked")[0];
     if (next) {
-      begin(ctx, next);
+      begin(ctx, next, pinned ? "now" : "aside");
       if (!quit) {
         tell(ctx, others(ctx), {
           about: `finale:${t.id}`,
@@ -341,7 +334,8 @@ export function finish(ctx: Ctx, quit = false) {
       return;
     }
     if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, ...ended(t), body: `${ended(t).body} Rate it to see what everyone else thought.`, button: "Give your rating", path: "/finale" });
-    if (!getRound(db, group.id) && votable(ctx).length) startRound(ctx, "Nothing is picked yet.");
+    // Giving up on one that wasn't pinned doesn't call for anything in its place.
+    if ((pinned || !quit) && !getRound(db, group.id) && votable(ctx).length) startRound(ctx, "Nothing is picked yet.");
   });
 }
 
@@ -349,10 +343,10 @@ export function finish(ctx: Ctx, quit = false) {
 const ended = (t: TitleRow) =>
   t.kind === "movie" || t.kind === "other" ? { subject: `How was ${t.name}?`, body: `You did ${t.name}.` } : { subject: `You finished ${t.name}`, body: `That's the end of ${fullName(naming(t))}.` };
 
-/** Puts the pick on Now and asks everyone about the week ahead, today included while its time is still to come. */
-function begin(ctx: Ctx, t: TitleRow) {
+/** Puts the pick on, pinned or not, and asks everyone about the week ahead, today included while its time is still to come. */
+function begin(ctx: Ctx, t: TitleRow, status: "now" | "aside") {
   const { db, group } = ctx;
-  db.prepare("UPDATE titles SET status = 'now' WHERE id = ?").run(t.id);
+  db.prepare("UPDATE titles SET status = ? WHERE id = ?").run(status, t.id);
   db.prepare("UPDATE rounds SET state = 'over' WHERE group_id = ? AND state <> 'over'").run(group.id);
   const at = lastTime(ctx);
   for (const on of comingDays(ctx.today, 0).filter((on) => instantOf(on, at, ctx.group.tz) > ctx.now)) addNight(ctx, t.id, on, at, "asked", null);
@@ -472,7 +466,7 @@ function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
   const where = t.where_on ? ` It's on ${t.where_on}.` : "";
   const prep = t.kind === "game" ? ` ${whoNeeds(ctx, t.id)}` : "";
   const starting = !getNow(db, group.id);
-  if (starting) begin(ctx, t);
+  if (starting) begin(ctx, t, "now");
   const what = byVote ? `${fullName(naming(t))} won the vote.` : `${me(ctx).name} picked ${fullName(naming(t))}.`;
   tell(ctx, others(ctx), {
     about: `pick:${r.id}:${t.id}`,
@@ -520,7 +514,7 @@ export function callOffVote(ctx: Ctx) {
     const { db, group } = ctx;
     const r = openRound(ctx);
     if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
-    if (!getNow(db, group.id)) throw new HttpError(409, "Nothing is on, so this vote is for what you do next. Finish it or vote again.");
+    if (!getNow(db, group.id) && !titlesIn(db, group.id, "aside").length) throw new HttpError(409, "Nothing is on, so this vote is for what you do next. Finish it or vote again.");
     db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
     // Whatever hasn't been sent about it would be about a vote that's gone.
     db.prepare("DELETE FROM notices WHERE sent_at IS NULL AND (about = ? OR about LIKE ?)").run(`vote:${r.id}`, `turn:${r.id}:%`);
@@ -592,7 +586,7 @@ function tellOfGuests(ctx: Ctx, nights: NightRow[], news: string, { more = "", s
 }
 
 function tellNights(ctx: Ctx, t: TitleRow) {
-  const ids = askedNights(ctx).map((n) => n.id).sort();
+  const ids = askedNights(ctx).filter((n) => n.title_id === t.id).map((n) => n.id).sort();
   tell(ctx, others(ctx), {
     about: `nights:${ids.join()}`,
     subject: t.watched ? "When's the next night?" : `When do we start ${t.name}?`,
@@ -607,10 +601,10 @@ const MOST_NIGHTS = 14;
  * Asks everyone about some nights. Whoever suggests one can make it. When it's `agreed` (they worked it out while they were
  * talking), the one night is set without asking.
  */
-export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false) {
+export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false, titleId?: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
-    const t = current(ctx);
+    const t = onNow(ctx, titleId);
     const list = Array.isArray(nights) ? nights : [];
     if (!list.length) throw new HttpError(400, "Pick at least one night.");
     if (agreed === true && list.length > 1) throw new HttpError(400, "Pick the one night you agreed on.");
@@ -621,11 +615,12 @@ export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false) {
       if (instantOf(n.on, n.at, group.tz) <= ctx.now) throw new HttpError(400, `${dayText(n.on, ctx.today)} at ${timeText(n.at)} has already passed.`);
       if (n.on > addDays(ctx.today, 180)) throw new HttpError(400, "Pick nights in the next six months.");
       const same = (x: { on: string; at: string }) => x.on === n.on && x.at === n.at;
-      if (!fresh.some(same) && !asked.some((a) => same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at, episodes: episodesFor(n.episodes) });
+      if (!fresh.some(same) && !asked.some((a) => a.title_id === t.id && same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at, episodes: episodesFor(n.episodes) });
     }
     if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} nights to choose from. Take some off first.`);
+    db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked", n.episodes), me(ctx).id, true);
-    if (agreed === true) return setNight(ctx, askedNights(ctx).find((n) => n.on_date === list[0].on && n.at_time === list[0].at)!.id);
+    if (agreed === true) return setNight(ctx, askedNights(ctx).find((n) => n.title_id === t.id && n.on_date === list[0].on && n.at_time === list[0].at)!.id);
     if (fresh.length) tellNights(ctx, t);
   });
 }
@@ -665,31 +660,47 @@ export function answerNights(ctx: Ctx, answers: unknown) {
   });
 }
 
-function settleNights(ctx: Ctx) {
-  const asked = askedNights(ctx).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
-  const ids = everyone(ctx).map((p) => p.id);
-  if (!asked.length || !asked.every((n) => ids.every((id) => id in n.answers))) return;
-  const good = firstThatWorks(asked, ids);
-  if (good) return setNight(ctx, good.id);
-  tell(ctx, others(ctx), {
-    about: `none:${asked.map((n) => n.id).sort().join()}`,
-    subject: "No night works for everyone yet",
-    body: "Everyone has answered, and no night works for all of you. Suggest another one.",
-    button: "Suggest a night",
-    path: "/nights",
+/** My answer about one suggested night, and no others. */
+export function answerNight(ctx: Ctx, id: string, can: unknown) {
+  return tx(ctx.db, () => {
+    const n = nightById(ctx, id, "asked");
+    answer(ctx, n.id, me(ctx).id, can === true);
+    settleNights(ctx);
   });
 }
 
+/** Each thing's nights are settled by themselves. */
+function settleNights(ctx: Ctx) {
+  const all = askedNights(ctx);
+  const ids = everyone(ctx).map((p) => p.id);
+  for (const titleId of new Set(all.map((n) => n.title_id))) {
+    const asked = all.filter((n) => n.title_id === titleId).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
+    if (!asked.every((n) => ids.every((id) => id in n.answers))) continue;
+    const good = firstThatWorks(asked, ids);
+    if (good) setNight(ctx, good.id);
+    else tell(ctx, others(ctx), {
+      about: `none:${asked.map((n) => n.id).sort().join()}`,
+      subject: "No night works for everyone yet",
+      body: "Everyone has answered, and no night works for all of you. Suggest another one.",
+      button: "Suggest a night",
+      path: "/nights",
+    });
+  }
+}
+
+/** One set night for each thing that's on: setting another for it takes the old one's place. */
 export function setNight(ctx: Ctx, id: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "asked");
-    // A night for something else stays, unless this is that same day.
-    const goes = nightsIn(db, group.id, "set").filter((x) => !x.instead_id || x.on_date === n.on_date);
+    // A night for something else stays, unless this is that same day. And nobody can do two things at once.
+    const goes = nightsIn(db, group.id, "set").filter((x) => (x.title_id === n.title_id && !x.instead_id) || (x.on_date === n.on_date && (x.instead_id || x.at_time === n.at_time)));
     tellOfGuests(ctx, goes, `The next night is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
-    db.prepare("DELETE FROM nights WHERE group_id = ? AND id <> ? AND state <> 'done' AND (instead_id IS NULL OR on_date = ?)").run(group.id, id, n.on_date);
+    for (const x of goes) db.prepare("DELETE FROM nights WHERE id = ?").run(x.id);
+    db.prepare("DELETE FROM nights WHERE group_id = ? AND title_id = ? AND id <> ? AND state = 'asked'").run(group.id, n.title_id, id);
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
-    const t = current(ctx);
+    const t = getTitle(db, group.id, n.title_id)!;
+    db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     const what = whatOn(t, n);
     tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "Take a look", path: "/", nightId: id });
   });
@@ -718,20 +729,21 @@ export function cancelNight(ctx: Ctx, id: string) {
 
 // ===== Something else, for a night when someone can't make it =====
 
-/** Does something from the shelf that night while what's on waits, or goes back to what's on when `titleId` is null. */
+/** Does something from the shelf that night while what it was for waits, or goes back to that when `titleId` is null. */
 export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "set");
     if (hasBegun(ctx, n)) throw new HttpError(409, "That night has already started.");
-    const main = getNow(db, group.id);
+    const was = getTitle(db, group.id, n.title_id);
+    const main = was && (was.status === "now" || was.status === "aside") ? was : undefined;
     if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the night off instead.");
     const t = titleId === null ? null : getTitle(db, group.id, titleId);
     if (t === undefined || (t && t.status !== "shelf")) throw new HttpError(404, "That isn't on the shelf anymore.");
     if (t) mustBeOut(ctx, t);
     if (t && !oneNight(t)) throw new HttpError(409, `${t.name} takes more than one night. Pick something that takes one.`);
     if ((t?.id ?? null) === n.instead_id) return;
-    db.prepare("UPDATE nights SET instead_id = ?, title_id = ? WHERE id = ?").run(t?.id ?? null, main?.id ?? n.title_id, id);
+    db.prepare("UPDATE nights SET instead_id = ? WHERE id = ?").run(t?.id ?? null, id);
     // It may have been the only thing someone hadn't voted on.
     settleVote(ctx);
     const out = whoCant(ctx, id);

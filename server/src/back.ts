@@ -5,7 +5,7 @@ import type { Sources } from "./sources.ts";
 import { timeIn } from "./time.ts";
 import { fullName } from "../../shared/rules.ts";
 
-// When a show that's waiting under Also on has new episodes again. `titles.back_on` is a day ('2027-02-04') when it was looked up, and a month
+// When a show that's on, and isn't pinned, has new episodes again. `titles.back_on` is a day ('2027-02-04') when it was looked up, and a month
 // ('2027-02') when somebody said, which only stands while there's no day to go by. On the day, everyone is told.
 
 /** When everyone is told, on the day. Nobody wants it at midnight. */
@@ -31,11 +31,13 @@ export async function checkBack(db: DB, sources: Sources, now: () => Date, only?
   for (const t of waiting) {
     const ctx = contextFor(db, t.group_id, null, now());
     if (t.back_on! > ctx.today || timeIn(ctx.group.tz, ctx.now) < TELL_AT) continue;
+    // A break is over once there are new episodes.
+    db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     // Told once for each day it's back, however often this runs.
     tell(ctx, everyone(ctx), {
       about: `back:${t.id}:${t.back_on}`,
       subject: `${t.name} is back`,
-      body: `New episodes of ${fullName(t)} are out. Move it to Now when you're ready.`,
+      body: `New episodes of ${fullName(t)} are out. Pick nights when you're ready.`,
       button: "Take a look",
       path: "/",
     });

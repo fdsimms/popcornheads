@@ -7,7 +7,7 @@ import { ICONS, Icon } from "./ui.tsx";
 import { Mark, Prompt } from "./prompt.tsx";
 import { type Outfit, type Part, type Thing, prizeOf, showFor } from "../../shared/outfit.ts";
 import { answerText, dueOn, lastLock, locksText, noneText, offBy, pickedText, toldOf } from "../../shared/questions.ts";
-import { daysBetween, listText } from "../../shared/rules.ts";
+import { daysBetween, listText, onList } from "../../shared/rules.ts";
 import { itemFor, itemName, itemOn } from "../../shared/weekly.ts";
 import type { Person, Question, State, Title } from "../../shared/types.ts";
 
@@ -15,9 +15,9 @@ import type { Person, Question, State, Title } from "../../shared/types.ts";
 // app sends someone to them. The screens are screens/Question.tsx and screens/Ask.tsx.
 
 /** What a question is about, wherever it is now. */
-export const titleIn = (s: State, id: string): Title | undefined => [s.now, s.night?.instead, s.after?.instead, ...s.history.map((p) => p.title), ...s.shelf, ...s.aside].find((t) => t?.id === id) ?? undefined;
+export const titleIn = (s: State, id: string): Title | undefined => [s.now, ...s.coming.map((n) => n.instead), ...s.history.map((p) => p.title), ...s.shelf, ...s.aside].find((t) => t?.id === id) ?? undefined;
 /** Whether there can be a question about it now: it's on, or a coming night is for it. */
-const isOn = (s: State, t: Title) => [s.now, s.night?.instead, s.after?.instead].some((x) => x?.id === t.id);
+const isOn = (s: State, t: Title) => [...onList(s), ...s.coming.map((n) => n.instead)].some((x) => x?.id === t.id);
 /** The first thing guesses can lock before: what comes after the last thing they've started. */
 export function nextLock(s: State, t: Title): number {
   const on = s.together?.title.id === t.id && (s.together.startsAt !== null || s.together.position > 0);

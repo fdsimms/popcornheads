@@ -91,7 +91,9 @@ export interface Title {
   /** An idea that can't be watched or played yet, and the day it can be (a day, a month or a year) when anyone has said. */
   notOut: { on: string | null } | null;
   watched: number;
-  /** When it's back, while it waits under Also on: the day new episodes start ('2027-02-04') when that was looked up, or the month somebody said ('2027-02'). */
+  /** Waiting under On hiatus. */
+  hiatus?: boolean;
+  /** When it's back, while it waits: the day new episodes start ('2027-02-04') when that was looked up, or the month somebody said ('2027-02'). */
   back: string | null;
   /** For a game: what each person has it on ("" for something else), or null when they don't have it. Someone missing hasn't said. */
   copies: Record<string, string | null>;
@@ -107,6 +109,8 @@ export interface Exile {
 
 export interface Night {
   id: string;
+  /** What it's for. */
+  of: Title;
   /** YYYY-MM-DD and HH:MM, in the group's time zone. */
   on: string;
   at: string;
@@ -448,11 +452,13 @@ export interface State {
   /** Today in the group's time zone. */
   today: string;
   now: Title | null;
-  /** What else is on, under Also on. */
+  /** What else is on, besides the pinned one. */
   aside: Title[];
   night: Night | null;
   /** The night after that, when the first is for something else. */
   after: Night | null;
+  /** Every night that's set, soonest first. `night` and `after` are the first two, for a page from before. */
+  coming: Night[];
   /** Nights to answer about, until one is set. */
   nights: Night[];
   /** The time to start from when picking a night, as HH:MM. */
