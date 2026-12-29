@@ -101,7 +101,7 @@ export function FrontRow({ aboard, casts, full, rides, stay = null }: { aboard?:
         // What's in their other hand would be under them.
         const box = <Sitting.Provider value={!!aboard?.has(i) && !off && !stays}><TossBox row="front" p={off ? ridden(p, off) : isAsleep(stays) ? { ...p, left: undefined, asleep: true } : p} mood={mood} size="100%" /></Sitting.Provider>;
         // Out on the water or in the lean-to nobody is in the canoe, and it doesn't move whoever has hold of the ladder.
-        return <span key={p.id} className={aboard?.has(i) && !off?.far && !stays ? "aboard" : undefined} data-from={off?.held || off?.far || stays ? undefined : aboard?.get(i)}><ByFire casts={(!off && !stays && casts?.[i]) || null}>{aboard ? <Spot p={p} rides={rides}>{box}</Spot> : box}</ByFire></span>;
+        return <span key={p.id} className={aboard?.has(i) && !off?.far ? "aboard" : undefined} data-from={off?.held || off?.far || stays ? undefined : aboard?.get(i)}><ByFire casts={(!off && !stays && casts?.[i]) || null}>{aboard ? <Spot p={p} rides={rides}>{box}</Spot> : box}</ByFire></span>;
       })}
     </div>
   );

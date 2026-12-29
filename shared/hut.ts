@@ -88,15 +88,18 @@ const UP = { woken: 0.34, back: 0.8 }, STAYS = { woken: 0.5, back: 0.5 };
 /** How long they're still settling into their place. */
 const LANDS = 0.35;
 
+/** Over how much of the way somebody leaps out of the canoe, or back into it. */
+export const OUT = 0.35;
+
 /** Where they are, how far they've turned, how tall they are and how high they've hopped, in pixels. `way` is how far along they are, from 0 in their place to 1 in the lean-to, where they're `inside` once its leaves are in front of them. */
-export interface Step extends Feet { turn: number; tall: number; up: number; way: number; inside: boolean; asleep: boolean; done: boolean }
+export interface Step extends Feet { turn: number; tall: number; up: number; way: number; inside: boolean; /** Behind whoever is in the front row, and behind the canoe. */ behind: boolean; /** How far out of the canoe they are, from 0 to 1. */ out: number; asleep: boolean; done: boolean }
 const smooth = (u: number) => u * u * (3 - 2 * u), clamp = (v: number) => Math.min(1, Math.max(0, v));
 /**
  * `s` seconds into going there, being there or coming back. `seat` is their own place in the front row, and `from` how far along they were when they set off,
- * because somebody can be called back or sent in again halfway.
+ * because somebody can be called back or sent in again halfway. `over` is how high they leap to get over the side of the canoe, in pixels, and 0 when they aren't in it.
  */
-export function stepIn(why: Why, leg: Leg, s: number, { seat, hut, size, from }: { seat: Feet; hut: Feet; size: Size; from: number }): Step {
-  const stands = standsIn(hut, why, size.raised), still = { turn: 0, tall: 1, up: 0, way: 1, inside: true, asleep: false, done: false };
+export function stepIn(why: Why, leg: Leg, s: number, { seat, hut, size, from, over }: { seat: Feet; hut: Feet; size: Size; from: number; over: number }): Step {
+  const stands = standsIn(hut, why, size.raised), still = { turn: 0, tall: 1, up: 0, way: 1, inside: true, behind: true, out: 1, asleep: false, done: false };
   if (leg === "in") {
     if (why === "rain") return { ...still, ...stands };
     // Over like a sack, with a bounce.
@@ -116,11 +119,13 @@ export function stepIn(why: Why, leg: Leg, s: number, { seat, hut, size, from }:
   const hops = Math.max(1, Math.round(HOPS[why][leg] * far)), swings = u * hops * Math.PI, after = t - takes;
   // In the rain they jump when it starts.
   const startled = why === "rain" && leg === "goes" && !from && s > 0.2 && s < waits ? 12 * Math.sin((Math.PI * (s - 0.2)) / (waits - 0.2)) : 0;
+  // Out of the canoe they go in one leap, and they're behind it only once they're at the top of that, over its side. It goes by where they are, so it's the same on the way back.
+  const out = Math.min(1, way / OUT), leap = over * Math.sin(Math.PI * out);
   return {
     x: seat.x + (stands.x - seat.x) * w, y: seat.y + (stands.y - seat.y) * w, k,
-    turn: u > 0 && u < 1 ? 0.1 * Math.sin(swings) * Math.cos(swings / 2) : 0, up: (u > 0 && u < 1 ? (why === "nap" && leg !== "woken" ? 9 : 15) * Math.abs(Math.sin(swings)) : startled) * k,
+    turn: u > 0 && u < 1 ? 0.1 * Math.sin(swings) * Math.cos(swings / 2) : 0, up: Math.max(leap, (u > 0 && u < 1 ? (why === "nap" && leg !== "woken" ? 9 : 15) * Math.abs(Math.sin(swings)) : startled) * k),
     tall: after > 0 && to === 0 ? 1 - 0.1 * Math.exp(-after * 8) * Math.cos(after * 24) : 1, way,
     // Under its leaves only for the last bit, because they aren't in front of anybody who isn't in there.
-    inside: way > 0.94, asleep: false, done: to === 1 ? u === 1 : after >= LANDS,
+    inside: way > 0.94, behind: way > (over ? OUT / 2 : 0.03), out, asleep: false, done: to === 1 ? u === 1 : after >= LANDS,
   };
 }

@@ -125,6 +125,7 @@ paths:
   the group and what's on (`napAt`), so it's the same person on every phone, nothing is sent for it, and it never shows who has the app open. A tap on them or on the lean-to wakes them for everyone (`out`, `Touched`), and so does anything that hits
   them. Who gets out of the rain is up to the phone it was tapped on (`under`). Nobody goes when they'd be mostly behind the others (`seenIn`), and nobody else's place changes. Asleep, their eyes are shut, which otherwise means that they can't make
   it, so what's over their head stays in view, there are Zs, and nobody may be drawn asleep without them. Behind the front row there are layers for this (`.layer-of`, `styles.css`), and only the lean-to's hanging leaves are in front of whoever is in it.
+  Whoever is in the canoe leaps out over its side and back in (`OUT`, `shared/hut.ts`), so they still count as in it (`aboard`) while they're away, and what holds them up is taken off as they go.
   Somebody with shoes on is drawn smaller in there (`standsIn`), or the leaves would cover their popcorn. What moves somebody away from their place first asks `clear`, as the helicopter does.
 - **The rain puts out every fire in the scenery**, a torch in somebody's hand too (`weather`, `shared/toss.ts`; the owner asked for the campfire, 27 December 2026). It smokes, pops nothing, and catches again by itself about two seconds after. A new
   thing with a flame asks `burning`.
