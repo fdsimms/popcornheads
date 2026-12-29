@@ -92,7 +92,7 @@ function One({ id, episode, back }: { id: string; episode: number | null; back: 
 }
 const Tonight = ({ t, back }: { t: Title; back: string }) => (
   <Page of={t}>
-    <Back title="It's on tonight" to={back} />
+    <Back title="On tonight" to={back} />
     <main>
       <p>You can start {t.name} together with everyone.</p>
       <A href="/together" className="btn main">Start together</A>
@@ -122,10 +122,10 @@ function NotYet({ talk, back }: { talk: Kept; back: string }) {
         ) : (
           <div className="stack">
             <p>Open {what} on your TV and pause it right at the start. You'll get a countdown to press play.</p>
-            <button className="btn main tall" disabled={busy} onClick={() => start()}>I'm watching it now</button>
+            <button className="btn main tall" disabled={busy} onClick={() => start()}>I'm watching now</button>
           </div>
         )}
-        <Seen talk={talk} act={act} ask="I've already seen it" />
+        <Seen talk={talk} act={act} ask="I've already seen this" />
       </main>
     </Page>
   );
@@ -185,10 +185,10 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
         <Chart lines={sorted} jump={jump} />
       </header>
       <main>
-        <A href={afterPath(t, episode)} className="btn main">Talk about it</A>
+        <A href={afterPath(t, episode)} className="btn main">Talk about {thing(t, episode)}</A>
         <Guesses talk={talk} />
         <section className="stack">
-          <h3>All of it</h3>
+          <h3>Everything</h3>
           {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} to={sorted.find((x) => x.id === l.re)} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
         </section>
       </main>
@@ -232,8 +232,8 @@ function Row({ l, to, on, mine }: { l: Line; to?: Line; on?: On; mine: boolean }
         {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>
-            <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete it</button>
-            <button className="btn small" onClick={() => setAsking(false)}>Keep it</button>
+            <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete</button>
+            <button className="btn small" onClick={() => setAsking(false)}>Keep</button>
           </span>
         )}
       </span>

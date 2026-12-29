@@ -81,7 +81,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
         {!q.one && <p>Pick everything you think will happen.</p>}
         <Picks label="Your guess" choices={q.choices} one={q.one} picks={picks} onPick={setPicks} none={noneOf(q)} gone={q.weekly?.gone} />
       </div>
-      {q.prize && <PrizeLine t={t} head={q.one ? "Guess right to win this" : "Get the most right to win this"} text={q.one ? "If nobody does, everyone votes on who gets it" : "If it's a tie, everyone votes on who gets it"} />}
+      {q.prize && <PrizeLine t={t} head={q.one ? "Guess right to win this" : "Get the most right to win this"} text={q.one ? "If nobody does, everyone votes on the winner" : "If there's a tie, everyone votes on the winner"} />}
       <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not guessed")} />
       <button className="btn main tall" disabled={busy || !picks || same} onClick={() => void save()}>{q.mine ? (same ? "Your guess is saved" : "Change my guess") : "Save my guess"}</button>
       <p>You can change it until guesses lock {locksText(t.kind, q.locks)}. Nobody sees yours until then.</p>
@@ -91,7 +91,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
 }
 function Remove({ q, back }: { q: Asked; back: string }) {
   const { act } = useApp();
-  return <Sure ask="Remove this question" warn="This deletes it, and everyone's guesses. It can't be undone." yes="Remove it" no="Keep it" onYes={async () => { if (await act(`/questions/${q.id}/remove`)) go(back); }} />;
+  return <Sure ask="Remove this question" warn="This deletes it, and everyone's guesses. It can't be undone." yes="Remove" no="Keep" onYes={async () => { if (await act(`/questions/${q.id}/remove`)) go(back); }} />;
 }
 
 /** Nobody can change theirs now, and nobody has said what happened. */
@@ -118,7 +118,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
           <Yours q={q} />
         </>
       )}
-      {q.prize && <PrizeLine t={t} head="Still to be won" text={q.one ? "It goes to whoever guessed right" : "It goes to whoever got the most right"} />}
+      {q.prize && <PrizeLine t={t} head="Still to be won" text={q.one ? "Goes to whoever guessed right" : "Goes to whoever got the most right"} />}
       {/* How it all turns out isn't known until it's over, and somebody who's behind doesn't know yet either. */}
       <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || ((q.season || q.prize) && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
@@ -195,7 +195,7 @@ function Everyone({ q, happened, onPlay, holding = (p) => p }: { q: Asked; happe
         </div>
       )}
       <Tally q={q} guesses={guesses} happened={happened} />
-      {onPlay && <button type="button" className="btn" onClick={onPlay}>Watch it again</button>}
+      {onPlay && <button type="button" className="btn" onClick={onPlay}>Watch again</button>}
       <A href={`/question/${q.id}/happened`} className="link">That isn't what happened</A>
     </>
   );
@@ -306,7 +306,7 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
               {others.length > 0 && <span>{listText(others.map((p) => p.name))} won it too.</span>}
             </div>
           </div>
-          {prize && !wearing && <button className="btn main tall" disabled={busy} onClick={async () => { if (await act("/me", { outfit: { ...me.outfit, [prize.part]: prize.id } })) go("/"); }}>Put it on</button>}
+          {prize && !wearing && <button className="btn main tall" disabled={busy} onClick={async () => { if (await act("/me", { outfit: { ...me.outfit, [prize.part]: prize.id } })) go("/"); }}>Wear this</button>}
           <A href={back} className={`btn${prize && !wearing ? "" : " main"}`}>{wearing ? "Done" : prize ? "Not now" : "Done"}</A>
           <h2>{q.words}</h2>
           {rest}

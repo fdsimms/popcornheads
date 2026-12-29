@@ -111,6 +111,8 @@ commit messages and PR descriptions included. One fact per line, never joined wi
 placeholder is only an example ("e.g. Severance").
 
 - **Don't add a line that says what a button already shows.** Explain only what can't be seen, such as why a button is off.
+- **Don't put "it" in a heading, a button or a label.** Name the thing, or leave the word out: "Details", "Remove", "Where to watch", never "About it", "Remove it"
+  or "Where is it?". A sentence that has already named the thing can use it, and so can what people really say ("Can you make it?", "Loved it").
 - **A status says what hasn't happened** ("Not rated", "No answer"), never "Not yet".
 
 ## Pull requests

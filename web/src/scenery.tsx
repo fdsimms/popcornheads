@@ -356,7 +356,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   };
   // With less motion turned on there's no rain, so there's no choice for it either.
   const choices: Choice[] = [
-    ...(rains(place) && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [{ label: "Make it rain", icon: ICONS.rain, run: () => stage.touch({ id: "rain" }) }] : []),
+    ...(rains(place) && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [{ label: "Start the rain", icon: ICONS.rain, run: () => stage.touch({ id: "rain" }) }] : []),
     lightChoice(light, setLight),
     ...(!full && races ? [{ label: "Race to a supply drop", icon: ICONS.drop, href: "/race" }] : []),
     { label: "Change the scenery", icon: ICONS.pencil, run: () => edit(true) },
@@ -449,8 +449,8 @@ export function Things({ of: { things, offered, picked, pick, change } }: { of: 
 export function Handling({ p, of: { pick, change } }: { p: Placed; of: Scenery }) {
   return (
     <>
-      {p.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(p.id, { ...p, flip: !p.flip }, "now")}>Turn it around</button>}
-      <button type="button" className="btn" onClick={() => (change(p.id, null, "now"), pick(null))}>Take it away</button>
+      {p.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(p.id, { ...p, flip: !p.flip }, "now")}>Turn around</button>}
+      <button type="button" className="btn" onClick={() => (change(p.id, null, "now"), pick(null))}>Remove</button>
     </>
   );
 }
@@ -491,5 +491,5 @@ export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
 }
 export function Says({ p, change }: { p: Placed; change: Scenery["change"] }) {
   const [words, setWords] = useState(p.words);
-  return <Field label="What it says">{(id) => <input id={id} value={words} maxLength={MOST_WORDS} autoComplete="off" onChange={(e) => (setWords(e.target.value), change(p.id, { ...p, words: e.target.value }, "soon"))} />}</Field>;
+  return <Field label="Words on the sign">{(id) => <input id={id} value={words} maxLength={MOST_WORDS} autoComplete="off" onChange={(e) => (setWords(e.target.value), change(p.id, { ...p, words: e.target.value }, "soon"))} />}</Field>;
 }

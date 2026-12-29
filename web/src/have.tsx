@@ -51,11 +51,11 @@ export function Have({ t }: { t: Title }) {
   const { s, act, name } = useApp();
   const { mine, options } = useOptions(t);
   const others = s.people.filter((p) => p.id !== s.me.id);
-  const said = (id: string) => (!(id in t.copies) ? "Hasn't said" : t.copies[id] === null ? "Doesn't have it" : t.copies[id] ? `On ${t.copies[id]}` : "Has it");
+  const said = (id: string) => (!(id in t.copies) ? "Hasn't said" : t.copies[id] === null ? "Doesn't have a copy" : t.copies[id] ? `On ${t.copies[id]}` : "Has a copy");
   return (
     <>
       <div className="note">
-        <Choice label="Do you have it?" value={mine === undefined ? null : (mine ?? "no")} options={[...options.map((x): [string, string] => [x, x]), ["", "On something else"], ["no", "I don't have it"]]} onPick={(v) => void act(`/titles/${t.id}/copy`, { playOn: v === "no" ? null : v })} />
+        <Choice label="Do you have a copy?" value={mine === undefined ? null : (mine ?? "no")} options={[...options.map((x): [string, string] => [x, x]), ["", "On something else"], ["no", "I don't have one"]]} onPick={(v) => void act(`/titles/${t.id}/copy`, { playOn: v === "no" ? null : v })} />
       </div>
       <ul className="having">{others.map((p) => <li key={p.id}><Box of={p} size="2.5rem" /><span className="b">{name(p.id)}</span><span>{said(p.id)}</span></li>)}</ul>
     </>
@@ -66,7 +66,7 @@ export function Have({ t }: { t: Title }) {
 export function useCopy(t: Title) {
   const { act } = useApp();
   const { mine, options } = useOptions(t);
-  const choices: [value: string, label: string][] = [...options.map((x): [string, string] => [x, `I have it on ${x}`]), ["", "I have it on something else"], ["no", "I don't have it"]];
+  const choices: [value: string, label: string][] = [...options.map((x): [string, string] => [x, `On ${x}`]), ["", "On something else"], ["no", "I don't have one"]];
   return { value: mine === undefined ? "?" : (mine ?? "no"), choices, pick: (v: string) => void act(`/titles/${t.id}/copy`, { playOn: v === "no" ? null : v }) };
 }
 
@@ -79,13 +79,13 @@ export function Fix({ t }: { t: Title }) {
   if (t.kind === "game") {
     return (
       <select className="small" value={value} disabled={busy} aria-label={`Do you have ${t.name}?`} onChange={(e) => pick(e.target.value)}>
-        {value === "?" && <option value="?" disabled>Do you have it?</option>}
+        {value === "?" && <option value="?" disabled>Do you have a copy?</option>}
         {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
       </select>
     );
   }
   if (open) return <div className="note"><WhereForm t={t} close={() => setOpen(false)} /></div>;
-  return missing ? <button className="link" onClick={() => setOpen(true)} aria-label={`Change where ${t.name} is`}>Change where it is</button> : null;
+  return missing ? <button className="link" onClick={() => setOpen(true)} aria-label={`Change where ${t.name} is`}>Change where to watch</button> : null;
 }
 /** Where a show, a movie or anything else is, put right. */
 export function WhereForm({ t, close }: { t: Title; close: () => void }) {
@@ -95,7 +95,7 @@ export function WhereForm({ t, close }: { t: Title; close: () => void }) {
     <form className="stack" onSubmit={async (e) => (e.preventDefault(), (await act(`/titles/${t.id}/edit`, { whereOn: on })) && close())}>
       {t.kind === "other" ? (
         <label className="field">
-          <span className="b">Where is it?</span>
+          <span className="b">Where</span>
           <input value={on} onChange={(e) => setOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />
         </label>
       ) : <WhereOnPick value={on} onChange={setOn} />}

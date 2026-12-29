@@ -33,9 +33,9 @@ export function Finale({ of }: { of?: string }) {
       <Poster t={t} beside><Flying drop /></Poster>
       <main>
         <div className="tight" style={{ gap: "0.5rem" }}>
-          <h1 className="split-name"><span>{t.kind === "show" || t.kind === "game" ? "You finished" : "How was it?"}</span> <Name as="span" most={3.4} first>{t.name}</Name></h1>
+          <h1 className="split-name"><span>{t.kind === "show" || t.kind === "game" ? "You finished" : "How was"}</span> <Name as="span" most={3.4} first>{t.kind === "show" || t.kind === "game" ? t.name : `${t.name}?`}</Name></h1>
           {t.season && <span className="b">Season {t.season}</span>}
-          <span role="status">{mine ? (last.rated < people.length ? `${last.rated} of ${people.length} have rated it` : "Everyone has rated it") : others ? `${others} of ${people.length} have rated it. You'll see theirs once you've given yours.` : "You'll see everyone else's rating once you've given yours."}</span>
+          <span role="status">{mine ? (last.rated < people.length ? `${last.rated} of ${people.length} have rated` : "Everyone has rated") : others ? `${others} of ${people.length} have rated. You'll see theirs once you've given yours.` : "You'll see everyone else's rating once you've given yours."}</span>
         </div>
         <div className={`scores${mine ? " shown" : ""}`} style={{ "--n": people.length > 5 ? Math.ceil(people.length / 2) : people.length } as React.CSSProperties} role="img" aria-label={mine ? people.map((p) => `${name(p.id)}: ${last.ratings[p.id] ?? "not yet"}`).join(", ") : "Ratings are hidden until you give yours"}>
           {people.map((p, i) => {
@@ -57,11 +57,11 @@ export function Finale({ of }: { of?: string }) {
           <span className="b" style={{ textAlign: "center" }}>Your rating</span>
           <Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(stars) => void act(`/titles/${t.id}/rate`, { stars })} />
         </div>
-        {saying && <Line label="Say something about it" value="" example="e.g. I'd watch it again tomorrow" save={(line) => act(`/titles/${t.id}/line`, { line })} close={() => setSaying(false)} focus />}
+        {saying && <Line label="What did you think?" value="" example="e.g. I'd watch it again tomorrow" save={(line) => act(`/titles/${t.id}/line`, { line })} close={() => setSaying(false)} focus />}
         {mine && !saying && !last.lines?.[s.me.id] && <SayBox onClick={() => setSaying(true)} />}
         {mine && Object.keys(last.lines ?? {}).length > 0 && <A href={titlePath(t, `/finale/${t.id}`)} className="btn">See what everyone thought</A>}
         <section className="prompts"><QuestionPrompts of={t} /></section>
-        <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate it later"}</A>
+        <A href={next.href} className={`btn tall${mine ? " main" : ""}`}>{mine ? next.text : "Rate later"}</A>
       </main>
     </Page>
   );

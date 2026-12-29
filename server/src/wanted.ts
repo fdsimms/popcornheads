@@ -51,7 +51,7 @@ export function suggestWear(ctx: Ctx, b: Record<string, unknown>) {
     const t = showOn(ctx);
     if (!t || t.id !== b.title) throw new HttpError(409, "That show isn't on anymore, and you can only suggest things for the one that is.");
     const text = words(b.words, "what it should be", MOST_WANTED_WORDS);
-    if (!isPlace(b.place)) throw new HttpError(400, "Pick where it goes.");
+    if (!isPlace(b.place)) throw new HttpError(400, "Pick where this goes.");
     const { n } = ctx.db.prepare("SELECT COUNT(*) AS n FROM wanted WHERE by_id = ?").get(me.id) as { n: number };
     if (n >= MOST_WANTED) throw new HttpError(409, `You have ${MOST_WANTED} suggestions waiting, which is the most. Remove one, then suggest this.`);
     // It waits for whoever hasn't seen as far as its suggester has, which is never less than the episode it's from.
@@ -67,7 +67,7 @@ export function suggestWear(ctx: Ctx, b: Record<string, unknown>) {
       about: `wanted:${id}`,
       subject: `${me.name} suggested something to add`,
       body: `${me.name} would like to see something added from ${fullName(t)}. What it is isn't in this message, in case you haven't seen that far.`,
-      button: "See it",
+      button: "Take a look",
       path: "/box?wanted",
     });
   });
@@ -100,7 +100,7 @@ export function wantedReady(ctx: Ctx, id: string) {
       about: `ready:${id}`,
       subject: "Something you wanted has been added",
       body: `${me.name} has added this: ${x.words}`,
-      button: x.place === "scenery" ? "See it" : "Try it on",
+      button: x.place === "scenery" ? "Take a look" : "Try this on",
       path: x.place === "scenery" ? "/" : "/box",
     });
   });

@@ -36,9 +36,9 @@ export function useLight(): { light: Light; setLight: (to: Light) => void } {
 }
 
 const MAKE: Record<Light, { label: string; icon: string }> = {
-  day: { label: "Make it day", icon: ICONS.sun },
-  sunset: { label: "Make it sunset", icon: ICONS.sunset },
-  night: { label: "Make it night", icon: ICONS.night },
+  day: { label: "Switch to day", icon: ICONS.sun },
+  sunset: { label: "Switch to sunset", icon: ICONS.sunset },
+  night: { label: "Switch to night", icon: ICONS.night },
 };
 /** The choice that goes on to the next light. It says what a tap makes it. */
 export function lightChoice(light: Light, setLight: (to: Light) => void) {

@@ -97,7 +97,7 @@ function Unrolled({ mine, close }: { mine: boolean; close: () => void }) {
             <span>You can only use the scroll once.</span>
           </div>
           <button type="button" className="banish" disabled={!chosen || voted} onClick={() => void vote()}>{chosen || voted ? `Vote ${others.find((p) => p.id === picked)?.name} off` : "Pick someone"}</button>
-          <button type="button" className="keeps" disabled={voted} onClick={() => void leave()}>Keep it for later</button>
+          <button type="button" className="keeps" disabled={voted} onClick={() => void leave()}>Save for later</button>
         </div>
         <Rod />
       </div>

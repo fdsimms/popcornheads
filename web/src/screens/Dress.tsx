@@ -169,7 +169,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
             <span><Box of={shown} mood={mood} size="100%" alive /></span>
           </button>
           {air.map((b, i) => <span key={b.key} className="spray" style={b.style} onAnimationEnd={() => setAir((old) => old.filter((x) => x.key !== b.key))}><Corn popped v={i} flavor={on.outfit.flavor} size="100%" outlined /></span>)}
-          <div className="moods" role="group" aria-label="How it looks for each answer">
+          <div className="moods" role="group" aria-label="How each answer looks">
             {MOODS.map(([m, word]) => <button key={m} type="button" aria-pressed={m === mood} onClick={() => setMood(m)}><Box of={on} mood={m} size="1.45rem" />{word}</button>)}
           </div>
           <Edge />

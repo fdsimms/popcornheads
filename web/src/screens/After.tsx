@@ -20,14 +20,14 @@ export function After({ id, episode, back }: { id: string; episode?: string; bac
   const n = Number(episode) || null;
   const talk = useTalk(id, n);
   if (talk === "gone") return <Page><Back title="Nothing to talk about here" to={back} /><main><p>This one isn't here anymore.</p></main></Page>;
-  if (!talk) return <Loading><Back title="Talk about it" to={back} /></Loading>;
+  if (!talk) return <Loading><Back title="Loading the chat" to={back} /></Loading>;
   const what = thing(talk.title, n);
   if (!talk.done) {
     return (
       <Page of={talk.title}>
         <Back title={`Finish ${what} first`} to={back} />
         <main>
-          <p>Everyone who's finished it talks about it here.</p>
+          <p>This is where everyone talks once they've finished.</p>
           <A href={talkPath(talk.title, n)} className="btn main">Go to {what}</A>
         </main>
       </Page>
@@ -56,7 +56,7 @@ function Talking({ talk, what, back }: { talk: Talk; what: string; back: string 
             <Name as="h1" most={1.5}>{t.name}</Name>
             {episode && <span className="b">Episode {episode}</span>}
           </div>
-          <A href={`${talkPath(t, episode)}?${new URLSearchParams({ back: afterPath(t, episode) })}`} className="btn small">Read it back</A>
+          <A href={`${talkPath(t, episode)}?${new URLSearchParams({ back: afterPath(t, episode) })}`} className="btn small">Read the chat</A>
         </header>
         {/* Only in a wide window, where there's room beside the chat. On a phone it's behind Read it back. */}
         <div className="after-side">

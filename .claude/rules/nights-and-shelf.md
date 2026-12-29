@@ -85,7 +85,7 @@ paths:
   that unfolds into a list of them and over a slim row). A button changes the whole card to that season, and a tap on the card opens that season's page. Which seasons go together is
   `Title.show`, never the name, because two shows can have the same one. The show is where its newest season is, or its best one, and that's the one it's on until somebody taps another.
 - **What there is to know and change about what's on is rows on cards, as in Settings** (`web/src/titleRows.tsx`; the owner's choice, 29 December 2026, over tiles with the answers
-  in big letters, and over one card where every number waits for a tap). A row says how it is now and is where it's changed, so nothing gets a button of its own beside it. "Change it" on an idea's
+  in big letters, and over one card where every number waits for a tap). A row says how it is now and is where it's changed, so nothing gets a button of its own beside it. "Edit" on an idea's
   page is made of the same ones.
 - **What somebody says about it and the episodes they gave a heart are hidden exactly as ratings are** (`pastView`): nobody gets them, or hears that there are any, until they've rated it. Why somebody added an idea
   is for everyone in the group, but not for guests.

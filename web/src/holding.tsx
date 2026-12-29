@@ -30,7 +30,7 @@ const TAP: Record<Trick, string> = {
   fireworks: "Sets off fireworks",
   clink: "Gives out hearts",
   remote: "Pauses everything",
-  clap: "Puts it all back",
+  clap: "Puts everything back",
   torch: "Pops popcorn",
   wave: "Starts a wave",
   sword: "Cuts popcorn in half",

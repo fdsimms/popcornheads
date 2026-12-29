@@ -133,7 +133,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
             <Name as="span" most={2.3}>{words(now.answer!)}</Name>
             <span className="b">{!told ? (q.one ? "\u00a0" : "Did it happen?") : q.one ? "That's what happened" : now.yes ? "It happened" : "It didn't happen"}</span>
             {/* With nobody to look at, how you're doing. */}
-            {doors && told && mine && <span>{(q.one ? isRight(mine, happened) : said(me, now.answer!) === now.yes) ? "You got it right" : "You got it wrong"}</span>}
+            {doors && told && mine && <span>{(q.one ? isRight(mine, happened) : said(me, now.answer!) === now.yes) ? "You were right" : "You were wrong"}</span>}
             {told && <i className="stamp"><Icon d={now.yes ? ICONS.check : ICONS.no} size={34} /></i>}
           </div>
         )}

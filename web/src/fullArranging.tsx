@@ -54,7 +54,7 @@ export function FullArranging({ of }: { of: Scenery }) {
       <Done run={() => edit(false)} />
       {chosen && (
         <div className="full-handling" role="group" aria-label={thingFor(chosen.id).name}>
-          {chosen.id === "camp-sign" && <button type="button" className="btn small" onClick={() => setOpen(true)}>Change what it says</button>}
+          {chosen.id === "camp-sign" && <button type="button" className="btn small" onClick={() => setOpen(true)}>Change the words</button>}
           <Handling p={chosen} of={of} />
         </div>
       )}

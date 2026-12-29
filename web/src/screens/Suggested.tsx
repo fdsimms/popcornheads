@@ -58,17 +58,17 @@ function Shown({ t, sub, more, season, children, actions }: {
           <Name as="h1" most={3} first>{t.name}</Name>
           {sub && <span className="b">{sub}</span>}
         </header>
-        <Part head="What it's about">
+        <Part head="Description">
           <div className="stack" aria-live="polite">
             {error && <p className="bad">{error}</p>}
             {!about && !error && <p className="g wait">Loading</p>}
             {about?.show && <p>{about.show}</p>}
             {about && season !== null && <SeasonAbout season={season} text={about.season} />}
-            {about && !about.show && !about.season && <p>Nobody has written what it's about yet.</p>}
+            {about && !about.show && !about.season && <p>There's no description yet.</p>}
           </div>
           {about?.trailer && <a className="btn" href={about.trailer} target="_blank" rel="noreferrer">Watch the trailer on YouTube</a>}
         </Part>
-        {about && about.cast.length > 0 && <Part head="Who's in it"><div className="lines">{about.cast.map((n) => <span key={n}>{n}</span>)}</div></Part>}
+        {about && about.cast.length > 0 && <Part head="Cast"><div className="lines">{about.cast.map((n) => <span key={n}>{n}</span>)}</div></Part>}
         {children}
         <div className="stack">{actions}</div>
       </main>
@@ -96,7 +96,7 @@ function NewOne({ r }: { r: Release }) {
           <Thought after={r.after} from={newPath(r.id)} />
         </Part>
       )}
-      <Part head="About it">
+      <Part head="Details">
         <Facts
           rows={[
             ["", <div>{dates.map((d) => <div key={d}>{d}</div>)}</div>],
@@ -117,11 +117,11 @@ function LikeOne({ x }: { x: Suggestion }) {
   const { about } = more;
   return (
     <Shown t={x} sub={KIND[x.kind]} more={more} season={x.kind === "show" ? 1 : null} actions={<LikeActions x={x} after={() => go("/new")} />}>
-      <Part head="Why it's here">
+      <Part head="Why you're seeing this">
         <p>Because you finished {x.because}</p>
         <Thought after={x.after} from={newPath(x.id)} />
       </Part>
-      <Part head="About it">
+      <Part head="Details">
         <Facts
           rows={[
             ["Seasons", about?.seasons],

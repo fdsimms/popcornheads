@@ -52,7 +52,7 @@ export function Over() {
       <header className="top"><h1>The demo is over</h1></header>
       <main>
         <p>It ends when you haven't used it for half an hour, or when you start another one.</p>
-        <OpenDemo label="Start it again" main />
+        <OpenDemo label="Start again" main />
         <a href="/" className="btn">Back to your group</a>
       </main>
     </Page>

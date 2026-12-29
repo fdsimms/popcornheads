@@ -35,8 +35,8 @@ export async function checkBack(db: DB, sources: Sources, now: () => Date, only?
     tell(ctx, everyone(ctx), {
       about: `back:${t.id}:${t.back_on}`,
       subject: `${t.name} is back`,
-      body: `New episodes of ${fullName(t)} are out. Put it on Now when you're ready.`,
-      button: "See it",
+      body: `New episodes of ${fullName(t)} are out. Move it to Now when you're ready.`,
+      button: "Take a look",
       path: "/",
     });
   }

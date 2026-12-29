@@ -47,7 +47,7 @@ export function Instead() {
           <p>Nothing on the shelf takes only one night yet.</p>
         )}
         <A href="/add?to=shelf&then=instead" className={`btn${ideas.length ? "" : " main"}`}>Add an idea</A>
-        {ideas.length > 0 && <button className="btn main tall" style={{ marginTop: "auto" }} disabled={!on || busy || on.id === n.instead?.id} onClick={save}>{on ? `Do ${on.name}` : "Tap one to pick it"}</button>}
+        {ideas.length > 0 && <button className="btn main tall" style={{ marginTop: "auto" }} disabled={!on || busy || on.id === n.instead?.id} onClick={save}>{on ? `Do ${on.name}` : "Tap one to pick"}</button>}
       </main>
     </Page>
   );
@@ -63,7 +63,7 @@ export function DidYou({ n }: { n: Night }) {
     <Ticket stub={<div className="tight"><span className="b">{dayText(n.on, s.today)} at {timeText(n.at)}</span><h2 className="big">Did you do {t.name}?</h2></div>}>
       <div className="row">
         <button className="btn main" disabled={busy} onClick={say(true)}>Yes</button>
-        <button className="btn" disabled={busy} onClick={say(false)}>No, keep it for later</button>
+        <button className="btn" disabled={busy} onClick={say(false)}>No, save for later</button>
       </div>
     </Ticket>
   );
