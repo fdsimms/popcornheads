@@ -60,6 +60,8 @@ export function Now() {
         {!scenery?.full && <main>
           {/* One piece, so a wide window keeps it all in the column under the picture. */}
           <div className="lead">
+            {/* A night that's set is first under the picture, over the vote too, because it can't wait (the owner's choice, 29 December 2026, over staying with what comes after Watching now). */}
+            {!scenery?.editing && s.night && <NextNight />}
             {!scenery?.editing && <VoteFirst />}
             <RacePrompt />
             {s.now ? <Watching t={s.now} pictured={!!scenery} /> : <Nothing />}
@@ -67,7 +69,8 @@ export function Now() {
           {scenery?.editing ? <Arranging of={scenery} unveils={unveils} /> : (
             <div className="rest">
               {s.together?.title.id !== s.now?.id && <Tonight />}
-              {(s.now || s.night) && <NextNight />}
+              {/* With no night set there's nothing to be on time for, so asking for some waits down here. */}
+              {s.now && !s.night && <NextNight />}
               <Prompts />
               <AlsoOn />
             </div>
@@ -349,7 +352,7 @@ const useEarly = () => {
   return !!s.round && !!s.now && votingEarly(s.now, s.now.watched);
 };
 
-/** First under the picture (the owner's choice, 28 December 2026, over staying among the cards, over being the main button, and over first of the cards).
+/** Under the picture, after only a night that's set (the owner's choice, 28 December 2026, over staying among the cards, over being the main button, and over first of the cards).
  * One opened early stays with the cards (the owner's choice, 29 December 2026, over the same place), as does "Vote early" in `Prompts`. */
 function VoteFirst() {
   const card = useVoteCard(), early = useEarly();
