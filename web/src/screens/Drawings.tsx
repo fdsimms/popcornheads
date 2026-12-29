@@ -2,7 +2,7 @@ import { useApp } from "../app.tsx";
 import { titleIn } from "../asking.tsx";
 import { A, go } from "../route.tsx";
 import { Back, ICONS, Icon, Page } from "../ui.tsx";
-import { DRAWINGS, askFor, checklistFor, missingIn } from "../../../shared/checklist.ts";
+import { DRAWINGS, askFor, checklistFor, missingIn, toAsk, tooSoon } from "../../../shared/checklist.ts";
 import { fullName } from "../../../shared/rules.ts";
 
 /** `/drawings/:title`: what there is to ask for before a season starts, and what's there already (shared/checklist.ts). Only for whoever has things drawn. */
@@ -17,7 +17,7 @@ export function Drawings({ id }: { id: string }) {
       </Page>
     );
   }
-  const name = fullName(t), missing = missingIn(list);
+  const name = fullName(t), missing = toAsk(list, t);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(askFor(name, missing));
@@ -37,12 +37,12 @@ export function Drawings({ id }: { id: string }) {
               <i>{done && <Icon d={ICONS.check} size={18} />}</i>
               <span className="tight">
                 <span className="b">{DRAWINGS[what][0]}</span>
-                <span className="g">{done ? "Done" : DRAWINGS[what][1]}</span>
+                <span className="g">{done ? "Done" : tooSoon(what, t) ? "Ask once you're halfway through the season" : DRAWINGS[what][1]}</span>
               </span>
             </li>
           ))}
         </ul>
-        {missing.length ? <button className="btn main tall" onClick={() => void copy()}>Copy prompt for Claude</button> : <p>All the art is done.</p>}
+        {missing.length ? <button className="btn main tall" onClick={() => void copy()}>Copy prompt for Claude</button> : !missingIn(list).length && <p>All the art is done.</p>}
         {!t.weekly && s.now?.id === id && <A href={`/weekly/${id}`} className="btn">Set up episode questions</A>}
         {s.drawings.some((d) => d.title === id) && <button type="button" className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${id}/no-drawings`)) go("/"); }}>Don't remind me about this one</button>}
       </main>

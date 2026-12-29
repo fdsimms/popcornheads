@@ -116,14 +116,18 @@ describe("weekly questions", () => {
 });
 
 describe("being reminded to have things drawn", () => {
-  it("is for whoever has been there longest, once before it starts and again for the item", async () => {
+  it("is for whoever has been there longest, once before it starts, again for the item, and for the prize halfway", async () => {
     const a = await weekly({ watched: 0 });
-    expect((await a.Ana.state()).drawings).toEqual([{ title: a.title, name: "Rose Island, season 2", missing: ["set", "title", "scene", "prize", "place", "way", "item"] }]);
+    expect((await a.Ana.state()).drawings).toEqual([{ title: a.title, name: "Rose Island, season 2", missing: ["set", "title", "scene", "place", "way", "item"] }]);
     const dee = await a.Dee.state();
     expect([dee.drawings, dee.keeper, (await a.Ana.state()).keeper]).toEqual([[], false, true]);
     await a.log(3);
     await a.Ana.state();
     expect(a.told("Ana").filter((x) => x.includes("Rose Island"))).toEqual(["Ask for art for Rose Island before you start", "Rose Island is missing art for the item that gets passed around"]);
+    await a.log(4);
+    expect((await a.Ana.state()).drawings[0].missing).toContain("prize");
+    await a.Ana.state();
+    expect(a.told("Ana").filter((x) => x.includes("prize"))).toEqual(["Ask for art for the Rose Island prize"]);
     expect(await a.Dee.no(`/api/titles/${a.title}/no-drawings`)).toContain("Only whoever");
     expect((await a.Ana.post(`/api/titles/${a.title}/no-drawings`)).drawings).toEqual([]);
   });
