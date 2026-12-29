@@ -8,6 +8,7 @@ import { AlsoOn } from "../alsoOn.tsx";
 import { Decorates } from "../decorated.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
+import { GroupName } from "../groupName.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
@@ -44,7 +45,7 @@ export function Now() {
       <Page tab="/" lay="now" of={s.now ?? undefined}>
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
-          <Name as="h1" most={1.9}>{s.group.name}</Name>
+          <GroupName />
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
