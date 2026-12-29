@@ -601,6 +601,25 @@ export const MIGRATIONS: string[] = [
   -- waiting on new episodes.
   ALTER TABLE titles ADD COLUMN back_on TEXT;
   `,
+
+  `
+  -- The stickers a group has put on a show's picture (stickers.ts), the ones on top last.
+  CREATE TABLE stickers (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,                    -- made up on the phone it was put there from
+    picture TEXT NOT NULL,               -- the picture's address. Every season of a show has the same one
+    sticker TEXT NOT NULL,               -- STICKERS in shared/stickers.ts
+    color TEXT NOT NULL,
+    x REAL NOT NULL,                     -- where its middle is, and how wide it is, as parts of the picture
+    y REAL NOT NULL,
+    wide REAL NOT NULL,
+    turn REAL NOT NULL,
+    flip INTEGER NOT NULL,
+    by_id TEXT REFERENCES people(id) ON DELETE SET NULL,
+    gone_at TEXT,                        -- when it was removed. It's kept for a day, for Undo
+    UNIQUE (group_id, id)
+  );
+  `,
 ];
 
 export function openDb(path: string): DB {

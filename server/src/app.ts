@@ -46,6 +46,7 @@ import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
 import { loudIn, addSeason, moreOf, whichSeason } from "./titles.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
+import { changeStickers } from "./stickers.ts";
 import { putThere, sawUnveiled } from "./unveil.ts";
 import { createTossing, tapHand, tellChanged, throwPopcorn, useTool } from "./tossing.ts";
 import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
@@ -628,6 +629,10 @@ export function createApp(deps: Deps) {
   change("/scenery", (ctx, b) => {
     changeScenery(ctx, b);
     putThere(ctx, b);
+    tellChanged(ctx, tossing);
+  });
+  change("/stickers", (ctx, b) => {
+    changeStickers(ctx, b);
     tellChanged(ctx, tossing);
   });
   change("/exile", (ctx, b) => {

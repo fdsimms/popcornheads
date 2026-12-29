@@ -1927,6 +1927,85 @@ main.titled { gap: 1.9rem; }
 :root[data-morph="open"]::view-transition-new(opened), :root[data-morph="close"]::view-transition-old(opened) { height: 100%; object-fit: cover; object-position: 50% 0; overflow: clip; border-radius: 24px; }
 ::view-transition-new(opened) { background: var(--under, none); }
 
+/* ----- Stickers on a show's picture (decorated.tsx, screens/Decorate.tsx) ----- */
+/* Over the picture in a `.poster`, and cut off the same as it is: `--at` is how far down the picture's `object-position` is. */
+.deco-on { --at: 50%; position: absolute; inset: 0 0 4px; overflow: hidden; container-type: size; pointer-events: none; }
+.deco-on > .deco-all { position: absolute; left: 50%; top: var(--at); translate: -50% calc(-1 * var(--at)); width: max(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); }
+.going > .poster .deco-on { --at: 20%; }
+.deco-all { display: block; overflow: visible; }
+/* Only for finding out how big a drawing is (stickers.ts). */
+.deco-measure { position: absolute; left: 0; top: 0; width: 1px; height: 1px; visibility: hidden; pointer-events: none; }
+.deco-open { z-index: 1; color: var(--on-paper); }
+/* The way to unveil a show again has the corner. */
+.arrange + .deco-open { right: calc(0.6rem + 2.75rem + 0.5rem); width: 2.75rem; height: 2.75rem; }
+.btn.leaves ~ .deco-open { right: calc(0.875rem + env(safe-area-inset-right)); top: calc(0.875rem + var(--notch)); width: 3rem; height: 3rem; background: var(--page); color: var(--ink); }
+
+/* Where they're put on. The picture has all the room there is over what goes on it, which is always as tall, so the picture stays put while it changes. */
+.deco-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: calc(0.5rem + var(--notch)) 1rem 0.5rem; }
+.deco-top > h1 { flex: 1; min-width: max-content; font-size: min(1.6rem, 8vw); }
+.deco-top > .btn.round { width: 2.75rem; min-height: 2.75rem; }
+.deco-top > .btn:disabled { opacity: 0.45; }
+.deco-pic { position: relative; flex: 1 0 11rem; min-height: 0; }
+.deco-clip { position: absolute; inset: 0; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: none; container-type: size; background: var(--soft); }
+.deco-clip::-webkit-scrollbar { display: none; }
+.deco-photo { position: relative; width: max(170cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.deco-photo > :is(img, .deco-all) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.deco-photo > p { position: sticky; left: 0; width: 100cqw; padding: 2rem 1.25rem; }
+.deco-at { position: absolute; width: 3rem; height: 3rem; margin: -1.5rem 0 0 -1.5rem; padding: 0; border: 0; border-radius: 12px; background: none; pointer-events: none; }
+.deco-lands { animation: deco-lands 0.28s cubic-bezier(0.3, 1.6, 0.5, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes deco-lands { from { transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .deco-lands { animation: none; } }
+/* Around the one that's picked. Light with a dark line around it, so it shows on any picture. */
+.deco-hold { position: absolute; left: 0; top: 0; pointer-events: none; border: 2px dashed #fff9e8; border-radius: 10px; filter: drop-shadow(0 0 1px #2b1020); }
+.deco-hold[hidden] { display: none; }
+.deco-hold > button { position: absolute; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; display: grid; place-items: center; touch-action: none; cursor: pointer; }
+.deco-hold > button > span { width: 26px; height: 26px; border-radius: 999px; background: var(--paper); color: var(--on-paper); display: grid; place-items: center; }
+.deco-hold > .deco-x { left: -23px; top: -23px; }
+.deco-hold > .deco-grip { right: -23px; bottom: -23px; cursor: grab; }
+
+.page > main.deco-panel { flex: none; height: 16rem; padding: 0.75rem 1rem 0.875rem; gap: 0.625rem; outline: none; -webkit-user-select: none; user-select: none; }
+.deco-panel > * { flex: none; }
+.deco-panel p { font-size: 0.9375rem; line-height: 1.35; }
+.deco-kinds, .deco-strip { display: flex; gap: 0.5rem; margin: 0 -1rem; padding: 0 1rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.deco-kinds::-webkit-scrollbar, .deco-strip::-webkit-scrollbar { display: none; }
+.deco-kinds > button { flex: none; min-height: 2.75rem; padding: 0 0.875rem; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; scroll-margin: 0 1rem; }
+.deco-kinds > [aria-pressed="true"] { background: var(--pick); color: var(--on-pick); }
+.deco-strip > button { flex: none; width: 4.875rem; height: 4.875rem; padding: 0.55rem; border: 0; border-radius: 16px; background: var(--soft); display: grid; place-items: center; touch-action: pan-x; cursor: grab; -webkit-touch-callout: none; }
+.deco-strip svg, .deco-ghost svg { width: 100%; height: 100%; min-width: 0; min-height: 0; pointer-events: none; }
+.deco-ghost { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; }
+.deco-about { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.deco-about > div { min-width: 0; }
+.deco-about h2 { font-size: 1.25rem; }
+.deco-about > .btn { flex: none; }
+.deco-tools { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.375rem; }
+.deco-tools > button { min-height: 3.75rem; padding: 0.375rem 0.125rem; border: 0; border-radius: 14px; background: var(--soft); color: inherit; font: inherit; font-weight: 700; font-size: min(0.8125rem, 3.4vw); display: grid; justify-items: center; align-content: center; gap: 0.2rem; cursor: pointer; }
+.deco-dyes { display: flex; }
+/* All seven colors of a hat are in one row on any phone. */
+.deco-dyes > button { width: min(2.875rem, 100% / 7); height: 2.75rem; padding: 0; border: 0; border-radius: 999px; background: none; display: grid; place-items: center; cursor: pointer; }
+.deco-dyes i { width: min(1.875rem, 68%); aspect-ratio: 1; border-radius: 999px; border: 2px solid #fff9e8; }
+.deco-dyes > [aria-pressed="true"] > i { box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--title); }
+/* It's one screen on a phone, so a finger on the picture never pulls the page. A short one still scrolls under the picture's least height. */
+@media not all and (min-width: 56rem) {
+  html:has(.page.deco) { overflow: hidden; overscroll-behavior: none; }
+  .sheet:has(> .page.deco) { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .page > main.deco-panel { height: calc(16rem + env(safe-area-inset-bottom)); }
+}
+/* With room for it, all of the picture shows, with what goes on it beside it. */
+@media (min-width: 56rem) {
+  .deco-swaps { display: none; }
+  .deco-slides { display: none; }
+  .page.deco { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-rows: auto 1fr; gap: 1.25rem 2.5rem; align-items: start; }
+  .deco-top { grid-column: 1 / -1; padding: 0; }
+  .deco-top > h1 { font-size: 3rem; }
+  .deco-pic { width: min(100%, (100dvh - 13rem) * var(--shape)); aspect-ratio: var(--shape); border-radius: 28px; justify-self: center; }
+  .deco-clip { border-radius: 28px; overflow: hidden; }
+  .deco-photo { width: 100cqw; }
+  .deco-pic > .edge { display: none; }
+  .page > main.deco-panel { height: auto; gap: 1rem; }
+  .deco-panel p { font-size: 1rem; }
+  .deco-kinds, .deco-strip { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
+}
+
 /* Pictures from somewhere else (arriving.tsx). */
 img.fades:not(.in) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) { img.fades { transition: opacity 0.25s; } }

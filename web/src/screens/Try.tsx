@@ -4,6 +4,7 @@ import { questionPath } from "../asking.tsx";
 import { talkPath } from "../saying.tsx";
 import { ICONS, Page, People } from "../ui.tsx";
 import { listText, upForVote } from "../../../shared/rules.ts";
+import { pictureOf } from "../../../shared/stickers.ts";
 import { Fan, Mark, Prompt, ShowPrompt } from "../prompt.tsx";
 
 /** The first page of the demo: what's in it that normally takes a night with everyone there. Each is gone once there's nothing left of it. */
@@ -32,6 +33,7 @@ export function Try() {
           {prize && <Prompt href={questionPath(prize, "/try")} left={<Mark d={ICONS.star} />} head={prize.vote ? "Vote on who gets a prize" : prize.answered ? "See if you won a prize" : prize.locked ? "See what everyone guessed" : "Guess what happens and win a prize"} text={prize.words} />}
           {s.toRate && <ShowPrompt t={s.toRate} href={`/finale/${s.toRate.id}`} head={`Rate ${s.toRate.name}`} text="Then see what everyone else thought" />}
           {(s.round?.state === "voting" || s.round?.state === "picking") && <Prompt href="/vote" left={<Fan of={upForVote(s)} />} head="Vote on what's next" text={s.round.pickerId === s.me.id ? "It's your turn to pick, too" : undefined} />}
+          {s.now && pictureOf(s.now) && <Prompt href={`/decorate/${s.now.id}?back=/try`} left={<Mark d={ICONS.pencil} />} head="Put stickers on the show's picture" text="Everyone sees them, and can add their own" />}
           <Prompt href="/" left={<Mark d={ICONS.now} />} head="Throw popcorn on Now" text="They throw it back, and use what they're holding" />
         </section>
         <div className="stack">

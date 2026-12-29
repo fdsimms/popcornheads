@@ -21,7 +21,7 @@ The iPhone app has its own `package.json` in `phone/`. After a change there, run
 - **The rules live in `shared/rules.ts`** (what a vote takes off, whose turn it is, which nights to suggest, what counts as all out),
   pure and tested. A screen that shows what one decides calls it, never a second copy.
 - **A day is a date in the group's own time zone** (`server/src/time.ts`). Never cut one out of `toISOString()`.
-- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts`, `race.ts` or `exile.ts`**, not in the app.
+- **Every change checks permission in `server/src/actions.ts`, `members.ts`, `together.ts`, `talk.ts`, `tossing.ts`, `questions.ts`, `wanted.ts`, `guests.ts`, `busy.ts`, `race.ts`, `exile.ts` or `stickers.ts`**, not in the app.
 - **Messages are lined up with `tell`** (`context.ts`), in the same transaction as what they're about, and sent by `notices.ts`. The same
   `about` is never sent to someone twice.
 - **The demo is the real app over a database in memory** (`server/src/demo.ts`), at `/demo` with a cookie of its own, so nothing in it can reach the
@@ -98,6 +98,7 @@ The rules about one area are in `.claude/rules/`, one file each. Each loads when
 | `throwing-popcorn.md` | Popcorn, hats and tools on Now, what's in a hand and what a tap on it does, idle faces |
 | `scenery.md` | The scenery, its backgrounds and light, unveiling, rain, the lean-to, the ride to the island |
 | `race.md` | The race to the supply drop |
+| `stickers.md` | Stickers on a show's picture |
 
 A new rule about one area goes in its file, and a new file gets `paths:` and a row here. This file is for rules that cut across the app.
 `server/test/claudeRules.test.ts` fails when this file passes 20,000 characters or a rules file passes 38,000 (past about 40,000 a session sees only the

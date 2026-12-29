@@ -1,11 +1,12 @@
-import type { DB } from "./db.ts";
+import { type DB, newId } from "./db.ts";
 import { type Ctx, askedNights, contextFor, thereOn } from "./context.ts";
 import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
 import { type NightRow, type TitleRow, answersTo, getPeople, getTitle, getRound, guestsOf, hitsOn } from "./rows.ts";
-import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, ON, TONIGHT, VERDICTS, WATCHED, WONDERS, type Who } from "./script.ts";
+import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, ON, STUCK, TONIGHT, VERDICTS, WATCHED, WONDERS, type Who } from "./script.ts";
 import { questionsFor } from "./questions.ts";
+import { stickersOn } from "./stickers.ts";
 import { lately, linesIn, whoIsDone } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
@@ -84,6 +85,13 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       tooled.delete(p.id);
       await post(p, "/popcorn/tool", { ...t, to: you, hit: t.hit && { x: 60, y: 50, vx: 900, vy: -100 } });
     }
+  }
+  /** Once you've put a sticker on the show's picture, one of them does too. */
+  async function stick(ctx: Ctx) {
+    if (did.has("stick") || !stickersOn(ctx)[ON.wide!]?.some((s) => s.by === you) || !held("stick", SOON)) return;
+    did.add("stick");
+    const { by, is } = STUCK[1], { id } = db.prepare("SELECT id FROM titles WHERE group_id = ? AND wide = ?").get(groupId, ON.wide) as { id: string };
+    await post(them[by], "/stickers", { title: id, add: { id: newId(), ...is } });
   }
   /** Opens Start together, and leaves it open. */
   async function look(p: Phone) {
@@ -334,6 +342,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
         await guess();
         await throwBack(ctx);
         await toolBack();
+        await stick(ctx);
         await watch(ctx);
         await talkAbout(ctx);
         for (const k of since.keys()) if (!asked.has(k)) since.delete(k);

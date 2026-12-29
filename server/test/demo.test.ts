@@ -385,6 +385,24 @@ describe("the pretend people", () => {
     // Gus has a machete, and swings it at whatever else you throw.
     expect(got.filter((v) => v)).toMatchObject([{ by: a.id("Gus"), thrown: [], used: { of: a.id("Gus"), hand: "machete", on: true } }, { by: a.id("Gus"), thrown: [{ popped: true }, { popped: true }, { popped: true }], saved: (await a.state()).hits[0].id }]);
   });
+  it("put a sticker on the show's picture once you have", async () => {
+    const a = await demo();
+    const on = async () => Object.values((await a.state()).stickers).flat().map((s) => [s.by, s.sticker]);
+    const theirs = [a.id("Gus"), "curled-mustache"], yours = [(await a.state()).me.id, "crab"];
+    await a.wait(10);
+    expect(await on()).toEqual([theirs]);
+    await a.post("/stickers", { title: a.title, add: { id: "one-of-mine", sticker: "crab", color: "", x: 0.5, y: 0.5, wide: 0.1, turn: 0, flip: false } });
+    await a.wait(2);
+    expect(await on()).toEqual([theirs, yours]);
+    await a.wait(2);
+    expect(await on()).toEqual([theirs, yours, [a.id("Olive"), "party"]]);
+    // Once is enough, even when you take it off.
+    const theirHat = Object.values((await a.state()).stickers).flat()[2].id;
+    await a.post("/stickers", { title: a.title, take: theirHat });
+    await a.wait(10);
+    expect(await on()).toEqual([theirs, yours]);
+  });
+
   it("throw a tool back at you, and tickle you when you've tickled them", async () => {
     const a = await demo();
     const got = await a.listen<Volley | null>("/popcorn/live"), you = (await a.state()).me.id;

@@ -8,6 +8,7 @@ import type { Colors } from "./look.ts";
 import type { Outfit, ShowId } from "./outfit.ts";
 import type { Light } from "./daylight.ts";
 import type { BackgroundId, Placed, ThingId } from "./scenery.ts";
+import type { StuckBy } from "./stickers.ts";
 import type { Unveil } from "./unveil.ts";
 import type { Edited, Line, Place, Preview, Reacted } from "./talk.ts";
 import type { Play } from "./together.ts";
@@ -462,6 +463,8 @@ export interface State {
   sets: ShowId[];
   /** Null when there's nothing to put around what's on. With nothing on, it's a living room. */
   scenery: Around | null;
+  /** The stickers on the group's pictures (shared/stickers.ts), by the picture's address, the ones on top last. Empty for a guest. */
+  stickers: Record<string, StuckBy[]>;
   /** What light that's in, or the place behind the chat (shared/daylight.ts). */
   light: Light;
   /** What I haven't seen yet of what's on (shared/unveil.ts). Null when nothing is. */
