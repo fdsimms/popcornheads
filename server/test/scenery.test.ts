@@ -681,6 +681,18 @@ describe("popcorn in the scenery", () => {
     run(t, 0.4, () => { if (b.y < top + 30 && b.vy < 0) up = true; });
     expect(up).toBe(false);
   });
+  it("gets off the lean-to's roof on the other side when the roof goes to the edge of the page", () => {
+    for (const edge of ["left", "right"]) for (let i = 0; i < 20; i++) {
+      const [mid] = spot("lean-to", 0, 0), [x0] = spot("lean-to", -ROOF.half, 0), half = mid - x0;
+      // Moved until its roof ends at that side of the page.
+      const dx = (edge === "left" ? half : 390 - half) - mid, hut = { ...fresh("lean-to") };
+      hut.x += dx / (spot("lean-to", 1, 0)[0] - mid) * sizeAt(hut.y);
+      const t = start([hut], i), [, y] = spot("lean-to", 0, 230), top = spot("lean-to", 0, ROOF.up)[1];
+      const b = drop(t, [mid + dx + (edge === "left" ? -1 : 1) * (i / 19) * half * 0.9, y]);
+      run(t, 20);
+      expect([edge, i, t.settled, b.y > top]).toEqual([edge, i, true, true]);
+    }
+  });
   it("pops when it's a kernel that lands in the campfire, and the campfire pops some of its own", () => {
     const t = start([fresh("campfire")]), b = drop(t, spot("campfire", 0, 90), [0, 0], false);
     expect(b.popped).toBe(false);
