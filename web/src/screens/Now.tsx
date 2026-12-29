@@ -4,6 +4,7 @@ import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
 import { MyFace } from "../face.tsx";
 import { AlsoOn } from "../alsoOn.tsx";
+import { Decorates } from "../decorated.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
@@ -48,7 +49,7 @@ export function Now() {
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
         {(s.now || scenery) && (
           <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} whole={scenery.full} sea />}>
-            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, stay, casts) => <RidingRow aboard={aboard} stay={stay} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
+            {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, stay, casts) => <RidingRow aboard={aboard} stay={stay} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} />{s.now && <Decorates t={s.now} />}</>}
             {!unveils.covered && scenery?.full && scenery.editing && <FullArranging of={scenery} />}
           </Poster>
         )}
@@ -150,7 +151,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
       <QuestionPrompts only="lead" />
       {/* Where they are with it, grouped in one card (the owner's choice, 27 December 2026, over labeled rows and three columns). */}
       <section className="going stack">
-        {pictured && <Poster t={t} />}
+        {pictured && <Poster t={t}><Decorates t={t} /></Poster>}
         {/* The rest of what can be done with it is behind this, so it doesn't take up Now (the owner's choice, 27 December 2026, over rows under the card or a second button beside Update progress). */}
         <div className="head">
           <div className="tight">

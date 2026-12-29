@@ -9,6 +9,7 @@ import type { Person, Title } from "../../shared/types.ts";
 import { type Colors, type Look, look, standIn } from "../../shared/look.ts";
 import { fullName } from "../../shared/rules.ts";
 import { Arriving } from "./arriving.tsx";
+import { Decorated } from "./decorated.tsx";
 
 type Named = { name: string; colors?: Colors | null };
 const looks = new Map<string, Look>();
@@ -55,6 +56,11 @@ export const ICONS = {
   down: "M5 9l7 7 7-7",
   send: "M12 20V5M5 12l7-7 7 7",
   share: "M12 15V4M8 8l4-4 4 4M5 12v8h14v-8",
+  undo: "M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3",
+  tilt: "M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5",
+  flip: "M12 3v18M9 7L3 17h6zM15 7l6 10h-6z",
+  corner: "M8 4H4v4M4 4l16 16M20 16v4h-4",
+  minus: "M5 12h14",
   photo: "M4 7h4l1.5-2h5L16 7h4v12H4zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
   talk: "M4 5h16v11h-9l-4 4v-4H4z",
   reply: "M10 5L4 11l6 6M4 11h9a7 7 0 0 1 7 7v1",
@@ -87,7 +93,7 @@ export function useBack(back: string) {
 }
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, a scene from History's, the Join page's and Make your box's own. */
-export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "scene" | "dress" | "out"; bare?: boolean }) {
+export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "scene" | "deco" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
@@ -173,14 +179,17 @@ export const sharp = (art: string | null | undefined) => art?.replace("/medium_p
  * there's room, where the tall one fits better. `back` is something else to have there instead of it, and all there is when nothing is on. */
 export function Poster({ t, more, beside, back, children }: { t: Pictured | null; more?: boolean; beside?: boolean; back?: ReactNode; children?: ReactNode }) {
   const tall = sharp(t?.art);
-  const [src, broke] = usePicture(t?.wide ?? tall);
+  const [src, broke] = usePicture(t?.wide ?? tall), [shape, setShape] = useState<number | null>(null);
   return (
     <div className={`poster${more ? " more" : ""}`}>
       {back || (src ? (
-        <picture>
-          {beside && tall && <source media={ROOMY} srcSet={tall} />}
-          <Arriving src={src} alt="" style={t?.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} />
-        </picture>
+        <>
+          <picture>
+            {beside && tall && <source media={ROOMY} srcSet={tall} />}
+            <Arriving src={src} alt="" style={t?.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} onShape={setShape} />
+          </picture>
+          {t?.wide && <Decorated picture={t.wide} shape={shape} swaps={!!beside && !!tall} />}
+        </>
       ) : t && (
         <>
           <Flying few />

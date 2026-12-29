@@ -172,6 +172,9 @@ describe("what a guest can't see or do", () => {
     await a.Ana.post(`/api/titles/${history[0].title.id}/rate`, { stars: 5 });
     await a.Ana.post("/api/services", { services: ["Hulu"] });
     await a.Ana.post(`/api/titles/${a.ep.title}/why`, { why: "Because of the foghorn" });
+    // The picture is on their page too, but what the group has put on it stays in the group.
+    a.db.prepare("UPDATE titles SET wide = 'https://static.tvmaze.com/1.jpg' WHERE id = ?").run(a.ep.title);
+    await a.Ana.post("/api/stickers", { title: a.ep.title, add: { id: "on-the-picture", sticker: "mustache", color: "black", x: 0.5, y: 0.5, wide: 0.1, turn: 0, flip: false } });
     const { round } = await a.Ana.post("/api/round");
     await a.Ana.post("/api/round/vote", { title: round!.options[0].id, vote: "veto" });
     a.evening();
@@ -181,10 +184,10 @@ describe("what a guest can't see or do", () => {
     const s = await riley.state();
     const ana = await a.Ana.state();
     const sent = [door, JSON.stringify(s), JSON.stringify(await a.hears(riley)), JSON.stringify(await (await a.stream<Live>(riley, "/api/together/live")).next())];
-    for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "foghorn", "veto", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
+    for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "foghorn", "veto", "on-the-picture", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
-    expect(rest).toEqual({ now: null, aside: [], night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], atRiver: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: ["outlast"], scenery: null, light: "night", unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, pushApp: false, card: null, checkedAt: null, drawings: [], keeper: false, gifs: false, videos: false });
+    expect(rest).toEqual({ now: null, aside: [], night: null, after: null, nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], atRiver: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: ["outlast"], scenery: null, stickers: {}, light: "night", unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, pushApp: false, card: null, checkedAt: null, drawings: [], keeper: false, gifs: false, videos: false });
     expect(group).toEqual({ name: "Popcornheads", tz: "America/New_York", inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: 120, ownCountdown: false });
     expect([sentAt > 0, together!.episode, me.id, visit!.night.guests.length, people.length, guests.length, today, talked]).toEqual([true, 5, riley.id, 1, 4, 1, "2026-12-03", []]);
   });

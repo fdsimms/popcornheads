@@ -4,6 +4,7 @@ import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { askPath, canAsk, titleIn } from "../asking.tsx";
 import { SeasonSetting } from "../whichSeason.tsx";
+import { Decorates } from "../decorated.tsx";
 import { Fix, Have, useMissing, useNamed } from "../have.tsx";
 import { LoudEpisodes } from "../loud.tsx";
 import { Closes, titlePath } from "../opening.tsx";
@@ -42,6 +43,7 @@ export function Title({ id, back }: { id: string; back: string | null }) {
     <Page of={t} lay="show">
       <Poster t={t} beside>
         <Closes t={t} to={home} className="btn round leaves" aria-label="Back"><Icon d={ICONS.back} /></Closes>
+        <Decorates t={t} back={here} swaps={!!t.art} />
       </Poster>
       <main className="titled">
         {past && <Standing p={past} change={() => write("rating")} />}

@@ -1,5 +1,6 @@
 import type { NewTitle } from "./actions.ts";
 import type { Reaction } from "../../shared/talk.ts";
+import type { Stuck } from "../../shared/stickers.ts";
 import type { Vote } from "../../shared/types.ts";
 
 // Everything that's made up for the demo (demo.ts): who's in it, what they've watched, and what they say. The shows aren't real ones, so
@@ -17,7 +18,13 @@ export type Talker = Them | typeof GUEST;
 const base = { season: null, episodes: null, nights: null, whereOn: "", art: null, wide: null, source: null, sourceId: null };
 const show = (name: string, season: number, episodes: number, whereOn: string): NewTitle => ({ ...base, kind: "show", name, season, episodes, whereOn });
 
-export const ON = show("Magnolia Motel", 1, 8, "Netflix");
+/** Its picture is one of the app's own, with nobody real in it (web/public). */
+export const ON: NewTitle = { ...show("Magnolia Motel", 1, 8, "Netflix"), wide: "/magnolia-motel.svg" };
+/** The stickers on it: one that's there from the start, and one that's added after you've put one on. */
+export const STUCK: { by: Them; is: Omit<Stuck, "id"> }[] = [
+  { by: 1, is: { sticker: "curled-mustache", color: "brown", x: 0.3325, y: 0.34, wide: 0.075, turn: 0, flip: false } },
+  { by: 0, is: { sticker: "party", color: "yellow", x: 0.69, y: 0.1, wide: 0.085, turn: 8, flip: false } },
+];
 /** How many episodes they've seen of it, so tonight is the last two. */
 export const WATCHED = 6;
 /** The episode everyone was there for last week, to read back, and the one you missed. */

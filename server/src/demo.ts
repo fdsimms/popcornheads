@@ -11,8 +11,9 @@ import { joinNight } from "./guests.ts";
 import { addDevice, personWith } from "./members.ts";
 import { NoPush } from "./push.ts";
 import { type GroupRow, type PersonRow, getPeople } from "./rows.ts";
-import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, SINCE, THERE, type Them, WATCHED, type Who } from "./script.ts";
+import { ASKED, COPIES, GUESSED, GUEST, HAVE, MISSED, NAMES, ON, PAST, PLAYS_ON, REACTED, SAID, SHELF, SINCE, STUCK, THERE, type Them, WATCHED, type Who } from "./script.ts";
 import type { Sources } from "./sources.ts";
+import { changeStickers } from "./stickers.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
 import { throwPopcorn } from "./tossing.ts";
 import { freeBoxes } from "../../shared/boxes.ts";
@@ -138,6 +139,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   startWatching(as(0), on, WATCHED);
   // There's nobody in here to ask for drawings.
   db.prepare("UPDATE titles SET no_drawings = 1 WHERE id = ?").run(on);
+  changeStickers(as(STUCK[0].by), { title: on, add: { id: newId(), ...STUCK[0].is } });
 
   // The last on the shelf goes first, so it's the oldest.
   const ideas = [...SHELF].reverse().map(({ t, by, votes }) => ({ id: addTitle(as(by), t, "shelf"), game: t.kind === "game", votes }));

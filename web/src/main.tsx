@@ -15,6 +15,7 @@ import { Loading } from "./ui.tsx";
 import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
+import { Decorate } from "./screens/Decorate.tsx";
 import { Dress } from "./screens/Dress.tsx";
 import { Finale } from "./screens/Finale.tsx";
 import { Guest, Invited, NoNight } from "./screens/Guest.tsx";
@@ -98,6 +99,7 @@ function Inside({ address }: { address: string }) {
     : (first === "title" || first === "season") && second ? <Title key={second} id={second} back={back} />
     : first === "week" && second && third ? <Week key={pathname} id={second} episode={+third} />
     : first === "drawings" && second ? <Drawings key={second} id={second} />
+    : first === "decorate" && second ? <Decorate key={second} id={second} back={back ?? "/"} />
     : first === "scene" && second ? <Scene key={second} id={second} back={back} />
     : first === "history" ? <History />
     : first === "try" && DEMO ? <Try />
