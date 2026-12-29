@@ -490,7 +490,9 @@ body { --below: env(safe-area-inset-bottom, 0px); }
 .crate { display: none; position: absolute; right: 10px; bottom: calc(-30px + var(--below) / 2); width: 104px; height: 84px; overflow: visible; transition: translate 0.24s; }
 body:has(.scenery.full) .crate { display: block; }
 body:has(.scenery.full) .traybox { --paper: #fff7e0; --on-paper: #2b1020; --paper-soft: #f3dfae; }
-body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; height: calc(62px + var(--below) / 2); margin: 0; border: 0; background: none; }
+/* It's over the tool that sticks out of the toolbox, so it only covers what's drawn of the box and its handle, or a finger on the tool never gets to it. */
+body:has(.scenery.full) .tray:not([data-open]) .pull { right: 0; width: 104px; height: calc(38px + var(--below) / 2); margin: 0; border: 0; background: none; }
+body:has(.scenery.full) .tray:not([data-open]) .pull::before { inset: -16px 34px 100% 30px; }
 body:has(.scenery.full) .tray:not([data-open]) .pull > svg, body:has(.scenery.full) .tray:not([data-open]) .pull::after { display: none; }
 .tray[data-open] ~ .crate { translate: 0 110%; }
 .scenery.full, .poster:has(> .scenery.full) > .backdrop > svg { transition: translate 0.34s cubic-bezier(0.3, 1.25, 0.5, 1); }
