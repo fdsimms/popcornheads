@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.ts";
 import { MIGRATIONS, openDb } from "../src/db.ts";
 import { type Placed, TALL, PLACES, backgroundsOf, goesIn, isAway, THINGS, WIDE, fresh, startWith } from "../../shared/scenery.ts";
-import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
+import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, goingIn, lookAt, partsOf, planOf } from "../../shared/unveil.ts";
 import { ACROSS, DRAPE, VALANCE, WAYS } from "../../web/src/ways.ts";
 
 const SHOW = { kind: "show", name: "Outlast: The Jungle", season: 1, episodes: 8, to: "now", watched: 0 };
@@ -127,6 +127,25 @@ describe("what happens when", () => {
       // The name is gone before anything comes up, and nothing moves anymore when they hop to their places, or there'd be two of everybody.
       expect(p.title[1] + 0.52).toBeLessThan(p.stops[0].at);
       for (const at of p.inside) expect(at >= p.back && at + HOPS_IN <= p.cheers).toBe(true);
+    }
+  });
+  it("goes in through the doors and over to the first stop in one go, without standing still on the way or jerking to the side", () => {
+    const PARIS = startWith({ kind: "show", name: "Emily in Paris", season: 5 });
+    const full = all.filter((p) => THINGS.some((t) => t.id === p.id && t.from === "paris" && t.background !== "venice"));
+    expect(PARIS.length).toBeGreaterThan(1);
+    expect(full.length).toBeGreaterThan(PARIS.length);
+    for (const [w, h] of [[320, 568], [390, 844], [844, 390], [1024, 768], [1440, 900]]) for (const things of [[], full.slice(0, 1), PARIS, full]) {
+      const row = Math.min(w * 0.24, h * 0.3), most = Math.max(1, row / 66 / Math.min(w / WIDE, h / TALL));
+      const p = planOf("doors", things, 4), [ahead, closer, first] = [lookAt(AHEAD, w, h, { row, most }), lookAt(AHEAD, w, h, { closer: 1.25, row, most }), lookAt(p.stops[0], w, h, { row, most })];
+      const at = (t: number) => goingIn(p, ahead, closer, first, t), end = p.stops[0].at, near = (a: object, b: object) => Object.values(a).forEach((v, i) => expect(v).toBeCloseTo(Object.values(b)[i] as number, 6));
+      near(at(p.opens), ahead);
+      near(at(end), first);
+      const steps = Array.from({ length: 48 }, (_, i) => at(p.opens + ((end - p.opens) * i) / 47));
+      const fast = steps.slice(1).map((v, i) => Math.hypot(v.x - steps[i].x, v.y - steps[i].y, (v.z - steps[i].z) * w)), usual = fast.reduce((a, b) => a + b) / fast.length;
+      // It starts and stops gently, and in between it's always moving. In a wide window most of the room is in view at the first stop, so there they go closer and then back.
+      if (h > w) expect(Math.min(...fast.slice(8, -8))).toBeGreaterThan(usual * 0.3);
+      expect(Math.max(...fast)).toBeLessThan(usual * 2.2);
+      for (const { x, y, z } of steps) expect(x <= 1e-6 && x + w * z >= w - 1e-6 && y <= 1e-6 && y + h * z >= h - 1e-6).toBe(true);
     }
   });
   it("shows everything that's there, one part after the other", () => {

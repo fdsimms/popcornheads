@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
@@ -11,6 +11,7 @@ import { Backdrop } from "./scenery.tsx";
 import { StillScene } from "./still.tsx";
 import { replay } from "./testing.tsx";
 import { Title as ShowTitle, board } from "./titles.tsx";
+import { useStage } from "./toss.tsx";
 import { ICONS, Icon, Name, inLook, initial, lookOf, sharp } from "./ui.tsx";
 import { ACROSS, DRAPE, UP, VALANCE, WAYS, type WayIn } from "./ways.ts";
 import type { Mood } from "../../shared/boxes.ts";
@@ -19,7 +20,7 @@ import { lightOf } from "../../shared/firelight.ts";
 import { showFor } from "../../shared/outfit.ts";
 import { type BackgroundId, LASTS, type PlaceId, type Placed, TALL, type ThingId, WIDE, hasWay, placeOf } from "../../shared/scenery.ts";
 import type { Person, Title } from "../../shared/types.ts";
-import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, type Part, type Plan, TURNS, type Way, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
+import { AHEAD, COMES_UP, GROWS, HOPS_IN, KNOCKS, type Part, type Plan, type View, type Way, goingIn, lookAt, planOf, showsOff } from "../../shared/unveil.ts";
 import { Arriving } from "./arriving.tsx";
 
 // Unveiling a new show on Now (shared/unveil.ts says what happens when, and what was picked over what). Until somebody has, what's behind everyone is covered
@@ -96,10 +97,14 @@ const PIECES = 7;
 const some = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const flies = (i: number, j: number) => ({ x: some(i * 17.3 + j * 41.7 + 1) * 2.6 - 1.3, y: 0.9 + some(i * 17.3 + j * 41.7 + 2) * 2.4, turn: (j % 2 ? 1 : -1) * (160 + j * 40) });
 
+/** All of it is in four boxes, one in the other, each as big as the window, and each moved to have one of its corners at that corner of the picture on Now. So what's in all four of them is what's
+ * in the picture. Moving them is something Safari does together with making everything in them bigger. A `clip-path` isn't: it was ahead of that or behind it, and cut everyone in half. */
+const CORNERS = ["TopLeft", "BottomRight", "TopRight", "BottomLeft"] as const;
+
 interface Unveiled { t: Title; place: PlaceId | null; /** What's behind the scenery, and null while there is none. */ background: BackgroundId | null; light: Light; things: readonly Placed[]; people: { p: Person; mood: Mood }[]; way: Way }
 /** `repeated` is when it isn't covered up anymore, and is played again. */
 export function Unveiling({ moods, repeated, onDone, ...of }: Omit<Unveiled, "people" | "way"> & { moods: (p: Person) => Mood; repeated: boolean; onDone: () => void }) {
-  const { s } = useApp(), root = useRef<HTMLDivElement>(null), end = useRef(onDone);
+  const { s } = useApp(), stage = useStage(), root = useRef<HTMLDivElement>(null), end = useRef(onDone);
   end.current = onDone;
   // Worked out and put together once. So what anybody changes in the meantime doesn't move things about while it's playing, and nothing that
   // happens in the group, which in the demo is all the time, has all of it worked out again in the middle of something moving.
@@ -114,11 +119,12 @@ export function Unveiling({ moods, repeated, onDone, ...of }: Omit<Unveiled, "pe
     const key = (e: KeyboardEvent) => e.key === "Escape" && end.current();
     addEventListener("keydown", key);
     faces.covered = true;
-    return () => (stop(), removeEventListener("keydown", key), (faces.covered = false), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
-  }, [way, plan]);
+    stage.cover(true);
+    return () => (stop(), removeEventListener("keydown", key), (faces.covered = false), stage.cover(false), was?.isConnected ? was.focus({ preventScroll: true }) : undefined);
+  }, [way, plan, stage]);
   return createPortal(
     <div className={`unveiling look ${way}`} ref={root} style={inLook(lookOf(of.t))} role="dialog" aria-modal="true" aria-label={`Unveiling ${of.t.name}`}>
-      {whole}
+      {CORNERS.reduceRight<ReactNode>((inside, corner) => <div className="unveil-corner" data-corner={corner}>{inside}</div>, whole)}
       <button type="button" className="skip" onClick={onDone}>Skip</button>
     </div>,
     document.body,
@@ -166,6 +172,8 @@ function Whole({ t, place, background, light, things, people, way }: Unveiled) {
 const SPRINGS: Keyframe[] = [{ transform: "scale(1, 0)" }, { transform: "scale(0.86, 1.2)", offset: 0.45 }, { transform: "scale(1.07, 0.92)", offset: 0.7 }, { transform: "scale(1, 1)" }];
 const CHEERS: Keyframe[] = [{ transform: "none" }, { transform: "scale(1.08, 0.88)", offset: 0.2, easing: "ease-out" }, { transform: "translateY(-32%) rotate(5deg) scale(0.95, 1.07)", offset: 0.5, easing: "ease-in" }, { transform: "scale(1.08, 0.9)", offset: 0.84 }, { transform: "none" }];
 const OUT = "cubic-bezier(0.2, 0.7, 0.2, 1)", SMOOTH = "cubic-bezier(0.6, 0, 0.3, 1)";
+/** For where they're looking. Anything sharper is a jerk when it's the whole room that moves. */
+const GENTLE = "cubic-bezier(0.37, 0, 0.63, 1)";
 /** Back and forth `n` times, starting and ending as it is. */
 const shakes = (n: number, one: string, other: string): Keyframe[] => Array.from({ length: n }, (_, i) => ({ transform: i % (n - 1) === 0 ? "none" : i % 2 ? one : other }));
 
@@ -187,7 +195,8 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   const w = root.clientWidth, h = root.clientHeight;
   const $ = <E extends Element = HTMLElement>(s: string) => root.querySelector<E>(s), $$ = <E extends Element = HTMLElement>(s: string) => [...root.querySelectorAll<E>(s)];
   const running: Animation[] = [];
-  // What fills "both" is as it starts until then, so only the first thing that happens to something does.
+  // What fills "both" is as it starts until then, so only the first thing that happens to something does. Never keep something as it is with frames that are all the
+  // same: to a browser that's still moving, so it's drawn again in every one, and all of the room with it.
   const go = (el: Element | null, at: number, lasts: number, frames: Keyframe[], easing = "ease", fill: FillMode = "both") => {
     const a = el?.animate(frames, { delay: at * 1000, duration: lasts * 1000, easing, fill });
     if (a) running.push(a);
@@ -205,13 +214,18 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   const r = poster?.getBoundingClientRect();
   if (r?.width) {
     const small = Math.max(Math.min(r.width / 768, r.height / 420) / Math.min(w / 768, h / 420), r.width / w, r.height / h);
-    const left = r.left + r.width / 2 - (w * small) / 2, top = r.bottom - h * small;
-    const at = `translate(${left}px, ${top}px) scale(${small})`, home = "translate(0px, 0px) scale(1)";
-    const cut = `inset(${r.top}px ${w - r.right}px ${h - r.bottom}px ${r.left}px round ${getComputedStyle(poster!).borderTopLeftRadius})`, open = "inset(0px 0px 0px 0px round 0px)";
-    go(whole, 0, GROWS, [{ transform: at }, { transform: home }], SMOOTH);
-    go(root, 0, GROWS, [{ clipPath: cut }, { clipPath: open }], SMOOTH);
-    go(whole, shrinks, GROWS, [{ transform: home }, { transform: at }], SMOOTH, "forwards");
-    go(root, shrinks, GROWS, [{ clipPath: open }, { clipPath: cut }], SMOOTH, "forwards");
+    const left = r.left + r.width / 2 - (w * small) / 2, top = r.bottom - h * small, round = getComputedStyle(poster!).borderTopLeftRadius;
+    // Nothing of this stays on once it's there, or all of the screen would go through it in every frame from then on.
+    const both = (el: Element | null, now: Keyframe, full: Keyframe) => (go(el, 0, GROWS, [now, full], SMOOTH, "backwards"), go(el, shrinks, GROWS, [full, now], SMOOTH, "forwards"));
+    // Each box is in the one before it, so it only goes the rest of the way. Two of them are enough when the corners aren't round.
+    let x = 0, y = 0;
+    for (const corner of parseFloat(round) ? CORNERS : CORNERS.slice(0, 2)) {
+      const el = $(`.unveil-corner[data-corner="${corner}"]`), over = corner.endsWith("Left") ? r.left : r.right - w, down = corner.startsWith("Top") ? r.top : r.bottom - h;
+      both(el, { transform: `translate(${over - x}px, ${down - y}px)` }, { transform: "translate(0px, 0px)" });
+      if (parseFloat(round)) both(el, { [`border${corner}Radius`]: round }, { [`border${corner}Radius`]: "0px" });
+      [x, y] = [over, down];
+    }
+    both(whole, { transform: `translate(${left - x}px, ${top - y}px) scale(${small})` }, { transform: "translate(0px, 0px) scale(1)" });
     // The front row on Now is a little higher up and further apart, so each comes from where they are there and ends up there. Otherwise there are two of everybody as this goes.
     const seats = [...poster!.querySelectorAll<HTMLElement>(".seats > span")], places = $$(".view .seats > span");
     if (seats.length === stand.length) stand.forEach((mine, i) => {
@@ -219,14 +233,18 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
       const scale = `${it.width / small / mine.width}`, here = { translate: "0px 0px", scale: "1" };
       // Whoever is in the canoe sits higher up in it there. It's the canoe that says how high, so at the end they're in their place already (`--moves`, styles.css).
       const sits = seats[i].matches(".aboard") ? (parseFloat(getComputedStyle(seats[i]).getPropertyValue("--lift")) || 0) / small : 0;
-      go(before[i], 0, GROWS, [{ translate: `${x}px ${y - sits}px`, scale }, here], SMOOTH);
+      go(before[i], 0, GROWS, [{ translate: `${x}px ${y - sits}px`, scale }, here], SMOOTH, "backwards");
       go(places[i], shrinks, GROWS, [here, { translate: `${x}px calc(var(--moves, 1) * ${y}px)`, scale }], SMOOTH, "forwards");
     });
   }
-  // Nobody can see the rest of the page meanwhile, and a phone has enough to draw. Not by `visibility`: what a drawing in here is cut to is looked up by its
-  // id, which finds the same one on the page first, and when that's hidden the stripes on a box and what's out of the windows are gone in here too.
-  for (const el of document.body.children) if (el !== root) go(el, GROWS, shrinks - GROWS, [{ opacity: 0 }, { opacity: 0 }], "linear", "none");
-  const all = go(root, 0, ends, [{ opacity: 1 }, { opacity: 1, offset: (shrinks + GROWS) / ends }, { opacity: 0 }], "linear")!;
+  // Nobody can see the rest of the page meanwhile, and a phone has enough to draw. It's back a little before it can be seen again, because Safari takes a moment to draw all
+  // of it, and was blank around the picture as that went back to its place. Not by `visibility`: what a drawing in here is cut to is looked up by its id, which finds the
+  // same one on the page first, and when that's hidden the stripes on a box and what's out of the windows are gone in here too.
+  for (const el of document.body.children) if (el !== root) {
+    go(el, GROWS, 0.001, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
+    go(el, shrinks - 0.5, 0.001, [{ opacity: 0 }, { opacity: 1 }], "linear", "forwards");
+  }
+  const all = go(root, shrinks + GROWS, ends - shrinks - GROWS, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards")!;
   all.onfinish = done;
   go($(".skip"), 0.4, 0.3, [{ opacity: 0 }, { opacity: 1 }]);
   go($(".skip"), shrinks, 0.2, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
@@ -234,9 +252,11 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   const things = new Map([...plan.up.keys()].map((id) => [id, $$<SVGElement>(`[data-thing="${id}"]`)]));
   // Whatever is there already stays until it's covered up.
   const covered = repeated ? GROWS : 0;
+  /** As it is on Now, until it's covered up. */
+  const meanwhile = (el: Element | null, as: Keyframe) => repeated && go(el, covered, 0.001, [as, as], "linear", "backwards");
   for (const [id, at] of plan.up) for (const el of things.get(id)!) {
-    go(el.querySelector(".up"), covered, at - covered, [SPRINGS[0], SPRINGS[0]], "linear", "none");
-    go(el.querySelector(".up"), at, COMES_UP, SPRINGS, "ease-out", "forwards");
+    go(el.querySelector(".up"), at, COMES_UP, SPRINGS, "ease-out");
+    meanwhile(el.querySelector(".up"), { transform: "none" });
   }
   const leaves = $$<SVGElement>(".leaves"), doors = $$(".door"), drapes = $$<SVGElement>(".drape > svg"), deep = $(".deep");
   const sideOf = (el: HTMLElement | SVGElement) => (el.dataset.side === "1" ? 1 : -1);
@@ -256,12 +276,12 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
 
   // Through the doors everyone is standing in front of it, so it's looked at over them, and nothing comes so close that it's bigger than they are.
   const row = way === "doors" ? Math.max(0, ...before.map((el) => el.offsetHeight)) : 0, most = way === "doors" ? Math.max(1, stand[0].width / 66 / Math.min(w / WIDE, h / TALL)) : undefined;
-  const to = (part: Part, closer?: number) => { const { x, y, z } = lookAt(part, w, h, { closer, row, most }); return { transform: `translate(${x}px, ${y}px) scale(${z})` }; };
+  const seen = ({ x, y, z }: View) => ({ transform: `translate(${x}px, ${y}px) scale(${z})` }), look = (part: Part, closer?: number) => lookAt(part, w, h, { closer, row, most }), to = (part: Part, closer?: number) => seen(look(part, closer));
   /** From the first part that's looked at to the last, and then back to all of it. */
   const lookAround = () => {
     const { stops } = plan, last = stops.at(-1)!;
-    stops.slice(1).forEach((stop, i) => go(view, stops[i].until, stop.at - stops[i].until, [to(stops[i]), to(stop)], SMOOTH, "forwards"));
-    go(view, last.until, plan.back - last.until, [to(last), { transform: "translate(0px, 0px) scale(1)" }], SMOOTH, "forwards");
+    stops.slice(1).forEach((stop, i) => go(view, stops[i].until, stop.at - stops[i].until, [to(stops[i]), to(stop)], GENTLE, "forwards"));
+    go(view, last.until, plan.back - last.until, [to(last), { transform: "translate(0px, 0px) scale(1)" }], GENTLE, "forwards");
   };
   const pops = (lean: number): Keyframe[] => [{ transform: `scale(0.3) rotate(${-lean * 5}deg)`, opacity: 0 }, { transform: `scale(1.08) rotate(${lean}deg)`, opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }];
   /** The name comes up on the way in, flies off, and comes `back` at the end. */
@@ -290,9 +310,9 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
       go(el, at + 1.05, 0.12, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
     }
     go(deep, opens + 0.55, 0.35, [{ opacity: 1 }, { opacity: 0 }], "ease", "forwards");
-    // Where they'll look first, from when nobody can see it move there.
-    go(view, covered, opens + 0.55 - covered, [to(plan.stops[0], 1.25), to(plan.stops[0], 1.25)], "linear", "none");
-    go(view, opens + 0.55, 1.4, [to(plan.stops[0], 1.25), to(plan.stops[0])], OUT, "forwards");
+    // Where they'll look first is there from when nobody can see it move.
+    go(view, opens + 0.55, 1.4, [to(plan.stops[0], 1.25), to(plan.stops[0])], OUT);
+    meanwhile(view, { transform: "none" });
     lookAround();
     announce(cheers - 0.4);
   } else if (way === "doors") {
@@ -313,10 +333,9 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
     go(deep, opens + 0.32, 0.4, [{ opacity: 1 }, { opacity: 0 }], "ease-in-out", "forwards");
     go($(".cover"), opens + 0.75, 1.3, [{ transform: "scale(1)" }, { transform: "scale(2.6)" }], "cubic-bezier(0.45, 0, 0.8, 0.7)", "forwards");
     go($(".cover"), opens + 2.05, 0.001, [{ opacity: 1 }, { opacity: 0 }], "linear", "forwards");
-    const first = plan.stops[0], turns = first.at - TURNS;
-    go(view, covered, opens - covered, [to(AHEAD), to(AHEAD)], "linear", "none");
-    go(view, opens, turns - opens, [to(AHEAD), to(AHEAD, 1.25)], "cubic-bezier(0.45, 0, 0.6, 1)", "forwards");
-    go(view, turns, TURNS, [to(AHEAD, 1.25), to(first)], SMOOTH, "forwards");
+    const first = plan.stops[0], lasts = first.at - opens, frames = Math.ceil(lasts * 30), [ahead, closer, over] = [look(AHEAD), look(AHEAD, 1.25), look(first)];
+    go(view, opens, lasts, Array.from({ length: frames + 1 }, (_, i) => seen(goingIn(plan, ahead, closer, over, opens + (i / frames) * lasts))), "linear");
+    meanwhile(view, { transform: "none" });
     lookAround();
     before.forEach((el, i) => {
       for (const at of KNOCKS) go(el, at + 0.03, 0.26, [{ transform: "none" }, { transform: "scale(1.03, 0.95)", offset: 0.4 }, { transform: "none" }], "ease-out", "none");
@@ -362,8 +381,8 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   // Once it's up, each thing does what it does when it's tapped. At night it's all dark until the fire comes up and lights it.
   const lit = plan.up.get("campfire");
   const doing = new Set<ThingId>();
-  let frame = 0;
-  const next = () => {
+  let frame = 0, later = 0;
+  const pose = () => {
     const now = Number(all.currentTime ?? 0) / 1000;
     if (lit !== undefined) lightCamp(root, now < covered ? 1 : lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
     for (const [id, at] of plan.up) {
@@ -373,11 +392,26 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
       if (on) doing.add(id);
       else doing.delete(id);
     }
-    frame = requestAnimationFrame(next);
+    return now;
   };
-  next();
+  const next = () => {
+    const now = pose();
+    // Only while something here is moving: a frame asked for in between is one more to draw.
+    const starts = Math.min(...[...plan.up].filter(([id, at]) => showsOff(id) && at + COMES_UP >= now).map(([, at]) => at + COMES_UP - now));
+    if (doing.size || lit !== undefined) frame = requestAnimationFrame(next);
+    else if (starts < Infinity) later = window.setTimeout(next, starts * 1000 + 5);
+  };
+  // All of it is drawn before any of it moves, and then it all starts at once. It looks just like Now until then. Otherwise the first frames are gone before a phone has drawn them.
+  for (const a of running) a.pause();
+  pose();
+  frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => {
+    const from = document.timeline.currentTime;
+    for (const a of running) a.startTime = from;
+    next();
+  })));
   return () => {
     cancelAnimationFrame(frame);
+    clearTimeout(later);
     all.onfinish = null;
     for (const a of running) a.cancel();
   };
