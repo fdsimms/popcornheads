@@ -207,27 +207,35 @@ export class Bubbly {
       const age = clock - d.at;
       if (d.end) {
         // It gets all the way to where it landed, unless the rest of it has gone past there.
-        const last = part?.line.at(-1);
-        if (part && last && Math.hypot(d.end[0] - last[0], d.end[1] - last[1]) < 56) (part.line.push(d.end), part.ages.push(age), (part.hit = true));
+        if (part && isNear(part.line.at(-1)!, d.end)) (part.line.push(d.end), part.ages.push(age), (part.hit = true));
         if (part) parts.push(part);
         part = null;
         continue;
       }
       if (part?.open && part.line.length === 1 && age < 0.006) continue;
+      const at = this.where(d);
+      // One that has been whipped around gets longer and longer as it falls, so it comes apart.
+      if (part && !isNear(part.line.at(-1)!, at)) (parts.push(part), (part = null));
       part ??= { line: [], ages: [], open: false, hit: false };
-      part.line.push(this.where(d));
+      part.line.push(at);
       part.ages.push(age);
     }
     if (part) parts.push(part);
     return parts.filter(({ line }) => line.length > 3).flatMap(({ line: rough, ages, open, hit }): Finger[] => {
-      const line = evened(rough);
+      const line = evened(rough), long = line.reduce((sum, [x, y], i) => sum + (i ? Math.hypot(x - line[i - 1][0], y - line[i - 1][1]) : 0), 0);
+      // A piece that has come off is thinner the shorter it is, and then it's gone. As wide as the rest it was a lump, and looked like corn.
+      const slim = open ? 1 : clamp((long / p.k - 36) / 190);
+      if (!slim) return [];
       // How wide it is there: more the longer it has been in the air, and rounded off at the ends of it.
-      const n = line.length - 1, wide = ages.map((age, i) => (NARROW + (WIDE - NARROW) * ease(age / 0.34)) * (open ? 1 : clamp(0.15 + i / (n * 0.4))) * (0.42 + 0.58 * clamp((n - i) / (n * 0.3))) * p.k);
-      return [{ line, wide, hit }, ...(n > 11 ? runsOff(line, wide, ages, clock, p.k) : [])];
+      const n = line.length - 1, wide = ages.map((age, i) => (NARROW + (WIDE - NARROW) * ease(age / 0.34)) * (open ? 1 : clamp(0.15 + i / (n * 0.4))) * (0.42 + 0.58 * clamp((n - i) / (n * 0.3))) * slim * p.k);
+      return [{ line, wide, hit }, ...(n > 11 && slim > 0.6 ? runsOff(line, wide, ages, clock, p.k) : [])];
     });
   }
 }
 
+/** Two parts of it that are further from each other than this aren't in one piece. */
+const TEARS = 64;
+const isNear = ([ax, ay]: Pt, [bx, by]: Pt) => Math.hypot(ax - bx, ay - by) < TEARS;
 /** Without the corners that a hand makes when it goes in small jumps. Both of its ends stay where they are. */
 const evened = (line: Pt[]): Pt[] => {
   let out = line;

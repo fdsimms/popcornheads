@@ -7,7 +7,7 @@ import { PLACES, type PlaceId } from "./scenery.ts";
 
 export const TOOLS = ["vacuum", "scoop", "duster", "paddle", "ferro", "champagne"] as const;
 export type ToolId = (typeof TOOLS)[number];
-/** The ones that are only in the tray where they'd be used: a ferro rod for lighting fires in the jungle (fire.ts; the owner's idea, 27 December 2026), and champagne to spray everywhere in Paris (bubbly.ts; also theirs, 29 December 2026). */
+/** The ones that are only in the tray where they'd be used: a ferro rod for lighting fires in the jungle (fire.ts; the owner's idea, 27 December 2026). And champagne to spray everywhere in Paris (bubbly.ts; also theirs, 29 December 2026). */
 const ONLY_IN: Partial<Record<ToolId, PlaceId>> = { ferro: "jungle", champagne: "paris" };
 /** What's in the tray with this around everyone, or nothing. */
 export const toolsIn = (place: PlaceId | null): readonly ToolId[] => TOOLS.filter((id) => !ONLY_IN[id] || ONLY_IN[id] === place);

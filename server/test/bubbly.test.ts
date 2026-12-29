@@ -80,7 +80,7 @@ describe("the champagne in the tray", () => {
         expect(f.wide.length).toBe(f.line.length);
         for (const [i, [x, y]] of f.line.entries()) {
           expect(Number.isFinite(x + y) && f.wide[i] > 0).toBe(true);
-          if (i) expect(Math.hypot(x - f.line[i - 1][0], y - f.line[i - 1][1])).toBeLessThan(130);
+          if (i) expect(Math.hypot(x - f.line[i - 1][0], y - f.line[i - 1][1])).toBeLessThan(64);
         }
       }
     });
