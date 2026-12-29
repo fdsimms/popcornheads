@@ -436,6 +436,33 @@ describe("throwing", () => {
   });
 });
 
+describe("when the boxes change size", () => {
+  const sized = (times: number): Room => {
+    const room = phone();
+    for (const spot of room.boxes.values()) spot.k *= times;
+    return room;
+  };
+  it("draws everything again, going into full screen and out of it", () => {
+    const { t } = start();
+    for (const times of [1.6, 1]) {
+      t.stale = false;
+      t.place(sized(times));
+      expect(t.stale).toBe(true);
+      t.stale = false;
+      t.place(sized(times));
+      expect(t.stale).toBe(false);
+    }
+  });
+  it("sizes a frog that's off along with its box", () => {
+    const { t } = start(undefined, undefined, phone(), ["tree-frog"]), ana = t.tubs.get("ana")!, k = ana.spot.k;
+    ana.hat.knock([ana.spot.x + 60 * k, ana.spot.y + 40 * k], 0, k, [200, -600, 8]);
+    t.place(sized(1.6));
+    expect(ana.hat.loose!.k).toBeCloseTo(k * 1.6);
+    t.place(sized(1));
+    expect(ana.hat.loose!.k).toBeCloseTo(k);
+  });
+});
+
 describe("hats", () => {
   const ids = (which: (id: Outfit["hat"]) => boolean) => PARTS.hat.map((h) => h.id).filter(which);
   const SIT = ids((id) => !!sitsOf(id).size), TIED = ids((id) => sitsOf(id).tied), REST = ids((id) => !sitsOf(id).size);
