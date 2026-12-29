@@ -145,7 +145,7 @@ function Waiting({ t }: { t: OneTitle }) {
               {t.kind === "show" && <SeasonSetting t={t} more={more} idea={idea} />}
               {t.kind !== "game" && <Fix t={t} always />}
               <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>
-              {s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See what to get drawn</A>}
+              {s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See the art checklist</A>}
               {(mine || t.addedBy === null) && <button className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }}>Remove it</button>}
             </div>
           )}
