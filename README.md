@@ -110,7 +110,9 @@ come up at every finale: what's next, and when.
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
   flies off through a flare or a firework, it catches fire. Champagne sprays everyone, and wet popcorn goes limp until it dries. Perfume wafts off whoever is beside them for a
-  while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. If you're wearing the pigeon, yours gets down for them and flies back up. Everyone who has Now open sees all of it as it happens.
+  while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. If you're wearing the pigeon, yours gets down for them and flies back up. An omelette
+  flips back into its pan, but now and then it lands on the head of somebody beside them. Sing into a microphone and everyone sways. Macarons are eaten one at a time, and a baguette bops
+  whoever is beside them. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Each show's
   things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.

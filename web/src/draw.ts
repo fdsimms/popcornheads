@@ -15,8 +15,11 @@ export const creamOn = (box: number) => (box === GUEST_BOX ? "#C9D3DC" : CREAM);
 export const creamOver = (cloth: string, cream = CREAM) => (cloth === CREAM || cloth === creamOn(GUEST_BOX) ? mix(cloth, DARK, 0.3) : cream);
 /** A gold button or clasp, which wouldn't show on cloth that's yellow. */
 export const goldOver = (cloth: string) => (cloth === GOLD ? CREAM : GOLD);
-/** Something to wear. `own` is its colors until another is picked, the main one first, and `draw` is given them in that order, or the same shades of another. `back` is what hangs behind the box. */
-export interface Cloth { own: readonly string[]; draw: (...colors: string[]) => string; back?: (...colors: string[]) => string }
+/**
+ * Something to wear. `own` is its colors until another is picked, the main one first, and `draw` is given them in that order, or the same shades of another. `draw` is cut to the front, with its edge
+ * over it. `back` is what hangs behind the box, and `around` what goes around it, so it's over the edge, or a scarf looks like it's painted on. `left` is how far to the left the edge is, that far down.
+ */
+export interface Cloth { own: readonly string[]; draw: (...colors: string[]) => string; back?: (...colors: string[]) => string; around?: (left: (y: number) => number, ...colors: string[]) => string }
 export const TINTS: Record<Outfit["tint"], string> = { red: RED, yellow: "#FFCB3D", teal: "#1FB5A6", blue: "#5B7DFF", pink: "#F78CBB", white: CREAM, plum: "#6A3F86" };
 
 /** Hair on a face. Black is lighter than `DARK`, so a mouth still shows on a beard of it. */
@@ -66,6 +69,15 @@ export const grayOf = (svg: string) =>
     const [r, g, b] = rgb(c);
     return mix("#5E4A55", "#D8CCCB", Math.min(1, Math.max(0, (r * 0.3 + g * 0.59 + b * 0.11 - 40) / 190)));
   });
+
+// ===== A pattern =====
+
+/** How much further from the middle what's scattered goes on each bag, and how much lower, from 0 at its top to 1 at the bottom row. That keeps it between the folds of one, and off the seam of the other. */
+const SPREAD: Partial<Record<Outfit["body"], (d: number) => [out: number, down: number]>> = { "paper-bag": (d) => [0.72 + 0.28 * d * d, 0], "microwave-bag": (d) => [1.14 + 0.16 * d, 3 - 10 * d] };
+export const scatter = (body: Outfit["body"], x: number, y: number): [x: number, y: number] => {
+  const [out, down] = SPREAD[body]?.((y - 80) / 50) ?? [1, 0];
+  return [num(60 + (x - 60) * out), num(y + down)];
+};
 
 // ===== An outline =====
 

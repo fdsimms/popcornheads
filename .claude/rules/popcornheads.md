@@ -48,8 +48,9 @@ paths:
 - **What holds the popcorn is a choice too**: a box, a tub, a slim paper bag or a microwave bag (the owner's choice, 27 December 2026; what was turned down is at the
   top of `web/src/bodies.ts`, where they're drawn), and a show can have one of its own, as Emily in Paris has a designer bag. It's called Body on the page where you make yours, whichever it is. How wide each is
   to popcorn is `half` (`shared/outfit.ts`), and what's inside it, on it or thrown at it asks for that, so a new one only needs a drawing, a number and its place in the
-  outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. Everyone
-  has the box until they pick another.
+  outfit code. Look at everything there is to wear on a new one, in all three moods. A pattern is told which body it's on, and clothes are cut to its front. What
+  goes around them, as a scarf or a boa does, is drawn over the edge instead (`Cloth.around`, `web/src/draw.ts`): cut to the front, it looked painted on. It's told where the edge is on each body.
+  Everyone has the box until they pick another.
 - **Your box can be the icon on your Home Screen**, up close on its own color (`web/src/icon.tsx`; the owner's choice, 27 December 2026, over the whole box, a yellow
   background and a widget). Added from Safari it's the box with everything on it (`useIcon`, `web/src/homeScreen.tsx`), and an iPhone never changes it after that. It's put on the
   page as the picture itself (`data:`), a PNG, because an iPhone doesn't take a drawing there.

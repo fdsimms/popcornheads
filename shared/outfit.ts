@@ -24,7 +24,7 @@ import type { Kind } from "./types.ts";
 // Love Is Blind does, until they watch it next (the owner's choice, 27 December 2026). Magnolia Motel is the show in the demo.
 //
 // Emily in Paris has no prize yet: the owner is keeping it a mystery until something in the season suits (the owner's choice, 28 December 2026, over a champagne
-// tower). Nothing in its set is from the season that's on.
+// tower). Nothing in its set is from the season that's on. What was added to it on 29 December 2026, and what was turned down, is at the top of web/src/paris.ts.
 //
 // Everything else is what somebody might really have on or be holding at home on a normal night. That's kept short, so a show's set is
 // something special when it comes (the owner's choice, 27 December 2026, over a bit of everything for everyone). So most of the first
@@ -109,8 +109,9 @@ export const PARTS = {
   ],
   print: [
     { id: "stripes", name: "Stripes" }, { id: "plain", name: "Plain" }, { id: "thin", name: "Thin stripes" }, { id: "dots", name: "Dots" }, { id: "checks", name: "Checks" }, { id: "zigzag", name: "Zigzag" },
-    { id: "stars", name: "Stars", away: "talent" }, { id: "hearts", name: "Hearts", away: "dating" },
+    { id: "stars", name: "Stars", away: "talent" },
     { id: "jungle", name: "Jungle", from: "outlast" }, { id: "vines", name: "Vines", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
+    { id: "eiffel-towers", name: "Eiffel Towers", from: "emily-in-paris" }, { id: "houndstooth", name: "Houndstooth", from: "emily-in-paris" }, { id: "hearts", name: "Hearts", from: "emily-in-paris" },
   ],
   /** What color the pattern is, for the patterns that come in colors. */
   ink: [
@@ -119,9 +120,10 @@ export const PARTS = {
   ],
   clothes: [
     { id: "none", name: "None" }, { id: "t-shirt", name: "T-shirt" }, { id: "hoodie", name: "Hoodie" }, { id: "sweater", name: "Sweater" }, { id: "pajamas", name: "Pajamas" }, { id: "bathrobe", name: "Bathrobe" },
-    { id: "striped-shirt", name: "Striped shirt", away: "pirates" }, { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
+    { id: "overalls", name: "Overalls", away: "cartoon" }, { id: "tuxedo", name: "Tuxedo", away: "costume drama" }, { id: "cape", name: "Cape", away: "superheroes" },
     { id: "safari-vest", name: "Safari vest", from: "outlast" }, { id: "bikini-top", name: "Bikini top", from: "outlast" },
-    { id: "tweed-jacket", name: "Tweed jacket", from: "emily-in-paris" },
+    { id: "tweed-jacket", name: "Tweed jacket", from: "emily-in-paris" }, { id: "checked-trench", name: "Checked trench", from: "emily-in-paris" }, { id: "striped-gown", name: "Striped gown", from: "emily-in-paris" }, { id: "striped-shirt", name: "Striped shirt", from: "emily-in-paris" },
+    { id: "silk-scarf", name: "Silk scarf", from: "emily-in-paris" }, { id: "feather-boa", name: "Feather boa", from: "emily-in-paris" }, { id: "chefs-jacket", name: "Chef's jacket", from: "emily-in-paris" },
   ],
   /** What color what it's wearing is. All of it comes in colors, and in its own until another is picked. */
   dye: [
@@ -140,9 +142,9 @@ export const PARTS = {
     { id: "angry", name: "Angry" }, { id: "suspicious", name: "Suspicious" }, { id: "doubtful", name: "Doubtful" }, { id: "eye-roll", name: "Eye roll" }, { id: "dizzy", name: "Dizzy" },
   ],
   glasses: [
-    { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" }, { id: "hearts", name: "Hearts", away: "dating" },
+    { id: "none", name: "None" }, { id: "round", name: "Round" }, { id: "square", name: "Square" }, { id: "cat-eye", name: "Cat-eye" }, { id: "3d", name: "3D", away: "movies" }, { id: "shades", name: "Shades" },
     { id: "stars", name: "Stars", away: "talent" }, { id: "visor", name: "Visor", away: "space" }, { id: "mask", name: "Mask", away: "superheroes" }, { id: "monocle", name: "Monocle", away: "costume drama" }, { id: "eye-patch", name: "Eye patch", away: "pirates" },
-    { id: "cream-shades", name: "Cat-eye shades", from: "emily-in-paris" }, { id: "gold-shades", name: "Gold-edged shades", from: "emily-in-paris" }, { id: "oval-shades", name: "Oval shades", from: "emily-in-paris" },
+    { id: "cream-shades", name: "Cat-eye shades", from: "emily-in-paris" }, { id: "gold-shades", name: "Gold-edged shades", from: "emily-in-paris" }, { id: "oval-shades", name: "Oval shades", from: "emily-in-paris" }, { id: "hearts", name: "Hearts", from: "emily-in-paris" }, { id: "lace-mask", name: "Lace mask", from: "emily-in-paris" },
   ],
   mouth: [
     { id: "happy", name: "Happy" }, { id: "smile", name: "Smile" }, { id: "toothy", name: "Toothy" }, { id: "buck-teeth", name: "Buck teeth" }, { id: "tongue", name: "Tongue out" }, { id: "smirk", name: "Smirk" },
@@ -168,6 +170,7 @@ export const PARTS = {
     { id: "bush-hat", name: "Bush hat", from: "outlast", over: true, sits: [36, 25] }, { id: "bug-net", name: "Bug net", from: "outlast", over: true, sits: [31, 24], tied: true }, { id: "headlamp", name: "Headlamp", from: "outlast" },
     { id: "banana-leaf", name: "Banana leaf", from: "outlast", over: true, sits: [46, 34] }, { id: "tree-frog", name: "Tree frog", from: "outlast", sits: [21, 25], hops: true }, { id: "crabs", name: "Crabs", from: "outlast" },
     { id: "beret", name: "Beret", from: "emily-in-paris", over: true, sits: [34, 32] }, { id: "pigeon", name: "Pigeon", from: "emily-in-paris", over: true, sits: [24, 38], flies: true },
+    { id: "bucket-hat", name: "Bucket hat", from: "emily-in-paris", over: true, sits: [34, 30] }, { id: "big-black-hat", name: "Big black hat", from: "emily-in-paris", over: true, sits: [44, 34] }, { id: "earmuffs", name: "Earmuffs", from: "emily-in-paris" },
   ],
   /** What color the hat is, for the hats that come in colors. */
   tint: [
@@ -181,13 +184,14 @@ export const PARTS = {
     { id: "goblet", name: "Gold goblet", from: "love-is-blind" }, { id: "just-married", name: "Just-married goblets", from: "love-is-blind", prize: true },
     { id: "gold-key", name: "Gold room key", from: "magnolia-motel", prize: true },
     { id: "champagne", name: "Champagne", from: "emily-in-paris" }, { id: "perfume", name: "Perfume", from: "emily-in-paris" }, { id: "camera-phone", name: "Camera phone", from: "emily-in-paris" }, { id: "croissant", name: "Croissant", from: "emily-in-paris" },
+    { id: "omelette-pan", name: "Omelette pan", from: "emily-in-paris" }, { id: "microphone", name: "Microphone", from: "emily-in-paris" }, { id: "macarons", name: "Macarons", from: "emily-in-paris" }, { id: "baguette", name: "Baguette", from: "emily-in-paris" },
   ],
   /** Anything but nothing puts them up on short legs (`raisedBy`). */
   shoes: [
     { id: "none", name: "None" }, { id: "sneakers", name: "Sneakers" }, { id: "striped-socks", name: "Striped socks" }, { id: "odd-socks", name: "Odd socks" }, { id: "bunny-slippers", name: "Bunny slippers" },
     { id: "fluffy-slippers", name: "Fluffy slippers" }, { id: "clogs", name: "Clogs" }, { id: "flip-flops", name: "Flip-flops" }, { id: "socks-and-slides", name: "Socks and slides" },
     { id: "jungle-boots", name: "Jungle boots", from: "outlast" }, { id: "muddy-boots", name: "Muddy boots", from: "outlast" }, { id: "leaf-wraps", name: "Banana leaf wraps", from: "outlast" }, { id: "river-sandals", name: "River sandals", from: "outlast" }, { id: "crabs", name: "Crabs", from: "outlast" },
-    { id: "platform-heels", name: "Platform heels", from: "emily-in-paris" }, { id: "ankle-boots", name: "Ankle boots", from: "emily-in-paris" }, { id: "ballet-flats", name: "Ballet flats", from: "emily-in-paris" },
+    { id: "platform-heels", name: "Platform heels", from: "emily-in-paris" }, { id: "ankle-boots", name: "Ankle boots", from: "emily-in-paris" }, { id: "ballet-flats", name: "Ballet flats", from: "emily-in-paris" }, { id: "stepped-in-it", name: "Stepped in it", from: "emily-in-paris" },
   ],
 } as const satisfies Record<string, readonly Choice[]>;
 

@@ -345,7 +345,7 @@ describe("a show's things", () => {
       outlast: { print: outlast.PRINTS, clothes: outlast.CLOTHES, face: outlast.FACES, hat: outlast.HATS, hand: outlast.HANDS, shoes: outlast.SHOES },
       "love-is-blind": { hand: loveisblind.HANDS },
       "magnolia-motel": { hand: magnolia.HANDS },
-      "emily-in-paris": { body: { "designer-bag": paris.BAG }, clothes: paris.CLOTHES, glasses: paris.GLASSES, face: paris.FACES, hat: paris.HATS, hand: paris.HANDS, shoes: paris.SHOES },
+      "emily-in-paris": { body: { "designer-bag": paris.BAG }, print: paris.PRINTS, clothes: paris.CLOTHES, glasses: paris.GLASSES, face: paris.FACES, hat: paris.HATS, hand: paris.HANDS, shoes: paris.SHOES },
     };
     for (const show of sets) {
       const ids = Object.entries(drawn[show]).flatMap(([part, art]) => Object.keys(art).map((id) => `${part}: ${id}`));

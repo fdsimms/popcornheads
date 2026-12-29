@@ -14,22 +14,22 @@ export const GONE = ["binoculars", "grub"] as const;
 const isGone = (id: string) => (GONE as readonly string[]).includes(id);
 
 export const NUMBERS: { [P in Part]: readonly (IdOf<P> | (typeof GONE)[number])[] } = {
-  print: ["stripes", "plain", "thin", "dots", "checks", "zigzag", "stars", "hearts", "jungle", "vines", "crabs"],
+  print: ["stripes", "plain", "thin", "dots", "checks", "zigzag", "stars", "hearts", "jungle", "vines", "crabs", "eiffel-towers", "houndstooth"],
   ink: ["white", "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "plum"],
   dye: ["own", "white", "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "plum", "black"],
-  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest", "bikini-top", "t-shirt", "hoodie", "sweater", "pajamas", "bathrobe", "tweed-jacket"],
+  clothes: ["none", "striped-shirt", "overalls", "tuxedo", "cape", "safari-vest", "bikini-top", "t-shirt", "hoodie", "sweater", "pajamas", "bathrobe", "tweed-jacket", "checked-trench", "striped-gown", "silk-scarf", "feather-boa", "chefs-jacket"],
   shape: ["mound", "big", "pigtails", "swoop", "tower", "flat", "slide", "buns", "long", "bangs", "ponytail", "mohawk"],
   flavor: ["butter", "cheddar", "caramel", "cheddar-caramel", "chocolate", "cotton-candy", "blue-raspberry", "sour-apple", "rainbow", "burnt"],
   eyes: ["dots", "big", "wide", "lashes", "sleepy", "smiling", "wink", "side-eye", "brows", "starry", "love", "one", "laughing", "teary", "crying", "worried", "scared", "angry", "suspicious", "doubtful", "eye-roll", "dizzy"],
-  glasses: ["none", "round", "square", "cat-eye", "3d", "shades", "hearts", "stars", "visor", "mask", "monocle", "eye-patch", "binoculars", "cream-shades", "gold-shades", "oval-shades"],
+  glasses: ["none", "round", "square", "cat-eye", "3d", "shades", "hearts", "stars", "visor", "mask", "monocle", "eye-patch", "binoculars", "cream-shades", "gold-shades", "oval-shades", "lace-mask"],
   mouth: ["happy", "smile", "toothy", "buck-teeth", "tongue", "smirk", "cat", "fangs", "braces", "lipstick", "ooh", "gum", "laughing", "kiss", "gasp", "serious", "wobbly", "gritted", "frown", "pout", "wailing", "grub"],
   face: ["none", "blush", "freckles", "beauty-mark", "whiskers", "bandage", "game-face", "stars", "mustache", "curled-mustache", "goatee", "beard", "mud", "camo", "bug-bites", "crabs", "full-beard", "stubble", "kiss-marks"],
-  hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs", "beret", "pigeon"],
+  hat: ["none", "usher", "cap", "beanie", "party", "crown", "bow", "flower", "headphones", "cowboy", "top-hat", "wizard", "cat-ears", "horns", "halo", "propeller", "bush-hat", "bug-net", "headlamp", "banana-leaf", "tree-frog", "crabs", "beret", "pigeon", "bucket-hat", "big-black-hat", "earmuffs"],
   tint: ["red", "yellow", "teal", "blue", "pink", "white", "plum"],
   body: ["box", "tub", "paper-bag", "microwave-bag", "designer-bag"],
-  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant"],
+  hand: ["none", "soda", "popcorn", "pizza", "ticket", "remote", "controller", "clapperboard", "foam-finger", "balloon", "wand", "sword", "flare-gun", "torch", "machete", "toucan", "coconut", "money", "hermit-crab", "gold-flare-gun", "goblet", "just-married", "gold-key", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant", "omelette-pan", "microphone", "macarons", "baguette"],
   hairColor: ["black", "brown", "ginger", "blond", "gray"],
-  shoes: ["none", "sneakers", "striped-socks", "odd-socks", "bunny-slippers", "fluffy-slippers", "clogs", "flip-flops", "socks-and-slides", "platform-heels", "ankle-boots", "ballet-flats", "jungle-boots", "muddy-boots", "leaf-wraps", "river-sandals", "crabs"],
+  shoes: ["none", "sneakers", "striped-socks", "odd-socks", "bunny-slippers", "fluffy-slippers", "clogs", "flip-flops", "socks-and-slides", "platform-heels", "ankle-boots", "ballet-flats", "jungle-boots", "muddy-boots", "leaf-wraps", "river-sandals", "crabs", "stepped-in-it"],
 };
 /** How many of each part a code has room for. There's the most for what every show brings more of. */
 export const ROOM: readonly (readonly [part: Part, most: number])[] = [
