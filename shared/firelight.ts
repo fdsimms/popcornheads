@@ -91,8 +91,8 @@ export function darkOn(p: Placed, fire: Placed, things: readonly Placed[], up: n
   const lit = 1 - shadeOn(p, fire, things), [, near, far] = ringsAt(up);
   return p.id === fire.id ? 0 : 1 - (1 - DIMS[0] * (1 - lit * (1 - outside(p, fire, near)))) * (1 - DIMS[1] * (1 - lit * (1 - outside(p, fire, far))));
 }
-/** That while the light is another size. It's as dark as it gets when the fire is out. */
-export const darkBy = (dark: number, size: number) => Math.max(0, DARKEST - (DARKEST - dark) * size);
+/** That with the light only as big as `size`, from 0 to 1. It's as dark as it gets when the fire is out. */
+export const darkBy = (dark: number, size: number) => DARKEST - (DARKEST - dark) * size;
 /** How far a popcornhead goes to each side, for `walledOff`. */
 export const BODY = 48;
 /** Something far out in the dark has none. */

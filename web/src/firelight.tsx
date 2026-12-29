@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type ReactNode, type SVGProps, useId } from "react";
+import { type CSSProperties, Fragment, type ReactNode, type SVGProps, useId, useLayoutEffect, useRef } from "react";
 import { Art } from "./art.tsx";
 import { CAMP, MOONS, SIGN, behindIn, put } from "./camp.ts";
 import { Dawning } from "./dawn.tsx";
@@ -27,8 +27,10 @@ function shapeOf(id: ThingId, of: Of, color: string): string {
   const key = `${id} ${of} ${color}`, was = shapes.get(key);
   if (was !== undefined) return was;
   const { svg, back = "", front = "", whole = svg, casts = whole } = CAMP[id], now = outlineOf({ whole: back + whole, casts: back + casts, front }[of], id === "camp-sign" ? 3 * SIGN : 3, color);
-  shapes.set(key, now);
-  return now;
+  // The inside of a `strap` is the same line again, only narrower. A crab has eight legs, and there are a lot of them on the tree.
+  const less = now.replace(/(<path d="([^"]*)" fill="none"[^>]*>)<path d="\2" fill="none"[^>]*>/g, "$1");
+  shapes.set(key, less);
+  return less;
 }
 /** A shadow moves with what it's of (`moveCamp`), so it's named the same. `comes` is what brings that up when it's new. */
 type Comes = (id: ThingId) => SVGProps<SVGGElement>;
@@ -69,8 +71,12 @@ function Loom({ p, fire, things, up, background, comes }: { p: Placed; fire: Pla
  * It's only one shape, the same all over: with the rings on each of them too, a phone had twice as much to draw.
  */
 function Darkened({ p, of, fire, things, up, background, comes }: { p: Placed; of: Of; fire: Placed; things: readonly Placed[]; up: number; background: BackgroundId | null; comes?: Comes }) {
-  const dark = darkOn(p, fire, things, up).toFixed(3);
-  return p !== fire && <g transform={`translate(${p.x} ${p.y - up})`} {...withIt("own-dark", comes?.(fire.id).style)} aria-hidden="true"><g opacity={dark} data-own={dark}><Shape p={p} of={of} background={background} comes={comes} /></g></g>;
+  const dark = darkOn(p, fire, things, up).toFixed(3), ref = useRef<SVGGElement>(null);
+  // The crabs on the tree wiggle by themselves (styles.css). Their dark can start later than they do, and moving the tree starts them again, so both always go by the page's own clock.
+  useLayoutEffect(() => {
+    if (p.id === "crab-tree") for (const it of ref.current?.closest("svg")?.querySelectorAll(".jigs") ?? []) for (const a of it.getAnimations()) if ((a as CSSAnimation).animationName === "climb") a.startTime = 0;
+  });
+  return p !== fire && <g ref={ref} transform={`translate(${p.x} ${p.y - up})`} {...withIt("own-dark", comes?.(fire.id).style)} aria-hidden="true"><g opacity={dark} data-own={dark}><Shape p={p} of={of} background={background} comes={comes} /></g></g>;
 }
 
 /** Where nothing gets past a wall: away from the fire from both of its ends, and all of what's between, from the middle of its foot. */
@@ -125,9 +131,9 @@ export function lightCamp(el: HTMLElement, size: number) {
     const r = ringsAt(+it.dataset.up!, size)[+it.dataset.ring!];
     put(it, "d", it.dataset.dark === undefined ? ringD(r) : darkD(r));
   }
-  // In steps too, because each of them is drawn again for one.
-  const step = Math.round(size * 16) / 16;
-  for (const it of el.querySelectorAll<SVGGElement>("[data-own]")) put(it, "opacity", darkBy(+it.dataset.own!, step).toFixed(3));
+  // Not when it flares up, and in steps too, because each of them is drawn again for one.
+  const lit = Math.round(Math.min(1, size) * 16) / 16;
+  for (const it of el.querySelectorAll<SVGGElement>("[data-own]")) put(it, "opacity", darkBy(+it.dataset.own!, lit).toFixed(3));
 }
 
 interface Lit { things: readonly Placed[]; light: Light; up?: number; comes?: Comes }

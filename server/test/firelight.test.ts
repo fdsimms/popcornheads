@@ -125,7 +125,7 @@ describe("how dark something in front of the fire is", () => {
   });
   it("is none for the fire itself", () => expect(darkOn(fire, fire, [fire], 0)).toBe(0));
   it("goes with the size of the light, and is all there is when the fire is out", () => {
-    expect([darkBy(0.2, 1), darkBy(0.2, 0), darkBy(0, 1.3)]).toEqual([expect.closeTo(0.2), DARKEST, 0]);
+    expect([darkBy(0.2, 1), darkBy(0.2, 0.5), darkBy(0.2, 0)]).toEqual([expect.closeTo(0.2), expect.closeTo((0.2 + DARKEST) / 2), DARKEST]);
   });
 });
 
