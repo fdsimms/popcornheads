@@ -24,6 +24,8 @@ export const ringsAt = (up: number, size = 1): Ring[] => REACH.map((r, i) => ({ 
 
 /** How dark it gets past the second ring, and how much of what's left is gone past the third. */
 export const DIMS = [0.34, 0.38] as const;
+/** How dark it is past both of them, and so wherever no light gets to. */
+export const DARKEST = 1 - (1 - DIMS[0]) * (1 - DIMS[1]);
 /** How much of the light gets to a place, from 0 to 1, `x` and `y` from the fire's foot. It's how clear a shadow is there. It isn't the same as the rings, or the shadow of somebody walking out of one would go out all at once. */
 export function clearAt(x: number, y: number, up: number): number {
   const far = ringsAt(up)[2], v = y + FLAMES, out = Math.hypot(x / far.across, v / (v < 0 ? far.up : far.down));
@@ -52,10 +54,52 @@ export function loomsBy(dx: number, dy: number): Looms {
   const by = 74 / (Math.hypot(dx, dy / FLAT) + 74);
   return { x: dx * by, y: dy * by * 0.5, k: 1 + by * 0.9 };
 }
-/** Whether something's shadow is one of those, `dy` from the fire's foot. */
-export const isPast = (dy: number) => dy < -PAST;
+/** Whether something's shadow is one of those. With the fire right in front of it, however close, it can't be on the ground, or it would be on the side that's toward the fire. */
+export const isPast = (p: Placed, fire: Placed) => p.y - fire.y < (Math.abs(p.x - fire.x) < thingFor(p.id).half * sizeAt(p.y) ? 0 : -PAST);
+/** The two ends of a wall that's in front of the fire (`wall`, scenery.ts), from the fire's foot, or null when it isn't one or it's somewhere else. */
+export interface Wall { from: number; to: number; dy: number }
+export function wallOf(p: Placed, fire: Placed): Wall | null {
+  const { wall } = thingFor(p.id), dy = p.y - fire.y, dx = p.x - fire.x, k = sizeAt(p.y);
+  return wall && dy > 0 ? { from: dx - wall * k, to: dx + wall * k, dy } : null;
+}
+/** How much of something is in the shadow of a wall, from 0 to 1, with its foot at `x` and `y` from the fire's and that far to each side. No light gets over a wall, so its shadow never ends, and it gets wider on the way. */
+export function walledOff(x: number, y: number, half: number, fire: Placed, things: readonly Placed[]): number {
+  const hidden = things.map((p) => {
+    const w = wallOf(p, fire);
+    return w && y > w.dy ? Math.min((w.to * y) / w.dy, x + half) - Math.max((w.from * y) / w.dy, x - half) : 0;
+  });
+  return Math.max(0, ...hidden) / (2 * half);
+}
+/**
+ * How much of its light the fire keeps from the front of something, from 0 to 1. What's between the fire and whoever is looking is lit from behind, so that's all of it right in front of the fire, and
+ * less the further to the side it is. What's beside the fire or behind it has none, unless a wall is in the way.
+ */
+export function shadeOn(p: Placed, fire: Placed, things: readonly Placed[]): number {
+  const dx = p.x - fire.x, dy = p.y - fire.y, half = thingFor(p.id).half * sizeAt(p.y), deep = dy / FLAT;
+  if (p.id === fire.id || dy <= 0) return 0;
+  const turned = (deep / Math.hypot(Math.max(0, Math.abs(dx) - half), deep)) * Math.min(1, dy / PAST);
+  return Math.max(turned, walledOff(dx, dy, half, fire, things.filter((o) => o !== p)));
+}
+/** How much of something is outside a ring, from 0 to 1, across the middle of it. */
+function outside(p: Placed, fire: Placed, { across, up, down }: Ring): number {
+  const { half, tall } = thingFor(p.id), k = sizeAt(p.y), x = p.x - fire.x, v = p.y - fire.y + FLAMES - (tall * k) / 2;
+  const far = across * Math.sqrt(Math.max(0, 1 - (v / (v < 0 ? up : down)) ** 2));
+  return 1 - Math.max(0, Math.min(far, x + half * k) - Math.max(-far, x - half * k)) / (2 * half * k);
+}
+/** How dark something in front of the light on the ground is, from 0 to `DARKEST`: the same all over it, by how much of it is out of the light, and how much of the light doesn't get to its front (`shadeOn`). */
+export function darkOn(p: Placed, fire: Placed, things: readonly Placed[], up: number): number {
+  const lit = 1 - shadeOn(p, fire, things), [, near, far] = ringsAt(up);
+  return p.id === fire.id ? 0 : 1 - (1 - DIMS[0] * (1 - lit * (1 - outside(p, fire, near)))) * (1 - DIMS[1] * (1 - lit * (1 - outside(p, fire, far))));
+}
+/** That with the light only as big as `size`, from 0 to 1. It's as dark as it gets when the fire is out. */
+export const darkBy = (dark: number, size: number) => DARKEST - (DARKEST - dark) * size;
+/** How far a popcornhead goes to each side, for `walledOff`. */
+export const BODY = 48;
 /** Something far out in the dark has none. */
 export const inLight = (p: Placed, fire: Placed, up: number) => Math.abs(p.x - fire.x) - thingFor(p.id).half * sizeAt(p.y) < ringsAt(up)[2].across;
-/** Whether nothing is in front of something round in the sky. */
-export const isClear = (things: readonly Placed[], [x, y, r]: readonly [x: number, y: number, r: number]) =>
-  things.every((p) => { const { half, tall } = thingFor(p.id), k = sizeAt(p.y); return Math.abs(p.x - x) > half * k + r || p.y - tall * k > y + r; });
+/** Something round in the sky, by its middle. */
+export type Round = readonly [x: number, y: number, r: number];
+/** Whether something that big, with its foot there, is in front of it. */
+export const reaches = (id: Placed["id"], x: number, y: number, k: number, [cx, cy, r]: Round) => Math.abs(x - cx) <= thingFor(id).half * k + r && y - thingFor(id).tall * k <= cy + r;
+/** Whether nothing is. */
+export const isClear = (things: readonly Placed[], round: Round) => !things.some((p) => reaches(p.id, p.x, p.y, sizeAt(p.y), round));

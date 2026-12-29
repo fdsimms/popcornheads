@@ -1,11 +1,11 @@
-import { type CSSProperties, Fragment, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
 import { CaughtUp, waitingFor } from "./asking.tsx";
 import { BOARD, CAMP, PAINT, SIGN, behindIn, rain, thingIn } from "./camp.ts";
 import { Dawning, lightChoice, useLight } from "./dawn.tsx";
 import { num } from "./draw.ts";
-import { Dark, Shadow, castsOf } from "./firelight.tsx";
+import { Dark, OwnDark, Shadow, castsOf, firstLit } from "./firelight.tsx";
 import { Snores, isAsleep, useHut } from "./hut.tsx";
 import type { Stay } from "./lodger.ts";
 import { Outline, useOutline } from "./outline.tsx";
@@ -179,19 +179,13 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number, whole
   return row;
 }
 
-/** The part of the picture that some things are in, with room for them to move. */
-function around(things: readonly Placed[], up: number) {
-  const all = things.map((p) => ({ x: p.x, y: p.y - up, half: thingFor(p.id).half * 1.25 + 20, tall: thingFor(p.id).tall * 1.15 + 20 }));
-  const x = Math.min(...all.map((a) => a.x - a.half)), y = Math.min(...all.map((a) => a.y - a.tall));
-  return { x, y, width: Math.max(...all.map((a) => a.x + a.half)) - x, height: Math.max(...all.map((a) => a.y + 40)) - y };
-}
 /**
  * The scenery with the front row in it, over the picture. Everything is behind the boxes but the canoe, which can be pulled in front, with
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row, and whoever is in the lean-to.
  */
 export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, naps, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>, stay: Stay | null, casts: Casts[] | null) => ReactNode }) {
   const { s } = useApp(), stage = useStage();
-  const id = useId().replace(/:/g, ""), ref = useRef<HTMLDivElement>(null), menu = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLDivElement>(null), menu = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
   const row = useRow(ref, s.people.length, full), up = row?.up ?? 0;
   const near = things.find((p) => p.id === "canoe" && inFront(p)), moored = near && row ? boat(near, row) : null;
@@ -318,10 +312,11 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   };
   // Behind the front row, in two halves: somebody can be between the lean-to and what's in front of it.
   const behind = shown.filter((p) => !inFront(p)).sort((a, b) => a.y - b.y), hut = behind.find((p) => p.id === "lean-to"), split = hut ? behind.indexOf(hut) + 1 : behind.length;
-  const shadowOf = (p: Placed) => <Shadow key={`${p.id} shadow`} p={p} things={behind} light={light} up={up} comes={comes} />;
-  // Nobody is ever in the dark themselves, so while somebody is in there it goes behind them, and again over only what's in front of them. In the rain it's one until the fire is out, which is before they get there, because a phone has enough to draw by then.
-  const halved = !!stay && !(stay.why === "rain" && stay.leg === "goes" && stage.toss.burning);
-  const dark = <Dark things={behind} canoe={canoe && { p: canoe, k: moored!.k }} light={light} up={up} background={background} sea comes={comes} />;
+  const lit = { things: behind, light, up, background, comes };
+  const shadowOf = (p: Placed) => <Shadow key={`${p.id} shadow`} p={p} {...lit} />;
+  // Nobody is ever in the dark themselves, so while somebody is in there it's behind them, with every shadow. Each thing from there on has its own.
+  const from = stay ? Math.min(split, firstLit(behind)) : firstLit(behind);
+  const dark = <Dark key="dark" {...lit} canoe={canoe && { p: canoe, k: moored!.k }} sea />;
   const layer = (which: Placed[], what: "far" | "near" | "back" | "front") => {
     const all = which.map((p) => {
       const { size, place } = placed(p), { name, half, tall } = thingFor(p.id);
@@ -332,32 +327,30 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
       const top = what === "front" ? -42 : -high;
       return (
         <Fragment key={p.id}>
-          {(what === "far" || (what === "near" && !halved)) && shadowOf(p)}
+          {p === behind[from] && dark}
+          {(what === "far" || (what === "near" && !stay)) && shadowOf(p)}
           <g {...place} className={editing ? "thing loose" : "thing"} {...(editing ? { "data-hold": p.id, role: "button", tabIndex: 0, "aria-label": `${name}. Use the arrow keys to move it.`, onPointerDown: (e: Press) => press(e, p), onKeyDown: (e: KeyboardEvent) => key(e, p) } : { onClick: () => pressed.current || stage.touch({ id: p.id }) })}>
             {p.id === "canoe" && what !== "front" && <g {...comes(p.id)}><CanoeBack background={background} light={light} /></g>}
             {editing && picked === p.id && <rect className="dashes" x={-half} y={-tall} width={half * 2} height={tall + 14} rx="16" />}
             <rect x={-wide} y={top} width={wide * 2} height={high} fill="transparent" />
             <g {...comes(p.id)}><Lit p={p} light={light} /></g>
           </g>
+          {what !== "front" && behind.indexOf(p) >= from && <OwnDark p={p} {...lit} />}
         </Fragment>
       );
     });
     return (
       <svg className={`layer-of ${what}`} viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden={!editing || what === "back" || undefined}>
-        {what !== "near" ? all : (
+        {what === "near" && hut && stay && (
           <>
-            <g id={`${id}near`}>
-              {/* The leaves that hang down in front of whoever is in the lean-to. */}
-              {hut && stay && <g {...placed(hut).place}><Dawning light={light}>{(it) => <Art svg={thingIn("lean-to", it).front!} />}</Dawning></g>}
-              {all}
-            </g>
-            {halved && <mask id={`${id}mask`} maskUnits="userSpaceOnUse" {...around(hut ? [hut, ...which] : which, up)} style={{ maskType: "alpha" }}><use href={`#${id}near`} /></mask>}
-            <g mask={halved ? `url(#${id}mask)` : undefined}>{dark}</g>
-            {hut && isAsleep(stay) && <g transform={`translate(${hut.x} ${hut.y - up}) scale(${num(sizeAt(hut.y))})`}><Snores /></g>}
+            {/* The leaves that hang down in front of whoever is in the lean-to. */}
+            <g {...placed(hut).place}><Dawning light={light}>{(it) => <Art svg={thingIn("lean-to", it).front!} />}</Dawning></g>
+            <OwnDark p={hut} of="front" {...lit} />
           </>
         )}
-        {what === "far" && halved && behind.slice(split).map(shadowOf)}
-        {what === "far" && halved && dark}
+        {all}
+        {what === "near" && hut && isAsleep(stay) && <g transform={`translate(${hut.x} ${hut.y - up}) scale(${num(sizeAt(hut.y))})`}><Snores /></g>}
+        {what === "far" && stay && <>{behind.slice(split).map(shadowOf)}{from === split && dark}</>}
       </svg>
     );
   };

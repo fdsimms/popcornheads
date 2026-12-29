@@ -77,15 +77,16 @@ const POSTS = strap("M-44 4L-42 -96M44 4L42 -96", 9, BARK, THIN);
 export const SIGN = 1.3;
 const NAIL = "-43 -91";
 
-/** `back` goes behind the boxes when the thing is in front of them. `front` is what's in front of whoever is in it (hut.tsx). `view` is what to show of it by itself. `casts` is what its shadow is of (firelight.tsx), when that isn't all of it. */
-export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string; view: string; casts?: string }> = {
+/** `back` goes behind the boxes when the thing is in front of them. `front` is what's in front of whoever is in it (hut.tsx). `view` is what to show of it by itself. `whole` is all of it, when scenery.tsx draws some of it itself, and `casts`
+ * is what its shadow is of (firelight.tsx), when that isn't all of it. */
+export const CAMP: Record<ThingId, { svg: string; back?: string; front?: string; view: string; whole?: string; casts?: string }> = {
   "crab-tree": { svg: crabTree + crabs, view: "-190 -345 380 360", casts: crabTree },
   "lean-to": { svg: leanTo, front: part("falls", EAVES), view: "-145 -185 290 205" },
   canoe: { svg: part("spins", CANOE.front), back: part("spins", CANOE.back), view: "-185 -85 370 105" },
   campfire: { svg: campfire, view: "-62 -78 124 104" },
   palm: { svg: palm, view: "-125 -285 235 300" },
   ferns: { svg: ferns, view: "-158 -138 316 164" },
-  "camp-sign": { svg: POSTS, view: "-122 -152 244 168", casts: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
+  "camp-sign": { svg: POSTS, view: "-122 -152 244 168", whole: turn(`scale(${SIGN})`, POSTS + part("hangs", BOARD)) },
   ...ROOM,
   ...APARTMENT,
   ...FURNITURE,

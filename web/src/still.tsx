@@ -1,6 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useRef } from "react";
 import { num } from "./draw.ts";
-import { Dark, Shadow, castsOf } from "./firelight.tsx";
+import { Dark, OwnDark, Shadow, castsOf, firstLit } from "./firelight.tsx";
 import { Sitting } from "./popcorn.tsx";
 import { CanoeBack, FRAME, Lit, Wading, useRow } from "./scenery.tsx";
 import { ByFire } from "./shading.tsx";
@@ -18,23 +18,25 @@ export function StillScene({ background, light, things, boxes }: { background: B
   const canoe = things.find((p) => p.id === "canoe" && inFront(p)), moored = canoe && row ? boat(canoe, row) : null;
   const behind = things.filter((p) => p !== canoe).sort((a, b) => a.y - b.y);
   const casts = row && castsOf(things, light, row.mids, 0, row.foot, false);
+  const lit = { things: behind, light, background, comes }, from = firstLit(behind);
   const layer = (which: readonly Placed[], what: "all" | "back" | "front") => (
     <svg className="layer-of" viewBox={FRAME} preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       {which.map((p) => {
         const size = p === canoe && moored ? moored.k : sizeAt(p.y), x = p === canoe && moored ? moored.x : p.x;
         return (
           <Fragment key={p.id}>
-            {what === "all" && <Shadow p={p} things={behind} light={light} comes={comes} />}
+            {what === "all" && p === behind[from] && <Dark {...lit} canoe={canoe && moored && { p: { ...canoe, x: moored.x }, k: moored.k }} />}
+            {what === "all" && <Shadow p={p} {...lit} />}
             <g data-thing={p.id} transform={`translate(${x} ${p.y}) scale(${num(p.flip ? -size : size)} ${num(size)})`}>
               <g {...comes()}>
                 {p.id === "canoe" && what !== "front" && <CanoeBack background={background} light={light} />}
                 {what !== "back" && <Lit p={p} light={light} />}
               </g>
             </g>
+            {what === "all" && behind.indexOf(p) >= from && <OwnDark p={p} {...lit} />}
           </Fragment>
         );
       })}
-      {what === "all" && <Dark things={behind} canoe={canoe && moored && { p: { ...canoe, x: moored.x }, k: moored.k }} light={light} background={background} comes={comes} />}
     </svg>
   );
   return (

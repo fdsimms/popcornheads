@@ -80,6 +80,8 @@ interface Thing {
   /** How far it goes to each side of its middle, and how tall it is. */
   half: number;
   tall: number;
+  /** How far to each side of its middle no light gets through it, for something as solid as a wall (`wallOf`, firelight.ts). */
+  wall?: number;
   /** Where it goes when it's put there. */
   at: [x: number, y: number];
   /**
@@ -92,7 +94,7 @@ interface Thing {
 }
 export const THINGS = [
   { id: "crab-tree", name: "Crab tree", from: "jungle", season: 1, episode: 3, half: 170, tall: 320, at: [142, -132], first: true },
-  { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, at: [566, -150], first: true },
+  { id: "lean-to", name: "Lean-to", from: "outlast", half: 128, tall: 170, wall: 104, at: [566, -150], first: true },
   // From the race in that episode, so the one here goes with it (shared/race.ts).
   { id: "canoe", name: "Canoe", from: "jungle", season: 1, episode: 4, half: 176, tall: 70, at: [312, -30], first: true },
   { id: "campfire", name: "Campfire", from: "outlast", half: 52, tall: 72, at: [428, -172], first: true },
