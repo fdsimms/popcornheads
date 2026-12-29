@@ -1237,11 +1237,19 @@ button.band { cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
   .lively .climb.later { animation-delay: -3.4s; }
+  /* The ones on the crab tree wiggle too, each from its own moment (camp.ts). */
+  .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out var(--wiggle, 0s) infinite; }
+  .jigs.at1 { --wiggle: -1s; }
+  .jigs.at2 { --wiggle: -2s; }
+  .jigs.at3 { --wiggle: -3s; }
+  .jigs.at4 { --wiggle: -4s; }
+  .jigs.at5 { --wiggle: -5s; }
+  .jigs.at6 { --wiggle: -6s; }
 }
 /* In the rain they dance, and so do the ones on the crab tree (camp.ts puts `pouring` on the scenery). */
 @media (prefers-reduced-motion: no-preference) {
   .pouring .lively .climb { animation: jig 0.46s ease-in-out infinite; }
-  .pouring .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: jig 0.5s ease-in-out infinite; }
+  .pouring .jigs { animation: jig 0.5s ease-in-out infinite; }
   .pouring .jigs.other { animation-delay: -0.25s; }
 }
 @keyframes jig { 0%, 100% { transform: translateX(-2px) rotate(-13deg); } 25%, 75% { transform: translateY(-2.4px); } 50% { transform: translateX(2px) rotate(13deg); } }
