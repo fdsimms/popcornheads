@@ -13,6 +13,8 @@ export interface WayIn {
   deep: string;
   /** Its halves are doors, which are knocked on and then swing open on hinges at the sides of the screen, for everyone to walk in between them. Without it they're pushed through and go by. */
   swings?: true;
+  /** The colors of a nameplate drawn like the rest of the way in, for the button on Now. Without them it's the plain pill. */
+  plate?: { fill: string; shine: string; line: string; ink: string };
   /** From the furthest away to the closest: the left half of each and the right half, which are moved apart to go through. Both are `ACROSS` wide for a phone, twice that for a wide window, and `UP` high with their bottom at 0. */
   rows: (wide: boolean) => readonly (readonly [left: string, right: string])[];
 }
@@ -37,9 +39,9 @@ function thicket(wide: boolean): ReturnType<WayIn["rows"]> {
   return [0, 1, 2].map((row) => [far(half(row, -1), row), far(half(row, 1), row)] as const);
 }
 const WOOD = "#F6E9C8", RECESS = "#EADBB2", GILT = "#F2C14E";
-/** The apartment's tall double doors, with a molded panel above, one in the middle and one below, and a gilt handle. Between the lower two is where the handle is, which has to show over the front row on Now and under the button there. */
+/** The apartment's tall double doors, with a molded panel above, one in the middle and one below, and a gilt handle. Between the lower two is where the handle is, which has to show over the front row on Now and under the nameplate there, so on a phone it's low. */
 function doors(wide: boolean): ReturnType<WayIn["rows"]> {
-  const half = (wide ? ACROSS * 2 : ACROSS) / 2, rail = wide ? -168 : -122;
+  const half = (wide ? ACROSS * 2 : ACROSS) / 2, rail = wide ? -168 : -96;
   const panel = (y: number, to: number) => solid(tile(24, y, half - 48, to - y, 8), WOOD) + solid(tile(36, y + 12, half - 72, to - y - 24, 5), RECESS, THIN);
   const door = solid(tile(0, -UP - 60, half, UP + 120, 0), WOOD) + panel(-UP + 40, -450) + panel(-420, rail - 26) + panel(rail + 26, -26) +
     solid(oval(half - 18, rail - 6, 11), GILT) + solid(oval(half - 18, rail - 6, 4), WOOD, 1.6) + solid(tile(half - 22, rail + 9, 8, 18, 4), GILT, THIN);
@@ -53,7 +55,9 @@ const once = (draw: WayIn["rows"]): WayIn["rows"] => {
 export const WAYS: Record<WithWay, WayIn> = {
   jungle: { go: "Go in", again: "Go in again", deep: "#24381F", rows: once(thicket) },
   // Picked from three sketches (the owner's choice, 28 December 2026, over coming up out of the Métro and going out through a window's shutters). What shows in the crack is the light inside.
-  paris: { go: "Go in", again: "Go in again", deep: "#FFE3A3", swings: true, rows: once(doors) },
+  paris: { go: "Go in", again: "Go in again", deep: "#FFE3A3", swings: true, rows: once(doors),
+    // The button is a gilt nameplate, like the handles (the owner's choice from a mock, 29 December 2026, over a full-width button under the picture).
+    plate: { fill: GILT, shine: "#FBE0A0", line: "#735039", ink: "#3A1C12" } },
 };
 
 const VELVET = "#C8203A", DARK_VELVET = "#5F1426", FRINGE = "#F9C22E", DARK_FRINGE = "#8A5A14";

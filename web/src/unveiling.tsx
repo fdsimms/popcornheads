@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
@@ -80,7 +80,11 @@ const CoverArt = ({ place }: { place: PlaceId | null }) => {
 };
 /** Behind everyone on Now until it's unveiled. */
 export const Cover = ({ of }: { of: Unveils }) => <span className="cover" aria-hidden="true" onClick={of.play}><CoverArt place={of.place} /></span>;
-export const Uncover = ({ of }: { of: Unveils }) => <button type="button" className="uncover" onClick={of.play}>{of.go}</button>;
+export const Uncover = ({ of }: { of: Unveils }) => {
+  const plate = hasWay(of.place) ? WAYS[of.place].plate : undefined;
+  const colors = plate && ({ "--plate-fill": plate.fill, "--shine": plate.shine, "--line": plate.line, "--plate-ink": plate.ink } as CSSProperties);
+  return <button type="button" className={plate ? "uncover uncover-plate" : "uncover"} style={colors} onClick={of.play}>{of.go}</button>;
+};
 /** In the corner of the picture of something without scenery, where the buttons for that would be. With scenery it's with what there is to change. */
 export const Again = ({ of }: { of: Unveils }) => (calm() ? null : <button type="button" className="arrange" onClick={of.play} aria-label={of.again}><Icon d={ICONS.again} size={20} /></button>);
 
