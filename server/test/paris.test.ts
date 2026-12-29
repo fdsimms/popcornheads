@@ -203,6 +203,38 @@ describe("a croissant", () => {
     a.rest();
     expect(a.tub("ana").bites).toBe(0);
   });
+  it("brings your own pigeon down off your head when you're wearing it, and it goes back", () => {
+    const a = start({ ana: { hand: "croissant", hat: "pigeon" } }), { t } = a, worn = () => a.tub("ana").hat;
+    t.use("ana"), a.run(1), t.use("ana");
+    // It's on their head until it sets off.
+    a.run(WHEN.croissant + 0.3);
+    expect([t.paris.visits.map((v) => v.own), worn().on, a.tub("ana").look.off]).toEqual([[true], true, false]);
+    const did = new Set<string>();
+    let away = 0, end: [number, number] = [0, 0];
+    a.run(7, () => {
+      const [v] = t.paris.visits;
+      if (!v) return;
+      did.add(v.doing);
+      end = [v.x, v.y];
+      if (worn().out) (away++, expect([worn().on, a.tub("ana").look.off]).toEqual([false, true]));
+    });
+    expect([...did]).toEqual(["comes", "walks", "pecks", "looks", "goes"]);
+    expect(away).toBeGreaterThan(200);
+    const [x, y] = t.perchOf(a.tub("ana")).at;
+    expect(Math.hypot(end[0] - x, end[1] - y)).toBeLessThan(6);
+    expect([t.paris.visits.length, worn().on, a.tub("ana").look.off]).toEqual([0, true, false]);
+  });
+  it("waits for your pigeon to be back on your head, and lets the crumbs go if you take it off", () => {
+    const a = start({ ana: { hand: "croissant", hat: "pigeon" } }), { t } = a;
+    t.use("ana"), a.run(1), t.use("ana"), a.run(WHEN.croissant + 0.1);
+    a.tub("ana").hat.knock([50, 300], 0, a.tub("ana").spot.k, [0, -600, 5]);
+    a.run(1, () => { if (a.tub("ana").hat.loose) expect(a.tub("ana").hat.out).toBe(false); });
+    a.run(5);
+    expect([a.tub("ana").hat.out, t.paris.visits.length]).toEqual([true, 1]);
+    t.seat(IDS.map((id, i) => seated(id, i, id === "ana" ? { hand: "croissant" } : {})));
+    a.run(0.2);
+    expect([t.paris.visits.length, a.tub("ana").hat.out]).toEqual([0, false]);
+  });
   it("has one pigeon at a time, on the page, and none with less motion", () => {
     for (const id of IDS) {
       const a = start({ [id]: { hand: "croissant" } });

@@ -114,6 +114,8 @@ export class Hat {
   /** How far it's tipped over. */
   tip = 0;
   private speed = 0;
+  /** It has gone off to do something of its own, and will be back: a pigeon that's after crumbs (paris.ts). Nothing hits it meanwhile, and it isn't on the box. */
+  out = false;
   /** Where it is while it's off. */
   loose: Loose | null = null;
   readonly size: HatSize | null;
@@ -134,7 +136,7 @@ export class Hat {
 
   /** There's a hat on the box for something to hit. */
   get on(): boolean {
-    return !!this.size && !this.loose;
+    return !!this.size && !this.loose && !this.out;
   }
   get settled(): boolean {
     return !this.loose && !this.tip && !this.speed;
@@ -150,7 +152,7 @@ export class Hat {
    * To what hits it, every hat is a dome, so nothing can come to rest on top of one.
    */
   touch(x: number, y: number, r: number, at: [x: number, y: number], k: number): { nx: number; ny: number; deep: number } | null {
-    if (!this.size || this.loose) return null;
+    if (!this.size || this.loose || this.out) return null;
     const w = this.size[0] * k + r, h = this.size[1] * k + r, dx = x - at[0] || 0.01, dy = y - at[1];
     const q = Math.hypot(dx / w, dy / h);
     if (dy > 0 || q >= 1) return null;
@@ -160,7 +162,7 @@ export class Hat {
 
   /** It comes off, from where the middle of its brim was, at a speed. False when it's tied on. */
   knock(at: [x: number, y: number], turn: number, k: number, [vx, vy, spin]: [vx: number, vy: number, spin: number]): boolean {
-    if (!this.size || this.loose || this.tied) return false;
+    if (!this.size || this.loose || this.out || this.tied) return false;
     const up = middleOf(this.size) * k, a = turn + this.tip;
     this.loose = { x: at[0] + Math.sin(a) * up, y: at[1] - Math.cos(a) * up, vx, vy, turn: a, spin, k, on: null, gone: 0, lain: 0, back: null, hop: null, hops: 0, cling: null, race: null, home: null, face: 1, alone: 0, stretch: 1, small: 1, kept: false };
     this.tip = this.speed = 0;
