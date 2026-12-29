@@ -13,7 +13,7 @@ import type { Toss, Tub } from "../../shared/toss.ts";
 import { popIn } from "../../shared/tricks.ts";
 
 // Draws what comes of tapping the things from Emily in Paris on Now: champagne, scent, photos, and a pigeon that comes for the crumbs of a croissant. What happens is
-// worked out in shared/paris.ts. Champagne out of the tray and off the bar cart is drawn the same way, from shared/bubbly.ts.
+// worked out in shared/paris.ts. An omelette, the notes of a song and a macaron are in props.tsx. Champagne out of the tray and off the bar cart is drawn the same way, from shared/bubbly.ts.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 type Pt = readonly [x: number, y: number];

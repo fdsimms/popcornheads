@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { seeded } from "./seeded.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HAIR, type Outfit } from "../../shared/outfit.ts";
-import { CRUMBS, LIVES, WAFTS, WISPS, wispOf } from "../../shared/paris.ts";
+import { CRUMBS, LANDS_ON, LIVES, MISSES, RESTS, WAFTS, WISPS, wispOf } from "../../shared/paris.ts";
 import { type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
-import { CLICKS, SPRAYS, TAKES, WHEN, aimOf } from "../../shared/tricks.ts";
+import { CLICKS, SPRAYS, TAKES, TURNS, WHEN, aimOf } from "../../shared/tricks.ts";
 
 // What comes of tapping the things from Emily in Paris.
 
@@ -249,12 +249,186 @@ describe("a croissant", () => {
   });
 });
 
+describe("an omelette pan", () => {
+  const up = (a: ReturnType<typeof start>) => a.t.props.find((p) => p.kind === "omelette");
+  it("sends the omelette up, turning over, and it comes back down into the pan", () => {
+    const a = start({ ben: { hand: "omelette-pan" } }), { t } = a, flat: number[] = [];
+    let top = 999;
+    t.use("ben");
+    expect(t.landsOn("ben")).toBeUndefined();
+    a.run(WHEN.flip + 0.05);
+    const from = up(a)!.y, { act } = a.tub("ben");
+    expect(t.paris.flipping(a.tub("ben"))).toBe(true);
+    a.run(TURNS - 0.1, () => { const p = up(a); if (p) (flat.push(p.flat), (top = Math.min(top, p.y))); });
+    expect(from - top).toBeGreaterThan(30);
+    expect([Math.min(...flat) < -0.9, Math.max(...flat) > 0.9, flat.every((f) => Math.abs(f) > 0.1)]).toEqual([true, true, true]);
+    // There's nothing in it to flip until then.
+    t.use("ben");
+    expect(a.tub("ben").act).toBe(act);
+    a.run(0.2);
+    expect([t.props.length, t.paris.flipping(a.tub("ben")), a.tub("ben").stock.gone]).toEqual([0, false, 0]);
+    t.use("ben");
+    expect(a.tub("ben").act).not.toBe(act);
+  });
+  it("lands on whoever is beside them now and then, and there's a new one after that", () => {
+    const on = new Map<string, number>(), many = 600, a = start({ ben: { hand: "omelette-pan" } });
+    for (let i = 0; i < many; i++) {
+      a.t.use("ben");
+      const to = a.t.landsOn("ben") ?? "pan";
+      on.set(to, (on.get(to) ?? 0) + 1);
+      a.t.seat(IDS.map((id, n) => seated(id, n, {})));
+      a.t.seat(IDS.map((id, n) => seated(id, n, id === "ben" ? { hand: "omelette-pan" } : {})));
+    }
+    expect([...on.keys()].sort()).toEqual(["ana", "cam", "pan"]);
+    expect(Math.abs(1 - on.get("pan")! / many - 1 / MISSES)).toBeLessThan(0.05);
+    // By themselves, there's nobody for it to land on.
+    const alone = start({ ana: { hand: "omelette-pan" } }, { ids: ["ana"] });
+    for (let i = 0; i < 40; i++) (alone.t.use("ana"), expect(alone.t.landsOn("ana")).toBeUndefined(), alone.run(1.5));
+  });
+  it("lands on the same person on every phone, lies there, and slides off", () => {
+    for (const to of ["ana", "cam"]) {
+      const a = start({ ben: { hand: "omelette-pan" } }), { t } = a;
+      t.follow("ben", true, to);
+      a.run(WHEN.flip + LANDS_ON + 0.05);
+      expect([a.said, up(a)?.doing, a.tub(to).look.doing]).toEqual([["Splat!"], "lies", "ouch"]);
+      expect(Math.abs(up(a)!.x - t.at(a.tub(to), 60, 0)[0])).toBeLessThan(20);
+      // The pan is empty, so it's only held up.
+      t.use("ben");
+      expect(a.tub("ben").act?.trick).toBe("raise");
+      a.run(RESTS + 0.1);
+      expect(up(a)?.doing).toBe("down");
+      expect(a.rest()).toBeLessThan(10);
+      expect([a.hits, t.props.length, a.tub("ben").stock.gone]).toEqual([[], 0, 0]);
+    }
+  });
+  it("is kept off by a blade, and falls when whoever it was for has gone", () => {
+    const a = start({ ben: { hand: "omelette-pan" }, cam: { hand: "sword" } });
+    a.t.use("cam");
+    a.t.follow("ben", true, "cam");
+    a.run(WHEN.flip + LANDS_ON + 0.05);
+    expect([a.said, up(a)?.doing]).toEqual([[], "down"]);
+    const b = start({ ben: { hand: "omelette-pan" } });
+    b.t.follow("ben", true, "cam");
+    b.run(0.5);
+    b.t.seat(["ana", "ben"].map((id, i) => seated(id, i, id === "ben" ? { hand: "omelette-pan" } : {})));
+    b.run(0.1);
+    expect(up(b)?.doing).toBe("down");
+    expect(b.rest()).toBeLessThan(10);
+  });
+});
+
+describe("a microphone", () => {
+  it("has everyone in the row sway together while somebody sings, and then stand still", () => {
+    const a = start({ ben: { hand: "microphone" } }), leaned = new Map(IDS.map((id) => [id, [0, 0]]));
+    a.t.use("ben");
+    let notes = 0;
+    a.run(TAKES.sing, () => {
+      notes = Math.max(notes, a.t.props.filter((p) => p.kind === "note").length);
+      for (const id of IDS) { const { rock } = a.tub(id), l = leaned.get(id)!; [l[0], l[1]] = [Math.min(l[0], rock), Math.max(l[1], rock)]; }
+      const signs = new Set(IDS.map((id) => Math.abs(a.tub(id).rock) > 0.03 && Math.sign(a.tub(id).rock)).filter(Boolean));
+      expect(signs.size).toBeLessThan(2);
+    });
+    for (const [id, [left, right]] of leaned) expect([left < -0.06, right > 0.06, Math.max(-left, right) < 0.2], id).toEqual([true, true, true]);
+    expect(notes).toBeGreaterThan(4);
+    expect(a.rest()).toBeLessThan(4);
+    expect(a.t.props).toEqual([]);
+  });
+  it("leaves alone a row that's beside theirs", () => {
+    const k = 0.97, boxes: Room["boxes"] = new Map([["ana", { x: 200, y: 334, k }], ["ben", { x: 332, y: 334, k }], ["cam", { x: 620, y: 305, k: 0.52 }], ["dee", { x: 714, y: 305, k: 0.52 }]]);
+    const a = start({ ana: { hand: "microphone" } }, { boxes });
+    a.t.use("ana");
+    a.run(3, () => expect([a.t.paris.leans(a.tub("cam")), a.t.paris.leans(a.tub("dee"))]).toEqual([0, 0]));
+  });
+  it("opens their mouth again and again, but never the mouth of somebody who can't make it", () => {
+    for (const mood of ["in", "wait", "out"] as const) {
+      const a = start({ ana: { hand: "microphone", mood } });
+      let opened = 0, was = false;
+      a.t.use("ana");
+      a.run(TAKES.sing, () => { const is = a.tub("ana").look.doing === "open"; if (is && !was) opened++; was = is; });
+      expect(opened > 5, mood).toBe(mood !== "out");
+      expect(opened, mood).toBeLessThan(12);
+      expect(was).toBe(false);
+    }
+  });
+});
+
+describe("macarons", () => {
+  it("are eaten one at a time from the top, and there are more a while after the last", () => {
+    const a = start({ ana: { hand: "macarons" } }), { t } = a;
+    for (const [left, v] of [[2, 2], [1, 1], [0, 0]]) {
+      t.use("ana");
+      a.run(WHEN.macaron + 0.03);
+      expect([3 - a.tub("ana").bites, t.props.map((p) => [p.kind, p.v]), a.tub("ana").look.doing]).toEqual([left, [["macaron", v]], "open"]);
+      a.run(0.4);
+      expect([t.props.length, ["bite", "chew"].includes(a.tub("ana").look.doing!)]).toEqual([0, true]);
+    }
+    t.use("ana");
+    expect(a.tub("ana").act?.trick).toBe("raise");
+    a.rest();
+    expect(a.tub("ana").bites).toBe(0);
+  });
+});
+
+describe("a baguette", () => {
+  it("bops whoever is beside them on the head, and nobody else", () => {
+    for (const [by, on] of [["ana", "ben"], ["dee", "cam"], ["ben", "cam"]]) {
+      const a = start({ [by]: { hand: "baguette" }, [on]: { hat: "beret" } });
+      a.t.use(by);
+      expect(a.t.landsOn(by)).toBe(on);
+      a.run(WHEN.bop - 0.05);
+      expect(a.said).toEqual([]);
+      a.run(0.1);
+      expect([a.said, IDS.filter((id) => a.tub(id).look.doing === "ouch"), a.tub(on).hat.on, a.hits]).toEqual([["Bonk!"], [on], false, []]);
+      expect(a.rest()).toBeLessThan(15);
+      expect(a.tub(on).hat.on).toBe(true);
+    }
+  });
+  it("is for the person the phone it was tapped on says, and for themselves when nobody is there", () => {
+    const a = start({ ben: { hand: "baguette" } });
+    a.t.follow("ben", true, "ana");
+    a.run(WHEN.bop + 0.05);
+    expect(a.tub("ana").look.doing).toBe("ouch");
+    expect(a.t.paris.reachOf(a.tub("ben"))[2]).toBe(-1);
+    const alone = start({ ana: { hand: "baguette" } }, { ids: ["ana"] });
+    alone.t.use("ana");
+    alone.run(WHEN.bop + 0.05);
+    expect([alone.said, alone.tub("ana").look.doing]).toEqual([["Bonk!"], "ouch"]);
+  });
+  it("is kept off by an umbrella", () => {
+    const a = start({ ana: { hand: "baguette" }, ben: { hand: "coconut" } });
+    a.t.use("ben");
+    a.run(0.5);
+    a.t.use("ana");
+    a.run(0.5);
+    expect([a.said, a.tub("ben").look.doing]).toEqual([[], null]);
+  });
+});
+
+it("does what it can with less motion, and nothing moves", () => {
+  const a = start({ ana: { hand: "omelette-pan" }, ben: { hand: "microphone" }, cam: { hand: "macarons" }, dee: { hand: "baguette" } }, { still: true }), { t } = a;
+  t.follow("ana", true, "ben");
+  t.use("cam"), t.use("dee");
+  a.run(0.5);
+  const lies = t.props.map((p) => [p.kind, p.x, p.y]);
+  expect([lies.map(([kind]) => kind), a.said, a.tub("cam").bites]).toEqual([["omelette"], ["Bonk!"], 1]);
+  a.run(1, () => expect(t.props.map((p) => [p.kind, p.x, p.y])).toEqual(lies));
+  a.rest();
+  t.use("ben");
+  a.run(WHEN.sing + 0.1);
+  const notes = t.props.map((p) => [p.x, p.y]);
+  expect(notes.length).toBe(3);
+  a.run(1, () => expect([t.props.map((p) => [p.x, p.y]), IDS.map((id) => a.tub(id).rock)]).toEqual([notes, [0, 0, 0, 0]]));
+  expect(a.rest()).toBeLessThan(5);
+  expect(t.props).toEqual([]);
+});
+
 it("goes when whoever it's from or on has gone, and everything comes to rest", () => {
   const all: Record<string, Who> = { ana: { hand: "champagne" }, ben: { hand: "perfume" }, cam: { hand: "camera-phone" }, dee: { hand: "croissant" } };
-  for (const seed of [1, 2, 3, 4]) {
-    const a = start(all, { seed });
+  const more: Record<string, Who> = { ana: { hand: "omelette-pan" }, ben: { hand: "microphone" }, cam: { hand: "macarons" }, dee: { hand: "baguette" } };
+  for (const seed of [1, 2, 3, 4]) for (const who of [all, more]) {
+    const a = start(who, { seed });
     for (let i = 0; i < 2; i++) (IDS.forEach((id) => a.t.use(id)), a.run(1.2));
-    expect(a.t.paris.busy).toBe(true);
+    expect(who === all ? a.t.paris.busy : a.t.props.length > 0).toBe(true);
     if (seed % 2) a.t.seat([seated("ana", 0, {})]);
     expect(a.rest(), `${seed}`).toBeLessThan(15);
     expect([a.t.paris.busy, a.t.props.length, a.hits]).toEqual([false, 0, []]);

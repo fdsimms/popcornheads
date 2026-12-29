@@ -1,9 +1,11 @@
-import type { Hooks, Toss, Tub } from "./toss.ts";
-import { CLICKS, SPRAYS, TAKES, WHEN, aimOf } from "./tricks.ts";
+import { GRAVITY } from "./hat.ts";
+import type { Hooks, Prop, Toss, Tub } from "./toss.ts";
+import { TEMPO, CLICKS, SPRAYS, SWUNG, TAKES, TURNS, WHEN, aimOf, popIn } from "./tricks.ts";
 
 // What comes of tapping the things from Emily in Paris on Now (outfit.ts): champagne that's sprayed over everybody, perfume that wafts off whoever is beside
-// somebody, a photo of everyone beside them with each flash, and a pigeon that comes for the crumbs of a croissant (your own, if you're wearing one). All of it goes by the clock in toss.ts. How it's drawn
-// is web/src/parisAir.tsx.
+// somebody, a photo of everyone beside them with each flash, a pigeon that comes for the crumbs of a croissant (your own, if you're wearing one), an omelette that's flipped and now and then lands on somebody, a song that everyone
+// sways to, macarons that are eaten one at a time, and a baguette that bops whoever is beside somebody. All of it goes by the clock in toss.ts. How it's drawn is
+// web/src/parisAir.tsx, and web/src/props.tsx for what goes up out of a pan, a microphone or a stack of macarons.
 
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
@@ -97,6 +99,15 @@ export interface Visit {
 /** How long it takes to get there, walk over, eat, look around for more and be gone, in seconds. How many crumbs there are. */
 export const COMES = 0.95, WALKS = 0.8, PECKING = 1.35, LOOKS = 0.45, GOES = 0.95, CRUMBS = 5;
 
+/** An omelette comes down on somebody's head instead of in the pan one time in this many. How long it takes to get there, and how long it lies there before it slides off, in seconds. How big it is there, beside in the pan. */
+export const MISSES = 6, LANDS_ON = 0.95, RESTS = 1.9, ONTO = 1.45;
+/** The notes of a song: how many, how far apart, and how long each can be seen, in seconds. There are this many kinds. */
+const NOTES = 10, NOTE_EVERY = TEMPO / 2, NOTE_LASTS = 2, NOTE_KINDS = 3;
+/** When in every other beat of a song a mouth is open, and how far everyone sways, beside how far they lean for a photo. */
+const SUNG = [[0, 0.3], [0.5, 0.72], [1, 1.75]] as const, SWAYS = 0.62;
+/** How long a macaron takes to get to a mouth, in seconds. */
+const TO_MOUTH = 0.32;
+
 export class Paris {
   streams: Stream[] = [];
   scents: Scent[] = [];
@@ -152,10 +163,8 @@ export class Paris {
   sidesOf = (t: Tub): readonly [number, number] => this.streams.find((j) => j.of === t.id && j.kind === "champagne")?.sides ?? [1, 1];
   /** Where the mouth of an open bottle is, or the nozzle of the perfume, wherever the arm has it `s` seconds after it was tapped. */
   private mouthOf(t: Tub, s = this.toss.since(t.act)): Pt {
-    const { toss } = this;
-    if (t.hand === "perfume") return toss.drawnAt(t, this.wayOf(t) < 0 ? 7 : 113, 69);
-    const a = toss.armNow(t, s), r = (a.turn * Math.PI) / 180, [dx, dy] = [111.6 - 97, 72 - 116];
-    return toss.drawnAt(t, 97 + dx * Math.cos(r) - dy * Math.sin(r), 116 - a.up + dx * Math.sin(r) + dy * Math.cos(r));
+    if (t.hand === "perfume") return this.toss.drawnAt(t, this.wayOf(t) < 0 ? 7 : 113, 69);
+    return this.inHand(t, 111.6, 72, s);
   }
 
   // ===== Perfume =====
@@ -178,14 +187,20 @@ export class Paris {
       o.aweTill = toss.clock + 0.9;
     });
   }
-  /** Who somebody's perfume is for, since they last tapped it. The phone it was tapped on says so to the others (`landsOn`, toss.ts), so it's the same person on every one. */
+  /** Who somebody's perfume, baguette or omelette is for, since they last tapped it. The phone it was tapped on says so to the others (`landsOn`, toss.ts), so it's the same person on every one. */
   private aims = new Map<string, string>();
   aim(t: Tub, to?: string) {
     this.aims.set(t.id, to !== undefined && this.toss.tubs.has(to) ? to : this.nextTo(t).id);
+    if (t.hand === "baguette") this.reach(t);
   }
   forWhom = (t: Tub): Tub => this.toss.tubs.get(this.aims.get(t.id) ?? t.id) ?? t;
   /** Which side it's held out to: where whoever gets it is. */
   wayOf = (t: Tub): 1 | -1 => (this.forWhom(t).spot.x < t.spot.x ? -1 : 1);
+  /** Whether an omelette lands on somebody this time is up to the phone the pan was tapped on. Otherwise it's for whoever has the pan, and comes back to it. */
+  aimPan(t: Tub, to?: string) {
+    const [l, r] = this.beside(t), some = [l, r].filter((o) => o !== null), misses = t.ours && some.length > 0 && this.toss.between(0, MISSES) < 1;
+    this.aims.set(t.id, to !== undefined && this.toss.tubs.has(to) ? to : misses ? some[Math.floor(this.toss.between(0, some.length))].id : t.id);
+  }
   private nextTo(t: Tub): Tub {
     const [l, r] = this.beside(t), far = (o: Tub | null) => (o ? Math.abs(o.spot.x - t.spot.x) : Infinity);
     return (far(l) < far(r) - 20 * t.spot.k ? l : (r ?? l)) ?? t;
@@ -208,10 +223,15 @@ export class Paris {
       toss.stale = true;
     }));
   }
-  /** Which way somebody leans to be in the photo that whoever is beside them is taking, or 0. */
+  /** Which way somebody leans to be in the photo that whoever is beside them is taking, or sways to a song, or 0. */
   leans(t: Tub): number {
     if (this.toss.still) return 0;
     for (const o of this.toss.tubs.values()) {
+      if (o.act?.trick === "sing" && (o === t || this.row(o).includes(t))) {
+        const s = this.toss.since(o.act) - WHEN.sing, long = TAKES.sing - WHEN.sing;
+        // One way for a beat, and the other way for the next.
+        if (s > 0) return SWAYS * Math.sin((Math.PI * s) / TEMPO) * ease(s / 0.3) * ease((long - s) / 0.5);
+      }
       if (o === t || o.act?.trick !== "selfie") continue;
       const s = this.toss.since(o.act);
       if (s > 0.12 && s < CLICKS[2] + 0.3 && this.beside(o).includes(t)) return Math.sign(o.spot.x - t.spot.x);
@@ -230,6 +250,154 @@ export class Paris {
     const own = t.worn === "pigeon", to: Pt = [mid[0] + way * 58 * k, y], from: Pt = own ? toss.perchOf(t).at : [to[0] + way * 260 * k, y - 330 * k];
     this.visits = [...this.visits, { id: toss.newId(), of: t.id, own, x: from[0], y: from[1], k, face: way > 0 ? -1 : 1, doing: "comes", since: toss.clock + 0.5, from, to, crumbs: CRUMBS, mid, turn: 0, left: 1 }];
     toss.stale = true;
+  }
+
+  // ===== An omelette pan =====
+
+  /** Where a place on what's in their hand is, wherever the arm has it `s` seconds after it was tapped. */
+  private inHand(t: Tub, x: number, y: number, s = this.toss.since(t.act)): Pt {
+    const { toss } = this, a = toss.armNow(t, s), r = (a.turn * Math.PI) / 180, [dx, dy] = [x - 97, y - 116];
+    return toss.drawnAt(t, 97 + dx * Math.cos(r) - dy * Math.sin(r), 116 - a.up + dx * Math.sin(r) + dy * Math.cos(r));
+  }
+  private panOf = (t: Tub): Pt => this.inHand(t, 107.9, 76.6);
+  /** Whether their omelette is on its way back to the pan, so it isn't in it. */
+  flipping = (t: Tub) => this.toss.props.some((p) => p.kind === "omelette" && p.doing === "up" && p.path[0] === t.id && p.path[1] === t.id);
+  /** Up it goes, turning over, and back into the pan or onto somebody. */
+  flip(t: Tub) {
+    const { toss } = this, on = this.forWhom(t), [x, y] = this.panOf(t), p: Pick<Prop, "kind" | "x" | "y"> & Partial<Prop> = { kind: "omelette", x, y, size: t.spot.k, path: [t.id, on.id] };
+    // It's on their head for a while, and then there's a new one.
+    if (on !== t) t.stock.gone = toss.clock + LANDS_ON + RESTS + 0.9;
+    // With less motion it's only turned over in the pan (web/src/toss.tsx), or on their head from the start.
+    if (!toss.still) toss.prop({ ...p, takes: on === t ? TURNS : LANDS_ON });
+    else if (on !== t) toss.prop({ ...p, size: on.spot.k * ONTO, doing: "lies" });
+  }
+  private moveOmelette(p: Prop, dt: number) {
+    const { toss } = this, t = toss.tubs.get(p.path[0]), on = toss.tubs.get(p.path[1]), s = toss.clock - p.since;
+    if (p.doing === "goes") return void (p.left = 1 - s / 0.3);
+    if (p.doing === "down") {
+      p.vy += GRAVITY * 0.8 * dt;
+      [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
+      const floor = toss.room.floor - 7 * p.size;
+      if (p.y > floor) Object.assign(p, { doing: "goes", since: toss.clock, y: floor });
+      return;
+    }
+    // Whoever had the pan or was about to have it on their head has gone, or put the pan down.
+    if (!on || (p.doing === "up" && t?.hand !== "omelette-pan")) return void Object.assign(p, { doing: "down", vx: 0, vy: 0 });
+    const own = on === t, { k } = on.spot, to = own ? this.panOf(on) : toss.drawnAt(on, ...toss.standOn(on));
+    if (!own) to[1] -= 6 * k;
+    const way = on.spot.x < (t?.spot.x ?? 0) ? -1 : 1;
+    if (p.doing === "up") {
+      const u = clamp(s / p.takes), high = clamp(p.from[1] - 26 * k, 34 * k, own ? 94 * k : 104 * k);
+      [p.x, p.y] = [p.from[0] + (to[0] - p.from[0]) * u, p.from[1] + (to[1] - p.from[1]) * u - high * 4 * u * (1 - u)];
+      // Over once, and never so thin that it can't be seen.
+      const over = Math.cos(Math.PI * 2 * u);
+      p.flat = (over < 0 ? -1 : 1) * Math.max(0.2, Math.abs(over));
+      p.turn = own ? 0.17 : 0.17 * (1 - u);
+      // It's bigger on a head, or it's lost on a hat.
+      p.size = own ? k : k * (1 + (ONTO - 1) * u);
+      if (u < 1) return;
+      if (own) return void ((p.left = 0), (on.squashV += 3));
+      if (toss.wards(on, p.x, p.y)) return void Object.assign(p, { doing: "down", vx: way * 90 * k, vy: -260 * k, spin: way * 5 });
+      Object.assign(p, { doing: "lies", since: toss.clock });
+      on.squashV += 6;
+      on.ouchTill = toss.clock + 0.4;
+      this.hooks.word?.(p.x, p.y - 20 * k, "Splat!");
+      if (on.me) this.hooks.feel?.("medium");
+      return;
+    }
+    // It wobbles, and goes wherever their head does.
+    const near = Math.min(1, dt * 20);
+    p.x = to[0];
+    p.y = toss.still ? to[1] : p.y + (to[1] - p.y) * near;
+    p.turn = on.rock * 0.9;
+    p.flat = toss.still ? 1 : 1 - 0.42 * Math.exp(-s * 7) * Math.cos(s * 21);
+    if (s < RESTS) return;
+    if (toss.still) p.left = 0;
+    else Object.assign(p, { doing: "down", vx: way * 85 * k, vy: -30, spin: way * 2.4 });
+  }
+
+  // ===== A microphone =====
+
+  /** Notes come up out of it, on either side of them. */
+  sing(t: Tub) {
+    const { toss } = this, { id, act } = t, going = () => toss.tubs.get(id)?.act === act;
+    // With less motion they're all there at once, beside the box, and stay put.
+    for (let i = 0; i < (toss.still ? NOTE_KINDS : NOTES); i++)
+      toss.later(toss.still ? 0 : i * NOTE_EVERY, () => {
+        const now = toss.tubs.get(id);
+        if (!now || !going()) return;
+        const way = i % 3 === 1 ? -1 : 1, { k } = now.spot, [x, y] = toss.still ? toss.at(now, 128 + (i % 2) * 14, 66 - i * 22) : toss.at(now, way > 0 ? 112 : 6, way > 0 ? 92 : 74);
+        toss.prop({ kind: "note", v: i % NOTE_KINDS, x, y, size: 0, on: id, vx: way * toss.between(10, 34) * k, vy: -toss.between(50, 66) * k, flat: 1 });
+      });
+  }
+  /** Whether their mouth is open for a song now. Somebody who can't make it hums, because a mouth that's open would hide that they've said so. */
+  sings(t: Tub): boolean {
+    if (t.act?.trick !== "sing" || t.mood === "out") return false;
+    const s = this.toss.since(t.act) - WHEN.sing, at = (s / TEMPO) % 2;
+    return s > 0 && s < TAKES.sing - WHEN.sing - 0.35 && (this.toss.still || SUNG.some(([from, to]) => at >= from && at < to));
+  }
+  private moveNote(p: Prop) {
+    const { toss } = this, s = toss.clock - p.born, k = toss.tubs.get(p.on ?? "")?.spot.k ?? 0;
+    p.size = toss.still ? k : k * popIn(s);
+    p.left = k && clamp((NOTE_LASTS - s) / 0.5);
+    if (toss.still) return;
+    p.x = p.from[0] + p.vx * s + Math.sin(s * 4.6 + p.v) * 5 * k;
+    p.y = p.from[1] + p.vy * s;
+    p.turn = Math.sin(s * 4.6 + p.v + 1) * 0.2;
+  }
+
+  // ===== Macarons =====
+
+  /** The one on top hops into their mouth. After the last of them there's a while with none. */
+  eat(t: Tub) {
+    const { toss } = this, v = 2 - t.bites, [x, y] = this.inHand(t, 102, 102 - 16 * v);
+    t.bites++;
+    if (t.bites > 2) t.stock.gone = toss.clock + 3.4;
+    if (toss.still) return void (t.chewTill = toss.clock + 0.95);
+    // Open for this one, whatever is still in there.
+    [t.aweTill, t.chewTill] = [toss.clock + TO_MOUTH, 0];
+    toss.prop({ kind: "macaron", v, x, y, size: t.spot.k, path: [t.id], takes: TO_MOUTH });
+  }
+  private moveMacaron(p: Prop) {
+    const { toss } = this, t = toss.tubs.get(p.path[0]), u = clamp((toss.clock - p.since) / p.takes);
+    if (!t) return void (p.left = 0);
+    const { k } = t.spot, [x, y] = toss.drawnAt(t, 60, 113);
+    [p.x, p.y] = [p.from[0] + (x - p.from[0]) * u, p.from[1] + (y - p.from[1]) * u - 30 * k * 4 * u * (1 - u)];
+    p.turn = -Math.PI * 0.5 * u;
+    p.size = k * (1 - 0.45 * ease((u - 0.6) / 0.4));
+    if (u < 1) return;
+    p.left = 0;
+    t.chewTill = toss.clock + 0.95;
+    t.squashV += 3;
+    this.hooks.crumbs?.(x, y, 6);
+  }
+
+  /** Moves what has gone up out of a pan, a microphone or a stack of macarons. */
+  carry(p: Prop, dt: number) {
+    if (p.kind === "omelette") this.moveOmelette(p, dt);
+    else if (p.kind === "note") this.moveNote(p);
+    else this.moveMacaron(p);
+  }
+
+  // ===== A baguette =====
+
+  /** Down on the head of whoever is beside them, or on their own when nobody is. */
+  bop(t: Tub) {
+    const { toss } = this, on = this.forWhom(t), way = on === t ? -1 : this.wayOf(t), [x, y] = toss.at(on, 60, toss.headOf(on));
+    if (toss.still) {
+      on.ouchTill = toss.clock + 0.5;
+      return this.hooks.word?.(x, y - 10, "Bonk!");
+    }
+    toss.bonk(on, x, y, way * 640, 320, false);
+    this.hooks.crumbs?.(x, y, 9);
+  }
+  /** How far the hand with a baguette goes to hit whoever it's for, in the units of the drawing, and which way it's pointing there. */
+  private reaches = new Map<string, readonly [dx: number, dy: number, way: 1 | -1]>();
+  reachOf = (t: Tub) => this.reaches.get(t.id) ?? ([0, 0, 1] as const);
+  private reach(t: Tub) {
+    const { toss } = this, on = this.forWhom(t), way = on === t ? -1 : this.wayOf(t), [x, y] = toss.at(on, 60, toss.headOf(on)), a = ((SWUNG + 14) * Math.PI) / 180;
+    // The end of it is a bit past the middle of their head, and all of it is a little above.
+    this.reaches.set(t.id, [(x - t.spot.x) / t.spot.k - way * Math.sin(a) * 47 - 101, (y - t.spot.y) / t.spot.k + Math.cos(a) * 40 - 113, way]);
   }
 
   // ===== Time =====
@@ -383,7 +551,7 @@ export class Paris {
 
   // ===== Looking =====
 
-  /** What somebody has their eyes on: the end of a stream, whoever is taking their photo, a photo, or a pigeon. */
+  /** What somebody has their eyes on: the end of a stream, whoever is taking their photo, a photo, whoever is singing, or a pigeon. */
   seenBy(t: Tub): { x: number; y: number } | null {
     const { toss } = this, wet = this.streams.find((j) => j.kind === "champagne"), by = wet && toss.tubs.get(wet.of);
     if (wet && by) {
@@ -393,6 +561,8 @@ export class Paris {
     const photo = this.photos.at(-1), shot = [...toss.tubs.values()].find((o) => o.act?.trick === "selfie" && toss.since(o.act) < CLICKS[2] + 0.2 && (o === t || this.beside(o).includes(t)));
     if (shot) { const [x, y] = toss.at(shot, 110, 50); return { x, y }; }
     if (photo?.who.includes(t.id)) return photo;
+    const singer = [...toss.tubs.values()].find((o) => o !== t && o.act?.trick === "sing" && this.row(o).includes(t));
+    if (singer) { const [x, y] = toss.at(singer, 60, 100); return { x, y }; }
     const pigeon = this.visits.find((v) => v.of === t.id && toss.clock > v.since) ?? this.visits.find((v) => toss.clock > v.since && (v.doing !== "comes" || toss.clock - v.since > 0));
     return pigeon ? { x: pigeon.x, y: pigeon.y - 20 * pigeon.k } : null;
   }

@@ -78,6 +78,10 @@ const DOES: Record<Trick, string> = {
   scent: "Spray your perfume at whoever is beside you",
   selfie: "Take photos with whoever is beside you",
   croissant: "Take a bite of your croissant",
+  flip: "Flip your omelette",
+  sing: "Sing into your microphone",
+  macaron: "Eat one of your macarons",
+  bop: "Bop whoever is beside you with your baguette",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -382,8 +386,9 @@ export class Stage {
       part("skin", "transform", `translate(12 -62) rotate(${puff.v * 1.5}) scale(${puff.size + puff.v * 0.012} ${puff.size - puff.v * 0.012}) translate(-12 62)`);
       part("skin", "opacity", puff.gone ? "0" : "1");
       part("string", "transform", puff.gone ? "rotate(118) scale(1 .7)" : "");
-      el.parentElement!.style.zIndex = puff.size > 1.05 ? "2" : "";
     }
+    // Over the boxes beside it.
+    el.parentElement!.style.zIndex = (puff && t.hand === "balloon" && puff.size > 1.05) || act?.trick === "bop" ? "2" : "";
     if (t?.hand === "coconut") {
       // It comes up out of the popcorn as it opens.
       const u = this.toss.shadeOf(t), up = Math.min(1, u.open);
@@ -397,7 +402,19 @@ export class Stage {
       part("handful", "opacity", t.stock.gone ? "0" : "1");
       part("handful", "transform", back === 1 ? "" : `translate(2 -14) scale(${back}) translate(-2 14)`);
     }
-    if (t?.hand === "pizza" || t?.hand === "croissant") {
+    if (t?.hand === "omelette-pan") {
+      // With less motion it's only turned over in there.
+      const over = act?.trick === "flip" && this.toss.still ? -1 : 1;
+      part("omelette", "opacity", t.stock.gone || this.toss.paris.flipping(t) ? "0" : "1");
+      part("omelette", "transform", back === 1 && over === 1 ? "" : `translate(.5 -37) scale(${back} ${back * over}) translate(-.5 37)`);
+    }
+    // Its hand goes along to whoever it hits, turned around for somebody on the left.
+    if (t && act?.trick === "bop") {
+      const [dx, dy, way] = this.toss.paris.reachOf(t), near = a.near ?? 0;
+      at = `translate(${dx * near} ${dy * near}) translate(101 0) scale(${way < 0 ? 1 - 2 * near : 1} 1) translate(-101 0) ${at}`;
+    }
+    if (act?.trick === "sing") at = `translate(${(a.near ?? 0) * 14} 0) ${at}`;
+    if (t?.hand === "pizza" || t?.hand === "croissant" || t?.hand === "macarons") {
       for (const i of [0, 1, 2]) part(`left${i}`, "opacity", t.bites === i ? "1" : "0");
       part("slice", "opacity", t.stock.gone ? "0" : "1");
       part("slice", "transform", back === 1 ? "" : `scale(${back})`);
