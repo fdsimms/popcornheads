@@ -133,13 +133,13 @@ describe("asking a question", () => {
   });
   it("can be for the prize once", async () => {
     const a = await asked();
-    expect(await a.Ben.no(`/api/titles/${a.title}/ask`, a.ask())).toBe("There's already a question for this one's prize. Ask yours without it.");
+    expect(await a.Ben.no(`/api/titles/${a.title}/ask`, a.ask())).toBe("Someone already asked the prize question. Ask yours with no prize.");
     await a.Ben.post(`/api/titles/${a.title}/ask`, a.ask({ prize: false }));
   });
   it("tells everyone else only when there's a prize, and never what it asks", async () => {
     const a = await asked();
     await a.Ben.post(`/api/titles/${a.title}/ask`, a.ask({ prize: false }));
-    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["The closest guess about Outlast wins its prize"], ["The closest guess about Outlast wins its prize"]]);
+    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["The closest guess about Outlast wins a prize"], ["The closest guess about Outlast wins a prize"]]);
     expect(JSON.stringify(a.db.prepare("SELECT * FROM notices").all())).not.toContain("married");
   });
   it("can be taken back by whoever asked, until somebody says what happened", async () => {

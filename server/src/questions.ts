@@ -116,7 +116,7 @@ function find(ctx: Ctx, id: string): { q: QuestionRow; t: TitleRow; choices: str
   if (!q || !t || waits(ctx, t, q)) throw new HttpError(404, "That question isn't here anymore.");
   return { q, t, choices: listIn<string>(q.choices), guesses: guessesTo(ctx, id) };
 }
-const PRIZE_TAKEN = "There's already a question for this one's prize. Ask yours without it.";
+const PRIZE_TAKEN = "Someone already asked the prize question. Ask yours with no prize.";
 
 /** Asks everyone something, to answer before `locks`. Only what's for the prize sends a message, so the small ones never do. */
 export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
@@ -144,7 +144,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     if (prize) {
       tell(ctx, others(ctx), {
         about: `question:${id}`,
-        subject: `The closest guess about ${t.name} wins its prize`,
+        subject: `The closest guess about ${t.name} wins a prize`,
         body: `${ctx.me!.name} asked everyone a question about ${fullName(t)}. Make your guess ${locksText(t.kind, locks)}.`,
         button: "Make your guess",
         path: "/",
