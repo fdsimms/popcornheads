@@ -46,13 +46,8 @@ describe("a whole season", () => {
     expect(a.told("Dee").at(-1)).toBe("Vote on what's next");
     await vote(a, { Quarry: { Dee: "veto" }, Moss: { Ana: "want", Cam: "want" }, Lantern: { Ben: "no" } });
     s = await a.Ana.state();
-    expect(s.round).toMatchObject({ state: "picking", vetoed: ["Quarry, season 1"], dropped: [] });
-    expect(s.round!.left.map((l) => [l.title.name, l.wants, l.nos])).toEqual([["Moss", 2, 0], ["Lantern", 0, 1]]);
-    expect(a.told("Ana").at(-1)).toBe("It's your turn to pick");
-
-    // The pick is announced to everybody right away.
-    s = await a.Ana.post("/api/round/pick", { title: s.round!.left[0].title.id });
-    expect(s.round).toMatchObject({ state: "picked", picked: { name: "Moss" } });
+    // Moss did better than the rest, so it's picked without anyone's turn, and announced to everybody right away.
+    expect(s.round).toMatchObject({ state: "picked", byVote: true, picked: { name: "Moss" }, vetoed: ["Quarry, season 1"], dropped: [] });
     expect(a.told("Ben").at(-1)).toBe("Next up: Moss");
     expect((await a.Ben.state()).round!.picked!.name).toBe("Moss");
     expect(s.now!.name).toBe("Low Tide");
@@ -66,8 +61,8 @@ describe("a whole season", () => {
     expect(s.nights.map((n) => n.on)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"]);
     // Quarry was vetoed this time, and is still on the shelf for the next.
     expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
-    // Ana picked last, so it's the other household's turn.
-    expect(s.nextPickerId).toBe(a.ids.Cam);
+    // The vote picked it, so it's still Ana's turn next time there's a tie.
+    expect(s.nextPickerId).toBe(a.ids.Ana);
 
     // The first night everyone can make is set once all four have answered.
     const [one, two, three] = s.nights.map((n) => n.id);
@@ -95,6 +90,26 @@ describe("the vote", () => {
     expect(s.round).toMatchObject({ state: "voting", voted: [] });
     expect(s.round!.options).toHaveLength(5);
   });
+  it("picks a winner by itself, without using up anyone's turn", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, { "Ben's idea": { Cam: "want" } });
+    const s = await a.Ana.state();
+    expect(s.round).toMatchObject({ state: "picked", byVote: true, picked: { name: "Ben's idea" } });
+    expect(s.nextPickerId).toBe(a.ids.Ana);
+    expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Cam's idea") })).toBe("The vote already picked one.");
+    // Whoever's turn it wasn't can leave without taking the pick back.
+    expect((await a.Ben.post(`/api/people/${a.ids.Ana}/remove`)).round).toMatchObject({ state: "picked", picked: { name: "Ben's idea" } });
+  });
+  it("offers only what's tied for best when nothing won", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, { "Ben's idea": { Cam: "want" }, "Cam's idea": { Ben: "want" } });
+    const s = await a.Ana.state();
+    expect(s.round!.left.map((l) => l.title.name).sort()).toEqual(["Ben's idea", "Cam's idea"]);
+    expect(a.told("Ana").at(-1)).toBe("Break the tie");
+    expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Dee's idea") })).toContain("isn't in the running");
+  });
   it("lets only the picker pick, end the voting or pass", async () => {
     const a = await midSeason();
     const s = await a.Ana.post("/api/round");
@@ -108,7 +123,7 @@ describe("the vote", () => {
     expect(await a.Ben.no("/api/round/vote", { title: id, vote: "veto" })).toBe("The voting is over.");
     // Passing goes to the other household, and they're told.
     expect((await a.Ana.post("/api/round/pass")).round!.pickerId).toBe(a.ids.Cam);
-    expect(a.told("Cam").at(-1)).toBe("It's your turn to pick");
+    expect(a.told("Cam").at(-1)).toBe("Break the tie");
     expect((await a.Cam.post("/api/round/pick", { title: id })).round!.picked!.id).toBe(id);
   });
   it("won't let anyone pick something that was vetoed", async () => {

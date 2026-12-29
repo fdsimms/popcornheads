@@ -248,7 +248,7 @@ describe("removing someone", () => {
     const a = await setup();
     await a.Ana.post("/api/titles", add("Moss"));
     const { id, options } = (await a.Ana.post("/api/round")).round!;
-    for (const p of [a.Ben, a.Cam, a.Dee]) await p.post("/api/round/vote", { title: options[0].id, vote: "want" });
+    for (const p of [a.Ben, a.Cam, a.Dee]) await p.post("/api/round/vote", { title: options[0].id, vote: "fine" });
     expect((await a.Ben.state()).round).toMatchObject({ state: "voting", pickerId: a.ids.Ana });
     const { round } = await a.Ben.post(`/api/people/${a.ids.Ana}/remove`);
     // Cam comes after Ana, since turns go from one household to the next.
@@ -260,7 +260,7 @@ describe("removing someone", () => {
     await a.Ana.post("/api/titles", { ...add("Low Tide"), to: "now" });
     await a.Ana.post("/api/titles", add("Moss"));
     const { options } = (await a.Ana.post("/api/round")).round!;
-    for (const p of a.everyone) await p.post("/api/round/vote", { title: options[0].id, vote: "want" });
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: options[0].id, vote: "fine" });
     await a.Ana.post("/api/round/pick", { title: options[0].id });
     const s = await a.Ben.post(`/api/people/${a.ids.Ana}/remove`);
     expect(s.round).toMatchObject({ state: "picking", pickerId: a.ids.Cam, picked: null });

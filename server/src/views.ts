@@ -22,7 +22,7 @@ import type { Reading } from "./hearing.ts";
 import { type On, placesIn } from "./places.ts";
 import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
-import { addDays, countVotes, fullName, nextPicker, gameNights } from "../../shared/rules.ts";
+import { addDays, countVotes, fullName, nextPicker, gameNights, topOf } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
 
 // Everything one person sees. Three things stay hidden here and nowhere else: how anyone else voted (only counts go out, only once
@@ -115,8 +115,9 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
     mine: Object.fromEntries(votes.filter((v) => v.personId === ctx.me?.id).map((v) => [v.titleId, v.vote])),
     voted: whoVoted(ctx, r.id),
     pickerId: r.picker_id,
-    remaining: counted.left.length,
-    left: left.map((l) => ({ title: titles.get(l.id)!, wants: l.wants, nos: l.nos })),
+    ...(r.by_vote ? { byVote: true } : {}),
+    remaining: topOf(counted.left).length,
+    left: topOf(left).map((l) => ({ title: titles.get(l.id)!, wants: l.wants, nos: l.nos })),
     vetoed: vetoed.map(name),
     dropped: dropped.map(name),
     picked: r.picked_id ? titleView(ctx, getTitle(ctx.db, ctx.group.id, r.picked_id)!) : null,

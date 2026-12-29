@@ -90,6 +90,8 @@ export interface RoundRow {
   state: "voting" | "picking" | "picked" | "over";
   picker_id: string;
   picked_id: string | null;
+  /** The vote picked it, and nobody's turn was used. */
+  by_vote: number;
 }
 export interface NightRow {
   id: string;

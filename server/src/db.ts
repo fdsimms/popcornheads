@@ -620,6 +620,8 @@ export const MIGRATIONS: string[] = [
     UNIQUE (group_id, id)
   );
   `,
+  // A round the vote settled by itself.
+  `ALTER TABLE rounds ADD COLUMN by_vote INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export function openDb(path: string): DB {

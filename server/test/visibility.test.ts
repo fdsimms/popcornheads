@@ -19,15 +19,27 @@ describe("votes stay secret", () => {
     s = await a.Ana.state();
     // Everyone can see who still has to vote, but no counts yet.
     expect(s.round).toMatchObject({ voted: [a.ids.Ben], left: [], vetoed: [], dropped: [] });
-    for (const n of ["Ana", "Cam", "Dee"] as const) for (const o of options) await a[n].post("/api/round/vote", { title: o.id, vote: "want" });
+    for (const n of ["Ana", "Cam", "Dee"] as const) for (const o of options) await a[n].post("/api/round/vote", { title: o.id, vote: "fine" });
     s = await a.Ana.state();
-    expect(s.round!.mine).toEqual({ [moss]: "want", [quarry]: "want" });
+    expect(s.round!.mine).toEqual({ [moss]: "fine", [quarry]: "fine" });
     expect(s.round!.vetoed).toEqual(["Moss, season 1"]);
-    expect(s.round!.left).toEqual([{ title: expect.objectContaining({ name: "Quarry" }), wants: 3, nos: 1 }]);
+    expect(s.round!.left).toEqual([{ title: expect.objectContaining({ name: "Quarry" }), wants: 0, nos: 1 }]);
     // Counts only: nothing pairs a person with a vote, for the picker either.
     expect(JSON.stringify({ ...s.round, pickerId: "", voted: [] })).not.toContain(a.ids.Ben.concat('":"'));
     // Everyone else only learns that there's something left to pick from.
     expect((await a.Cam.state()).round).toMatchObject({ state: "picking", remaining: 1, left: [], vetoed: [], dropped: [] });
+  });
+});
+
+describe("a vote with a winner", () => {
+  it("says what won, and not how anyone voted or whose turn it wasn't", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { ...add("Low Tide"), to: "now" });
+    await a.Ana.post("/api/titles", add("Moss"));
+    const { options } = (await a.Ana.post("/api/round")).round!;
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: options[0].id, vote: "want" });
+    expect((await a.Cam.state()).round).toMatchObject({ state: "picked", byVote: true, left: [], vetoed: [], dropped: [] });
+    expect(a.db.prepare("SELECT DISTINCT body FROM notices WHERE subject = 'Next up: Moss'").all()).toEqual([{ body: expect.stringMatching(/^Moss.* won the vote\./) }]);
   });
 });
 
@@ -58,11 +70,11 @@ describe("someone who joins or leaves partway", () => {
     await a.Dee.post(`/api/titles/${id}/rate`, { stars: 1 });
     await a.Ana.post("/api/titles", add("Quarry"));
     const { options } = (await a.Ana.post("/api/round")).round!;
-    for (const [p, vote] of [[a.Ben, "want"], [a.Cam, "want"], [a.Dee, "veto"]] as const) await p.post("/api/round/vote", { title: options[0].id, vote });
+    for (const [p, vote] of [[a.Ben, "fine"], [a.Cam, "fine"], [a.Dee, "veto"]] as const) await p.post("/api/round/vote", { title: options[0].id, vote });
     const s = await a.Ana.post(`/api/people/${a.ids.Dee}/remove`);
     expect(s.history[0]).toMatchObject({ rated: 0, ratings: {} });
     const after = await a.Ana.post("/api/round/vote", { title: options[0].id, vote: "fine" });
-    expect(after.round).toMatchObject({ state: "picking", vetoed: [], left: [{ wants: 2, nos: 0 }] });
+    expect(after.round).toMatchObject({ state: "picking", vetoed: [], left: [{ wants: 0, nos: 0 }] });
     expect(JSON.stringify(a.db.prepare("SELECT subject, body FROM notices").all())).not.toMatch(/veto/i);
   });
 });
