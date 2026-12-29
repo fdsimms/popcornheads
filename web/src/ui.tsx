@@ -1,3 +1,4 @@
+import { GroupSwitch } from "./groups.tsx";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { DemoBar } from "./demo.tsx";
 import { A, DEMO } from "./route.tsx";
@@ -109,6 +110,7 @@ export function Page({ children, tab, of, lay = "side", bare = false }: { childr
             <img className="logo" src={LOGO} alt="" />
             <span className="h">{app.s.group.name}</span>
           </A>
+          <GroupSwitch className="roomy group-arrow" label="Switch groups"><Icon d={ICONS.down} size={20} /></GroupSwitch>
           {!guest && TABS.map(([to, label, d]) => (
             <A key={to} href={to} aria-current={to === tab ? "page" : undefined}>
               <span><Icon d={d} size={22} /></span>
@@ -154,13 +156,15 @@ export function Back({ title, to = "/", label = "Back" }: { title: string; to?: 
 /** Roughly how wide a word is in the heading font, in ems. An emoji, or a character from Chinese, Japanese or Korean, is as wide as it's tall. */
 export const wideness = (word: string) => [...word].reduce((n, x) => n + (/[\u1100-\u11ff\u2e80-\ud7ff\uff00-\uff60]|\p{Extended_Pictographic}/u.test(x) ? 1 : /[ijl.,:;'!|]/.test(x) ? 0.36 : /[mwMW&@]/.test(x) ? 0.94 : /[A-Z]/.test(x) ? 0.72 : 0.62), 0);
 /** A show's or a game's name in the big letters, sized so its longest word fits on a line. `most` is the biggest it gets, in rem. */
-export function Name({ children: text, as: As = "h2", most = 1.85, first }: { children: string; as?: "h1" | "h2" | "h3" | "span"; most?: number; first?: boolean }) {
+export function Name({ children: text, as: As = "h2", most = 1.85, first, tail = 0, show = text }: { children: string; as?: "h1" | "h2" | "h3" | "span"; most?: number; first?: boolean; tail?: number; show?: ReactNode }) {
   // A long name at full size would push everything else off the screen.
   const size = text.length > 44 ? most * 0.62 : text.length > 24 ? most * 0.78 : most;
-  const letters = Math.max(...text.split(/[\s-]+/).map(wideness), 1);
+  // `show` is what's drawn when it's more than the words, and `tail` is how much wider that makes the last one.
+  const words = text.split(/[\s-]+/);
+  const letters = Math.max(...words.map((w, i) => wideness(w) + (i === words.length - 1 ? tail : 0)), 1);
   return (
     <div className={`name${first ? " first" : ""}`} style={{ "--most": `${size}rem`, "--letters": letters } as CSSProperties}>
-      <As className={As === "span" ? "h" : undefined} style={As === "span" ? { display: "block" } : undefined}>{text}</As>
+      <As className={As === "span" ? "h" : undefined} style={As === "span" ? { display: "block" } : undefined}>{show}</As>
     </div>
   );
 }
