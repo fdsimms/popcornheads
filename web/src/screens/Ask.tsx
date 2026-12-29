@@ -41,10 +41,10 @@ export function Ask({ id, prize: forPrize, back }: { id: string; prize: boolean;
         <Choice label="People can pick" value={one ? "one" : "any"} options={[["one", "Only one"], ["any", "Any number"]]} onPick={(v) => setOne(v === "one")} />
         <p>Everyone can also pick "None of these".</p>
         {t.kind === "show" || t.kind === "game" ? <Stepper label={`Guesses lock before ${t.kind === "show" ? "episode" : "night"}`} value={locks} min={first} max={last ?? 999} onChange={setPicked} /> : <p>Guesses lock when it starts.</p>}
-        {taken ? <p>{name(taken.by)} already asked the question for its prize, so this one is just for fun.</p> : (
+        {taken ? <p>{name(taken.by)} already asked the prize question, so this one has no prize.</p> : (
           <div className="stack">
             <button type="button" role="switch" aria-checked={prize} className="flip" onClick={() => setPrize(!prize)}>
-              <span className="tight"><span className="b">This is the one for the prize</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
+              <span className="tight"><span className="b">This is the prize question</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
               <i />
             </button>
             {prize && <PrizeLine t={t} head={one ? "Whoever guesses right wins this" : "Whoever gets the most right wins this"} text={one ? "If nobody does, everyone votes on who gets it" : "If it's a tie, everyone votes on who gets it"} />}
