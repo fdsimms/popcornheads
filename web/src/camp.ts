@@ -31,8 +31,8 @@ const crabTree = part(
     solid("M-20 -44Q-14 -110 -18 -160Q-20 -200 -8 -244Q4 -252 14 -244Q12 -196 20 -160Q18 -110 22 -44Q0 -34 -20 -44Z", TRUNK) +
     pen("M-8 -70Q-4 -100 -8 -130M8 -110Q11 -140 6 -176M-6 -168Q-8 -190 0 -216M2 -58V-76", 2, mix(TRUNK, DARK, 0.35)) + pen("M-13 -150Q-13 -186 -4 -230", 2.4, mix(TRUNK, "#ffffff", 0.22)),
 );
-/** Each crab on it is by itself, so it can be gone while it's off (shared/toss.ts). */
-const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead], i) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", part(i % 2 ? "jigs other" : "jigs", crabArt({ kind, pose, lead, k }))))).join("");
+/** Each crab on it is by itself, so it can be gone while it's off (shared/toss.ts). Each wiggles now and then, at its own moment, as the ones on a popcornhead do (styles.css). */
+const crabs = TREE_CRABS.map(([kind, pose, x, y, a, k, lead], i) => turn(`translate(${x} ${y}) rotate(${a})`, part("crawl", part(`jigs at${(i * 3) % 7}${i % 2 ? " other" : ""}`, crabArt({ kind, pose, lead, k }))))).join("");
 
 const thatch = (y: number, a: number, l: number, from: number) => Array.from({ length: from / 8 + 1 }, (_, i) => gust(leaf(num(-from + i * 16), y, num(a + (i % 2 ? 7 : -7) + (i - from / 16) * 1.2), l, 11, [LEAF, FERN, LIME][i % 3]), num(-from + i * 16), y, a > 90 ? -36 : 36)).join("");
 /** Its back, something to sleep on, two posts and a roof of leaves tied to them. */

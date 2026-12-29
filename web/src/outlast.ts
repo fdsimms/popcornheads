@@ -405,6 +405,9 @@ const SHELL =
   pen("M9.8 -36.5Q2 -37 -4 -34.5M14.8 -29.5Q3 -33 -11.5 -26.5M16.6 -21Q5 -26 -14.4 -19", 2, "#DB8F6A");
 /** Its shell once it has been left somewhere. */
 export const OLD_SHELL = turn("translate(0 26)", SHELL);
+/** One of its claws. The shut one is hidden wherever nothing moves it. */
+const pincer = (open: string, shut: string, c: string, which = "") =>
+  `<g class="pinch ${which}">${solid(open, c, THIN)}</g><g class="pinch nip ${which}" visibility="hidden">${solid(shut, c, THIN)}</g>`;
 /** What it's wearing: its own shell, somebody's popcorn (which the page fills in), or nothing. It stands on 0, 0. */
 export function hermit(on: "shell" | "nothing" | string = "shell"): string {
   const both = (draw: (s: number) => string) => draw(1) + draw(-1), [shell, legs, claws] = CRABS.rusty;
@@ -417,9 +420,9 @@ export function hermit(on: "shell" | "nothing" | string = "shell"): string {
     solid("M-9.5 -10Q-9 -16.5 0 -16.5Q9 -16.5 9.5 -10Q8 -3.5 0 -3.5Q-8 -3.5 -9.5 -10Z", shell, THIN) +
     both((s) => strap(`M${s * 3.4} -14.5V-19.5`, 1.5, legs, 1.2) + solid(oval(s * 3.4, -20.4, 3), CREAM, 1.4) + bit(oval(s * 3.4, -20.6, 1.5))) +
     pen("M-2.8 -11Q0 -8.8 2.8 -11", 1.3, mix(shell, DARK, 0.6)) +
-    // One claw is always bigger than the other.
-    turn("translate(-14 -14) rotate(-24)", solid("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", claws, THIN)) +
-    turn("translate(13 -12) rotate(20) scale(.7)", solid("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", claws, THIN))
+    // One claw is always bigger than the other. Each is drawn open and shut, and styles.css swaps the two so it pinches.
+    turn("translate(-14 -14) rotate(-24)", pincer("M-4 6Q-9.5 -1.4 -5 -9L-.8 -2.2L2.6 -10.6Q9.8 -4.4 5.2 4Q1.2 8.4 -4 6Z", "M-4 6Q-10 -3 -.8 -11L-.9 -3L-.8 -11Q10 -5 5.2 4Q1.2 8.4 -4 6Z", claws)) +
+    turn("translate(13 -12) rotate(20) scale(.7)", pincer("M4 6Q9.5 -1.4 5 -9L.8 -2.2L-2.6 -10.6Q-9.8 -4.4 -5.2 4Q-1.2 8.4 4 6Z", "M4 6Q10 -3 .8 -11L.9 -3L.8 -11Q-10 -5 -5.2 4Q-1.2 8.4 4 6Z", claws, "other"))
   );
 }
 
