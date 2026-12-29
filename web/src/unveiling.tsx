@@ -12,7 +12,7 @@ import { StillScene } from "./still.tsx";
 import { replay } from "./testing.tsx";
 import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, inLook, initial, lookOf, sharp } from "./ui.tsx";
-import { ACROSS, DRAPE, UP, VALANCE, WAYS, type WayIn } from "./ways.ts";
+import { ACROSS, CURTAIN, DRAPE, UP, VALANCE, WAYS } from "./ways.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Light } from "../../shared/daylight.ts";
 import { lightOf } from "../../shared/firelight.ts";
@@ -27,12 +27,12 @@ import { Arriving } from "./arriving.tsx";
 
 /** Unveiled on this phone since the page was opened, in case the server never hears. */
 const been = new Set<string>();
-/** What the button says, before and after. */
-const wordsFor = (place: PlaceId | null): Pick<WayIn, "go" | "again"> => (hasWay(place) && WAYS[place]) || { go: "Open the curtain", again: "Open the curtain again" };
+/** What the button says, before and after, and what it looks like. */
+const buttonFor = (place: PlaceId | null) => (hasWay(place) ? WAYS[place] : CURTAIN);
 
 /** Whether what's on is still covered up, and how to unveil it. `things` is all the scenery that's there. */
 export function useUnveiling(things: readonly Placed[]) {
-  const { s, act } = useApp(), t = s.now, place = t && placeOf(t), key = `${t?.id} ${place}`, { go, again } = wordsFor(place);
+  const { s, act } = useApp(), t = s.now, place = t && placeOf(t), key = `${t?.id} ${place}`, { go, again } = buttonFor(place);
   // Which one is playing, and what was there when it started: something that's put there in the meantime still has to come up on Now.
   const [shown, setShown] = useState<{ key: string; ids: ThingId[]; again: boolean } | null>(null), playing = shown?.key === key;
   const covered = !!t && !!s.unveil?.covered && !been.has(key);
@@ -81,9 +81,9 @@ const CoverArt = ({ place }: { place: PlaceId | null }) => {
 /** Behind everyone on Now until it's unveiled. */
 export const Cover = ({ of }: { of: Unveils }) => <span className="cover" aria-hidden="true" onClick={of.play}><CoverArt place={of.place} /></span>;
 export const Uncover = ({ of }: { of: Unveils }) => {
-  const plate = hasWay(of.place) ? WAYS[of.place].plate : undefined;
-  const colors = plate && ({ "--plate-fill": plate.fill, "--shine": plate.shine, "--line": plate.line, "--plate-ink": plate.ink } as CSSProperties);
-  return <button type="button" className={plate ? "uncover uncover-plate" : "uncover"} style={colors} onClick={of.play}>{of.go}</button>;
+  const { art, ink, shadow, top, padding } = buttonFor(of.place).sign;
+  const look: CSSProperties = { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(art)}")`, color: ink, textShadow: shadow && `0 2px 0 ${shadow}`, top, padding };
+  return <button type="button" className="uncover" style={look} onClick={of.play}>{of.go}</button>;
 };
 /** In the corner of the picture of something without scenery, where the buttons for that would be. With scenery it's with what there is to change. */
 export const Again = ({ of }: { of: Unveils }) => (calm() ? null : <button type="button" className="arrange" onClick={of.play} aria-label={of.again}><Icon d={ICONS.again} size={20} /></button>);
