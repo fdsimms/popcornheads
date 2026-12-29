@@ -1238,6 +1238,17 @@ button.band { cursor: pointer; }
   .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
   .lively .climb.later { animation-delay: -3.4s; }
 }
+/* A hermit crab pinches twice every 6 seconds, and then once with its little claw (outlast.ts). */
+@media (prefers-reduced-motion: no-preference) {
+  .pinch { animation: unpinched 6s step-end infinite; }
+  .pinch.nip { animation-name: pinched; }
+  .pinch.other { animation-name: unpinched-after; }
+  .pinch.nip.other { animation-name: pinched-after; }
+}
+@keyframes unpinched { 0%, 76%, 82% { visibility: visible; } 73%, 79% { visibility: hidden; } 100% { visibility: visible; } }
+@keyframes pinched { 0%, 76%, 82% { visibility: hidden; } 73%, 79% { visibility: visible; } 100% { visibility: hidden; } }
+@keyframes unpinched-after { 0%, 89% { visibility: visible; } 86% { visibility: hidden; } 100% { visibility: visible; } }
+@keyframes pinched-after { 0%, 89% { visibility: hidden; } 86% { visibility: visible; } 100% { visibility: hidden; } }
 /* In the rain they dance, and so do the ones on the crab tree (camp.ts puts `pouring` on the scenery). */
 @media (prefers-reduced-motion: no-preference) {
   .pouring .lively .climb { animation: jig 0.46s ease-in-out infinite; }
