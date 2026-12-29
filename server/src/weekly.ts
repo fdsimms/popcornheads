@@ -2,36 +2,48 @@ import { words } from "./actions.ts";
 import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, tell } from "./context.ts";
-import { type QuestionRow, begunTo, hasSeen, rowsFor } from "./questions.ts";
+import { NAMES, type QuestionRow, THINGS, begunTo, choicesOf, hasSeen, minutesIn, rowsFor, typedList, wonOn } from "./questions.ts";
 import { type TitleRow, booked, getRound, getTitle } from "./rows.ts";
 import { checklistFor, toAsk } from "../../shared/checklist.ts";
 import { showFor } from "../../shared/outfit.ts";
-import { MOST_ASK, MOST_CHOICE, isRight, lastLock, twice } from "../../shared/questions.ts";
+import { isKind } from "../../shared/kinds.ts";
+import { FEWEST_CHOICES, FEWEST_LISTED, MOST_ASK, MOST_CHOICES, isNames, lastLock, takesOne, twice } from "../../shared/questions.ts";
 import { fullName } from "../../shared/rules.ts";
 import type { State } from "../../shared/types.ts";
-import { HOME, ITEM_BY, type ItemId, MOST_OWN, MOST_PEOPLE, PROPOSE, SCROLL, type Weekly, type WeeklySetup, hasScroll, itemFor } from "../../shared/weekly.ts";
+import { HOME, ITEM_BY, type ItemId, MOST_PEOPLE, MOST_WEEKLY, type OldSetup, PROPOSE, SCROLL, type Weekly, type WeeklyAsk, type WeeklySetup, allShowBefore, asBefore, asksIn, hasScroll, itemFor } from "../../shared/weekly.ts";
 
 // Weekly questions (shared/weekly.ts). They're rows in `questions` like any other, asked by nobody, one of each for the next episode. Who holds the
 // item isn't saved anywhere: it's worked out from the answers, so putting one right moves it, and somebody who hasn't looked still sees who had it.
 
-interface Stored extends WeeklySetup {
-  own: { id: string; words: string; yesno: boolean }[];
+/** One of them, with an id that stays the same while its words do. */
+interface StoredAsk extends WeeklyAsk { id: string }
+interface Stored {
+  people: string[];
+  asks: StoredAsk[];
   /** When it was first set up. With two shows going, the newer one's item is the one that's held. */
   since: string;
 }
-const setupOf = (t: Pick<TitleRow, "weekly">) => (t.weekly ? (JSON.parse(t.weekly) as Stored) : null);
+/** One that was set up before there were kinds. */
+interface OldStored extends OldSetup {
+  own: { id: string; words: string; yesno: boolean }[];
+  since: string;
+}
+function setupOf(t: Pick<TitleRow, "weekly">): Stored | null {
+  if (!t.weekly) return null;
+  const s = JSON.parse(t.weekly) as Stored | OldStored;
+  if ("asks" in s) return s;
+  const own = s.own.map((o) => `own:${o.id}`);
+  // The ids they had then, so the questions that are open still belong to them.
+  const ids = [...(s.home ? ["first"] : []), ...(s.propose ? ["propose"] : []), ...own];
+  return { people: s.people, asks: asksIn(s).map((a, i) => ({ id: ids[i], ...a })), since: s.since };
+}
 export const weeklySetup = (t: TitleRow): WeeklySetup | null => {
   const s = setupOf(t);
-  return s && { people: s.people, home: s.home, ask: s.ask, leaves: s.leaves, propose: s.propose, own: s.own.map(({ words, yesno }) => ({ words, yesno })) };
+  return s && { ...asBefore(s.people, s.asks), asks: s.asks.map(({ id: _, ...a }) => a) };
 };
-
-const YES_NO = ["Yes", "No"];
-/** What a setup asks every week. */
-const asks = (s: Stored) => [
-  ...(s.home ? [{ key: "home", words: s.ask, yesno: false, leaves: s.leaves }] : []),
-  ...(s.propose ? [{ key: "propose", words: PROPOSE, yesno: true, leaves: false }] : []),
-  ...s.own.map((o) => ({ key: `own:${o.id}`, words: o.words, yesno: o.yesno, leaves: false })),
-];
+/** The one that passes the item is always `home`, whichever it is now, so all of them can be found (`seen`). */
+const keyOf = (a: StoredAsk) => (a.pass ? "home" : a.id);
+const typedFor = (s: Stored, a: WeeklyAsk) => (a.kind === "list" ? a.list : s.people);
 
 const on = (ctx: Ctx) => ctx.db.prepare("SELECT * FROM titles WHERE group_id = ? ORDER BY rowid").all(ctx.group.id) as unknown as TitleRow[];
 const isOn = (ctx: Ctx, t: TitleRow) => t.status === "now" || booked(ctx.db, ctx.group.id).has(t.id);
@@ -45,71 +57,92 @@ export function fill(ctx: Ctx) {
     const next = begunTo(ctx, t) + 1, last = lastLock(t);
     if (!Number.isFinite(next) || (last !== null && next > last)) continue;
     const add = ctx.db.prepare(
-      "INSERT OR IGNORE INTO questions (id, title_id, words, choices, one, asked_after, locks, prize, asked_at, weekly, yesno, leaves) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?, ?)",
+      "INSERT OR IGNORE INTO questions (id, title_id, words, kind, choices, one, minutes, asked_after, locks, prize, asked_at, weekly, leaves) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?)",
     );
     // Who's gone is left in, and hidden for whoever has seen them go (`weeklyFor`), so asking never tells anyone what happened.
-    for (const a of asks(s)) add.run(newId(), t.id, a.words, JSON.stringify(a.yesno ? YES_NO : s.people), a.yesno ? 1 : 0, next, ctx.now.toISOString(), a.key, a.yesno ? 1 : 0, a.leaves ? 1 : 0);
+    for (const a of s.asks) add.run(newId(), t.id, a.words, a.kind, JSON.stringify(choicesOf(ctx, a.kind, typedFor(s, a))), takesOne({ kind: a.kind, one: false }, false) ? 1 : 0, a.minutes, next, ctx.now.toISOString(), keyOf(a), a.kind === "leaves" ? 1 : 0);
   }
 }
+
+/** What a page sent, checked. One from before there were kinds sends it as it was then. */
+function asksFrom(b: Record<string, unknown>, was: Stored | null): WeeklyAsk[] {
+  if (Array.isArray(b.asks)) {
+    return b.asks.slice(0, MOST_WEEKLY + 1).map((a: Record<string, unknown> | null) => {
+      if (!isKind(a?.kind)) throw new HttpError(400, "Pick what kind of question it is.");
+      return {
+        kind: a.kind,
+        words: words(a.words, "a question", MOST_ASK),
+        pass: a.pass === true,
+        list: a.kind === "list" ? typedList(a.list, "each one", FEWEST_LISTED, MOST_CHOICES, THINGS) : [],
+        minutes: a.kind === "when" ? minutesIn(a.minutes) : null,
+      };
+    });
+  }
+  if (was && !allShowBefore(was.asks)) throw new HttpError(409, "Somebody has set these up in a newer version of the app. Close it, open it again, and then change them.");
+  const main = was?.asks.find((a) => a.pass), home = b.home === true;
+  return asksIn({
+    people: [],
+    home,
+    ask: home && b.ask !== undefined ? words(b.ask, "a question", MOST_ASK) : (main?.words ?? HOME),
+    leaves: typeof b.leaves === "boolean" ? b.leaves : main?.kind !== "person",
+    propose: b.propose === true,
+    own: (Array.isArray(b.own) ? b.own : []).slice(0, MOST_WEEKLY + 1).map((o: { words?: unknown; yesno?: unknown } | null) => ({ words: words(o?.words, "a question", MOST_ASK), yesno: o?.yesno === true })),
+  });
+}
+/** Whether it's still the same question, so what was guessed still answers it. Who leaves and who it is are both answered with one person. */
+const isSame = (a: WeeklyAsk, b: WeeklyAsk) => a.words === b.words && (a.kind === b.kind || [a, b].every((x) => x.kind === "leaves" || x.kind === "person"));
 
 /** Sets them up, changes them, or with nothing to ask, stops them. What's already locked stays as it was. */
 export function setUp(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
   tx(ctx.db, () => {
     const t = getTitle(ctx.db, ctx.group.id, titleId);
     if (!t || t.kind !== "show" || !isOn(ctx, t)) throw new HttpError(409, "You can only set these up for a show while it's on.");
-    const was = setupOf(t);
-    const home = b.home === true, propose = b.propose === true;
-    const own = (Array.isArray(b.own) ? b.own : []).slice(0, MOST_OWN).map((o: { words?: unknown; yesno?: unknown }) => {
-      const text = words(o?.words, "a question", MOST_ASK);
-      return { id: was?.own.find((x) => x.words === text && x.yesno === (o.yesno === true))?.id ?? newId(), words: text, yesno: o.yesno === true };
-    });
-    // Only read when it's asked, so turning it off and on again keeps the wording.
-    const ask = home && b.ask !== undefined ? words(b.ask, "a question", MOST_ASK) : (was?.ask ?? HOME);
-    const leaves = typeof b.leaves === "boolean" ? b.leaves : (was?.leaves ?? true);
-    const people = (Array.isArray(b.people) ? b.people : []).map((p) => words(p, "each name", MOST_CHOICE));
-    const needsPeople = home || own.some((o) => !o.yesno);
-    if (needsPeople && (people.length < 2 || people.length > MOST_PEOPLE)) throw new HttpError(400, `Type from 2 to ${MOST_PEOPLE} names of people on the show.`);
-    const same = twice(people);
+    const was = setupOf(t), asks = asksFrom(b, was);
+    if (asks.length > MOST_WEEKLY) throw new HttpError(400, `That's too many. Ask up to ${MOST_WEEKLY} before every episode.`);
+    if (asks.filter((a) => a.pass).length > 1) throw new HttpError(400, "Only one question can be for the item that gets passed around.");
+    const same = twice(asks.map((a) => a.words));
     if (same) throw new HttpError(400, `"${same}" is there twice. Take one out.`);
-    const next: Stored = { people, home, ask, leaves, propose, own, since: was?.since ?? ctx.now.toISOString() };
+    // Names that nothing asks about anymore are kept, for when something does again.
+    const people = typedList(b.people ?? [], "each name", asks.some((a) => isNames(a.kind)) ? FEWEST_CHOICES : 0, MOST_PEOPLE, NAMES);
+    const next: Stored = { people, asks: asks.map((a) => ({ id: was?.asks.find((x) => isSame(x, a))?.id ?? `own:${newId()}`, ...a })), since: was?.since ?? ctx.now.toISOString() };
     ctx.db.prepare("UPDATE titles SET weekly = ? WHERE id = ?").run(JSON.stringify(next), t.id);
-    // The ones still open change along with it, and everybody's guess keeps the same people.
-    const begun = begunTo(ctx, t), now = new Map(asks(next).map((a) => [a.key, a]));
+    // The ones still open change along with it, and everybody's guess keeps the same answers.
+    const begun = begunTo(ctx, t), moved: [string, string][] = [];
     for (const q of rowsFor(ctx, t.id)) {
       if (!q.weekly || q.answer !== null || q.locks <= begun) continue;
-      const a = now.get(q.weekly);
+      const old = was?.asks.find((x) => keyOf(x) === q.weekly), a = old && next.asks.find((x) => x.id === old.id);
       // In other words it's another question, and what was guessed about the old one doesn't answer it.
-      if (!a || a.words !== q.words) ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(q.id);
-      else {
-        ctx.db.prepare("UPDATE questions SET leaves = ? WHERE id = ?").run(a.leaves ? 1 : 0, q.id);
-        if (!q.yesno) remap(ctx, q, people);
+      if (!a || a.words !== q.words) {
+        ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(q.id);
+        continue;
       }
+      ctx.db.prepare("UPDATE questions SET kind = ?, leaves = ?, minutes = ?, weekly = ? WHERE id = ?").run(q.kind && a.kind, a.kind === "leaves" ? 1 : 0, a.minutes, `moving:${q.id}`, q.id);
+      moved.push([q.id, keyOf(a)]);
+      if (isNames(a.kind) || a.kind === "list") remap(ctx, q, typedFor(next, a));
     }
+    // Once all of them have let go of the names they had, because two can have swapped.
+    for (const [id, key] of moved) ctx.db.prepare("UPDATE questions SET weekly = ? WHERE id = ?").run(key, id);
     fill(ctx);
   });
 }
-function remap(ctx: Ctx, q: QuestionRow, people: string[]) {
+/** Puts other answers in place of the ones there were. Whoever had picked one that's gone hasn't guessed anymore. */
+function remap(ctx: Ctx, q: QuestionRow, choices: string[]) {
   const was = JSON.parse(q.choices) as string[];
   const rows = ctx.db.prepare("SELECT person_id, picks FROM guesses WHERE question_id = ? AND picks IS NOT NULL").all(q.id) as { person_id: string; picks: string }[];
   for (const g of rows) {
-    const picks = (JSON.parse(g.picks) as number[]).map((n) => people.indexOf(was[n])).filter((n) => n >= 0).sort((a, b) => a - b);
-    ctx.db.prepare("UPDATE guesses SET picks = ? WHERE question_id = ? AND person_id = ?").run(JSON.stringify(picks), q.id, g.person_id);
+    const picks = (JSON.parse(g.picks) as number[]).map((n) => choices.indexOf(was[n])).sort((a, b) => a - b);
+    ctx.db.prepare("UPDATE guesses SET picks = ? WHERE question_id = ? AND person_id = ?").run(picks.includes(-1) ? null : JSON.stringify(picks), q.id, g.person_id);
   }
-  ctx.db.prepare("UPDATE questions SET choices = ? WHERE id = ?").run(JSON.stringify(people), q.id);
+  ctx.db.prepare("UPDATE questions SET choices = ? WHERE id = ?").run(JSON.stringify(choices), q.id);
 }
 
-/** The questions that pass the item, of one show whose answers I've looked at, oldest first. */
+/** The questions that pass the item, of one show whose answers I've looked at, oldest first. One that everyone votes on waits until I've seen who won. */
 export function seen(ctx: Ctx, titleId: string, rows = rowsFor(ctx, titleId)): QuestionRow[] {
-  const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened > 0");
-  return rows.filter((q) => q.weekly === "home" && q.answer !== null && mine.get(q.id, ctx.me!.id)).sort((a, b) => a.locks - b.locks);
+  const mine = ctx.db.prepare("SELECT 1 FROM guesses WHERE question_id = ? AND person_id = ? AND opened >= ?");
+  return rows.filter((q) => q.weekly === "home" && q.answer !== null && q.vote_by === null && mine.get(q.id, ctx.me!.id, q.tied === null ? 1 : 2)).sort((a, b) => a.locks - b.locks);
 }
-/** Who had it right, of the people still in the group. */
-export function winners(ctx: Ctx, q: QuestionRow): string[] {
-  const happened = JSON.parse(q.answer!) as number[], here = new Set(everyone(ctx).map((p) => p.id));
-  return (ctx.db.prepare("SELECT person_id, picks FROM guesses WHERE question_id = ? AND picks IS NOT NULL").all(q.id) as { person_id: string; picks: string }[])
-    .filter((g) => here.has(g.person_id) && isRight(JSON.parse(g.picks) as number[], happened))
-    .map((g) => g.person_id);
-}
+/** Who had it right, or was the closest, of the people still in the group. */
+export const winners = (ctx: Ctx, q: QuestionRow): string[] => wonOn(ctx, q) ?? [];
 /** The last time somebody was right, and who was. When nobody is, it stays where it was. */
 const lastWin = (ctx: Ctx, rows: QuestionRow[]) => rows.reduce<{ q: QuestionRow; who: string[] } | null>((held, q) => {
   const who = winners(ctx, q);
@@ -124,9 +157,9 @@ export function weeklyFor(ctx: Ctx, rows: QuestionRow[]): (q: QuestionRow) => We
     const gone = new Set(before.filter((x) => x.leaves).flatMap((x) => (JSON.parse(x.answer!) as number[]).map((n) => (JSON.parse(x.choices) as string[])[n])));
     const choices = JSON.parse(q.choices) as string[];
     return {
-      yesno: !!q.yesno,
+      yesno: q.kind === "yesno",
       pass: q.weekly === "home",
-      gone: q.yesno ? [] : choices.flatMap((c, n) => (gone.has(c) ? [n] : [])),
+      gone: q.kind === null || isNames(q.kind) ? choices.flatMap((c, n) => (gone.has(c) ? [n] : [])) : [],
       from: q.weekly === "home" && known.includes(q) ? (lastWin(ctx, before)?.who ?? []) : [],
     };
   };
@@ -160,7 +193,7 @@ export function drawings(ctx: Ctx): State["drawings"] {
   const picked = getRound(ctx.db, ctx.group.id)?.picked_id;
   return on(ctx)
     .filter((t) => !t.no_drawings && (isOn(ctx, t) || t.id === picked))
-    .map((t) => ({ title: t.id, name: fullName(t), missing: toAsk(checklistFor(t, !!setupOf(t)?.home), t) }))
+    .map((t) => ({ title: t.id, name: fullName(t), missing: toAsk(checklistFor(t, !!setupOf(t)?.asks.some((a) => a.pass)), t) }))
     .filter((x) => x.missing.length);
 }
 /** Tells them once when there's something to draw, once more for an item that's still missing a few episodes in, and for the prize once it can be asked for. */

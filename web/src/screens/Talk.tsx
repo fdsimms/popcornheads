@@ -10,6 +10,7 @@ import { useAwake, useNow, useOffset } from "../live.ts";
 import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
 import { RollCredits, creditsPath } from "../credits.tsx";
+import { JustHappened } from "../kinds.tsx";
 import { Count, Playing, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
@@ -162,6 +163,7 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
   return (
     <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." stop="Pause" resume="Play" mood={() => "in"} word={() => ""} more={null}>
       <RollCredits t={t} episode={episode} />
+      <JustHappened t={t} episode={episode} />
     </Playing>
   );
 }

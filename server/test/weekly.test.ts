@@ -75,9 +75,12 @@ describe("weekly questions", () => {
   });
   it("keep everybody's guess on the same people when the list changes, and stop when turned off", async () => {
     const a = await weekly();
-    await a.guess(a.Dee, 5, [1, 3]);
+    await a.guess(a.Dee, 5, [3]);
+    await a.guess(a.Ben, 5, [0]);
     await a.set({ people: ["Juniper", "Priya", "Tate"] });
-    expect(a.at(await a.Dee.state(), 5)).toMatchObject({ choices: ["Juniper", "Priya", "Tate"], mine: [0, 1] });
+    expect(a.at(await a.Dee.state(), 5)).toMatchObject({ choices: ["Juniper", "Priya", "Tate"], mine: [1] });
+    // Whoever Ben named isn't there anymore, so they're asked again.
+    expect(a.at(await a.Ben.state(), 5).mine).toBeNull();
     expect((await a.set({ home: false, propose: false })).questions).toEqual([]);
   });
   it("word the one that passes the item as each show likes, and keep whoever's still on", async () => {

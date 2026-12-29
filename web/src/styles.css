@@ -432,7 +432,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr)); gap: 1.5rem 0.125rem; }
 /* Hats go higher over somebody with shoes on (`raisedBy`, shared/outfit.ts). */
 .people:has([data-raised]) { row-gap: 2.5rem; }
-main > .people:first-child:has([data-raised]) { margin-top: 1rem; }
+main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-raised]) { margin-top: 1rem; }
 .people > div { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; }
 .people .b { margin-top: 0.35rem; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; max-width: 100%; }
 .people .w { font-size: 0.9375rem; }
@@ -946,6 +946,13 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 /* Somebody to vote for, with their box. */
 .opt.ballot { padding-left: 0.75rem; }
 .opt.ballot > :nth-child(2) { flex: 1; }
+.opt .tight { font-weight: 400; }
+/* A number, to tap up and down, to type, or to drag along a line (kinds.tsx). */
+.counter { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.counter > div { display: flex; align-items: center; justify-content: center; gap: min(0.75rem, 3%); width: 100%; }
+.counter > div > .btn { flex: 0 1 auto; min-width: 2.75rem; padding: 0 1rem; }
+.counter > div > input { flex: 0 1 6.5rem; min-width: 0; padding: 0 0.25rem; text-align: center; font-size: 2.2rem; font-weight: 400; }
+.counter > input[type="range"] { min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--main); }
 .tally { list-style: none; margin: 0; padding: 0.25rem 1.125rem; border-radius: 22px; background: var(--soft); }
 .tally > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-height: 4.4rem; padding: 0.625rem 0; }
 .tally > li + li { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
@@ -960,7 +967,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .mark > .alone { width: 80%; height: 80%; }
 .prize + .people { margin-top: 0.75rem; }
 /* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
-main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+main:is(:has(.opts), :has(.counter), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
 .passed { align-self: center; padding: 1.5rem 0.5rem 0; }
 .winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
 /* On or off, with what it does beside it. */
@@ -1633,6 +1640,8 @@ button.band { cursor: pointer; }
 .lone > .corn { animation: whirl-by 0.9s linear infinite; }
 .leave { z-index: 5; width: 100%; max-width: 27rem; min-height: 4.25rem; padding-top: 0.6rem; display: grid; align-items: center; justify-items: center; }
 .leave > .btn { width: 100%; background: var(--ink); color: var(--page); }
+/* The scene has colors of its own, and the usual one for this isn't one of them: cream on cream. */
+.leave > .link { background: color-mix(in srgb, var(--ink) 18%, var(--page)); }
 /* A set with doors (Love Is Blind). It's as high as the window however wide that is, so all of the doors can always be seen, and it goes on past both sides. */
 .reveal.blind { --all: 41dvh; }
 .reveal.blind > .around { left: 50%; width: 100dvh; height: 100%; translate: -50%; overflow: visible; }
@@ -1671,6 +1680,7 @@ button.band { cursor: pointer; }
 .memory > .stand { z-index: 3; padding-bottom: 1.75rem; --w: min(12rem, 30dvh, 46vw); }
 .memory .spot { width: min(12rem, 27dvh, 44vw); animation: fling 0.45s cubic-bezier(0.3, 1.4, 0.6, 1); }
 .memory > :is(.asked, .leave) { z-index: 5; }
+.memory > .leave > .link { background: color-mix(in srgb, var(--ink) 14%, #fff9e8); }
 .reveal > .cloud { z-index: 4; overflow: visible; transform: scale(2.1); transition: transform 0.55s cubic-bezier(0.4, 0, 0.3, 1); }
 .reveal > .cloud.on { transform: none; }
 .cloud > path { fill: #fff9e8; stroke: #e9b9cf; stroke-width: 5; transform-origin: 50% 50%; animation: drift 2.6s ease-in-out infinite alternate; }

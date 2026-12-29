@@ -4,17 +4,18 @@ import { optionIds, votesIn, whoVoted } from "./actions.ts";
 import { DEMO_COOKIE } from "./app.ts";
 import { type On, placesIn } from "./places.ts";
 import { type NightRow, type TitleRow, answersTo, getPeople, getTitle, getRound, guestsOf, hitsOn } from "./rows.ts";
-import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, ON, STUCK, TONIGHT, VERDICTS, WATCHED, WONDERS, type Who } from "./script.ts";
+import { ASKED, BACK, type Beat, CHATTER, LIKES, NO_IDEA, type Night, ON, STUCK, TONIGHT, VERDICTS, WATCHED, WONDERS, WRITES, type Who } from "./script.ts";
 import { questionsFor } from "./questions.ts";
 import { stickersOn } from "./stickers.ts";
 import { lately, linesIn, whoIsDone } from "./talk.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
+import { LIST_PICKS } from "../../shared/questions.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { AFTER, BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
 import { type Tooled, type Volley, tapped, toolOf } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
-import type { Live } from "../../shared/types.ts";
+import type { Live, Question } from "../../shared/types.ts";
 
 // The pretend people in the demo (demo.ts). Each has a phone, and everything they do is sent from it to the same addresses as anyone's, so
 // the server holds them to the same rules: they can't say anything before it starts, or answer something their TV hasn't got to.
@@ -150,18 +151,29 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       for (const episode of hearts) await post(p, `/titles/${t.id}/heart`, { episode, on: true });
     }
   }
-  /** They guess on whatever you ask, and one of them says what happened in what they'd asked themselves. In yours, that's up to you. Then they vote, when there's a tie for the prize. */
+  /** A guess of the kind it takes, from whoever is the `i`th. */
+  function guessOn(q: Question, i: number): { picks: number[] } | { wrote: string } {
+    if (q.kind === "own") return { wrote: WRITES[i % WRITES.length] };
+    if (q.kind === "many") return { picks: [Math.floor(random() * 12)] };
+    if (q.kind === "when") return { picks: random() < 0.15 ? [] : [1 + Math.floor(random() * (q.minutes ?? 40))] };
+    const all = [...q.choices.keys()].filter((n) => !q.weekly?.gone.includes(n));
+    if (!q.kind && !q.one && !q.weekly) return { picks: all.filter(() => random() < 0.5) };
+    const most = q.kind === "two" ? 2 : q.kind === "list" ? LIST_PICKS : 1;
+    // With only one name left there aren't two to pick, so it's nobody.
+    return { picks: all.length < most ? [] : Array.from({ length: most }, () => all.splice(Math.floor(random() * all.length), 1)[0]) };
+  }
+  /** They guess on whatever you ask, and one of them says what happened in what they'd asked themselves. In yours, that's up to you. Then they vote, when there's a tie for the prize or it was in everyone's own words. */
   async function guess() {
     const people = getPeople(db, groupId);
     for (const [i, p] of them.entries()) {
       for (const q of questionsFor(contextFor(db, groupId, people.find((x) => x.id === p.id)!, now())).questions) {
-        if (!q.locked && !q.mine && held(`ask:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/guess`, { picks: q.one || q.weekly ? [any([...q.choices.keys()].filter((n) => !q.weekly?.gone.includes(n)))] : [...q.choices.keys()].filter(() => random() < 0.5) });
-        if (q.prize && q.answered && !q.answer && held(`look:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/look`);
+        if (!q.locked && !q.mine && held(`ask:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/guess`, guessOn(q, i));
+        if ((q.prize || q.kind === "own") && q.answered && !q.answer && held(`look:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/look`);
         if (q.vote?.voters.includes(p.id) && !q.vote.mine && held(`tie:${q.id}:${p.id}`, inTurn(i))) await post(p, `/questions/${q.id}/vote`, { person: any(q.tied!.filter((x) => x !== p.id)) });
         const known = q.by === p.id && ASKED.find((x) => x.words === q.words);
         if (!known || q.locked !== "all" || q.answered) continue;
         const { status, watched } = db.prepare("SELECT status, watched FROM titles WHERE id = ?").get(q.title) as Pick<TitleRow, "status" | "watched">;
-        if ((status === "done" || (!q.prize && watched >= q.locks)) && held(`happened:${q.id}`, SOON)) await post(p, `/questions/${q.id}/answer`, { picks: known.happened });
+        if ((status === "done" || (!q.prize && watched >= q.locks)) && held(`happened:${q.id}`, SOON)) await post(p, `/questions/${q.id}/answer`, typeof known.happened === "string" ? { wrote: known.happened } : { picks: known.happened });
       }
     }
   }
