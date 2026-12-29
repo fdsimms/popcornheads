@@ -16,6 +16,7 @@ import { RacePrompt } from "../racing.tsx";
 import { Stop } from "./Title.tsx";
 import { titlePath } from "../opening.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
+import { FullArranging } from "../fullArranging.tsx";
 import { Arranging, Backdrop, InScenery, useScenery } from "../scenery.tsx";
 import { Again, Cover, Uncover, Unveiling, useUnveiling } from "../unveiling.tsx";
 import { ByFire, type Casts } from "../shading.tsx";
@@ -48,6 +49,7 @@ export function Now() {
         {(s.now || scenery) && (
           <Poster t={s.now} back={unveils.covered ? <Cover of={unveils} /> : scenery && <Backdrop of={scenery.background} light={scenery.light} whole={scenery.full} sea />}>
             {unveils.covered ? <><FrontRow /><Uncover of={unveils} /></> : scenery ? <InScenery of={scenery}>{(aboard, stay, casts) => <RidingRow aboard={aboard} stay={stay} casts={casts} background={scenery.background} light={scenery.light} />}</InScenery> : <><FrontRow /><Again of={unveils} /></>}
+            {!unveils.covered && scenery?.full && scenery.editing && <FullArranging of={scenery} />}
           </Poster>
         )}
         {unveils.playing && <Unveiling t={s.now!} place={unveils.place} background={scenery?.background ?? null} light={s.light} things={scenery?.things ?? NONE} moods={moods} repeated={unveils.repeated} onDone={unveils.done} />}
