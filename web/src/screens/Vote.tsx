@@ -28,7 +28,7 @@ function Closed() {
       <main>
         {what ? (
           <>
-            <p>{what === 1 ? "There's one thing on the shelf." : `There are ${what} things on the shelf.`} Everyone votes, then {s.nextPickerId === s.me.id ? "you pick from" : `${name(s.nextPickerId)} picks from`} what's left.</p>
+            <p>{what === 1 ? "There's one thing on the shelf." : `There are ${what} things on the shelf.`} Everyone votes, and the winner is picked. If it's a tie, {s.nextPickerId === s.me.id ? "you pick" : `${name(s.nextPickerId)} picks`}.</p>
             <button className="btn main tall" disabled={busy} onClick={() => void act("/round")}>Open the vote</button>
             <A href="/add?to=shelf" className="btn">Add an idea first</A>
           </>
@@ -47,7 +47,7 @@ function Closed() {
 const CHOICES: [V, string, Mood][] = [["no", VOTE_SAYS.no, "out"], ["fine", VOTE_SAYS.fine, "wait"], ["want", VOTE_SAYS.want, "in"]];
 
 function Voting({ r }: { r: Round }) {
-  const { act, me, person } = useApp();
+  const { s, act, me, person } = useApp();
   const by = useByText();
   // What's been tapped but may not have reached the server yet, so the next one shows right away.
   const [mine, setMine] = useState<Record<string, V>>(r.mine);
@@ -62,7 +62,11 @@ function Voting({ r }: { r: Round }) {
   const cast = async (vote: V) => {
     setMine({ ...mine, [t.id]: vote });
     show(at + 1);
-    if (!(await act("/round/vote", { title: t.id, vote }))) {
+    const was = s.now;
+    const next = await act("/round/vote", { title: t.id, vote });
+    // With nothing on, a winner goes straight on, and the next thing to say is which nights.
+    if (next && !was && next.now) go("/nights", true);
+    else if (!next) {
       setMine(({ [t.id]: _, ...rest }) => rest);
       show(at);
     }
@@ -120,12 +124,12 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
     <Page>
       <Back title="You've voted" />
       <main>
-        {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. Then {picker ? "it's your turn to pick" : `it's ${name(r.pickerId)}'s turn to pick`}.</p>}
+        {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. If it's a tie, {picker ? "you pick" : `${name(r.pickerId)} picks`}.</p>}
         <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not voted")} size="4.5rem" />
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
         <button className="link" onClick={change}>Change my votes</button>
         {picker && waiting.length > 0 && (
-          <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={() => void act("/round/close")} />
+          <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={async () => { const was = s.now; const next = await act("/round/close"); if (next && !was && next.now) go("/nights", true); }} />
         )}
         <A href="/" className="btn">Back to Now</A>
       </main>
@@ -157,7 +161,7 @@ function Pick({ r }: { r: Round }) {
       <header className="top">
         <div className="bar"><A href="/" className="link">Finish later</A></div>
         <h1>{r.left.length ? "It's your turn to pick" : "Every idea was voted out"}</h1>
-        <p>{r.left.length ? `${r.left.length} of ${r.options.length} ideas are left after the vote.` : "Add more ideas to the shelf, then vote again."}</p>
+        <p>{!r.left.length ? "Add more ideas to the shelf, then vote again." : r.left.length > 1 ? `It's a tie between these ${r.left.length}.` : r.left[0].wants ? "This one won the vote." : "This one did best, but nobody said they want to."}</p>
       </header>
       <main>
         <div className="stack" style={{ margin: "0 -7px" }}>
@@ -219,12 +223,12 @@ function Picked({ r }: { r: Round }) {
   const { s, name, act, busy } = useApp();
   const t = r.picked;
   if (!t) return <Closed />;
-  const mine = r.pickerId === s.me.id;
+  const mine = !r.byVote && r.pickerId === s.me.id;
   return (
     <Page of={t} lay="show">
       <Poster t={t} more beside />
       <main>
-        <h1 className="split-name"><span>{name(r.pickerId)} picked</span> <Name as="span" most={3.6} first>{t.name}</Name></h1>
+        <h1 className="split-name"><span>{r.byVote ? "The vote picked" : `${name(r.pickerId)} picked`}</span> <Name as="span" most={3.6} first>{t.name}</Name></h1>
         <div className="lines">
           <span className="b">{kindText(t)}</span>
           {lengthText(t) && <span>{lengthText(t)}</span>}

@@ -1,13 +1,13 @@
 import { newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
-import { type NightRow, type PersonRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
+import { type NightRow, type PersonRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
 import { keepScene } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -404,10 +404,15 @@ export function settleVote(ctx: Ctx) {
   else if (whoVoted(ctx, r.id).length === everyone(ctx).length) toPicking(ctx, "Everyone has voted.");
 }
 
+/** The voting is over. A winner is picked right away, and otherwise it's somebody's turn. */
 function toPicking(ctx: Ctx, why: string) {
   const r = openRound(ctx);
+  const { left } = countVotes(optionIds(ctx, r.id), votesIn(ctx, r.id));
+  const winner = winnerOf(left);
+  if (winner) return choose(ctx, r, getTitle(ctx.db, ctx.group.id, winner.id)!, true);
+  const tie = topOf(left).length > 1 ? " It's a tie." : "";
   ctx.db.prepare("UPDATE rounds SET state = 'picking' WHERE id = ?").run(r.id);
-  tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: "It's your turn to pick", body: `${why} It's your turn to pick what's next.`, button: "Pick", path: "/vote" });
+  tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: "It's your turn to pick", body: `${why}${tie} It's your turn to pick what's next.`, button: "Pick", path: "/vote" });
 }
 
 const nameOf = (ctx: Ctx, id: string) => getPeople(ctx.db, ctx.group.id).find((p) => p.id === id)?.name ?? "Someone";
@@ -428,25 +433,33 @@ export function pick(ctx: Ctx, titleId: unknown) {
     const { db, group } = ctx;
     const r = openRound(ctx);
     if (r.state === "voting") throw new HttpError(409, "People are still voting.");
+    if (r.by_vote) throw new HttpError(409, "The vote already picked one.");
     if (r.picker_id !== me(ctx).id) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
     const { left } = countVotes(optionIds(ctx, r.id), votesIn(ctx, r.id));
-    const t = left.some((l) => l.id === titleId) ? getTitle(db, group.id, titleId) : undefined;
+    const t = topOf(left).some((l) => l.id === titleId) ? getTitle(db, group.id, titleId) : undefined;
     if (!t) throw new HttpError(409, "That one isn't in the running anymore. Pick another.");
-    db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
-    db.prepare("UPDATE titles SET status = 'picked' WHERE id = ?").run(t.id);
-    db.prepare("UPDATE rounds SET state = 'picked', picked_id = ? WHERE id = ?").run(t.id, r.id);
-    db.prepare("UPDATE groups SET last_picker_id = ? WHERE id = ?").run(r.picker_id, group.id);
-    const where = t.where_on ? ` It's on ${t.where_on}.` : "";
-    const prep = t.kind === "game" ? ` ${whoNeeds(ctx, t.id)}` : "";
-    const starting = !getNow(db, group.id);
-    if (starting) begin(ctx, t);
-    tell(ctx, others(ctx), {
-      about: `pick:${r.id}:${t.id}`,
-      subject: `Next up: ${t.name}`,
-      body: `${me(ctx).name} picked ${fullName(naming(t))}.${where}${prep}${starting ? " Say which nights you can start it." : ""}`,
-      button: starting ? "Pick nights" : "See it",
-      path: starting ? "/nights" : "/",
-    });
+    choose(ctx, r, t, false);
+  });
+}
+
+/** Makes something the pick and tells everyone. Only a pick somebody made uses up their turn. */
+function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
+  const { db, group } = ctx;
+  db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
+  db.prepare("UPDATE titles SET status = 'picked' WHERE id = ?").run(t.id);
+  db.prepare("UPDATE rounds SET state = 'picked', picked_id = ?, by_vote = ? WHERE id = ?").run(t.id, byVote ? 1 : 0, r.id);
+  if (!byVote) db.prepare("UPDATE groups SET last_picker_id = ? WHERE id = ?").run(r.picker_id, group.id);
+  const where = t.where_on ? ` It's on ${t.where_on}.` : "";
+  const prep = t.kind === "game" ? ` ${whoNeeds(ctx, t.id)}` : "";
+  const starting = !getNow(db, group.id);
+  if (starting) begin(ctx, t);
+  const what = byVote ? `${fullName(naming(t))} won the vote.` : `${me(ctx).name} picked ${fullName(naming(t))}.`;
+  tell(ctx, others(ctx), {
+    about: `pick:${r.id}:${t.id}`,
+    subject: `Next up: ${t.name}`,
+    body: `${what}${where}${prep}${starting ? " Say which nights you can start it." : ""}`,
+    button: starting ? "Pick nights" : "See it",
+    path: starting ? "/nights" : "/",
   });
 }
 
@@ -490,8 +503,10 @@ export function without(ctx: Ctx, p: PersonRow, remove: () => void) {
   const r = getRound(db, group.id);
   const theirs = r?.picker_id === p.id ? r : null;
   if (theirs) {
-    if (theirs.state === "picked") db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
-    db.prepare("UPDATE rounds SET picker_id = ?, picked_id = NULL WHERE id = ?").run(order[(at + 1) % order.length].id, theirs.id);
+    // What the vote picked was never theirs, so it stays.
+    const undo = theirs.state === "picked" && !theirs.by_vote;
+    if (undo) db.prepare("UPDATE titles SET status = 'shelf' WHERE group_id = ? AND status = 'picked'").run(group.id);
+    db.prepare(`UPDATE rounds SET picker_id = ?${undo ? ", picked_id = NULL" : ""} WHERE id = ?`).run(order[(at + 1) % order.length].id, theirs.id);
   }
   db.prepare("DELETE FROM rounds WHERE group_id = ? AND picker_id = ?").run(group.id, p.id);
   remove();

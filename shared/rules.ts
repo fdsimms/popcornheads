@@ -91,6 +91,20 @@ export function countVotes(optionIds: string[], votes: { titleId: string; vote: 
   return { left, vetoed, dropped };
 }
 
+const score = (c: Counted) => c.wants - c.nos;
+
+/**
+ * What a vote picks by itself: the one that did better than every other, as long as somebody wants to. `left` is as `countVotes`
+ * gives it. The owner's choice, 29 December 2026, over whoever's turn it was picking anything that was left.
+ */
+export function winnerOf(left: Counted[]): Counted | null {
+  const [first, second] = left;
+  return first && first.wants > 0 && (!second || score(second) < score(first)) ? first : null;
+}
+
+/** With no winner, what whoever's turn it is picks from: the ones tied for best. */
+export const topOf = (left: Counted[]): Counted[] => left.filter((c) => score(c) === score(left[0]));
+
 /** Enough for a couple of friends in a couple of homes, and few enough that a guest link that gets around can't fill the screen. */
 export const MOST_GUESTS = 4;
 /** How long it can be, in characters: what somebody says about something they've finished, and why they added it. */

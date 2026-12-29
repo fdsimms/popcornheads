@@ -11,7 +11,8 @@ come up at every finale: what's next, and when.
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
-- **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.
+- **The winner** is the idea with more "Want to"s, less "Rather not"s, than every other, as long as somebody wants it. It's picked as soon as the voting ends, and everyone hears right away.
+- **Picking** is for when there's no winner. It goes round the group, a different household each time, and the picker chooses between the ones tied for best. A household is the people who watch in the same room.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set. A night for a show also says how many
   episodes it's for.

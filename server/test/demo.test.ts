@@ -297,9 +297,9 @@ describe("the pretend people", () => {
   it("rate the finale, see your pick through and answer about nights", async () => {
     const a = await demo();
     const { round } = await a.state();
-    for (const t of round!.options) await a.post("/round/vote", { title: t.id, vote: "want" });
+    for (const t of round!.options) await a.post("/round/vote", { title: t.id, vote: "fine" });
     let s = await a.state();
-    expect(s.round).toMatchObject({ state: "picking", dropped: ["Tiny Lighthouse"], remaining: 3 });
+    expect(s.round).toMatchObject({ state: "picking", dropped: ["Tiny Lighthouse"], remaining: 2 });
     await a.post("/round/pick", { title: s.round!.left[0].title.id });
     await a.post("/progress", { watched: 8 });
     await a.wait(10);

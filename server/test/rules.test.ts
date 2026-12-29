@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, whereChoices,
+  addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, whereChoices, topOf, winnerOf,
 } from "../../shared/rules.ts";
 import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -19,6 +19,20 @@ describe("the vote", () => {
   });
   it("counts one no as a no, not a veto", () => {
     expect(countVotes(["a"], ballots({ a: ["no", "want", "fine", "fine"] })).left).toEqual([{ id: "a", wants: 1, nos: 1 }]);
+  });
+});
+
+describe("what a vote picks by itself", () => {
+  const c = (id: string, wants: number, nos = 0) => ({ id, wants, nos });
+  it("is the one that did better than every other", () => {
+    expect(winnerOf([c("a", 2), c("b", 1)])?.id).toBe("a");
+    expect(winnerOf([c("a", 1)])?.id).toBe("a");
+  });
+  it("is nothing on a tie, or when nobody wants the one in front", () => {
+    expect(winnerOf([c("a", 1), c("b", 2, 1)])).toBeNull();
+    expect(winnerOf([c("a", 0), c("b", 0, 1)])).toBeNull();
+    expect(winnerOf([])).toBeNull();
+    expect(topOf([c("a", 1), c("b", 2, 1), c("c", 0)]).map((x) => x.id)).toEqual(["a", "b"]);
   });
 });
 
