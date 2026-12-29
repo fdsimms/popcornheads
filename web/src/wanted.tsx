@@ -15,7 +15,7 @@ import { MOST_WANTED_WORDS, PLACES, type WornAt, placeName, wantText, wantedText
 const FROM: Record<string, { ask: string; at: WornAt | null }> = {
   shows: { ask: "Suggest something", at: null },
   box: { ask: "Suggest something for your popcornhead", at: "box" },
-  corn: { ask: "Suggest some popcorn", at: "corn" },
+  corn: { ask: "Suggest hair", at: "corn" },
   eyes: { ask: "Suggest eyes or glasses", at: "face" },
   mouth: { ask: "Suggest something for your face", at: "face" },
   hat: { ask: "Suggest a hat", at: "hat" },
