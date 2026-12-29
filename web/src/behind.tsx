@@ -3,7 +3,7 @@ import { Art } from "./art.tsx";
 import { behindIn } from "./camp.ts";
 import { Dawning } from "./dawn.tsx";
 import { num } from "./draw.ts";
-import { Dark, Shadow, castsOf } from "./firelight.tsx";
+import { Dark, Dimmed, OwnDark, Shadow, castsOf, firstLit } from "./firelight.tsx";
 import { CanoeBack, Glow, Lit } from "./scenery.tsx";
 import type { Light } from "../../shared/daylight.ts";
 import { type BackgroundId, type Placed, TALL, WIDE, boat, inFront, sizeAt } from "../../shared/scenery.ts";
@@ -71,24 +71,26 @@ const inIt = (things: readonly Placed[], at: Around) => (at.canoe ? things.find(
 /** Everything but the near side of a canoe that somebody is sitting in. */
 export const Behind = memo(function Behind({ background, light, things, at }: { background: BackgroundId; light: Light; things: readonly Placed[]; at: Around }) {
   const canoe = inIt(things, at), all = things.filter((p) => p !== canoe).sort((a, b) => a.y - b.y), { w, h, k } = at;
-  // A fire is as bright as ever, over what's in the dark.
-  const fires = all.filter((p) => p.id === "campfire");
+  const lit = { things: all, light, background }, from = firstLit(all);
+  const thing = (p: Placed) => <Fragment key={p.id}><Shadow p={p} {...lit} /><Thing p={p} background={background} light={light} /></Fragment>;
   return (
     <span className="behind" aria-hidden="true" style={{ "--strip": `${at.strip}px` } as CSSProperties}>
       <svg {...frame(at)}>
-        <g transform={middle(at)}><Dawning light={light}>{(it) => { const { far, floor } = behindIn(background, it); return <Art svg={far + floor(0)} />; }}</Dawning>
-          {all.filter((p) => !fires.includes(p)).map((p) => <Fragment key={p.id}><Shadow p={p} things={all} light={light} /><Thing p={p} background={background} light={light} /></Fragment>)}
-        </g>
+        <g transform={middle(at)}><Dawning light={light}>{(it) => { const { far, floor } = behindIn(background, it); return <Art svg={far + floor(0)} />; }}</Dawning></g>
         <g transform={`translate(0 ${h}) scale(${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
         <g transform={`translate(${w} ${h}) scale(${-k} ${k})`}><Dawning light={light}>{(it) => <Art svg={behindIn(background, it).near} />}</Dawning></g>
+        <g transform={middle(at)}>{all.slice(0, from).map(thing)}</g>
         <rect width={w} height={h} className="dusk" />
         <g transform={middle(at)}>
-          <Dark things={all} canoe={canoe && { p: { ...canoe, x: at.canoe!.x }, k: at.canoe!.k }} light={light} background={background} />
-          {fires.map((p) => (
-            <g key={p.id}>
-              <g transform={`translate(${p.x} ${p.y})`}><Dawning light={light}>{(it) => it !== "night" && <Glow />}</Dawning></g>
-              <Thing p={p} background={background} light={light} />
-            </g>
+          <Dark {...lit} canoe={canoe && { p: { ...canoe, x: at.canoe!.x }, k: at.canoe!.k }} />
+          {/* A fire is as bright as ever, and whatever is in front of it still is. So each thing from there on is dimmed by itself. */}
+          {all.slice(from).map((p) => (
+            <Fragment key={p.id}>
+              {p.id === "campfire" && <g transform={`translate(${p.x} ${p.y})`}><Dawning light={light}>{(it) => it !== "night" && <Glow />}</Dawning></g>}
+              {thing(p)}
+              {p.id !== "campfire" && <Dimmed p={p} background={background} />}
+              <OwnDark p={p} {...lit} />
+            </Fragment>
           ))}
           {canoe && <g transform={spot(canoe, at.canoe!.x, at.canoe!.k)}><CanoeBack background={background} light={light} /></g>}
         </g>

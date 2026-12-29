@@ -258,11 +258,11 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .shape path[stroke] { stroke: #050a24; }
 .darker path:not([fill="none"]) { fill: #16104a; }
 .darker path[stroke] { stroke: #16104a; }
-.nightfall, .shadows, .cast { pointer-events: none; }
+.nightfall, .shadows, .own-dark, .cast { pointer-events: none; }
 .late { animation: clears 1s ease-in-out backwards; }
 /* With the fire out it's all dark, so there are no shadows to see, and none are drawn. */
 @property --fire { syntax: "<number>"; inherits: false; initial-value: 1; }
-.unlit :is(.shadows, .nightfall [data-thing], .cast, .darker) { display: none; }
+.unlit :is(.shadows, .nightfall [data-thing], .walled, .cast, .darker) { display: none; }
 .wavers { animation: wavers 1.7s step-end infinite; }
 .wobbles, .cast > svg { animation: wobbles 1.7s step-end infinite; }
 @keyframes wavers { 0% { transform: none; } 9% { transform: scale(1.018); } 21% { transform: scale(0.99); } 34% { transform: scale(1.03); } 45% { transform: scale(1.006); } 58% { transform: scale(1.024); } 71% { transform: scale(0.984); } 86% { transform: scale(1.012); } }
@@ -299,7 +299,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .goes.to-sunset .rises { animation: along 1.8s cubic-bezier(0.4, 0, 0.3, 1) both; }
 @keyframes gone { to { opacity: 0; transform: translateY(90px); } }
 @keyframes along { to { transform: translateY(68px); } }
-.goes :is(.nightfall, .shadows) { animation: dims 1.8s ease-in-out both; }
+.goes :is(.nightfall, .shadows, .own-dark) { animation: dims 1.8s ease-in-out both; }
 @keyframes dims { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { :is(.dawns, .goes) :is(.rises, .sets) { animation: none; } }
 /* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
@@ -718,12 +718,14 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .behind { position: absolute; inset: 0; overflow: hidden; border-radius: 21px; background: linear-gradient(transparent calc(100% - var(--strip)), var(--soft) 0); pointer-events: none; }
 .behind > svg { position: absolute; left: 0; top: 0; }
 .behind :is(.flickers, .wavers), .show .wobbles, .past-card :is(.wavers, .wobbles) { animation: none; }
-.dusk { fill: color-mix(in srgb, var(--well) 55%, #10264a); fill-opacity: 0.5; }
+.dusk { color: color-mix(in srgb, var(--well) 55%, #10264a); fill: currentColor; opacity: 0.5; }
 .firelight { fill: #ffa63d; fill-opacity: 0.12; }
 .near-side { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; pointer-events: none; }
 .page.talk .show.scene { background: var(--soft); }
 .page.talk .scene > .people { background: none; position: relative; }
 .page.talk .scene > .people .b { margin-top: 0.5rem; }
+/* On paper, as what's said is, because the scenery goes from light to dark. */
+.page.talk .scene .hush { inset: 50% 1rem auto; width: fit-content; margin: 0 auto; translate: 0 -50%; padding: 0.6rem 1.05rem; border-radius: 1.3rem; background: var(--paper); color: var(--on-paper); }
 /* What was said last stays over the heads of whoever is in the canoe. */
 .page.talk .scene .stage > ol { padding-bottom: calc(0.75rem + var(--lift, 0px)); }
 .sky > span { position: absolute; left: 0; top: 0; width: 2.1rem; opacity: 0; }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIGHTS } from "../../shared/daylight.ts";
 import { standsAt, WAYS_OUT } from "../../shared/exile.ts";
-import { awayBy, clearAt, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, ringsAt } from "../../shared/firelight.ts";
+import { BODY, DARKEST, awayBy, clearAt, darkBy, darkOn, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, reaches, ringsAt, shadeOn, walledOff, wallOf } from "../../shared/firelight.ts";
 import { type BackgroundId, HOME, LASTS, type Placed, THINGS, fresh } from "../../shared/scenery.ts";
 import { CAMP, MOONS } from "../../web/src/camp.ts";
 import { outlineOf } from "../../web/src/draw.ts";
@@ -45,8 +45,9 @@ describe("what the fire lights at night", () => {
 describe("a shadow", () => {
   const around = [-400, -120, -8, 0, 8, 120, 400];
   it("falls away from the fire, over the ground in front of it and up what's behind it", () => {
+    const fire = at("campfire", 400, -170);
     for (const x of around) for (const y of [-40, -15, -14, 0, 30, 500]) {
-      if (isPast(y)) {
+      if (isPast(at("ferns", fire.x + x, fire.y + y), fire)) {
         const loom = loomsBy(x, y);
         expect(Math.sign(loom.x)).toBe(Math.sign(x));
         expect(loom.y).toBeLessThan(0);
@@ -58,6 +59,14 @@ describe("a shadow", () => {
         expect(lies.down).toBeGreaterThan(0.2);
       }
     }
+  });
+  it("is never on the ground on the side that's toward the fire", () => {
+    const fire = at("campfire", 400, -130);
+    // The fire is right in front of it, however close.
+    expect(isPast(at("lean-to", 400, -131), fire)).toBe(true);
+    expect(isPast(at("lean-to", 400, -130), fire)).toBe(false);
+    // Beside the fire it falls to the side, so there it's on the ground.
+    expect(isPast(at("lean-to", 700, -131), fire)).toBe(false);
   });
   it("is bigger the closer something is to the fire", () => {
     expect(loomsBy(20, -30).k).toBeGreaterThan(loomsBy(200, -30).k);
@@ -85,11 +94,60 @@ describe("a shadow", () => {
     expect([inLight(at("palm", 200, -100), fire, 0), inLight(at("palm", 730, -100), fire, 0)]).toEqual([true, false]);
   });
   it("can be drawn of everything there is, all in one color", () => {
-    for (const [id, { svg, back = "", casts = svg }] of Object.entries(CAMP)) {
-      const shape = outlineOf(back + casts, 3, "#123456");
+    for (const [id, { svg, back = "", front, whole = svg, casts = whole }] of Object.entries(CAMP)) for (const of of [back + casts, back + whole, front ?? whole]) {
+      const shape = outlineOf(of, 3, "#123456");
       expect(shape, id).toContain("<path");
       expect(new Set(shape.match(/#[0-9A-Fa-f]{6}/g)), id).toEqual(new Set(["#123456"]));
     }
+  });
+});
+
+describe("how dark something in front of the fire is", () => {
+  const fire = at("campfire", 384, -170), dark = (p: Placed, ...others: Placed[]) => darkOn(p, fire, [fire, p, ...others], 0);
+  it("is all dark when it's right in front, because the light is behind it", () => {
+    for (const p of [at("lean-to", 384, -110), at("ferns", 384, -110), at("camp-sign", 384, -110)]) expect(dark(p)).toBeCloseTo(DARKEST);
+  });
+  it("is less dark the further to the side it is, until it's out of the light", () => {
+    expect(shadeOn(at("ferns", 600, -160), fire, [fire])).toBeLessThan(shadeOn(at("ferns", 450, -160), fire, [fire]));
+    expect(dark(at("camp-sign", 520, -168))).toBeLessThan(DARKEST / 2);
+    const corner = at("campfire", 60, -170), far = at("palm", 740, -160);
+    expect(darkOn(far, corner, [corner, far], 0)).toBeCloseTo(DARKEST);
+  });
+  it("is never less than nothing, or more than where no light gets to, wherever it is and however far back", () => {
+    for (const t of THINGS.filter((x) => x.id !== "campfire")) for (const up of UPS) for (let x = 0; x <= 768; x += 48) for (let y = -170; y <= -90; y += 20) {
+      const p = at(t.id, x, y), now = darkOn(p, fire, [fire, p], up);
+      expect(now).toBeGreaterThan(-1e-9);
+      expect(now).toBeLessThan(DARKEST + 1e-9);
+    }
+  });
+  it("changes bit by bit as it's moved along in front of the fire", () => {
+    for (let x = 0; x < 768; x += 2) expect(Math.abs(dark(at("lean-to", x, -140)) - dark(at("lean-to", x + 2, -140)))).toBeLessThan(0.04);
+  });
+  it("is none for the fire itself", () => expect(darkOn(fire, fire, [fire], 0)).toBe(0));
+  it("goes with the size of the light, and is all there is when the fire is out", () => {
+    expect([darkBy(0.2, 1), darkBy(0.2, 0), darkBy(0, 1.3)]).toEqual([expect.closeTo(0.2), DARKEST, 0]);
+  });
+});
+
+describe("the lean-to, which is a wall", () => {
+  const fire = at("campfire", 632, -172), leanTo = at("lean-to", 626, -107);
+  it("lets no light past when it's in front of the fire", () => {
+    const wall = wallOf(leanTo, fire)!;
+    expect(wall.from).toBeLessThan(-90);
+    expect(wall.to).toBeGreaterThan(80);
+    // Right in front of it, and as far as anybody stands from it.
+    for (const y of [80, 160, 600]) expect(walledOff(0, y, BODY, fire, [leanTo])).toBe(1);
+    // A fern in there is dark, and so is one that's further to the side the closer it is to whoever is looking.
+    expect(shadeOn(at("ferns", 626, -70), fire, [leanTo])).toBe(1);
+  });
+  it("gets wider on the way, and has two ends", () => {
+    const wide = (y: number) => Array.from({ length: 400 }, (_, i) => walledOff(i * 10 - 2000, y, 5, fire, [leanTo])).filter((h) => h === 1).length;
+    expect(wide(300)).toBeGreaterThan(wide(100));
+    expect(walledOff(-700, 100, BODY, fire, [leanTo])).toBe(0);
+  });
+  it("keeps nothing out when it's behind the fire, and nothing else is a wall", () => {
+    expect(wallOf(at("lean-to", 626, -180), fire)).toBeNull();
+    expect(walledOff(0, 100, BODY, fire, [at("ferns", 626, -107), at("camp-sign", 626, -107), at("palm", 626, -107)])).toBe(0);
   });
 });
 
@@ -98,6 +156,8 @@ describe("the moon", () => {
     for (const moon of Object.values(MOONS)) {
       expect(isClear(camp, moon)).toBe(true);
       expect(isClear([at("palm", moon[0], -140)], moon)).toBe(false);
+      // A shadow is bigger than what it's of, so it can get there when that doesn't.
+      expect([1, 3].map((k) => reaches("ferns", moon[0], -140, k, moon))).toEqual([false, true]);
     }
   });
   it("is over the island, wherever somebody can be sent to one", () => {
