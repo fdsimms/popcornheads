@@ -40,7 +40,7 @@ export function Settings() {
             {icon && <Row to="/settings/icon" head={icon.head} now={icon.now} />}
           </Part>
           <Part name="Your TV" says={beside.length ? `Changes here are for ${listText(beside.map((p) => p.name))} too.` : undefined} whose={<Standing people={together} />}>
-            {others.length > 0 && <Row to="/settings/tv" head="Who watches on it" now={beside.length ? home[0].toUpperCase() + home.slice(1) : "Just you"} />}
+            {others.length > 0 && <Row to="/settings/tv" head="Who uses this TV" now={beside.length ? home[0].toUpperCase() + home.slice(1) : "Just you"} />}
             <Row to="/settings/services" head="Streaming services" now={had(services)} />
             <Row to="/settings/devices" head="Game devices" now={had(playsOn)} />
           </Part>

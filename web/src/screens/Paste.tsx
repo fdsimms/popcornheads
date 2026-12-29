@@ -179,7 +179,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
         )}
         {check.length > 0 && (
           <section className="stack" style={{ gap: "1.25rem" }}>
-            <h2 className="big">Which one is it?</h2>
+            <h2 className="big">Which one?</h2>
             {check.map((r) => (
               <Which key={r.id} r={r} loading={picking === r.id} pick={(f) => void pick(r, f)} name={() => void pick(r, byName(kind, r.line.name))} drop={() => drop(r.id)} />
             ))}
@@ -191,7 +191,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
             <div>{failed.map((r) => (
               <div key={r.id} className="bar">
                 <span className="b">{r.line.name}</span>
-                <button className="link" onClick={() => drop(r.id)} aria-label={`Leave out ${r.line.name}`}>Leave it out</button>
+                <button className="link" onClick={() => drop(r.id)} aria-label={`Leave out ${r.line.name}`}>Leave out</button>
               </div>
             ))}</div>
             <button className="btn" onClick={() => setRows((all) => all && all.map((r) => (r.state === "failed" ? { ...r, state: "waiting" } : r)))}>Try {failed.length === 1 ? "it" : "them"} again</button>
@@ -226,10 +226,10 @@ function Which({ r, loading, pick, name, drop }: { r: Row; loading: boolean; pic
   return (
     <div className="finds">
       <h3>{r.found.length ? r.line.name : `Couldn't find ${r.line.name}`}</h3>
-      {loading ? <p className="g wait">Loading its seasons</p> : [...first, ...(more ? rest : [])].map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => pick(f)} />)}
+      {loading ? <p className="g wait">Loading seasons</p> : [...first, ...(more ? rest : [])].map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => pick(f)} />)}
       <div className="bar">
-        {rest.length > 0 && !more ? <button className="link" onClick={() => setMore(true)} aria-label={`None of these are ${r.line.name}`}>None of these</button> : <button className="link" onClick={name} aria-label={`Add ${r.line.name} by name`}>Add it by name</button>}
-        <button className="link" onClick={drop} aria-label={`Leave out ${r.line.name}`}>Leave it out</button>
+        {rest.length > 0 && !more ? <button className="link" onClick={() => setMore(true)} aria-label={`None of these are ${r.line.name}`}>None of these</button> : <button className="link" onClick={name} aria-label={`Add ${r.line.name} by name`}>Add by name</button>}
+        <button className="link" onClick={drop} aria-label={`Leave out ${r.line.name}`}>Leave out</button>
       </div>
     </div>
   );
@@ -246,7 +246,7 @@ function Ready({ r, put, drop }: { r: Row; put: (more: Partial<Row>) => void; dr
         {f.kind === "show" && <SeasonPicker name={f.name} info={r.info} picked={r.seasons} onPick={(seasons) => put({ seasons })} />}
         <div className="bar">
           {r.found.length > 0 && <button className="link" onClick={() => put({ state: "check", pick: null })} aria-label={`${f.name} isn't the right one`}>Not the right one</button>}
-          <button className="link" onClick={drop} aria-label={`Leave out ${f.name}`}>Leave it out</button>
+          <button className="link" onClick={drop} aria-label={`Leave out ${f.name}`}>Leave out</button>
         </div>
       </div>
     </div>

@@ -25,7 +25,7 @@ export function Nights() {
   const set = s.night && !s.night.begun ? s.night : null;
   return (
     <Page lay={s.nights.length ? "cards" : "side"}>
-      <Back title={set && !s.nights.length ? "It's set" : !s.now || s.now.watched ? "Pick the next night" : `When do we start ${s.now.name}?`} />
+      <Back title={set && !s.nights.length ? "You're all set" : !s.now || s.now.watched ? "Pick the next night" : `When do we start ${s.now.name}?`} />
       <main>
         {set && <Set n={set} />}
         {s.nights.length ? <Answer key={s.nights.map((n) => n.id).join()} /> : s.now && (!set || set.instead || Object.values(set.answers).includes(false)) && <Suggest key="first" />}
@@ -58,7 +58,7 @@ function Set({ n }: { n: Night }) {
       <A href="/" className="btn main">Back to Now</A>
       <Send text={`It's set: ${what}, ${when(n, s.today)}.`} path="/" />
       <Guests night={n.id} on={n.on} at={n.at} guests={n.guests} url={n.guestUrl} what={what} begun={false} />
-      <Sure ask="Call it off" warn={`Everyone gets a message that this night is off.${untold([n], s.today)}`} yes="Call it off" no="Keep it" onYes={() => void act(`/nights/${n.id}/cancel`)} />
+      <Sure ask="Call off this night" warn={`Everyone gets a message that this night is off.${untold([n], s.today)}`} yes="Call off" no="Keep" onYes={() => void act(`/nights/${n.id}/cancel`)} />
     </Ticket>
   );
 }
@@ -104,7 +104,7 @@ function Answer() {
             {!open && (
               <div className="bar">
                 <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.${untold([s.night, s.after].filter((x) => !!x && (!x.instead || x.on === n.on)) as Night[], s.today)}`} yes="Set this night" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />
-                <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Remove ${when(n, s.today)}`}>Remove it</button>
+                <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Remove ${when(n, s.today)}`}>Remove</button>
               </div>
             )}
           </Ticket>
@@ -137,7 +137,7 @@ function Another() {
       <Pickers on={on} at={at} setOn={setOn} setAt={setAt} />
       <Clashes on={on} at={at} />
       <Episodes value={episodes} onChange={setEpisodes} />
-      <button className="btn main" disabled={busy}>Suggest it</button>
+      <button className="btn main" disabled={busy}>Suggest</button>
     </form>
   );
 }

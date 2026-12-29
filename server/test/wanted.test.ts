@@ -48,7 +48,7 @@ describe("suggesting something to wear", () => {
     const a = await on(), { HAT } = a;
     expect(await a.Cam.no("/api/wanted", { ...HAT, words: " " })).toBe("Type what it should be.");
     expect(await a.Cam.no("/api/wanted", { ...HAT, words: "a".repeat(MOST_WANTED_WORDS + 1) })).toContain("That's too long.");
-    for (const place of [undefined, "shoe", 1]) expect(await a.Cam.no("/api/wanted", { ...HAT, place })).toBe("Pick where it goes.");
+    for (const place of [undefined, "shoe", 1]) expect(await a.Cam.no("/api/wanted", { ...HAT, place })).toBe("Pick where this goes.");
   });
   it("stops when one person has a lot waiting", async () => {
     const a = await on(), { HAT } = a;

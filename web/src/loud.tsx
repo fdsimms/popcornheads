@@ -44,7 +44,7 @@ export function LoudEpisodes({ p, loud, nameOf, back }: { p: Past; loud: Loud[];
         </div>
         {on.said && by && <Speech who={by} size="3rem"><span className="b">{name(by.id)}</span><span>{on.said.words}</span></Speech>}
         {fans.length > 0 && <div className="fans"><Boxes of={fans} /><span className="b">{favoriteText(fans.map((x) => x.id), me.id, name)}</span></div>}
-        <A href={`${talkPath(t, on.episode)}?${new URLSearchParams({ back })}`} className="btn main">Read it back</A>
+        <A href={`${talkPath(t, on.episode)}?${new URLSearchParams({ back })}`} className="btn main">Read the chat</A>
       </div>
     </section>
   );

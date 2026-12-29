@@ -12,11 +12,11 @@ import { hasItem } from "./weekly.ts";
 
 export const DRAWINGS = {
   set: ["Things to wear", "Hats, faces, clothes, shoes and things to hold"],
-  title: ["Its title", "The name in letters of its own"],
+  title: ["The title", "The name in letters of its own"],
   scene: ["A scene for who won", "It plays when you find out who guessed right"],
   prize: ["The prize", "An accessory prize for the final winner"],
   place: ["Scenery", "Where this season is, behind everyone on Now"],
-  way: ["Its reveal", "How the scenery is first shown. Until then a curtain opens"],
+  way: ["The reveal", "How the scenery is first shown. Until then a curtain opens"],
   item: ["The item that gets passed around", "Easier once you've seen a few episodes"],
 } as const satisfies Record<string, readonly [name: string, what: string]>;
 export type Drawing = keyof typeof DRAWINGS;

@@ -105,7 +105,7 @@ function NightsOnIt() {
     <section className="stack">
       <h2>Our nights on your calendar</h2>
       <p>Add the calendar once, and every night you set shows up on it.</p>
-      <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add it to my calendar</a>
+      <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add to my calendar</a>
       <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
     </section>
   );
@@ -214,7 +214,7 @@ function Invite() {
       <h2>Invite someone</h2>
       <p>Anyone who has this link can add themselves to the group.</p>
       <Send text={`Join ${s.group.name}:`} path={s.group.inviteUrl} label="Send the invite link" />
-      <Sure ask="Replace it with a new one" warn="The old link stops working. Everyone who has joined stays in." yes="Replace it" no="Keep it" onYes={async () => (await act("/group/invite")) && say("The old invite link no longer works.")} />
+      <Sure ask="Replace the link" warn="The old link stops working. Everyone who has joined stays in." yes="Replace" no="Keep this one" onYes={async () => (await act("/group/invite")) && say("The old invite link no longer works.")} />
     </section>
   );
 }
@@ -225,7 +225,7 @@ function GroupName() {
   const save = useSave();
   return (
     <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name })}>
-      <Field label="What it's called">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />}</Field>
+      <Field label="Name">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />}</Field>
       <button className="btn main" disabled={busy}>Save</button>
     </form>
   );

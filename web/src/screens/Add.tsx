@@ -17,8 +17,8 @@ import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
 type To = "shelf" | "now" | "past";
 const HEAD: Record<To, string> = { shelf: "Add an idea", now: "What's on now?", past: "Add something you've finished" };
 const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history" };
-const BUTTON: Record<To, string> = { shelf: "Put it on the shelf", now: "Put it on Now", past: "Add it to History" };
-const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["What is it?", "e.g. Trivia night"] };
+const BUTTON: Record<To, string> = { shelf: "Add to the shelf", now: "Add to Now", past: "Add to History" };
+const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["Name", "e.g. Trivia night"] };
 
 export function Add({ to: raw, then }: { to: string | null; then: string | null }) {
   const to: To = raw === "now" || raw === "past" ? raw : "shelf";
@@ -115,7 +115,7 @@ function PlayOn({ value, onChange }: { value: string; onChange: (v: string) => v
   const options = playOptions(s.group.playsOn);
   const [other, setOther] = useState(false);
   return (
-    <Field label="What do you play it on?" optional>
+    <Field label="What do you play on?" optional>
       {(id) => (
         <>
           <select id={id} value={other ? "other" : value} onChange={(e) => (setOther(e.target.value === "other"), onChange(e.target.value === "other" ? "" : e.target.value))}>
@@ -123,7 +123,7 @@ function PlayOn({ value, onChange }: { value: string; onChange: (v: string) => v
             {options.map((x) => <option key={x}>{x}</option>)}
             <option value="other">Something else</option>
           </select>
-          {other && <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="What else do you play it on?" placeholder="e.g. Steam Deck" maxLength={40} autoFocus />}
+          {other && <input value={value} onChange={(e) => onChange(e.target.value)} aria-label="What else do you play on?" placeholder="e.g. Steam Deck" maxLength={40} autoFocus />}
         </>
       )}
     </Field>
@@ -214,7 +214,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
           </div>
         </div>
         {!info ? (
-          <p className="g wait">Loading its seasons</p>
+          <p className="g wait">Loading seasons</p>
         ) : (
           <>
             {(info.about || about) && <p className="g">{info.about || about}</p>}
@@ -250,9 +250,9 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && (f.kind === "show" || f.kind === "movie") && <WhereOnPick value={whereOn} onChange={setWhereOn} />}
-            {to !== "past" && f.kind === "other" && <Field label="Where is it?" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />}</Field>}
+            {to !== "past" && f.kind === "other" && <Field label="Where" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />}</Field>}
             {missing && to !== "past" && <p className="b" role="status">{missing}</p>}
-            {to === "shelf" && <Field label="Why are you adding it?" optional>{(id) => <input id={id} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. It's only six episodes" maxLength={MOST_LINE} />}</Field>}
+            {to === "shelf" && <Field label="Why this one?" optional>{(id) => <input id={id} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="e.g. It's only six episodes" maxLength={MOST_LINE} />}</Field>}
             {several && !seasons.length && <p className="bad">Tap a season you finished.</p>}
             <button className="btn main tall" disabled={busy || several && !seasons.length} onClick={send}>{several && seasons.length > 1 ? `Add ${seasons.length} seasons to History` : BUTTON[to]}</button>
           </>

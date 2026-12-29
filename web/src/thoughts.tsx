@@ -32,7 +32,7 @@ export function Line({ label, value, example, save, close, extra, focus }: { lab
 }
 
 /** Somewhere to write your line, before you have: it looks like the box that a tap on it opens. */
-export const SayBox = ({ onClick }: { onClick: () => void }) => <button type="button" className="say-box" onClick={onClick}>Say something about it</button>;
+export const SayBox = ({ onClick }: { onClick: () => void }) => <button type="button" className="say-box" onClick={onClick}>What did you think?</button>;
 
 /** What's open to change: your line, from the box you write it in, or your rating, from under your popcorn. */
 export type Writing = "line" | "rating" | null;
@@ -63,7 +63,7 @@ export function Thoughts({ p, writing, write }: { p: Past; writing: Writing; wri
   const said = Object.keys(lines).length > 0;
   const form = writing && (
     <Line
-      label="Say something about it" value={lines[me.id] ?? ""} example="e.g. I'd watch it again tomorrow" close={() => write(null)} focus={writing === "line"}
+      label="What did you think?" value={lines[me.id] ?? ""} example="e.g. I'd watch it again tomorrow" close={() => write(null)} focus={writing === "line"}
       save={(line) => act(`/titles/${t.id}/line`, { line })}
       extra={<Rate label={`Your rating for ${title(t)}`} value={mine} disabled={busy} onPick={(n) => void rate(n)} />}
     />

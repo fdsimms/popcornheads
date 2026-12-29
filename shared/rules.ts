@@ -69,7 +69,7 @@ export interface Counted {
 }
 
 /** Each answer in a vote, as the person who gave it reads it. */
-export const VOTE_SAYS: Record<Vote, string> = { want: "Want to", fine: "Fine with it", no: "Rather not", veto: "Vetoed" };
+export const VOTE_SAYS: Record<Vote, string> = { want: "Want to", fine: "Fine with me", no: "Rather not", veto: "Vetoed" };
 
 /**
  * What's left after a vote. One veto takes something off the list this time, and so do two rather-nots. The rest are best

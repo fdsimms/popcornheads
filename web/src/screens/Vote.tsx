@@ -27,7 +27,7 @@ function After() {
 /** Only while something is on: with nothing on, the vote is how the next thing gets chosen. */
 function CallOff({ no }: { no: string }) {
   const { s, act } = useApp();
-  return s.now && <Sure ask="Call off the vote" warn="This ends the vote for everyone. Votes already in are thrown away." yes="Call it off" no={no} onYes={async () => { if (await act("/round/off")) go("/", true); }} />;
+  return s.now && <Sure ask="Call off the vote" warn="This ends the vote for everyone. Votes already in are thrown away." yes="Call off" no={no} onYes={async () => { if (await act("/round/off")) go("/", true); }} />;
 }
 
 function Closed() {
@@ -120,7 +120,7 @@ function Voting({ r }: { r: Round }) {
           </div>
           <p>Nobody sees how you voted.{at === 0 && " An idea is out of this vote if anyone vetoes it, or if two people say Rather not."}</p>
           <div className="bar">
-            <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed it" : "Veto it"}</button>
+            <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed this" : "Veto"}</button>
             {at > 0 && <button className="link" onClick={() => show(at - 1)}>Change my last vote</button>}
           </div>
           <CallOff no="Keep voting" />
@@ -158,7 +158,7 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
 function wantText(wants: number, nos: number, of: number): string {
   if (wants === of) return `All ${of} want to`;
   if (wants) return `${wants} of ${of} ${wants === 1 ? "wants" : "want"} to`;
-  return nos ? "Nobody said they want to" : `All ${of} are fine with it`;
+  return nos ? "Nobody said they want to" : `Fine with all ${of}`;
 }
 
 function Pick({ r }: { r: Round }) {
@@ -202,7 +202,7 @@ function Pick({ r }: { r: Round }) {
         {off.map((x) => <p key={x}>{x}</p>)}
         <div className="stack" style={{ marginTop: "auto" }}>
           {r.left.length > 0 ? (
-            <button className="btn main tall" disabled={!on || busy} onClick={pick}>{on ? `Pick ${on.name}` : "Tap one to pick it"}</button>
+            <button className="btn main tall" disabled={!on || busy} onClick={pick}>{on ? `Pick ${on.name}` : "Tap one to pick"}</button>
           ) : (
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>
           )}

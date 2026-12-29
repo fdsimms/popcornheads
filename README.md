@@ -6,10 +6,10 @@ come up at every finale: what's next, and when.
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
 - **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
-  out. Early access counts as out. If the date is missing or wrong, anyone can say It's out or It isn't out yet under Change it on its page.
-- **What it's about**: a show's, game's or movie's description is shown as you add it, and on its page. A season's can give away the seasons before,
+  out. Early access counts as out. If the date is missing or wrong, anyone can tap Mark as out or Mark as not out under Edit on its page.
+- **Descriptions**: a show's, game's or movie's description is shown as you add it, and on its page. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
-- **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
+- **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with me", "Rather not" or "Veto" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
 - **The winner** is the idea with more "Want to"s, less "Rather not"s, than every other, as long as somebody wants it. It's picked as soon as the voting ends, and everyone hears right away.
 - **Picking** is for when there's no winner. It goes round the group, a different household each time, and the picker chooses between the ones tied for best. A household is the people who watch in the same room.
@@ -52,7 +52,7 @@ come up at every finale: what's next, and when.
 - **Unveiling a new show**: when something new is on, what's behind everyone on Now is covered up until you unveil it. For The Jungle, everyone pushes through the leaves and looks around the camp as it comes up.
   For Emily in Paris, everyone knocks at the apartment's doors and walks in. Anything else is behind a curtain. It plays once for each person, and you can skip it or play it again. Scenery that's added later springs up the first time you see it.
 - **What to get drawn**: whoever has been in the group longest gets a checklist for each show, with what's drawn already and what there still is to ask for before a season starts. It's on Now once the show is picked, and under
-  Change it on its page before that.
+  Edit on its page before that.
 - **Race to the supply drop**: with the canoe in the scenery comes a choice in that menu that takes you to the beach, while a crate comes down on a parachute out at sea. As on the show, one of you gets the canoe, which is
   faster but starts on the beach, with a paddle tied together from scraps. It comes apart now and then, and five taps fix it. Everyone else starts closer to the crate, on slow rafts with real paddles. Tap left and
   right to paddle, go around the rocks and logs, go straight at the white waves, use the water that runs out to sea, and be the first to get to the crate. Somebody else gets the canoe each time. Everyone who's there

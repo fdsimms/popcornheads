@@ -106,7 +106,7 @@ const votable = (ctx: Ctx) => {
 };
 
 function mustBeOut(ctx: Ctx, t: TitleRow) {
-  if (!isOut(t, ctx.today)) throw new HttpError(409, `${t.name} isn't out yet. If it is, open Change it on the shelf and say so.`);
+  if (!isOut(t, ctx.today)) throw new HttpError(409, `${t.name} isn't out yet. If that's wrong, tap Edit on its page, then Mark as out.`);
 }
 
 export function removeIdea(ctx: Ctx, id: string) {
@@ -128,7 +128,7 @@ export function sayCopy(ctx: Ctx, id: string, b: Record<string, unknown>) {
   const t = getTitle(ctx.db, ctx.group.id, id);
   if (!t || t.kind !== "game") throw new HttpError(404, "That game isn't here anymore.");
   const on = b.playOn;
-  if (on !== null && on !== "" && !PLAY_ON.includes(on as string)) throw new HttpError(400, "Pick what you have it on.");
+  if (on !== null && on !== "" && !PLAY_ON.includes(on as string)) throw new HttpError(400, "Pick what you play on.");
   ctx.db.prepare("INSERT INTO copies (title_id, person_id, play_on) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET play_on = excluded.play_on").run(id, me(ctx).id, on as string | null);
 }
 
@@ -191,7 +191,7 @@ export function takeBreak(ctx: Ctx) {
     db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(t.id);
     if (!getRound(db, group.id) && votable(ctx).length) return startRound(ctx, `${t.name} is on a break.`);
     // With no vote to say so, a night that was set is still news.
-    if (off.length) tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "See it", path: "/" });
+    if (off.length) tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "Take a look", path: "/" });
   });
 }
 
@@ -203,7 +203,7 @@ function moveNights(ctx: Ctx, was: TitleRow, t: TitleRow) {
   const set = nightsIn(db, group.id, "set").filter((n) => !n.instead_id);
   tellOfGuests(ctx, set, `You're doing ${t.name} that night now`, { still: true });
   for (const n of set) {
-    tell(ctx, others(ctx), { about: `switch:${n.id}:${ctx.now.getTime()}`, subject: `${t.name} on ${dayText(n.on_date, ctx.today)}`, body: `You're doing ${fullName(naming(t))} on ${whenText(ctx, n)} instead of ${was.name}.`, button: "See it", path: "/", nightId: n.id });
+    tell(ctx, others(ctx), { about: `switch:${n.id}:${ctx.now.getTime()}`, subject: `${t.name} on ${dayText(n.on_date, ctx.today)}`, body: `You're doing ${fullName(naming(t))} on ${whenText(ctx, n)} instead of ${was.name}.`, button: "Take a look", path: "/", nightId: n.id });
   }
 }
 
@@ -315,7 +315,7 @@ export function finish(ctx: Ctx, quit = false) {
           about: `finale:${t.id}`,
           subject: ended(t).subject,
           body: `${ended(t).body} Rate it, then say which nights you can start ${fullName(naming(next))}.`,
-          button: "Rate it",
+          button: "Give your rating",
           path: "/finale",
         });
         return;
@@ -323,7 +323,7 @@ export function finish(ctx: Ctx, quit = false) {
       tellNights(ctx, next);
       return;
     }
-    if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, ...ended(t), body: `${ended(t).body} Rate it to see what everyone else thought.`, button: "Rate it", path: "/finale" });
+    if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, ...ended(t), body: `${ended(t).body} Rate it to see what everyone else thought.`, button: "Give your rating", path: "/finale" });
     if (!getRound(db, group.id) && votable(ctx).length) startRound(ctx, "Nothing is picked yet.");
   });
 }
@@ -457,7 +457,7 @@ function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
     about: `pick:${r.id}:${t.id}`,
     subject: `Next up: ${t.name}`,
     body: `${what}${where}${prep}${starting ? " Say which nights you can start it." : ""}`,
-    button: starting ? "Pick nights" : "See it",
+    button: starting ? "Pick nights" : "Take a look",
     path: starting ? "/nights" : "/",
   });
 }
@@ -465,7 +465,7 @@ function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
 /** For the message about a game that was picked: who doesn't have it yet, or else that they should say. */
 function whoNeeds(ctx: Ctx, titleId: string): string {
   const said = copiesText(copiesOf(ctx.db, titleId), everyone(ctx));
-  return said.length ? `${said.join(". ")}.` : "Say whether you have it before the first night.";
+  return said.length ? `${said.join(". ")}.` : "Say whether you have a copy before the first night.";
 }
 
 /** Hands this turn to whoever is next. */
@@ -564,7 +564,7 @@ function tellOfGuests(ctx: Ctx, nights: NightRow[], news: string, { more = "", s
       about: `guests:${n.id}${still ? `:${ctx.now.getTime()}` : ""}`,
       subject: `Let ${names} know`,
       body: `${names} ${still ? (one ? "is" : "are") : one ? "was" : "were"} coming as ${one ? "a guest" : "guests"} on ${whenText(ctx, n)}. ${news}. Guests don't get messages from this app, so one of you has to tell them.${more}`,
-      button: "See it",
+      button: "Take a look",
       path: "/",
     });
   }
@@ -670,7 +670,7 @@ export function setNight(ctx: Ctx, id: string) {
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
     const t = current(ctx);
     const what = whatOn(t, n);
-    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "See it", path: "/", nightId: id });
+    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "Take a look", path: "/", nightId: id });
   });
 }
 
@@ -681,7 +681,7 @@ export function rsvp(ctx: Ctx, id: string, can: unknown) {
     const before = answersTo(ctx.db, id)[me(ctx).id];
     answer(ctx, id, me(ctx).id, can === true);
     if (can !== true && before !== false) {
-      tell(ctx, others(ctx), { about: `cant:${id}:${me(ctx).id}`, subject: `${me(ctx).name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${me(ctx).name} can't make ${whenText(ctx, n)}.${n.instead_id ? "" : " You can suggest another night, do something else that night, or go ahead without them."}`, button: "See it", path: "/" });
+      tell(ctx, others(ctx), { about: `cant:${id}:${me(ctx).id}`, subject: `${me(ctx).name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${me(ctx).name} can't make ${whenText(ctx, n)}.${n.instead_id ? "" : " You can suggest another night, do something else that night, or go ahead without them."}`, button: "Take a look", path: "/" });
     }
   });
 }
@@ -718,11 +718,11 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     const about = `instead:${id}:${ctx.now.getTime()}`;
     const day = dayText(n.on_date, ctx.today);
     tellOfGuests(ctx, [n], `You're doing ${(t ?? main!).name} that night now`, { still: true });
-    if (!t) return tell(ctx, others(ctx), { about, subject: `Back to ${main!.name} on ${day}`, body: `You're doing ${fullName(naming(main!))} on ${whenText(ctx, n)} after all.`, button: "See it", path: "/", nightId: id });
+    if (!t) return tell(ctx, others(ctx), { about, subject: `Back to ${main!.name} on ${day}`, body: `You're doing ${fullName(naming(main!))} on ${whenText(ctx, n)} after all.`, button: "Take a look", path: "/", nightId: id });
     const waits = main ? ` ${main.name} waits until the next night.` : "";
     const where = t.where_on ? ` It's on ${t.where_on}.` : "";
-    tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about, subject: `${t.name} on ${day}`, body: `You're doing ${t.name}${main ? ` instead of ${main.name}` : ""} on ${whenText(ctx, n)}.${where}${waits}`, button: "See it", path: "/", nightId: id });
-    tell(ctx, others(ctx).filter((p) => out.has(p.id)), { about, subject: main ? `You won't miss any ${main.name}` : `${t.name} on ${day}`, body: `The others are doing ${t.name} on ${whenText(ctx, n)}.${waits}`, button: "See it", path: "/" });
+    tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about, subject: `${t.name} on ${day}`, body: `You're doing ${t.name}${main ? ` instead of ${main.name}` : ""} on ${whenText(ctx, n)}.${where}${waits}`, button: "Take a look", path: "/", nightId: id });
+    tell(ctx, others(ctx).filter((p) => out.has(p.id)), { about, subject: main ? `You won't miss any ${main.name}` : `${t.name} on ${day}`, body: `The others are doing ${t.name} on ${whenText(ctx, n)}.${waits}`, button: "Take a look", path: "/" });
   });
 }
 const whoCant = (ctx: Ctx, nightId: string) => new Set(Object.entries(answersTo(ctx.db, nightId)).filter(([, can]) => !can).map(([id]) => id));
@@ -738,7 +738,7 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
       db.prepare("UPDATE titles SET status = 'done', finished_on = ? WHERE id = ?").run(n.on_date, t.id);
       db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(id);
       const out = whoCant(ctx, id);
-      tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about: `finale:${t.id}`, subject: `How was ${t.name}?`, body: `Rate ${t.name} to see what everyone else thought.`, button: "Rate it", path: "/finale" });
+      tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about: `finale:${t.id}`, subject: `How was ${t.name}?`, body: `Rate ${t.name} to see what everyone else thought.`, button: "Give your rating", path: "/finale" });
     } else db.prepare("DELETE FROM nights WHERE id = ?").run(id);
     return did === true ? t : null;
   });

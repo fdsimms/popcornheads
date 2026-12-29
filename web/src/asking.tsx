@@ -83,7 +83,7 @@ export function Tally({ q, guesses, happened }: { q: Question; guesses: Record<s
       <span className="tight">
         <span className="b">{text}</span>
         {right !== undefined && <span className="hit">{right && <Icon d={ICONS.check} size={18} />}{right ? "Happened" : "Didn't happen"}</span>}
-        <span>{!who.length ? "Nobody picked it" : who.length === s.people.length ? "Everyone picked it" : `${who.length} of ${all.length} picked it`}</span>
+        <span>{!who.length ? "Nobody picked this" : who.length === s.people.length ? "Everyone picked this" : `${who.length} of ${all.length} picked this`}</span>
       </span>
       <Boxes of={who} />
     </li>
@@ -131,7 +131,7 @@ export function QuestionPrompts({ of, only }: { of?: Title; only?: "lead" | "res
         return <Prompt key={title} href={`/questions/${title}`} left={left(q)} head={`${more.length + 1} questions to guess on`} text={`The first one locks ${locks}`} />;
       })}
       {due("answer").map((q) => <Prompt key={q.id} href={questionPath(q, back)} left={left(q)} head="Say what happened" text={q.weekly ? [`Episode ${q.locks}`, q.words] : q.words} />)}
-      {only !== "lead" && s.later.filter((x) => !of || x.title === of.id).map((x) => <Prompt key={x.title} href={`/questions/${x.title}`} left={<Mark d={ICONS.ask} />} head="There's a question for you" text={x.episode ? `It's for when you've seen episode ${x.episode}` : "It's for when you've seen it"} />)}
+      {only !== "lead" && s.later.filter((x) => !of || x.title === of.id).map((x) => <Prompt key={x.title} href={`/questions/${x.title}`} left={<Mark d={ICONS.ask} />} head="There's a question for you" text={x.episode ? `For when you've seen episode ${x.episode}` : "For when you've finished"} />)}
     </>
   );
 }
@@ -144,7 +144,7 @@ export function CaughtUp({ t, to, text }: { t: Title; to: number; text: string }
   return (
     <div className="note stack">
       <p>{text}</p>
-      <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/caught-up`, { episode: to })}>{t.kind === "show" ? `I've seen ${to > 1 ? "up to " : ""}episode ${to}` : "I've seen it"}</button>
+      <button className="btn" disabled={busy} onClick={() => void act(`/titles/${t.id}/caught-up`, { episode: to })}>{t.kind === "show" ? `I've seen ${to > 1 ? "up to " : ""}episode ${to}` : "I've seen this"}</button>
     </div>
   );
 }
