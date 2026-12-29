@@ -273,7 +273,7 @@ function Result({ q, t, happened, won, back, onPlay }: { q: Asked; t: Title; hap
       <Page of={t}>
         <Back title={`You took the ${itemName(item!)}`} to={back} />
         <main>
-          <div className="passed"><Box of={{ ...me, left: item, spent: undefined }} size="10rem" label={`Your popcornhead, holding the ${itemName(item!)}`} /></div>
+          <div className="passed"><Box of={{ ...me, left: item, spent: undefined }} size="10rem" clear label={`Your popcornhead, holding the ${itemName(item!)}`} /></div>
           <div className="lines">
             <span className="b">{title(t)}, episode {q.locks}</span>
             <span>You had it right: {happenedText}.</span>

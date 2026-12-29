@@ -733,6 +733,12 @@ export class Toss {
     return { at: this.at(t, x, sag(y + t.pile.hat, t.limp)), turn: (turn * Math.PI) / 180 };
   }
 
+  /** Where the feet of a pigeon that's sitting on their box are, and how far it's turned (its drawing is put 4 below the brim, and its feet are 8.6 below that: paris.ts). */
+  perchOf(t: Tub): { at: [x: number, y: number]; turn: number } {
+    const { at: [x, y], turn } = this.hatAt(t);
+    return { at: [x, y + 12.6 * t.spot.k], turn };
+  }
+
   /** One comes off a box and is loose. Null when it's already gone. */
   private pluck(t: Tub, id: number): Bit | null {
     const p = t.pile.take(id);
@@ -932,7 +938,7 @@ export class Toss {
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const fluff = this.clock - t.dryAt, fluffs = fluff < FLUFFS ? 1 + 0.26 * Math.sin((Math.PI * fluff) / FLUFFS) : 1, wets = this.rainsOn(t);
     const same = !t.stale && !t.moving && !t.fresh.size && fluff > FLUFFS + 0.1;
-    const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose, licks = t.lick ? this.tongueOf(t)!.side : 0;
+    const tip = Math.round((t.hat.tip * 360) / Math.PI) / 2 || 0, off = !!t.hat.loose || t.hat.out, licks = t.lick ? this.tongueOf(t)!.side : 0;
     if (same && doing === t.look.doing && x === t.look.x && y === t.look.y && tip === t.look.tip && off === t.look.off && licks === t.look.licks && wets === t.look.wets) return;
     const heap = same ? t.look.heap : t.pile.pieces.map((p) => ({ ...p, x: p.x + (t.tug?.id === p.id ? t.tug.dx : 0), y: sag(p.y, t.limp) + (t.tug?.id === p.id ? t.tug.dy : 0), r: p.r * this.grown(t, p.id) * fluffs }));
     const crabs = t.crabs.size ? crabsOn(t.covered, t.mood, heap).filter((c) => !t.crabs.has(c.id)) : null;

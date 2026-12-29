@@ -124,6 +124,16 @@ main > .box { align-self: center; }
 .home { display: flex; align-items: center; gap: 0.625rem; padding: calc(0.75rem + var(--notch)) 1.25rem 0.75rem; }
 .home > .name { flex: 1; }
 .home + main { padding-top: 0.75rem; }
+/* The group's name when you're in more than one, and the list of them under it (groups.tsx). */
+.group-name { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: left; text-shadow: inherit; cursor: pointer; }
+.group-name > .last { white-space: nowrap; }
+.group-name svg { display: inline; margin-left: 0.3rem; vertical-align: 0.05em; }
+.group-list { position: fixed; z-index: 21; left: min(1rem, 3vw); width: min(22rem, calc(100% - 2 * min(1rem, 3vw))); display: flex; flex-direction: column; gap: 0.25rem; overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem; border: 2px solid var(--line); border-radius: 22px; background: var(--soft); color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.group-list > button { flex-shrink: 0; display: flex; align-items: center; gap: min(0.875rem, 3vw); padding: 0.5rem min(0.75rem, 2.5vw); border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.group-list > button > .lines { flex: 1; }
+.group-list > button > svg:last-child { flex: none; }
+.group-list > button[aria-current] { background: var(--page); }
+.group-list > .link { flex-shrink: 0; align-self: center; }
 .logo { flex: none; width: min(2.5rem, 12vw); height: auto; }
 .tmdb { display: block; width: 6.5rem; height: auto; margin-bottom: 0.5rem; }
 /* Your own face (face.tsx), as big as the logo at the other end, and as far from the edge. */
@@ -1504,7 +1514,7 @@ button.band { cursor: pointer; }
 .drape:nth-child(2) { left: auto !important; right: 0; scale: -1 1; }
 .drape > svg { overflow: visible; transform-origin: 0 0; }
 .valance { height: min(20cqw, 6.5rem) !important; overflow: visible; }
-.uncover { position: absolute; left: 50%; top: 1rem; translate: -50%; min-height: 2.75rem; border: 0; border-radius: 999px; padding: 0.5rem 1.35rem; background: var(--paper); color: var(--on-paper); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.uncover { position: absolute; left: 50%; translate: -50%; min-height: 2.75rem; border: 0; background: transparent 0 0 / 100% 100% no-repeat; font-family: "Bagel Fat One", "Arial Black", sans-serif; font-weight: 400; font-size: 1.15rem; white-space: nowrap; cursor: pointer; }
 .springs { animation: springs 0.7s ease-out backwards; }
 @keyframes springs { 0% { transform: scale(1, 0); } 45% { transform: scale(0.86, 1.2); } 70% { transform: scale(1.07, 0.92); } 100% { transform: scale(1, 1); } }
 /* See-through, because the page shows around it as it grows and as it goes back. */
@@ -1740,6 +1750,8 @@ button.band { cursor: pointer; }
   .nav { flex-wrap: wrap; }
   .nav a.brand { margin: 0 1rem 0 0; padding: 0; gap: 0.75rem; flex: 1 1 14rem; max-width: max-content; }
   .nav a.brand:hover { background: none; }
+  .nav .group-arrow { display: flex; align-items: center; justify-content: center; align-self: center; width: 2.75rem; height: 2.75rem; margin: 0 0.5rem 0 -1.5rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--title); cursor: pointer; }
+  .group-list { left: min(var(--from), calc(100% - 23rem)); }
   .nav a.brand > .logo { width: 2.75rem; height: 2.75rem; }
   .nav a.brand > .h { min-width: 0; font-size: 1.6rem; color: var(--title); }
 
