@@ -335,7 +335,7 @@ function VoteFirst() {
   const { s, me } = useApp();
   const r = s.round, ideas = upForVote(s);
   const card = r?.state === "picking" && r.pickerId === s.me.id ? (
-    <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Every idea was voted out"} />
+    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out"} />
   ) : r?.state === "voting" && !r.voted.includes(s.me.id) ? (
     <Unvoted voted={s.people.filter((p) => r.voted.includes(p.id))} />
   ) : !r && !s.now && ideas.length > 0 ? (
@@ -383,7 +383,7 @@ function Prompts() {
         />
       )}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
-      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
+      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} />}
       {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.byVote ? "Won the vote" : r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}

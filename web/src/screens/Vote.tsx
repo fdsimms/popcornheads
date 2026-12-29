@@ -160,8 +160,8 @@ function Pick({ r }: { r: Round }) {
     <Page>
       <header className="top">
         <div className="bar"><A href="/" className="link">Finish later</A></div>
-        <h1>{r.left.length ? "It's your turn to pick" : "Every idea was voted out"}</h1>
-        <p>{!r.left.length ? "Add more ideas to the shelf, then vote again." : r.left.length > 1 ? `It's a tie between these ${r.left.length}.` : r.left[0].wants ? "This one won the vote." : "This one did best, but nobody said they want to."}</p>
+        <h1>{!r.left.length ? "Every idea was voted out" : r.left.length > 1 ? "You break the tie" : "It's your turn to pick"}</h1>
+        <p>{!r.left.length ? "Add more ideas to the shelf, then vote again." : r.left.length > 1 ? `These ${r.left.length} came out even. The one you pick is next.` : r.left[0].wants ? "This one won the vote." : "This one did best, but nobody said they want to."}</p>
       </header>
       <main>
         <div className="stack" style={{ margin: "0 -7px" }}>
@@ -203,10 +203,10 @@ function Picking({ r }: { r: Round }) {
   const picker = person(r.pickerId);
   return (
     <Page>
-      <Back title={r.remaining ? `${name(r.pickerId)} is picking` : "Every idea was voted out"} />
+      <Back title={!r.remaining ? "Every idea was voted out" : `${name(r.pickerId)} is ${r.remaining > 1 ? "breaking the tie" : "picking"}`} />
       <main>
         {r.remaining > 0 && picker && <Box of={picker} size="9rem" />}
-        <p>{r.remaining ? `The voting is over. ${name(r.pickerId)} has ${r.remaining === 1 ? "one thing" : `${r.remaining} things`} to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
+        <p>{r.remaining ? r.remaining > 1 ? `${r.remaining} ideas came out even. ${name(r.pickerId)} picks one of them, and we'll tell you which.` : `The voting is over. ${name(r.pickerId)} has one thing to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>

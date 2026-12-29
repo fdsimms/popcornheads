@@ -410,9 +410,9 @@ function toPicking(ctx: Ctx, why: string) {
   const { left } = countVotes(optionIds(ctx, r.id), votesIn(ctx, r.id));
   const winner = winnerOf(left);
   if (winner) return choose(ctx, r, getTitle(ctx.db, ctx.group.id, winner.id)!, true);
-  const tie = topOf(left).length > 1 ? " It's a tie." : "";
+  const tie = topOf(left).length > 1;
   ctx.db.prepare("UPDATE rounds SET state = 'picking' WHERE id = ?").run(r.id);
-  tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: "It's your turn to pick", body: `${why}${tie} It's your turn to pick what's next.`, button: "Pick", path: "/vote" });
+  tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: tie ? "Break the tie" : "It's your turn to pick", body: `${why} ${tie ? "It's a tie, so you pick what's next." : "It's your turn to pick what's next."}`, button: "Pick", path: "/vote" });
 }
 
 const nameOf = (ctx: Ctx, id: string) => getPeople(ctx.db, ctx.group.id).find((p) => p.id === id)?.name ?? "Someone";

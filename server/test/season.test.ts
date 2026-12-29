@@ -107,7 +107,7 @@ describe("the vote", () => {
     await vote(a, { "Ben's idea": { Cam: "want" }, "Cam's idea": { Ben: "want" } });
     const s = await a.Ana.state();
     expect(s.round!.left.map((l) => l.title.name).sort()).toEqual(["Ben's idea", "Cam's idea"]);
-    expect(a.told("Ana").at(-1)).toBe("It's your turn to pick");
+    expect(a.told("Ana").at(-1)).toBe("Break the tie");
     expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Dee's idea") })).toContain("isn't in the running");
   });
   it("lets only the picker pick, end the voting or pass", async () => {
@@ -123,7 +123,7 @@ describe("the vote", () => {
     expect(await a.Ben.no("/api/round/vote", { title: id, vote: "veto" })).toBe("The voting is over.");
     // Passing goes to the other household, and they're told.
     expect((await a.Ana.post("/api/round/pass")).round!.pickerId).toBe(a.ids.Cam);
-    expect(a.told("Cam").at(-1)).toBe("It's your turn to pick");
+    expect(a.told("Cam").at(-1)).toBe("Break the tie");
     expect((await a.Cam.post("/api/round/pick", { title: id })).round!.picked!.id).toBe(id);
   });
   it("won't let anyone pick something that was vetoed", async () => {
