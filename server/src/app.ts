@@ -36,6 +36,7 @@ import type { Gifs } from "./klipy.ts";
 import { type Files, linkName, memoryFiles, photoName, videoName } from "./files.ts";
 import { type LookAt, measure, preview } from "./previews.ts";
 import { VideoCleaner } from "./videos.ts";
+import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import { GIF_HOSTS, MOST_PHOTO, MOST_VIDEO } from "../../shared/pics.ts";
 import { ID } from "../../shared/talk.ts";
 import * as together from "./together.ts";
@@ -43,7 +44,7 @@ import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { checkBack } from "./back.ts";
 import { getSuggestion, hideSuggestion, shelveSuggestion } from "./suggest.ts";
-import { loudIn, addSeason, moreOf, whichSeason } from "./titles.ts";
+import { loudIn, addSeason, kindsOf, moreOf, whichSeason } from "./titles.ts";
 import { createRaces, mustRace, racers } from "./race.ts";
 import { changeScenery, touchScenery, whoKnows } from "./scenery.ts";
 import { changeStickers } from "./stickers.ts";
@@ -321,19 +322,20 @@ export function createApp(deps: Deps) {
   // ===== Everything else needs to know who's asking =====
 
   const me = new Hono<Env>();
+  const asking = (c: Context<Env>, groupId: string, p: PersonRow): Ctx => ({ ...contextFor(db, groupId, p, deps.now()), before: !c.req.header(KNOWS_KINDS) });
   me.use("*", async (c, next) => {
     const p = known(c);
     if (!p) throw new HttpError(401, "Sign in first.");
     // A photo's address has its id in it, and so does a video's, and whether they can see that one is checked when it's asked for.
     if (p.guest && !FOR_GUESTS.has(`${c.req.method} ${c.req.path}`) && !/^\/api\/(photo|video|link)\//.test(c.req.path)) throw new HttpError(403, "That's only for people in the group.");
-    c.set("ctx", contextFor(db, p.group_id, p, deps.now()));
+    c.set("ctx", asking(c, p.group_id, p));
     await next();
   });
   const can = { gifs: !!gifs, videos: !!files.big, pushKey: deps.push.publicKey, pushApp: !!deps.push.iphones };
   const state = (c: Context<Env>) => {
     const old = c.get("ctx");
     const p = known(c)!;
-    const ctx = contextFor(db, old.group.id, p, deps.now());
+    const ctx = asking(c, old.group.id, p);
     const s = stateFor(ctx, webUrl, live.here(old.group.id), deps.cards.due(ctx), races.waiting(old.group.id), can);
     return c.json(deps.testing ? { ...s, testing: testingOn(ctx) } : s);
   };
@@ -395,6 +397,10 @@ export function createApp(deps: Deps) {
   me.get("/titles/:id/more", async (c) => {
     guard(c, looks, c.get("ctx").me!.id);
     return c.json(await moreOf(c.get("ctx"), sources, c.req.param("id")));
+  });
+  me.get("/titles/:id/kinds", async (c) => {
+    guard(c, looks, c.get("ctx").me!.id);
+    return c.json(await kindsOf(c.get("ctx"), sources, c.req.param("id")));
   });
   me.get("/titles/:id/loud", (c) => c.json(loudIn(c.get("ctx"), c.req.param("id"))));
   const ASK: Record<Kind, string> = { show: "the show's name", game: "the game's name", movie: "the movie's name", other: "what it is" };
@@ -755,8 +761,9 @@ export function createApp(deps: Deps) {
   // Questions about it
   change("/titles/:id/ask", (ctx, b, id) => questions.ask(ctx, id, b));
   change("/titles/:id/caught-up", (ctx, b, id) => questions.caughtUp(ctx, id, b.episode));
-  change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b.picks));
-  change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b.picks));
+  change("/questions/:id/guess", (ctx, b, id) => questions.guess(ctx, id, b));
+  change("/questions/:id/answer", (ctx, b, id) => questions.answer(ctx, id, b));
+  change("/questions/:id/mark", (ctx, b, id) => questions.mark(ctx, id, b));
   change("/questions/:id/vote", (ctx, b, id) => questions.voteFor(ctx, id, b.person));
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));

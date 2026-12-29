@@ -10,8 +10,8 @@ import { SCENES, curtain, stageFor } from "./scenes.ts";
 import { Title as ShowTitle, board } from "./titles.tsx";
 import { ICONS, Icon, Name, lookOf, useBack } from "./ui.tsx";
 import { raisedBy, showFor } from "../../shared/outfit.ts";
-import { allRight, isRight, pickedText, rightOf } from "../../shared/questions.ts";
-import { NONE, fromTie, pastOf, revealOf, wonText } from "../../shared/reveal.ts";
+import { allRight, answerText, isNames, isNumber, nobodyText, noneText, offBy, pickedText, scoreText, toldOf } from "../../shared/questions.ts";
+import { NONE, fromTie, isFew, pastOf, revealOf, wonText } from "../../shared/reveal.ts";
 import type { Person, Question, Title } from "../../shared/types.ts";
 import { Arriving } from "./arriving.tsx";
 
@@ -42,10 +42,10 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
   const scene = useMemo(() => (show ? SCENES[show] : stageFor(look)), [show, t.id]), { doors, up: shots } = scene;
   useBack(scene.ground);
   // Worked out once, so nobody else's change moves people about while it's playing. When what happened changes, all of it starts again (screens/Question.tsx).
-  const [{ people, guesses, happened, moments, voting, tied, right }] = useState(() => {
-    const guesses = q.guesses ?? {}, happened = q.answer!, people = s.people.filter((p) => guesses[p.id]);
-    const of = { choices: q.choices.length, one: q.one, happened, guesses: people.map((p): [string, number[]] => [p.id, guesses[p.id]]) };
-    return { people, guesses, happened, moments: revealOf({ ...of, prize: q.prize, doors: !!doors, tied: q.tied, won: q.won }), voting: !q.won, tied: q.tied, right: allRight(of).length > 0 };
+  const [{ people, guesses, of, choices, moments, voting, tied, right }] = useState(() => {
+    const { of: all, choices } = toldOf(q), guesses = Object.fromEntries(all.guesses), people = s.people.filter((p) => guesses[p.id]);
+    const of = { ...all, guesses: people.map((p): [string, number[]] => [p.id, guesses[p.id]]) };
+    return { people, guesses, of, choices, moments: revealOf({ ...of, prize: q.prize, doors: !!doors, tied: q.tied, won: q.won }), voting: !q.won, tied: q.tied, right: allRight(of).length > 0 };
   });
   const [i, setI] = useState(() => (late ? fromTie(moments) : 0));
   const now = moments[i], end = now.is === "end";
@@ -56,19 +56,26 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
   }, [i, now, end]);
 
   const prize = q.prize ? prizeFor(t) : null, won = people.filter((p) => !now.out.includes(p.id)), others = won.filter((p) => p.id !== me.id), iWon = others.length < won.length;
-  const words = (n: number) => (n === NONE ? "None of these" : q.choices[n]);
+  const { kind } = of, few = isFew(of), own = kind === "own";
+  const words = (n: number) => (n === NONE ? (noneText(kind, true) ?? "None of these") : answerText(kind, choices, n));
   /** Whether they said this one would happen. */
   const said = (p: Person, n: number) => (n === NONE ? !guesses[p.id].length : guesses[p.id].includes(n));
-  const big = voting ? "It's a tie!" : wonText({ me: iWon, others: others.map((p) => p.name), all: won.length === s.people.length, prize: q.prize });
-  const mine = guesses[me.id], N = q.choices.length;
+  const big = voting ? (own ? "Whose was the closest?" : "It's a tie!") : wonText({ me: iWon, others: others.map((p) => p.name), all: won.length === s.people.length, prize: q.prize, near: !right });
+  const mine = guesses[me.id];
   const mayVote = !!q.vote?.voters.includes(me.id) && !q.vote.mine;
-  const small = voting ? `${mayVote ? "Vote" : "The others are voting"} on who gets ${prize ? `the ${called(prize)}` : "the prize"}`
-    : iWon ? (prize && `You get the ${called(prize)}`)
-    : !won.length ? (q.one ? "Nobody guessed right" : `Nobody got all ${N} right`)
-    : tied ? (won.length > 1 ? "It was a tie, and so was the vote" : "It was a tie, so it went to a vote")
-    : q.prize && !right ? `Nobody ${q.one ? "guessed right" : `got all ${N} right`}, so the closest guess wins`
-    : mine && (q.one ? `You guessed ${mine.length ? q.choices[mine[0]] : "none of these"}` : `You got ${rightOf(mine, happened, N)} of ${N} right`);
+  const small = voting ? `${mayVote ? "Vote" : "The others are voting"}${!q.prize ? "" : ` on who gets ${prize ? `the ${called(prize)}` : "the prize"}`}`
+    : iWon && prize ? `You get the ${called(prize)}`
+    : !won.length ? nobodyText(of)
+    : tied ? (own ? (won.length > 1 ? "Everyone voted, and it was a tie" : "Everyone voted") : won.length > 1 ? "It was a tie, and so was the vote" : "It was a tie, so it went to a vote")
+    : !right ? `${nobodyText(of)}${won.length > 1 ? "" : ", so the closest guess wins"}`
+    : iWon || !mine || own ? null
+    : few ? scoreText(of, mine, true) : `You guessed ${mine.length ? pickedText(kind, choices, mine, false)[0] : kind === "when" ? "that it never happens" : noneText(kind, false)?.toLowerCase()}`;
   const told = now.is === "told";
+  /** How I'm doing, for when there's nobody to look at. Of a few that can be right, the ones I left out say nothing. With one, it waits until all of it has been told. */
+  const doing = !doors || !told || !mine ? null
+    : few ? (kind !== null && !said(me, now.answer!) ? null : `You were ${said(me, now.answer!) === now.yes ? "right" : "wrong"}`)
+    : moments.filter((m) => m.is === "told").at(-1) !== now ? null
+    : !offBy(of, mine) ? "You were right" : own ? null : scoreText(of, mine, true);
   // Behind doors there's only who a flashback is of, and then whoever won.
   const past = now.is === "past" ? people.find((p) => p.id === now.who)! : null, open = !!doors && (now.is === "doors" || now.is === "tie" || end);
   // Whoever tied and wasn't voted for is still there at the end, only not lit up.
@@ -111,15 +118,15 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
             {show ? <div className="band" style={board(show)}><ShowTitle show={show} card /></div> : <div className="placard"><Name as="span" most={2.6}>{t.name}</Name></div>}
           </div>
         ) : past ? (
-          <Caption key={past.id} who={name(past.id)} did={memory!.did} picked={pickedText(guesses[past.id], q.choices)} />
+          <Caption key={past.id} who={name(past.id)} did={memory!.did} picked={pickedText(kind, choices, guesses[past.id], false)} />
         ) : now.is === "doors" ? null : now.is === "tie" ? (
           <div key="tie" className="placard">
-            <Name as="span" most={2.6}>It's a tie!</Name>
-            <span className="b">So it went to a vote</span>
+            <Name as="span" most={2.6}>{own ? "Whose was the closest?" : "It's a tie!"}</Name>
+            <span className="b">{own ? "Everyone has voted" : "So it went to a vote"}</span>
           </div>
         ) : now.is === "prize" ? (
           <div key="prize" className="placard gives">
-            <span className="b">{!q.prize ? "Who was right?" : prize ? `Who wins the ${called(prize)}?` : "Who wins the prize?"}</span>
+            <span className="b">{!q.prize ? (isNumber(kind) || own ? "Who was the closest?" : "Who was right?") : prize ? `Who wins the ${called(prize)}?` : "Who wins the prize?"}</span>
             {q.prize && (prize ? <PrizeAlone prize={prize} /> : <Icon d={ICONS.star} size={72} />)}
           </div>
         ) : end ? (
@@ -129,11 +136,11 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
           </div>
         ) : (
           // One that only goes by doesn't move, and one that's up drops in.
-          <div key={q.one ? "wheel" : now.answer} className={`placard${told ? (now.yes ? " yes" : " no") : now.is === "spin" ? " wheel" : ""}`}>
+          <div key={few ? now.answer : "wheel"} className={`placard${told ? (now.yes ? " yes" : " no") : now.is === "spin" ? " wheel" : ""}`}>
             <Name as="span" most={2.3}>{words(now.answer!)}</Name>
-            <span className="b">{!told ? (q.one ? "\u00a0" : "Did it happen?") : q.one ? "That's what happened" : now.yes ? "It happened" : "It didn't happen"}</span>
+            <span className="b">{!told ? (own ? "Somebody guessed this" : !few || now.answer === NONE ? "\u00a0" : isNames(kind) ? "Was it them?" : "Did it happen?") : !few || now.answer === NONE ? "That's what happened" : isNames(kind) ? (now.yes ? "It was them" : "It wasn't them") : now.yes ? "It happened" : "It didn't happen"}</span>
             {/* With nobody to look at, how you're doing. */}
-            {doors && told && mine && <span>{(q.one ? isRight(mine, happened) : said(me, now.answer!) === now.yes) ? "You were right" : "You were wrong"}</span>}
+            {doing && <span>{doing}</span>}
             {told && <i className="stamp"><Icon d={now.yes ? ICONS.check : ICONS.no} size={34} /></i>}
           </div>
         )}
@@ -148,7 +155,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
           // The usual flare gun only goes off for whoever is out.
           const fires = shots && (out ? shots.out : wins && prize && shots.won);
           return (
-            <div key={p.id} className={`spot${out ? " out" : ""}${wins ? " wins" : ""}${on && (now.is === "spin" || (q.one && now.is === "ask")) ? " picked" : ""}`} style={{ "--k": k, "--raised": raisedBy(of.outfit), zIndex: people.length - k } as CSSProperties}>
+            <div key={p.id} className={`spot${out ? " out" : ""}${wins ? " wins" : ""}${on && (now.is === "spin" || (!few && now.is === "ask")) ? " picked" : ""}`} style={{ "--k": k, "--raised": raisedBy(of.outfit), zIndex: people.length - k } as CSSProperties}>
               <div className={fires ? "set fires" : "set"}>
                 <svg className="layer" viewBox="-2 -8 124 156" aria-hidden="true"><Art svg={scene.behind} /></svg>
                 <span className="theirs"><Box key={out ? "out" : open && !tied ? "open" : wins ? "wins" : "on"} of={of} mood={out ? "out" : sure ? "in" : "wait"} size="100%" pop={(!open || !!tied) && (out || wins)} lively={wins} /></span>
@@ -156,7 +163,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
                 {fires && <><svg className="bang" viewBox="-20 -20 40 40" aria-hidden="true"><Art svg={shots!.bang} /></svg><Up art={fires} k={k} to={people.length > 1 ? (2 * k) / (people.length - 1) - 1 : 0} won={wins} /></>}
                 {wins && BURST.map(([x, y, r], j) => <span key={j} className="burst" style={{ "--x": `${x}px`, "--y": `${y}px`, "--r": `${r}deg`, animationDuration: `${1.3 + (j % 3) * 0.2}s` } as CSSProperties}><Corn popped v={j} flavor={p.outfit.flavor} size="100%" outlined /></span>)}
                 {/* What they said about the one that's up. With only one to pick, that's told by who's left. */}
-                {up && !q.one && <i key={now.answer} className={`says${on ? " yes" : ""}`}><Tick yes={on} /></i>}
+                {up && few && (on || kind === null) && <i key={now.answer} className={`says${on ? " yes" : ""}`}><Tick yes={on} /></i>}
               </div>
               <span className="b">{name(p.id)}</span>
             </div>

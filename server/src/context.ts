@@ -14,6 +14,8 @@ export interface Ctx {
   today: string;
   /** For a guest, the one night they're here for. Null for everyone in the group, and when the app itself is acting. */
   visit: NightRow | null;
+  /** The page that's asking was opened before questions had kinds, so it's sent what it can show of them (`questionsFor`). */
+  before?: boolean;
 }
 
 /** Refuses a guest with no night anymore, so there's never one asking who isn't held to a night. */

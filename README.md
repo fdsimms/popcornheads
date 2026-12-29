@@ -31,13 +31,15 @@ come up at every finale: what's next, and when.
 - **Roll credits**: when an episode ends, tap Roll credits. It shows your home everything that was said, and rolls the credits of who threw and said the most, with names in each person's
   color and everyone's popcornheads down the sides, who hop when their name goes by. Then it asks what you'd like to see added from that episode, to wear or for the scenery.
 - **Talking about it after**: the chat goes on once it's over, that night or days later. Only people who've finished the episode see any of it, and Now says when there's something new.
-- **Questions**: ask everyone something about what you're watching or playing, like who wins, with answers to pick from. You say which episode guesses lock
-  before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
+- **Questions**: ask everyone something about what you're watching or playing. You pick what kind it is first: answers you type, a person, two people, yes or
+  no, how many, how many minutes in, 3 things off a list, one of you, or everyone's own words. Whoever is closest wins the ones with a number, and everyone
+  votes on whose own words were the closest. While you watch together, tap Just happened and the minute is filled in for you. You say which episode guesses lock before, and nobody sees anyone else's until then. Once somebody says what happened, everyone finds out how they did when they're ready to look. A question
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
 - **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. In Emily in Paris everyone is at a window, and the shutters close on whoever can't win. You can skip it, or watch it again.
-- **Episode questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
-  word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
+- **Episode questions**: up to 6 questions for a show, asked before every episode without anyone doing it. They can be any of the kinds above, or who leaves, and
+  it starts with some that suit the show. If two people leave, naming one of them is enough. One of the questions passes an item: whoever wins it holds that
+  show's item in their other hand until somebody else does.
 - **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
   gets it, for three days at most. Nobody can vote for themselves or see how anyone else voted. If a show has no prize yet, whoever wins gets it once there is one.
@@ -95,7 +97,7 @@ come up at every finale: what's next, and when.
   Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
   tool stays on the pointer until you click. Esc puts it back.
   Everyone else with the app open sees who gets hit, who sneezes and who gets sprayed, but not your cleaning up.
-- **The scroll**: in Outlast: The Jungle, whoever gets the weekly question right holds a scroll. Tap it in your hand on Now to vote one of the others off the
+- **The scroll**: in Outlast: The Jungle, whoever wins the episode question for it holds a scroll. Tap it in your hand on Now to vote one of the others off the
   island, once. A helicopter takes their popcornhead away, and brings it back when the next night starts. They can still do everything in the app.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the
   bottom, and throw it. Only you see it, and the vacuum comes to the corner to clean up with.

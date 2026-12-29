@@ -625,6 +625,22 @@ export const MIGRATIONS: string[] = [
   // A question about a whole season, which nobody is asked to settle before it's over (questions.ts). A show's prize was always one.
   `ALTER TABLE questions ADD COLUMN season INTEGER NOT NULL DEFAULT 0;
   UPDATE questions SET season = 1 WHERE prize = 1 AND title_id IN (SELECT id FROM titles WHERE kind = 'show');`,
+  `
+  -- What kind of answer a question takes (shared/questions.ts), which says what a yes or no is too. Null for answers somebody typed.
+  ALTER TABLE questions ADD COLUMN kind TEXT;
+  -- How long it is, when what's asked is when something happens and that's known.
+  ALTER TABLE questions ADD COLUMN minutes INTEGER;
+  -- What happened, and what somebody guessed, in their own words. answer and picks are empty lists beside it.
+  ALTER TABLE questions ADD COLUMN wrote TEXT;
+  ALTER TABLE guesses ADD COLUMN wrote TEXT;
+  -- The minute somebody marked while it was on, for a question about when something happens.
+  ALTER TABLE guesses ADD COLUMN marked INTEGER;
+  UPDATE questions SET kind = 'yesno' WHERE yesno = 1;
+  ALTER TABLE questions DROP COLUMN yesno;
+  -- Naming one person is enough now, in what nobody has said the answer to. One where somebody has named two stays as it was.
+  UPDATE questions SET kind = CASE leaves WHEN 1 THEN 'leaves' ELSE 'person' END, one = 1
+    WHERE weekly IS NOT NULL AND kind IS NULL AND answer IS NULL AND NOT EXISTS (SELECT 1 FROM guesses g WHERE g.question_id = questions.id AND json_array_length(g.picks) > 1);
+  `,
 ];
 
 export function openDb(path: string): DB {

@@ -5,9 +5,11 @@ import { hasSeenOne } from "./questions.ts";
 import { type TitleRow, getTitle } from "./rows.ts";
 import { type ShowFacts, type Sources, seasonChoices } from "./sources.ts";
 import { editsIn, linesIn, talked } from "./talk.ts";
+import { isScripted, suits } from "../../shared/kinds.ts";
 import { firstLink } from "../../shared/links.ts";
+import { MOST_CHOICE } from "../../shared/questions.ts";
 import { BEFORE, during, loudest, moments, toRead, withEdits } from "../../shared/talk.ts";
-import type { Loud, ShowMore } from "../../shared/types.ts";
+import type { KindsFor, Loud, ShowMore } from "../../shared/types.ts";
 
 // The page for one show, game or movie (web/src/screens/Title.tsx): what it has besides what's in `stateFor`. An episode's name can give
 // away what happens in it, so only the ones you've seen are sent, and so is how loud each one got. Other seasons go without what they're about.
@@ -35,6 +37,22 @@ export async function moreOf(ctx: Ctx, sources: Sources, id: string): Promise<Sh
       .map((x) => ({ number: x.number, episodes: x.episodes, out: x.out, year: x.year, id: here.get(x.number) ?? null })),
   };
 }
+/** What suits asking about it. Nothing here has to be known, so whatever can't be looked up right now is left out. */
+export async function kindsOf(ctx: Ctx, sources: Sources, id: string): Promise<KindsFor> {
+  const t = getTitle(ctx.db, ctx.group.id, id);
+  if (!t) throw new HttpError(404, "That isn't here anymore.");
+  const show = t.source === "tvmaze" ? await sources.show(t.source_id!).catch(() => null) : null;
+  const film = t.kind === "movie" && t.source_id ? await sources.details("movie", [t.source_id]).catch(() => null) : null;
+  const hours = film?.get(t.source_id!)?.hours;
+  return {
+    ...suits(show?.type ?? "", show?.genres ?? [], t.name),
+    // Somebody on a reality show is only themselves, and TVmaze mostly has who hosts it.
+    cast: show && isScripted(show.type) ? show.characters.filter((c) => c.length <= MOST_CHOICE).slice(0, MAIN_CAST) : [],
+    minutes: show?.seasons.find((x) => x.number === t.season)?.minutes ?? (hours ? Math.round(hours * 60) : null),
+  };
+}
+/** As many as somebody would know by name. TVmaze lists whoever is in it most first. */
+const MAIN_CAST = 12;
 const startOf = (x: ShowFacts["seasons"][number]) => [...x.dates].sort()[0] ?? x.startOn;
 
 /** Puts right which season something on Now or the shelf is. One that was typed by name has nothing to look up. */

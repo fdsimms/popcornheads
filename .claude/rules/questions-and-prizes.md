@@ -1,6 +1,7 @@
 ---
 paths:
   - "shared/exile.ts"
+  - "shared/kinds.ts"
   - "shared/questions.ts"
   - "shared/reveal.ts"
   - "shared/weekly.ts"
@@ -9,6 +10,7 @@ paths:
   - "server/src/questions.ts"
   - "server/src/weekly.ts"
   - "web/src/asking.tsx"
+  - "web/src/kinds.tsx"
   - "web/src/loveisblind.ts"
   - "web/src/passed.ts"
   - "web/src/passing.ts"
@@ -28,11 +30,20 @@ paths:
 
 # Questions, the prize, the passed item and seeing who won
 
-- **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with answers to pick from, none of them
-  being one too, and an episode that guesses lock before. Right means all of it, exactly, so it's possible that nobody is.
+- **Anyone can ask everyone a question about what's on** (`shared/questions.ts` has its rules, and `server/src/questions.ts`), with an episode that guesses lock before.
   A question gives things away in more ways than its answer: `questionsFor` is the only place that answers with one, and it holds back the question itself from
   somebody who hasn't seen as far as whoever asked, everyone's guesses until they're locked and that person has seen that far, and what happened until they tap to
   look. A message about one never says what it asks. Anything new that shows, counts or sends a message about one gets a case in `server/test/questions.test.ts`.
+- **There are nine kinds of question, besides one with typed answers** (`KINDS`, `shared/kinds.ts`; the owner's choice, 29 December 2026, over every one having typed answers, since most shows have
+  nobody leaving). One with typed answers has no kind saved, as they all were before. What a guess has to be, who was closest and how to say it are all in `shared/questions.ts`
+  (`givenFrom`, `offBy`, `closest`, `scoreText`), and what's tapped to answer one is in `web/src/kinds.tsx`. A new kind goes through each of those, `revealOf`, and `guessOn` in
+  `server/src/cast.ts`, and gets a case in `server/test/kinds.test.ts`.
+  - When two people leave, naming either is right (the owner's choice, 29 December 2026, over having to name both). The same goes for every kind where one person is picked.
+  - What somebody wrote in their own words is as much their answer as a pick is, and `questionsFor` holds it back the same way. They're voted on with or without a prize.
+  - What was marked with "Just happened", or counted by the app, gives away what happened. It's only told to whoever marked it, and to anyone who has seen it, for saying what happened.
+  - What suits a show comes from what the lookup says it is (`suits`), and never from what has happened in it. The names it fills in can give away who turns up later, so
+    that's a button with a warning.
+  - A page from before there were kinds gets numbers as answers to pick from, and isn't told of the ones in people's own words (`KNOWS_KINDS`), because it would have nowhere to type.
 - **One question for each title is for its prize, which is the only thing anybody wins** (`server/src/prizes.ts`; the owner's choice, 27 December 2026). It's something to
   hold from that show's set, marked `prize` in `shared/outfit.ts`, and only whoever won it can have it on. What's saved is what they guessed right
   about, never the thing, so it can be won before there's a prize, and it's theirs once one is drawn. A new set gets a prize that looks like a better one of something
@@ -40,17 +51,17 @@ paths:
   won, so anyone who hasn't looked yet sees what they had on before it (`had_on`).
 - **The prize always goes to somebody, as long as anybody guessed** (`closest`, `shared/questions.ts`; the owner's choice, 27 December 2026, over nobody winning it unless they
   got all of it right). Everyone who got all of it right wins. When nobody did, it's whoever got the most right, and when that's a tie, everyone votes on who gets it (over
-  all of them sharing it, and over whoever says what happened also saying who was closest). With only one answer to pick, every wrong guess is as wrong as the next, so everyone
+  all of them sharing it, and over whoever says what happened also saying who was closest). Where a guess is only right or wrong, every wrong one is as wrong as the next, so everyone
   who guessed is tied. Nobody votes for themselves, so between two it's up to the others. It ends once everyone has voted or `VOTE_DAYS` have gone by (`settlePrizes`,
   `server/src/questions.ts`), and when the vote is a tie too, they all win. How somebody voted is never told to anyone else. That there's a vote at all says nobody was right, so nobody
   hears of one before they've looked at what happened, and who won is a second thing to look at (`opened`, 1 and then 2).
 - **A show's questions are split by when everyone finds out**: "Every episode" and "The whole season" (`ShowQuestions`, `web/src/screens/Title.tsx`; the owner's choice, 29 December 2026). A season
   question (`season`) asks nobody what happened until the show is over, though anyone can still say once it's locked, and a show's prize question is always one. The ones the code
   calls weekly are "Episode questions" on screen, because a group can watch more than once a week.
-- **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions asked by nobody, one of each for the next
+- **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions of any kind, asked by nobody, one of each for the next
   episode, and they never send a message. Who holds the item is never saved: it's worked out from the answers each person has looked at, so someone who's
   behind still sees who had it. Each show words the one that passes the item itself (the owner's choice, 27 December
-  2026). Their answers list everyone, and `Weekly.gone` hides who has left (only answers to a question marked `leaves`), again only as far as that person has looked.
+  2026), and any kind can be it. Their answers list everyone, and `Weekly.gone` hides who has left (only answers to one of the kind `leaves`), again only as far as that person has looked.
 - **Each show's passed item is drawn by hand, for the other hand** (`web/src/passed.ts`, named in `ITEMS`; the owner's choice, 27 December 2026, over a
   season-long collection, and over the app or AI making them). A new set gets one, though often only a few episodes in, and until then it's a mystery box.
   Each does something of its own when it's tapped on Now, on every phone (`web/src/passing.ts`), so a new one needs that too. It's drawn at rest, with no

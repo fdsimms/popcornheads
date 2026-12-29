@@ -11,6 +11,7 @@ import type { Device, Push, PushSender } from "../src/push.ts";
 import { sweepVotes } from "../src/questions.ts";
 import { type GameFacts, type ShowFacts, type Similar, type Sources, gameFacts, showFacts } from "../src/sources.ts";
 import { lookUp } from "../src/track.ts";
+import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { State, MoreAbout } from "../../shared/types.ts";
 
@@ -141,7 +142,7 @@ export async function setup(start = "2026-12-01T17:00:00Z", { files, lookAt }: {
   const device = () => {
     let cookie = "";
     const raw = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
-      const res = await app.request(path, { method, headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(cookie ? { Cookie: cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await app.request(path, { method, headers: { [KNOWS_KINDS]: "1", ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(cookie ? { Cookie: cookie } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
       const set = res.headers.get("set-cookie");
       if (set) cookie = set.split(";")[0];
       return res;

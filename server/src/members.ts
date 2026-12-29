@@ -4,7 +4,7 @@ import { HttpError } from "./errors.ts";
 import { count, without, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
 import { before, checkWon } from "./prizes.ts";
-import { settlePrizes } from "./questions.ts";
+import { nameNew, settlePrizes } from "./questions.ts";
 import { type GroupRow, type PersonRow, getGroup, outfitsOf, playsOnOf, getPeople, servicesOf } from "./rows.ts";
 import { isZone } from "./time.ts";
 import { BOXES, freeBoxes } from "../../shared/boxes.ts";
@@ -109,6 +109,7 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
   db.prepare("INSERT INTO people (id, group_id, name, household, seat, box, outfit, email, joined_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     id, groupId, name, household, (people.at(-1)?.seat ?? -1) + 1, box, outfit, email, now.toISOString(),
   );
+  nameNew(db, groupId, id);
   useUp(db, email);
   return id;
 }

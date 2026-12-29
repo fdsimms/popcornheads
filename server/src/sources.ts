@@ -23,7 +23,11 @@ export interface ShowFacts {
   genres: string[];
   /** The day it first aired. */
   premiered: string | null;
+  /** What TVmaze calls it: "Scripted", "Reality", "Animation" and so on. Empty when it doesn't say. */
+  type: string;
   cast: string[];
+  /** The parts they play. Anyone can be in it, from any season. */
+  characters: string[];
   seasons: (SeasonFacts & { about: string; /** How long an episode of it usually is. */ minutes: number | null; /** Specials left out. A name is empty while there's none, or when it's only the number again. */ episodes: { number: number; name: string; on: string | null }[] })[];
 }
 export interface GameFacts {
@@ -172,7 +176,9 @@ export function showFacts(s: any): ShowFacts {
     about: blurb(s.summary),
     genres: (s.genres ?? []).map(String),
     premiered: s.premiered || null,
+    type: String(s.type ?? ""),
     cast: [...new Set(((s._embedded?.cast ?? []) as any[]).map((c) => String(c.person?.name ?? "")).filter(Boolean))],
+    characters: [...new Set(((s._embedded?.cast ?? []) as any[]).map((c) => String(c.character?.name ?? "")).filter(Boolean))],
     seasons: ((s._embedded?.seasons ?? []) as any[])
       .filter((x) => Number.isInteger(x.number) && x.number > 0)
       .map((x) => ({

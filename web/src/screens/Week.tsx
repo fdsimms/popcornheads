@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useApp } from "../app.tsx";
-import { Picks, noneOf, titleIn } from "../asking.tsx";
+import { titleIn } from "../asking.tsx";
+import { Answering, HowTo } from "../kinds.tsx";
 import { go } from "../route.tsx";
 import { Back, Page, title } from "../ui.tsx";
-import { isRight, locksText } from "../../../shared/questions.ts";
+import { prizeWords } from "../../../shared/kinds.ts";
+import { type Put, isSaved, locksText, putFor, sendOf } from "../../../shared/questions.ts";
 import { listText } from "../../../shared/rules.ts";
 import { itemName, itemOn } from "../../../shared/weekly.ts";
 
@@ -11,8 +13,9 @@ import { itemName, itemOn } from "../../../shared/weekly.ts";
 export function Week({ id, episode }: { id: string; episode: number }) {
   const { s, act, busy, say, name } = useApp();
   const t = titleIn(s, id);
-  const open = s.questions.filter((q) => q.title === id && q.locks === episode && q.weekly && !q.locked && !q.answered);
-  const [mine, setMine] = useState<Record<string, number[]>>({});
+  // The one for the item goes first, as it does where they're set up.
+  const open = s.questions.filter((q) => q.title === id && q.locks === episode && q.weekly && !q.locked && !q.answered).sort((a, b) => +b.weekly!.pass - +a.weekly!.pass);
+  const [mine, setMine] = useState<Record<string, Put>>({});
   if (!t || !open.length) {
     return (
       <Page of={t}>
@@ -21,12 +24,15 @@ export function Week({ id, episode }: { id: string; episode: number }) {
       </Page>
     );
   }
-  const picksFor = (q: (typeof open)[number]) => mine[q.id] ?? q.mine;
-  const changed = open.filter((q) => { const picks = picksFor(q); return picks && !(q.mine && isRight(picks, q.mine)); });
+  const has = (q: (typeof open)[number]) => (q.id in mine ? mine[q.id] : putFor(q, false));
+  const changed = open.filter((q) => sendOf(q, has(q), false) && !isSaved(q, has(q), false));
+  // One that's only started isn't left out without a word: it says how many more to pick, and nothing is saved before that.
+  const partly = open.some((q) => has(q) !== null && has(q) !== "" && !sendOf(q, has(q), false));
+  const passes = open.find((q) => q.weekly!.pass);
   const item = itemName(itemOn(t));
   const holders = s.people.filter((p) => p.left === itemOn(t));
   const save = async () => {
-    for (const q of changed) if (!(await act(`/questions/${q.id}/guess`, { picks: picksFor(q) }))) return;
+    for (const q of changed) if (!(await act(`/questions/${q.id}/guess`, sendOf(q, has(q), false)!))) return;
     say(changed.length === 1 ? "Your guess is saved." : "Your guesses are saved.");
     go("/");
   };
@@ -38,22 +44,22 @@ export function Week({ id, episode }: { id: string; episode: number }) {
           <span className="b">{title(t)}</span>
           <span>Locks {locksText(t.kind, episode)}</span>
         </div>
-        {open.some((q) => q.weekly!.pass) && (
+        {passes && (
           <div className="note tight">
             <span className="b">{holders.length ? `${listText(holders.map((p) => name(p.id)))} ${holders.length > 1 || holders[0].id === s.me.id ? "have" : "has"} the ${item}` : `Nobody has the ${item} yet`}</span>
-            <span>Get “{open.find((q) => q.weekly!.pass)!.words}” right to take it</span>
+            <span>{prizeWords(passes.kind ?? null, true).win} on “{passes.words}” to take it</span>
           </div>
         )}
         {open.map((q) => (
           <section key={q.id} className="stack">
             <div className="lines">
               <h2>{q.words}</h2>
-              <span>{q.one ? "Pick one" : "Pick everyone you think it will be"}</span>
+              <HowTo q={q} />
             </div>
-            <Picks label={q.words} choices={q.choices} one={q.one} picks={picksFor(q)} onPick={(picks) => setMine({ ...mine, [q.id]: picks })} none={noneOf(q)} gone={q.weekly!.gone} />
+            <Answering q={q} put={has(q)} onPut={(put) => setMine({ ...mine, [q.id]: put })} />
           </section>
         ))}
-        <button className="btn main tall" disabled={busy || !changed.length} onClick={() => void save()}>Save my guesses</button>
+        <button className="btn main tall" disabled={busy || partly || !changed.length} onClick={() => void save()}>Save my guesses</button>
         <p>You can change them until they lock. Nobody sees yours until then.</p>
       </main>
     </Page>

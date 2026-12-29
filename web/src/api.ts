@@ -1,4 +1,5 @@
 import { BASE } from "./route.tsx";
+import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import { readAnswer } from "../../shared/outfit.ts";
 
 // Talks to the server. An error's message is written for a person and is shown as it is.
@@ -20,7 +21,7 @@ export async function api<T>(method: "GET" | "POST", path: string, body?: unknow
   try {
     res = await fetch(addressOf(path), {
       method,
-      headers: method === "POST" ? { "Content-Type": "application/json" } : undefined,
+      headers: { [KNOWS_KINDS]: "1", ...(method === "POST" ? { "Content-Type": "application/json" } : {}) },
       body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
       signal: AbortSignal.timeout(20_000),
       keepalive: last,

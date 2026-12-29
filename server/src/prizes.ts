@@ -3,7 +3,6 @@ import { HttpError } from "./errors.ts";
 import type { Ctx } from "./context.ts";
 import { type PersonRow, type TitleRow, getPeople, outfitsOf } from "./rows.ts";
 import { type Outfit, type Part, type ShowId, prizesOn, putBack, savedOutfit, setsOut, showFor } from "../../shared/outfit.ts";
-import { pickedText } from "../../shared/questions.ts";
 import type { Kind, Prize } from "../../shared/types.ts";
 
 // What people have won by having the closest guess (questions.ts). It's kept as what it was about and not as something to wear, so winning works
@@ -79,14 +78,13 @@ export function before(me: PersonRow, next: Outfit): string {
 
 /**
  * Gives a question's prize to whoever won it, which is nobody while that's being voted on. When what happened has been corrected, whoever hasn't won
- * it anymore loses it, and has back on what they were wearing before.
+ * it anymore loses it, and has back on what they were wearing before. `guessed` is what somebody's guess was, in words.
  */
-export function giveOut(ctx: Ctx, q: { id: string; words: string; choices: string }, t: TitleRow, won: string[]) {
-  const { db } = ctx, choices = JSON.parse(q.choices) as string[];
+export function giveOut(ctx: Ctx, q: { id: string; words: string }, t: TitleRow, won: string[], guessed: (person: string) => string[]) {
+  const { db } = ctx;
   db.prepare("DELETE FROM prizes WHERE question_id = ? AND person_id NOT IN (SELECT value FROM json_each(?))").run(q.id, JSON.stringify(won));
-  const guess = db.prepare("SELECT picks FROM guesses WHERE question_id = ? AND person_id = ?");
   const add = db.prepare("INSERT OR IGNORE INTO prizes (id, person_id, question_id, kind, name, words, picked, won_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-  for (const id of won) add.run(newId(), id, q.id, t.kind, t.name, q.words, JSON.stringify(pickedText(JSON.parse((guess.get(q.id, id) as { picks: string }).picks) as number[], choices)), ctx.today);
+  for (const id of won) add.run(newId(), id, q.id, t.kind, t.name, q.words, JSON.stringify(guessed(id)), ctx.today);
   // Everything anyone still has, whoever knows about it.
   const left = db.prepare("SELECT z.* FROM prizes z JOIN people p ON p.id = z.person_id WHERE p.group_id = ?").all(ctx.group.id) as unknown as PrizeRow[];
   for (const p of getPeople(db, ctx.group.id)) {

@@ -4,6 +4,7 @@ import { createDemo, createDemos } from "../src/demo.ts";
 import { getPeople } from "../src/rows.ts";
 import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, SINCE, TONIGHT, WONDERS } from "../src/script.ts";
 import { uproars } from "../../shared/acting.ts";
+import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import { AFTER, MOST_AFTER, MOST_GUESS, MOST_PIECES, MOST_WORDS, reactionsOn } from "../../shared/talk.ts";
 import { COUNTDOWN, readTime } from "../../shared/together.ts";
 import { type Volley, tapped } from "../../shared/thrown.ts";
@@ -18,7 +19,7 @@ async function demo(start = "2026-12-01T17:00:00Z", own_countdown = 0) {
   const a = await setup(start);
   const d = createDemo({ sources: a.sources, webUrl: WEB, now: a.now }, getPeople(a.db, a.group)[0], { tz: "America/New_York", own_countdown });
   open.push(() => d.stop());
-  const headers = { Cookie: `${DEMO_COOKIE}=${d.key}`, "Content-Type": "application/json" };
+  const headers = { Cookie: `${DEMO_COOKIE}=${d.key}`, "Content-Type": "application/json", [KNOWS_KINDS]: "1" };
   const state = async () => (await (await d.app.request("/api/state", { headers })).json()) as State;
   const post = async (path: string, body: unknown = {}) => {
     const res = await d.app.request(`/api${path}`, { method: "POST", headers, body: JSON.stringify(body) });
@@ -324,14 +325,14 @@ describe("the pretend people", () => {
     const a = await demo();
     const find = async (words: string) => (await a.state()).questions.find((q) => q.words === words)!;
     const [prize, old, small] = ASKED;
-    expect((await a.state()).questions.map((q) => [q.mine, q.locked, q.answered])).toEqual([[null, null, false], [old.guesses[3], "all", true], [null, null, false]]);
+    expect((await a.state()).questions.map((q) => [q.mine, q.locked, q.answered])).toEqual([[null, null, false], [old.guesses[3], "all", true], [null, null, false], [null, null, false]]);
     await a.post(`/questions/${(await find(old.words)).id}/look`);
     expect(await find(old.words)).toMatchObject({ answer: old.happened, mine: old.happened });
     await a.post(`/questions/${(await find(prize.words)).id}/guess`, { picks: prize.happened });
     // One of yours, for all of them to guess on.
     await a.post(`/titles/${a.title}/ask`, { words: "Does the dog keep the tie on?", choices: ["Yes", "No"], one: true, locks: 8, prize: false });
     await a.wait(8);
-    expect((await a.state()).questions.map((q) => q.guessed.length)).toEqual([4, 4, 3, 3]);
+    expect((await a.state()).questions.map((q) => q.guessed.length)).toEqual([4, 4, 3, 3, 3]);
     await a.post("/progress", { watched: 7 });
     await a.wait(5);
     expect(await find(small.words)).toMatchObject({ answered: true, answer: null });
@@ -348,6 +349,27 @@ describe("the pretend people", () => {
     expect(s.prizes.filter((p) => p.person === s.me.id)).toMatchObject([{ name: "Magnolia Motel", picked: ["The clerk", "The dog"] }]);
     const { outfit } = s.people.find((p) => p.id === s.me.id)!;
     await a.post("/me", { outfit: { ...outfit, hand: "gold-key" } });
+  });
+  it("answer every kind of question you ask, and vote on whose words were the closest", async () => {
+    const a = await demo();
+    const choices = ["The clerk", "The sister", "The man from Ohio", "The dog"];
+    for (const kind of ["many", "when", "us", "two"]) await a.post(`/titles/${a.title}/ask`, { words: `About ${kind}?`, kind, choices, locks: 7, prize: false });
+    await a.wait(10);
+    const of = (s: State, kind: string) => s.questions.find((q) => q.words === `About ${kind}?`)!;
+    let s = await a.state();
+    expect(["many", "when", "us", "two"].map((k) => of(s, k).guessed.length)).toEqual([3, 3, 3, 3]);
+    const last = () => a.state().then((x) => x.questions.find((q) => q.words === "What's the last line?")!), { id } = await last();
+    await a.post(`/questions/${id}/guess`, { wrote: "Who let the dog in?" });
+    await a.post("/progress", { watched: 8 });
+    await a.wait(5);
+    await a.post(`/questions/${id}/look`);
+    s = await a.state();
+    expect(s.questions.find((q) => q.id === id)).toMatchObject({ wrote: { happened: "Stay. Good boy." }, vote: { mine: null }, won: null });
+    await a.wait(15);
+    expect((await last()).vote!.voted).toHaveLength(3);
+    await a.post(`/questions/${id}/vote`, { person: a.id("Gus") });
+    // The others vote for whoever they like, so it can be anyone.
+    expect([(await last()).vote, (await last()).won!.length > 0]).toEqual([null, true]);
   });
   it("vote on who gets the prize when it's a tie", async () => {
     // One of them guesses at random. With this it's none of them, which is two of four right, as Olive's is and yours will be.
