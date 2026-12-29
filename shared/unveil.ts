@@ -58,7 +58,7 @@ export const FADES = 0.15;
 /** How long something takes to come up, before it does what it does when it's tapped. */
 export const COMES_UP = 0.7;
 /** How long it takes to look from one part to the next. */
-export const TURNS = 0.7;
+const TURNS = 0.95;
 /** The most parts to look at one by one. */
 const MOST = 3;
 /** With nothing there yet, they look around the place itself, from one side to the other. */
@@ -93,7 +93,7 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
   }
   // The doors open soon after the last knock, and the name is up while everyone goes through them, so there's never a wait with nothing moving.
   const doors = way === "doors", opens = doors ? KNOCKS[2] + 0.55 : 2.95;
-  let at = opens + (doors ? 2.75 : 0.95);
+  let at = opens + (doors ? 2.4 : 0.95);
   const walks: Plan["walks"] = doors ? [[opens + 0.7, at]] : [];
   const stops = partsOf(things).map(({ ids, ...part }, n): Stop => {
     const from = at, until = from + (ids.length ? 1 + (ids.length - 1) * 0.3 : 0.35);
@@ -103,15 +103,28 @@ export function planOf(way: Way, things: readonly Placed[], people: number): Pla
     return { ...part, ids, at: from, until };
   });
   const back = at + 0.2, inside = doors ? each(back, 0.07, 0.3) : each(back - 0.4, 0.13, 0.8), cheers = back + (doors ? 0.85 : 0.75), shrinks = cheers + 1.15;
-  return { leaves: doors ? [] : each(0.5, 0.17, 0.9), walks, title: doors ? [opens + 0.75, opens + 2.05] : [1.45, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS + FADES };
+  return { leaves: doors ? [] : each(0.5, 0.17, 0.9), walks, title: doors ? [opens + 0.75, opens + 1.85] : [1.45, opens], opens, stops, up, back, inside, cheers, shrinks, ends: shrinks + GROWS + FADES };
 }
 
 const between = (low: number, v: number, high: number) => Math.min(high, Math.max(low, v));
+/** How far along something is that starts and stops gently. */
+const gently = (u: number) => { const v = between(0, u, 1); return v * v * (3 - 2 * v); };
+/** Where all of the picture is: how far over and down it goes, and how much bigger it is. */
+export interface View { x: number; y: number; z: number }
 /** What's straight ahead through the doors. */
 export const AHEAD: Part = { left: 214, right: 554, top: -340, foot: -50 };
 /** Where all of the picture goes for one part of it to be in the middle of a window, and how much bigger it gets. The window is never wider or taller than what's drawn. `most` is how much bigger it can get, and `row` is how much of the bottom of it people are standing in front of. */
-export function lookAt(part: Part, w: number, h: number, { closer = 1, row = 0, most = 2.6 }: { closer?: number; row?: number; most?: number } = {}): { x: number; y: number; z: number } {
+export function lookAt(part: Part, w: number, h: number, { closer = 1, row = 0, most = 2.6 }: { closer?: number; row?: number; most?: number } = {}): View {
   const k = Math.min(w / WIDE, h / TALL), z = between(1, Math.min((w * 0.9) / ((part.right - part.left) * k), (h * 0.5) / ((part.foot - part.top) * k)), most) * closer;
   const x = w / 2 + ((part.left + part.right) / 2 - WIDE / 2) * k, y = h + ((part.top + part.foot) / 2) * k;
   return { x: between(w - w * z, w / 2 - x * z, 0), y: between(h - h * z, (h - row) * 0.56 - y * z, 0), z };
+}
+/** How long before they've stopped walking straight ahead they start to turn, and how long after it they're still going. */
+const BENDS = 0.55;
+/** Where it's at while everyone goes in through the doors, at any time from when those open until they've got to the first stop: straight ahead, `closer` all the time, and over to the `first` stop
+ * in the same go. It never stands still in between, or everyone hops along for a moment while the room doesn't move, and then it jerks to the side. */
+export function goingIn({ opens, stops }: Pick<Plan, "opens" | "stops">, ahead: View, closer: View, first: View, t: number): View {
+  const there = stops[0].at, turns = there - TURNS, on = gently((t - opens) / (turns + BENDS - opens)), over = gently((t - turns + BENDS) / (TURNS + BENDS));
+  const at = (k: keyof View) => ahead[k] + (closer[k] - ahead[k]) * on + (first[k] - closer[k]) * over;
+  return { x: at("x"), y: at("y"), z: at("z") };
 }

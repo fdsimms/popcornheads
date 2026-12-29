@@ -175,6 +175,7 @@ export class Stage {
   /** How tall the window is. */
   tall = 0;
   private frame = 0;
+  private covered = false;
   private last = 0;
   private timers: number[] = [];
 
@@ -262,8 +263,15 @@ export class Stage {
 
   // ===== Drawing =====
 
+  /** While something plays over the whole page (unveiling.tsx), nothing under it moves, as when the page can't be seen. What's in the air goes on from there after. */
+  cover(on: boolean) {
+    this.covered = on;
+    if (!on) return this.wake();
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
   wake() {
-    if (this.frame) return;
+    if (this.frame || this.covered) return;
     this.toss.still = less.matches;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.next);
