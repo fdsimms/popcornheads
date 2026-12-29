@@ -335,6 +335,20 @@ body:has(.scenery.full) .nav { display: none; }
 /* The ground goes on below everyone, so the tray and what waits in its corner (tools.tsx) aren't over anybody, and popcorn lands at their feet. */
 .poster:has(> .scenery.full) { --ledge: calc(56px + var(--below)); }
 .scenery.full { bottom: var(--ledge); }
+/* Changing it in full screen (fullArranging.tsx). The buttons are on the picture, so everyone stays in view. */
+.full-done, .full-add { position: absolute; z-index: 1; top: calc(0.6rem + var(--notch)); }
+.full-done { right: calc(0.6rem + env(safe-area-inset-right)); }
+.full-add { left: calc(0.6rem + env(safe-area-inset-left)); }
+.full-add.btn:not(.main), .full-handling > .btn { background: var(--paper); color: var(--on-paper); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
+/* Between what's placed and the boxes when it's upright, and under the top buttons when there's no room for that. */
+.full-handling { position: absolute; z-index: 1; left: 0.6rem; right: 0.6rem; top: calc(4rem + var(--notch)); display: flex; justify-content: center; gap: 0.5rem; pointer-events: none; }
+.full-handling > * { min-width: 0; pointer-events: auto; }
+@media (max-aspect-ratio: 3/4) { .full-handling { top: 57%; } }
+.full-sheet { position: absolute; z-index: 2; left: 0.5rem; right: 0.5rem; bottom: calc(0.5rem + env(safe-area-inset-bottom)); max-width: 34rem; max-height: 65%; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain; padding: 1rem; border-radius: 24px; background: var(--page); color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+.full-sheet h2 { outline: none; }
+.full-sheet > .row { align-items: center; justify-content: space-between; }
+/* The toolbox, and a tool that's out, are in the corner that the sheet fills. */
+body:has(.full-sheet) :is(.traybox, .toolroom) { display: none; }
 /* A phone picks the color behind its clock from the color at the top. */
 .poster:has(> .scenery.full) > .backdrop { position: absolute; inset: 0; background: var(--sky); }
 .poster:has(> .scenery.full) > .backdrop::before { content: ""; position: absolute; inset: 50% 0 0; background: var(--ground); }
