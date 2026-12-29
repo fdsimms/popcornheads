@@ -519,6 +519,7 @@ export function createApp(deps: Deps) {
   change("/round/pick", (ctx, b) => act.pick(ctx, b.title));
   change("/round/pass", (ctx) => act.passTurn(ctx));
   change("/round/again", (ctx) => act.voteAgain(ctx));
+  change("/round/off", (ctx) => act.callOffVote(ctx));
 
   // Nights
   change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));

@@ -7,7 +7,7 @@ import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pace, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -27,8 +27,7 @@ export const count = (value: unknown, min: number, max: number): number | null =
 
 const naming = (t: TitleRow) => ({ name: t.name, season: t.season });
 const shaped = (t: TitleRow) => ({ kind: t.kind, episodes: t.episodes, perNight: t.per_night });
-/** A game has no episodes, so how far along it is goes by nights, one at a time. */
-const pace = (t: TitleRow) => (t.kind === "game" ? { episodes: t.nights, perNight: 1 } : shaped(t));
+const paceOf = (t: TitleRow) => pace({ ...shaped(t), nights: t.nights });
 
 // ===== The shelf =====
 
@@ -275,7 +274,7 @@ export function logProgress(ctx: Ctx, watched: unknown) {
     endNights(ctx);
     if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx);
     if (n <= t.watched) return;
-    if (halfway(pace(t), n)) {
+    if (halfway(paceOf(t), n)) {
       const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
       tell(ctx, everyone(ctx).filter((p) => !has.has(p.id)), {
         about: `idea:${t.id}`,
@@ -285,7 +284,7 @@ export function logProgress(ctx: Ctx, watched: unknown) {
         path: "/shelf",
       });
     }
-    if (nearlyDone(pace(t), n) && !getRound(db, group.id) && votable(ctx).length) {
+    if (nearlyDone(paceOf(t), n) && !getRound(db, group.id) && votable(ctx).length) {
       const left = (t.episodes ?? 0) - n;
       startRound(ctx, t.kind === "game" ? "You're nearly done." : left === 1 ? "One episode left." : `${left} episodes left.`);
     }
@@ -488,6 +487,22 @@ export function voteAgain(ctx: Ctx) {
     if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
     ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
     startRound(ctx, "We're voting again.");
+  });
+}
+
+/**
+ * Drops a vote about what comes after what's on, for one nobody meant to open yet. Anyone in the group can (the owner's choice, 29 December 2026,
+ * over only whoever opened it). With nothing on, the vote is how the next thing gets chosen, so it stays.
+ */
+export function callOffVote(ctx: Ctx) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const r = openRound(ctx);
+    if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
+    if (!getNow(db, group.id)) throw new HttpError(409, "Nothing is on, so this vote is for what you do next. Finish it or vote again.");
+    db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
+    // Whatever hasn't been sent about it would be about a vote that's gone.
+    db.prepare("DELETE FROM notices WHERE sent_at IS NULL AND (about = ? OR about LIKE ?)").run(`vote:${r.id}`, `turn:${r.id}:%`);
   });
 }
 
