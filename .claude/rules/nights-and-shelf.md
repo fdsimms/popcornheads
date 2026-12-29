@@ -61,14 +61,18 @@ paths:
   (`WhereOnPick`; the owner's choice, 28 December 2026, over buttons and a text box).
 - **A pasted name is never added on a guess** (`bestMatch`, `shared/paste.ts`). When it could be more than one thing, the person says which.
   Every line ends up added, left out by them, or still on the screen.
-- **More than one thing can be on** (the owner's choice, 28 December 2026, over one at a time). Only one is up front (`status` `now`), and that one has the picture,
-  the scenery, the nights and the vote's "what's next". The others are `aside`, under Also on (`web/src/alsoOn.tsx`; the owner's choice, the same day, over a tab for each
-  and over equal cards). Adding to Now (`addToNow`) while one is up front puts the new one under Also on and leaves the front one where it is (the owner's choice, 29 December 2026). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
-  Taking a break (`takeBreak`) sets the front one aside with nothing in its place, for a show between halves of a season.
-  When it's back is looked up from TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
+- **More than one thing can be on** (the owner's choice, 28 December 2026, over one at a time), **and each night is for one of them** (`nights.title_id`; the owner's choice,
+  29 December 2026, over every night being for the one up front, and over each show having a regular night). One is pinned to the top (`status` `now`), which only gives the page its
+  picture and scenery: pinning (`startWatching`, "Pin to top", the owner's words over "Switch" and "Move to Now") moves no nights and tells nobody. The others are `aside`, on Now under Also
+  watching, Also playing and On hiatus (`web/src/alsoOn.tsx`; the owner's choice, over a tab for each and over equal cards). Each has one set night at a time, and a new one takes its
+  place (`setNight`). Nights asked about are settled for each thing by itself (`settleNights`). Adding to Now while one is pinned leaves it where it is. Finishing or a break only calls
+  off that one's nights, and what the vote picked takes the place of whatever finishes next, pinned or not. So anything about a night reads the night's title, never the pinned one.
+- **On hiatus is a break somebody took (`titles.on_break`), or a day or month to come when it's back with no other season of it still to watch** (`onHiatus`, `server/src/views.ts`;
+  the owner's choice, 29 December 2026). On the day, it's simply on again. Its cards have no button (the owner's choice, over cards like the others). When it's back is looked up from
+  TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
 - **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
   not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
-- **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what's on waits. It isn't deleted when the show is finished or another night is
+- **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what it was for waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.

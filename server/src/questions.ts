@@ -153,7 +153,7 @@ export function hasSeenOne(ctx: Ctx, t: TitleRow, n: number): boolean {
 export const waits = (ctx: Ctx, t: TitleRow, q: Pick<QuestionRow, "by_id" | "asked_after">) => q.by_id !== ctx.me!.id && behindOn(ctx, t, q.asked_after) !== null;
 
 /** Everything there is to ask about: what's on, and what a coming night is for instead. */
-const askable = (ctx: Ctx, t: TitleRow | undefined): t is TitleRow => !!t && (t.status === "now" || booked(ctx.db, ctx.group.id).has(t.id));
+const askable = (ctx: Ctx, t: TitleRow | undefined): t is TitleRow => !!t && (t.status === "now" || (t.status === "aside" && !t.on_break) || booked(ctx.db, ctx.group.id).has(t.id));
 const allTitles = (ctx: Ctx) => (ctx.db.prepare("SELECT DISTINCT t.id FROM titles t JOIN questions q ON q.title_id = t.id WHERE t.group_id = ? ORDER BY t.rowid").all(ctx.group.id) as { id: string }[]).map((x) => getTitle(ctx.db, ctx.group.id, x.id)!);
 
 /** One question, for whoever is asking to do something with it. One they shouldn't know about yet isn't there. */

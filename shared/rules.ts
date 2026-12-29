@@ -165,7 +165,11 @@ export const oneNight = (t: Pick<Title, "kind" | "nights">) => t.kind === "movie
 /** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
 export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
 /** The ideas a vote would be on: everything on the shelf that's out, and isn't set for a night already. */
-export const upForVote = (s: Pick<State, "shelf" | "night" | "after">): Title[] => s.shelf.filter((t) => !t.notOut && !nightFor([s.night, s.after], t.id));
+export const upForVote = (s: Pick<State, "shelf" | "coming">): Title[] => s.shelf.filter((t) => !t.notOut && !nightFor(s.coming, t.id));
+/** What's on: the pinned one, and everything else that isn't on hiatus. */
+export const onList = (s: Pick<State, "now" | "aside">): Title[] => [...(s.now ? [s.now] : []), ...s.aside.filter((t) => !t.hiatus)];
+/** What a vote comes after, when that's one thing that can be named: the pinned one, with nothing else on. */
+export const onlyOn = (s: Pick<State, "now" | "aside">): Title | null => (onList(s).length === 1 ? s.now : null);
 
 // ===== What they're watching =====
 

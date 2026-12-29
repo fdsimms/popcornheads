@@ -29,7 +29,7 @@ function here(ctx: Ctx): TitleRow | null {
   return t && itemOf(ctx, t) === "scroll" ? t : null;
 }
 const isOver = (ctx: Ctx, t: TitleRow, x: ExileRow) =>
-  t.watched > x.upto || [...nightsIn(ctx.db, ctx.group.id, "set"), ...nightsIn(ctx.db, ctx.group.id, "done")].some((n) => hasBegun(ctx, n) && instantOf(n.on_date, n.at_time, ctx.group.tz) > new Date(x.at));
+  t.watched > x.upto || [...nightsIn(ctx.db, ctx.group.id, "set"), ...nightsIn(ctx.db, ctx.group.id, "done")].some((n) => n.title_id === t.id && hasBegun(ctx, n) && instantOf(n.on_date, n.at_time, ctx.group.tz) > new Date(x.at));
 
 /**
  * Who's on the island now, as far as I can know. There's only ever one: whoever was voted off last. An earlier one comes back for that, rather than the
@@ -59,7 +59,7 @@ export function voteOff(ctx: Ctx, who: unknown) {
     const p = everyone(ctx).find((x) => x.id === who);
     if (!p) throw new HttpError(404, "That person isn't here anymore.");
     if (exileOn(ctx)?.who === p.id) throw new HttpError(409, `${p.name} has been voted off already. Pick someone else.`);
-    const tonight = nightsIn(ctx.db, ctx.group.id, "set").filter((n) => !n.instead_id && hasBegun(ctx, n));
+    const tonight = nightsIn(ctx.db, ctx.group.id, "set").filter((n) => n.title_id === t.id && !n.instead_id && hasBegun(ctx, n));
     const upto = Math.max(begunTo(ctx, t), ...tonight.map((n) => t.watched + perNightOn(t, n)));
     ctx.db.prepare("INSERT INTO exiles (question_id, by_id, who_id, upto, at) VALUES (?, ?, ?, ?, ?)").run(held.question, me, p.id, upto, ctx.now.toISOString());
   });

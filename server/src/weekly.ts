@@ -46,7 +46,7 @@ const keyOf = (a: StoredAsk) => (a.pass ? "home" : a.id);
 const typedFor = (s: Stored, a: WeeklyAsk) => (a.kind === "list" ? a.list : s.people);
 
 const on = (ctx: Ctx) => ctx.db.prepare("SELECT * FROM titles WHERE group_id = ? ORDER BY rowid").all(ctx.group.id) as unknown as TitleRow[];
-const isOn = (ctx: Ctx, t: TitleRow) => t.status === "now" || booked(ctx.db, ctx.group.id).has(t.id);
+const isOn = (ctx: Ctx, t: TitleRow) => t.status === "now" || (t.status === "aside" && !t.on_break) || booked(ctx.db, ctx.group.id).has(t.id);
 
 /** Asks what's due about the next episode. Safe to run as often as anyone likes. */
 export function fill(ctx: Ctx) {

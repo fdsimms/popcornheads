@@ -503,18 +503,20 @@ export function createApp(deps: Deps) {
     const done = t && getTitle(db, ctx.group.id, t.id);
     if (done?.status === "done" && done.source_id) lookSoon(ctx, [done.source_id]);
   };
+  /** Which of what's on it's about. A page from before says nothing, and means the pinned one. */
+  const about = (b: Record<string, unknown>) => (typeof b.title === "string" ? b.title : undefined);
   change("/progress", (ctx, b) => {
-    const t = getNow(db, ctx.group.id);
-    act.logProgress(ctx, b.watched);
+    const t = about(b) === undefined ? getNow(db, ctx.group.id) : getTitle(db, ctx.group.id, about(b));
+    act.logProgress(ctx, b.watched, about(b));
     lookPast(ctx, t);
   });
-  change("/break", async (ctx) => {
-    act.takeBreak(ctx);
+  change("/break", async (ctx, b) => {
+    act.takeBreak(ctx, about(b));
     await backSoon(ctx);
   });
   change("/finish", (ctx, b) => {
-    const t = getNow(db, ctx.group.id);
-    act.finish(ctx, b.quit === true);
+    const t = about(b) === undefined ? getNow(db, ctx.group.id) : getTitle(db, ctx.group.id, about(b));
+    act.finish(ctx, b.quit === true, about(b));
     lookPast(ctx, t);
   });
 
@@ -528,7 +530,7 @@ export function createApp(deps: Deps) {
   change("/round/off", (ctx) => act.callOffVote(ctx));
 
   // Nights
-  change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed));
+  change("/nights", (ctx, b) => act.suggest(ctx, b.nights, b.agreed, typeof b.title === "string" ? b.title : undefined));
   // What you have on (busy.ts).
   change("/calendar/link", (ctx, b) => {
     if (!looks.take(ctx.me!.id)) throw new HttpError(429, "Too many tries. Wait an hour, then try again.");
@@ -537,6 +539,7 @@ export function createApp(deps: Deps) {
   change("/calendar/phone", (ctx, b) => busy.keepPhone(ctx, b.events));
   change("/calendar/off", (ctx, b) => busy.disconnect(ctx, b.source));
   change("/nights/answers", (ctx, b) => act.answerNights(ctx, b.answers));
+  change("/nights/:id/answer", (ctx, b, id) => act.answerNight(ctx, id, b.can));
   change("/nights/:id/episodes", (ctx, b, id) => act.planEpisodes(ctx, id, b.episodes));
   change("/nights/:id/remove", (ctx, _b, id) => act.removeNight(ctx, id));
   change("/nights/:id/set", (ctx, _b, id) => act.setNight(ctx, id));

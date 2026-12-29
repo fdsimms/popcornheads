@@ -7,7 +7,7 @@ import { Box } from "../popcorn.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { Back, Meter, Name, Page, People, Poster, Send, Sure, Thumb, inLook, kindText, lengthText, lookOf, title, useByText } from "../ui.tsx";
 import type { Round, Vote as V } from "../../../shared/types.ts";
-import { VOTE_SAYS, listText, upForVote } from "../../../shared/rules.ts";
+import { VOTE_SAYS, listText, onlyOn, upForVote } from "../../../shared/rules.ts";
 
 export function Vote() {
   const { s } = useApp();
@@ -21,7 +21,8 @@ export function Vote() {
 /** What the vote is for, when something is on. */
 function After() {
   const { s } = useApp();
-  return s.now && <p className="b">For after {s.now.name}</p>;
+  const after = onlyOn(s);
+  return after && <p className="b">For after {after.name}</p>;
 }
 
 /** Only while something is on: with nothing on, the vote is how the next thing gets chosen. */
@@ -256,7 +257,7 @@ function Picked({ r }: { r: Round }) {
           <Where t={t} />
         </div>
         <Fix t={t} />
-        {s.now && <p>You'll start it when you finish {title(s.now)}.</p>}
+        {s.now && <p>You'll start it when you finish {onlyOn(s) ? title(s.now) : "something that's on"}.</p>}
         <div className="stack" style={{ marginTop: "auto" }}>
           <Send text={`Next up: ${title(t)}.`} path="/" main={mine} />
           <A href="/" className={`btn${mine ? "" : " main"}`}>Back to Now</A>

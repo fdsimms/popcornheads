@@ -40,7 +40,7 @@ export function Idea({ t }: { t: Title }) {
   const people = useNamed();
   const copies = t.kind === "game" ? copiesText(t.copies, people) : [];
   const adder = person(t.addedBy);
-  const night = nightFor([s.night, s.after], t.id);
+  const night = nightFor(s.coming, t.id);
   // Asked straight away until you've said, since the others are waiting to hear whether you can play it.
   const ask = t.kind === "game" && !(s.me.id in t.copies);
   const waiting = dustyWeeks(t, s.today);
