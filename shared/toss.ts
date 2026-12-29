@@ -1161,8 +1161,9 @@ export class Toss {
       const by = this.at(t, 114, 25);
       return this.light({ kind: "flare", from: by, to: by, takes: 0 });
     }
-    // It leans in toward the middle, never the same way or as high twice. It never goes off past the sides or the top, so it can be seen, and it always goes up.
-    const across = x + (w / 2 - x) * 0.3 + this.between(-70, 70), high = Math.max(58 + this.between(0, 45), y - this.between(250, 345));
+    // It leans in toward the middle, never the same way or as high twice. It stays in from the sides, and high up only the points of the burst pass the top as it opens.
+    // With the page scrolled a little the gun is near the top, so how close to the top it gets is most of how far it goes. It always goes up.
+    const across = x + (w / 2 - x) * 0.3 + this.between(-70, 70), high = Math.max(42 + this.between(0, 25), y - this.between(250, 345));
     this.light({ kind: "flare", from: [x, y], to: [clamp(across, 60, w - 60), Math.min(y - 40, high)], takes: CLIMB });
     t.rockV -= 5;
     t.squashV += 7;
