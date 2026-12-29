@@ -120,7 +120,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
       )}
       {q.prize && <PrizeLine t={t} head="Still to be won" text={q.one ? "It goes to whoever guessed right" : "It goes to whoever got the most right"} />}
       {/* How it all turns out isn't known until it's over, and somebody who's behind doesn't know yet either. */}
-      <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || (q.prize && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
+      <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || ((q.season || q.prize) && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
     </>
   );
@@ -349,7 +349,8 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
     if (q.answer) return [scoreText(q, q.answer) ?? "You didn't guess", ...(q.won ? [] : [!q.vote ? "See who won the prize" : q.vote.voters.includes(s.me.id) && !q.vote.mine ? "Vote on who gets the prize" : "It's a tie, and the voting isn't over"])];
     if (q.answered) return [q.mine ? "See if you were right" : "See what happened"];
     const locks = q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`;
-    return q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    return q.season ? ["The whole season", ...mine] : mine;
   };
   const prize = prizeFor(t);
   return (
@@ -369,7 +370,8 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
         ))}
         {!all.length && !later && <p>Nobody has asked anything about it yet.</p>}
         {canAsk(s, t) && !all.some((q) => q.prize) && !later && <A href={askPath(t, { prize: "", back: here })} className="btn main">Ask the question for its prize</A>}
-        {canAsk(s, t) && <A href={askPath(t, { back: here })} className="btn">Ask a smaller question</A>}
+        {canAsk(s, t) && <A href={askPath(t, { back: here })} className="btn">{t.kind === "show" ? "Ask about one episode" : "Ask a smaller question"}</A>}
+        {canAsk(s, t) && t.kind === "show" && <A href={askPath(t, { season: "", back: here })} className="btn">Ask about the season</A>}
       </main>
     </Page>
   );

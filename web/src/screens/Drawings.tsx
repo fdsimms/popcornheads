@@ -43,7 +43,7 @@ export function Drawings({ id }: { id: string }) {
           ))}
         </ul>
         {missing.length ? <button className="btn main tall" onClick={() => void copy()}>Copy prompt for Claude</button> : <p>All the art is done.</p>}
-        {!t.weekly && s.now?.id === id && <A href={`/weekly/${id}`} className="btn">Set up weekly questions</A>}
+        {!t.weekly && s.now?.id === id && <A href={`/weekly/${id}`} className="btn">Set up episode questions</A>}
         {s.drawings.some((d) => d.title === id) && <button type="button" className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${id}/no-drawings`)) go("/"); }}>Don't remind me about this one</button>}
       </main>
     </Page>
