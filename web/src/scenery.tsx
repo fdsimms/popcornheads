@@ -473,6 +473,7 @@ export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
       <div className="tight">
         <h2 ref={head} tabIndex={-1}>Scenery</h2>
         {!many && how}
+        <p>Everyone in the group sees what you change.</p>
       </div>
       <Backgrounds of={of} />
       {many && <div className="tight"><h3>Things</h3>{how}</div>}
@@ -485,8 +486,11 @@ export function Arranging({ of, unveils }: { of: Scenery; unveils: Unveils }) {
         </div>
       )}
       {later !== null && <CaughtUp t={s.now!} to={later} text={waitingFor(s.now!, later)} />}
-      <p>Everyone in the group sees what you change.</p>
-      <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      {/* Where the tabs are on a phone (the owner's choice from a mock, 29 December 2026, over a bar above them and a button on the picture), because at the
+          end of all this it was easy to miss. */}
+      <div className="done-bar">
+        <button type="button" className="btn main" onClick={() => edit(false)}>Done</button>
+      </div>
       {s.now && !less && <button type="button" className="link" onClick={() => (edit(false), unveils.play())}>{unveils.again}</button>}
     </section>
   );
