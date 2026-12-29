@@ -13,10 +13,10 @@ import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
 import { afterPath, talkPath, thing } from "../saying.tsx";
-import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, Sure, kindText, title } from "../ui.tsx";
 import { Fan, Mark, Prompt, ShowPrompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
-import { Stop } from "./Title.tsx";
+import { stopping } from "./Title.tsx";
 import { titlePath } from "../opening.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
 import { FullArranging } from "../fullArranging.tsx";
@@ -181,7 +181,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
               {once ? "Finish or stop it" : "Update progress"}
             </button>
           )}
-          {open && !asking && once && <Stop t={t} onStop={() => (setOpen(false), void act("/finish", { quit: true }))} />}
+          {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />}
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}

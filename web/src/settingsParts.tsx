@@ -6,6 +6,7 @@ import { Back, ICONS, Icon, Page } from "./ui.tsx";
 import type { Person } from "../../shared/types.ts";
 
 // What Settings and the pages behind it (screens/Settings.tsx, screens/SettingsPages.tsx) are made of: rows on a card, under whoever they're for.
+// The page for one show, game or movie has rows of its own (titleRows.tsx).
 
 /** How far down the list was when a row was tapped, for coming back to the same place. */
 let was = 0;
@@ -42,10 +43,11 @@ export const Standing = ({ people }: { people: Person[] }) => (
 export const Rows = ({ children }: { children: ReactNode }) => <div className="rows">{children}</div>;
 
 /** What a row says: what it is, and how it is now, each on a line of its own. */
-const Said = ({ head, now }: { head: string; now?: string | string[] }) => (
+export const Said = ({ head, now, children }: { head: string; now?: string | string[]; children?: ReactNode }) => (
   <span className="lines">
     <span className="b">{head}</span>
     {(Array.isArray(now) ? now : now === undefined ? [] : [now]).map((x) => <span key={x} className="g">{x || "\u00a0"}</span>)}
+    {children}
   </span>
 );
 /** A row that opens a page. An empty `now` holds the line until there's something to say. `fix` is a button beside it, for something that needs doing. */
@@ -59,9 +61,9 @@ export const Row = ({ to, head, now, fix }: { to: string; head: string; now?: st
   </div>
 );
 /** One that does something right there. */
-export const Does = ({ head, now, icon, onClick }: { head: string; now?: string; icon: string; onClick: () => void }) => (
+export const Does = ({ head, now, icon, disabled, onClick }: { head: string; now?: string; icon: string; disabled?: boolean; onClick: () => void }) => (
   <div>
-    <button type="button" onClick={onClick}>
+    <button type="button" disabled={disabled} onClick={onClick}>
       <Said head={head} now={now} />
       <Icon d={icon} size={20} />
     </button>

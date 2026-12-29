@@ -1,19 +1,20 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { TitleAbout, WhatAbout } from "../about.tsx";
+import { WhatAbout } from "../about.tsx";
 import { api } from "../api.ts";
 import { useApp } from "../app.tsx";
 import { askPath, canAsk, titleIn } from "../asking.tsx";
-import { SeasonSetting } from "../whichSeason.tsx";
 import { Decorates } from "../decorated.tsx";
-import { Fix, Have, useMissing, useNamed } from "../have.tsx";
+import { Have, useMissing, useNamed } from "../have.tsx";
 import { LoudEpisodes } from "../loud.tsx";
 import { Closes, titlePath } from "../opening.tsx";
 import { Mark, Prompt } from "../prompt.tsx";
 import { A, DEMO, go } from "../route.tsx";
 import { talkPath } from "../saying.tsx";
+import { Does, Rows, Said } from "../settingsParts.tsx";
 import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
-import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Stepper, Sure, kindText, lengthText, title } from "../ui.tsx";
+import { AboutRow, CopyRow, Counts, Says, SeasonRow, SureRow, WhereRow } from "../titleRows.tsx";
+import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Sure, kindText, lengthText, title } from "../ui.tsx";
 import { dueOn, isRight } from "../../../shared/questions.ts";
 import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
@@ -141,13 +142,13 @@ function Waiting({ t }: { t: OneTitle }) {
           {!t.notOut && <Sure ask="Start it without a vote" warn={`${t.name} goes on Now, and nobody votes.${s.now ? ` ${s.now.name} moves to Also on.` : ""}`} yes="Start it" no="Not now" onYes={() => void act(`/titles/${t.id}/start`)} />}
           <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close" : "Change it"}</button>
           {open && (
-            <div className="note stack">
-              {t.kind === "show" && <SeasonSetting t={t} more={more} idea={idea} />}
-              {t.kind !== "game" && <Fix t={t} always />}
-              <button className="link" disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })}>{t.notOut ? "It's out" : "It isn't out yet"}</button>
-              {s.keeper && !DEMO && t.kind === "show" && <A href={`/drawings/${t.id}`} className="link">See the art checklist</A>}
-              {(mine || t.addedBy === null) && <button className="link" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }}>Remove it</button>}
-            </div>
+            <Rows>
+              {t.kind === "show" && <SeasonRow t={t} more={more} idea={idea} />}
+              {t.kind !== "game" && <WhereRow t={t} />}
+              <Does head={t.notOut ? "It's out" : "It isn't out yet"} icon={t.notOut ? ICONS.check : ICONS.moon} disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })} />
+              {s.keeper && !DEMO && t.kind === "show" && <div><A href={`/drawings/${t.id}`}><Said head="See the art checklist" /><Icon d={ICONS.next} size={20} /></A></div>}
+              {(mine || t.addedBy === null) && <Does head="Remove it" icon={ICONS.trash} disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }} />}
+            </Rows>
           )}
         </div>
       )}
@@ -159,13 +160,14 @@ function Waiting({ t }: { t: OneTitle }) {
 
 /** For when a season's length is unknown or wrong, or they watch more or fewer at a time, or stop. */
 function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }) {
-  const { s, act, busy } = useApp();
-  const { more, nameOf } = useMore(t), missing = useMissing()(t), from = useFrom()(t), people = useNamed();
+  const { s, act } = useApp();
+  const { more, nameOf } = useMore(t), from = useFrom()(t), people = useNamed();
   const back = `?${new URLSearchParams({ back: here })}`, game = t.kind === "game";
   // A movie or anything else that's one night is stopped from Now, where it's also finished.
   const once = t.kind === "movie" || t.kind === "other";
   const copies = game ? copiesText(t.copies, people) : [];
   const asked = s.questions.some((q) => q.title === t.id) || s.later.some((x) => x.title === t.id), ask = canAsk(s, t);
+  const stop = <SureRow {...stopping(t)} onYes={async () => { if (await act(aside ? `/titles/${t.id}/stop` : "/finish", aside ? {} : { quit: true })) go("/"); }} />;
   return (
     <>
       {aside && <Aside t={t} />}
@@ -187,26 +189,31 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
         </Part>
       )}
       <Part head="About it">
-        <Facts rows={[["On", t.whereOn], ["Episodes", episodeLength(more) && `${episodeLength(more)} each`], ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)], ["To beat", t.hours !== null && `About ${hoursText(t.hours)}`], ["Idea from", from], ["", missing && <span className="b">{missing}</span>]]} />
-        <div className="tight">
-          <Fix t={t} always />
-          {t.hasAbout && <TitleAbout key={t.season} t={t} />}
-        </div>
+        <Rows>
+          {game ? <CopyRow t={t} /> : <WhereRow t={t} />}
+          {copies.length > 0 && <Says head="Copies" now={copies} />}
+          {episodeLength(more) && <Says head="Episodes" now={`${episodeLength(more)} each`} />}
+          {t.hours !== null && <Says head="To beat" now={`About ${hoursText(t.hours)}`} />}
+          {from && <Says head="Idea from" now={from} />}
+          {t.hasAbout && <AboutRow t={t} />}
+        </Rows>
       </Part>
       {!once && (
         <Part head="Settings">
           {t.kind === "show" && (
-            <>
-              <SeasonSetting t={t} more={more} idea={false} />
-              <Stepper label="Episodes a night" value={t.perNight} min={1} max={10} onChange={(perNight) => void act(`/titles/${t.id}/edit`, { perNight })} />
-              <Stepper label="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} onChange={(episodes) => void act(`/titles/${t.id}/edit`, { episodes })} />
-            </>
+            <Rows>
+              <SeasonRow t={t} more={more} idea={false} />
+              <Counts head="Episodes a night" value={t.perNight} min={1} max={10} path={`/titles/${t.id}/edit`} body={(perNight) => ({ perNight })} />
+              <Counts head="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} path={`/titles/${t.id}/edit`} body={(episodes) => ({ episodes })} />
+            </Rows>
           )}
-          {!aside && <Sure ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep it on" onYes={() => void act("/break")} />}
-          {!aside && <Stop t={t} onStop={async () => { if (await act("/finish", { quit: true })) go("/"); }} />}
+          <Rows>
+            {!aside && <SureRow ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to Also on${s.night || s.after ? ", and the nights you've set are called off" : ""}.`} yes="Take a break" no="Keep it on" onYes={() => void act("/break")} />}
+            {stop}
+          </Rows>
         </Part>
       )}
-      {aside && <Stop t={t} onStop={async () => { if (await act(`/titles/${t.id}/stop`)) go("/"); }} />}
+      {once && aside && <Rows>{stop}</Rows>}
     </>
   );
 }
@@ -263,10 +270,11 @@ function Episodes({ t, nameOf, back, aside }: { t: OneTitle; nameOf: (n: number)
   );
 }
 
-export function Stop({ t, onStop }: { t: OneTitle; onStop: () => void }) {
-  const what = t.kind === "game" ? "Stop playing this" : t.kind === "show" ? "Stop watching this" : "Stop this";
-  return <Sure ask={what} warn={`${t.name} moves to History as something you stopped partway through.`} yes="Stop it" no="Keep going" onYes={onStop} />;
-}
+/** What stopping it says, here and on Now. */
+export const stopping = (t: OneTitle) => ({
+  ask: t.kind === "game" ? "Stop playing this" : t.kind === "show" ? "Stop watching this" : "Stop this",
+  warn: `${t.name} moves to History as something you stopped partway through.`, yes: "Stop it", no: "Keep going",
+});
 
 // ===== Finished =====
 
