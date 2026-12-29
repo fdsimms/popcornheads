@@ -21,7 +21,7 @@ export function Weekly({ id, back }: { id: string; back: string }) {
   if (!t || t.kind !== "show") {
     return (
       <Page>
-        <Back title="Weekly questions" to={back} />
+        <Back title="Episode questions" to={back} />
         <main><p>You can only set these up for a show while it's on.</p></main>
       </Page>
     );
@@ -42,11 +42,11 @@ export function Weekly({ id, back }: { id: string; back: string }) {
   );
   return (
     <Page of={t}>
-      <Back title="Weekly questions" to={back} label="Cancel" />
+      <Back title="Episode questions" to={back} label="Cancel" />
       <main>
         <span className="b">{title(t)}</span>
         <p>Everyone guesses the answers before each new episode. You only have to set this up once.</p>
-        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
+        <Box of={{ ...s.people.find((p) => p.id === s.me.id)!, left: item, spent: undefined }} size="8rem" clear label={`You holding the ${called}`} style={{ alignSelf: "center" }} />
         {flip(home, setHome, `Win the ${called}`, `${item === "scroll" ? "Get this question right and you can vote someone off the island with it, until the next night starts" : `Bragging rights. Get this question right and everyone sees you holding ${item === "outlast" ? "a ferro rod, a fire starter you can tap to throw sparks" : `the ${called}`}`}. It's yours until someone else gets it right`)}
         {home && (
           <div className="stack">
@@ -69,8 +69,8 @@ export function Weekly({ id, back }: { id: string; back: string }) {
         )}
         {needs && names.length > MOST_PEOPLE && <p>That's {names.length} names. The most there can be is {MOST_PEOPLE}.</p>}
         {needs && names.length < 2 && <p>Add at least 2 names to {running ? "save" : "start"}.</p>}
-        <button className="btn main tall" disabled={busy || !any || !ready} onClick={() => void save({ people: names, home, ask: ask.trim() || undefined, leaves, propose, own: asked })}>{running ? "Save changes" : "Start weekly questions"}</button>
-        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save({ people: names, home: false, propose: false, own: [] })}>Stop weekly questions</button>}
+        <button className="btn main tall" disabled={busy || !any || !ready} onClick={() => void save({ people: names, home, ask: ask.trim() || undefined, leaves, propose, own: asked })}>{running ? "Save changes" : "Start episode questions"}</button>
+        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save({ people: names, home: false, propose: false, own: [] })}>Stop episode questions</button>}
       </main>
     </Page>
   );

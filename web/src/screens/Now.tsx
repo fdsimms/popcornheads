@@ -8,14 +8,15 @@ import { AlsoOn } from "../alsoOn.tsx";
 import { Decorates } from "../decorated.tsx";
 import { Guests } from "../guests.tsx";
 import { Fix, Where, useHome } from "../have.tsx";
+import { GroupName } from "../groupName.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
 import { togetherText } from "./Together.tsx";
 import { afterPath, talkPath, thing } from "../saying.tsx";
-import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, kindText, title } from "../ui.tsx";
+import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, Sure, kindText, title } from "../ui.tsx";
 import { Fan, Mark, Prompt, ShowPrompt, Who } from "../prompt.tsx";
 import { RacePrompt } from "../racing.tsx";
-import { Stop } from "./Title.tsx";
+import { stopping } from "./Title.tsx";
 import { titlePath } from "../opening.tsx";
 import { QuestionPrompts, titleIn } from "../asking.tsx";
 import { FullArranging } from "../fullArranging.tsx";
@@ -31,7 +32,7 @@ import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
 import type { Person, Release, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, timeText, upForVote } from "../../../shared/rules.ts";
+import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
 
 /**
  * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
@@ -44,7 +45,7 @@ export function Now() {
       <Page tab="/" lay="now" of={s.now ?? undefined}>
         <header className="home">
           <img className="logo" src={LOGO} alt="" />
-          <Name as="h1" most={1.9}>{s.group.name}</Name>
+          <GroupName />
           {!DEMO && <A href="/settings" className="corner" aria-label="Settings"><MyFace /></A>}
         </header>
         {/* With nothing on, they're in a living room. Something new is covered up until it's unveiled. */}
@@ -180,7 +181,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
               {once ? "Finish or stop it" : "Update progress"}
             </button>
           )}
-          {open && !asking && once && <Stop t={t} onStop={() => (setOpen(false), void act("/finish", { quit: true }))} />}
+          {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true }))} />}
         </div>
       </section>
       {s.together?.title.id === t.id && <Tonight />}
@@ -330,24 +331,36 @@ function TalkAbout() {
   return <Prompt href={afterPath(t, episode)} left={<Mark d={ICONS.talk} />} head={`Talk about ${thing(t, episode)}`} text={fresh ? `${fresh} new ${fresh === 1 ? "message" : "messages"}` : undefined} />;
 }
 
-/** A vote that's waiting for you, or with nothing on, one you can start: first under the picture (the owner's choice, 28 December 2026, over staying among
- * the cards, over being the main button, and over first of the cards). "Vote early" during something stays with the rest, in `Prompts`. */
-function VoteFirst() {
+/** A vote that's waiting for you, or with nothing on, one you can start. */
+function useVoteCard() {
   const { s, me } = useApp();
   const r = s.round, ideas = upForVote(s);
-  const card = r?.state === "picking" && r.pickerId === s.me.id ? (
-    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out"} />
+  return r?.state === "picking" && r.pickerId === s.me.id ? (
+    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={forAfter(s.now, r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out")} />
   ) : r?.state === "voting" && !r.voted.includes(s.me.id) ? (
     <Unvoted voted={s.people.filter((p) => r.voted.includes(p.id))} />
   ) : !r && !s.now && ideas.length > 0 ? (
     <Prompt href="/vote" left={<Fan of={ideas} />} head="Vote on what's next" text={onShelf(ideas)} />
   ) : null;
-  return card && <section className="prompts">{card}</section>;
+}
+/** Whether that vote was opened before it was due, so it waits with the other cards. */
+const useEarly = () => {
+  const { s } = useApp();
+  return !!s.round && !!s.now && votingEarly(s.now, s.now.watched);
+};
+
+/** First under the picture (the owner's choice, 28 December 2026, over staying among the cards, over being the main button, and over first of the cards).
+ * One opened early stays with the cards (the owner's choice, 29 December 2026, over the same place), as does "Vote early" in `Prompts`. */
+function VoteFirst() {
+  const card = useVoteCard(), early = useEarly();
+  return card && !early ? <section className="prompts">{card}</section> : null;
 }
 function Unvoted({ voted }: { voted: Person[] }) {
-  const { me } = useApp();
-  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={voted.length ? have(voted, "voted") : "It takes about a minute"} />;
+  const { s, me } = useApp();
+  return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(s.now, voted.length ? have(voted, "voted") : "It takes about a minute")} />;
 }
+/** A card's lines about a vote, saying first what it's after when something is on. */
+const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`For after ${now.name}`, ...lines] : lines);
 const onShelf = (ideas: Title[]) => (ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`);
 const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
 
@@ -366,6 +379,7 @@ function Prompts() {
   const picker = r && person(r.pickerId);
   const ideas = upForVote(s);
   const home = useHome();
+  const voteCard = useVoteCard(), earlyVote = useEarly();
   const waitingOn = s.people.filter((p) => !s.answered.includes(p.id));
   return (
     <section className="prompts">
@@ -375,6 +389,7 @@ function Prompts() {
       <CatchUp />
       <TalkAbout />
       <QuestionPrompts only="rest" />
+      {earlyVote && voteCard}
       {s.nights.length > 0 && (
         <Prompt
           href="/nights"
@@ -383,8 +398,8 @@ function Prompts() {
           text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No night works for everyone yet"}
         />
       )}
-      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
-      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} />}
+      {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={forAfter(s.now, `${voted.length} of ${s.people.length} have voted`)} />}
+      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} text={forAfter(s.now)} />}
       {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.byVote ? "Won the vote" : r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}

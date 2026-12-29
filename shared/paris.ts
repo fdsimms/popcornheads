@@ -2,7 +2,7 @@ import type { Hooks, Toss, Tub } from "./toss.ts";
 import { CLICKS, SPRAYS, TAKES, WHEN, aimOf } from "./tricks.ts";
 
 // What comes of tapping the things from Emily in Paris on Now (outfit.ts): champagne that's sprayed over everybody, perfume that wafts off whoever is beside
-// somebody, a photo of everyone beside them with each flash, and a pigeon that comes for the crumbs of a croissant. All of it goes by the clock in toss.ts. How it's drawn
+// somebody, a photo of everyone beside them with each flash, and a pigeon that comes for the crumbs of a croissant (your own, if you're wearing one). All of it goes by the clock in toss.ts. How it's drawn
 // is web/src/parisAir.tsx.
 
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -77,6 +77,8 @@ const STAYS = 2.5, FLOATS = 0.7;
 export interface Visit {
   id: number;
   of: string;
+  /** It's the one they're wearing, which gets down for the crumbs and goes back (the owner asked for it, 29 December 2026). */
+  own: boolean;
   x: number;
   y: number;
   k: number;
@@ -219,14 +221,14 @@ export class Paris {
 
   // ===== A croissant =====
 
-  /** The second bite leaves crumbs on the ground, and a pigeon has seen them. One at a time. */
+  /** The second bite leaves crumbs on the ground, and a pigeon has seen them: the one on their head, or one that flies in. One at a time. */
   feed(t: Tub) {
     const { toss } = this, { k } = t.spot;
     if (toss.still || this.visits.some((v) => v.of === t.id)) return;
     // On whichever side there's room for it.
     const [x, y] = toss.at(t, 60, 144 + t.raised), way = x + 175 * k < toss.room.w ? 1 : -1, mid: Pt = [x + way * 66 * k, y];
-    const to: Pt = [mid[0] + way * 58 * k, y], from: Pt = [to[0] + way * 260 * k, y - 330 * k];
-    this.visits = [...this.visits, { id: toss.newId(), of: t.id, x: from[0], y: from[1], k, face: way > 0 ? -1 : 1, doing: "comes", since: toss.clock + 0.5, from, to, crumbs: CRUMBS, mid, turn: 0, left: 1 }];
+    const own = t.worn === "pigeon", to: Pt = [mid[0] + way * 58 * k, y], from: Pt = own ? toss.perchOf(t).at : [to[0] + way * 260 * k, y - 330 * k];
+    this.visits = [...this.visits, { id: toss.newId(), of: t.id, own, x: from[0], y: from[1], k, face: way > 0 ? -1 : 1, doing: "comes", since: toss.clock + 0.5, from, to, crumbs: CRUMBS, mid, turn: 0, left: 1 }];
     toss.stale = true;
   }
 
@@ -245,7 +247,12 @@ export class Paris {
       if (s > 0) p.left = 1 - s / FLOATS;
     }
     this.photos = this.photos.filter((p) => p.left > 0);
-    for (const v of this.visits) this.move(v);
+    for (const v of this.visits) {
+      this.move(v);
+      // It's back where it sits, or they've put something else on.
+      const t = v.left > 0 ? undefined : toss.tubs.get(v.of);
+      if (v.own && t) t.hat.out = false;
+    }
     this.visits = this.visits.filter((v) => v.left > 0 && here(v.of));
     if (this.photos.length + this.visits.length !== many) toss.stale = true;
   }
@@ -319,12 +326,29 @@ export class Paris {
   private move(v: Visit) {
     const { toss } = this, s = toss.clock - v.since, go = (doing: Visit["doing"], from: Pt, to: Pt) => Object.assign(v, { doing, since: toss.clock, from, to, turn: 0 });
     const along = (u: number, over = 0): Pt => [v.from[0] + (v.to[0] - v.from[0]) * u, v.from[1] + (v.to[1] - v.from[1]) * u - over];
+    const t = v.own ? toss.tubs.get(v.of) : undefined;
+    if (v.own && t?.worn !== "pigeon") return void (v.left = 0);
     if (s < 0) return;
+    if (t && !t.hat.out && v.doing === "comes") {
+      // It's been knocked off, or it has popcorn in its beak. The crumbs can wait.
+      if (!t.hat.on || t.lick) return void (v.since = toss.clock + 0.3);
+      // Off it gets, from wherever they are by now, facing the way it's going.
+      const [x, y] = toss.perchOf(t).at;
+      Object.assign(v, { since: toss.clock, from: [x, y], x, y, face: v.to[0] > x ? 1 : -1 });
+      t.hat.out = true;
+      return;
+    }
+    // Every time, in case their box has been made again meanwhile.
+    if (t) t.hat.out = true;
+    /** How high your own goes on the way down and back up, so it isn't only dropping off their head. */
+    const hop = (u: number) => (t ? Math.sin(Math.PI * u) * 60 * v.k : 0);
     if (v.doing === "comes") {
       // Down in a curve, and it puts its feet out at the end.
       const u = clamp(s / COMES), e = 1 - (1 - u) ** 1.9;
-      [v.x, v.y] = [along(e)[0], along(ease(u) * 0.35 + u * 0.65)[1]];
+      [v.x, v.y] = [along(e)[0], along(ease(u) * 0.35 + u * 0.65)[1] - hop(u)];
       v.turn = 0.32 * (1 - u) - 0.24 * ease((u - 0.6) / 0.25) * (1 - ease((u - 0.88) / 0.12));
+      // It turns back to the crumbs as it lands.
+      if (u >= 1 && t) v.face = v.mid[0] > v.x ? 1 : -1;
       if (u >= 1) go("walks", [v.x, v.to[1]], [v.mid[0] - v.face * 25 * v.k, v.to[1]]);
     } else if (v.doing === "walks") {
       const u = clamp(s / WALKS);
@@ -334,7 +358,19 @@ export class Paris {
       v.crumbs = Math.max(0, CRUMBS - Math.floor((s / PECKING) * (CRUMBS + 0.4)));
       if (s >= PECKING) go("looks", [v.x, v.y], [v.x, v.y]);
     } else if (v.doing === "looks") {
-      if (s >= LOOKS) go("goes", [v.x, v.y], [v.x - v.face * 300 * v.k, v.y - 380 * v.k]), (v.face = v.face > 0 ? -1 : 1);
+      if (s < LOOKS) return;
+      go("goes", [v.x, v.y], t ? toss.perchOf(t).at : [v.x - v.face * 300 * v.k, v.y - 380 * v.k]);
+      v.face = v.face > 0 ? -1 : 1;
+    } else if (t) {
+      // Back up to where it sits, which may have moved, and it lands the way it sits there.
+      const u = clamp(s / GOES), { at, turn } = toss.perchOf(t);
+      v.to = at;
+      [v.x, v.y] = [along(ease(u))[0], along(ease(u))[1] - hop(u)];
+      if (u > 0.8) v.face = 1;
+      v.turn = u > 0.8 ? turn : -0.3 * ease(u / 0.3);
+      if (u < 1) return;
+      v.left = 0;
+      t.squashV += 5;
     } else {
       const u = clamp(s / GOES);
       [v.x, v.y] = [along(u ** 1.5)[0], along(u ** 1.15)[1]];

@@ -36,7 +36,7 @@ come up at every finale: what's next, and when.
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
 - **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. In Emily in Paris everyone is at a window, and the shutters close on whoever can't win. You can skip it, or watch it again.
-- **Weekly questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
+- **Episode questions**: for a reality show, say who's on it once, and what you pick is asked before every episode. One question, "Who goes home?" unless you
   word it your own way for that show, passes an item: whoever is right holds that show's item in their other hand until somebody else is.
 - **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
   flare gun for Outlast. Everyone who gets all of it right wins. If nobody does, it goes to whoever was closest, and if that's a tie, everyone votes on who
@@ -108,7 +108,7 @@ come up at every finale: what's next, and when.
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
   clink, and a heart flies to everybody. A bow and arrow has a seagull land on somebody's head, and shoots it with a rubber plunger. If it
   flies off through a flare or a firework, it catches fire. Champagne sprays everyone, and wet popcorn goes limp until it dries. Perfume wafts off whoever is beside them for a
-  while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. Everyone who has Now open sees all of it as it happens.
+  while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. If you're wearing the pigeon, yours gets down for them and flies back up. Everyone who has Now open sees all of it as it happens.
 - **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Each show's
   things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.

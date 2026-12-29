@@ -30,7 +30,7 @@ const TABS: { id: string; label: string; icon: string; sets: [Kind, string][] }[
   { id: "outfits", label: "Outfits", icon: "M9.5 7.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 11.5l8.5 5q1.2 2-.8 2H4.3q-2 0-.8-2z", sets: [["code", "Outfit code"], ["saved", "Saved outfits"]] },
   { id: "shows", label: "Shows", icon: "M4 7h16v11H4zM9 21h6M9 3l3 4 3-4", sets: SHOWS.map((show) => [show.id, `For ${show.name}`]) },
   { id: "box", label: "Body", icon: "M5 8h14l-2 12H7zM4 8l2-4h12l2 4", sets: [["body", "Body"], ["color", "Color"], ["ink", "Pattern color"], ["print", "Pattern"], ["dye", "Clothes color"], ["clothes", "Clothes"]] },
-  { id: "corn", label: "Popcorn", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
+  { id: "corn", label: "Hair", icon: "M7 19a4 4 0 0 1-2-7 4 4 0 0 1 4-6 4 4 0 0 1 7 1 4 4 0 0 1 3 6 4 4 0 0 1-3 6zM10 12q2-3 4 0", sets: [["shape", "Shape"], ["flavor", "Flavor"]] },
   { id: "eyes", label: "Eyes", icon: "M2.5 12Q12 3 21.5 12Q12 21 2.5 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", sets: [["eyes", "Eyes"], ["glasses", "Glasses"]] },
   { id: "mouth", label: "Face", icon: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9 9.5h.01M15 9.5h.01M8 14q4 4 8 0", sets: [["mouth", "Mouth"], ["hairColor", "Hair color"], ["face", "On your face"]] },
   { id: "hat", label: "Hat", icon: "M2.5 17q9.5 4 19 0M6 17.5V9q0-4 6-4t6 4v8.5M6 13q6 2 12 0", sets: [["tint", "Hat color"], ["hat", "Hat"]] },

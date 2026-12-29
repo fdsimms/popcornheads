@@ -15,7 +15,31 @@ const LAUGHS = /\b(?:[bm]?[wu]?a*(?:ha){2,}h?|(?:he){2,}|lo+l+|lmf?ao+|rofl)\b|[
 const LOVES = /\baw{2,}\b|[❤💛🧡💚💙💜😍🥰💕]/u;
 const AWW = /\baw{2,}\b/iu;
 /** The same letter three times or more: "nooooo". */
-export const DRAWN = /(\p{L})\1{2,}/iu;
+const DRAWN = /(\p{L})\1{2,}/iu;
+/** One of the letters that go on and on. `size` is in the size of the words around it, and `nth` is how far along its run it is. */
+export interface Grown {
+  c: string;
+  size: number;
+  nth: number;
+}
+/** How much bigger the last letter of a run is than the words: more for each letter, up to so much. */
+const BIGGER = 0.35, EACH_LETTER = 0.1, MOST_BIGGER = 1.1;
+/**
+ * A word, cut up where a letter goes on and on. Each of those is bigger than the one before, and more of them end bigger, in every run there is
+ * (the owner's choice, 29 December 2026, over pulling them wide, a wave, and the first run swelling in the middle).
+ */
+export function louder(word: string): (string | Grown[])[] {
+  const parts: (string | Grown[])[] = [];
+  let done = 0;
+  for (const run of word.matchAll(new RegExp(DRAWN, "giu"))) {
+    const letters = [...run[0]], most = Math.min(BIGGER + letters.length * EACH_LETTER, MOST_BIGGER);
+    if (run.index > done) parts.push(word.slice(done, run.index));
+    parts.push(letters.map((c, nth) => ({ c, nth, size: 1 + (most * nth) / (letters.length - 1) })));
+    done = run.index + run[0].length;
+  }
+  if (done < word.length) parts.push(word.slice(done));
+  return parts;
+}
 
 export function actOf(words: string): Act | null {
   // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it. And after the

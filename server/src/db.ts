@@ -622,6 +622,9 @@ export const MIGRATIONS: string[] = [
   `,
   // A round the vote settled by itself.
   `ALTER TABLE rounds ADD COLUMN by_vote INTEGER NOT NULL DEFAULT 0;`,
+  // A question about a whole season, which nobody is asked to settle before it's over (questions.ts). A show's prize was always one.
+  `ALTER TABLE questions ADD COLUMN season INTEGER NOT NULL DEFAULT 0;
+  UPDATE questions SET season = 1 WHERE prize = 1 AND title_id IN (SELECT id FROM titles WHERE kind = 'show');`,
 ];
 
 export function openDb(path: string): DB {

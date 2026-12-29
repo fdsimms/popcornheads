@@ -1,22 +1,86 @@
-import { useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { api, messageOf } from "./api.ts";
-import { useApp } from "./app.tsx";
+import { useApp, useAppIfIn } from "./app.tsx";
+import { useDropdown } from "./dropdown.ts";
 import { codeFor } from "./email.tsx";
 import { Box } from "./popcorn.tsx";
 import { bringPush, canPush } from "./push.ts";
 import { A, DEMO, go } from "./route.tsx";
-import { Sure } from "./ui.tsx";
+import { ICONS, Icon, Sure } from "./ui.tsx";
 import type { Membership, OtherGroup } from "../../shared/types.ts";
 
 // Being in more than one group. A device can be signed in to several, and one of them is open at a time (server/src/keys.ts). Opening another loads
 // the page again, so nothing on screen is left over from the last one.
 
-/** Your other groups, whether or not this device is signed in to them. Null until they're here. */
+// The last answer, so the arrow by the group's name is there as soon as the next page is.
+let seen: { me: string; groups: OtherGroup[] } | null = null;
+
+/** Your other groups, whether or not this device is signed in to them. Null until they're here. A guest has none. */
 export function useGroups(): OtherGroup[] | null {
-  const { s } = useApp();
-  const [groups, setGroups] = useState<OtherGroup[] | null>(null);
-  useEffect(() => void api<OtherGroup[]>("GET", "/groups").then(setGroups, () => setGroups([])), [s.me.id]);
+  const s = useAppIfIn()?.s, me = s && !s.visit ? s.me.id : null;
+  const [groups, setGroups] = useState<OtherGroup[] | null>(seen && seen.me === me ? seen.groups : null);
+  useEffect(() => {
+    if (!me) return;
+    void api<OtherGroup[]>("GET", "/groups").then((g) => {
+      seen = { me, groups: g };
+      setGroups(g);
+    }, () => setGroups((g) => g ?? []));
+  }, [me]);
   return groups;
+}
+
+/** Opens another of your groups. One this device isn't signed in to gets a code by email first. */
+function useOpenGroup() {
+  const { say } = useApp();
+  const [sending, setSending] = useState(false);
+  const open = async (g: OtherGroup) => {
+    setSending(true);
+    try {
+      if (g.email) {
+        await codeFor(g.email, "/sign-in");
+        go(`/sign-in?as=${g.id}`);
+      } else {
+        await api("POST", "/switch", { person: g.id });
+        location.assign("/");
+      }
+    } catch (e) {
+      say(messageOf(e));
+      setSending(false);
+    }
+  };
+  return { open, sending };
+}
+
+/** The arrow by the group's name, and the list of your groups that opens under it (the owner's choice, 29 December 2026, over a sheet from the
+ * bottom). There's nothing to press when you're only in one group: it's `plain` then. */
+export function GroupSwitch({ className, label, plain = null, children }: { className: string; label?: string; plain?: ReactNode; children: ReactNode }) {
+  const { s } = useApp(), groups = useGroups(), { open, sending } = useOpenGroup();
+  const button = useRef<HTMLButtonElement>(null), { at, list, toggle, close } = useDropdown(button);
+  if (!groups?.length) return plain;
+  const row = (of: Membership, note?: string) => (
+    <>
+      <Box of={of} size="min(2.2rem, 11vw)" />
+      <span className="lines">
+        <b>{of.group}</b>
+        <span>{of.name}</span>
+        {note && <span>{note}</span>}
+      </span>
+    </>
+  );
+  return (
+    <>
+      <button type="button" ref={button} className={className} aria-label={label} aria-expanded={!!at} onClick={toggle}>{children}</button>
+      {at && createPortal(
+        <div ref={list} className="group-list" style={{ top: at.top, maxHeight: `calc(100dvh - ${at.top + 8}px)`, "--from": `${at.left}px` } as CSSProperties}>
+          <button type="button" aria-current="true" onClick={close}>{row({ ...s.people.find((p) => p.id === s.me.id)!, group: s.group.name })}<Icon d={ICONS.check} size={20} /></button>
+          {groups.map((g) => <button key={g.id} type="button" disabled={sending} onClick={() => void open(g)}>{row(g, g.email && "Tap to get a code by email")}</button>)}
+          <A href="/settings/groups" className="link">Your groups</A>
+        </div>,
+        at.in,
+      )}
+    </>
+  );
 }
 
 /** Notifications on this device are from the group that's open on it. */
@@ -43,19 +107,8 @@ export const GroupButton = ({ of, disabled, onClick }: { of: Membership; disable
 /** `/settings/groups`: the other groups you're in, on this device or not, and getting into or starting one. */
 export function Groups() {
   const { s, say } = useApp();
-  const groups = useGroups();
-  const [sending, setSending] = useState(false);
+  const groups = useGroups(), { open, sending } = useOpenGroup();
   const leaveFor = (doing: Promise<unknown>) => doing.then(() => location.assign("/"), (e) => say(messageOf(e)));
-  const signIn = async (g: OtherGroup) => {
-    setSending(true);
-    try {
-      await codeFor(g.email!, "/sign-in");
-      go(`/sign-in?as=${g.id}`);
-    } catch (e) {
-      say(messageOf(e));
-      setSending(false);
-    }
-  };
   if (!groups) return null;
   const here = groups.filter((g) => !g.email), away = groups.filter((g) => g.email);
   const [these, them, one] = away.length === 1 ? ["this group", "it", "it"] : ["these groups", "them", "one"];
@@ -64,9 +117,9 @@ export function Groups() {
       {groups.length ? (
         <>
           <p>You're in <b>{s.group.name}</b> now.{here.length > 0 && " Tap another group to switch to it."}</p>
-          {here.map((g) => <GroupButton key={g.id} of={g} onClick={() => void leaveFor(api("POST", "/switch", { person: g.id }))} />)}
+          {here.map((g) => <GroupButton key={g.id} of={g} disabled={sending} onClick={() => void open(g)} />)}
           {away.length > 0 && <p>You're also in {these}, but not signed in to {them} on this device. Tap {one} and we'll email you a code.</p>}
-          {away.map((g) => <GroupButton key={g.id} of={g} disabled={sending} onClick={() => void signIn(g)} />)}
+          {away.map((g) => <GroupButton key={g.id} of={g} disabled={sending} onClick={() => void open(g)} />)}
           {(s.pushKey || s.pushApp) && <p>Notifications on this device only come from the group you're in now. Messages from the others go to your email, unless you've turned those off there.</p>}
         </>
       ) : (

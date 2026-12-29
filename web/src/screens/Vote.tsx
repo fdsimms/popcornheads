@@ -18,6 +18,18 @@ export function Vote() {
   return <Picked r={r} />;
 }
 
+/** What the vote is for, when something is on. */
+function After() {
+  const { s } = useApp();
+  return s.now && <p className="b">For after {s.now.name}</p>;
+}
+
+/** Only while something is on: with nothing on, the vote is how the next thing gets chosen. */
+function CallOff({ no }: { no: string }) {
+  const { s, act } = useApp();
+  return s.now && <Sure ask="Call off the vote" warn="This ends the vote for everyone. Votes already in are thrown away." yes="Call it off" no={no} onYes={async () => { if (await act("/round/off")) go("/", true); }} />;
+}
+
 function Closed() {
   const { s, act, busy, name } = useApp();
   // Picked while nothing was on: it's on now, so there's no vote left to show.
@@ -26,6 +38,7 @@ function Closed() {
     <Page>
       <Back title="Vote on what's next" />
       <main>
+        <After />
         {what ? (
           <>
             <p>{what === 1 ? "There's one thing on the shelf." : `There are ${what} things on the shelf.`} Everyone votes, and the winner is picked. If it's a tie, {s.nextPickerId === s.me.id ? "you pick" : `${name(s.nextPickerId)} picks`}.</p>
@@ -82,6 +95,7 @@ function Voting({ r }: { r: Round }) {
         </div>
       </Poster>
       <main>
+        <After />
         <div style={{ display: "flex", alignItems: "flex-end", gap: "1rem" }}>
           <div className="tight" style={{ flex: 1, gap: "0.5rem" }}>
             {/* What's been voted on so far is kept, so coming back is to the same one. */}
@@ -109,6 +123,7 @@ function Voting({ r }: { r: Round }) {
             <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed it" : "Veto it"}</button>
             {at > 0 && <button className="link" onClick={() => show(at - 1)}>Change my last vote</button>}
           </div>
+          <CallOff no="Keep voting" />
         </div>
       </main>
     </Page>
@@ -124,10 +139,12 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
     <Page>
       <Back title="You've voted" />
       <main>
+        <After />
         {waiting.length > 0 && <p>Waiting for {listText(waiting.map((p) => p.name))}. If it's a tie, {picker ? "you pick" : `${name(r.pickerId)} picks`}.</p>}
         <People mood={(p) => (has(p.id) ? "in" : "wait")} word={(p) => (has(p.id) ? "Voted" : "Not voted")} size="4.5rem" />
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
         <button className="link" onClick={change}>Change my votes</button>
+        <CallOff no="Keep voting" />
         {picker && waiting.length > 0 && (
           <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={async () => { const was = s.now; const next = await act("/round/close"); if (next && !was && next.now) go("/nights", true); }} />
         )}
@@ -164,6 +181,7 @@ function Pick({ r }: { r: Round }) {
         <p>{!r.left.length ? "Add more ideas to the shelf, then vote again." : r.left.length > 1 ? `These ${r.left.length} came out even. The one you pick is next.` : r.left[0].wants ? "This one won the vote." : "This one did best, but nobody said they want to."}</p>
       </header>
       <main>
+        <After />
         <div className="stack" style={{ margin: "0 -7px" }}>
           {r.left.map(({ title: t, wants, nos }) => (
             <button key={t.id} className="pick look" style={inLook(lookOf(t))} aria-pressed={t.id === id} onClick={() => setId(t.id)}>
@@ -192,6 +210,7 @@ function Pick({ r }: { r: Round }) {
             <button className="link" disabled={busy || !upForVote(s).length} onClick={() => void act("/round/again")}>Vote again</button>
             {r.left.length > 0 && <button className="link" disabled={busy} onClick={() => void act("/round/pass")}>Pass my turn</button>}
           </div>
+          <CallOff no="Keep the vote" />
         </div>
       </main>
     </Page>
@@ -205,7 +224,8 @@ function Picking({ r }: { r: Round }) {
     <Page>
       <Back title={!r.remaining ? "Every idea was voted out" : `${name(r.pickerId)} is ${r.remaining > 1 ? "breaking the tie" : "picking"}`} />
       <main>
-        {r.remaining > 0 && picker && <Box of={picker} size="9rem" />}
+        <After />
+        {r.remaining > 0 && picker && <Box of={picker} size="9rem" clear />}
         <p>{r.remaining ? r.remaining > 1 ? `${r.remaining} ideas came out even. ${name(r.pickerId)} picks one of them, and we'll tell you which.` : `The voting is over. ${name(r.pickerId)} has one thing to choose from. We'll tell you what they pick.` : "Add more ideas to the shelf, then vote again."}</p>
         {!r.remaining && (
           <>
@@ -213,6 +233,7 @@ function Picking({ r }: { r: Round }) {
             <button className="btn" disabled={busy} onClick={() => void act("/round/again")}>Vote again</button>
           </>
         )}
+        <CallOff no="Keep the vote" />
         <A href="/" className="btn">Back to Now</A>
       </main>
     </Page>

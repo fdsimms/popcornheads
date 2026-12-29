@@ -33,6 +33,7 @@ export interface QuestionRow {
   /** Guesses lock before this episode, or this night of a game. 1 for a movie. */
   locks: number;
   prize: number;
+  season: number;
   /** Which of them happened, as a JSON list, or null until somebody says. */
   answer: string | null;
   answered_after: number | null;
@@ -116,7 +117,7 @@ function find(ctx: Ctx, id: string): { q: QuestionRow; t: TitleRow; choices: str
   if (!q || !t || waits(ctx, t, q)) throw new HttpError(404, "That question isn't here anymore.");
   return { q, t, choices: listIn<string>(q.choices), guesses: guessesTo(ctx, id) };
 }
-const PRIZE_TAKEN = "There's already a question for this one's prize. Ask yours without it.";
+const PRIZE_TAKEN = "Someone already asked the prize question. Ask yours with no prize.";
 
 /** Asks everyone something, to answer before `locks`. Only what's for the prize sends a message, so the small ones never do. */
 export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
@@ -133,18 +134,20 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     const locks = count(b.locks, first, last ?? 999);
     if (locks === null) throw new HttpError(400, first > 1 ? `Pick another time for guesses to lock. ${startedText(t.kind, first - 1)}` : "Pick when guesses lock.");
     const prize = b.prize === true;
+    // Only a show has seasons, and the question for its prize is about the whole one.
+    const season = t.kind === "show" && (prize || b.season === true);
     const waiting = rowsFor(ctx, t.id).filter((q) => q.answer === null && !q.weekly);
     if (waiting.length >= MOST_OPEN) throw new HttpError(409, `${MOST_OPEN} questions are still waiting to hear what happened. Say what happened in one of them first.`);
     if (prize && ctx.db.prepare("SELECT 1 FROM questions WHERE title_id = ? AND prize = 1").get(t.id)) throw new HttpError(409, PRIZE_TAKEN);
     const id = newId();
     ctx.db
-      .prepare("INSERT INTO questions (id, title_id, by_id, words, choices, one, asked_after, locks, prize, asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(id, t.id, ctx.me!.id, text, JSON.stringify(choices), b.one === true ? 1 : 0, after, locks, prize ? 1 : 0, ctx.now.toISOString());
+      .prepare("INSERT INTO questions (id, title_id, by_id, words, choices, one, asked_after, locks, prize, season, asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(id, t.id, ctx.me!.id, text, JSON.stringify(choices), b.one === true ? 1 : 0, after, locks, prize ? 1 : 0, season ? 1 : 0, ctx.now.toISOString());
     // What it asks isn't in the message, because somebody could be behind.
     if (prize) {
       tell(ctx, others(ctx), {
         about: `question:${id}`,
-        subject: `The closest guess about ${t.name} wins its prize`,
+        subject: `The closest guess about ${t.name} wins a prize`,
         body: `${ctx.me!.name} asked everyone a question about ${fullName(t)}. Make your guess ${locksText(t.kind, locks)}.`,
         button: "Make your guess",
         path: "/",
@@ -155,7 +158,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
 /** Only while nobody has said what happened, because after that somebody could have won something. By whoever asked, or anyone when they've left. */
 export function removeQuestion(ctx: Ctx, id: string) {
   const { q } = find(ctx, id);
-  if (q.weekly) throw new HttpError(409, "This one asks itself every week. Change the weekly questions to stop it.");
+  if (q.weekly) throw new HttpError(409, "This one asks itself before every episode. Change the episode questions to stop it.");
   if (q.by_id && q.by_id !== ctx.me!.id) throw new HttpError(403, "Only whoever asked can remove a question.");
   if (q.answer !== null) throw new HttpError(409, "This one has its answer, so it stays.");
   ctx.db.prepare("DELETE FROM questions WHERE id = ?").run(id);
@@ -298,6 +301,7 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
         one: !!q.one,
         locks: q.locks,
         prize: !!q.prize,
+        season: !!q.season,
         locked: locked ? "all" : mineTo >= q.locks ? "me" : null,
         mine: mine?.picks ? listIn<number>(mine.picks) : null,
         guessed: made.map((g) => g.person_id),

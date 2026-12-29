@@ -27,6 +27,7 @@ paths:
   - "web/src/opening.tsx"
   - "web/src/past.tsx"
   - "web/src/thoughts.tsx"
+  - "web/src/titleRows.tsx"
   - "web/src/whereOn.tsx"
   - "web/src/screens/Add.tsx"
   - "web/src/screens/History.tsx"
@@ -65,6 +66,8 @@ paths:
   and over equal cards). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
   Taking a break (`takeBreak`) sets the front one aside with nothing in its place, for a show between halves of a season.
   When it's back is looked up from TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
+- **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
+  not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what's on waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
@@ -81,6 +84,9 @@ paths:
 - **A show has one card in History, with a button for each season they've finished** (`Finished`, `web/src/screens/History.tsx`; the owner's choice, 28 December 2026, over a card
   that unfolds into a list of them and over a slim row). A button changes the whole card to that season, and a tap on the card opens that season's page. Which seasons go together is
   `Title.show`, never the name, because two shows can have the same one. The show is where its newest season is, or its best one, and that's the one it's on until somebody taps another.
+- **What there is to know and change about what's on is rows on cards, as in Settings** (`web/src/titleRows.tsx`; the owner's choice, 29 December 2026, over tiles with the answers
+  in big letters, and over one card where every number waits for a tap). A row says how it is now and is where it's changed, so nothing gets a button of its own beside it. "Change it" on an idea's
+  page is made of the same ones.
 - **What somebody says about it and the episodes they gave a heart are hidden exactly as ratings are** (`pastView`): nobody gets them, or hears that there are any, until they've rated it. Why somebody added an idea
   is for everyone in the group, but not for guests.
 - **An episode's name is only shown to somebody who has seen it**, and another season is only its number, length and year (`moreOf`, `server/src/titles.ts`). How loud an episode got (`loudIn`) counts only

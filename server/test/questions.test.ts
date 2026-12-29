@@ -58,19 +58,19 @@ describe("who's closest", () => {
 });
 
 describe("what's left to do about one", () => {
-  const q: Question = { id: "q", title: "t", by: null, words: "Who wins?", choices: ["A", "B"], one: true, locks: 7, prize: true, locked: null, mine: null, guessed: ["x"], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null };
+  const q: Question = { id: "q", title: "t", by: null, words: "Who wins?", choices: ["A", "B"], one: true, locks: 7, prize: true, season: true, locked: null, mine: null, guessed: ["x"], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null };
   const due = (more: Partial<Question>, watched = 7, over: number | null = null) => dueOn({ ...q, ...more }, "me", watched, over);
   it("is to guess while it's open", () => {
     expect([due({}, 3), due({ mine: [] }, 3), due({ locked: "me" }, 3)]).toEqual(["guess", null, null]);
   });
   it("is to say what happened once that's known: how it turns out at the end, and anything smaller right after", () => {
     const locked = { locked: "all" } as const;
-    expect([due(locked), due(locked, 8, 0), due({ ...locked, prize: false }), due({ ...locked, prize: false }, 6)]).toEqual([null, "answer", "answer", null]);
+    expect([due(locked), due(locked, 8, 0), due({ ...locked, prize: false, season: false }), due({ ...locked, prize: false, season: false }, 6)]).toEqual([null, "answer", "answer", null]);
     // Never someone who's behind, or when nobody guessed.
     expect([due({ ...locked, behind: 6 }, 8, 0), due({ ...locked, guessed: [] }, 8, 0), due(locked, 8, 15)]).toEqual([null, null, null]);
   });
   it("is to look at what happened, for a small one only when they guessed, and not for long", () => {
-    const done = { locked: "all", answered: true } as const, small = { ...done, prize: false };
+    const done = { locked: "all", answered: true } as const, small = { ...done, prize: false, season: false };
     expect([due(done, 8, 90), due({ ...done, answer: [1], won: ["x"] }), due(small), due({ ...small, mine: [0] }), due({ ...small, mine: [0] }, 8, 15)]).toEqual(["look", null, null, "look", null]);
   });
   it("is to vote on who gets the prize, unless they have or it's between them and one other, and then to see who did", () => {
@@ -106,7 +106,7 @@ async function asked(b: Record<string, unknown> = {}, t: Record<string, unknown>
 describe("asking a question", () => {
   it("is there for everyone, with nothing in it but what they need", async () => {
     const a = await asked();
-    expect(await a.see(a.Dee)).toEqual({ id: a.id, title: a.title, by: a.ids.Ana, words: "Who gets married?", choices: COUPLES, one: false, locks: 7, prize: true, locked: null, mine: null, guessed: [], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null });
+    expect(await a.see(a.Dee)).toEqual({ id: a.id, title: a.title, by: a.ids.Ana, words: "Who gets married?", choices: COUPLES, one: false, locks: 7, prize: true, season: true, locked: null, mine: null, guessed: [], guesses: null, behind: null, answered: false, answer: null, tied: null, vote: null, won: null });
   });
   it("has to have a few different answers, and lock before something they haven't started", async () => {
     const a = await asked({ prize: false });
@@ -131,15 +131,24 @@ describe("asking a question", () => {
     await a.Ana.post("/api/finish");
     expect(await a.Ben.no(`/api/titles/${a.title}/ask`, a.ask())).toBe("You can only ask about something while it's on.");
   });
+  it("about the whole season asks nobody what happened until it's over", async () => {
+    const a = await asked({ prize: false, season: true });
+    const q = await a.see(a.Ana);
+    expect(q.season).toBe(true);
+    await a.guess(a.Ben, [0]);
+    await a.log(7);
+    const locked = await a.see(a.Ana);
+    expect([dueOn(locked, a.ids.Ana, 7, null), dueOn(locked, a.ids.Ana, 8, 0)]).toEqual([null, "answer"]);
+  });
   it("can be for the prize once", async () => {
     const a = await asked();
-    expect(await a.Ben.no(`/api/titles/${a.title}/ask`, a.ask())).toBe("There's already a question for this one's prize. Ask yours without it.");
+    expect(await a.Ben.no(`/api/titles/${a.title}/ask`, a.ask())).toBe("Someone already asked the prize question. Ask yours with no prize.");
     await a.Ben.post(`/api/titles/${a.title}/ask`, a.ask({ prize: false }));
   });
   it("tells everyone else only when there's a prize, and never what it asks", async () => {
     const a = await asked();
     await a.Ben.post(`/api/titles/${a.title}/ask`, a.ask({ prize: false }));
-    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["The closest guess about Outlast wins its prize"], ["The closest guess about Outlast wins its prize"]]);
+    expect([a.told("Ana"), a.told("Ben"), a.told("Dee")]).toEqual([[], ["The closest guess about Outlast wins a prize"], ["The closest guess about Outlast wins a prize"]]);
     expect(JSON.stringify(a.db.prepare("SELECT * FROM notices").all())).not.toContain("married");
   });
   it("can be taken back by whoever asked, until somebody says what happened", async () => {

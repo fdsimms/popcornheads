@@ -62,27 +62,37 @@ export function Have({ t }: { t: Title }) {
   );
 }
 
-/** For a game: say whether you have it. For anything else: change where it is, which `always` offers even when everyone can get it there. */
-export function Fix({ t, always }: { t: Title; always?: boolean }) {
-  const { act, busy } = useApp();
-  const missing = useMissing()(t);
+/** Saying whether you have a game, from a list. `value` is "?" until you have. */
+export function useCopy(t: Title) {
+  const { act } = useApp();
   const { mine, options } = useOptions(t);
+  const choices: [value: string, label: string][] = [...options.map((x): [string, string] => [x, `I have it on ${x}`]), ["", "I have it on something else"], ["no", "I don't have it"]];
+  return { value: mine === undefined ? "?" : (mine ?? "no"), choices, pick: (v: string) => void act(`/titles/${t.id}/copy`, { playOn: v === "no" ? null : v }) };
+}
+
+/** For a game: say whether you have it. For anything else: change where it is, when somebody can't get it there. */
+export function Fix({ t }: { t: Title }) {
+  const { busy } = useApp();
+  const missing = useMissing()(t);
+  const { value, choices, pick } = useCopy(t);
   const [open, setOpen] = useState(false);
-  const [on, setOn] = useState(t.whereOn);
   if (t.kind === "game") {
     return (
-      <select className="small" value={mine === undefined ? "?" : (mine ?? "no")} disabled={busy} aria-label={`Do you have ${t.name}?`} onChange={(e) => void act(`/titles/${t.id}/copy`, { playOn: e.target.value === "no" ? null : e.target.value })}>
-        {mine === undefined && <option value="?" disabled>Do you have it?</option>}
-        {options.map((x) => <option key={x} value={x}>I have it on {x}</option>)}
-        <option value="">I have it on something else</option>
-        <option value="no">I don't have it</option>
+      <select className="small" value={value} disabled={busy} aria-label={`Do you have ${t.name}?`} onChange={(e) => pick(e.target.value)}>
+        {value === "?" && <option value="?" disabled>Do you have it?</option>}
+        {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
       </select>
     );
   }
-  if (!missing && !open && !always) return null;
-  if (!open) return <button className="link" onClick={() => (setOn(t.whereOn), setOpen(true))} aria-label={t.whereOn ? `Change where ${t.name} is` : `Say where ${t.name} is`}>{t.whereOn ? "Change where it is" : "Say where it is"}</button>;
+  if (open) return <div className="note"><WhereForm t={t} close={() => setOpen(false)} /></div>;
+  return missing ? <button className="link" onClick={() => setOpen(true)} aria-label={`Change where ${t.name} is`}>Change where it is</button> : null;
+}
+/** Where a show, a movie or anything else is, put right. */
+export function WhereForm({ t, close }: { t: Title; close: () => void }) {
+  const { act, busy } = useApp();
+  const [on, setOn] = useState(t.whereOn);
   return (
-    <form className="note stack" onSubmit={async (e) => (e.preventDefault(), (await act(`/titles/${t.id}/edit`, { whereOn: on })) && setOpen(false))}>
+    <form className="stack" onSubmit={async (e) => (e.preventDefault(), (await act(`/titles/${t.id}/edit`, { whereOn: on })) && close())}>
       {t.kind === "other" ? (
         <label className="field">
           <span className="b">Where is it?</span>
@@ -91,7 +101,7 @@ export function Fix({ t, always }: { t: Title; always?: boolean }) {
       ) : <WhereOnPick value={on} onChange={setOn} />}
       <div className="row">
         <button className="btn main" disabled={busy}>Save</button>
-        <button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="btn" onClick={close}>Cancel</button>
       </div>
     </form>
   );
