@@ -12,10 +12,43 @@ async function halfway() {
   return { a, tide: s.now!.id, night: s.night!.id };
 }
 
+/** Adds it and switches to it, so what was up front goes under Also on. */
+async function switchTo(a: Awaited<ReturnType<typeof setup>>, body: Record<string, unknown>) {
+  const added = await a.Ana.post("/api/titles", body);
+  return a.Ana.post(`/api/titles/${added.aside.find((t: { name: string }) => t.name === body.name)!.id}/start`);
+}
+
 describe("more than one thing on", () => {
-  it("puts a new one up front, keeps the other, and moves the night", async () => {
+  it("adds a new one under Also on, and leaves what's up front alone", async () => {
     const { a, tide, night } = await halfway();
+    const told = a.told("Ben").length;
+    const s = await a.Ana.post("/api/titles", show("Moss", { watched: 2 }));
+    expect(s.now).toMatchObject({ id: tide, watched: 9 });
+    expect(s.aside).toMatchObject([{ name: "Moss", watched: 2 }]);
+    expect(s.night).toMatchObject({ id: night });
+    expect(a.told("Ben")).toHaveLength(told);
+    // Adding it again changes nothing about what's up front.
+    expect((await a.Ana.post("/api/titles", show("Moss"))).aside).toMatchObject([{ name: "Moss", watched: 2 }]);
+  });
+  it("adds an idea from the shelf under Also on, and takes it out of the vote", async () => {
+    const { a, tide } = await halfway();
+    await a.Ben.post("/api/titles", show("Moss", { to: "shelf" }));
+    await a.Ana.post("/api/round");
     const s = await a.Ana.post("/api/titles", show("Moss"));
+    expect(s).toMatchObject({ now: { id: tide }, aside: [{ name: "Moss" }], shelf: [], round: null });
+  });
+  it("takes one that's switched to out of the vote", async () => {
+    const { a } = await halfway();
+    await a.Ben.post("/api/titles", show("Quarry", { to: "shelf" }));
+    const { shelf } = await a.Ben.post("/api/titles", show("Moss", { to: "shelf" }));
+    await a.Ana.post("/api/round");
+    const s = await a.Ana.post(`/api/titles/${shelf.find((t: { name: string }) => t.name === "Moss")!.id}/start`);
+    expect(s.round!.options.map((t) => t.name)).toEqual(["Quarry"]);
+  });
+  it("switches to a new one, keeps the other, and moves the night", async () => {
+    const { a, tide, night } = await halfway();
+    const added = await a.Ana.post("/api/titles", show("Moss"));
+    const s = await a.Ana.post(`/api/titles/${added.aside[0].id}/start`);
     expect(s.now).toMatchObject({ name: "Moss", watched: 0 });
     expect(s.aside).toMatchObject([{ id: tide, watched: 9, back: null }]);
     expect(s.night).toMatchObject({ id: night });
@@ -24,18 +57,19 @@ describe("more than one thing on", () => {
   });
   it("switches back to where it was", async () => {
     const { a, tide } = await halfway();
-    await a.Ana.post("/api/titles", show("Moss"));
+    const added = await a.Ana.post("/api/titles", show("Moss"));
+    await a.Ana.post(`/api/titles/${added.aside[0].id}/start`);
     let s = await a.Ana.post(`/api/titles/${tide}/start`);
     expect(s.now).toMatchObject({ id: tide, watched: 9 });
     expect(s.aside).toMatchObject([{ name: "Moss" }]);
-    // Adding it again does the same, without losing how far it got.
-    await a.Ana.post(`/api/titles/${s.aside[0].id}/start`);
+    // With nothing up front, adding it again puts it there, without losing how far it got.
+    await a.Ana.post("/api/break");
     s = await a.Ana.post("/api/titles", show("Low Tide"));
     expect(s.now).toMatchObject({ id: tide, watched: 9 });
   });
   it("says when one is back, until then", async () => {
     const { a, tide } = await halfway();
-    await a.Ana.post("/api/titles", show("Moss"));
+    await switchTo(a, show("Moss"));
     expect(await a.Ana.no(`/api/titles/${tide}/back`, { month: "2026-01" })).toContain("year to come");
     const s = await a.Ana.post(`/api/titles/${tide}/back`, { month: "2027-02" });
     expect(s.aside[0].back).toBe("2027-02");
@@ -43,7 +77,7 @@ describe("more than one thing on", () => {
   });
   it("stops one that was waiting", async () => {
     const { a, tide } = await halfway();
-    await a.Ana.post("/api/titles", show("Moss"));
+    await switchTo(a, show("Moss"));
     const s = await a.Ana.post(`/api/titles/${tide}/stop`);
     expect(s.aside).toEqual([]);
     expect(s.history[0]).toMatchObject({ quit: true, title: { id: tide } });
@@ -51,7 +85,7 @@ describe("more than one thing on", () => {
   });
   it("stays when what's up front is finished", async () => {
     const { a, tide } = await halfway();
-    await a.Ana.post("/api/titles", show("Moss", { episodes: 2 }));
+    await switchTo(a, show("Moss", { episodes: 2 }));
     const s = await a.Ana.post("/api/progress", { watched: 2 });
     expect(s.now).toBeNull();
     expect(s.aside).toMatchObject([{ id: tide }]);

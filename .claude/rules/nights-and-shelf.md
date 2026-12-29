@@ -63,7 +63,7 @@ paths:
   Every line ends up added, left out by them, or still on the screen.
 - **More than one thing can be on** (the owner's choice, 28 December 2026, over one at a time). Only one is up front (`status` `now`), and that one has the picture,
   the scenery, the nights and the vote's "what's next". The others are `aside`, under Also on (`web/src/alsoOn.tsx`; the owner's choice, the same day, over a tab for each
-  and over equal cards). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
+  and over equal cards). Adding to Now (`addToNow`) while one is up front puts the new one under Also on and leaves the front one where it is (the owner's choice, 29 December 2026). Switching (`startWatching`) moves the nights that are coming to the new one and keeps how far each got.
   Taking a break (`takeBreak`) sets the front one aside with nothing in its place, for a show between halves of a season.
   When it's back is looked up from TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
 - **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
