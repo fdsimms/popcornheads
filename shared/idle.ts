@@ -71,7 +71,7 @@ export const ACTS = {
   /** Still making up their mind. */
   think: { takes: 3, can: (w) => w.mood === "wait" && seen(w), often: 1 },
   /** Somebody who can't make it has a look at what they're missing. */
-  peek: { takes: 2.3, can: (w) => w.mood === "out" && seen(w) && w.outfit.glasses !== "mask", often: 1 },
+  peek: { takes: 2.3, can: (w) => w.mood === "out" && seen(w) && !["mask", "lace-mask"].includes(w.outfit.glasses), often: 1 },
 } satisfies Record<string, Act>;
 export type ActId = keyof typeof ACTS;
 export const ACT_IDS = Object.keys(ACTS) as ActId[];
