@@ -74,10 +74,11 @@ paths:
 - **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
   popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
-  used. With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
+  used. That corner is a ledge (`Room.tray`): popcorn, hats and crabs that land on it stay there (the owner's choice, 29 December 2026, over them
+  rolling off to the left, over tumbling off, and over moving the pull into the tabs). With a mess that's the vacuum, which stays in the corner and wags (over climbing out onto the floor). The pages for getting in have no tray, only the
   vacuum, which comes to the corner once somebody has pulled off some popcorn and then stays, or it would be over the form. With the scenery over the full screen, the ground
-  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it: the pull and the tool beside it
-  are solid (`corner`, `Room.tray`), so it rolls off them to the left, and it lies on top of the tabs without hanging over them (`low`, `shared/toss.ts`).
+  goes on below everyone (`--ledge`, `styles.css`), so none of it is over somebody's box, and it stays above the bar at the bottom of an iPhone (`--below`). Loose popcorn never lies behind any of it, and lies on top of the tabs without
+  hanging over them (`low`, `shared/toss.ts`).
   There it's a toolbox instead of the pull (`.crate`), because with no tabs to stick out from behind, the pull was a dark block standing by itself. Everyone moves up when it's opened.
 - **What's from a show is under that show's name, in the tray and in what you can hold** (`toolsBySet`, `shared/tools.ts`; `offeredBySet`; `Tag` and `Strip`, `web/src/titles.tsx`; the
   owner's choice, 27 December 2026, over a badge on each thing and over the show's name in small words). The everyday things come first. A new tool that's only in one place's tray gets

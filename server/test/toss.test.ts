@@ -5,7 +5,7 @@ import { HAIR, PARTS, type Outfit, SHAPES, halfOf, sitsOf } from "../../shared/o
 import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } from "../../shared/pile.ts";
 import { crabsOn } from "../../shared/crabs.ts";
 import { HEAPED, TOOLS, type ToolId } from "../../shared/tools.ts";
-import { ARMS, KNOCK, type Pose, poseOf } from "../../shared/hat.ts";
+import { ARMS, KNOCK, type Pose, poseOf, tallest } from "../../shared/hat.ts";
 import { type Seated, type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
@@ -93,9 +93,9 @@ const hanging = (t: Toss, room: Room) =>
   });
 
 /** The tray's pull in the corner of a window this wide, and the end of a tool beside it unless that's out. */
-const standing = (w: number, tool: "vacuum" | null): NonNullable<Room["tray"]> => [[w - 128, 0], [w - 128, 18], [w - 80, 18], ...(tool ? [[w - 59, 50], [w + 60, 64]] as const : [[w - 80, 0]] as const)];
+const standing = (w: number, tool: "vacuum" | null): NonNullable<Room["tray"]> => [[w - 128, 0], [w - 128, 18], ...(tool ? [[w - 59, 18], [w - 59, 50], [w + 60, 50]] as const : [[w - 80, 18], [w - 80, 0]] as const)];
 /** The toolbox that's there instead with the scenery over a whole phone, and the end of a tool out of it. */
-const toolbox = (w: number): NonNullable<Room["tray"]> => [[w - 114, 0], [w - 114, 53], [w - 86, 57], [w - 74, 95], [w + 60, 111]];
+const toolbox = (w: number): NonNullable<Room["tray"]> => [[w - 114, 0], [w - 114, 57], [w - 74, 57], [w - 74, 95], [w + 60, 95]];
 
 describe("the heap in a box", () => {
   it("lets what landed on it fall when something under it is pulled out", () => {
@@ -745,18 +745,19 @@ describe("hats", () => {
       expect(inside(a)).toBeLessThan(2);
       expect(700 - l.y).toBeGreaterThan(15);
     });
-    it("slide off what stands in the tray's corner, and hop back without sitting on it", () => {
+    it("stay on what stands in the tray's corner until they hop back", () => {
       for (const tray of [standing(390, "vacuum"), standing(390, null), toolbox(390)]) {
         for (const hat of ["tree-frog", "cap"] as const) {
-          // Onto the pull, off to the right of it, and off to the left on a hop that would end on it.
-          for (const x of [tray[0][0] + 24, 370, 150]) {
-            const a = piled(hat, 200, 0), left = tray[0][0], about = `${hat} at ${x}, corner from ${left}`;
+          // Onto the pull, and onto what's right of it.
+          for (const x of [tray[0][0] + 24, 370]) {
+            const a = piled(hat, 200, 0), about = `${hat} at ${x}, corner from ${tray[0][0]}`;
             a.t.place({ ...phone(), tray });
             const l = a.drop({ x, y: 560 }), half = hatOf(a).size![0] * l.k;
-            for (let i = 0; i < 420 && hatOf(a).loose; i++) {
-              a.run(1 / 60);
-              if (hatOf(a).loose && !l.back && !l.hop && l.lain > 0 && l.on === "floor") expect(l.x + half < left + 4 || l.x - half > tray.at(-1)![0] - 4, `${about}: ${l.x}`).toBe(true);
-            }
+            for (let i = 0; i < 120 && !l.on; i++) a.run(1 / 60);
+            // It's above the floor, on the ledge, and hasn't moved along it.
+            expect([l.on, 700 - l.y > 18], about).toEqual(["floor", tallest(tray, x - half, x + half) > 0]);
+            if (hat === "cap") expect(Math.abs(l.x - x), about).toBeLessThan(half);
+            for (let i = 0; i < 420 && hatOf(a).loose; i++) a.run(1 / 60);
             expect(hatOf(a).loose, about).toBeNull();
           }
         }
@@ -1429,23 +1430,20 @@ describe("what's lying about", () => {
   });
   /** How near the edge of any of them is to the tray. Less than 0 is behind it. */
   const nearest = (t: Toss, room: Room) => Math.min(...t.bits.map((b) => offTray(room, b) - t.radius(b) - rimOf(t, b)));
-  it("is never behind the tray's pull or the tool beside it: it rolls off them, and lies beside them", () => {
+  it("lands on the tray's pull and stays there, without sliding along", () => {
+    for (const tray of [standing(390, "vacuum"), standing(390, null), toolbox(390)]) {
+      const room = { ...phone(), tray }, a = start(seeded(5), MOODS, room), x = tray[0][0] + 20;
+      drop(a, 1, x, x);
+      const [b] = a.t.bits;
+      expect([b.on, b.x > tray[0][0], room.floor - b.y > 18]).toEqual(["floor", true, true]);
+    }
+  });
+  it("is never behind the tray's pull or the tool beside it", () => {
     for (const w of [320, 390, 1440]) for (const many of [1, 2, 8]) for (const tray of [standing(w, "vacuum"), toolbox(w)]) {
       const room = { ...phone(), w, tray }, a = start(seeded(5), MOODS, room), left = tray[0][0], about = `${many} on ${w} from ${left}`;
       drop(a, many, left + 3, w - 15);
       expect(nearest(a.t, room), about).toBeGreaterThan(-1);
-      // One or two never stay on top of it.
-      if (many < 3) for (const b of a.t.bits) expect([b.on, b.x + a.t.radius(b) < left], about).toEqual(["floor", true]);
-    }
-  });
-  it("rolls off the toolbox in front of whoever stands beside that, and never gets stuck between the two", () => {
-    // Two of them as big as they are with the scenery over a whole phone.
-    const k = 0.92, boxes: Room["boxes"] = new Map([[IDS[0], { x: 76, y: 465, k }], [IDS[1], { x: 207, y: 465, k }]]);
-    for (let n = 1; n < 6; n++) {
-      const room: Room = { ...phone(), shelf: null, boxes, tray: toolbox(390) }, a = start(seeded(n), MOODS, room);
-      drop(a, 2, 330, 380);
-      for (const b of a.t.bits) expect([b.on, room.floor - b.y < 40, b.x < 276], `${n}`).toEqual(["floor", true, true]);
-      expect(a.hits).toEqual([]);
+
     }
   });
   it("can lie where a tool was, and is pushed out of there when that comes back", () => {

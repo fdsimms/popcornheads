@@ -130,13 +130,13 @@ export class Tools {
   get busy() {
     return !!this.hand || !!this.tips || this.thrown.size > 0;
   }
-  /** What stands in the corner, for popcorn to roll off (`Room.tray`): the pull, and the end of the last tool while it's there. */
+  /** What stands in the corner, for popcorn to land on (`Room.tray`): the pull, and the end of the last tool while it's there. */
   corner(w: number): Room["tray"] {
     if (!this.here) return null;
     if (this.stage.camp?.whole) {
-      // The toolbox, and up from its handle whatever sticks out of it. Each is a little higher at the end, so nothing stays on it.
+      // The toolbox, and up from its handle whatever sticks out of it.
       const left = w - CRATE, low = this.lift / 2, up = low + (this.isOut(this.last) ? 52 : 78);
-      return [[left, 0], [left, 36 + low], [left + 28, 40 + low], [left + 40, up], [w + 60, up + 16]];
+      return [[left, 0], [left, 40 + low], [left + 40, 40 + low], [left + 40, up], [w + 60, up]];
     }
     // Where the pull is laid out, because it slides, and the tray only covers more of the floor while it's up.
     const tray = this.box?.firstElementChild as HTMLElement | undefined, pull = tray?.firstElementChild as HTMLElement | undefined;
@@ -144,8 +144,8 @@ export class Tools {
     const out: [number, number][] = pull ? [[left, 0], [left, tall], [left + pull.offsetWidth, tall]] : [];
     if (this.isOut(this.last)) return pull ? [...out, [left + pull.offsetWidth, 0]] : null;
     const [from, up] = SPECS[this.last].peeks, top = up + this.lift + (this.last === "vacuum" && this.stage.toss.cluttered ? RISES : 0);
-    // A little higher at the end, so nothing stays on it.
-    return [...out, ...(pull ? [] : [[w - from, 0] as const]), [w - from, top], [w + 60, top + 14]];
+    // Flat on top with a step between the two, so nothing slides down from one to the other.
+    return [...out, [w - from, pull ? tall : 0], [w - from, top], [w + 60, top]];
   }
   private changed() {
     this.stage.toss.stale = true;
