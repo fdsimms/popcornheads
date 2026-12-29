@@ -120,6 +120,7 @@ paths:
   saw. It's only luck, about one time in eight with a flare and one in two with fireworks when both are tapped together, and each phone decides for itself, as with the toucan.
 - **Champagne sprays everyone, perfume wafts off whoever is beside them, a camera phone's photos pop up on the page, and a croissant brings a pigeon** (`shared/paris.ts`, drawn in
   `web/src/parisAir.tsx`; the owner's choice, 28 December 2026, from sketches). What each does is worked out there, and `toss.paris` is where the rest of `toss.ts` asks about it.
+  Whoever is wearing the pigeon gets no second one: theirs gets down for the crumbs and goes back up (`Visit.own` and `Hat.out`; the owner asked for it, 29 December 2026).
   Anything that sprays is one stream of liquid with runs that hang off it. Separate drops, a burst at the bottle's neck, straight tubes and round lumps were all turned down: they looked like an explosion, straws, corn or bananas. Scent is ribbons,
   never clouds. Champagne makes popcorn limp until it dries, as the rain does, and stays off what a lid, an umbrella or a leaf keeps dry. It only gets the row it's sprayed in, because in a wide window the ticket's boxes stand right beside the ones
   up front (`row`). The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
