@@ -30,7 +30,8 @@ export const SETTINGS: Record<string, () => ReactNode> = {
   services: () => <Behind title="Streaming services"><Services /></Behind>,
   devices: () => <Behind title="Game devices"><Devices /></Behind>,
   people: () => <Behind title="People"><Everyone /><Invite /></Behind>,
-  group: () => <Behind title="Name and nights"><Group /></Behind>,
+  group: () => <Behind title="Group name"><GroupName /></Behind>,
+  nights: () => <Behind title="Nights"><Nights /></Behind>,
   groups: () => <Behind title="Your groups"><Groups /></Behind>,
   demo: () => (
     <Behind title="Try the demo">
@@ -218,16 +219,26 @@ function Invite() {
   );
 }
 
-function Group() {
+function GroupName() {
   const { s, busy } = useApp();
   const [name, setName] = useState(s.group.name);
+  const save = useSave();
+  return (
+    <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name })}>
+      <Field label="What it's called">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />}</Field>
+      <button className="btn main" disabled={busy}>Save</button>
+    </form>
+  );
+}
+
+function Nights() {
+  const { s, busy } = useApp();
   const [tz, setTz] = useState(s.group.tz);
   const [night, setNight] = useState(s.group.nightMinutes);
   const [own, setOwn] = useState(s.group.ownCountdown);
   const save = useSave();
   return (
-    <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { name, tz, nightMinutes: night, ownCountdown: own })}>
-      <Field label="What it's called">{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required />}</Field>
+    <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { tz, nightMinutes: night, ownCountdown: own })}>
       <Field label="Time zone" hint="Night times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
       <Field label="How long is a usual night?" hint="It says how many nights a game takes, and how long a night is on your calendar.">{(id) => <select id={id} value={night} onChange={(e) => setNight(Number(e.target.value))}>{NIGHT_LENGTHS.map((m) => <option key={m} value={m}>{hoursText(m / 60)}</option>)}</select>}</Field>
       <Field label="Who counts down before pressing play?" hint="For starting a show or movie together.">{(id) => <select id={id} value={own ? "us" : "app"} onChange={(e) => setOwn(e.target.value === "us")}><option value="app">The app</option><option value="us">One of us, out loud</option></select>}</Field>
