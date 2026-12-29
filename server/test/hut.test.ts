@@ -86,7 +86,7 @@ const HALF = 40, SIZE = { half: HALF, raised: 0 };
 const film = (why: Why, leg: Exclude<Leg, "in">, at: { hut: Feet; seat: Feet }, from: number): Step[] => {
   const out: Step[] = [];
   for (let s = 0; s < 12; s += 1 / 60) {
-    out.push(stepIn(why, leg, s, { ...at, size: SIZE, from }));
+    out.push(stepIn(why, leg, s, { ...at, size: SIZE, over: 0, from }));
     if (out.at(-1)!.done) return out;
   }
   throw new Error("It never ends");
@@ -98,7 +98,7 @@ describe("the way to the lean-to and back", () => {
   for (const [name, at] of Object.entries(SCREENS))
     for (const why of ["nap", "rain"] as const)
       it(`never jumps, ${why === "nap" ? "for a nap" : "in the rain"}: ${name}`, () => {
-        const there = film(why, "goes", at, 0), rest = Array.from({ length: 60 }, (_, i) => stepIn(why, "in", i / 60, { ...at, size: SIZE, from: 1 }));
+        const there = film(why, "goes", at, 0), rest = Array.from({ length: 60 }, (_, i) => stepIn(why, "in", i / 60, { ...at, size: SIZE, over: 0, from: 1 }));
         const most = 0.05 * Math.hypot(at.hut.x - at.seat.x, at.hut.y - at.seat.y) + 6 * at.hut.k;
         for (const leg of ["woken", "back"] as const) {
           const all = [...there, ...rest, ...film(why, leg, at, 1)];
@@ -118,7 +118,7 @@ describe("the way to the lean-to and back", () => {
       const goes = film("nap", "goes", at, 0);
       for (const i of [150, 180, 220, 260].filter((i) => i < goes.length)) {
         const here = goes[i], back = film("nap", "woken", at, here.way);
-        const again = stepIn("rain", "goes", 0, { ...at, size: SIZE, from: here.way });
+        const again = stepIn("rain", "goes", 0, { ...at, size: SIZE, over: 0, from: here.way });
         expect(Math.hypot(back[0].x - here.x, back[0].y - here.y)).toBeLessThan(1);
         expect(back.at(-1)!.way).toBe(0);
         // The rain has them end up somewhere else in it, so there it only has to be close.
@@ -126,8 +126,17 @@ describe("the way to the lean-to and back", () => {
       }
     }
   });
+  it("leaps over the side of the canoe, and is only behind it from the top of that", () => {
+    const { hut, seat } = SCREENS.phone, over = 40;
+    for (const why of ["nap", "rain"] as const) {
+      const steps = Array.from({ length: 600 }, (_, i) => stepIn(why, "goes", i / 120, { hut, seat, size: SIZE, over, from: 0 }));
+      const first = steps.find((s) => s.behind)!;
+      expect(first.up).toBeGreaterThan(over * 0.9);
+      expect(steps.at(-1)).toMatchObject({ out: 1, inside: true });
+    }
+  });
   it("ends on their side for a nap, on what's on the ground there, and on their feet in the rain", () => {
-    const { hut, seat } = SCREENS.laptop, nap = stepIn("nap", "in", TIPS + 1, { hut, seat, size: SIZE, from: 1 }), rain = stepIn("rain", "in", 3, { hut, seat, size: SIZE, from: 1 });
+    const { hut, seat } = SCREENS.laptop, nap = stepIn("nap", "in", TIPS + 1, { hut, seat, size: SIZE, over: 0, from: 1 }), rain = stepIn("rain", "in", 3, { hut, seat, size: SIZE, over: 0, from: 1 });
     expect([nap.turn, nap.asleep, nap.done, nap.inside]).toEqual([LIES, true, true, true]);
     // The side they're on is what's lowest.
     expect(nap.y + HALF * nap.k).toBeCloseTo(standsIn(hut, "nap", 0).y);

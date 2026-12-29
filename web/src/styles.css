@@ -236,6 +236,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 .scenery .seats > span > * { pointer-events: auto; }
 .scenery .aboard :is(.tosser, .overhead) { translate: 0 calc(-1 * var(--lift)); }
 .scenery .tosser { transition: translate 0.25s ease-out; }
+/* On the way out of the canoe or back into it, how high they are is set in every frame (lodger.ts). */
+.scenery .rides[style*="--lift"] .tosser { transition: none; }
 .layer-of { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .backdrop > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Behind everyone: what's as far back as the lean-to, then whoever is in it (lodger.ts), then what's in front of them. Whoever is far out at sea is behind all of it (ride.ts). */

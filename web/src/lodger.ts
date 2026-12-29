@@ -106,7 +106,10 @@ export class Hut {
   end() {
     if (!this.now) return;
     const el = this.elOf(this.now.who);
-    if (el) Object.assign(el.style, { transform: "", zIndex: "" });
+    if (el) {
+      Object.assign(el.style, { transform: "", zIndex: "" });
+      el.style.removeProperty("--lift");
+    }
     this.step = null;
     this.is(null);
     this.stage.wake();
@@ -127,12 +130,18 @@ export class Hut {
   private look() {
     const { camp } = this.stage;
     if (!camp) return null;
-    const r = camp.el.getBoundingClientRect(), hut = r.width ? hutIn(sceneIn(r, camp.things, camp.whole)) : null, seats = new Map<string, Feet>();
+    const r = camp.el.getBoundingClientRect(), hut = r.width ? hutIn(sceneIn(r, camp.things, camp.whole)) : null, seats = new Map<string, Feet>(), over = new Map<string, number>();
+    // The top of the canoe's far side, when it's in front (scenery.tsx).
+    const rim = camp.el.querySelector('.layer-of.back [data-thing="canoe"]')?.getBoundingClientRect().top;
     for (const el of camp.el.querySelectorAll<HTMLElement>(".rides[data-person]")) {
       const b = el.parentElement!.getBoundingClientRect();
       seats.set(el.dataset.person!, { x: b.x + b.width / 2, y: b.bottom, k: b.width / 124 });
+      if (rim === undefined || !el.parentElement!.matches(".aboard")) continue;
+      // Whoever is in it sits that much higher than their place (styles.css). The leap takes their feet over its side, with a little to spare.
+      const lift = parseFloat(getComputedStyle(el.parentElement!).getPropertyValue("--lift")) || 0;
+      over.set(el.dataset.person!, Math.max(0, b.bottom - lift - rim) + lift / 2 + (8 * b.width) / 124);
     }
-    return hut && { hut, seats, sides: [Math.max(0, r.left), Math.min(innerWidth, r.right)] as const };
+    return hut && { hut, seats, over, sides: [Math.max(0, r.left), Math.min(innerWidth, r.right)] as const };
   }
   /** Enough of them can be seen in there, past everyone else. */
   private fits(who: string, why: Why) {
@@ -143,10 +152,14 @@ export class Hut {
   place(): Step | null {
     const { now } = this, at = now && this.look(), seat = now && at?.seats.get(now.who), el = now && this.elOf(now.who);
     if (!now || !at || !seat || !el) return null;
-    const it = (this.step = stepIn(now.why, now.leg, this.stage.toss.clock - now.since, { seat, hut: at.hut, size: this.size(now.who), from: now.from })), k = it.k / seat.k;
+    const it = (this.step = stepIn(now.why, now.leg, this.stage.toss.clock - now.since, { seat, hut: at.hut, size: this.size(now.who), from: now.from, over: at.over.get(now.who) ?? 0 })), k = it.k / seat.k;
     el.style.transform = `translate(${it.x - seat.x}px, ${it.y - it.up - seat.y}px) rotate(${it.turn}rad) scale(${k}, ${k * it.tall})`;
+    // Out of the canoe, they aren't held up by it.
+    const lift = at.over.has(now.who) && it.out ? parseFloat(getComputedStyle(el.parentElement!).getPropertyValue("--lift")) || 0 : null;
+    if (lift === null) el.style.removeProperty("--lift");
+    else el.style.setProperty("--lift", `${lift * (1 - it.out)}px`);
     // Behind everyone, and behind what's in front of the lean-to once they're in it (scenery.tsx).
-    el.style.zIndex = it.inside ? "-2" : it.way > 0.03 ? "-1" : "";
+    el.style.zIndex = it.inside ? "-2" : it.behind ? "-1" : "";
     return it;
   }
   /** One frame, before anything else in it is drawn. Whether there's another. */
