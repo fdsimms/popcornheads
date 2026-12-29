@@ -326,6 +326,8 @@ export interface Question {
   locks: number;
   /** Whoever is closest wins the prize (`closest`, shared/questions.ts). */
   prize: boolean;
+  /** About the whole season of a show, so nobody is asked what happened until it's over. */
+  season: boolean;
   /** Whether guesses are locked: everyone's, or only mine because I'm ahead. */
   locked: "all" | "me" | null;
   /** What I guessed, as places in `choices`. Empty for none of them, and null when I haven't. */

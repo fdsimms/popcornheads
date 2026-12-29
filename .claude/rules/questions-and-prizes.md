@@ -44,6 +44,9 @@ paths:
   who guessed is tied. Nobody votes for themselves, so between two it's up to the others. It ends once everyone has voted or `VOTE_DAYS` have gone by (`settlePrizes`,
   `server/src/questions.ts`), and when the vote is a tie too, they all win. How somebody voted is never told to anyone else. That there's a vote at all says nobody was right, so nobody
   hears of one before they've looked at what happened, and who won is a second thing to look at (`opened`, 1 and then 2).
+- **A show's questions are split by when everyone finds out**: "Every episode" and "The whole season" (`ShowQuestions`, `web/src/screens/Title.tsx`; the owner's choice, 29 December 2026). A season
+  question (`season`) asks nobody what happened until the show is over, though anyone can still say once it's locked, and a show's prize question is always one. The ones the code
+  calls weekly are "Episode questions" on screen, because a group can watch more than once a week.
 - **Weekly questions ask themselves** (`shared/weekly.ts`, `server/src/weekly.ts`). They're ordinary questions asked by nobody, one of each for the next
   episode, and they never send a message. Who holds the item is never saved: it's worked out from the answers each person has looked at, so someone who's
   behind still sees who had it. Each show words the one that passes the item itself (the owner's choice, 27 December

@@ -1963,6 +1963,10 @@ main.titled { gap: 1.9rem; }
 .eps > li > button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .eps .h { flex: none; min-width: 1.6rem; font-size: 1.4rem; color: var(--title); }
 .eps .h + .b, .having .b { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+/* With large text on a small phone, what's on the right goes under the name, so a name isn't broken up letter by letter. */
+.eps > li > * { flex-wrap: wrap; }
+.eps .h + .b { flex-basis: 6rem; }
+.eps .h + .b ~ * { margin-left: auto; }
 .eps .ahead > .b { font-weight: 500; }
 .eps .btn.round { width: 2.75rem; min-height: 2.75rem; }
 .eps .heart { flex: none; width: 1.5rem; fill: none; stroke: var(--gray); stroke-width: 2; stroke-linejoin: round; }
