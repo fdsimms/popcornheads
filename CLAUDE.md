@@ -78,7 +78,8 @@ The full rules are in the files below. This much applies wherever something from
   that was janky on the owner's phone, where WebKit had 8 to 26. The PR has the numbers from before and after.
 - **How to run it here:** `apt-get install webkit2gtk-driver xvfb`, and start `WebKitWebDriver` with a `DISPLAY` and `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1`. Then what's drawn is on threads of its own.
 - **Measure how much is drawn again, not only frames:** the time that the `SkiaCPUWorker` threads of its page process take (`/proc/<pid>/task`). `llvmpipe` only stands in for a graphics chip, which a phone has. Play it many
-  times, because the page isn't the same each time: The Jungle was a lot slower whenever somebody was napping in the lean-to underneath. Record it while it plays, too. Stills can all look right.
+  times, because the page isn't the same each time: The Jungle was a lot slower whenever somebody was napping in the lean-to underneath, and at
+  night it was more than twice the work. Record it while it plays, too. Stills can all look right.
 - **Find the cause by taking one thing away at a time, and check that it's gone.** The app's security policy drops a `<style>` that a test adds, and says nothing. `document.adoptedStyleSheets` works.
 - **Moving a whole element costs next to nothing, and anything that moves inside a drawing has all of that drawing drawn again.** So what moves by itself is in a drawing of its own, no bigger than it is.
 - **What nobody can see is drawn as well**, behind something else or at `opacity: 0`, so it has to stop. So is an animation from something to the same thing. And `clip-path` isn't moved in step with what's in it.

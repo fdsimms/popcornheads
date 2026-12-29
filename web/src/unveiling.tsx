@@ -182,6 +182,9 @@ function Whole({ t, place, background, light, things, people, way }: Unveiled) {
   );
 }
 
+/** How often the light of a fire and the shadows on the ground move, a second. They're all in one dark (firelight.tsx), so all of it is drawn again each time. In every frame, that was
+ * most of what a phone had to draw at night. The light goes in steps anyway (`wavers`, styles.css), and what a shadow is of still moves in every frame. */
+const DARK_MOVES = 20;
 const SPRINGS: Keyframe[] = [{ transform: "scale(1, 0)" }, { transform: "scale(0.86, 1.2)", offset: 0.45 }, { transform: "scale(1.07, 0.92)", offset: 0.7 }, { transform: "scale(1, 1)" }];
 const CHEERS: Keyframe[] = [{ transform: "none" }, { transform: "scale(1.08, 0.88)", offset: 0.2, easing: "ease-out" }, { transform: "translateY(-32%) rotate(5deg) scale(0.95, 1.07)", offset: 0.5, easing: "ease-in" }, { transform: "scale(1.08, 0.9)", offset: 0.84 }, { transform: "none" }];
 const OUT = "cubic-bezier(0.2, 0.7, 0.2, 1)", SMOOTH = "cubic-bezier(0.6, 0, 0.3, 1)";
@@ -268,8 +271,10 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   /** As it is on Now, until it's covered up. */
   const meanwhile = (el: Element | null, as: Keyframe) => repeated && go(el, covered, 0.001, [as, as], "linear", "backwards");
   // Its own drawing, and its shadow on the ground in the one with the dark. Nothing stays on once it's up, or it's drawn together with the room again (`.layer-of`, styles.css).
+  const shadows: Animation[] = [];
   for (const [id, at] of plan.up) for (const el of $$(`[data-comes="${id}"], [data-thing="${id}"] > .up`)) {
-    go(el, at, COMES_UP, SPRINGS, "ease-out", "backwards");
+    const a = go(el, at, COMES_UP, SPRINGS, "ease-out", "backwards")!;
+    if (!el.matches(".alone")) (running.pop(), shadows.push(a));
     meanwhile(el, { transform: "none" });
   }
   const leaves = $$<SVGElement>(".leaves"), doors = $$(".door"), drapes = $$<SVGElement>(".drape > svg"), deep = $(".deep");
@@ -395,14 +400,16 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
   // Once it's up, each thing does what it does when it's tapped. At night it's all dark until the fire comes up and lights it.
   const lit = plan.up.get("campfire");
   const doing = new Set<ThingId>();
-  let frame = 0, later = 0;
+  let frame = 0, later = 0, moved = -1;
   const pose = () => {
-    const now = Number(all.currentTime ?? 0) / 1000;
-    if (lit !== undefined) lightCamp(root, now < covered ? 1 : lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
+    const now = Number(all.currentTime ?? 0) / 1000, move = Math.floor(now * DARK_MOVES), due = move !== moved;
+    moved = move;
+    if (due) for (const a of shadows) a.currentTime = now * 1000;
+    if (due && lit !== undefined) lightCamp(root, now < covered ? 1 : lightOf(now - lit - COMES_UP, Math.max(0, (now - lit) / COMES_UP)));
     for (const [id, at] of plan.up) {
       const since = now - at - COMES_UP, on = showsOff(id) && since > 0 && since < LASTS[id];
       if (!on && !doing.has(id)) continue;
-      for (const el of things.get(id)!) poseThing(el, id, on ? since : null);
+      for (const el of things.get(id)!) if (due || !on || el.closest(".alone")) poseThing(el, id, on ? since : null);
       if (on) doing.add(id);
       else doing.delete(id);
     }
@@ -416,7 +423,7 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
     else if (starts < Infinity) later = window.setTimeout(next, starts * 1000 + 5);
   };
   // All of it is drawn before any of it moves, and then it all starts at once. It looks just like Now until then. Otherwise the first frames are gone before a phone has drawn them.
-  for (const a of running) a.pause();
+  for (const a of [...running, ...shadows]) a.pause();
   pose();
   frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => {
     const from = document.timeline.currentTime;
@@ -427,6 +434,6 @@ function play(root: HTMLElement, way: Way, plan: Plan, repeated: boolean, done: 
     cancelAnimationFrame(frame);
     clearTimeout(later);
     all.onfinish = null;
-    for (const a of running) a.cancel();
+    for (const a of [...running, ...shadows]) a.cancel();
   };
 }
