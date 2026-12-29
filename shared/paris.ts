@@ -5,16 +5,16 @@ import { CLICKS, SPRAYS, TAKES, WHEN, aimOf } from "./tricks.ts";
 // somebody, a photo of everyone beside them with each flash, and a pigeon that comes for the crumbs of a croissant. All of it goes by the clock in toss.ts. How it's drawn
 // is web/src/parisAir.tsx.
 
-const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
-const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
-type Pt = [x: number, y: number];
+export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
+export type Pt = [x: number, y: number];
 
 /** Something wet that's on its way out of what somebody is holding. It's always one stream of it (the owner's choice, 28 December 2026: "more like spraying liquid", over droplets, a burst and straws). */
 export interface Stream { id: number; of: string; kind: "champagne" | "perfume"; at: number; way: 1 | -1; /** How fast it comes out, in pixels a second. */ fast: number; /** How far over to the left and to the right it's waved, from 0 to 1. */ sides: readonly [number, number] }
 /** One part of a stream: the line down its middle, from what has just come out to what came out first, how wide it is on either side all along that, and whether it has come down on somebody. The first is the stream itself, and the others run off it. */
 export interface Finger { line: Pt[]; wide: number[]; hit: boolean }
 /** How fast champagne falls, in pixels a second each second, and how wide the stream is on either side of its middle, where it comes out and where it's widest, in the units of the drawing. */
-const FALLS = 1650, NARROW = 4.2, WIDE = 15;
+export const FALLS = 1650, NARROW = 4.2, WIDE = 15;
 /** Where the runs that hang off the underside of the stream start, as a part of all of it, how long each is, and how wide. */
 const RUNS = [[0.42, 24, 6.4], [0.55, 42, 7.4], [0.69, 56, 8], [0.83, 46, 7.2]] as const;
 /** The same for a squeeze of perfume, which is only a splash: how far each finger of it goes to the side, in degrees, how fast it is, and how long it lasts beside the others. */
@@ -23,6 +23,20 @@ const SPLASH = [[-1, 1, 1], [9, 0.94, 0.92], [-11, 0.95, 0.9], [18, 0.8, 0.82], 
 const PUFFS = 0.17, HANGS = 0.3, CLOSES = 0.12;
 /** How many places along champagne are worked out, from one end to the other. */
 const STEPS = 30;
+
+/** What runs off the underside of a stream that's `wide` at each place along `line`, and has been in the air for that long there. */
+export function runsOff(line: readonly Pt[], wide: readonly number[], ages: readonly number[], s: number, k: number): Finger[] {
+  const n = line.length - 1;
+  return RUNS.map(([at, long, across], r): Finger => {
+    const i = Math.round(at * n), [px, py] = line[i], [qx, qy] = line[Math.min(n, i + 1)], l = Math.hypot(qx - px, qy - py) || 1, age = ages[i], grown = ease((age - 0.12) / 0.3), length = long * grown * (1 + 0.16 * Math.sin(s * 9 + r * 2)) * k, w = Math.min(across * k, wide[i]) * Math.min(1, grown * 1.4);
+    return {
+      // It goes along for a bit, and falls more and more.
+      line: Array.from({ length: 7 }, (_, m): Pt => { const u = m / 6; return [px + ((qx - px) / l) * length * 0.95 * u, py + ((qy - py) / l) * length * 0.45 * u + (wide[i] * 0.4 + length) * u ** 1.7]; }),
+      wide: Array.from({ length: 7 }, (_, m) => w * (1.7 - 0.95 * Math.min(1, m / 4) + (m > 4 ? 0.1 * (m - 4) : 0))),
+      hit: false,
+    };
+  }).filter((r) => r.wide[0] > 1.2 * k);
+}
 
 /** Somebody who has had perfume sprayed on them. */
 export interface Scent { on: string; at: number }
@@ -264,16 +278,7 @@ export class Paris {
     if (n < 2) return [];
     // How wide it is there: more the longer it has been in the air, and rounded off at the end of it.
     const wide = ages.map((age, i) => (NARROW + (WIDE - NARROW) * ease(age / 0.34)) * Math.min(from > 0 ? clamp(0.15 + i / (n * 0.4)) : 1, 0.42 + 0.58 * clamp((n - i) / (n * 0.3))) * k);
-    const runs = RUNS.map(([at, long, across], r): Finger => {
-      const i = Math.round(at * n), [px, py] = line[i], [qx, qy] = line[Math.min(n, i + 1)], l = Math.hypot(qx - px, qy - py) || 1, age = ages[i], grown = ease((age - 0.12) / 0.3), length = long * grown * (1 + 0.16 * Math.sin(s * 9 + r * 2)) * k, w = Math.min(across * k, wide[i]) * Math.min(1, grown * 1.4);
-      return {
-        // It goes along for a bit, and falls more and more.
-        line: Array.from({ length: 7 }, (_, m): Pt => { const u = m / 6; return [px + ((qx - px) / l) * length * 0.95 * u, py + ((qy - py) / l) * length * 0.45 * u + (wide[i] * 0.4 + length) * u ** 1.7]; }),
-        wide: Array.from({ length: 7 }, (_, m) => w * (1.7 - 0.95 * Math.min(1, m / 4) + (m > 4 ? 0.1 * (m - 4) : 0))),
-        hit: false,
-      };
-    });
-    return [{ line, wide, hit }, ...runs.filter((r) => r.wide[0] > 1.2 * k)];
+    return [{ line, wide, hit }, ...runsOff(line, wide, ages, s, k)];
   }
   /** A squeeze of perfume, all of it out in a moment. */
   private splash(j: Stream, t: Tub): Finger[] {
@@ -292,7 +297,7 @@ export class Paris {
     });
   }
   /** Whether somebody's box, or what's on it, is there. */
-  private catches(o: Tub, [x, y]: Pt): boolean {
+  catches(o: Tub, [x, y]: Pt): boolean {
     const [left, top] = this.toss.at(o, 14, this.toss.headOf(o) + 7), [right, foot] = this.toss.at(o, 106, 143 + o.raised);
     return x > left && x < right && y > top && y < foot;
   }

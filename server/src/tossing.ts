@@ -6,7 +6,7 @@ import { type Ctx, thereOn } from "./context.ts";
 import { seenOn } from "./prizes.ts";
 import { getPeople, hitsOn } from "./rows.ts";
 import { tonight } from "./together.ts";
-import { MOST_THROWN, type Thrown, type Tooled, type Used, type Volley, readThrown, readTooled, readUsed } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, type Tooled, type Used, type Volley, asSent, readThrown, readTooled, readUsed } from "../../shared/thrown.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 
 // Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
@@ -65,12 +65,12 @@ export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));
 }
 
-/** A tool out of the tray on Now has hit somebody, or tickled them until they sneezed. Nothing is saved, so it's only for whoever is there. A guest has no Now. Answers with what it was. */
+/** A tool out of the tray on Now has hit somebody, tickled them until they sneezed, or sprayed them. Nothing is saved, so it's only for whoever is there. A guest has no Now. Answers with what it was. */
 export function useTool(ctx: Ctx, sent: unknown): Tooled {
   const did = readTooled(sent);
   if (!did) throw new HttpError(400, "Throw a tool at somebody.");
   if (!getPeople(ctx.db, ctx.group.id).some((p) => p.id === did.to)) throw new HttpError(404, "That person isn't here anymore.");
-  return did;
+  return asSent(did);
 }
 
 /** Somebody has something else on, or in their hand, and it's tried out right away. Or they've moved something around the boxes (scenery.ts). So the group's phones that have boxes to throw at ask again now, not whenever they next would. */

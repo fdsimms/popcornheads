@@ -62,7 +62,7 @@ describe("who has a game", () => {
     expect((await a.Ben.post(`/api/titles/${id}/copy`, { playOn: null })).shelf[0].copies).toEqual({ [a.ids.Ana]: "PC", [a.ids.Ben]: null });
     expect(await a.Ben.no(`/api/titles/${id}/copy`, { playOn: "A toaster" })).toContain("Pick what");
     await a.Ana.post("/api/round");
-    for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "want" });
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "fine" });
     await a.Ana.post("/api/round/pick", { title: id });
     const { body } = a.db.prepare("SELECT body FROM notices WHERE subject = 'Next up: Lantern' LIMIT 1").get() as { body: string };
     expect(body).toBe("Ana picked Lantern. Ana has it on PC. Ben doesn't have it. Say which nights you can start it.");
@@ -107,7 +107,7 @@ describe("something else for a night when someone can't make it", () => {
     let s = await a.Ana.post("/api/titles", { kind: "movie", name: "Heat", to: "shelf" });
     const { id } = s.shelf[0];
     await a.Ana.post("/api/round");
-    for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "want" });
+    for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "fine" });
     s = await a.Ana.post("/api/round/pick", { title: id });
     expect(s.now).toMatchObject({ name: "Heat", kind: "movie" });
     s = await a.Ana.post("/api/finish");

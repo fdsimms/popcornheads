@@ -11,7 +11,8 @@ come up at every finale: what's next, and when.
   so it always waits for a tap. Some seasons have none.
 - **Voting** opens by itself with one night left. Everyone says "Want to", "Fine with it", "Rather not" or "Veto it" to each idea.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
-- **Picking** goes round the group, a different household each time. A household is the people who watch in the same room. The picker chooses from what's left, and everyone hears right away.
+- **The winner** is the idea with more "Want to"s, less "Rather not"s, than every other, as long as somebody wants it. It's picked as soon as the voting ends, and everyone hears right away.
+- **Picking** is for when there's no winner. It goes round the group, a different household each time, and the picker chooses between the ones tied for best. A household is the people who watch in the same room.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set. A night for a show also says how many
   episodes it's for.
@@ -90,9 +91,10 @@ come up at every finale: what's next, and when.
   The scoop fills up as you push it along, or in somebody's popcornhead. Flick it to throw what's in it, or hold it still over one and let go to tip it in.
   The duster brushes popcorn off a popcornhead, and makes somebody sneeze when you tickle their face. The paddle hits popcorn back.
   In the jungle there's also a ferro rod. Strike it back and forth over loose popcorn a few times to set it on fire. The rain puts it out.
+  In Paris there's a bottle of champagne that sprays everywhere for as long as you hold it. It goes to the side you move it to, washes hats off, and gets everyone wet.
   Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
   tool stays on the pointer until you click. Esc puts it back.
-  Everyone else with the app open sees who gets hit and who sneezes, but not your cleaning up.
+  Everyone else with the app open sees who gets hit, who sneezes and who gets sprayed, but not your cleaning up.
 - **The scroll**: in Outlast: The Jungle, whoever gets the weekly question right holds a scroll. Tap it in your hand on Now to vote one of the others off the
   island, once. A helicopter takes their popcornhead away, and brings it back when the next night starts. They can still do everything in the app.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the

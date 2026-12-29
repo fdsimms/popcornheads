@@ -69,7 +69,7 @@ const gondolier =
     turn("translate(-78 -167) scale(.84)", rower()) +
     solid("M-112 -62Q-92 -6 -40 -4H38Q92 -6 114 -66L96 -38Q70 -24 30 -24H-40Q-80 -26 -98 -46Z", HULL, THIN) + pen("M-94 -38Q-70 -16 -34 -15H36Q72 -16 98 -38", 2.4, GOLD) +
     solid("M113 -66l9 -12v34h-7v-5h-9v-5h9v-4h-8v-5h7Z", "#B8C4D4", 1.6) + solid(tile(2, -33, 40, 12, 5), "#C8203A", THIN) +
-    turn("translate(-14 -88)", part("rows", pen("M-12 -20L58 78", 6, "#8A5733") + solid("M50 64L68 82L62 94L46 74Z", "#8A5733", THIN) + solid(oval(0, -3, 7), "#F9C22E", THIN) + solid(oval(16, 19, 7), "#F9C22E", THIN))),
+    turn("translate(-14 -88)", part("strokes", pen("M-12 -20L58 78", 6, "#8A5733") + solid("M50 64L68 82L62 94L46 74Z", "#8A5733", THIN) + solid(oval(0, -3, 7), "#F9C22E", THIN) + solid(oval(16, 19, 7), "#F9C22E", THIN))),
   ) + pool(112, 14, WADED) + pen("M-112 -14q16 6 32 0t32 0M16 -13q16 6 32 0t32 0t32 0", 2.6, "#E8F6F4");
 export const VENICE: Record<Extract<ThingId, "model-in-red" | "model-in-teal" | "model-in-yellow" | "gondolier">, { svg: string; view: string }> = {
   "model-in-red": { svg: model("#F6E9C8", "#C8203A", "tower", "sleepy"), view: VIEW },

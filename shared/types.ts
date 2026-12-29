@@ -157,9 +157,11 @@ export interface Round {
   /** Who has voted on everything. */
   voted: string[];
   pickerId: string;
+  /** The vote picked it by itself. */
+  byVote?: boolean;
   /** Once the voting is over, how many things are left to pick from. */
   remaining: number;
-  /** What they are, best liked first. Only for whoever is picking, and so are the next two. */
+  /** What they are, which is the ones tied for best. Only for whoever is picking, and so are the next two. */
   left: Tally[];
   /** Names of what was vetoed, and of what two people would rather not do. */
   vetoed: string[];

@@ -219,6 +219,8 @@ const pose = (parts: Iterable<Element>, to: Pose, around?: string) => {
 export function poseThing(thing: Element, id: ThingId, s: number | null, blown = (_: string, to: Pose) => to) {
   for (const [name, to] of posesOf(id, s)) pose(thing.querySelectorAll(`.${name}`), blown(name, to), name === "hangs" ? NAIL : "");
 }
+/** What's flying about on the page isn't on the sofa or on the bar cart meanwhile (shared/furniture.ts). */
+const without = (away: ReadonlySet<string>, to: ReturnType<typeof blownBy>): ReturnType<typeof blownBy> => (away.size ? (name, at) => (away.has(name) ? { ...at, shows: 0 } : to ? to(name, at) : at) : to);
 /** Under a helicopter (shared/wind.ts), a tree bends, the board swings on its nail, and a fire is flattened. */
 const blownBy = ({ wind }: Toss, thing: Element) => {
   if (!wind.near) return undefined;
@@ -240,7 +242,7 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   // With the fire out there are no shadows to move (firelight.tsx).
   for (const thing of el.querySelectorAll<SVGElement>(toss.burning ? "[data-thing]" : "[data-thing]:not(.nightfall *, .shadows *)")) {
     const id = thing.dataset.thing as ThingId, { burning } = toss;
-    if (id !== "campfire" || burning === 1) poseThing(thing, id, toss.stirredFor(id), blownBy(toss, thing));
+    if (id !== "campfire" || burning === 1) poseThing(thing, id, toss.stirredFor(id), without(toss.furniture.away(id), blownBy(toss, thing)));
     else {
       pose(thing.querySelectorAll(".burns"), { ...REST, wide: 0.35 + burning * 0.65, tall: burning, shows: burning ? 1 : 0 });
       pose(thing.querySelectorAll(".embers"), { ...REST, shows: toss.embers });

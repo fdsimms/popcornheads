@@ -28,7 +28,7 @@ describe("a whole season", () => {
     await a.Ben.post("/api/titles", idea("Quarry"));
     s = await a.Ana.post("/api/progress", { watched: 4 });
     // Ana started the group, so is also reminded to have the show drawn (weekly.ts).
-    expect(a.told("Ana")).toEqual(["Get the drawings for Low Tide before you start", "What should we do next?"]);
+    expect(a.told("Ana")).toEqual(["Ask for art for Low Tide before you start", "What should we do next?"]);
     expect(a.told("Ben")).toEqual([]);
     expect(a.told("Dee")).toEqual(["What should we do next?"]);
     // Nothing is planned for them. They agree on Thursday while they're still talking, and everyone else gets it in writing.
@@ -46,13 +46,8 @@ describe("a whole season", () => {
     expect(a.told("Dee").at(-1)).toBe("Vote on what's next");
     await vote(a, { Quarry: { Dee: "veto" }, Moss: { Ana: "want", Cam: "want" }, Lantern: { Ben: "no" } });
     s = await a.Ana.state();
-    expect(s.round).toMatchObject({ state: "picking", vetoed: ["Quarry, season 1"], dropped: [] });
-    expect(s.round!.left.map((l) => [l.title.name, l.wants, l.nos])).toEqual([["Moss", 2, 0], ["Lantern", 0, 1]]);
-    expect(a.told("Ana").at(-1)).toBe("It's your turn to pick");
-
-    // The pick is announced to everybody right away.
-    s = await a.Ana.post("/api/round/pick", { title: s.round!.left[0].title.id });
-    expect(s.round).toMatchObject({ state: "picked", picked: { name: "Moss" } });
+    // Moss did better than the rest, so it's picked without anyone's turn, and announced to everybody right away.
+    expect(s.round).toMatchObject({ state: "picked", byVote: true, picked: { name: "Moss" }, vetoed: ["Quarry, season 1"], dropped: [] });
     expect(a.told("Ben").at(-1)).toBe("Next up: Moss");
     expect((await a.Ben.state()).round!.picked!.name).toBe("Moss");
     expect(s.now!.name).toBe("Low Tide");
@@ -63,11 +58,11 @@ describe("a whole season", () => {
     expect(s.history[0]).toMatchObject({ finishedOn: "2026-12-01", rated: 0 });
     expect(s.now!.name).toBe("Moss");
     expect(s.round).toBeNull();
-    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"]);
     // Quarry was vetoed this time, and is still on the shelf for the next.
     expect(s.shelf.map((t) => t.name).sort()).toEqual(["Lantern", "Quarry"]);
-    // Ana picked last, so it's the other household's turn.
-    expect(s.nextPickerId).toBe(a.ids.Cam);
+    // The vote picked it, so it's still Ana's turn next time there's a tie.
+    expect(s.nextPickerId).toBe(a.ids.Ana);
 
     // The first night everyone can make is set once all four have answered.
     const [one, two, three] = s.nights.map((n) => n.id);
@@ -77,8 +72,8 @@ describe("a whole season", () => {
     expect((await a.Ana.state()).answered).toEqual([a.ids.Ana, a.ids.Ben, a.ids.Cam]);
     s = await a.Dee.post("/api/nights/answers", { answers: { [two]: true, [three]: true } });
     expect(s.nights).toEqual([]);
-    expect(s.night).toMatchObject({ on: "2026-12-04", what: "Episodes 1 and 2" });
-    expect(a.told("Ana").at(-1)).toBe("Fri, Dec 4 at 8:30 PM");
+    expect(s.night).toMatchObject({ on: "2026-12-02", what: "Episodes 1 and 2" });
+    expect(a.told("Ana").at(-1)).toBe("Wed, Dec 2 at 8:30 PM");
   });
 });
 
@@ -95,6 +90,26 @@ describe("the vote", () => {
     expect(s.round).toMatchObject({ state: "voting", voted: [] });
     expect(s.round!.options).toHaveLength(5);
   });
+  it("picks a winner by itself, without using up anyone's turn", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, { "Ben's idea": { Cam: "want" } });
+    const s = await a.Ana.state();
+    expect(s.round).toMatchObject({ state: "picked", byVote: true, picked: { name: "Ben's idea" } });
+    expect(s.nextPickerId).toBe(a.ids.Ana);
+    expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Cam's idea") })).toBe("The vote already picked one.");
+    // Whoever's turn it wasn't can leave without taking the pick back.
+    expect((await a.Ben.post(`/api/people/${a.ids.Ana}/remove`)).round).toMatchObject({ state: "picked", picked: { name: "Ben's idea" } });
+  });
+  it("offers only what's tied for best when nothing won", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, { "Ben's idea": { Cam: "want" }, "Cam's idea": { Ben: "want" } });
+    const s = await a.Ana.state();
+    expect(s.round!.left.map((l) => l.title.name).sort()).toEqual(["Ben's idea", "Cam's idea"]);
+    expect(a.told("Ana").at(-1)).toBe("Break the tie");
+    expect(await a.Ana.no("/api/round/pick", { title: await optionNamed(a, "Dee's idea") })).toContain("isn't in the running");
+  });
   it("lets only the picker pick, end the voting or pass", async () => {
     const a = await midSeason();
     const s = await a.Ana.post("/api/round");
@@ -108,7 +123,7 @@ describe("the vote", () => {
     expect(await a.Ben.no("/api/round/vote", { title: id, vote: "veto" })).toBe("The voting is over.");
     // Passing goes to the other household, and they're told.
     expect((await a.Ana.post("/api/round/pass")).round!.pickerId).toBe(a.ids.Cam);
-    expect(a.told("Cam").at(-1)).toBe("It's your turn to pick");
+    expect(a.told("Cam").at(-1)).toBe("Break the tie");
     expect((await a.Cam.post("/api/round/pick", { title: id })).round!.picked!.id).toBe(id);
   });
   it("won't let anyone pick something that was vetoed", async () => {
@@ -147,6 +162,15 @@ describe("the vote", () => {
     expect(s.nights).toHaveLength(7);
     expect(s.round).toBeNull();
   });
+  it("leaves tonight out once its time has passed", async () => {
+    // 9 PM on December 1 in New York, half an hour after the night would have started.
+    const a = await setup("2026-12-02T02:00:00Z");
+    await a.Ana.post("/api/titles", idea("Moss"));
+    await a.Ana.post("/api/round");
+    await vote(a);
+    const s = await a.Ana.post("/api/round/pick", { title: await optionNamed(a, "Moss") });
+    expect(s.nights.map((n) => n.on)).toEqual(["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"]);
+  });
   it("refuses with nothing on the shelf", async () => {
     const a = await setup();
     expect(await a.Ana.no("/api/round")).toContain("Add an idea first");
@@ -183,7 +207,7 @@ describe("nights", () => {
     const a = await planned();
     const { id } = (await a.agree()).night!;
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });
-    const drawings = "Get the drawings for Low Tide before you start";
+    const drawings = "Ask for art for Low Tide before you start";
     expect(a.told("Ana")).toEqual([drawings]);
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: false });
     await a.Ben.post(`/api/nights/${id}/rsvp`, { can: true });

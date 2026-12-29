@@ -103,6 +103,6 @@ paths:
   that were part of the pattern). So they aren't in the drawing of a pattern, a face or a hat: where each one goes is `shared/crabs.ts`, and one that's off is
   a small `Hat`, only on Now as hats are. They stay off the kernels, the front of the lid, the eyes and the mouth, which say what someone's answer is.
 - **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
-  for who won, the prize, the scenery, its way in and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
+  for who won, the prize, the scenery, its reveal ("ways in" in the code, `web/src/ways.ts`; the owner's choice of word, 29 December 2026) and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
   once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
   there. So something new that every show gets drawn for it goes in `DRAWINGS` and `checklistFor`, or nobody is reminded to ask for it.

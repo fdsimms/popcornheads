@@ -208,6 +208,17 @@ const BOTTLE = turn("rotate(12) translate(0 -13) scale(.94)",
   solid("M-10.6 -10.4Q.5 -7.6 11.6 -10.4V4.4Q.5 7 -10.6 4.4Z", LABEL, HAIR) + heart(0.5, -2.8, 4.4, ROSE) +
   hidden("froth", solid(oval(-4.6, -40.6, 4.4) + oval(5.6, -41, 4.6) + oval(0.4, -44.6, 5.2), "#FFF6D6", HAIR) + bit(oval(-4.6, -40.6, 4) + oval(5.6, -41, 4.2) + oval(0.4, -44, 4.8), "#FFF6D6")));
 
+/**
+ * The big bottle in the tray (tools.tsx), lying flat with its mouth to the left, at `MOUTH` from the middle (shared/bubbly.ts). Its cork goes when it's taken out, and it foams while it sprays.
+ * Its heart is the right way up when it's held.
+ */
+export const BUBBLY =
+  part("cork", solid("M-52 -4.8H-58Q-60 -9 -65.4 -9Q-71 -9 -71 0Q-71 9 -65.4 9Q-60 9 -58 4.8H-52Z", "#D9A56B", THIN) + pen("M-67 -4.6Q-68.6 0 -67 4.6", 2, "#F0CD9A")) +
+  solid("M-8 -18H40Q50 -18 50 -9V9Q50 18 40 18H-8Q-20 17 -27 8L-50 6.6V-6.6L-27 -8Q-20 -17 -8 -18Z", GREEN) + pen("M-9 -11.4Q-16 -10.6 -21 -5.6M41 -11.6H36", 3.2, "#6FAE86") +
+  solid("M-50 -7.8L-27 -9.4Q-21.6 0 -27 9.4L-50 7.8Z", FOIL, THIN) + solid(tile(-55, -8.4, 7, 16.8, 2.4), light(FOIL, 0.4), HAIR) + pen("M-41 -7.6V7.6", 2, deep(FOIL, 0.4)) +
+  solid("M0 -18H32Q28.4 0 32 18H0Q-3.6 0 0 -18Z", LABEL, THIN) + pen("M3.6 -14.4Q.8 0 3.6 14.4M27.4 -14.4Q25 0 27.4 14.4", 1.5, FOIL) + turn("translate(14.6 0) rotate(-90)", heart(0, 0, 8.4, ROSE)) +
+  hidden("froth", solid(oval(-56, -7, 6.2) + oval(-56, 7.4, 6) + oval(-62, 0, 6.8), "#FFF6D6", THIN) + bit(oval(-56, -7, 5.6) + oval(-56, 7.4, 5.4) + oval(-61, 0, 6.6), "#FFF6D6"));
+
 const SCENT = "#F58CB8";
 const BULB = solid(oval(-15.4, -27, 7, 8), ROSE, THIN) + bit(oval(-17.8, -30, 1.8, 2.2), CREAM, 0.85);
 const PINCHED = solid("M-15 -34.6Q-9.4 -33.6 -10.6 -29.6Q-13 -27 -10.4 -24Q-9.4 -19.6 -15.4 -19Q-21.6 -19.6 -20.4 -24Q-17.8 -27 -20.2 -29.6Q-21 -33.6 -15 -34.6Z", ROSE, THIN);

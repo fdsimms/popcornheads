@@ -1,4 +1,5 @@
 import { itemName } from "../../../shared/weekly.ts";
+import { DRAWINGS } from "../../../shared/checklist.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
@@ -335,7 +336,7 @@ function VoteFirst() {
   const { s, me } = useApp();
   const r = s.round, ideas = upForVote(s);
   const card = r?.state === "picking" && r.pickerId === s.me.id ? (
-    <Prompt href="/vote" left={<Who people={[me]} />} head="It's your turn to pick" text={r.remaining ? `${r.remaining} to choose from` : "Every idea was voted out"} />
+    <Prompt href="/vote" left={<Who people={[me]} />} head={r.remaining > 1 ? "You break the tie" : "It's your turn to pick"} text={r.remaining > 1 ? `${r.remaining} came out even` : r.remaining ? "1 to choose from" : "Every idea was voted out"} />
   ) : r?.state === "voting" && !r.voted.includes(s.me.id) ? (
     <Unvoted voted={s.people.filter((p) => r.voted.includes(p.id))} />
   ) : !r && !s.now && ideas.length > 0 ? (
@@ -370,7 +371,7 @@ function Prompts() {
     <section className="prompts">
       {!s.me.email && <Prompt href="/settings/name" left={<Mark d={ICONS.mail} />} head="Add your email" text="You'll sign in with it on your other devices" />}
       {s.toRate && <ShowPrompt t={s.toRate} href={`/finale/${s.toRate.id}`} head={`Rate ${s.toRate.name}`} text="See what everyone else thought" />}
-      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Get ${d.name} drawn`} text={d.missing.length === 1 ? "1 thing to ask for" : `${d.missing.length} things to ask for`} />)}
+      {s.drawings.map((d) => <Prompt key={d.title} href={`/drawings/${d.title}`} left={<Mark d={ICONS.star} />} head={`Ask for art for ${d.name}`} text={d.missing.length === 1 ? `Missing: ${DRAWINGS[d.missing[0]][0].toLowerCase()}` : `${d.missing.length} pieces are missing`} />)}
       <CatchUp />
       <TalkAbout />
       <QuestionPrompts only="rest" />
@@ -383,8 +384,8 @@ function Prompts() {
         />
       )}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={`${voted.length} of ${s.people.length} have voted`} />}
-      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is picking what's next`} />}
-      {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
+      {r?.state === "picking" && !myTurn && picker && <Prompt href="/vote" left={<Who people={[picker]} />} head={`${picker.name} is ${r.remaining > 1 ? "breaking the tie" : "picking what's next"}`} />}
+      {r?.state === "picked" && r.picked && <ShowPrompt t={r.picked} href="/vote" head={`Next: ${title(r.picked)}`} text={r.byVote ? "Won the vote" : r.pickerId === s.me.id ? "Your pick" : `${name(r.pickerId)}'s pick`} />}
       {fresh && <ShowPrompt t={fresh} href="/new" head={fresh.name} text={newsText(fresh)} />}
       {!mine && <Prompt href="/add?to=shelf" left={adders.length ? <Who people={adders} /> : <Mark d={ICONS.plus} />} head="Suggest what to watch or play next" text={adders.length ? have(adders, "suggested something") : undefined} />}
       {!r && s.now && early && ideas.length > 0 && <Prompt href="/vote" left={<Fan of={ideas} />} head="Vote early" text={s.now.kind === "show" ? "Voting opens automatically when there's one night left" : onShelf(ideas)} />}

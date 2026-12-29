@@ -59,7 +59,7 @@ export function Test() {
             <legend>Time of day</legend>
             {lights.map((light) => <button type="button" key={light ?? "now"} aria-pressed={testing.light === light} onClick={() => void act("/test", { light })}>{light ? LIGHT_NAMES[light] : "Now"}</button>)}
           </fieldset>
-          <button type="button" className="btn main" disabled={!t} onClick={() => (setOpen(false), replay.ask())}>Play the way in again</button>
+          <button type="button" className="btn main" disabled={!t} onClick={() => (setOpen(false), replay.ask())}>Play the reveal again</button>
         </section>,
         document.body,
       )}

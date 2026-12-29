@@ -1,7 +1,9 @@
 import type { Mood } from "./boxes.ts";
 import { BEAT, THUMP, TRICK_FEELS, type Tap, hitTap, isStronger } from "./buzz.ts";
 import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
+import { Bubbly } from "./bubbly.ts";
 import { Fire } from "./fire.ts";
+import { Furniture } from "./furniture.ts";
 import { Paris } from "./paris.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf, tallest } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
@@ -239,11 +241,11 @@ export interface Gull {
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
-/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone. It's never popcorn, so nobody can pick it up. */
+/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone, or what flies off the sofa and the bar cart (furniture.ts). It's never popcorn, so nobody can pick it up. */
 export interface Prop {
   id: number;
-  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz";
-  /** Sways the bills differently from each other, and says what color a heart is, and which of `TOOLS` a tool is. */
+  kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz" | "cushion" | "lost" | "coupe";
+  /** Sways the bills differently from each other, and says what color a heart is, which of `TOOLS` a tool is, which cushion or which of `LOST` it is, and that a glass is empty. */
   v: number;
   x: number;
   y: number;
@@ -256,7 +258,8 @@ export interface Prop {
   flat: number;
   left: number;
   born: number;
-  doing: "up" | "down" | "lies" | "goes";
+  /** A bottle `pours` for as long as somebody sprays with it on another phone (bubbly.ts). */
+  doing: "up" | "down" | "lies" | "goes" | "pours";
   since: number;
   from: [x: number, y: number];
   to: [x: number, y: number];
@@ -474,6 +477,8 @@ export interface Hooks {
   tickled?: (person: string) => void;
   /** Somebody who's in has to sneeze, to this side. The page does that with their face, and popcorn comes out of it (`sneeze`). */
   achoo?: (person: string, side: -1 | 1) => void;
+  /** Somebody has been sprayed with the bottle from the tray here, which is said again for as long as that goes on. */
+  soaked?: (person: string) => void;
   /** A tool thrown here has hit somebody. */
   bonked?: (person: string, tool: ToolId, hit: Omit<Hit, "row">) => void;
   crumbs?: (x: number, y: number, howMany: number) => void;
@@ -539,6 +544,10 @@ export class Toss {
   flames: Fire;
   /** What comes of the things from Emily in Paris. */
   paris: Paris;
+  /** Champagne out of the bottle in the tray, or the one on the bar cart. */
+  bubbly: Bubbly;
+  /** What the sofa and the bar cart do. */
+  furniture: Furniture;
   wind = new Wind(this);
   /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
   farOff: string | null = null;
@@ -553,6 +562,8 @@ export class Toss {
     this.hooks = hooks;
     this.flames = new Fire(this, hooks);
     this.paris = new Paris(this, hooks);
+    this.bubbly = new Bubbly(this, hooks);
+    this.furniture = new Furniture(this, hooks);
   }
 
   /**
@@ -1924,8 +1935,9 @@ export class Toss {
     if (gull) return { x: gull.x, y: gull.y - 20 * gull.k };
     const crust = this.props.find((p) => p.kind === "crust" && p.doing !== "goes");
     if (crust) return crust;
-    const paris = this.paris.seenBy(t);
+    const paris = this.paris.seenBy(t), at = this.furniture.seen(t);
     if (paris) return paris;
+    if (at) return { x: at[0], y: at[1] };
     const heart = this.props.find((p) => p.kind === "heart" && p.path[0] === t.id && p.doing === "down") ?? this.props.find((p) => p.kind === "heart" && (p.doing === "up" || p.doing === "lies"));
     if (heart) return heart.doing === "down" ? heart : { x: heart.mid[0], y: heart.mid[1] };
     const [x, y] = this.at(t, ...EYES), far = (p: Prop) => Math.hypot(p.x - x, p.y - y);
@@ -2453,6 +2465,8 @@ export class Toss {
       else if (p.kind === "crust") this.moveCrust(p, dt);
       else if (p.kind === "tool") this.moveTool(p, dt);
       else if (p.kind === "heart") this.moveHeart(p);
+      // furniture.ts moves these.
+      else if (p.kind === "cushion" || p.kind === "lost" || p.kind === "coupe") continue;
       else {
         // An old shell or a cork rolls a little way, and is gone.
         const { floor } = this.room, r = 13 * p.size;
@@ -2514,6 +2528,8 @@ export class Toss {
     if (id === "rain" && !this.still) this.pour();
     if (id === "crab-tree" && !this.still) TREE_CRABS.forEach((_, i) => this.later(0.1 + (i % 4) * 0.09, () => this.offTheTree(i)));
     if (id === "campfire" && !this.still) for (let i = 0; i < 4; i++) this.later(0.12 + i * 0.09, () => this.popUp("campfire", i));
+    if (id === "sofa" && !this.still) this.furniture.fling();
+    if (id === "champagne-cart" && !this.still) this.furniture.toast();
     if (id === "couch" && !this.still) for (let i = 0; i < 4; i++) this.later(0.2 + (i % 2) * 0.08, () => this.popUp("couch", i));
     return { id };
   }
@@ -2593,7 +2609,7 @@ export class Toss {
     Object.assign(this.add(true, "butter", from.x + (i - 1.5) * apart * from.k, from.y - up * from.k), { vx: (i - 1.5) * 110 + this.between(-40, 40), vy: -this.between(640, 860), spin: this.between(-14, 14), scale: 0.5, jolted: true, rises: true });
   }
   /** Where something in the scenery stands on the page, and how big it is, or null when it isn't there. */
-  private standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
+  standing(id: ThingId): { x: number; y: number; k: number; way: 1 | -1 } | null {
     const { scenery } = this.room, p = scenery?.things.find((t) => t.id === id);
     return p && scenery ? { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y), way: p.flip ? -1 : 1 } : null;
   }
@@ -2693,12 +2709,21 @@ export class Toss {
     if (first) t.ouchTill = this.clock + 0.5;
     t.soakedTill = this.clock + SOAKS;
   }
+  /** Champagne goes by here, `r` pixels to either side, this fast. It takes loose popcorn along, and what's lying where it `lands` jumps out of the way. */
+  wash([x, y]: readonly [number, number], r: number, [vx, vy]: readonly [number, number], lands: boolean) {
+    for (const b of this.bits) {
+      const dx = b.x - x, near = r + this.radius(b) + (lands ? 22 : 0);
+      if (Math.abs(dx) > near || Math.abs(b.y - y) > near || !this.free(b) || b.thrown || b.vx * vx + b.vy * vy > 40000 || (lands && b.vy < -60)) continue;
+      const [ax, ay] = lands ? [(Math.sign(dx) || 1) * this.between(60, 240) + vx * 0.15, -this.between(170, 430)] : [vx * 0.6 + this.between(-50, 50), vy * 0.6 + this.between(-50, 50)];
+      Object.assign(b, { vx: ax, vy: ay, spin: this.between(-12, 12), on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
+    }
+  }
   private dryOff(t: Tub, dt: number) {
     if (!t.soakedTill) return;
     const was = t.limp;
     if (this.clock < t.soakedTill) {
       if (t.mood === "in") t.limp = Math.min(1, was + dt / 0.45);
-      if (this.between(0, 1) < dt * 5 && this.props.length < 150) {
+      if (!this.still && this.between(0, 1) < dt * 5 && this.props.length < 150) {
         const [x, y] = this.at(t, this.between(18, 102), this.between(62, 118));
         this.prop({ kind: "fizz", x, y, size: t.spot.k * this.between(0.6, 1.1), doing: "down", vx: this.between(-14, 14), vy: 20 });
       }
@@ -3084,6 +3109,7 @@ export class Toss {
       if (more.length) this.toNext(p);
       return;
     }
+    if (p.doing === "pours") return;
     if (p.doing === "down") {
       const half = Math.min(w / 2, size[0]), low = floor - (size[1] + BELOW) / 2;
       p.vy += GRAVITY * dt;
@@ -3654,6 +3680,8 @@ export class Toss {
     this.moveProps(dt);
     this.moveWalkers(dt);
     this.paris.tick(dt);
+    this.bubbly.tick(dt);
+    this.furniture.tick(dt);
     for (let i = 0; i < 4; i++) {
       this.pull();
       this.fly(dt / 4);
@@ -3676,7 +3704,7 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.caught && !this.stale;
-    if (this.stirring || this.flames.burning || this.paris.busy || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.flames.burning || this.paris.busy || this.bubbly.busy || this.furniture.busy || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>

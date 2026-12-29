@@ -97,11 +97,12 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   "street-pigeon": {
     struts: [[0, {}], [0.2, { y: -14, turn: -6 }, "in"], [0.4, {}], [0.6, { x: 12, turn: 16 }], [0.75, { x: 12 }], [0.9, { x: 12, turn: 16 }], [1.1, { x: 12 }], [1.6, {}], [LASTS["street-pigeon"], {}]],
   },
-  // The cushions go up and down, and a shoe somebody lost comes out from behind them.
+  // Its springs come up through the seat. On Now its cushions are off over everybody meanwhile, with all that was lost between them (furniture.ts). It only gives a little when they're back.
   sofa: {
-    bounces: [[0, {}, "out"], [0.12, { tall: 0.6 }], [0.3, { tall: 1.25 }], [0.48, { tall: 0.86 }], [0.66, { tall: 1.08 }], [0.84, {}], [LASTS.sofa, {}]],
-    tosses: [[0, {}], [0.1, {}, "out"], [0.42, { y: -64, turn: -38 }, "in"], [0.76, { turn: 9 }], [0.9, { turn: -5 }], [1.04, {}], [LASTS.sofa, {}]],
-    lost: [[0, { y: 24, shows: 0 }], [0.14, { y: 24, shows: 0 }], [0.15, { y: 24 }, "out"], [0.62, { y: -96, turn: 200 }, "in"], [1.1, { y: -8, turn: 360 }], [1.24, { y: -14, turn: 360 }], [1.36, { y: -8, turn: 360 }], [2, { y: -8, turn: 360 }], [2.4, { y: 24, turn: 360 }], [2.41, { y: 24, turn: 360, shows: 0 }], [LASTS.sofa, { y: 24, shows: 0 }]],
+    bounces: [[0, {}, "out"], [0.12, { tall: 0.5 }], [0.26, { tall: 1.5 }], [0.42, { tall: 0.74 }], [0.58, { tall: 1.2 }], [0.74, { tall: 0.92 }], [0.9, {}], [4.2, {}, "out"], [4.34, { tall: 0.74 }], [4.5, { tall: 1.14 }], [4.66, {}], [LASTS.sofa, {}]],
+    tosses: [[0, {}], [0.1, {}, "out"], [0.46, { y: -92, turn: -46 }, "in"], [0.84, { turn: 9 }], [0.98, { y: -9, turn: -5 }], [1.1, {}], [LASTS.sofa, {}]],
+    flops: [[0, {}], [0.16, {}, "out"], [0.5, { y: -78, turn: 52 }, "in"], [0.86, { turn: -9 }], [1, { y: -8, turn: 5 }], [1.12, {}], [LASTS.sofa, {}]],
+    coils: [[0, { tall: 0.1, shows: 0 }], [0.13, { tall: 0.1, shows: 0 }], [0.14, { tall: 0.1 }, "out"], [0.26, { tall: 1.7 }], [0.38, { tall: 0.7 }], [0.5, { tall: 1.35 }], [0.62, { tall: 0.85 }], [0.74, { tall: 1.12 }], [0.86, {}, "in"], [1.04, { tall: 0.1 }], [1.05, { tall: 0.1, shows: 0 }], [LASTS.sofa, { tall: 0.1, shows: 0 }]],
   },
   // It goes along the rail, one after another, from the left.
   "clothes-rack": {
@@ -114,13 +115,16 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
     red: [[0, {}], [0.2, {}], [0.201, { shows: 0 }], [2.98, { shows: 0 }], [2.981, {}], [LASTS["dress-form"], {}]],
     blue: [[0, { shows: 0 }], [0.2, { shows: 0 }], [0.201, {}], [2.98, {}], [2.981, { shows: 0 }], [LASTS["dress-form"], { shows: 0 }]],
   },
+  // The cork goes, all of the glasses fill up and more, and on Now each of them flies to somebody (furniture.ts).
   "champagne-cart": {
-    rocks: shake(0.55, [-9, 8, -6, 4]),
-    cork: [[0, {}], [0.45, {}], [0.451, { shows: 0 }], [2.2, { shows: 0 }], [2.4, {}], [LASTS["champagne-cart"], {}]],
-    pops: [[0, { shows: 0 }], [0.45, { shows: 0 }], [0.46, {}, "out"], [0.9, { x: 20, y: -46, turn: 160 }, "in"], [1.4, { x: 38, y: 20, turn: 380, shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
+    rocks: [...shake(0.5, [-7, 8, -10, 11, -9]), [0.52, { y: 5 }], [0.7, { y: -3, turn: -3 }], [1, { turn: 3 }], [1.4, { turn: -2 }], [1.8, {}], [LASTS["champagne-cart"], {}]],
+    cork: [[0, {}], [0.499, {}], [0.5, { shows: 0 }], [4.8, { shows: 0 }], [5, {}], [LASTS["champagne-cart"], {}]],
+    froth: [[0, { shows: 0 }], [0.5, { shows: 0 }], [0.56, {}], [2.3, {}], [2.6, { shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
+    pops: [[0, { shows: 0 }], [0.499, { shows: 0 }], [0.5, {}, "out"], [0.95, { x: 20, y: -46, turn: 160 }, "in"], [1.45, { x: 38, y: 20, turn: 380, shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
     // It looks as if all of it is about to come down.
-    wobbles: [[0, {}], [0.5, {}], ...shake(1.8, [7, -9, 10, -8, 6, -3]).map(([at, { turn = 0 }]): Stop => [at + 0.51, { lean: turn }]), [LASTS["champagne-cart"], {}]],
-    hops: [[0, {}], [0.5, {}, "out"], [0.8, { y: -26, turn: 14 }, "in"], [1.1, {}], [LASTS["champagne-cart"], {}]],
+    totters: [[0, {}], [0.95, {}], ...shake(1, [4, -5, 5, -3]).map(([at, { turn = 0 }]): Stop => [at + 0.951, { lean: turn }]), [LASTS["champagne-cart"], {}]],
+    spills: [[0, { shows: 0 }], [1, { shows: 0 }], [1.2, {}], [1.85, {}], [2.05, { shows: 0 }], [LASTS["champagne-cart"], { shows: 0 }]],
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`glass${i}`, [[0, {}], [1.95 + i * 0.07, {}, "out"], [2.15 + i * 0.07, { y: -13, turn: i % 2 ? 9 : -9 }, "in"], [2.35 + i * 0.07, {}], [LASTS["champagne-cart"], {}]] as Stop[]])),
   },
   "dressing-table": {
     ...Object.fromEntries([0, 1, 2].map((n) => [`glow${n}`, [[0, { shows: 0 }], ...Array.from({ length: 6 }, (_, i) => 0.1 + n * 0.14 + i * 0.42).flatMap((at): Stop[] => [[at, { shows: 0 }], [at + 0.04, {}], [at + 0.2, {}], [at + 0.26, { shows: 0 }]]), [LASTS["dressing-table"], { shows: 0 }]] as Stop[]])),
@@ -139,7 +143,7 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
   },
   gondolier: {
     rocks: [[0, {}], [0.4, { turn: 4 }], [0.9, { turn: -3 }], [1.4, { turn: 2.5 }], [1.9, { turn: -1.5 }], [LASTS.gondolier, {}]],
-    rows: [[0, {}], [0.45, { turn: 22 }], [0.95, { turn: -14 }], [1.45, { turn: 20 }], [1.95, { turn: -8 }], [LASTS.gondolier, {}]],
+    strokes: [[0, {}], [0.45, { turn: 22 }], [0.95, { turn: -14 }], [1.45, { turn: 20 }], [1.95, { turn: -8 }], [LASTS.gondolier, {}]],
   },
   "model-in-red": STRUTS,
   "model-in-teal": STRUTS,

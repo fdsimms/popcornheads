@@ -85,7 +85,7 @@ describe("a guest's link", () => {
     expect((await a.Ana.state()).night).toMatchObject({ on: "2026-12-05", guests: [] });
     await a.Ana.post("/api/titles", { kind: "show", name: "Quarry", season: 1, episodes: 8 });
     const { round } = await a.Ana.post("/api/round");
-    for (const d of a.everyone) await d.post("/api/round/vote", { title: round!.options[0].id, vote: "want" });
+    for (const d of a.everyone) await d.post("/api/round/vote", { title: round!.options[0].id, vote: "fine" });
     expect((await a.Ana.state()).round!.state).toBe("picking");
     // Nor do they take up a place or a color.
     for (const [i, name] of ["Eve", "Flo", "Gil", "Hal"].entries()) await a.joinAs(a.code, { name, box: 4 + i });

@@ -62,15 +62,17 @@ describe("popcorn in the scoop", () => {
 });
 
 describe("the tray", () => {
-  it("has the ferro rod only in the jungle, and the rest everywhere", () => {
+  it("has the ferro rod only in the jungle, champagne only in Paris, and the rest everywhere", () => {
     const usual = ["vacuum", "scoop", "duster", "paddle"];
     expect(toolsIn("jungle")).toEqual([...usual, "ferro"]);
+    expect(toolsIn("paris")).toEqual([...usual, "champagne"]);
     for (const place of [null, HOME] as const) expect(toolsIn(place)).toEqual(usual);
     expect(Object.keys(SHAPES).sort()).toEqual([...TOOLS].sort());
   });
   it("says which show a tool is from, and has the everyday ones first", () => {
     const usual = ["vacuum", "scoop", "duster", "paddle"];
     expect(toolsBySet(toolsIn("jungle"))).toEqual([{ show: undefined, ids: usual }, { show: "outlast", ids: ["ferro"] }]);
+    expect(toolsBySet(toolsIn("paris"))).toEqual([{ show: undefined, ids: usual }, { show: "emily-in-paris", ids: ["champagne"] }]);
     for (const place of [null, HOME] as const) expect(toolsBySet(toolsIn(place))).toEqual([{ show: undefined, ids: usual }]);
     // None is left out.
     expect(toolsBySet(TOOLS).flatMap((set) => set.ids).sort()).toEqual([...TOOLS].sort());
