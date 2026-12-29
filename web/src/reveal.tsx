@@ -126,7 +126,7 @@ export function Reveal({ q, t, late, onDone }: { q: Question; t: Title; late: bo
           </div>
         ) : now.is === "prize" ? (
           <div key="prize" className="placard gives">
-            <span className="b">{!q.prize ? (isNumber(kind) || own ? "Who was the closest?" : "Who was right?") : prize ? `Who wins the ${called(prize)}?` : "Who wins its prize?"}</span>
+            <span className="b">{!q.prize ? (isNumber(kind) || own ? "Who was the closest?" : "Who was right?") : prize ? `Who wins the ${called(prize)}?` : "Who wins the prize?"}</span>
             {q.prize && (prize ? <PrizeAlone prize={prize} /> : <Icon d={ICONS.star} size={72} />)}
           </div>
         ) : end ? (

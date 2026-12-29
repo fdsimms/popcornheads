@@ -123,7 +123,7 @@ function Locked({ q, t, back }: { q: Asked; t: Title; back: string | null }) {
       )}
       {q.prize && <PrizeLine t={t} head="Still to be won" text={`It goes to whoever ${prizeWords(q.kind ?? null, q.one).won}`} />}
       {/* How it all turns out isn't known until it's over, and somebody who's behind doesn't know yet either. */}
-      <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || (q.prize && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
+      <A href={`/question/${q.id}/happened${back ? `?${new URLSearchParams({ back })}` : ""}`} className={`btn${!q.guesses || ((q.season || q.prize) && s.now?.id === t.id) ? "" : " main"}`}>Say what happened</A>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back ?? "/"} />}
     </>
   );
@@ -309,7 +309,7 @@ function Result({ q, t, won, back, onPlay }: { q: Asked; t: Title; won: string[]
           <div className="stack">
             <h1 className="split-name"><span>{score} about</span> <Name as="span" most={2.6} first>{t.name}</Name></h1>
             <div className="lines">
-              <span className="b">{prize ? `You won the ${called(prize)}` : "You won its prize"}</span>
+              <span className="b">{prize ? `You won the ${called(prize)}` : "You won the prize"}</span>
               {why && <span>{why}</span>}
               <span>{prize ? "Only people who have won this prize can have it on." : "It isn't ready yet. You'll have it once it is."}</span>
               {others.length > 0 && <span>{listText(others.map((p) => p.name))} won it too.</span>}
@@ -340,7 +340,7 @@ function Result({ q, t, won, back, onPlay }: { q: Asked; t: Title; won: string[]
             <div className="prize">
               {prize ? <PrizeAlone prize={prize} gray={!others.length} /> : <Mark d={ICONS.star} />}
               <span className="tight">
-                <span className="b">{others.length ? `${listText(others.map((p) => p.name))} won ${prize ? `the ${called(prize)}` : "its prize"}` : q.guessed.length ? "Whoever won the prize isn't in the group anymore" : "Nobody guessed, so nobody won the prize"}</span>
+                <span className="b">{others.length ? `${listText(others.map((p) => p.name))} won ${prize ? `the ${called(prize)}` : "the prize"}` : q.guessed.length ? "Whoever won the prize isn't in the group anymore" : "Nobody guessed, so nobody won the prize"}</span>
                 {why && <span>{why}</span>}
               </span>
             </div>
@@ -369,7 +369,8 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
     }
     if (q.answered) return [q.mine && q.kind !== "own" ? "See if you were right" : "See what happened"];
     const locks = q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`;
-    return q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    return q.season ? ["The whole season", ...mine] : mine;
   };
   const prize = prizeFor(t);
   return (
@@ -388,8 +389,9 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
           </section>
         ))}
         {!all.length && !later && <p>Nobody has asked anything about it yet.</p>}
-        {canAsk(s, t) && !all.some((q) => q.prize) && !later && <A href={askPath(t, { prize: "", back: here })} className="btn main">Ask the question for its prize</A>}
-        {canAsk(s, t) && <A href={askPath(t, { back: here })} className="btn">Ask a smaller question</A>}
+        {canAsk(s, t) && !all.some((q) => q.prize) && !later && <A href={askPath(t, { prize: "", back: here })} className="btn main">Ask the prize question</A>}
+        {canAsk(s, t) && <A href={askPath(t, { back: here })} className="btn">{t.kind === "show" ? "Ask about one episode" : "Ask a question with no prize"}</A>}
+        {canAsk(s, t) && t.kind === "show" && <A href={askPath(t, { season: "", back: here })} className="btn">Ask about the season</A>}
       </main>
     </Page>
   );

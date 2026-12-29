@@ -37,7 +37,7 @@ describe("weekly questions", () => {
     const a = await weekly();
     const q = a.at(await a.Ana.state(), 5, PROPOSE);
     expect(await a.Ana.no(`/api/questions/${q.id}/guess`, { picks: [] })).toBe("Pick one answer.");
-    expect(await a.Ana.no(`/api/questions/${q.id}/remove`)).toContain("every week");
+    expect(await a.Ana.no(`/api/questions/${q.id}/remove`)).toContain("before every episode");
   });
   it("pass the item to whoever is right, and leave it there when nobody is", async () => {
     const a = await weekly();

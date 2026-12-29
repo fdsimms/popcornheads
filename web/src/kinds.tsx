@@ -134,8 +134,8 @@ export function KindList({ kinds, fits, kind: what, to, lead }: { kinds: AnswerK
     </>
   );
 }
-/** The question itself, with some to use as they are. */
-export function WordsField({ kind, words, onWords, example }: { kind: AnswerKind | null; words: string; onWords: (words: string) => void; example?: string }) {
+/** The question itself, with some to use as they are. The app counts nothing by itself over a whole season. */
+export function WordsField({ kind, words, onWords, example, season = false }: { kind: AnswerKind | null; words: string; onWords: (words: string) => void; example?: string; season?: boolean }) {
   const eg = kind ? KINDS[kind].eg : [];
   return (
     <>
@@ -146,7 +146,7 @@ export function WordsField({ kind, words, onWords, example }: { kind: AnswerKind
           <div className="row fit">{eg.map((x) => <button key={x} type="button" className="btn small" aria-pressed={x === words.trim()} onClick={() => onWords(x)}>{x}</button>)}</div>
         </div>
       )}
-      {(words.trim() === MOST_THROWN || words.trim() === MOST_SAID) && <p>The app counts this one when you start an episode together.</p>}
+      {!season && (words.trim() === MOST_THROWN || words.trim() === MOST_SAID) && <p>The app counts this one when you start an episode together.</p>}
       {kind === "when" && <p>While you watch together, anyone can tap “It just happened”, and that fills in the minute.</p>}
     </>
   );

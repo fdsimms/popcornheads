@@ -10,11 +10,11 @@ import { type AnswerKind, FEWEST_CHOICES, MOST_CHOICES, isNames, lastLock, lines
 import type { Title } from "../../../shared/types.ts";
 import { MOST_PEOPLE } from "../../../shared/weekly.ts";
 
-/** Everything but who leaves, which only comes up every week. A game is played over nights, so nothing in it is so many minutes in. */
-const kindsOn = (t: Title) => (Object.keys(KINDS) as AnswerKind[]).filter((k) => k !== "leaves" && (k !== "when" || t.kind === "show" || t.kind === "movie"));
+/** Everything but who leaves, which only comes up every episode. Nothing is so many minutes into a game, which is played over nights, or into a whole season. */
+const kindsOn = (t: Title, season: boolean) => (Object.keys(KINDS) as AnswerKind[]).filter((k) => k !== "leaves" && (k !== "when" || (t.kind === "show" && !season) || t.kind === "movie"));
 
-/** `/ask/:title`: what kind of question to ask everyone about what's on, and `/ask/:title/:kind` for writing it, where "answers" is one with answers of its own. With `prize`, it starts as the one for its prize, and otherwise as a small one for the next episode. */
-export function Ask({ id, kind, prize, back }: { id: string; kind?: string; prize: boolean; back: string }) {
+/** `/ask/:title`: what kind of question to ask everyone about what's on, and `/ask/:title/:kind` for writing it, where "answers" is one with answers of its own. With `prize`, it starts as the one for its prize, with `season` as one about the whole season, and otherwise as one about the next episode. */
+export function Ask({ id, kind, prize, season, back }: { id: string; kind?: string; prize: boolean; season: boolean; back: string }) {
   const { s } = useApp();
   const t = titleIn(s, id), kinds = useKinds(t);
   if (!t || !canAsk(s, t)) {
@@ -25,9 +25,9 @@ export function Ask({ id, kind, prize, back }: { id: string; kind?: string; priz
       </Page>
     );
   }
-  const more = { ...(prize ? { prize: "" } : {}), back }, to = (k: string) => askPath(t, more, k), all = kindsOn(t);
+  const more = { ...(prize ? { prize: "" } : {}), ...(season ? { season: "" } : {}), back }, to = (k: string) => askPath(t, more, k), all = kindsOn(t, season || prize);
   const picked = kind === "answers" ? null : isKind(kind) && all.includes(kind) ? kind : undefined;
-  if (picked !== undefined) return <Write t={t} kind={picked} forPrize={prize} minutes={kinds?.minutes ?? null} back={back} from={askPath(t, more)} />;
+  if (picked !== undefined) return <Write t={t} kind={picked} forPrize={prize} forSeason={season} minutes={kinds?.minutes ?? null} back={back} from={askPath(t, more)} />;
   return (
     <Page of={t}>
       <Back title="What kind of question?" to={back} label="Cancel" />
@@ -40,20 +40,23 @@ export function Ask({ id, kind, prize, back }: { id: string; kind?: string; priz
   );
 }
 
-function Write({ t, kind, forPrize, minutes, back, from }: { t: Title; kind: AnswerKind | null; forPrize: boolean; minutes: number | null; back: string; from: string }) {
+function Write({ t, kind, forPrize, forSeason, minutes, back, from }: { t: Title; kind: AnswerKind | null; forPrize: boolean; forSeason: boolean; minutes: number | null; back: string; from: string }) {
   const { s, act, busy, name } = useApp();
   const first = nextLock(s, t), last = lastLock(t), taken = s.questions.find((q) => q.title === t.id && q.prize);
   const [words, setWords] = useState("");
-  // The names that are asked about every week are most likely who this is about too.
+  // The names that are asked about every episode are most likely who this is about too.
   const [answers, setAnswers] = useState(kind === "list" ? STARTER.join("\n") : isNames(kind) ? (t.weekly?.people.join("\n") ?? "") : "");
   const [one, setOne] = useState(true);
   const [prize, setPrize] = useState(forPrize && !taken);
+  const [whole, setWhole] = useState(forSeason);
   const [picked, setPicked] = useState<number | null>(null);
   // The next one for a small question, and the last for the prize, when it's known how many there are.
   const locks = Math.max(first, picked ?? (prize && last ? last : first)), choices = linesOf(answers), most = isNames(kind) ? MOST_PEOPLE : MOST_CHOICES;
+  // The one for a show's prize is about the whole season, so one that can't be about that can't be for the prize either.
+  const show = t.kind === "show", oneOnly = show && kind === "when", season = show && (prize || whole);
   const typed = kind === null || isNames(kind), ready = typed ? choices.length >= FEWEST_CHOICES && choices.length <= most : kind !== "list" || enoughThings(answers), wins = prizeWords(kind, one);
   const save = async () => {
-    const next = await act(`/titles/${t.id}/ask`, { words, choices, one, locks, prize, ...(kind ? { kind, minutes } : {}) });
+    const next = await act(`/titles/${t.id}/ask`, { words, choices, one, locks, prize, season, ...(kind ? { kind, minutes } : {}) });
     const mine = next?.questions.filter((q) => q.title === t.id && q.by === s.me.id).at(-1);
     if (mine) go(questionPath(mine, back), true);
   };
@@ -62,7 +65,8 @@ function Write({ t, kind, forPrize, minutes, back, from }: { t: Title; kind: Ans
       <Back title={kind ? KINDS[kind].name : "Pick an answer"} to={from} />
       <main>
         <span className="b">{title(t)}</span>
-        <WordsField kind={kind} words={words} onWords={setWords} example={prize && (kind === null || kind === "person") ? "Who wins?" : kind === null ? "Who has the first fight?" : undefined} />
+        <WordsField kind={kind} words={words} onWords={setWords} season={season} example={(prize || season) && (kind === null || kind === "person") ? "Who wins?" : kind === null ? "Who has the first fight?" : undefined} />
+        {show && !oneOnly && <Choice label="When will everyone know?" value={season ? "season" : "episode"} options={[["episode", "After one episode"], ["season", "At the end of the season"]]} onPick={(v) => { setWhole(v === "season"); if (v === "episode") setPrize(false); }} />}
         {typed && <Field label={kind ? "Names to pick from" : "Answers to pick from"} hint="Put each one on its own line.">{(x) => <textarea id={x} rows={5} value={answers} onChange={(e) => setAnswers(e.target.value)} />}</Field>}
         {typed && choices.length > most && <p>That's {choices.length} {kind ? "names" : "answers"}. The most there can be is {most}.</p>}
         {kind === "list" && <ThingsField list={answers} onList={setAnswers} />}
@@ -74,10 +78,10 @@ function Write({ t, kind, forPrize, minutes, back, from }: { t: Title; kind: Ans
         )}
         {t.kind === "show" || t.kind === "game" ? <Stepper label={`Guesses lock before ${t.kind === "show" ? "episode" : "night"}`} value={locks} min={first} max={last ?? 999} onChange={setPicked} /> : <p>Guesses lock when it starts.</p>}
         {!prize && kind && <Wins kind={kind} />}
-        {taken ? <p>{name(taken.by)} already asked the question for its prize, so this one is just for fun.</p> : (
+        {oneOnly ? null : taken ? <p>{name(taken.by)} already asked the prize question, so this one has no prize.</p> : (
           <div className="stack">
             <button type="button" role="switch" aria-checked={prize} className="flip" onClick={() => setPrize(!prize)}>
-              <span className="tight"><span className="b">This is the one for the prize</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
+              <span className="tight"><span className="b">This is the prize question</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
               <i />
             </button>
             {prize && <PrizeLine t={t} head={`Whoever ${wins.wins} wins this`} text={wins.tie} />}

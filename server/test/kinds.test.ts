@@ -151,6 +151,11 @@ describe("asking one of a kind", () => {
     const g = await on({ kind: "game", name: "Tiny Lighthouse", watched: 0 });
     expect(await g.Ana.no(`/api/titles/${g.title}/ask`, { words: "When?", kind: "when", locks: 2 })).toBe("Pick another kind of question.");
   });
+  it("can be about the whole season, unless it's about a minute", async () => {
+    const a = await on();
+    expect([(await a.ask("person", { season: true })).season, (await a.ask("many", { prize: true })).season, (await a.ask("when")).season]).toEqual([true, true, false]);
+    for (const b of [{ season: true }, { prize: true }]) expect(await a.Ana.no(`/api/titles/${a.title}/ask`, { words: "When?", kind: "when", locks: 5, prize: false, ...b })).toBe("Pick another kind of question. That one is only for one episode.");
+  });
   it("says how to answer it when somebody hasn't", async () => {
     const a = await on(), no = async (kind: AnswerKind, b: Record<string, unknown>) => a.Ben.no(`/api/questions/${(await a.ask(kind)).id}/guess`, b);
     expect(await no("two", { picks: [1] })).toBe("Pick two people.");
@@ -292,6 +297,15 @@ describe("what the app knows itself", () => {
     await a.log(5);
     await a.Ben.post(`/api/titles/${a.title}/caught-up`, { episode: 5 });
     expect((await a.q(a.Ben, a.id)).counted).toEqual([2, 3]);
+  });
+  it("counts nothing for a whole season, from the one episode it locks before", async () => {
+    const a = await watching("us", { words: MOST_THROWN, season: true });
+    a.go("2026-12-04T01:52:30Z");
+    await a.Ben.post("/api/talk/throw", { title: a.title, episode: 5, pieces: 5, id: "throwing-5-1" });
+    a.go("2026-12-04T02:40:00Z");
+    await a.log(5);
+    await a.Ben.post(`/api/titles/${a.title}/caught-up`, { episode: 5 });
+    expect(await a.q(a.Ben, a.id)).not.toHaveProperty("counted");
   });
 });
 

@@ -98,7 +98,7 @@ export function setUp(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     const t = getTitle(ctx.db, ctx.group.id, titleId);
     if (!t || t.kind !== "show" || !isOn(ctx, t)) throw new HttpError(409, "You can only set these up for a show while it's on.");
     const was = setupOf(t), asks = asksFrom(b, was);
-    if (asks.length > MOST_WEEKLY) throw new HttpError(400, `That's too many. Ask up to ${MOST_WEEKLY} every week.`);
+    if (asks.length > MOST_WEEKLY) throw new HttpError(400, `That's too many. Ask up to ${MOST_WEEKLY} before every episode.`);
     if (asks.filter((a) => a.pass).length > 1) throw new HttpError(400, "Only one question can be for the item that gets passed around.");
     const same = twice(asks.map((a) => a.words));
     if (same) throw new HttpError(400, `"${same}" is there twice. Take one out.`);

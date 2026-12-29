@@ -23,7 +23,7 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
   if (!t || t.kind !== "show") {
     return (
       <Page>
-        <Back title="Weekly questions" to={back} />
+        <Back title="Episode questions" to={back} />
         <main><p>You can only set these up for a show while it's on.</p></main>
       </Page>
     );
@@ -53,7 +53,7 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
   const main = asks?.findIndex((a) => a.pass) ?? -1, more = !!asks && asks.length < MOST_WEEKLY;
   return (
     <Page of={t}>
-      <Back title="Weekly questions" to={back} label="Cancel" />
+      <Back title="Episode questions" to={back} label="Cancel" />
       <main>
         <div className="lines">
           <span className="b">{title(t)}</span>
@@ -79,8 +79,8 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
         )}
         {needs && names.length > MOST_PEOPLE && <p>That's {names.length} names. The most there can be is {MOST_PEOPLE}.</p>}
         {needs && names.length < FEWEST_CHOICES && <p>Add at least {FEWEST_CHOICES} names to {running ? "save" : "start"}.</p>}
-        <button className="btn main tall" disabled={busy || !asks?.length || same || (needs && (names.length < FEWEST_CHOICES || names.length > MOST_PEOPLE))} onClick={() => void save(asks!)}>{running ? "Save changes" : "Start weekly questions"}</button>
-        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save([])}>Stop weekly questions</button>}
+        <button className="btn main tall" disabled={busy || !asks?.length || same || (needs && (names.length < FEWEST_CHOICES || names.length > MOST_PEOPLE))} onClick={() => void save(asks!)}>{running ? "Save changes" : "Start episode questions"}</button>
+        {running && <button type="button" className="btn" disabled={busy} onClick={() => void save([])}>Stop episode questions</button>}
       </main>
     </Page>
   );
@@ -99,7 +99,7 @@ function Edit({ t, item, was, start, asked, back, onSave, onRemove }: { t: Title
       <Back title={KINDS[kind].name} to={back} label={was ? "Cancel" : "Back"} />
       <main>
         <WordsField kind={kind} words={words} onWords={setWords} />
-        {twice && <p>You already ask that one every week.</p>}
+        {twice && <p>You already ask that one.</p>}
         {open && typed !== was.words && <p>Changing the question clears the guesses that haven't locked.</p>}
         {kind === "list" && <ThingsField list={list} onList={setList} />}
         <Wins kind={kind} />

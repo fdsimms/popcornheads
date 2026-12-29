@@ -181,7 +181,7 @@ function seed(db: DB, who: PersonRow, tz: string, now: Date): { groupId: string;
   }
   for (const q of ASKED) {
     const id = newId();
-    db.prepare("INSERT INTO questions (id, title_id, by_id, words, kind, choices, one, asked_after, locks, prize, answer, answered_after, asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, on, idOf(q.by), q.words, q.kind ?? null, JSON.stringify(q.choices), q.one ? 1 : 0, q.after, q.locks, q.prize ? 1 : 0, q.said ? JSON.stringify(q.happened) : null, q.said ? q.locks : null, now.toISOString());
+    db.prepare("INSERT INTO questions (id, title_id, by_id, words, kind, choices, one, asked_after, locks, prize, season, answer, answered_after, asked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(id, on, idOf(q.by), q.words, q.kind ?? null, JSON.stringify(q.choices), q.one ? 1 : 0, q.after, q.locks, q.prize ? 1 : 0, q.prize ? 1 : 0, q.said ? JSON.stringify(q.happened) : null, q.said ? q.locks : null, now.toISOString());
     q.guesses.forEach((picks, i) => picks && db.prepare("INSERT INTO guesses (question_id, person_id, picks, wrote, opened) VALUES (?, ?, ?, ?, ?)").run(id, idOf(i < 3 ? (i as Them) : "you"), typeof picks === "string" ? "[]" : JSON.stringify(picks), typeof picks === "string" ? picks : null, q.said && i < 3 ? 1 : 0));
   }
   // Something for you to be hit by when you open Now.

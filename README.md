@@ -37,7 +37,7 @@ come up at every finale: what's next, and when.
   asked partway through waits for anyone who hasn't seen that far. If what happened was wrong, anyone can change it.
 - **Seeing who won**: when you're ready to look, everyone who guessed is on that show's set, and each answer takes off whoever can't win anymore until only the
   winners are left. In Outlast they fire their flare gun. In Love Is Blind there's a goofy flashback of everyone first, and then the big doors open on whoever won. In Emily in Paris everyone is at a window, and the shutters close on whoever can't win. You can skip it, or watch it again.
-- **Weekly questions**: up to 6 questions for a show, asked before every episode without anyone doing it. They can be any of the kinds above, or who leaves, and
+- **Episode questions**: up to 6 questions for a show, asked before every episode without anyone doing it. They can be any of the kinds above, or who leaves, and
   it starts with some that suit the show. If two people leave, naming one of them is enough. One of the questions passes an item: whoever wins it holds that
   show's item in their other hand until somebody else does.
 - **Prizes**: one question for each show is for its prize, something for your popcornhead to hold that only whoever wins it can have, like a gold
@@ -97,7 +97,7 @@ come up at every finale: what's next, and when.
   Let go of any of them and it falls, or flies, and jumps back a second later. A thrown one can hit somebody and knock their hat off. With a mouse, a
   tool stays on the pointer until you click. Esc puts it back.
   Everyone else with the app open sees who gets hit, who sneezes and who gets sprayed, but not your cleaning up.
-- **The scroll**: in Outlast: The Jungle, whoever gets the weekly question right holds a scroll. Tap it in your hand on Now to vote one of the others off the
+- **The scroll**: in Outlast: The Jungle, whoever wins the episode question for it holds a scroll. Tap it in your hand on Now to vote one of the others off the
   island, once. A helicopter takes their popcornhead away, and brings it back when the next night starts. They can still do everything in the app.
 - **On the way in**: on the pages for signing in and joining, pull popcorn off the big popcornhead or out of what's spilled along the
   bottom, and throw it. Only you see it, and the vacuum comes to the corner to clean up with.

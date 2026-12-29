@@ -432,7 +432,7 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr)); gap: 1.5rem 0.125rem; }
 /* Hats go higher over somebody with shoes on (`raisedBy`, shared/outfit.ts). */
 .people:has([data-raised]) { row-gap: 2.5rem; }
-main > .people:first-child:has([data-raised]) { margin-top: 1rem; }
+main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-raised]) { margin-top: 1rem; }
 .people > div { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; }
 .people .b { margin-top: 0.35rem; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; max-width: 100%; }
 .people .w { font-size: 0.9375rem; }
@@ -646,7 +646,7 @@ button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0
 .puff.shouted { padding: 0.85rem 1.35rem 0.9rem; margin-top: 1.35rem; }
 .puff.shouted:first-child { margin-top: 0; }
 .puff.shouted p { font-size: 1.5rem; line-height: 1.02; text-wrap: balance; }
-.puff.drawn p i { line-height: 0.8; margin: 0 -0.02em; }
+.puff p i.more { line-height: 0.85; margin: 0 -0.01em; }
 .puff.laughed p i:nth-child(even) { translate: 0 -0.13em; }
 .puff.laughed p i:nth-child(odd) { rotate: -5deg; }
 .puff.loved p { padding-right: 0.5rem; }
@@ -668,7 +668,7 @@ button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0
   .puff.shouted.fresh { animation: slam 0.42s cubic-bezier(0.3, 1.3, 0.6, 1); }
   .puff.laughed.fresh { animation: puff 0.38s cubic-bezier(0.3, 1.45, 0.6, 1), giggle 0.17s 0.35s ease-in-out 9 alternate; }
   .puff.laughed.fresh p i { animation: haha 0.32s ease-in-out 6 alternate; }
-  .puff.drawn.fresh p i { animation: swell 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) backwards; }
+  .puff.fresh:not(.laughed) p i.more { animation: swell 0.45s cubic-bezier(0.3, 1.8, 0.6, 1) backwards; }
   .puff.loved.fresh .rising > svg { animation: hearts-up 1.7s var(--wait) ease-out both; }
 }
 @keyframes slam { 0% { scale: 2.3; opacity: 0; rotate: -7deg; } 45% { scale: 0.9; opacity: 1; rotate: 2deg; } 70% { scale: 1.06; } }
@@ -947,9 +947,9 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .opt .tight { font-weight: 400; }
 /* A number, to tap up and down, to type, or to drag along a line (kinds.tsx). */
 .counter { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
-.counter > div { display: flex; align-items: center; justify-content: center; gap: 0.75rem; max-width: 100%; }
+.counter > div { display: flex; align-items: center; justify-content: center; gap: min(0.75rem, 3%); width: 100%; }
 .counter > div > .btn { flex: 0 1 auto; min-width: 2.75rem; padding: 0 1rem; }
-.counter > div > input { flex: 0 0 min(6.5rem, 45%); padding: 0 0.25rem; text-align: center; font-size: 2.2rem; font-weight: 400; }
+.counter > div > input { flex: 0 1 6.5rem; min-width: 0; padding: 0 0.25rem; text-align: center; font-size: 2.2rem; font-weight: 400; }
 .counter > input[type="range"] { min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--main); }
 .tally { list-style: none; margin: 0; padding: 0.25rem 1.125rem; border-radius: 22px; background: var(--soft); }
 .tally > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; min-height: 4.4rem; padding: 0.625rem 0; }
@@ -965,7 +965,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .mark > .alone { width: 80%; height: 80%; }
 .prize + .people { margin-top: 0.75rem; }
 /* "Guessed" is a longer word than any other answer, so it needs wider columns with large text. */
-main:is(:has(.opts), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
+main:is(:has(.opts), :has(.counter), :has(.tally)) > .people { grid-template-columns: repeat(auto-fit, minmax(3.9rem, 1fr)); }
 .passed { align-self: center; padding: 1.5rem 0.5rem 0; }
 .winner { position: absolute; left: 50%; bottom: 0.4rem; width: min(11.5rem, 42%); transform: translateX(-54%); }
 /* On or off, with what it does beside it. */
@@ -1119,6 +1119,21 @@ main.loose { gap: 2.5rem; }
 /* What can be done about whoever was tapped, lined up under their name. */
 .rows > .opened { display: flex; flex-direction: column; padding: 0 1rem 0.7rem 5.25rem; }
 .rows > .opened > .note { padding: 0 0 0.5rem; margin-left: -4.125rem; }
+/* The rows about one show, game or movie (titleRows.tsx). Nobody's box is on one, so what opens is lined up under the words. */
+.rows > .opened.plain { --field: var(--page); --on-field: var(--ink); --field-line: transparent; padding: 0.2rem 1rem 1.1rem 1.125rem; }
+.rows > .opened[hidden] { display: none; }
+/* The row says what it is already. */
+.opened.plain > form > .field > :is(label, .b) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rows > div.picks:not(.opened) { position: relative; flex-wrap: nowrap; }
+.picks > svg { flex: none; opacity: 0.75; }
+.picks > select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.picks:has(> select:focus-visible) { border-radius: 22px; outline: 3px solid var(--ink); outline-offset: -4px; }
+.rows > div.counts:not(.opened) { padding-right: 0.625rem; column-gap: 0.5rem; }
+.counts > .lines { flex-basis: 6rem; line-height: 1.25; }
+.counts > .lines + span { flex: none; display: flex; align-items: center; margin: 0.5rem 0 0.5rem auto; border-radius: 999px; background: var(--page); }
+.counts button { width: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; cursor: pointer; }
+.counts button:disabled { opacity: 0.4; cursor: default; }
+.counts .h { min-width: 1.75rem; font-size: 1.375rem; text-align: center; }
 /* With large text there's no room for the words beside somebody's box, so they go under it. */
 @container rows (max-width: 15rem) {
   .rows > div:not(.opened) :is(button:has(> .box)), .rows > div:has(> .box) { position: relative; flex-direction: column; align-items: flex-start; }
@@ -1733,7 +1748,7 @@ button.band { cursor: pointer; }
 
 /* A pointer shows what can be clicked. */
 @media (hover: hover) {
-  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .rows > div:not(.opened) > :is(a, button):not(.btn):hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover, button.band:hover { filter: brightness(0.94); }
+  .btn:not(:disabled):hover, .prompt:hover, .found:hover, .rows > div:not(.opened) > :is(a, button):not(.btn):hover, .picks:hover, .votes > button:hover, .pill:not(:disabled):hover, .cell:not(.whose, .locked):hover, .opt:hover, button.band:hover { filter: brightness(0.94); }
   .link:not(:disabled):hover, .retry:hover, .parchment .keeps:not(:disabled):hover, .toast button:hover { filter: brightness(1.08); }
   .six > button:hover { background: var(--paper-soft); }
 }
@@ -1958,6 +1973,10 @@ main.titled { gap: 1.9rem; }
 .eps > li > button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .eps .h { flex: none; min-width: 1.6rem; font-size: 1.4rem; color: var(--title); }
 .eps .h + .b, .having .b { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+/* With large text on a small phone, what's on the right goes under the name, so a name isn't broken up letter by letter. */
+.eps > li > * { flex-wrap: wrap; }
+.eps .h + .b { flex-basis: 6rem; }
+.eps .h + .b ~ * { margin-left: auto; }
 .eps .ahead > .b { font-weight: 500; }
 .eps .btn.round { width: 2.75rem; min-height: 2.75rem; }
 .eps .heart { flex: none; width: 1.5rem; fill: none; stroke: var(--gray); stroke-width: 2; stroke-linejoin: round; }
