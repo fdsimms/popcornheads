@@ -21,7 +21,8 @@ function morph(before: HTMLElement | null, after: () => HTMLElement | null, chan
   if (!before || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
   const name = (el: HTMLElement | null, on: boolean) => el && (el.style.viewTransitionName = on ? "opened" : "");
   // The page has no color of its own, since what's behind it is the window's, so it gets one while it's a card's size.
-  const { style } = document.documentElement;
+  const { style, dataset } = document.documentElement;
+  dataset.morph = opening ? "open" : "close";
   style.setProperty("--opening", opening ? "0.46s" : "0.34s");
   style.setProperty("--under", opening ? "var(--back)" : "none");
   name(before, true);

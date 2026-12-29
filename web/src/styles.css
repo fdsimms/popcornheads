@@ -1906,7 +1906,8 @@ main.titled { gap: 1.9rem; }
 @media (min-width: 56rem) { .btn.leaves { left: 1rem; top: 1rem; } .titled > .ranks { order: 1; margin: 0; justify-content: flex-start; } .titled > .ranks + header { text-align: left; } .titled > .ranks ~ :not(header) { order: 2; } }
 /* The card's shape becomes the page's. What's in it only fades, so nothing is stretched. */
 ::view-transition-group(opened) { animation-duration: var(--opening, 0.46s); animation-timing-function: cubic-bezier(0.3, 1.1, 0.4, 1); }
-::view-transition-image-pair(opened) { overflow: clip; border-radius: 24px; }
+/* Only the page's picture is cut to the card's shape, since it's taller than that. The card's isn't, or whoever is sitting on it would be cut off. */
+:root[data-morph="open"]::view-transition-new(opened), :root[data-morph="close"]::view-transition-old(opened) { height: 100%; object-fit: cover; object-position: 50% 0; overflow: clip; border-radius: 24px; }
 ::view-transition-new(opened) { background: var(--under, none); }
 
 /* Pictures from somewhere else (arriving.tsx). */
