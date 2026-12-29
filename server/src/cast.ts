@@ -12,7 +12,7 @@ import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { savedOutfit } from "../../shared/outfit.ts";
 import { countVotes } from "../../shared/rules.ts";
 import { AFTER, BEFORE, MOST_PIECES, tvAt } from "../../shared/talk.ts";
-import { type Tooled, type Volley, tapped } from "../../shared/thrown.ts";
+import { type Tooled, type Volley, tapped, toolOf } from "../../shared/thrown.ts";
 import { type Play, waitingFor } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
@@ -83,7 +83,7 @@ export function createCast({ db, app, groupId, you, them, guest, now, random = M
       const t = tooled.get(p.id);
       if (!t || !held(`tool:${p.id}`, DUCKS)) continue;
       tooled.delete(p.id);
-      await post(p, "/popcorn/tool", { ...t, to: you, hit: t.hit && { x: 60, y: 50, vx: 900, vy: -100 } });
+      await post(p, "/popcorn/tool", { to: you, row: t.row, tool: toolOf(t), hit: t.hit && { x: 60, y: 50, vx: 900, vy: -100 } });
     }
   }
   /** Once you've put a sticker on the show's picture, one of them does too. */

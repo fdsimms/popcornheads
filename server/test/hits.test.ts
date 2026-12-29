@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOST_THROWN, type Thrown, readThrown, tapped } from "../../shared/thrown.ts";
+import { MOST_THROWN, type Thrown, type Tooled, readThrown, tapped, toolOf } from "../../shared/thrown.ts";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
 import { MOST_WAITING } from "../../shared/toss.ts";
 import { onNow as open, setup } from "./helpers.ts";
@@ -152,9 +152,20 @@ describe("popcorn thrown while others have the app open", () => {
       for (const x of [ben, cam]) expect(await x.sent()).toEqual([{ by: a.ids.Ana, thrown: [], tooled, saved: null }]);
       expect(await ana.sent()).toEqual([]);
     }
+    // Champagne is sent as something that a page from before there was any can draw, with what it really was beside it.
+    for (const [sent, was] of [[{ ...tickled, tool: "champagne" }, "duster"], [{ ...thrown, tool: "champagne" }, "paddle"]] as const) {
+      expect(await a.Ana.post("/api/popcorn/tool", sent)).toEqual({ ok: true });
+      for (const x of [ben, cam]) {
+        const [{ tooled }] = await x.sent() as { tooled: Tooled }[];
+        expect(tooled).toEqual({ ...sent, tool: was, is: "champagne" });
+        expect(toolOf(tooled)).toBe("champagne");
+      }
+    }
+    // One that isn't known here either is only the closest thing.
+    expect(toolOf({ to: a.ids.Ben, row: "front", tool: "paddle", hit: null, is: "anvil" as never })).toBe("paddle");
     expect((await a.Ben.state()).hits).toEqual([]);
     expect(await a.Ana.no("/api/popcorn/tool", { ...thrown, to: "nobody" })).toBe("That person isn't here anymore.");
-    // Only the duster tickles anybody, and what a phone says is held to what can happen.
+    // Only the duster and champagne do anything to somebody without being thrown, and what a phone says is held to what can happen.
     const { hit } = thrown;
     for (const x of [{}, { ...thrown, to: 4 }, { ...thrown, tool: "hammer" }, { ...thrown, row: "x".repeat(21) }, { ...thrown, hit: null }, { ...thrown, hit: "hard" }, { ...thrown, hit: { ...hit, vx: "fast" } }, { ...thrown, hit: { ...hit, y: null } }]) {
       expect(await a.Ana.no("/api/popcorn/tool", x)).toBe("Throw a tool at somebody.");

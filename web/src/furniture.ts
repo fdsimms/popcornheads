@@ -1,6 +1,7 @@
 import { CREAM, DARK, GOLD, HAIR, RED, ROSE, THIN, bit, heartD, mix, oval, pen, ring, solid, strap, tile, turn } from "./draw.ts";
 import { part } from "./outlast.ts";
 import { HANDS, HATS } from "./paris.ts";
+import type { LOST } from "../../shared/furniture.ts";
 import type { ThingId } from "../../shared/scenery.ts";
 
 // What stands in the apartment for Emily in Paris (apartment.ts), each with its foot at 0, 0 and a `part` that moves when it's tapped (shared/stir.ts), around its own 0, 0.
@@ -22,19 +23,39 @@ const ruffle = (y0: number, w0: number, y1: number, w1: number, n: number, c: st
 
 const BACK = "M-104 -36C-116 -84 -92 -98 -62 -86Q-34 -104 0 -104Q34 -104 62 -86C92 -98 116 -84 104 -36Z";
 const heel = solid("M-21 9Q-23 2 -13 0Q-3 -3 4 -13Q9 -20 17 -18Q21 -11 18 -4L19 10H15L13 -2Q7 0 2 6Q-1 10 -8 10H-19Q-21 10 -21 9Z", "#E0407E", THIN) + bit("M-11 .6Q-2 -3 5 -13Q9 -18 15 -17Q14 -9 6 -4Q-2 1 -11 .6Z", "#8E2352") + bit(heartD(-13, 2, 3.4), CREAM);
-/** The seat goes down and up in two pieces, its top and its front, so a shoe can come out between them. */
+/** The two cushions, each around its middle. They fly off over everybody (shared/furniture.ts). */
+export const CUSHIONS = [
+  solid(tile(-16, -15, 32, 30, 8), BLUSH, THIN) + pen("M-9 -13.6V13.6M-3 -13.6V13.6M3 -13.6V13.6M9 -13.6V13.6", 2.4, "#E2607F"),
+  solid(tile(-17, -15, 34, 30, 8), SUN, THIN) + bit([[-9, -7], [2, -9], [10, -1], [-2, 2], [-10, 6], [7, 8]].map(([x, y]) => oval(x, y, 2.7, 2.1)).join(""), "#7A5520"),
+] as const;
+const lens = (x: number) => solid(oval(x, 1, 9.6, 8.6), "#3A2A3C", THIN) + pen(`M${x - 5} -.6Q${x - 4.4} -4 ${x - 1} -4.6`, 2, "#A89AB0");
+/** What people have lost in it, each around its middle. */
+export const LOST_ART: Record<(typeof LOST)[number], string> = {
+  heel,
+  lipstick: solid("M-5 -6V-15Q-1 -21 5 -17V-6Z", RED, THIN) + solid(tile(-6.4, -7, 12.8, 9, 1.5), GOLD, HAIR) + solid(tile(-8, 1, 16, 17, 2.5), INK, THIN) + pen("M-4 5V14", 2, "#8B7690"),
+  phone: solid(tile(-11, -19, 22, 38, 5), "#E2607F", THIN) + bit(tile(-8, -15.4, 16, 28, 2), "#CFEFF5") + bit(heartD(0, -2, 6), RED) + bit(oval(0, 15.6, 1.6), CREAM),
+  beret: turn("translate(0 10) scale(.6)", HATS.beret.draw({ tint: RED } as Parameters<typeof HATS.beret.draw>[0])),
+  macaron: solid("M-15 -2Q-15 -12 0 -12Q15 -12 15 -2Z", "#BFE3A8", THIN) + solid("M-15 4H15Q15 13 0 13Q-15 13 -15 4Z", "#BFE3A8", THIN) + solid(tile(-14, -3, 28, 7.6, 3.6), CREAM, HAIR) + pen("M-9 -6.4Q-7 -9 -2 -9.4", 2, "#E9F7DC"),
+  sunglasses: pen("M-3 -1Q0 -4 3 -1", 3, INK) + lens(-11.4) + lens(11.4),
+  // A little one, on a ring for keys.
+  tower: ring(oval(0, -20, 5) + oval(0, -20, 2.6), GOLD, HAIR) + solid("M-1.6 -15H1.6L3.6 0L6.4 10L12 19H4.4Q0 11 -4.4 19H-12L-6.4 10L-3.6 0Z", "#B98A5A", THIN) + solid(tile(-6, -1.4, 12, 3.6, 1), "#B98A5A", 1.4) + solid(tile(-9, 8.4, 18, 3.8, 1), "#B98A5A", 1.4),
+  croissant: turn("translate(0 13) scale(.72)", HANDS.croissant.draw()),
+};
+/** One of the springs that comes up through the seat, with its foot at 0, 0. */
+const coil = pen("M-7 0Q0 -5 7 -3Q0 -9 -7 -8Q0 -13 7 -12Q0 -18 -7 -17Q0 -22 7 -21Q0 -27 -7 -26Q0 -31 7 -30", 5.4, "#6B7A88") + pen("M-7 0Q0 -5 7 -3Q0 -9 -7 -8Q0 -13 7 -12Q0 -18 -7 -17Q0 -22 7 -21Q0 -27 -7 -26Q0 -31 7 -30", 2.6, "#E3EBF1");
+/** The seat goes down and up in two pieces, its top and its front, so what's inside can come out between them. */
 const seat = (svg: string) => turn("translate(0 -34)", part("bounces", svg));
 const sofa = turn("scale(.9)",
   legs(92, -26) + legs(34, -24) + solid(BACK, BRASS) + turn("translate(0 -4.6) scale(.92 .88)", solid(BACK, VELVET, THIN)) +
   solid("M-20 -101Q-12 -114 0 -114Q12 -114 20 -101Q0 -96 -20 -101Z", BRASS, THIN) + bit(heartD(0, -105, 4.6), ROSE) +
   pen("M-62 -78L-31 -66L0 -82L31 -66L62 -78M-62 -78L-84 -66M62 -78L84 -66", 1.8, mix(VELVET, DARK, 0.3)) + bit([[-31, -66], [0, -82], [31, -66]].map(([x, y]) => oval(x, y, 3)).join(""), mix(VELVET, DARK, 0.42)) +
   seat(solid(tile(-90, -24, 180, 20, 7), mix(VELVET, "#ffffff", 0.32), THIN)) +
-  turn("translate(12 -51)", hidden("lost", heel)) +
+  [-46, 2, 48].map((x, i) => turn(`translate(${x} -46) rotate(${(i - 1) * 9})`, hidden("coils", coil))).join("") +
   solid("M-106 -36H106L102 -20Q84 -14 68 -21Q34 -12 0 -20Q-34 -12 -68 -21Q-84 -14 -102 -20Z", BRASS, THIN) +
   seat(solid(tile(-90, -12, 180, 15, 6), mix(VELVET, "#ffffff", 0.14), THIN)) +
   [1, -1].map((s) => turn(`scale(${s} 1)`, solid("M88 -30Q84 -62 100 -66Q118 -68 116 -50Q114 -36 108 -26H90Z", VELVET, THIN) + solid(oval(103, -57, 7.6), BRASS, HAIR))).join("") +
-  turn("translate(-58 -66)", part("tosses", turn("rotate(-12)", solid(tile(-16, -15, 32, 30, 8), BLUSH, THIN) + pen("M-9 -13.6V13.6M-3 -13.6V13.6M3 -13.6V13.6M9 -13.6V13.6", 2.4, "#E2607F")))) +
-  turn("translate(60 -65.6) rotate(10)", solid(tile(-17, -15, 34, 30, 8), SUN, THIN) + bit([[-9, -7], [2, -9], [10, -1], [-2, 2], [-10, 6], [7, 8]].map(([x, y]) => oval(x, y, 2.7, 2.1)).join(""), "#7A5520")));
+  turn("translate(-58 -66)", part("tosses", turn("rotate(-12)", CUSHIONS[0]))) +
+  turn("translate(60 -65.6)", part("flops", turn("rotate(10)", CUSHIONS[1]))));
 
 // ===== A rack of clothes =====
 
@@ -69,7 +90,15 @@ const mannequin =
 
 // ===== A cart with a tower of champagne =====
 
-const coupe = (x: number, y: number) => turn(`translate(${x} ${y})`, pen("M0 -11V-2", 2.4, "#8FB4BE") + solid(oval(0, -1.4, 6.4, 1.9), GLASS, 1.4) + solid("M-11 -21H11Q10 -10.6 0 -10.6Q-10 -10.6 -11 -21Z", GLASS, 1.6) + bit("M-9.8 -17.6H9.8Q8 -11.6 0 -11.6Q-8 -11.6 -9.8 -17.6Z", BUBBLY));
+const coupe = (full: boolean) => pen("M0 -11V-2", 2.4, "#8FB4BE") + solid(oval(0, -1.4, 6.4, 1.9), GLASS, 1.4) + solid("M-11 -21H11Q10 -10.6 0 -10.6Q-10 -10.6 -11 -21Z", GLASS, 1.6) + (full ? bit("M-9.8 -17.6H9.8Q8 -11.6 0 -11.6Q-8 -11.6 -9.8 -17.6Z", BUBBLY) : "");
+/** A glass that's flying to somebody, around its middle: full, and once it's empty. */
+export const COUPES = [true, false].map((full) => turn("translate(0 11)", coupe(full)));
+/** Where each of them stands in the tower, from the top one down (`GLASSES`, shared/furniture.ts). */
+const TOWER = [[0, -42], [-11, -21], [11, -21], [-22, 0], [0, 0], [22, 0]] as const;
+/** What runs over the sides of the ones on top. */
+const spilt = solid("M-9.6 -59.4H9.6Q13.4 -58.6 13.2 -53Q13 -49 10.8 -49Q8.8 -49 8.6 -52.6Q8 -55 5.4 -54.4Q3.4 -53.6 3.6 -46Q3.4 -41.6 .8 -41.6Q-1.8 -41.6 -1.8 -46.4Q-1.6 -54 -4.4 -54.6Q-7.4 -55 -8 -51Q-8.4 -46 -10.8 -46Q-13 -46 -13.2 -51Q-13.6 -58.4 -9.6 -59.4Z", BUBBLY, 1.5) +
+  [-11, 11].map((x, i) => turn(`translate(${x} -21)${i ? " scale(-1 1)" : ""}`, solid("M-10 -17.4H9.6Q7 -14.6 4.6 -14.8Q2.6 -14.4 2.6 -8.4Q2.4 -4.6 .2 -4.6Q-2 -4.6 -2.2 -9Q-2.4 -14.6 -5.6 -14.4Q-7.6 -13.8 -8 -7Q-8.4 -1.4 -11 -1.4Q-13.4 -1.4 -13.6 -8Q-13.8 -16.6 -10 -17.4Z", BUBBLY, 1.5))).join("") +
+  pen("M-7.6 -57.4H4M-17 -36.4H-9M9 -36.4H17", 1.8, "#FFF6D6");
 const wheel = (x: number) => ring(oval(x, -15, 15) + oval(x, -15, 11), BRASS, HAIR) + pen(`M${x} -28V-2M${x - 12} -15H${x + 12}M${x - 9} -24L${x + 9} -6M${x + 9} -24L${x - 9} -6`, 1.8, mix(BRASS, DARK, 0.25)) + solid(oval(x, -15, 3.4), GOLD, 1.2);
 const macaron = (x: number, y: number, c: string) => solid(tile(x - 7, y - 11, 14, 5, 2.5) + tile(x - 7, y - 5, 14, 5, 2.5), c, 1.3) + bit(tile(x - 6.4, y - 6.4, 12.8, 2, 1), CREAM);
 /** A bottle standing on the bottom shelf. */
@@ -84,7 +113,7 @@ const cart =
   // The bottle stands in the bucket, with ice around it.
   ice(-50, -136) + ice(-29, -134) + turn("translate(-40 -119)", part("rocks", HANDS.champagne.draw())) + ice(-55, -132) + ice(-31, -131) + solid("M-57 -125H-19L-23 -101H-53Z", "#C9D6E2", THIN) + bit("M-54.8 -119.4H-21.2L-21.7 -116.4H-54.3Z", "#8FA3B8") +
   turn("translate(-28.6 -172)", hidden("pops", solid("M-4 -8H4L3.4 5H-3.4Z", "#D9A56B", 1.6) + pen("M-10 -12L-14 -18M0 -14V-22M10 -12L14 -18", 2.4, CREAM))) +
-  turn("translate(24 -100)", part("wobbles", [-22, 0, 22].map((x) => coupe(x, 0)).join("") + [-11, 11].map((x) => coupe(x, -21)).join("") + turn("translate(0 -42)", part("hops", coupe(0, 0)))));
+  turn("translate(24 -100)", part("totters", TOWER.map(([x, y], i) => turn(`translate(${x} ${y})`, part(`glass${i}`, coupe(true)))).reverse().join("") + hidden("spills", spilt)));
 
 // ===== A dressing table =====
 

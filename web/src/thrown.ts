@@ -25,7 +25,7 @@ export function send(more: Thrown[]) {
 }
 /** What somebody is holding has just been tapped here. It goes at once, because a blade or an umbrella isn't up for long. */
 export const sendUsed = (used: Omit<Used, "hand">) => void api("POST", "/popcorn/use", { ...used }).catch(() => {});
-/** A tool out of the tray has just hit somebody here, or made them sneeze (tools.tsx). */
+/** A tool out of the tray has just hit somebody here, made them sneeze, or got them wet (tools.tsx). */
 export const sendTooled = (t: Tooled) => void api("POST", "/popcorn/tool", { ...t }).catch(() => {});
 /** Something was just done to the scenery here (scenery.tsx). */
 export const sendTouched = (t: Touched) => void api("POST", "/popcorn/touch", t).catch(() => {});

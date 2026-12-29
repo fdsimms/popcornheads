@@ -61,9 +61,17 @@ export interface Tooled {
   to: string;
   row: string;
   tool: ToolId;
-  /** A tool that was thrown hit them like this. Null is the duster, which tickled them until they sneezed. */
+  /** A tool that was thrown hit them like this. Null is the duster, which tickled them until they sneezed, or champagne that got them wet. */
   hit: Omit<Hit, "row"> | null;
+  /** What it really was, when `tool` is only the closest thing that a page from before that knows. */
+  is?: ToolId;
 }
+/** What can be done to somebody without throwing it at them. */
+const TOUCHES: readonly ToolId[] = ["duster", "champagne"];
+/** As it's sent. A page can have been open since before there was champagne, and it would stop on a tool that it has no drawing for. */
+export const asSent = (t: Tooled): Tooled => (t.tool === "champagne" ? { ...t, tool: t.hit ? "paddle" : "duster", is: t.tool } : t);
+/** Which tool it was, or the closest one there is here. */
+export const toolOf = ({ tool, is }: Tooled): ToolId => TOOLS.find((x) => x === is) ?? tool;
 
 /** What a phone is sent. */
 export interface Volley {
@@ -71,7 +79,7 @@ export interface Volley {
   thrown: Thrown[];
   /** What somebody was holding has been tapped, and nothing was thrown. */
   used?: Used;
-  /** No popcorn was thrown: somebody was hit by a tool, or tickled with one. */
+  /** No popcorn was thrown: somebody was hit by a tool, tickled with one, or sprayed. */
   tooled?: Tooled;
   /** Nothing was thrown: something around the boxes was tapped, or a crab was pulled off its tree (scenery.ts). */
   touched?: Touched;
@@ -112,7 +120,7 @@ export function readThrown(value: unknown): Thrown | null {
 export function readTooled(value: unknown): Tooled | null {
   const t = obj(value), tool = TOOLS.find((x) => x === t?.tool);
   if (!t || !tool || typeof t.to !== "string" || !isRow(t.row)) return null;
-  if (t.hit === null) return tool === "duster" ? { to: t.to, row: t.row, tool, hit: null } : null;
+  if (t.hit === null) return TOUCHES.includes(tool) ? { to: t.to, row: t.row, tool, hit: null } : null;
   const hit = readHit(obj(t.hit));
   return hit && { to: t.to, row: t.row, tool, hit };
 }

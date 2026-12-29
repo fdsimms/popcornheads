@@ -5,14 +5,15 @@ import { Outline } from "./outline.tsx";
 import { Tag, board } from "./titles.tsx";
 import { TOOLBOX, TOOL_ART, inScoop, scoopArt } from "./toolArt.ts";
 import { type Hatted, WIND, vacuumArt } from "./vacuum.tsx";
+import { mouthAt } from "../../shared/bubbly.ts";
 import { Hat, middleOf } from "../../shared/hat.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { shortName } from "../../shared/outfit.ts";
 import { HEAPED, SHAPES, Scoopful, TOOLS, type ToolId, toolsBySet } from "../../shared/tools.ts";
 import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 
-// The tray of tools on Now (toss.tsx), which slides up from behind the tabs: a hand vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod
-// that sets popcorn on fire (shared/fire.ts). Closed, only its pull shows,
+// The tray of tools on Now (toss.tsx), which slides up from behind the tabs: a hand vacuum, a scoop, a duster and a paddle, in the jungle a ferro rod
+// that sets popcorn on fire (shared/fire.ts), and in Paris a bottle of champagne that sprays everywhere (shared/bubbly.ts). Closed, only its pull shows,
 // and beside it the end of the last tool that was used, ready to be taken (the owner's choice, 27 December 2026, over a vacuum that came out when there
 // was a mess and went away again). With a mess, that's the vacuum, which stays in its corner and only wags (picked over climbing out onto the floor).
 //
@@ -27,7 +28,7 @@ import { type Room, TIPPED, type Toss } from "../../shared/toss.ts";
 // With the scenery over the whole screen there are no tabs for a pull to stick out from behind, and it was a dark block standing there by itself. So there it's
 // all in a toolbox, with the last tool sticking out of it, and everyone moves up when it's opened, so the tray isn't over them (styles.css).
 
-const NAMES: Record<ToolId, string> = { vacuum: "Vacuum", scoop: "Scoop", duster: "Duster", paddle: "Paddle", ferro: "Ferro rod" };
+const NAMES: Record<ToolId, string> = { vacuum: "Vacuum", scoop: "Scoop", duster: "Duster", paddle: "Paddle", ferro: "Ferro rod", champagne: "Champagne" };
 /** In a hand, being tipped out, in the air or on the floor, in its corner, or on the tray. */
 type Way = "held" | "tips" | "loose" | "tucked" | "away";
 type Place = [x: number, y: number, turn: number, k: number];
@@ -68,7 +69,10 @@ const SPECS: Record<ToolId, Spec> = {
   duster: { held: [-44, 42, -45], tucked: [40, -1, 82], peeks: [71, 36], low: 14, grip: [-42, -34, 114, 68], view: [-39.7, -56.3, 96], lies: -45 },
   paddle: { held: [-16, -56, 74], tucked: [40, -5, 82], peeks: [69, 37], low: 24, grip: [-36, -36, 110, 72], view: [-37, -59, 96], lies: -45 },
   ferro: { held: [-28, 34, -48], tucked: [38, -3, 78], peeks: [54, 50], low: 36, grip: [-50, -32, 126, 64], view: [-44, -62, 108], lies: -45 },
+  champagne: { held: [0, -14, 90], tucked: [36, 16, 80], peeks: [56, 54], low: 46, grip: [-74, -32, 132, 64], view: [-45, -59, 104], lies: 135 },
 };
+/** How far over the champagne is held, how far to either side it's waved by itself, both in degrees, and how long one that has been thrown goes on spraying, in seconds. */
+const POURS = 30, WAVES = 7, GUSHES = 0.95;
 /** Where a tool that's drawn in its place on the tray would be on the page. */
 function placeOf(id: ToolId, slot: Element): Place {
   const [x, y, side] = SPECS[id].view, r = slot.getBoundingClientRect(), k = r.width / side;
@@ -103,6 +107,11 @@ export class Tools {
   private tips: { x: number; y: number; next: number; till: number } | null = null;
   /** The ones that have been let go of and aren't back yet, each with the boxes it has already hit. */
   private thrown = new Map<ToolId, { hat: Hat; had: Set<string> }>();
+  /** From when champagne comes out of the bottle, until when it does once that's thrown, which side it goes to, and whether its cork is out. */
+  private corked = 0;
+  private gushes = 0;
+  private over: 1 | -1 = -1;
+  private foams = false;
   private clock = 0;
   private messy = false;
   /** There's something in the corner. */
@@ -194,6 +203,7 @@ export class Tools {
     this.last = h.tool;
     this.open = false;
     [this.was, this.pace] = [null, [0, 0]];
+    [this.corked, this.over] = [this.clock + 0.16, h.x > this.stage.room().w / 2 ? -1 : 1];
     this.scoopful.empty();
     this.stage.toss.play();
     this.changed();
@@ -264,6 +274,7 @@ export class Tools {
     this.stuck = false;
     toss.tool = null;
     if (h?.tool === "vacuum") toss.vacuumOff();
+    if (h?.tool === "champagne") this.foam(false);
     // What's still in it falls out on the way.
     if (h?.tool === "scoop" && !this.tips) while (toss.tip(this.live.scoop.x, this.live.scoop.y));
     this.changed();
@@ -278,6 +289,8 @@ export class Tools {
     this.hand = null;
     this.stuck = false;
     if (tool === "vacuum") toss.vacuumOff();
+    // It goes on spraying as it turns over in the air.
+    if (tool === "champagne") this.gushes = this.clock + GUSHES;
     this.changed();
     // It's still being tipped out, and falls after that.
     if (tool === "scoop" && this.tips) return;
@@ -339,6 +352,9 @@ export class Tools {
     this.clock += dt;
     const { toss } = this.stage, h = this.hand, { tips } = this;
     if (toss.bits.length) this.here = true;
+    if (this.thrown.has("champagne")) this.clock < this.gushes && this.spray([0, 0]);
+    // There's a new one in its place.
+    else if (this.foams && h?.tool !== "champagne") this.foam(false);
     if (tips) {
       while (toss.load.length && this.clock >= tips.next) (toss.tip(tips.x, tips.y), (tips.next += 0.045));
       if (this.clock > tips.till) {
@@ -368,6 +384,14 @@ export class Tools {
     }
     if (h.tool === "duster") toss.brush(x, y, ...this.pace, dt);
     if (h.tool === "paddle" && toss.bat(x, y, px, py, ...this.pace)) l.v[3] += 2.4;
+    if (h.tool === "champagne") {
+      // It sprays to the side it's being taken to, and never only off the page.
+      const [vx] = this.pace;
+      if (x < room.w * 0.16) this.over = 1;
+      else if (x > room.w * 0.84) this.over = -1;
+      else if (Math.abs(vx) > 420) this.over = vx > 0 ? 1 : -1;
+      if (this.clock > this.corked) this.spray(this.pace);
+    }
     if (h.tool === "ferro") {
       // Its tip is where the sparks come from.
       const a = l.turn * RAD, tip = [x - 40 * Math.cos(a), y - 40 * Math.sin(a)] as const;
@@ -375,6 +399,20 @@ export class Tools {
     }
   }
 
+  /** Champagne comes out of the bottle, wherever that is and however far it's turned. The first of it takes the cork along. */
+  private spray(pace: readonly [number, number]) {
+    const l = this.live.champagne, { bubbly, paused } = this.stage.toss, { at, way } = mouthAt(l.x, l.y, l.turn * RAD, l.k);
+    if (paused) return;
+    if (!this.foams) {
+      bubbly.uncork(at, way);
+      this.foam(true);
+    }
+    bubbly.spray(at, way, [...pace]);
+  }
+  private foam(on: boolean) {
+    this.foams = on;
+    for (const g of this.live.champagne.el?.querySelectorAll(".cork, .froth") ?? []) g.setAttribute("opacity", g.matches(".froth") === on ? "1" : "0");
+  }
   /** It's off the tray, so its place there is empty. */
   isOut(id: ToolId) {
     return ["held", "tips", "loose"].includes(this.wayOf(id));
@@ -387,7 +425,7 @@ export class Tools {
   }
   private goal(id: ToolId, way: Way, { w, floor }: Room): Place {
     const { held } = SPECS[id], l = this.live[id], [vx, vy] = this.pace, most = (x: number, a: number) => Math.max(-a, Math.min(a, x));
-    if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46), ferro: most(vx * 0.02, 16) }[id], 1];
+    if (way === "held") return [l.x, l.y, held[2] + { vacuum: 0, scoop: most(vy * 0.015, 14), duster: most(vx * 0.05 - vy * 0.02, 38), paddle: most(vx * 0.045, 46), ferro: most(vx * 0.02, 16), champagne: this.over * Math.max(12, Math.min(74, POURS + vy * 0.035)) + Math.sin(this.clock * 6) * WAVES }[id], 1];
     if (way === "tips") return [this.tips!.x, this.tips!.y, -112, 1];
     const boxed = !!this.stage.camp?.whole, tucked = (boxed && SPECS[id].boxed) || SPECS[id].tucked, up = (id === "vacuum" && this.stage.toss.cluttered ? RISES : 0) + (boxed ? BOXED[1] + this.lift / 2 : this.lift);
     return [w - tucked[0] - (boxed ? BOXED[0] : 0), floor + (way === "away" ? 130 : tucked[1] - up), tucked[2], 1];

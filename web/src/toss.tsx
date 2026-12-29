@@ -30,7 +30,7 @@ import type { Side } from "../../shared/idle.ts";
 import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type PlaceId, type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
-import type { Thrown, Tooled, Used } from "../../shared/thrown.ts";
+import { type Thrown, type Tooled, type Used, toolOf } from "../../shared/thrown.ts";
 import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
 import { toolsIn } from "../../shared/tools.ts";
 import { AJAR, SLASH, TAKES, type Arm, type Trick, WHEN, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
@@ -108,6 +108,7 @@ export class Stage {
     feel: (tap) => this.feel(tap),
     achoo: (key, side) => this.faces.get(key)?.actor?.tickled(side),
     tickled: (key) => this.did({ to: personOf(key), row: rowOf(key), tool: "duster", hit: null }),
+    soaked: (key) => this.did({ to: personOf(key), row: rowOf(key), tool: "champagne", hit: null }),
     bonked: (key, tool, hit) => this.did({ to: personOf(key), row: rowOf(key), tool, hit }),
     sparks: (...a) => sparksIn(this.dust, ...a),
     ash: (x, y) => ashIn(this.dust, x, y),
@@ -605,12 +606,13 @@ export class Stage {
     return true;
   }
   /** Somebody did something to somebody with a tool, on another phone. */
-  tooled(by: string, { to, row, tool, hit }: Tooled) {
-    const key = this.find(to, row);
+  tooled(by: string, t: Tooled) {
+    const { to, row, hit } = t, key = this.find(to, row), tool = toolOf(t), from = this.find(by, row);
     if (!key || less.matches) return;
     this.toss.place(this.room());
     this.toss.still = false;
-    if (hit) this.toss.bring(tool, this.find(by, row), key, hit);
+    if (hit) this.toss.bring(tool, from, key, hit);
+    else if (tool === "champagne") this.toss.bubbly.send(from, key);
     else this.toss.tickle(key);
     this.wake();
   }
@@ -784,7 +786,7 @@ export function Air({ stage }: { stage: Stage }) {
         </div>
       ))}
       {stage.toss.props.map(({ id, kind, v }) => (
-        <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "heart" || kind === "tool" ? v : 0} /></div>
+        <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "bill" ? 0 : v} /></div>
       ))}
       {stage.toss.walkers.map((w) => (
         <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
