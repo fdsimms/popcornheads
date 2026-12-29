@@ -40,22 +40,3 @@ export function WhatAbout({ t }: { t: Told }) {
   }, [t.id]);
   return <Words t={t} about={about} error={error} />;
 }
-
-/** Behind a tap, on the page for what's on. */
-export function TitleAbout({ t }: { t: Told }) {
-  const [open, setOpen] = useState(false);
-  const [about, setAbout] = useState<About | null>(null);
-  const [error, setError] = useState("");
-  const toggle = () => {
-    setOpen(!open);
-    if (open || about) return;
-    setError("");
-    api<About>("GET", `/titles/${t.id}/about`).then(setAbout, (e) => setError(messageOf(e)));
-  };
-  return (
-    <>
-      <button className="link" aria-expanded={open} aria-label={open ? `Hide what ${t.name} is about` : `What's ${t.name} about?`} onClick={toggle}>{open ? "Hide" : "What's it about?"}</button>
-      {open && <Words t={t} about={about} error={error} />}
-    </>
-  );
-}
