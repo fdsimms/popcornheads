@@ -1,5 +1,6 @@
 ---
 paths:
+  - "shared/bubbly.ts"
   - "shared/crabs.ts"
   - "shared/fire.ts"
   - "shared/hat.ts"
@@ -71,7 +72,7 @@ paths:
   It has to look like it's having fun on a swing. With wide eyes, a scream, shaking and stretched arms it looked like it was being sucked in and about to
   die, which the owner didn't want. A pigeon flies away from it instead, as fast as it can, and the vacuum is just as strong, so it stays where it is (`flee`; the owner's choice,
   28 December 2026, over hanging from it as well).
-- **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle, and in the jungle a ferro rod** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
+- **Now has a tray of tools behind the tabs: a vacuum, a scoop, a duster and a paddle, in the jungle a ferro rod, and in Paris champagne** (`web/src/tools.tsx`, drawn in `toolArt.ts` and `vacuum.tsx`; what they do to
   popcorn and people is in `shared/toss.ts`, and their sizes and what's in the scoop in `shared/tools.ts`). It's the owner's choice, 27 December 2026, over a vacuum that came
   out when there was a mess and went away again: a tool is always there and never in the way. Closed, only the tray's pull shows, and beside it the end of the last tool that was
   used. That corner is a ledge (`Room.tray`): popcorn, hats and crabs that land on it stay there (the owner's choice, 29 December 2026, over them
@@ -87,13 +88,17 @@ paths:
   `shared/hat.ts`). With a mouse it stays on the pointer with no button down, because dragging one for long is hard on a laptop, and a click lets go of it (over a "Put back" button). What's in
   the scoop is only pushed along by it (`Scoopful`, `shared/tools.ts`), so a flick that stops short throws it, which is the only way to on a phone without letting go of the scoop. The paddle
   is drawn flat, with a straight edge between the red and the wood: rounded, it looked like a maraca.
-- **Only what a tool does to somebody is told to other phones** (`Tooled`, `shared/thrown.ts`; `/popcorn/tool`): a thrown one that hit them, or a duster that made them sneeze.
+- **Only what a tool does to somebody is told to other phones** (`Tooled`, `shared/thrown.ts`; `/popcorn/tool`): a thrown one that hit them, a duster that made them sneeze, or champagne that got them wet.
   Popcorn that's batted, flicked or tipped out is a throw like any other. Cleaning up is only seen by whoever does it, and so is all of it in a scene from History (`local`). A thrown tool is never saved as a hit, and a blade or an umbrella
-  keeps it off. The paddle leaves alone what's on its way to somebody else, as a blade does. A new tool needs a drawing, its places in `SPECS` (`web/src/tools.tsx`), its size, and what
+  keeps it off. The paddle leaves alone what's on its way to somebody else, as a blade does. A new tool goes at the end of `TOOLS`, and is sent as one that a page from before knows, with what it really is
+  beside it (`asSent`, `toolOf`), because an older page stops on a tool it has no drawing for. It needs a drawing, its places in `SPECS` (`web/src/tools.tsx`), its size, and what
   it does to each kind of thing on the page. What a finger lands on has to be an element of its own (`.grip`), because on a drawing a finger scrolls the page.
 - **The ferro rod sets loose popcorn on fire** (`shared/fire.ts`, drawn in `web/src/fire.ts`; the owner's idea, 27 December 2026), and it's only in the tray while everyone is in the jungle (`toolsIn`, `shared/tools.ts`). It takes a few strikes. Fire spreads to
   what's beside it and burns it to ash, and pieces that burn close together make one bigger fire (over a little flame for each). A piece that's thrown at somebody makes them cough, on every phone (`lit`, `Thrown`), the rain puts all of it out, and a hat or
   a crab that's lying in it hops away. What's in a popcornhead never burns, because how full it is is somebody's answer. Each phone burns only what's lying about on it.
+- **The bottle in the tray sprays champagne everywhere for as long as it's held** (`shared/bubbly.ts`; the owner's idea, 29 December 2026), and it's only there while everyone is in Paris. It's one stream, as what's sprayed out of a hand is (below), but each part of it
+  falls by itself, so it whips around behind the bottle. It goes to the side that the bottle is taken to, never only off the page, and the last of it comes out while a thrown bottle turns over in the air. It ends at the first person it comes down on, whose hat is
+  washed off after a moment, and pushes loose popcorn along. The other phones show whoever it is spraying them, for as long as it's said again (`send`).
 - **Tapping what a box is holding does something, on Now and during a show** (`shared/tricks.ts`, and `use` in `shared/toss.ts`; the owner's choice, 26 December 2026): the
   flare gun fires, the gold one sets off fireworks instead (the owner asked for it to do something of its own, 27 December 2026), the remote pauses everything, the clapperboard sends all the loose popcorn and hats back, the torch pops popcorn, the foam hand starts a
   wave, the machete cuts popcorn in half as the sword does, the coconut's umbrella keeps it off, the toucan goes and eats some, the balloon bursts at the third tap, the prize money

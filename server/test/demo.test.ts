@@ -403,16 +403,18 @@ describe("the pretend people", () => {
     expect(await on()).toEqual([theirs, yours]);
   });
 
-  it("throw a tool back at you, and tickle you when you've tickled them", async () => {
+  it("throw a tool back at you, tickle you when you've tickled them, and spray you when you've sprayed them", async () => {
     const a = await demo();
     const got = await a.listen<Volley | null>("/popcorn/live"), you = (await a.state()).me.id;
     await a.wait(1);
     await a.post("/popcorn/tool", { to: a.id("Gus"), row: "front", tool: "paddle", hit: { x: 10, y: 80, vx: 1400, vy: -60 } });
     await a.post("/popcorn/tool", { to: a.id("Pearl"), row: "front", tool: "duster", hit: null });
+    await a.post("/popcorn/tool", { to: a.id("Olive"), row: "front", tool: "champagne", hit: null });
     await a.wait(3);
     const back = got.filter((v) => v);
-    expect(back).toHaveLength(2);
+    expect(back).toHaveLength(3);
     expect(back).toEqual(expect.arrayContaining([
+      expect.objectContaining({ by: a.id("Olive"), tooled: { to: you, row: "front", tool: "duster", is: "champagne", hit: null } }),
       expect.objectContaining({ by: a.id("Gus"), tooled: { to: you, row: "front", tool: "paddle", hit: { x: 60, y: 50, vx: 900, vy: -100 } } }),
       expect.objectContaining({ by: a.id("Pearl"), tooled: { to: you, row: "front", tool: "duster", hit: null } }),
     ]));

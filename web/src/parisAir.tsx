@@ -13,7 +13,7 @@ import type { Toss, Tub } from "../../shared/toss.ts";
 import { popIn } from "../../shared/tricks.ts";
 
 // Draws what comes of tapping the things from Emily in Paris on Now: champagne, scent, photos, and a pigeon that comes for the crumbs of a croissant. What happens is
-// worked out in shared/paris.ts.
+// worked out in shared/paris.ts. Champagne out of the tray and off the bar cart is drawn the same way, from shared/bubbly.ts.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 type Pt = readonly [x: number, y: number];
@@ -38,10 +38,8 @@ const beside = ({ line, wide }: Finger, from: number, to: number, off: number): 
   return side.length < 3 ? "" : `M${side[0].map(num).join(" ")}${smooth(side)}`;
 };
 
-const FINGERS = 5;
 /** What a stream is made of, from the back to the front. Every edge is behind every filling, so that it's all one stream. */
 const LAYERS = ["around", "edge", "inside", "light", "deep"] as const;
-const each = <T,>(of: (i: number) => T) => Array.from({ length: FINGERS }, (_, i) => of(i));
 
 /** What's drawn again for every frame, straight on the page: the streams, and the scent coming off people. */
 export class ParisDrawn {
@@ -51,7 +49,7 @@ export class ParisDrawn {
 
   /** Where it all is now. `air` is what everything loose is drawn in, and `tall` how tall that is, because it's drawn from the bottom (toss.tsx). */
   draw(toss: Toss, air: HTMLElement | null, tall: number) {
-    const { paris } = toss, some = paris.streams.length + paris.scents.length;
+    const { paris, bubbly } = toss, some = paris.streams.length + paris.scents.length + bubbly.pours.length;
     if (!air || (!some && !this.layer)) return;
     if (!some || this.layer?.parentElement !== air) {
       this.layer?.remove();
@@ -66,24 +64,26 @@ export class ParisDrawn {
     const svg = this.layer!.firstElementChild!;
     const group = () => svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "g"));
     this.waft(toss, tall, group);
-    for (const [id, e] of this.streams) if (!paris.streams.some((j) => j.id === id)) (e.g.remove(), this.streams.delete(id));
-    for (const j of paris.streams) {
-      const k = toss.tubs.get(j.of)?.spot.k ?? 1, wet = j.kind === "champagne", [fill, line, light, deep] = WET[j.kind], [cream, edge] = wet ? [9.4, 3] : [6.4, 2];
+    const streams = [
+      ...paris.streams.map((j) => ({ id: j.id, kind: j.kind, k: toss.tubs.get(j.of)?.spot.k ?? 1, fingers: paris.fingers(j) })),
+      ...bubbly.pours.map((p) => ({ id: p.id, kind: "champagne" as const, k: p.k, fingers: bubbly.fingers(p) })),
+    ];
+    for (const [id, e] of this.streams) if (!streams.some((j) => j.id === id)) (e.g.remove(), this.streams.delete(id));
+    for (const j of streams) {
+      const { k } = j, wet = j.kind === "champagne", [fill, line, light, deep] = WET[j.kind], [cream, edge] = wet ? [9.4, 3] : [6.4, 2];
       let e = this.streams.get(j.id);
       if (!e) {
         const g = group(), round = 'stroke-linejoin="round" stroke-linecap="round"';
         const how = { around: `fill="${CREAM}" stroke="${CREAM}" stroke-width="${cream * k}"`, edge: `fill="${line}" stroke="${line}" stroke-width="${edge * k}"`, inside: `fill="${fill}"`, light: `fill="none" stroke="${light}" stroke-width="${(wet ? 3.4 : 1.8) * k}"`, deep: `fill="none" stroke="${deep}" stroke-width="${(wet ? 2.6 : 1.6) * k}"` };
-        g.innerHTML = LAYERS.flatMap((name) => each(() => `<path ${how[name]} ${round}/>`)).join("") + `<path fill="${wet ? "#FFFDF4" : fill}" stroke="${wet ? "#E2AC3E" : line}" stroke-width="${1.2 * k}"/>`;
+        g.innerHTML = LAYERS.map((name) => `<path ${how[name]} ${round}/>`).join("") + `<path fill="${wet ? "#FFFDF4" : fill}" stroke="${wet ? "#E2AC3E" : line}" stroke-width="${1.2 * k}"/>`;
         const all = [...g.querySelectorAll("path")];
         this.streams.set(j.id, (e = { g, paths: all.slice(0, -1), fizz: all.at(-1)! }));
       }
-      const fingers = paris.fingers(j).map((f) => ({ ...f, line: f.line.map(([x, y]): [number, number] => [x, y - tall]) }));
-      LAYERS.forEach((name, l) => each((i) => {
-        const f = fingers[i];
+      const fingers = j.fingers.map((f) => ({ ...f, line: f.line.map(([x, y]): [number, number] => [x, y - tall]) }));
+      LAYERS.forEach((name, l) => e.paths[l].setAttribute("d", fingers.map((f, i) => {
         // Its edge is a line around it, half of which is outside. What's inside starts where that ends.
-        const d = !f ? "" : name === "light" ? (wet ? this.gleam(f, i) : beside(f, 0.05, i ? 0.72 : 0.9, i % 2 ? 0.46 : -0.46)) : name === "deep" ? (wet ? (i ? "" : beside(f, 0.3, 0.62, -0.62) + beside(f, 0.7, 0.93, 0.1)) : beside(f, 0.3, 0.8, i % 2 ? -0.42 : 0.44)) : ribbon(f.line, name === "inside" ? f.wide.map((w) => Math.max(0.3, w - (edge * k) / 2)) : f.wide);
-        e.paths[l * FINGERS + i].setAttribute("d", d);
-      }));
+        return name === "light" ? (wet ? this.gleam(f, i) : beside(f, 0.05, i ? 0.72 : 0.9, i % 2 ? 0.46 : -0.46)) : name === "deep" ? (wet ? (i ? "" : beside(f, 0.3, 0.62, -0.62) + beside(f, 0.7, 0.93, 0.1)) : beside(f, 0.3, 0.8, i % 2 ? -0.42 : 0.44)) : ribbon(f.line, name === "inside" ? f.wide.map((w) => Math.max(0.3, w - (edge * k) / 2)) : f.wide);
+      }).join("")));
       // The fizz goes along with it.
       let fizz = "";
       if (wet) for (let i = 0; i < 15; i++) {

@@ -1,10 +1,12 @@
 import { CREAM, DARK, GOLD, HAIR, KERNEL, RED, ROSE, THIN, bit, halfArt, looseArt, mix, num, oval, pen, solid, strap, tile, turn } from "./draw.ts";
 import { FERRO } from "./fireArt.ts";
+import { BUBBLY } from "./paris.ts";
 import { vacuumArt } from "./vacuum.tsx";
 import { HEAPED, type ToolId } from "../../shared/tools.ts";
 import type { Toss } from "../../shared/toss.ts";
 
-// What the tools in the tray look like (tools.tsx), all lying flat with the handle to the right. The hand vacuum is in vacuum.tsx, and the ferro rod in fireArt.ts.
+// What the tools in the tray look like (tools.tsx), all lying flat with the handle to the right. The hand vacuum is in vacuum.tsx, the ferro rod in fireArt.ts, and the
+// champagne in paris.ts.
 
 const STEEL = "#CFDAE3", TEAL = "#1FB5A6", WOOD = "#D9A05B", GRIP = mix(WOOD, "#2B1020", 0.24), PINK = "#FFB3D4";
 /** Where a piece in the scoop is drawn. */
@@ -26,7 +28,7 @@ const PADDLE = solid("M16 -23C24 -19 27 -12 30 -9V9C27 12 24 19 16 23C4 30 -30 2
   solid("M11 -25.3V25.3C-4 30 -30 25 -30 0S-4 -30 11 -25.3Z", RED) + solid("M20 -7H57Q63 -7 63 -3V3Q63 7 57 7H20Z", GRIP) + pen("M25 0H58", 3, WOOD);
 
 /** Each of them with nothing in it. */
-export const TOOL_ART: Record<ToolId, string> = { vacuum: vacuumArt([], [], []), scoop: scoopArt([]), duster: DUSTER, paddle: PADDLE, ferro: FERRO };
+export const TOOL_ART: Record<ToolId, string> = { vacuum: vacuumArt([], [], []), scoop: scoopArt([]), duster: DUSTER, paddle: PADDLE, ferro: FERRO, champagne: BUBBLY };
 
 /** What they're all in with the scenery over the whole screen. The bottom of it is out of sight. */
 const TIN = "#2E9FD0";

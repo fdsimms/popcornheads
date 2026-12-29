@@ -532,12 +532,15 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .slots button > span { text-align: center; line-height: 1.1; }
 .slots button > svg { width: 62px; height: 62px; overflow: visible; }
 /* What's from a show, under its name (titles.tsx). The tools beside it are as far down, so all of them are in a row. */
-.tray-from { flex: var(--many) 1 10px; min-width: 0; border: 2.5px solid color-mix(in srgb, var(--board) 60%, var(--on-paper)); border-radius: 16px; }
-.tray-name { display: block; width: 100%; height: 1.6rem; padding: 0 4px; border-radius: 13px 13px 0 0; background: var(--board); }
-.slots:has(> .tray-from) button { font-size: min(0.875rem, 4.3vw); }
+.tray-from { flex: var(--many) 1 auto; min-width: 0; border: 2.5px solid color-mix(in srgb, var(--board) 60%, var(--on-paper)); border-radius: 16px; }
+/* No width of its own, or the show's name would say how wide the frame is. */
+.tray-name { display: block; width: 0; min-width: 100%; height: 1.6rem; padding: 0 4px; border-radius: 13px 13px 0 0; background: var(--board); }
+/* Each is as wide as its name needs, so that a long one stays inside its frame. */
+.slots:has(> .tray-from) button { flex: 1 1 auto; font-size: min(0.875rem, 4.1vw); }
+.tray-from button { padding: 6px 5px; }
 .slots:has(> .tray-from) > button { margin-top: calc(1.6rem + 2.5px); align-self: start; }
 .traybox:has(.tray-from) { width: min(100%, 26.5rem); }
-@media (max-width: 23.125rem) { .slots:has(> .tray-from) button > svg { width: 50px; height: 50px; } }
+@media (max-width: 23.125rem) { .slots:has(> .tray-from) button > svg { width: 50px; height: 50px; margin: 0 -5px; } }
 @media (hover: hover) { .slots button:hover { background: var(--paper-soft); } }
 .slots button:focus-visible, .pull:focus-visible { outline: 3px solid var(--on-paper); outline-offset: -4px; }
 /* One tool, wherever it is. Its drawing's 0, 0 is here. */
