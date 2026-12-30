@@ -283,16 +283,16 @@ describe("a guest on the night", () => {
     expect(places).toEqual([true, true, true, false, false, false]);
   });
 
-  it("gives a group in one room something to start together", async () => {
+  it("is another home to wait for, when the group is all in one room", async () => {
     const a = await night();
     await a.Cam.post("/api/me", { with: a.ids.Ana });
     await a.Dee.post("/api/me", { with: a.ids.Ana });
-    a.evening();
-    expect((await a.Ana.state()).together).toBeNull();
     const riley = await a.joins("Riley");
-    expect((await a.Ana.state()).together).not.toBeNull();
-    await riley.post("/api/cant-come");
-    expect((await a.Ana.state()).together).toBeNull();
+    a.evening();
+    await a.ready(a.Ana);
+    expect((await a.Ana.state()).together!.startsAt).toBeNull();
+    await a.ready(riley);
+    expect((await a.Ana.state()).together!.startsAt).not.toBeNull();
   });
 
   it("talks and throws popcorn like anyone, and hears only as far as their own TV", async () => {

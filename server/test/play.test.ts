@@ -114,10 +114,13 @@ describe("the night itself", () => {
     a.go("2026-12-03T15:00:00Z");
     expect((await a.Ana.state()).together).toBeNull();
   });
-  it("isn't there when everyone is in one home", async () => {
+  it("is there when everyone is in one home, and one of them being ready starts it", async () => {
     const a = await night();
     await a.Ana.post(`/api/people/${a.ids.Cam}/remove`);
-    expect((await a.Ana.post(`/api/people/${a.ids.Dee}/remove`)).together).toBeNull();
+    expect((await a.Ana.post(`/api/people/${a.ids.Dee}/remove`)).together).toMatchObject({ episode: 5 });
+    expect((await a.Ana.post("/api/together/ready", { ready: true, episode: 5, position: 0 })).together!.startsAt).toBe(a.now().getTime() + COUNTDOWN);
+    a.go(new Date(a.now().getTime() + COUNTDOWN).toISOString());
+    for (const d of [a.Ana, a.Ben]) await d.post("/api/talk/say", { words: "here we go", title: (await d.state()).together!.title.id, episode: 5 });
   });
   it("is for the movie when that night is for one instead", async () => {
     const a = await night();

@@ -4,7 +4,6 @@ import { type Ctx, everyone, thereOn } from "./context.ts";
 import { follow } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
-import { householdsOf } from "../../shared/rules.ts";
 import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
 import { count } from "./actions.ts";
 
@@ -15,8 +14,8 @@ import { count } from "./actions.ts";
 export const LASTS = 12 * 3_600_000;
 
 /**
- * What there is to start together: tonight's show or movie. Not a game, and not when everyone is in one home. Tonight's stays after somebody has
- * said how far they got, because that may be between two episodes. For a guest there's only the night they were invited to.
+ * What there is to start together: tonight's show or movie, even when everyone is in one home, for the chat (the owner's choice, 30 December 2026,
+ * over only for different homes). Not a game. Tonight's stays after somebody has said how far they got, because that may be between two episodes. For a guest there's only the night they were invited to.
  */
 export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
   const { db, group } = ctx;
@@ -27,7 +26,7 @@ export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
   };
   const set = nightsIn(db, group.id, "set");
   const night = set.find(today) ?? set.find(late) ?? nightsIn(db, group.id, "done").findLast(today);
-  if (!night || (ctx.visit && ctx.visit.id !== night.id) || householdsOf(thereOn(ctx, night.id)).length < 2) return null;
+  if (!night || (ctx.visit && ctx.visit.id !== night.id)) return null;
   const title = getTitle(db, group.id, night.instead_id) ?? getTitle(db, group.id, night.title_id);
   return !title || title.kind === "game" || title.status === "done" || title.status === "quit" ? null : { night, title };
 }

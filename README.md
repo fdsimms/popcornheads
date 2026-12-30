@@ -17,7 +17,7 @@ come up at every finale: what's next, and when.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set. A night for a show also says how many
   episodes it's for.
 - **Start together**: on the night, everyone opens the episode, pauses it at the start and taps I'm ready. When every home is ready, every phone
-  shows the same countdown to press play. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
+  shows the same countdown to press play. It's there when everyone is in one home too, for the chat, and then one tap starts it. Pause everyone tells the other homes where to stop, and the next countdown starts again from there.
   If one of you likes to count everyone down, set that in Settings: there's no countdown on the phones, and one of you taps We pressed play.
   It doesn't control the TV, so it works with any TV and any service.
 - **Talking during it**: a chat, where what you say pops out of your popcornhead on everyone's phone. A link you paste counts as only a few characters, and shows the title and picture of the page it goes to. The server looks that up when it's sent, so no phone goes near the site until someone taps it. Photos and GIFs can be sent too, and videos of up to 30 seconds once there's [somewhere to keep them](#photos-and-videos). Tapping someone else's
