@@ -1159,6 +1159,10 @@ export class Toss {
       if (trick === "pizza") this.bite(t);
       if (trick === "jump") this.jump(t);
       if (trick === "clink") this.clink(t);
+      if (trick === "spell") this.cast(t);
+      if (trick === "toast") this.toastAll(t);
+      if (trick === "unlock") this.unlock(t);
+      if (trick === "tear") this.tear(t);
       if (trick === "gull") this.loose(t);
       if (trick === "spray") this.paris.spray(t);
       if (trick === "scent") this.paris.puff(t);
@@ -1967,6 +1971,44 @@ export class Toss {
     this.stale = true;
     return made;
   }
+  // ----- A wand, a gold goblet, a room key and a ticket
+
+  /** Sparks go from the wand to everybody else, and each of them jumps with surprise as theirs gets there. */
+  private cast(t: Tub) {
+    const [x, y] = this.at(t, 110, 56), size = 0.6 * t.spot.k;
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Ting!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.4, size });
+    if (this.still) return;
+    for (const o of this.tubs.values()) {
+      if (o === t || !this.inView(o)) continue;
+      const to = this.at(o, 60, this.headOf(o)), takes = 0.2 + Math.hypot(to[0] - x, to[1] - y) / 900;
+      for (let i = 1; i <= 4; i++) {
+        const p = i / 4;
+        this.later(takes * p, () => this.light({ kind: "spark", from: [x + (to[0] - x) * p, y + (to[1] - y) * p - 60 * o.spot.k * 4 * p * (1 - p)], to: [0, 0], takes: 0.35, size }));
+      }
+      this.later(takes, () => [o.aweTill, o.hopAt] = [this.clock + 0.8, this.clock]);
+    }
+  }
+  /** A toast, and everybody else raises what they're holding to it. */
+  private toastAll(t: Tub) {
+    const [x, y] = this.at(t, 104, 62);
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Cheers!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.4, size: 0.7 * t.spot.k });
+    for (const o of this.tubs.values()) if (o !== t && !this.busy(o) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
+  }
+  /** The key turns, and everybody looks to see what it opened. */
+  private unlock(t: Tub) {
+    const [x, y] = this.at(t, 110, 66);
+    this.hooks.word?.(x, y - 34 * t.spot.k, "Click!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.45, size: 0.7 * t.spot.k });
+    this.gaze = { x, y, till: this.clock + 1 };
+  }
+  private tear(t: Tub) {
+    const [x, y] = this.at(t, 106, 66);
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Rip!");
+    if (!this.still) t.squashV += 4;
+  }
+
   // ----- The Just-married goblets
 
   /** Hearts come out where they touch and make one big one over the boxes. It beats twice, and then everybody gets one of them. */

@@ -72,6 +72,10 @@ export const TRICK_FEELS: Record<Trick, Feel> = {
   sing: run(WHEN.sing, 5, TEMPO, "soft"),
   macaron: [[WHEN.macaron, "soft"], [WHEN.macaron + 0.32, "light"]],
   bop: [[WHEN.bop, "heavy"], [WHEN.bop + 0.09, "light"]],
+  spell: [[WHEN.spell, "light"], ...run(WHEN.spell + 0.15, 3, 0.1, "soft")],
+  toast: [[WHEN.toast, "rigid"], [WHEN.toast + 0.12, "soft"]],
+  unlock: [[WHEN.unlock, "rigid"]],
+  tear: [[WHEN.tear, "light"], [WHEN.tear + 0.07, "light"]],
   croissant: [[WHEN.croissant, "light"], [WHEN.croissant + 0.06, "soft"], [WHEN.croissant + 0.12, "soft"]],
 };
 /** Your own reaction, in seconds since it landed on what was said: that, and then what it does of its own (web/src/landing.ts). */

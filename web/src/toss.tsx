@@ -82,6 +82,10 @@ const DOES: Record<Trick, string> = {
   sing: "Sing into your microphone",
   macaron: "Eat one of your macarons",
   bop: "Bop whoever is beside you with your baguette",
+  spell: "Wave your wand at everyone",
+  toast: "Raise your goblet in a toast",
+  unlock: "Turn your room key",
+  tear: "Tear your ticket",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;

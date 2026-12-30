@@ -5,15 +5,15 @@ import type { Outfit } from "./outfit.ts";
 // toss.ts. Something new to hold only gets held up until it has a trick here.
 
 /** `raise` is only holding it up. */
-export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink" | "gull" | "spray" | "scent" | "selfie" | "croissant" | "flip" | "sing" | "macaron" | "bop";
-const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink", "bow-and-arrow": "gull" , champagne: "spray", perfume: "scent", "camera-phone": "selfie", croissant: "croissant", "omelette-pan": "flip", microphone: "sing", macarons: "macaron", baguette: "bop" };
+export type Trick = "flare" | "fireworks" | "remote" | "clap" | "torch" | "wave" | "sword" | "umbrella" | "toucan" | "balloon" | "raise" | "cash" | "crab" | "soda" | "handful" | "pizza" | "fling" | "jump" | "clink" | "gull" | "spray" | "scent" | "selfie" | "croissant" | "flip" | "sing" | "macaron" | "bop" | "spell" | "toast" | "unlock" | "tear";
+const TRICKS: Partial<Record<Outfit["hand"], Trick>> = { "flare-gun": "flare", "gold-flare-gun": "fireworks", remote: "remote", clapperboard: "clap", torch: "torch", "foam-finger": "wave", sword: "sword", machete: "sword", coconut: "umbrella", toucan: "toucan", balloon: "balloon", money: "cash", "hermit-crab": "crab", soda: "soda", popcorn: "handful", pizza: "pizza", controller: "jump", "just-married": "clink", "bow-and-arrow": "gull" , champagne: "spray", perfume: "scent", "camera-phone": "selfie", croissant: "croissant", "omelette-pan": "flip", microphone: "sing", macarons: "macaron", baguette: "bop", wand: "spell", goblet: "toast", "gold-key": "unlock", ticket: "tear" };
 export const trickOf = (hand: Outfit["hand"]): Trick => TRICKS[hand] ?? "raise";
 /** Whether it keeps popcorn off whoever is holding it, for as long as it's up. */
 export const blocks = (hand: Outfit["hand"]) => ["sword", "umbrella"].includes(trickOf(hand));
 /** How long the arm takes, in seconds. */
-export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5, gull: 2.5, spray: 3, scent: 1.05, selfie: 2.55, croissant: 0.66, flip: 1.3, sing: 3.3, macaron: 0.5, bop: 0.95 };
+export const TAKES: Record<Trick, number> = { flare: 1.05, fireworks: 2, remote: 0.6, clap: 1.1, torch: 1.7, wave: 1.15, sword: 2.3, umbrella: 4.6, toucan: 0.45, balloon: 0.4, raise: 0.5, cash: 0.95, crab: 0.45, soda: 2.05, handful: 0.65, pizza: 0.66, fling: 0.55, jump: 0.3, clink: 1.5, gull: 2.5, spray: 3, scent: 1.05, selfie: 2.55, croissant: 0.66, flip: 1.3, sing: 3.3, macaron: 0.5, bop: 0.95, spell: 1, toast: 1.2, unlock: 0.9, tear: 0.7 };
 /** When in that it happens: the shot, everything stopping, the clap, the flame at its biggest, the first hop. */
-export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32, gull: 1.5, spray: 0.5, scent: 0.24, selfie: 0.5, croissant: 0.24, flip: 0.2, sing: 0.24, macaron: 0.12, bop: 0.3 };
+export const WHEN: Record<Trick, number> = { flare: 0.17, fireworks: 0.17, remote: 0.16, clap: 0.27, torch: 0.3, wave: 0.14, sword: 0, umbrella: 0.1, toucan: 0.16, balloon: 0, raise: 0, cash: 0.12, crab: 0.16, soda: 0.5, handful: 0.17, pizza: 0.24, fling: 0.17, jump: 0.05, clink: 0.32, gull: 1.5, spray: 0.5, scent: 0.24, selfie: 0.5, croissant: 0.24, flip: 0.2, sing: 0.24, macaron: 0.12, bop: 0.3, spell: 0.3, toast: 0.3, unlock: 0.34, tear: 0.2 };
 
 /** `turn` is in degrees, and `up` in the units of the drawing. `part` is for the one piece of it that moves: how far the stick is turned, how big the flame is, whether the remote's light is on, how far the two goblets lean in, in degrees, how far a bow's string is pulled, how much champagne froths, whether a perfume's bulb is squeezed, or how bright a flash is, from 0 to 1. `near` is how close a slice of pizza or a croissant is to their mouth, how far a bow has been turned to what it's aimed at, how far over to one side perfume is held, how close a microphone is to their mouth, or how far a baguette has gone to whoever it's for, from 0 to 1. */
 export interface Arm { turn: number; up: number; part: number; near?: number }
@@ -66,6 +66,12 @@ function moved(trick: Trick, s: number, sides?: readonly [number, number]): Arm 
   if (trick === "pizza" || trick === "croissant") { const at = hold(s, 0, 0.19, 0.34, 0.64); return { turn: -87 * at, up: 0, near: at, part: 0 }; }
   if (trick === "fling") return { turn: 42 * hold(s, 0, 0.12, 0.13, 0.18) - 40 * hold(s, 0.13, 0.2, 0.26, 0.55), up: 12 * hold(s, 0.02, 0.17, 0.26, 0.55), part: 0 };
   if (trick === "jump") return { turn: 0, up: -4 * hold(s, 0, 0.05, 0.08, 0.3), part: hold(s, 0, 0.04, 0.14, 0.3) };
+  // Back, and then flicked at them.
+  if (trick === "spell") return { turn: 26 * hold(s, 0, 0.14, 0.16, 0.3) - 24 * hold(s, 0.2, WHEN.spell, 0.62, 1), up: 14 * hold(s, 0, 0.18, 0.62, 1), part: 0 };
+  if (trick === "toast") return { turn: -9 * hold(s, 0.05, WHEN.toast, 0.75, 1.2), up: 19 * hold(s, 0, WHEN.toast, 0.8, 1.2), part: 0 };
+  // Put out, and turned one way like a key in a lock.
+  if (trick === "unlock") return { turn: 52 * hold(s, 0.2, WHEN.unlock, 0.6, 0.85), up: 10 * hold(s, 0, 0.18, 0.6, 0.9), part: 0 };
+  if (trick === "tear") return { turn: -30 * hold(s, 0.1, WHEN.tear, 0.3, 0.6), up: 12 * hold(s, 0, 0.12, 0.35, 0.7), part: 0 };
   if (trick === "clink") {
     // They lean apart, meet, and rock where they stand.
     const m = WHEN.clink, since = s - m;
