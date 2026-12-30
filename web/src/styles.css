@@ -1127,6 +1127,9 @@ main.loose { gap: 2.5rem; }
 .rows > div + div:not(.opened) { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .rows > div:not(.opened) > :is(a, button):not(.btn) { flex: 1 1 9rem; min-width: 0; align-self: stretch; margin-right: -1rem; padding: 0.7rem 1rem 0.7rem 1.125rem; display: flex; align-items: center; gap: 0.875rem; border: 0; border-radius: 22px; background: none; text-align: left; text-decoration: none; cursor: pointer; }
 .rows > div:not(.opened) > :is(a, button):not(.btn):focus-visible { outline-offset: -4px; }
+/* With a mark before the words (`Goes`), they drop under it when there isn't room, and the arrow stays put. */
+.rows > div:not(.opened) > a:has(> .mark) { position: relative; flex-wrap: wrap; align-content: center; padding-left: 0.875rem; padding-right: 2.5rem; }
+.rows > div > a:has(> .mark) > svg:last-child { position: absolute; right: 0.875rem; top: calc(50% - 10px); }
 .rows > div > .box:first-child, .rows > div > .lines:first-child { margin-left: 1.125rem; }
 /* The room over it is for a hat. */
 .rows .box { margin-block: 1.1rem 0.7rem; }
