@@ -278,7 +278,7 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 .late { animation: clears 1s ease-in-out backwards; }
 /* With the fire out it's all dark, so there are no shadows to see, and none are drawn. */
 @property --fire { syntax: "<number>"; inherits: false; initial-value: 1; }
-.unlit :is(.shadows, .nightfall [data-thing], .walled, .cast, .darker) { display: none; }
+.unlit :is(.shadows, .nightfall [data-thing]:not(.skylit [data-thing]), .walled, .cast, .darker) { display: none; }
 .wavers { animation: wavers 1.7s step-end infinite; }
 .wobbles, .cast > svg { animation: wobbles 1.7s step-end infinite; }
 @keyframes wavers { 0% { transform: none; } 9% { transform: scale(1.018); } 21% { transform: scale(0.99); } 34% { transform: scale(1.03); } 45% { transform: scale(1.006); } 58% { transform: scale(1.024); } 71% { transform: scale(0.984); } 86% { transform: scale(1.012); } }
@@ -288,6 +288,9 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 .poster[data-exiled] .moonless { transform: scale(0); }
 /* A popcornhead's shadow, from its feet. */
 .cast { position: absolute; inset: 0; opacity: calc(0.5 * var(--lit) * var(--fire, 1)); transform-origin: 50% 96%; transform: matrix(1, 0, calc(-1 * var(--along)), calc(-1 * var(--toward)), 0, 0); animation: clears 1.8s ease-in-out backwards; }
+/* The shadows that a flare casts, which are only there while it burns (skylight.ts). They don't flicker. */
+.skylit, .skycast { display: none; }
+.cast.skycast, .skycast > svg, .skylit .wobbles { animation: none; }
 /* And the side of them that's turned away from the fire (shading.tsx). */
 .darker { opacity: calc((0.24 + 0.26 * var(--lit)) * var(--fire, 1)); animation: clears 1.8s ease-in-out backwards; }
 :is(.cast, .darker).dimming { animation: dims 1.8s ease-in-out both; }
@@ -449,8 +452,8 @@ main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-ra
 /* `--raised` is how much higher somebody is with shoes on, out of the 156 of their drawing (`raisedBy`, shared/outfit.ts). */
 .tosser, .spot { --raised: 0; --higher: calc(var(--raised) / 156 * 100%); }
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tosser > :first-child, .tosser > .cast + div { transform-origin: 50% 96%; }
-.tosser > .cast + div { position: relative; }
+.tosser > :first-child, .tosser > .cast + div:not(.cast) { transform-origin: 50% 96%; }
+.tosser > .cast + div:not(.cast) { position: relative; }
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: calc(52.5% + var(--higher)); height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: calc(47.5% - var(--higher)); bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }

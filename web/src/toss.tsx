@@ -9,6 +9,7 @@ import { Holding, useHolding, useTried } from "./holding.tsx";
 import type { Hut } from "./lodger.ts";
 import { type Real, RealPopcorn } from "./idle.ts";
 import { LightArt, PauseSign } from "./lights.tsx";
+import { Skylight } from "./skylight.ts";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY, raisedIn, useRaised } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
@@ -148,6 +149,7 @@ export class Stage {
   /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
   scroll: (() => void) | null = null;
   private fire = new FireDrawn();
+  private sky = new Skylight();
   private sprays = new ParisDrawn();
   /** Something in it isn't as it rests. */
   private stirred = false;
@@ -356,6 +358,7 @@ export class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
+    this.sky.draw(this.camp?.el ?? null, this.boxes.values(), toss.lights, now / 1000, toss.still);
     const moving = this.tools.draw(dt, room, this.tall) || ((this.ride || strolls) && !toss.paused);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
