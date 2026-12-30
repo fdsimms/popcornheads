@@ -14,7 +14,8 @@ import { JustHappened } from "../kinds.tsx";
 import { Count, Playing, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
-import { Back, ICONS, Icon, Name, Page, Sure, kindText, Loading } from "../ui.tsx";
+import { TalkWait } from "../waiting.tsx";
+import { Back, ICONS, Icon, Name, Page, Sure, kindText } from "../ui.tsx";
 import type { Title } from "../../../shared/types.ts";
 import { dayText } from "../../../shared/rules.ts";
 import { AFTER, BEFORE, type Line, best, loudest, measure, moments, threwText, toRead } from "../../../shared/talk.ts";
@@ -84,7 +85,7 @@ function One({ id, episode, back }: { id: string; episode: number | null; back: 
   const talk = useTalk(id, episode);
   const offset = useOffset();
   if (talk === "gone") return <Gone />;
-  if (!talk) return <Loading><Back title="What everyone said" to={back} /></Loading>;
+  if (!talk) return <TalkWait id={id} episode={episode} back={back} />;
   if (talk.done) return <ReadBack talk={talk} back={back} />;
   // On the night itself, it's the screen everyone else has.
   if (s.together?.title.id === id && s.together.episode === episode && !talk.place?.alone) return <Tonight t={talk.title} back={back} />;

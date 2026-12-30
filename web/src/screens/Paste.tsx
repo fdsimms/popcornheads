@@ -7,6 +7,7 @@ import { SeasonPicker, everySeason, picks } from "../seasons.tsx";
 import { Back, Choice, Field, Meter, Name, Page, Thumb } from "../ui.tsx";
 import type { Found, FoundShow } from "../../../shared/types.ts";
 import { type Line, MOST_LINES, bestMatch, readList, sameName } from "../../../shared/paste.ts";
+import { Waiting } from "../waiting.tsx";
 
 // Adding years of what they've already finished at once: paste the names, and each is looked up in turn. One that could be
 // more than one thing waits for an answer, and nothing is left out without saying so.
@@ -226,7 +227,7 @@ function Which({ r, loading, pick, name, drop }: { r: Row; loading: boolean; pic
   return (
     <div className="finds">
       <h3>{r.found.length ? r.line.name : `Couldn't find ${r.line.name}`}</h3>
-      {loading ? <p className="g wait">Loading seasons</p> : [...first, ...(more ? rest : [])].map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => pick(f)} />)}
+      {loading ? <Waiting>Loading seasons</Waiting> : [...first, ...(more ? rest : [])].map((f) => <FoundRow key={f.sourceId} f={f} onPick={() => pick(f)} />)}
       <div className="bar">
         {rest.length > 0 && !more ? <button className="link" onClick={() => setMore(true)} aria-label={`None of these are ${r.line.name}`}>None of these</button> : <button className="link" onClick={name} aria-label={`Add ${r.line.name} by name`}>Add by name</button>}
         <button className="link" onClick={drop} aria-label={`Leave out ${r.line.name}`}>Leave out</button>

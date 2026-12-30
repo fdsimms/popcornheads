@@ -10,6 +10,7 @@ import { KINDS, STARTER, isKind } from "../../../shared/kinds.ts";
 import { type AnswerKind, FEWEST_CHOICES, isNames, linesOf } from "../../../shared/questions.ts";
 import type { Title } from "../../../shared/types.ts";
 import { type ItemId, MOST_PEOPLE, MOST_WEEKLY, type WeeklyAsk, itemName, itemOn } from "../../../shared/weekly.ts";
+import { Waiting } from "../waiting.tsx";
 
 const starting = (kind: AnswerKind, words: string, pass: boolean): WeeklyAsk => ({ kind, words, pass, list: kind === "list" ? STARTER : [], minutes: null });
 
@@ -36,7 +37,7 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
     return (
       <Page of={t}>
         <Back title="What kind of question?" to={to()} />
-        <main>{kinds ? <KindList kinds={Object.keys(KINDS) as AnswerKind[]} fits={kinds.fits} kind={t.kind} to={to} /> : <p className="g wait">Loading</p>}</main>
+        <main>{kinds ? <KindList kinds={Object.keys(KINDS) as AnswerKind[]} fits={kinds.fits} kind={t.kind} to={to} /> : <Waiting />}</main>
       </Page>
     );
   }
@@ -64,7 +65,7 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
           <h2>For the {called}</h2>
           <p>Whoever wins this one holds the {called} until somebody else wins it.</p>
           <ItemDoes item={item} />
-          {!asks ? <p className="g wait">Loading</p> : main < 0 ? <p className="b">No question is for it.</p> : row(asks[main], main)}
+          {!asks ? <Waiting /> : main < 0 ? <p className="b">No question is for it.</p> : row(asks[main], main)}
         </section>
         <section className="prompts" aria-label="Just for fun">
           <h2>Just for fun</h2>

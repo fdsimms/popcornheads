@@ -11,6 +11,7 @@ import { WhereOnPick } from "../whereOn.tsx";
 import { Back, Choice, Facts, Field, Name, Page, Stepper, Thumb } from "../ui.tsx";
 import { MOST_LINE, gameNights, hoursText, playOptions } from "../../../shared/rules.ts";
 import type { About, Found, FoundShow, Kind } from "../../../shared/types.ts";
+import { Waiting } from "../waiting.tsx";
 
 // Adding something: to the shelf, straight to Now, or to History as something already finished.
 
@@ -214,7 +215,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
           </div>
         </div>
         {!info ? (
-          <p className="g wait">Loading seasons</p>
+          <Waiting>Loading seasons</Waiting>
         ) : (
           <>
             {(info.about || about) && <p className="g">{info.about || about}</p>}
