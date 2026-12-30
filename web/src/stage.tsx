@@ -572,7 +572,6 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     </section>
   );
 }
-/** Between what was said during it and since. */
 /** Says that your own words haven't got there yet. Only when it's taking a while, as they fade (styles.css). */
 function Sending({ grew }: { grew: () => void }) {
   const [slow, setSlow] = useState(false);
@@ -585,6 +584,7 @@ function Sending({ grew }: { grew: () => void }) {
   }, [slow, grew]);
   return slow && <span className="sending">Sending</span>;
 }
+/** Between what was said during it and since. */
 const End = ({ of }: { of: string }) => <li className="the-end"><b>The end</b><span>Only people who've finished {of} can see what's below.</span></li>;
 /** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
 const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
