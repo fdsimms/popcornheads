@@ -1,7 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { serve } from "@hono/node-server";
-import { serveStatic } from "@hono/node-server/serve-static";
 import { createApp } from "./app.ts";
 import { readLink, readLinks } from "./busy.ts";
 import { Apple, NoCards } from "./apple.ts";
@@ -26,6 +25,7 @@ import { remind, sendNotices } from "./notices.ts";
 import { readPictures } from "./pictures.ts";
 import { NoPush, WebPushSender } from "./push.ts";
 import { sweepVotes } from "./questions.ts";
+import { serveSite } from "./site.ts";
 import { liveSources } from "./sources.ts";
 import { dayIn, timeIn } from "./time.ts";
 import { lookUp } from "./track.ts";
@@ -66,9 +66,7 @@ const files = keys ? movedOver(dirname(path), bucket(keys, now)) : diskFiles(dir
 
 const app = createApp({ db, gifs, files, lookAt: looksAt(get), sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, developer: env.DEVELOPER_EMAIL, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
 
-// The built app itself. Every address that isn't a file is the app, which reads it to pick the screen.
-app.use("/*", serveStatic({ root: "dist", onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
-app.get("/*", serveStatic({ root: "dist", path: "index.html" }));
+serveSite(app, "dist");
 
 /** When the day's lookup of new seasons and suggestions happens, in each group's own time. */
 const LOOK_AT = "06:00";
