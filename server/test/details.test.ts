@@ -19,7 +19,7 @@ describe("how long a game takes", () => {
     expect(s.shelf[0]).toMatchObject({ art: cover, hours: 7, nights: 4 });
     s = await a.Ben.post("/api/group", { nightMinutes: 180 });
     expect(s.shelf[0].nights).toBe(3);
-    expect(await a.Ben.no("/api/group", { nightMinutes: 7 })).toBe("Pick how long a night is.");
+    expect(await a.Ben.no("/api/group", { nightMinutes: 7 })).toBe("Pick how long a session is.");
   });
 
   it("gives way to what somebody said, and changing something else doesn't fix it in place", async () => {

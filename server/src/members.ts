@@ -240,7 +240,7 @@ export function editGroup(db: DB, group: GroupRow, b: Record<string, unknown>) {
   const tz = "tz" in b ? b.tz : group.tz;
   if (!isZone(tz)) throw new HttpError(400, "Pick a time zone.");
   const nightMinutes = "nightMinutes" in b ? b.nightMinutes : group.night_minutes;
-  if (!NIGHT_LENGTHS.includes(nightMinutes as number)) throw new HttpError(400, "Pick how long a night is.");
+  if (!NIGHT_LENGTHS.includes(nightMinutes as number)) throw new HttpError(400, "Pick how long a session is.");
   const ownCountdown = "ownCountdown" in b ? b.ownCountdown : !!group.own_countdown;
   if (typeof ownCountdown !== "boolean") throw new HttpError(400, "Pick who counts down.");
   db.prepare("UPDATE groups SET name = ?, tz = ?, night_minutes = ?, own_countdown = ? WHERE id = ?").run(name, tz, nightMinutes as number, ownCountdown ? 1 : 0, group.id);

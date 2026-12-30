@@ -102,7 +102,7 @@ describe("a guest's link", () => {
     await a.joins("Riley", null, d);
     expect(await a.device().no(at, { name: "riley", with: null })).toContain("Riley is already coming.");
     for (let i = 1; i < MOST_GUESTS; i++) await a.joins(`Guest ${i}`);
-    expect(await a.device().no(at, { name: "Sam", with: null })).toBe("4 guests is the most for one night.");
+    expect(await a.device().no(at, { name: "Sam", with: null })).toBe("4 guests is the most for one date.");
   });
 
   it("never signs somebody out of a group", async () => {
@@ -133,7 +133,7 @@ describe("a guest's link", () => {
     expect(await inAt("2026-12-04T18:00:00Z")).toEqual([200, "in", "over"]);
     expect(await inAt("2026-12-05T04:59:00Z")).toEqual([200, "in", "over"]);
     expect(await inAt("2026-12-05T05:01:00Z")).toEqual([410, "over", "over"]);
-    expect(await a.device().no(at, { name: "Sam", with: null })).toContain("That night is over.");
+    expect(await a.device().no(at, { name: "Sam", with: null })).toContain("That's over.");
     expect((await a.look(a.device(), "/api/guest/nope")).body.error).toContain("That link doesn't work anymore.");
   });
 
@@ -187,7 +187,7 @@ describe("what a guest can't see or do", () => {
     for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "foghorn", "veto", "on-the-picture", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.
     const { sentAt, together, me, visit, group, people, guests, today, talked, ...rest } = s;
-    expect(rest).toEqual({ now: null, aside: [], night: null, after: null, coming: [], nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], atRiver: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: ["outlast"], scenery: null, stickers: {}, light: "night", unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, pushApp: false, card: null, checkedAt: null, drawings: [], keeper: false, gifs: false, videos: false });
+    expect(rest).toEqual({ now: null, aside: [], night: null, after: null, coming: [], nights: [], nightTime: "", calendar: { events: [], link: null, phone: false }, answered: [], atRiver: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: ["outlast"], scenery: null, stickers: {}, light: "night", unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, pushKey: null, pushApp: false, card: null, checkedAt: null, drawings: [], noArt: [], keeper: false, gifs: false, videos: false });
     expect(group).toEqual({ name: "Popcornheads", tz: "America/New_York", inviteUrl: "", calendarUrl: "", services: [], playsOn: [], nightMinutes: 120, ownCountdown: false });
     expect([sentAt > 0, together!.episode, me.id, visit!.night.guests.length, people.length, guests.length, today, talked]).toEqual([true, 5, riley.id, 1, 4, 1, "2026-12-03", []]);
   });
@@ -332,7 +332,7 @@ describe("a guest on the night", () => {
     // Until their night, what the group throws is only the group's, and so is throwing.
     await a.Ana.post("/api/popcorn/throw", at(a.ids.Ben, a.ids.Ana));
     expect(await now.next()).toMatchObject({ by: a.ids.Ana, thrown: [{ to: a.ids.Ben }] });
-    expect(await riley.no("/api/popcorn/throw", at(a.ids.Ben, riley.id))).toBe("You can throw popcorn on the night.");
+    expect(await riley.no("/api/popcorn/throw", at(a.ids.Ben, riley.id))).toBe("You can throw popcorn on the day.");
     expect((await a.Ana.call("POST", "/api/popcorn/throw", at(riley.id, a.ids.Ana))).status).toBe(404);
     a.evening();
     await a.Ana.post("/api/popcorn/throw", at(riley.id, a.ids.Ana));
@@ -351,7 +351,7 @@ describe("a guest on the night", () => {
     await riley.post("/api/popcorn/use", { of: riley.id, row: "chat", on: true });
     expect(await now.next()).toMatchObject({ by: riley.id, thrown: [], used: { of: riley.id, hand: "pizza" } });
     await a.Cam.post("/api/me", { outfit: { ...plainOutfit(1), hand: "soda" } });
-    expect(await riley.no("/api/popcorn/use", { of: a.ids.Cam, row: "chat", on: true })).toBe("You can use what you're holding on the night.");
+    expect(await riley.no("/api/popcorn/use", { of: a.ids.Cam, row: "chat", on: true })).toBe("You can use what you're holding on the day.");
     await Promise.all([there.close(), now.close()]);
   });
 
@@ -412,8 +412,8 @@ describe("a guest who isn't coming", () => {
     expect(await a.link()).not.toBe(at);
     // Whoever's staying isn't affected by it.
     expect((await sam.state()).together!.night).toBe(id);
-    expect(await a.Ana.no(`/api/nights/${id}/guests/remove`, { person: riley.id })).toContain("aren't coming that night anymore");
-    expect(await a.Ana.no(`/api/nights/${id}/guests/remove`, { person: a.ids.Ben })).toContain("aren't coming that night anymore");
+    expect(await a.Ana.no(`/api/nights/${id}/guests/remove`, { person: riley.id })).toContain("aren't coming that day anymore");
+    expect(await a.Ana.no(`/api/nights/${id}/guests/remove`, { person: a.ids.Ben })).toContain("aren't coming that day anymore");
   });
 
   it("is told by someone in the group, because the app has no way to", async () => {
@@ -428,17 +428,17 @@ describe("a guest who isn't coming", () => {
     };
     expect(await news((a, s) => a.Ana.post(`/api/nights/${s.night!.id}/cancel`))).toEqual({
       subject: "Let Riley know",
-      body: "Riley was coming as a guest on Thu, Dec 3 at 8:30 PM. That night is off now. Guests don't get messages from this app, so one of you has to tell them.",
+      body: "Riley was coming as a guest on Thu, Dec 3 at 8:30 PM. That date is off now. Guests don't get messages from this app, so one of you has to tell them.",
     });
     expect((await news((a) => a.agree("2026-12-05"), ["Riley", "Sam"]))!.body).toBe(
-      "Riley and Sam were coming as guests on Thu, Dec 3 at 8:30 PM. The next night is Sat, Dec 5 at 8:30 PM instead. Guests don't get messages from this app, so one of you has to tell them. If they can make that one, send them its link.",
+      "Riley and Sam were coming as guests on Thu, Dec 3 at 8:30 PM. The next date is Sat, Dec 5 at 8:30 PM instead. Guests don't get messages from this app, so one of you has to tell them. If they can make that one, send them its link.",
     );
-    expect((await news((a) => a.Ana.post("/api/finish", { quit: true })))!.body).toContain("That night is off now.");
+    expect((await news((a) => a.Ana.post("/api/finish", { quit: true })))!.body).toContain("That date is off now.");
     const movie = async (a: Awaited<ReturnType<typeof night>>, s: State) => {
       const { shelf } = await a.Ana.post("/api/titles", { kind: "movie", name: "Goose Chase" });
       await a.Ana.post(`/api/nights/${s.night!.id}/instead`, { title: shelf[0].id });
     };
-    expect((await news(movie))!.body).toBe("Riley is coming as a guest on Thu, Dec 3 at 8:30 PM. You're doing Goose Chase that night now. Guests don't get messages from this app, so one of you has to tell them.");
+    expect((await news(movie))!.body).toBe("Riley is coming as a guest on Thu, Dec 3 at 8:30 PM. You're doing Goose Chase that day now. Guests don't get messages from this app, so one of you has to tell them.");
     expect(await news((a, s) => a.Ana.post(`/api/nights/${s.night!.id}/cancel`), [])).toBeNull();
   });
 });

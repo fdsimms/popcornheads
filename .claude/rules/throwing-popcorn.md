@@ -54,6 +54,8 @@ paths:
   instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
   own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, tapping what they're
   holding, or waiting at the beach for a race, shows it.
+  No message says who hit you: seeing it land is all there is, also with less motion turned on, where it only buzzes (the owner's choice, 30 December 2026,
+  over a message with an OK button).
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
@@ -125,7 +127,7 @@ paths:
   Whoever is wearing the pigeon gets no second one: theirs gets down for the crumbs and goes back up (`Visit.own` and `Hat.out`; the owner asked for it, 29 December 2026).
   Anything that sprays is one stream of liquid with runs that hang off it. Separate drops, a burst at the bottle's neck, straight tubes and round lumps were all turned down: they looked like an explosion, straws, corn or bananas. Scent is ribbons,
   never clouds. Champagne makes popcorn limp until it dries, as the rain does, and stays off what a lid, an umbrella or a leaf keeps dry. It only gets the row it's sprayed in, because in a wide window the ticket's boxes stand right beside the ones
-  up front (`row`). The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
+  up front (`row`). In the chat during a show everybody is one row, however far apart (`oneRow`): two boxes there are often farther apart than the row allows. The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
 - **An omelette flips, a microphone has everyone in the row sway, macarons are eaten one at a time, and a baguette bops whoever is beside them** (`shared/paris.ts` as well; the owner's choice,
   29 December 2026, from sketches). About one flip in six (`MISSES`) lands on the head of somebody beside them, lies there for two seconds and slides off, never when they're by themselves. The phone it was
   tapped on says whose head that is, and who the baguette is for (`landsOn`). A blade or an umbrella keeps both off, and neither is ever a hit. Somebody who can't make it only hums, because an open mouth would look
