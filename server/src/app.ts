@@ -776,7 +776,7 @@ export function createApp(deps: Deps) {
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
   change("/titles/:id/weekly", (ctx, b, id) => weekly.setUp(ctx, id, b));
-  change("/titles/:id/no-drawings", (ctx, _b, id) => weekly.noDrawings(ctx, id));
+  change("/titles/:id/no-drawings", (ctx, b, id) => weekly.noDrawings(ctx, id, b.back));
 
   // Things to wear that people would like drawn
   change("/wanted", (ctx, b) => wanted.suggestWear(ctx, b));
