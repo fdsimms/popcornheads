@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { GroupSwitch } from "./groups.tsx";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { DemoBar } from "./demo.tsx";
@@ -348,11 +349,11 @@ export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: s
   const [open, setOpen] = useState(false);
   if (!open) return <button className={main ? "btn main small" : "link"} onClick={() => setOpen(true)}>{ask}</button>;
   return (
-    <div className="note stack">
+    <div className="note stack opens">
       <span>{warn}</span>
       <div className="row">
         <button className="btn main" onClick={() => (setOpen(false), onYes())}>{yes}</button>
-        <button className="btn" onClick={() => setOpen(false)}>{no}</button>
+        <button className="btn" onClick={(e) => fadeOut(e.currentTarget.closest(".note"), () => setOpen(false))}>{no}</button>
       </div>
     </div>
   );

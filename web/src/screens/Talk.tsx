@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { Picture } from "../pics.tsx";
 import { picName } from "../../../shared/pics.ts";
 import { inWords } from "../answers.tsx";
@@ -171,7 +172,8 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
 function ReadBack({ talk, back }: { talk: Kept; back: string }) {
   const { s } = useApp();
   const { title: t, episode } = talk, lines = toRead(talk.lines);
-  const list = useRef<HTMLOListElement>(null);
+  const list = useRef<HTMLOListElement | null>(null);
+  const comings = useComings(), section = useComings();
   const sorted = [...lines].sort((a, b) => a.at - b.at);
   const jump = (at: number) => {
     const i = sorted.findIndex((l) => l.at >= at);
@@ -189,9 +191,9 @@ function ReadBack({ talk, back }: { talk: Kept; back: string }) {
       <main>
         <A href={afterPath(t, episode)} className="btn main">Talk about {thing(t, episode)}</A>
         <Guesses talk={talk} />
-        <section className="stack">
+        <section className="stack" ref={section}>
           <h3>Everything</h3>
-          {sorted.length ? <ol className="spoken" ref={list}>{sorted.map((l) => <Row key={l.id} l={l} to={sorted.find((x) => x.id === l.re)} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
+          {sorted.length ? <ol className="spoken" ref={(el) => ((list.current = el), comings(el))}>{sorted.map((l) => <Row key={l.id} l={l} to={sorted.find((x) => x.id === l.re)} on={talk.on.get(l.id)} mine={l.by === s.me.id} />)}</ol> : <p>Nobody said anything during this one.</p>}
         </section>
       </main>
     </Page>
@@ -221,6 +223,7 @@ export function Guesses({ talk }: { talk: Pick<Kept, "guesses"> }) {
 function Row({ l, to, on, mine }: { l: Line; to?: Line; on?: On; mine: boolean }) {
   const { act, busy, me, name, person } = useApp();
   const [asking, setAsking] = useState(false);
+  const marks = useComings();
   return (
     <li>
       <span className="when">{l.at === BEFORE ? "Before" : l.at === AFTER ? "After" : clockText(l.at)}</span>
@@ -231,7 +234,7 @@ function Row({ l, to, on, mine }: { l: Line; to?: Line; on?: On; mine: boolean }
         <span>{l.pic ? <Picture pic={l.pic} id={l.id} by={name(l.by)} /> : l.words ? <Linked words={l.preview ? besideLink(l.words) : l.words} /> : threwText(l, me.id, name)}</span>
         {l.preview && <LinkCard of={l.preview} />}
         {l.edited && <span className="g">Edited</span>}
-        {on && <span className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
+        {on && <span ref={marks} className="reacted" role="img" aria-label={`Reactions. ${reactionsText(on, name)}`}><Chips on={on} /></span>}
         {asking && (
           <span className="row fit" style={{ marginTop: "0.5rem" }}>
             <button className="btn small main" disabled={busy} onClick={() => void act("/talk/unsay", { id: l.id })}>Delete</button>

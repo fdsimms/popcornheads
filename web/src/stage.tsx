@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { LinkCard } from "./linked.tsx";
 import { besideLink } from "../../shared/links.ts";
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -158,6 +159,9 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   /** How many pieces each person is still making a face about. */
   const [hurt, setHurt] = useState<Record<string, number>>({});
   const words = useId();
+  // What's new comes up from behind the boxes (below), so this only sees to what's taken back.
+  const lineComings = useComings({ fromEnd: true, arrives: false });
+  const marks = useComings();
   const known = useRef<Set<string> | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLDivElement>(null);
@@ -500,7 +504,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
-          <ol role="log" {...hold}>
+          <ol role="log" ref={lineComings} {...hold}>
             {said.flatMap((p, i) => {
               const l = all.get(p.id);
               // Taken back, and about to go.
@@ -516,7 +520,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
                   {inside(p, i, l)}
                   {how === "love" && <Hearts />}
                   {(open(l) || on) && (
-                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : reactText(l)} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
+                    <button type="button" ref={marks} className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : reactText(l)} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
                       {on ? <Chips on={on} fresh={(by, what) => !!marked.current && !marked.current.has(markKey(l.id, by, what))} /> : <Icon d={ICONS.react} size={20} />}
                     </button>
                   )}

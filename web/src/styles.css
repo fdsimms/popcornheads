@@ -1522,7 +1522,7 @@ button.band { cursor: pointer; }
 .parchment .keeps { align-self: center; font: inherit; font-weight: 700; }
 .unrolled :focus-visible { outline: 3px solid #2b1020; outline-offset: 2px; }
 .unrolled h2:focus-visible { outline: none; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(5.5rem + env(safe-area-inset-bottom)); width: min(calc(100% - 2rem), 31rem); background: #2b1020; color: #ffefc9; border: 2px solid #ffefc9; border-radius: 22px; padding: 0.625rem 0.5rem 0.625rem 1.125rem; display: flex; align-items: center; gap: 0.75rem; z-index: 5; }
+.toast { position: fixed; left: 0; right: 0; margin-inline: auto; bottom: calc(5.5rem + env(safe-area-inset-bottom)); width: min(calc(100% - 2rem), 31rem); background: #2b1020; color: #ffefc9; border: 2px solid #ffefc9; border-radius: 22px; padding: 0.625rem 0.5rem 0.625rem 1.125rem; display: flex; align-items: center; gap: 0.75rem; z-index: 5; }
 .toast span { flex: 1; font-weight: 700; }
 /* The toast is dark whatever the page is, so its button is light. */
 .toast button { flex: none; background: #ffefc9; color: #2b1020; }
@@ -2116,3 +2116,11 @@ main.titled { gap: 1.9rem; }
 /* Pictures from somewhere else (arriving.tsx). */
 img.fades:not(.in) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) { img.fades { transition: opacity 0.25s; } }
+
+/* What opens in front of you (comings.ts does it for lists). */
+@media (prefers-reduced-motion: no-preference) {
+  .note.opens, .toast { animation: opens 0.24s cubic-bezier(0.3, 1.45, 0.6, 1); }
+  /* The last reaction on something is seen leaving before the button does. */
+  .reacts { transition: opacity 0.2s 0.25s; }
+}
+@keyframes opens { from { opacity: 0; scale: 0.9; } }

@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { useState } from "react";
 import { useApp } from "./app.tsx";
 import { Box } from "./popcorn.tsx";
@@ -16,6 +17,7 @@ export function Guests({ night, on, at, guests, url, what, begun }: { night: str
   const { s, act, busy, say } = useApp();
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
+  const comings = useComings();
   const day = dayText(on, s.today);
   // Pretend people have no one to send a link to, so the demo comes with a guest.
   const invites = url && !DEMO;
@@ -25,7 +27,7 @@ export function Guests({ night, on, at, guests, url, what, begun }: { night: str
     if (await act(`/nights/${night}/guests/remove`, { person: g.id })) say(`${g.name} isn't coming anymore.`);
   };
   return (
-    <div className="stack guests" style={{ gap: "0.5rem" }}>
+    <div ref={comings} className="stack guests" style={{ gap: "0.5rem" }}>
       {guests.map((g) => (
         <div key={g.id} className="stack" style={{ gap: "0.5rem" }}>
           <div className="guest">

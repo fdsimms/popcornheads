@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { wonBy } from "../asking.tsx";
@@ -309,13 +310,14 @@ function useSavedToggle(outfit: Outfit) {
 function Saved({ on: { box, outfit }, onPick }: { on: Dressed; onPick: (outfit: Outfit) => void }) {
   const { s } = useApp();
   const { outfits } = s.me;
+  const comings = useComings();
   const { kept, busy, toggle } = useSavedToggle(outfit);
   return (
     <>
       {!outfits.length && <p>When you like an outfit, add it here. You can put it back on any time.</p>}
       <button type="button" className="btn" disabled={busy} onClick={toggle}>{kept ? "Remove from saved outfits" : "Add to saved outfits"}</button>
       {outfits.length > 0 && (
-        <div className="grid whole">
+        <div ref={comings} className="grid whole">
           {outfits.map((o, i) => <Cell key={o.id} name={`Outfit ${i + 1}: ${wornIn(o.outfit)}`} on={o === kept} onPick={() => onPick(o.outfit)}><Box of={{ box, outfit: o.outfit }} size="100%" view={wholeView(o.outfit)} /></Cell>)}
         </div>
       )}
