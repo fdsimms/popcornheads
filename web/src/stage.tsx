@@ -320,7 +320,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   useVolleys(throws === "room", (v) => {
     // Scenery and tools are only on Now.
     if (v.touched || v.tooled) return;
-    // Somebody tapped what somebody is holding, here or on Now.
+    // Somebody tapped what they're holding, here or on Now.
     if (v.used) return void (v.used.on && !v.used.left && worksHere(v.used.hand) && use(v.used.of, v.used.hand, v.used.to));
     // Only on Now does popcorn stay on a box, or lie about.
     hop([v.by]);
@@ -572,7 +572,13 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
 const End = ({ of }: { of: string }) => <li className="the-end"><b>The end</b><span>Only people who've finished {of} can see what's below.</span></li>;
 /** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
 const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
-export const toEnd = (list: HTMLElement | null) => list?.scrollTo({ top: 0 });
+/** An iPhone carries on with a flick after the list has been moved, so for a moment it can't scroll at all. That takes a frame to reach the phone's scrolling, hence two. */
+export const toEnd = (list: HTMLElement | null) => {
+  if (!list?.scrollTop) return;
+  list.style.overflow = "hidden";
+  list.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => (list.style.overflow = "")));
+};
 const NOTHING: readonly never[] = [];
 /** How each way of saying something is drawn (styles.css). */
 const AS = { shout: "shouted", laugh: "laughed", love: "loved", drawn: "drawn" } as const;

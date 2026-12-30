@@ -40,7 +40,7 @@ export interface Thrown {
 /** One thrown with a tap, out of the thrower's own box. */
 export const tapped = (by: { id: string; flavor: Flavor }, to: string | null, popped: boolean, piece: number): Thrown => ({ to, from: by.id, popped, half: false, flavor: by.flavor, piece, hit: null, blocked: false, caught: false });
 
-/** Something someone was holding that was tapped on Now, by them or by anybody else, so it does the same on every phone (tricks.ts). */
+/** Something someone was holding that was tapped on Now by them, so it does the same on every phone (tricks.ts). */
 export interface Used {
   /** Whose it is, and which of their boxes was tapped. */
   of: string;
