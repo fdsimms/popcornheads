@@ -397,6 +397,13 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     watch.observe(root.current!);
     return () => watch.disconnect();
   }, []);
+  /** A bubble got taller by itself, so its cloud is drawn again. Whoever is reading further up stays where they were. */
+  const grew = useCallback(() => {
+    place(root.current!);
+    const height = list.current!.querySelector("ol")!.offsetHeight;
+    if (reading(list.current)) list.current!.scrollTop -= height - (tall.current ?? height);
+    tall.current = height;
+  }, []);
   const scrolled = () => {
     const up = reading(list.current);
     setBack(up);
@@ -467,6 +474,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
         {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
         {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={actOf(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : actOf(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
         {l.edited && <span className="edited">Edited</span>}
+        {l.state === "going" && <Sending grew={grew} />}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>
     );
@@ -502,7 +510,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
               return [
                 i === end && <End key="end" of={after!} />,
                 today && <li key={`${p.id} day`} className="said-on">{today}</li>,
-                <li key={p.id} className={`puff${big ? " emoji" : ""}${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
+                <li key={p.id} className={`puff${big ? " emoji" : ""}${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` is-${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
                   {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} yours={yours} />}
                   <svg aria-hidden="true"><path /></svg>
                   {inside(p, i, l)}
@@ -518,7 +526,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
             {!!said.length && end === said.length && <End of={after!} />}
           </ol>
         </div>
-        {!talk.live && <p className="wait lost" role="status">Connecting. More may have been said.</p>}
+        {!talk.live && <p className="wait unheard lost" role="status">Can't connect. New messages may be missing.</p>}
         {back && (
           <button type="button" className="btn small newest" aria-label={missed ? `Go to the ${missed} new` : "Go to the newest"} onMouseDown={keepTyping} onClick={() => toEnd(list.current)}>
             {missed > 0 && <span>{missed} new</span>}
@@ -561,6 +569,18 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
       <ChatAir engine={engine} />
     </section>
   );
+}
+/** Says that your own words haven't got there yet. Only when it's taking a while, as they fade (styles.css). */
+function Sending({ grew }: { grew: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 600);
+    return () => clearTimeout(t);
+  }, []);
+  useLayoutEffect(() => {
+    if (slow) grew();
+  }, [slow, grew]);
+  return slow && <span className="sending">Sending</span>;
 }
 /** Between what was said during it and since. */
 const End = ({ of }: { of: string }) => <li className="the-end"><b>The end</b><span>Only people who've finished {of} can see what's below.</span></li>;
