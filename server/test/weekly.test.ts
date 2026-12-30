@@ -134,7 +134,10 @@ describe("being reminded to have things drawn", () => {
     await a.Ana.state();
     expect(a.told("Ana").filter((x) => x.includes("prize"))).toEqual(["Ask for art for the Rose Island prize"]);
     expect(await a.Dee.no(`/api/titles/${a.title}/no-drawings`)).toContain("Only whoever");
-    expect((await a.Ana.post(`/api/titles/${a.title}/no-drawings`)).drawings).toEqual([]);
+    const off = await a.Ana.post(`/api/titles/${a.title}/no-drawings`);
+    expect([off.drawings, off.noArt, (await a.Dee.state()).noArt]).toEqual([[], [a.title], []]);
+    const back = await a.Ana.post(`/api/titles/${a.title}/no-drawings`, { back: true });
+    expect([back.drawings.length, back.noArt]).toEqual([1, []]);
   });
 });
 

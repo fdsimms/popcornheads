@@ -163,6 +163,16 @@ describe("the night itself", () => {
     const going = (await a.Ben.post("/api/together/start")).together!;
     expect(going).toMatchObject({ startsAt: a.now().getTime(), ready: [] });
   });
+  it("takes back that somebody can't make it once they say they're ready", async () => {
+    const a = await night();
+    const { id } = (await a.Ana.state()).night!;
+    await a.Ana.post(`/api/nights/${id}/rsvp`, { can: false });
+    await a.Ana.post("/api/together/ready", { ready: true, episode: 5, position: 0 });
+    await a.Ana.post("/api/together/start");
+    const s = await a.Ana.post("/api/together/pause");
+    expect(s.together!.out).toEqual([]);
+    expect(s.coming[0].answers[a.ids.Ana]).toBe(true);
+  });
   it("doesn't wait for a home that can't make it, or for one they start without", async () => {
     const a = await night();
     const { id } = (await a.Ana.state()).night!;

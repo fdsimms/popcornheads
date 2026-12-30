@@ -111,7 +111,7 @@ export function cardFor(ctx: Ctx, on: On): Card {
   const readyAt = beginsAt(ctx, night) - GET_READY;
   if (now >= readyAt || p.ready.length || p.position || p.by) return { ...card, face: stopped() };
   const said = answersTo(ctx.db, night.id);
-  const face: Face = { head: title.name, sub: episode ? `${episode} tonight` : "Tonight", text: timeText(night.at_time).replace(/ [AP]M$/, ""), row: rowOf((x) => (x.id in said ? (said[x.id] ? "in" : "out") : "wait")) };
+  const face: Face = { head: title.name, sub: episode ? `${episode} today` : "Today", text: timeText(night.at_time).replace(/ [AP]M$/, ""), row: rowOf((x) => (x.id in said ? (said[x.id] ? "in" : "out") : "wait")) };
   return { ...card, face, next: { at: seconds(readyAt), face: stopped() } };
 }
 
@@ -174,7 +174,7 @@ export function createCards(db: DB, sender: CardSender, now: () => Date): Cards 
   const find = (key: unknown) => {
     const r = typeof key === "string" ? (db.prepare(`${READ} WHERE c.key_hash = ?`).get(hash(key)) as unknown as CardRow | undefined) : undefined;
     const at = r && read(r);
-    if (!at) throw new HttpError(410, "This card is out of date. Open Popcornheads to see tonight's.");
+    if (!at) throw new HttpError(410, "This card is out of date. Open Popcornheads to see today's.");
     return { r, ...at };
   };
   /** A phone changes a card to what's next by itself, but over a minute late in the simulator, so it's told as well. */
@@ -206,7 +206,7 @@ export function createCards(db: DB, sender: CardSender, now: () => Date): Cards 
     due: (ctx) => (sender.ready ? (cardNight(ctx)?.night.id ?? null) : null),
     start(ctx, device) {
       const on = sender.ready ? cardNight(ctx) : null;
-      if (!on) throw new HttpError(409, "There's no night to show a card for right now.");
+      if (!on) throw new HttpError(409, "There's nothing to show a card for right now.");
       const key = newKey();
       // The app asks each time it's opened, and when its phone already has a card, this one is never used.
       db.prepare("DELETE FROM cards WHERE device = ? AND token IS NULL AND created_at < ?").run(device, new Date(now().getTime() - UNUSED).toISOString());

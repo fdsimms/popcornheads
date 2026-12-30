@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { type Do, Doing, type useSwipe } from "./answers.tsx";
@@ -136,8 +137,10 @@ const PART = 0.42;
 export function Picker({ line, on, held, yours, does, pick, close, children }: { line: Line; on: On; held: boolean; yours: boolean; does: Do[]; pick: (what: Reaction | null, from: DOMRect) => void; close: () => void; children: ReactNode }) {
   const { me, name, person } = useApp();
   const root = useRef<HTMLDivElement>(null);
-  const shut = useRef(close);
-  shut.current = close;
+  // The whole page dims behind it, so it only fades.
+  const leave = () => fadeOut(root.current, close, false);
+  const shut = useRef(leave);
+  shut.current = leave;
   useLayoutEffect(() => {
     const el = root.current!, card = el.firstElementChild as HTMLElement, words = card.querySelector<HTMLElement>(".puff")!;
     const from = document.querySelector<HTMLElement>(`[data-line="${CSS.escape(line.id)}"]`);
@@ -187,8 +190,8 @@ export function Picker({ line, on, held, yours, does, pick, close, children }: {
   const mine = on.get(me.id);
   return (
     <div
-      ref={root} className="reacting" role="dialog" aria-label={reactText(line)} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && (e.preventDefault(), e.stopPropagation())} onClick={close}
-      onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && close()}
+      ref={root} className="reacting" role="dialog" aria-label={reactText(line)} onMouseDown={keepTyping} onClickCapture={(e) => !ready.current && (e.preventDefault(), e.stopPropagation())} onClick={leave}
+      onBlur={(e) => e.relatedTarget && !root.current!.contains(e.relatedTarget) && leave()}
     >
       <div className={yours ? "card yours" : "card"}>
         <div className="six" role="group" aria-label="Reactions">
