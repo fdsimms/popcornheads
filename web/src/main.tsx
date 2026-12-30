@@ -11,7 +11,7 @@ import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
 import { openFromPhone } from "./phone.ts";
 import { registerWorker, useRead } from "./push.ts";
-import { Loading } from "./ui.tsx";
+import { FirstWait } from "./waiting.tsx";
 import { Welcome } from "./welcome.tsx";
 import { Add } from "./screens/Add.tsx";
 import { Ask } from "./screens/Ask.tsx";
@@ -56,7 +56,7 @@ function Screen() {
   if (first === "sign-in") return <SignIn as={searchParams.get("as")} />;
   if (first === "guest" && second) return <Invited key={second} code={second} />;
   return (
-    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<Loading />}>
+    <AppState out={(again, noNight) => (DEMO ? <Over /> : noNight ? <NoNight onIn={again} /> : <Out onIn={again} />)} loading={<FirstWait first={first ?? ""} />}>
       <Inside address={address} />
     </AppState>
   );

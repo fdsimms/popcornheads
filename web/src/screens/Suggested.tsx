@@ -9,6 +9,7 @@ import { Back, Facts, ICONS, Icon, Name, Page, Poster } from "../ui.tsx";
 import { KIND, LikeActions, ReleaseActions, facts, likedText, newPath } from "./Suggestions.tsx";
 import type { MoreAbout, Release, Suggestion } from "../../../shared/types.ts";
 import { runtimeText } from "../../../shared/rules.ts";
+import { Waiting } from "../waiting.tsx";
 
 /**
  * `/new/:id`: one thing that's suggested, opened from its card, with what it takes to decide on it (the owner's choice, 28 December 2026, over
@@ -61,7 +62,7 @@ function Shown({ t, sub, more, season, children, actions }: {
         <Part head="Description">
           <div className="stack" aria-live="polite">
             {error && <p className="bad">{error}</p>}
-            {!about && !error && <p className="g wait">Loading</p>}
+            {!about && !error && <Waiting />}
             {about?.show && <p>{about.show}</p>}
             {about && season !== null && <SeasonAbout season={season} text={about.season} />}
             {about && !about.show && !about.season && <p>There's no description yet.</p>}

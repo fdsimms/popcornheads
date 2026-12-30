@@ -8,7 +8,8 @@ import { A } from "../route.tsx";
 import { Say, afterPath, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage, toEnd } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
-import { Back, ICONS, Icon, Loading, Name, Page } from "../ui.tsx";
+import { Back, ICONS, Icon, Name, Page } from "../ui.tsx";
+import { TalkWait } from "../waiting.tsx";
 import { AFTER } from "../../../shared/talk.ts";
 import { Guesses } from "./Talk.tsx";
 
@@ -20,7 +21,7 @@ export function After({ id, episode, back }: { id: string; episode?: string; bac
   const n = Number(episode) || null;
   const talk = useTalk(id, n);
   if (talk === "gone") return <Page><Back title="Nothing to talk about here" to={back} /><main><p>This one isn't here anymore.</p></main></Page>;
-  if (!talk) return <Loading><Back title="Loading the chat" to={back} /></Loading>;
+  if (!talk) return <TalkWait id={id} episode={n} back={back} corner />;
   const what = thing(talk.title, n);
   if (!talk.done) {
     return (

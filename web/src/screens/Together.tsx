@@ -17,6 +17,7 @@ import type { Together as Going } from "../../../shared/types.ts";
 import { listText } from "../../../shared/rules.ts";
 import { apartText } from "../../../shared/talk.ts";
 import { clockText, positionAt, homesWith, waitingFor } from "../../../shared/together.ts";
+import { TalkWait } from "../waiting.tsx";
 
 /** What Now says about it. */
 export function togetherText(t: Going, name: (id: string | null) => string): { head: string; text: string } {
@@ -49,7 +50,7 @@ export function Together() {
 function Tonight({ t, offset, live }: { t: Going; offset: number | null; live: boolean }) {
   const kept = useTalk(t.title.id, t.episode);
   const talk = kept === "gone" ? null : kept;
-  if (offset === null || !talk) return <Plain t={t} live><p className="wait">Loading</p></Plain>;
+  if (offset === null || !talk) return <TalkWait id={t.title.id} episode={t.episode} back="/" />;
   return t.startsAt === null ? <Plain t={t} live={live}><Stopped t={t} talk={talk} /></Plain> : <Started t={t} talk={talk} offset={offset} startsAt={t.startsAt} live={live} />;
 }
 /** Everything but the screen while it's on, which has a layout of its own. */

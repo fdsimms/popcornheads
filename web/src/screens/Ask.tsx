@@ -9,6 +9,7 @@ import { KINDS, STARTER, isKind, prizeWords } from "../../../shared/kinds.ts";
 import { type AnswerKind, FEWEST_CHOICES, MOST_CHOICES, isNames, lastLock, linesOf } from "../../../shared/questions.ts";
 import type { Title } from "../../../shared/types.ts";
 import { MOST_PEOPLE } from "../../../shared/weekly.ts";
+import { Waiting } from "../waiting.tsx";
 
 /** Everything but who leaves, which only comes up every episode. Nothing is so many minutes into a game, which is played over nights, or into a whole season. */
 const kindsOn = (t: Title, season: boolean) => (Object.keys(KINDS) as AnswerKind[]).filter((k) => k !== "leaves" && (k !== "when" || (t.kind === "show" && !season) || t.kind === "movie"));
@@ -34,7 +35,7 @@ export function Ask({ id, kind, prize, season, back }: { id: string; kind?: stri
       <main>
         {kinds ? (
           <KindList kinds={all} fits={kinds.fits} kind={t.kind} to={to} lead={<section className="prompts" aria-label="With your own answers"><Prompt href={to("answers")} left={<KindMark kind="answers" />} head="Pick an answer" text="You type what there is to pick from" /></section>} />
-        ) : <p className="g wait">Loading</p>}
+        ) : <Waiting />}
       </main>
     </Page>
   );
