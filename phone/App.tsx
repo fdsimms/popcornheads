@@ -3,8 +3,9 @@ import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { Alert, Linking, StyleSheet, View, useColorScheme } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
+import { Down, useDown } from "./down";
 import { PhoneCard } from "./modules/card";
 import { PhoneIcon } from "./modules/icon";
 
@@ -82,6 +83,9 @@ export function App() {
     return () => (heard.remove(), tap.remove());
   }, []);
 
+  const again = () => web.current?.reload();
+  const down = useDown(again);
+
   /** Tells the site something, as an event. */
   const tell = (event: string, detail: unknown) => web.current?.injectJavaScript(`dispatchEvent(new CustomEvent(${JSON.stringify(event)}, { detail: ${JSON.stringify(detail)} })); true;`);
 
@@ -135,6 +139,13 @@ export function App() {
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}
           onLoadEnd={shown}
+          onLoadStart={down.started}
+          onLoad={down.finished}
+          onError={down.unreached}
+          onHttpError={({ nativeEvent }) => down.answered(nativeEvent.statusCode)}
+          // Its own are plain white.
+          renderLoading={() => <View style={[StyleSheet.absoluteFill, { backgroundColor: PAGE[scheme] }]} />}
+          renderError={() => <View />}
           // The site leaves room for the notch and the home bar itself.
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
@@ -149,24 +160,13 @@ export function App() {
             return false;
           }}
           onOpenWindow={({ nativeEvent }) => open(nativeEvent.targetUrl)}
-          renderError={() => (
-            <View style={[styles.all, styles.error, { backgroundColor: PAGE[scheme] }]}>
-              <Text style={[styles.words, { color: INK[scheme] }]}>Couldn't open Popcornheads. Check your internet connection, then try again.</Text>
-              <Pressable accessibilityRole="button" style={styles.button} onPress={() => web.current?.reload()}>
-                <Text style={styles.label}>Try again</Text>
-              </Pressable>
-            </View>
-          )}
         />
       )}
+      {down.why && <Down why={down.why} page={PAGE[scheme]} ink={INK[scheme]} again={again} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   all: { flex: 1 },
-  error: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 20, padding: 32 },
-  words: { fontSize: 18, lineHeight: 25, textAlign: "center" },
-  button: { backgroundColor: "#c8203a", borderRadius: 26, minHeight: 52, justifyContent: "center", paddingHorizontal: 28 },
-  label: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
 });

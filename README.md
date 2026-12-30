@@ -285,7 +285,7 @@ server sends with the card's own code and takes pictures of every card in the si
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
-The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and When the page doesn't arrive, the app says so and keeps trying (`phone/down.tsx`).
 says which of its icons to use (`web/src/appIcons.ts`). What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
 whenever it changes.
 
