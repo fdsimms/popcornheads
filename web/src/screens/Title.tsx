@@ -15,7 +15,7 @@ import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { AboutRow, CopyRow, Counts, Says, SeasonRow, SureRow, WhereRow } from "../titleRows.tsx";
 import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Sure, kindText, lengthText, title } from "../ui.tsx";
-import { didWin, dueOn, locksText } from "../../../shared/questions.ts";
+import { closesText, didWin, dueOn } from "../../../shared/questions.ts";
 import { HowFar, Once } from "./Now.tsx";
 import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
@@ -106,7 +106,7 @@ function AboutQuestions({ t, back }: { t: OneTitle; back: string }) {
 function ShowQuestions({ t, back, here }: { t: OneTitle; back: string; here: string }) {
   const { s } = useApp();
   const all = s.questions.filter((q) => q.title === t.id), ask = canAsk(s, t), on = !!t.weekly?.asks.length;
-  const row = (q: (typeof all)[number]) => <Prompt key={q.id} href={questionPath(q, here)} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.answered ? "See what happened" : q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`} />;
+  const row = (q: (typeof all)[number]) => <Prompt key={q.id} href={questionPath(q, here)} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.answered ? "See what happened" : q.locked ? "Nobody has said what happened yet" : closesText(t.kind, q.locks)} />;
   // The ones that ask themselves are all behind one row, or there'd be more of them every episode.
   const once = all.filter((q) => !q.season && !q.weekly && !q.answered), season = all.filter((q) => q.season);
   return (
@@ -206,7 +206,7 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
       {aside && <Aside t={t} />}
       {!once && (
         <div className="stack" style={{ gap: "0.5rem" }}>
-          <span className="b">{game ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes` : t.watched === 1 ? "1 episode so far" : `${t.watched} episodes so far`}</span>
+          <span className="b">{game ? (t.watched === 1 ? "1 session so far" : `${t.watched} sessions so far`) : t.episodes ? `${t.watched} of ${t.episodes} episodes` : t.watched === 1 ? "1 episode so far" : `${t.watched} episodes so far`}</span>
           {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
         </div>
       )}
@@ -235,12 +235,12 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
           {t.kind === "show" && (
             <Rows>
               <SeasonRow t={t} more={more} idea={false} />
-              <Counts head="Episodes a night" value={t.perNight} min={1} max={10} path={`/titles/${t.id}/edit`} body={(perNight) => ({ perNight })} />
+              <Counts head="Episodes each time" value={t.perNight} min={1} max={10} path={`/titles/${t.id}/edit`} body={(perNight) => ({ perNight })} />
               <Counts head="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} path={`/titles/${t.id}/edit`} body={(episodes) => ({ episodes })} />
             </Rows>
           )}
           <Rows>
-            {!t.hiatus && <SureRow ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to On hiatus${s.coming.some((n) => n.of.id === t.id && !n.instead) ? ", and its nights are called off" : ""}.`} yes="Take a break" no="Keep going" onYes={() => void act("/break", { title: t.id })} />}
+            {!t.hiatus && <SureRow ask="Take a break" warn={`For when there are no new episodes for a while. ${t.name} moves to On hiatus${s.coming.some((n) => n.of.id === t.id && !n.instead) ? ", and its dates are called off" : ""}.`} yes="Take a break" no="Keep going" onYes={() => void act("/break", { title: t.id })} />}
             {stop}
           </Rows>
         </Part>
@@ -258,7 +258,7 @@ function Aside({ t }: { t: OneTitle }) {
   return (
     <div className="stack">
       <button className="btn main" disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/start`)) go("/"); }}>Pin to top</button>
-      <A href={`/nights?for=${t.id}`} className="btn">Pick nights</A>
+      <A href={`/nights?for=${t.id}`} className="btn">Pick dates</A>
       {open ? (once ? <Once t={t} asking={false} close={() => setOpen(false)} /> : <HowFar key={t.watched} t={t} asking={false} close={() => setOpen(false)} />)
         : <button className="btn" onClick={() => setOpen(true)}>{once ? "Finish" : "Update progress"}</button>}
       {t.back?.length === 10 ? <span className="b">{backText(t.back, s.today)}</span> : <Field label={`When does ${t.name} come back?`} optional>

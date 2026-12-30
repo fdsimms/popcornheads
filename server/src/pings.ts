@@ -10,8 +10,8 @@ import { talkFor } from "./views.ts";
 import { picText } from "../../shared/pics.ts";
 import { AFTER, type Line, afterPath, talkPath, watching, withEdits } from "../../shared/talk.ts";
 
-// Notifications from the chat, for whoever doesn't have it open. During a show that's only a reply to something they said, because eyes are on the TV,
-// and after the end it's everything, for whoever has finished it. Who a message is for is written down as it's said (`add`, talk.ts), and it's settled
+// Notifications from the chat, for whoever doesn't have it open: every message during a show and after the end (the owner's choice, 30 December 2026,
+// over only replies during a show). Who a message is for is written down as it's said (`add`, talk.ts), and it's settled
 // here, once that person could read it in the chat: a notification that came sooner would give something away, and so would one that only said there's
 // something to read. Never by email, which is too late for a chat.
 
@@ -36,9 +36,10 @@ function wording(ctx: Ctx, on: On, line: Line, done: boolean, lines: Line[]): { 
     if (!me.ping_after || places.some((p) => watching(p, ctx.now.getTime()))) return null;
     return { title: `${by}, on ${on.episode ? `episode ${on.episode}` : on.title.name}`, body, path: afterPath(on.title, on.episode) };
   }
-  if (!me.ping_replies || lines.find((l) => l.id === line.re)?.by !== me.id) return null;
+  if (!me.ping_replies) return null;
+  const replied = lines.find((l) => l.id === line.re)?.by === me.id;
   const t = done ? null : tonight(ctx), here = t?.title.id === on.title.id && playOf(ctx, t).episode === on.episode;
-  return { title: `${by} replied to you`, body, path: here ? "/together" : talkPath(on.title, on.episode) };
+  return { title: replied ? `${by} replied to you` : `${by}, on ${on.episode ? `episode ${on.episode}` : on.title.name}`, body, path: here ? "/together" : talkPath(on.title, on.episode) };
 }
 
 /** `open` is whether somebody has a chat in front of them. */

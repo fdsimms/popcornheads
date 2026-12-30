@@ -76,12 +76,12 @@ function Write({ t, kind, forPrize, forSeason, minutes, back, from }: { t: Title
             <p>Everyone can also pick "None of these".</p>
           </>
         )}
-        {t.kind === "show" || t.kind === "game" ? <Stepper label={`Guesses lock before ${t.kind === "show" ? "episode" : "night"}`} value={locks} min={first} max={last ?? 999} onChange={setPicked} /> : <p>Guesses lock when it starts.</p>}
+        {t.kind === "show" || t.kind === "game" ? <Stepper label={`Guesses close at the start of ${t.kind === "show" ? "episode" : "session"}`} value={locks} min={first} max={last ?? 999} onChange={setPicked} /> : <p>Guesses close when {t.kind === "movie" ? "the movie" : "it"} starts.</p>}
         {!prize && kind && <Wins kind={kind} />}
         {oneOnly ? null : taken ? <p>{name(taken.by)} already asked the prize question, so this one has no prize.</p> : (
           <div className="stack">
             <button type="button" role="switch" aria-checked={prize} className="flip" onClick={() => setPrize(!prize)}>
-              <span className="tight"><span className="b">This is the prize question</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "night"}</span></span>
+              <span className="tight"><span className="b">This is the prize question</span><span>One question for each {t.kind === "show" ? "season" : t.kind === "game" ? "game" : t.kind === "movie" ? "movie" : "one"}</span></span>
               <i />
             </button>
             {prize && <PrizeLine t={t} head={`Whoever ${wins.wins} wins this`} text={wins.tie} />}

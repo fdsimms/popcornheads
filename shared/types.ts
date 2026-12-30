@@ -429,6 +429,8 @@ export interface Pings {
 export interface State {
   /** What there is still to draw, only for whoever gets reminded: whoever has been in the group longest. */
   drawings: { title: string; name: string; missing: Drawing[] }[];
+  /** What they've said they won't add art for, only for them too. */
+  noArt: string[];
   /** I'm the one who has things drawn, so I can look at what there is to ask for (shared/checklist.ts). */
   keeper: boolean;
   /** There's a Test panel (server/src/testing.ts): only in the developer's own demo. */

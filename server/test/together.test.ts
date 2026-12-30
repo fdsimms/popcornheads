@@ -65,7 +65,7 @@ describe("who has a game", () => {
     for (const p of a.everyone) await p.post("/api/round/vote", { title: id, vote: "fine" });
     await a.Ana.post("/api/round/pick", { title: id });
     const { body } = a.db.prepare("SELECT body FROM notices WHERE subject = 'Next up: Lantern' LIMIT 1").get() as { body: string };
-    expect(body).toBe("Ana picked Lantern. Ana has it on PC. Ben doesn't have it. Say which nights you can start it.");
+    expect(body).toBe("Ana picked Lantern. Ana has it on PC. Ben doesn't have it. Say which dates you can start it.");
   });
 });
 
@@ -97,7 +97,7 @@ describe("something else for a night when someone can't make it", () => {
     const { a, night } = await thursday();
     let s = await a.Ana.post("/api/titles", { kind: "game", name: "Lantern", nights: 5, to: "shelf" });
     const long = s.shelf.find((t) => t.name === "Lantern")!.id;
-    expect(await a.Ana.no(`/api/nights/${night}/instead`, { title: long })).toContain("more than one night");
+    expect(await a.Ana.no(`/api/nights/${night}/instead`, { title: long })).toContain("more than one session");
     s = await a.Ana.post("/api/titles", { kind: "game", name: "Quips", nights: 1, to: "shelf" });
     s = await a.Ana.post(`/api/nights/${night}/instead`, { title: s.shelf.find((t) => t.name === "Quips")!.id });
     expect(s.night!.instead!.name).toBe("Quips");
@@ -122,11 +122,11 @@ describe("something else for a night when someone can't make it", () => {
     expect(a.told("Dee").at(-1)).toBe("You won't miss any Low Tide");
     const key = (a.db.prepare("SELECT calendar_key k FROM groups").get() as { k: string }).k;
     expect(feed(a.db, key, a.now(), WEB)).toContain("SUMMARY:Heat");
-    expect(await a.Ana.no(`/api/titles/${heat}/remove`)).toContain("Change that night first");
+    expect(await a.Ana.no(`/api/titles/${heat}/remove`)).toContain("Change that date first");
     // The day of: only the ones who are coming hear about it.
     a.go("2026-12-03T16:00:00Z");
     a.remind();
-    expect((a.db.prepare("SELECT body FROM notices WHERE about LIKE 'tonight:%'").all() as { body: string }[]).map((n) => n.body)).toEqual(Array(3).fill("Heat, tonight at 8:30 PM. It's on Netflix."));
+    expect((a.db.prepare("SELECT body FROM notices WHERE about LIKE 'tonight:%'").all() as { body: string }[]).map((n) => n.body)).toEqual(Array(3).fill("Heat, today at 8:30 PM. It's on Netflix."));
 
     // Afterwards the question is about the movie, and progress on the show doesn't answer it.
     a.go("2026-12-04T16:00:00Z");

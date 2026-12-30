@@ -31,12 +31,12 @@ export const SETTINGS: Record<string, () => ReactNode> = {
   devices: () => <Behind title="Game devices"><Devices /></Behind>,
   people: () => <Behind title="People"><Everyone /><Invite /></Behind>,
   group: () => <Behind title="Group name"><GroupName /></Behind>,
-  nights: () => <Behind title="Nights"><Nights /></Behind>,
+  nights: () => <Behind title="Dates"><Nights /></Behind>,
   groups: () => <Behind title="Your groups"><Groups /></Behind>,
   demo: () => (
     <Behind title="Try the demo">
       <section className="stack">
-        <p>See what happens on a night, with pretend people and a made-up show. Nobody in your group sees what you do there.</p>
+        <p>See what happens on the day, with pretend people and a made-up show. Nobody in your group sees what you do there.</p>
         <OpenDemo label="Open the demo" main />
       </section>
     </Behind>
@@ -103,8 +103,8 @@ function NightsOnIt() {
   const { s } = useApp();
   return (
     <section className="stack">
-      <h2>Our nights on your calendar</h2>
-      <p>Add the calendar once, and every night you set shows up on it.</p>
+      <h2>Our dates on your calendar</h2>
+      <p>Add the calendar once, and every date you set shows up on it.</p>
       <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add to my calendar</a>
       <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
     </section>
@@ -239,8 +239,8 @@ function Nights() {
   const save = useSave();
   return (
     <form className="stack" style={{ gap: "1.25rem" }} onSubmit={save("/group", { tz, nightMinutes: night, ownCountdown: own })}>
-      <Field label="Time zone" hint="Night times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
-      <Field label="How long is a usual night?" hint="It says how many nights a game takes, and how long a night is on your calendar.">{(id) => <select id={id} value={night} onChange={(e) => setNight(Number(e.target.value))}>{NIGHT_LENGTHS.map((m) => <option key={m} value={m}>{hoursText(m / 60)}</option>)}</select>}</Field>
+      <Field label="Time zone" hint="Times are in this time zone.">{(id) => <select id={id} value={tz} onChange={(e) => setTz(e.target.value)}>{[...new Set([s.group.tz, ...ZONES])].map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select>}</Field>
+      <Field label="How long is a usual session?" hint="It says how many sessions a game takes, and how long each one is on your calendar.">{(id) => <select id={id} value={night} onChange={(e) => setNight(Number(e.target.value))}>{NIGHT_LENGTHS.map((m) => <option key={m} value={m}>{hoursText(m / 60)}</option>)}</select>}</Field>
       <Field label="Who counts down before pressing play?" hint="For starting a show or movie together.">{(id) => <select id={id} value={own ? "us" : "app"} onChange={(e) => setOwn(e.target.value === "us")}><option value="app">The app</option><option value="us">One of us, out loud</option></select>}</Field>
       <button className="btn main" disabled={busy}>Save</button>
     </form>

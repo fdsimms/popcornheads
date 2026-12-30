@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { type ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, messageOf } from "./api.ts";
 import { useCardOnPhone } from "./phone.ts";
@@ -119,13 +120,15 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
 function Toast({ text, close, retry }: { text: string; close: () => void; retry?: () => void }) {
   useEffect(() => {
     if (retry) return;
-    const t = setTimeout(close, 7000);
+    const t = setTimeout(leave, 7000);
     return () => clearTimeout(t);
   });
+  const ref = useRef<HTMLDivElement>(null);
+  const leave = () => fadeOut(ref.current, close);
   return (
-    <div className="toast" role="alert">
+    <div ref={ref} className="toast" role="alert">
       <span>{text}</span>
-      <button onClick={() => (close(), retry?.())}>{retry ? "Try again" : "OK"}</button>
+      <button onClick={() => (leave(), retry?.())}>{retry ? "Try again" : "OK"}</button>
     </div>
   );
 }

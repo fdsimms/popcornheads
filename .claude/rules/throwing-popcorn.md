@@ -52,8 +52,10 @@ paths:
   hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
   same size, and what they play never counts as a hit. A blade or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
   instead, and then it's played as blocked and nothing is saved. A hit is saved as well, up to `MOST_WAITING`, and stays until it has landed on that person's
-  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, tapping what somebody is
+  own screen, so nothing is lost when they're away or their box is out of view. Nothing says who has the app open: only throwing, using a tool on somebody, tapping what they're
   holding, or waiting at the beach for a race, shows it.
+  No message says who hit you: seeing it land is all there is, also with less motion turned on, where it only buzzes (the owner's choice, 30 December 2026,
+  over a message with an OK button).
   A guest is sent it and can throw only on their own night. They have no Now for a hit to wait on, so what hits them is never saved.
 - **A piece in a hand goes in front of every box when it's moved slowly, and hits the first one it comes to when it's swung** (`swing`, `SWING`, `shared/toss.ts`).
   By the time a finger lets go of a hard throw it's already past who it was meant for, so waiting for that sends popcorn straight through people. A test
@@ -105,8 +107,10 @@ paths:
   rains on everyone, the hermit crab goes to get a piece of popcorn to wear, the soda fizzes over and shoots what's lying about into the air, the handful of popcorn is
   thrown up, the pizza is eaten and its crust bounces off everyone beside them, the controller makes everyone jump, the bow and arrow shoots a rubber plunger at a seagull (below), the Just-married goblets clink (below), and what's from Emily in Paris has a file of its own (below). Everything else only gets held up. Nobody gets a message, and none of it changes an answer or leaves popcorn in a box that hasn't said. A tap on the front of the box counts too, because a hand is too small to hit. So a second tap is only another tap: two of them used to shake off what had landed on the box, and the owner had that taken out (27 December 2026). All of it goes by the clock in `toss.ts`, never a timer of its own
   (`later`), or the remote can't stop it. A flare that's fired burns out, because one that stays lit means they can't make it.
-- **A tap on what anybody is holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
-  the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever taps next starts it
+- **You can only use what you're holding yourself, never what somebody else is** (the owner's choice, 30 December 2026, over anybody being able to). Their
+  held item and the one in their other hand have nothing to tap, and the server refuses it (`tapHand`).
+- **A tap on what you're holding does the same on every phone that has Now open** (`Used`, `shared/thrown.ts`; `/popcorn/use`; `follow`, `shared/toss.ts`;
+  the owner's choice, 27 December 2026, over it only being seen by whoever tapped). So the remote stops everyone's popcorn, and whoever uses something next starts it
   again for everyone. What flies where is worked out on each phone, so the toucan can steal a different piece on each. Something new to hold gets all of this by
   having a trick in `shared/tricks.ts`: `use` answers with what to tell the others, and a trick never needs an address of its own.
 - **The Just-married goblets clink, and the hearts that come out of it make one big heart over everybody** (`clink`, `shared/toss.ts`; the owner asked for a clink, hearts, and
@@ -123,7 +127,7 @@ paths:
   Whoever is wearing the pigeon gets no second one: theirs gets down for the crumbs and goes back up (`Visit.own` and `Hat.out`; the owner asked for it, 29 December 2026).
   Anything that sprays is one stream of liquid with runs that hang off it. Separate drops, a burst at the bottle's neck, straight tubes and round lumps were all turned down: they looked like an explosion, straws, corn or bananas. Scent is ribbons,
   never clouds. Champagne makes popcorn limp until it dries, as the rain does, and stays off what a lid, an umbrella or a leaf keeps dry. It only gets the row it's sprayed in, because in a wide window the ticket's boxes stand right beside the ones
-  up front (`row`). The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
+  up front (`row`). In the chat during a show everybody is one row, however far apart (`oneRow`): two boxes there are often farther apart than the row allows. The phone the perfume was tapped on says who it's for (`to`, `Used`). A photo is drawn from the boxes as they are then, in one of six poses (`POSING`), and the flashes are far enough apart that there are never three in a second.
 - **An omelette flips, a microphone has everyone in the row sway, macarons are eaten one at a time, and a baguette bops whoever is beside them** (`shared/paris.ts` as well; the owner's choice,
   29 December 2026, from sketches). About one flip in six (`MISSES`) lands on the head of somebody beside them, lies there for two seconds and slides off, never when they're by themselves. The phone it was
   tapped on says whose head that is, and who the baguette is for (`landsOn`). A blade or an umbrella keeps both off, and neither is ever a hit. Somebody who can't make it only hums, because an open mouth would look
@@ -139,7 +143,7 @@ paths:
 - **Something else in a hand never changes the rest of the box** (`seat`, `shared/toss.ts`), because trying things on would fill it up again and put its hat back. What it was
   doing with the last thing is over, so a trick that does something later checks that it's still being held. What somebody puts on is told to the
   group's other phones at once (`tellChanged`, `server/src/tossing.ts`), and it's sent with nothing thrown, so nothing on a screen moves for it.
-- **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`), whoever tapped it. What's thrown at them stops at
+- **A blade or an umbrella that's up keeps popcorn off its person on every phone** (`blocks`, `shared/tricks.ts`). What's thrown at them stops at
   it on the phone it was thrown on, and that phone still decides. One that was already on its way is up to their own phone.
 - **A machete or a sword cuts popcorn in half** (`slice`, `shared/toss.ts`; the owner's choice, 27 December 2026, over hitting it back at whoever threw it). The halves fall past
   every box until they land, or cutting one piece would hit two people. After that they're loose popcorn like any other, and one that's thrown says so (`half`). Half

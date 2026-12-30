@@ -52,8 +52,8 @@ export function Invited({ code }: { code: string }) {
   if (view.state !== "open") {
     return (
       <Carton name={view.group} sub={ONE}>
-        <h2>That night is over</h2>
-        <p>This link only worked for the night it was for. To watch together again, ask someone in the group for a new one.</p>
+        <h2>That's over</h2>
+        <p>This link only worked for the day it was for. To watch together again, ask someone in the group for a new one.</p>
         <SignIn />
       </Carton>
     );
@@ -79,7 +79,7 @@ export function Invited({ code }: { code: string }) {
   const isGuest = (p: { id: string }) => night.guests.some((g) => g.id === p.id);
   const coming = people.filter((p) => night.answers[p.id] !== false);
   return (
-    <Carton name={view.group} sub="You're invited for one night.">
+    <Carton name={view.group} sub="You're invited to join once.">
       <div className="guest">
         <Thumb t={t} size="s" />
         <div className="tight"><h2>{t.name}</h2>{kindText(t) && <span className="b">{kindText(t)}</span>}</div>
@@ -101,7 +101,7 @@ export function Invited({ code }: { code: string }) {
             </>
           ) : (
             <>
-              <button className="btn main tall" disabled={busy}>Join for the night</button>
+              <button className="btn main tall" disabled={busy}>Join in</button>
               <p style={{ textAlign: "center" }}>You don't need an account or an email.</p>
             </>
           )}
@@ -110,7 +110,7 @@ export function Invited({ code }: { code: string }) {
     </Carton>
   );
 }
-const ONE = "Guests are invited for one night at a time.";
+const ONE = "Guests are invited for one date at a time.";
 
 type Shown = Dressed & Pick<Person, "id" | "name">;
 /** Everyone's answers, like the ones on a ticket, with `you` as "You". A guest has no answer to give: they're in, or they aren't here. */
@@ -173,17 +173,15 @@ export function Guest() {
             stub={
               <div className="tight">
                 <span className="b">{over ? "You were in for" : "You're in for"}</span>
-                <h2 className="huge">{n.on === s.today ? "Tonight" : dayText(n.on, s.today)}</h2>
-                <div className="split">
-                  <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
-                  {n.what && <span>{n.what}</span>}
-                </div>
+                <h2 className="huge">{n.on === s.today ? "Today" : dayText(n.on, s.today)}</h2>
+                <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
+                {n.what && <span>{n.what}</span>}
                 {whenHere(visit) && <span>{whenHere(visit)}</span>}
               </div>
             }
           >
             <Coming people={there} can={can} size="4rem" you={s.me.id} />
-            {over ? <p>You can open this through {dayText(addDays(n.on, 1), s.today)}.</p> : !s.together && <p>{t.kind === "game" ? "This link only works for that night." : "On the night, open the same link again. You'll press play when everyone else does, and you can talk while it's on."}</p>}
+            {over ? <p>You can open this through {dayText(addDays(n.on, 1), s.today)}.</p> : !s.together && <p>{t.kind === "game" ? "This link only works for that day." : "On the day, open the same link again. You'll press play when everyone else does, and you can talk while it's on."}</p>}
           </Ticket>
           <div className="stack">
             <A href="/box" className="link">Change your popcornhead</A>
@@ -201,7 +199,7 @@ export function NoNight({ onIn }: { onIn: () => unknown }) {
   if (signing) return <Out onIn={onIn} />;
   return (
     <Carton name="Popcornheads" sub={ONE}>
-      <h2>You don't have a night coming up</h2>
+      <h2>You don't have a date coming up</h2>
       <p>To watch together again, ask someone in the group for a new link.</p>
       <button className="btn" onClick={() => setSigning(true)}>Sign in, if you're in the group</button>
     </Carton>

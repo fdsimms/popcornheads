@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Box } from "./popcorn.tsx";
@@ -40,7 +41,7 @@ export const Standing = ({ people }: { people: Person[] }) => (
     {people.map((p) => <span key={p.id}><Box of={p} size="100%" /></span>)}
   </div>
 );
-export const Rows = ({ children }: { children: ReactNode }) => <div className="rows">{children}</div>;
+export const Rows = ({ children }: { children: ReactNode }) => <div ref={useComings()} className="rows">{children}</div>;
 
 /** What a row says: what it is, and how it is now, each on a line of its own. */
 export const Said = ({ head, now, children }: { head: string; now?: string | string[]; children?: ReactNode }) => (

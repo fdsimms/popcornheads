@@ -104,7 +104,7 @@ come up at every finale: what's next, and when.
 - **Faces**: when nothing else is going on, they blink, glance about, munch, yawn and catch each other's eye, one at a time and every so often. Some of it goes with
   what someone picked: a bubble gets blown, a wink opens, a kiss lets go of its heart. Now and then somebody sneezes, and popcorn jumps out of their popcornhead. It's only on Now, by your popcornhead in
   Settings and where you make it, and there's none of it if your phone is set to reduce motion.
-- **What they're holding**: on Now, tap it, or the front of their popcornhead. During a show, tap your own. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
+- **What they're holding**: on Now or during a show, tap your own, or the front of your popcornhead. Nobody else can. A flare gun fires a flare, the gold one sets off fireworks, a remote pauses everything, and a torch
   pops popcorn. A toucan flies off to eat some popcorn, a machete cuts it in half, and a coconut's umbrella keeps it off. Prize money
   rains on everyone, a hermit crab goes to find a piece of popcorn to wear, and a soda fizzes over. A slice of pizza is gone in three bites, and then its crust
   bounces off the heads of everyone beside them. A controller makes everyone jump: tap it again while they're in the air and they turn over. Two goblets
@@ -128,8 +128,8 @@ group and sends the invite link, and everyone else adds themselves: their email,
 that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
-have them on, otherwise by email, which anyone can turn off for themselves. The chat has notifications too, on devices only: during a show, when somebody
-replies to you, once your own TV has got that far, and after the end, everything said about an episode you've finished. Neither comes while you have that chat
+have them on, otherwise by email, which anyone can turn off for themselves. The chat has notifications too, on devices only: during a show, every message,
+once your own TV has got that far, and after the end, everything said about an episode you've finished. Neither comes while you have that chat
 open, and each can be turned off (Settings, Notifications). Nights are also in a calendar anyone in the group can add (Settings).
 
 You can also connect your own calendar (Settings, Calendar), with a private link from Google, iCloud or Outlook, or from the

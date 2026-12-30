@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { LinkCard } from "./linked.tsx";
 import { besideLink } from "../../shared/links.ts";
 import { type CSSProperties, type ReactNode, type RefObject, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +27,7 @@ import { dayText } from "../../shared/rules.ts";
 import { AFTER, BEFORE, type Line, MOST_PIECES, type Reaction, during, threwText } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { clockText } from "../../shared/together.ts";
-import { type Doing, hitText } from "../../shared/toss.ts";
+import { type Doing } from "../../shared/toss.ts";
 import { TAKES, trickOf } from "../../shared/tricks.ts";
 
 // Everyone's boxes in a row, with what they say popping out of the top (the owner's choice, 26 December 2026, over a list of messages).
@@ -158,6 +159,9 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   /** How many pieces each person is still making a face about. */
   const [hurt, setHurt] = useState<Record<string, number>>({});
   const words = useId();
+  // What's new comes up from behind the boxes (below), so this only sees to what's taken back.
+  const lineComings = useComings({ fromEnd: true, arrives: false });
+  const marks = useComings();
   const known = useRef<Set<string> | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLDivElement>(null);
@@ -316,13 +320,11 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   useVolleys(throws === "room", (v) => {
     // Scenery and tools are only on Now.
     if (v.touched || v.tooled) return;
-    // Somebody tapped what somebody is holding, here or on Now.
+    // Somebody tapped what they're holding, here or on Now.
     if (v.used) return void (v.used.on && !v.used.left && worksHere(v.used.hand) && use(v.used.of, v.used.hand, v.used.to));
     // Only on Now does popcorn stay on a box, or lie about.
     hop([v.by]);
-    const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
     if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));
-    else if (at) say(hitText([name(v.by)], at));
     if (v.saved) saw([v.saved]);
   });
 
@@ -399,6 +401,13 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     watch.observe(root.current!);
     return () => watch.disconnect();
   }, []);
+  /** A bubble got taller by itself, so its cloud is drawn again. Whoever is reading further up stays where they were. */
+  const grew = useCallback(() => {
+    place(root.current!);
+    const height = list.current!.querySelector("ol")!.offsetHeight;
+    if (reading(list.current)) list.current!.scrollTop -= height - (tall.current ?? height);
+    tall.current = height;
+  }, []);
   const scrolled = () => {
     const up = reading(list.current);
     setBack(up);
@@ -469,6 +478,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
         {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
         {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={actOf(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : actOf(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
         {l.edited && <span className="edited">Edited</span>}
+        {l.state === "going" && <Sending grew={grew} />}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
       </div>
     );
@@ -494,7 +504,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
       <div className="heard">
         <div className="stage" ref={list} onScroll={scrolled}>
           {!puffs.length && children}
-          <ol role="log" {...hold}>
+          <ol role="log" ref={lineComings} {...hold}>
             {said.flatMap((p, i) => {
               const l = all.get(p.id);
               // Taken back, and about to go.
@@ -504,13 +514,13 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
               return [
                 i === end && <End key="end" of={after!} />,
                 today && <li key={`${p.id} day`} className="said-on">{today}</li>,
-                <li key={p.id} className={`puff${big ? " emoji" : ""}${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` ${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
+                <li key={p.id} className={`puff${big ? " emoji" : ""}${how ? ` ${AS[how]}` : ""}${p.fresh ? " fresh" : ""}${yours ? " yours" : ""}${same(i) ? " same" : ""}${l.state ? ` is-${l.state}` : ""}`} data-by={l.by} data-puff={l.id} data-line={open(l) ? l.id : undefined}>
                   {stuck.has(l.id) && <StuckOn all={stuck.get(l.id)!} flying={flying} yours={yours} />}
                   <svg aria-hidden="true"><path /></svg>
                   {inside(p, i, l)}
                   {how === "love" && <Hearts />}
                   {(open(l) || on) && (
-                    <button type="button" className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : reactText(l)} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
+                    <button type="button" ref={marks} className={on ? "reacts" : "reacts none"} aria-label={on ? `Reactions. ${reactionsText(on, name)}` : reactText(l)} onMouseDown={keepTyping} onClick={() => open(l) && setPicking({ id: l.id, held: false })}>
                       {on ? <Chips on={on} fresh={(by, what) => !!marked.current && !marked.current.has(markKey(l.id, by, what))} /> : <Icon d={ICONS.react} size={20} />}
                     </button>
                   )}
@@ -520,7 +530,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
             {!!said.length && end === said.length && <End of={after!} />}
           </ol>
         </div>
-        {!talk.live && <p className="wait lost" role="status">Connecting. More may have been said.</p>}
+        {!talk.live && <p className="wait unheard lost" role="status">Can't connect. New messages may be missing.</p>}
         {back && (
           <button type="button" className="btn small newest" aria-label={missed ? `Go to the ${missed} new` : "Go to the newest"} onMouseDown={keepTyping} onClick={() => toEnd(list.current)}>
             {missed > 0 && <span>{missed} new</span>}
@@ -564,11 +574,29 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     </section>
   );
 }
+/** Says that your own words haven't got there yet. Only when it's taking a while, as they fade (styles.css). */
+function Sending({ grew }: { grew: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 600);
+    return () => clearTimeout(t);
+  }, []);
+  useLayoutEffect(() => {
+    if (slow) grew();
+  }, [slow, grew]);
+  return slow && <span className="sending">Sending</span>;
+}
 /** Between what was said during it and since. */
 const End = ({ of }: { of: string }) => <li className="the-end"><b>The end</b><span>Only people who've finished {of} can see what's below.</span></li>;
 /** The newest is at the bottom, which is 0, and further back is less than that (`column-reverse`, styles.css). So it stays at the newest by itself. */
 const reading = (list: HTMLElement | null) => !!list && list.scrollTop < -BACK;
-export const toEnd = (list: HTMLElement | null) => list?.scrollTo({ top: 0 });
+/** An iPhone carries on with a flick after the list has been moved, so for a moment it can't scroll at all. That takes a frame to reach the phone's scrolling, hence two. */
+export const toEnd = (list: HTMLElement | null) => {
+  if (!list?.scrollTop) return;
+  list.style.overflow = "hidden";
+  list.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => (list.style.overflow = "")));
+};
 const NOTHING: readonly never[] = [];
 /** How each way of saying something is drawn (styles.css). */
 const AS = { shout: "shouted", laugh: "laughed", love: "loved", drawn: "drawn" } as const;

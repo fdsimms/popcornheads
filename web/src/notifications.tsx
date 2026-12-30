@@ -42,7 +42,7 @@ export function Notifications() {
   const { email, emails } = s.me;
   return (
     <section className="stack">
-      <p>Get notified about votes, picks, proposed nights and new seasons, with a reminder at 10 AM on the day of a night.</p>
+      <p>Get notified about votes, picks, proposed dates and new seasons, with a reminder at 10 AM on the day of a date.</p>
       <Rows>
         {here.sends && (
           <div>
@@ -67,7 +67,7 @@ export function Notifications() {
         <>
           <h2>From the chat</h2>
           <Rows>
-            <Chat name="pingReplies" on={s.me.pings.replies} title="Replies to you during a show" when="Once your TV gets to that minute" />
+            <Chat name="pingReplies" on={s.me.pings.replies} title="Messages during a show" when="Once your TV gets to that minute" />
             <Chat name="pingAfter" on={s.me.pings.after} title="Messages after the end" when="For episodes you've finished" />
           </Rows>
         </>
@@ -75,7 +75,7 @@ export function Notifications() {
     </section>
   );
 }
-/** One kind of message from the chat, on every device of theirs (the owner's choice, 27 December 2026: each turned off by itself, and nothing else said during a show). */
+/** One kind of message from the chat, on every device of theirs (the owner's choice, 27 December 2026: each turned off by itself). */
 function Chat({ name, on, title, when }: { name: "pingReplies" | "pingAfter"; on: boolean; title: string; when: string }) {
   const { act, busy } = useApp();
   return (

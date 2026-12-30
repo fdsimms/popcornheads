@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { type CSSProperties, Fragment, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
@@ -450,7 +451,7 @@ export function Handling({ p, of: { pick, change } }: { p: Placed; of: Scenery }
   return (
     <>
       {p.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(p.id, { ...p, flip: !p.flip }, "now")}>Turn around</button>}
-      <button type="button" className="btn" onClick={() => (change(p.id, null, "now"), pick(null))}>Remove</button>
+      <button type="button" className="btn" onClick={() => fadeOut(document.querySelector(`[data-thing="${p.id}"]`), () => (change(p.id, null, "now"), pick(null)), false)}>Remove</button>
     </>
   );
 }
