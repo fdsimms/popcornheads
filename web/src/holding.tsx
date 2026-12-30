@@ -6,6 +6,7 @@ import { wonBy } from "./asking.tsx";
 import { buzz } from "./buzz.ts";
 import { HANDS } from "./parts.ts";
 import { HOLD, SLIP } from "./reactions.tsx";
+import { A } from "./route.tsx";
 import { Box, raisedIn, wholeView } from "./popcorn.tsx";
 import { Strip, board } from "./titles.tsx";
 import { HELD } from "../../shared/buzz.ts";
@@ -18,6 +19,8 @@ import { NOTHING } from "./ui.tsx";
 // tapping one does the same, and so does a tap when there's nothing in your hand (the owner's choice, 27 December 2026, over a button under the
 // boxes and a row along the bottom that stays open). Your box tries on whatever the finger is over, so both of yours do. A pick is saved right
 // away, and there's nothing to press after it. A plain tap still uses what you're holding.
+//
+// Under them all is the way to the page where somebody dresses theirs, for what this doesn't change.
 //
 // The everyday things are first, and then each show's under its title, as where somebody dresses theirs (the owner's choice, 27 December 2026, over a badge on
 // each thing, and over the show's name only beside what the finger is on). The tray's tools are sorted the same way (tools.tsx).
@@ -54,6 +57,10 @@ const TAP: Record<Trick, string> = {
   sing: "Everyone sways",
   macaron: "Gone in three bites",
   bop: "Bops whoever's near",
+  spell: "Casts a spell",
+  toast: "Makes a toast",
+  unlock: "Unlocks something",
+  tear: "Gets torn",
 };
 const tapText = (hand: Thing) => (hand === "none" ? "" : TAP[trickOf(hand)]);
 
@@ -316,6 +323,7 @@ function Menu({ box, floor, close }: { box: HTMLElement; floor: () => number; cl
               </div>
             </div>
           ))}
+          <div className="dress"><A href="/box" className="btn small">Change your popcornhead</A></div>
         </div>
       </Bubble>
     </>

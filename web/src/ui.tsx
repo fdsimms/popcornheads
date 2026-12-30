@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { GroupSwitch } from "./groups.tsx";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
 import { DemoBar } from "./demo.tsx";
@@ -266,7 +267,7 @@ export const Ticket = ({ stub, children }: { stub: ReactNode; children: ReactNod
 
 /** Nothing for something that's neither a show, a game nor a movie: its name says what it is. */
 export const kindText = (t: Title) => (t.kind === "game" ? "Game" : t.kind === "movie" ? "Movie" : t.kind === "other" ? "" : t.season ? `Season ${t.season}` : "Show");
-export const lengthText = (t: Title) => (t.kind === "movie" || t.kind === "other" ? "One night" : t.nights ? `About ${t.nights} ${t.nights === 1 ? "night" : "nights"}` : "");
+export const lengthText = (t: Title) => (t.kind === "movie" || t.kind === "other" ? "One session" : t.nights ? `About ${t.nights} ${t.nights === 1 ? "session" : "sessions"}` : "");
 export function useByText() {
   const { name, s } = useApp();
   // Nothing for an idea from someone who isn't in the group anymore.
@@ -348,11 +349,11 @@ export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: s
   const [open, setOpen] = useState(false);
   if (!open) return <button className={main ? "btn main small" : "link"} onClick={() => setOpen(true)}>{ask}</button>;
   return (
-    <div className="note stack">
+    <div className="note stack opens">
       <span>{warn}</span>
       <div className="row">
         <button className="btn main" onClick={() => (setOpen(false), onYes())}>{yes}</button>
-        <button className="btn" onClick={() => setOpen(false)}>{no}</button>
+        <button className="btn" onClick={(e) => fadeOut(e.currentTarget.closest(".note"), () => setOpen(false))}>{no}</button>
       </div>
     </div>
   );

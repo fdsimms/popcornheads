@@ -30,6 +30,7 @@ paths:
   - "web/src/room.ts"
   - "web/src/scenery.tsx"
   - "web/src/shading.tsx"
+  - "web/src/skylight.ts"
   - "web/src/still.tsx"
   - "web/src/tint.ts"
   - "web/src/unveiling.tsx"
@@ -86,6 +87,9 @@ paths:
   shadows on things, 27 December 2026). It's one dark over everything as far back as the fire, with rings of light around it, flat like everything else and never a gradient. A shadow is a piece of that same dark, so none is ever
   darker than where there's no light. What's beside or in front of the fire has its shadow on the ground (`liesBy`), and what's behind it has a bigger one on whatever is further back (`loomsBy`). A new thing gets one by itself, and
   `casts` (`CAMP`) says what it's of when that isn't all of it. The light is as big as the fire (`lightOf`), so it's gone in the rain. In the chat and on a card in History it's the same without the flicker.
+- **A flare, or the gold one's fireworks, lights the camp while it burns, and casts shadows of its own** (`skyOf`, `skyLean`; `web/src/skylight.ts`; the owner's choice, 30 December 2026, over shadows alone, with the camp as dark as before). The
+  dark fades, and everything and everyone gets a second shadow, away from the light, with the campfire rained out too. All of them are drawn already and only shown meanwhile (`skylit`, `skycast`), so something new gets one by itself. They move a few
+  times a second, because all of the dark is drawn again each time. With less motion turned on there's none.
 - **What stands beside or in front of the fire goes over that dark, and has its own over only its shape** (`OwnDark`; `darkOn`, tested; the owner asked for it, 29 December 2026: shadows on the ground were painted over the ferns, and the light shone
   through the lean-to). So the dark goes right before the first of those (`firstLit`), and each one after it is followed by its own, wherever the scenery is drawn (`scenery.tsx`, `still.tsx`, `behind.tsx`). Its front is darker the more it's between the
   fire and whoever is looking. It's one shape, equally dark all over: with the rings on each of them too, a phone had twice as much to draw. `whole` (`CAMP`) is for something that `scenery.tsx` draws a part of itself, as the sign's board.

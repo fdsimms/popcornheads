@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { useApp } from "../app.tsx";
 import { A } from "../route.tsx";
 import { Page } from "../ui.tsx";
@@ -18,6 +19,7 @@ export function Head({ on }: { on: "/shelf" | "/new" }) {
 
 export function Shelf() {
   const { s } = useApp();
+  const comings = useComings();
   const idea = (t: Title) => <Idea key={t.id} t={t} />;
   const out = s.shelf.filter((t) => !t.notOut);
   // Soonest first, and the ones with no date last.
@@ -25,16 +27,16 @@ export function Shelf() {
   return (
     <Page tab="/shelf" lay="cards">
       <Head on="/shelf" />
-      <main>
+      <main ref={comings}>
         <A href="/add?to=shelf" className="btn main add">
           Add an idea
         </A>
-        {out.length > 0 && <div className="shelf">{out.map(idea)}</div>}
+        {out.length > 0 && <div ref={comings} className="shelf">{out.map(idea)}</div>}
         {!s.shelf.length && <p>Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>}
         {coming.length > 0 && (
           <section className="stack">
             <h2 className="big">Not out yet</h2>
-            <div className="shelf">{coming.map(idea)}</div>
+            <div ref={comings} className="shelf">{coming.map(idea)}</div>
           </section>
         )}
       </main>

@@ -5,7 +5,7 @@ import { Dawning } from "./dawn.tsx";
 import { num, outlineOf, oval } from "./draw.ts";
 import { type Casts, useCasts } from "./shading.tsx";
 import type { Light } from "../../shared/daylight.ts";
-import { BODY, DIMS, FLAMES, type Ring, type Wall, awayBy, clearAt, darkBy, darkOn, fireIn, inLight, isClear, isPast, liesBy, loomsBy, reaches, ringsAt, walledOff, wallOf } from "../../shared/firelight.ts";
+import { BODY, DIMS, FLAMES, SKY_DOWN, type Ring, type Wall, awayBy, clearAt, darkBy, darkOn, fireIn, inLight, isClear, isPast, liesBy, loomsBy, reaches, ringsAt, walledOff, wallOf } from "../../shared/firelight.ts";
 import { WAYS_OUT } from "../../shared/exile.ts";
 import { type BackgroundId, type Placed, type ThingId, inFront, sizeAt, wayOf } from "../../shared/scenery.ts";
 
@@ -85,18 +85,22 @@ const pastD = ({ from, to, dy }: Wall) => {
   return `M${num(from - x)} 0L${a[0]} ${a[1]}V4000H${b[0]}V${b[1]}L${num(to - x)} 0Z`;
 };
 /** The dark, with the light in it and the shadows on the ground, over everything as far back as the fire. What stands in front of that goes over it, with its own (`Darkened`), so no shadow is on something it isn't lying on. */
-function Nightfall({ things, canoe, fire, up, background, sea, comes }: Omit<Lit, "light" | "up"> & Over & { fire: Placed; up: number }) {
+function Nightfall({ things, canoe, fire, up, background, sea, sky, comes }: Omit<Lit, "light" | "up"> & Over & { fire: Placed; up: number }) {
   const id = useId().replace(/:/g, ""), rings = ringsAt(up), hole = moonOver(things, fire, background)?.hole;
   // It's right over the island, so whoever is out there is in its light, and as bright as everyone else.
   const way = sea && background && WAYS_OUT[background], island = way ? oval(way.x + 5 - fire.x, way.y - 52 - fire.y, 118, 84) : "";
   // The canoe doesn't go back with the rest of it when it's in front, so it's that much closer.
   const lying = things.filter((p) => p !== fire && !isPast(p, fire)).map((p) => ({ p, size: sizeAt(p.y), dy: p.y - fire.y }));
   if (canoe) lying.push({ p: canoe.p, size: canoe.k, dy: canoe.p.y - fire.y + up });
+  // A light in the sky reaches all of it, what's behind the fire too.
+  const skyward = things.filter((p) => p !== fire).map((p) => ({ p, size: sizeAt(p.y), dy: p.y - fire.y }));
+  if (canoe) skyward.push(lying.at(-1)!);
   return (
     <g transform={`translate(${fire.x} ${fire.y - up})`} {...withIt("nightfall", comes?.(fire.id).style)} aria-hidden="true" clipPath={hole && `url(#${id})`}>
       {hole && <clipPath id={id}><path d={hole} clipRule="evenodd" /></clipPath>}
       {island && <clipPath id={`${id}out`}><path d={ALL + island} clipRule="evenodd" /><path d={island} className="moonless" /></clipPath>}
       <g clipPath={island && `url(#${id}out)`}>
+        <g className="darks">
         <g className="wavers">{[1, 0].map((i) => <path key={i} d={ringD(rings[i])} data-ring={i} data-up={up} className="firelight" />)}</g>
         {DIMS.map((dim, i) => (
           <g key={i} opacity={dim}>
@@ -112,6 +116,8 @@ function Nightfall({ things, canoe, fire, up, background, sea, comes }: Omit<Lit
             })}
           </g>
         ))}
+        </g>
+        {sky && <g className="skylit">{skyward.map(({ p, size, dy }) => <g key={p.id} data-x={p.x - fire.x} data-y={dy}><Shape p={p} size={size} comes={comes} /></g>)}</g>}
       </g>
     </g>
   );
@@ -137,7 +143,7 @@ export function lightCamp(el: HTMLElement, size: number) {
 }
 
 interface Lit { things: readonly Placed[]; light: Light; up?: number; comes?: Comes }
-interface Over { background: BackgroundId | null; /** With the way out to the island in it (exile.tsx), as for a `Backdrop`. */ sea?: boolean; /** When it's in front of everyone, and how big it is there. */ canoe?: { p: Placed; k: number } | null }
+interface Over { background: BackgroundId | null; /** With the way out to the island in it (exile.tsx), as for a `Backdrop`. */ sea?: boolean; /** Where a flare can light it (skylight.ts). */ sky?: boolean; /** When it's in front of everyone, and how big it is there. */ canoe?: { p: Placed; k: number } | null }
 const ByNight = ({ things, light, children }: Pick<Lit, "things" | "light"> & { children: (fire: Placed) => ReactNode }) => <Dawning light={light}>{(it) => { const fire = fireIn(things, it); return fire && children(fire); }}</Dawning>;
 /** What `p` keeps the light from, when it's behind the fire. It goes right before it in the drawing. */
 export const Shadow = ({ p, light, up = 0, ...rest }: Lit & Pick<Over, "background"> & { p: Placed }) => <ByNight things={rest.things} light={light}>{(fire) => p !== fire && <Loom p={p} fire={fire} up={up} {...rest} />}</ByNight>;
@@ -152,8 +158,14 @@ export const firstLit = (things: readonly Placed[]) => { const fire = fireIn(thi
 
 /** Puts `children`, which is somebody as only their shape, at their feet (`cast`, styles.css). It comes and goes with the light. Whoever is up in the canoe has one that starts further away. */
 export function Cast({ children }: { children: ReactNode }) {
-  const { at, going } = useCasts();
-  return at && <div className={going ? "cast dimming" : "cast"} style={{ "--along": num(at.along), "--toward": num(at.down), "--lit": num(at.clear) } as CSSProperties}>{children}</div>;
+  const { at, going, night } = useCasts();
+  return (
+    <>
+      {at && <div className={going ? "cast dimming" : "cast"} style={{ "--along": num(at.along), "--toward": num(at.down), "--lit": num(at.clear) } as CSSProperties}>{children}</div>}
+      {/* A flare's, which is there with the fire out too (skylight.ts). */}
+      {night && <div className="cast skycast" style={{ "--toward": SKY_DOWN } as CSSProperties}>{children}</div>}
+    </>
+  );
 }
 /** Everyone's, for a front row whose middles are at `mids`. `out` is while it isn't burning. */
 export function castsOf(things: readonly Placed[], light: Light, mids: readonly number[], up: number, foot: number, out: boolean): Casts[] | null {

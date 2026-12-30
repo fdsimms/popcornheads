@@ -124,10 +124,13 @@ export class Paris {
   get busy() {
     return this.streams.length + this.scents.length + this.photos.length + this.visits.length > 0;
   }
-  /** Everybody else in their row who can be seen, from left to right. In a wide window the ticket's boxes are beside the ones up front, and they're a row of their own: smaller, and not next to anybody up front. */
+  /**
+   * Everybody else in their row who can be seen, from left to right. In a wide window the ticket's boxes are beside the ones up front, and they're a row of their own: smaller, and not next to anybody up front.
+   * In the chat during a show it's everybody (`oneRow`, toss.ts), because two boxes there can be most of the screen apart.
+   */
   private row(t: Tub): Tub[] {
-    const { toss } = this, { k, y } = t.spot, all = [...toss.tubs.values()].filter((o) => o === t || (o.id !== toss.indoors && toss.inView(o) && Math.abs(o.spot.y - y) < 90 * k && Math.abs(o.spot.k / k - 1) < 0.2)).sort((a, b) => a.spot.x - b.spot.x);
-    const near = (i: number) => !!all[i] && !!all[i + 1] && all[i + 1].spot.x - all[i].spot.x < 330 * k;
+    const { toss } = this, { k, y } = t.spot, all = [...toss.tubs.values()].filter((o) => o === t || (o.id !== toss.indoors && toss.inView(o) && (toss.oneRow || (Math.abs(o.spot.y - y) < 90 * k && Math.abs(o.spot.k / k - 1) < 0.2)))).sort((a, b) => a.spot.x - b.spot.x);
+    const near = (i: number) => !!all[i] && !!all[i + 1] && (toss.oneRow || all[i + 1].spot.x - all[i].spot.x < 330 * k);
     let from = all.indexOf(t), to = from;
     while (near(from - 1)) from--;
     while (near(to)) to++;
@@ -173,7 +176,8 @@ export class Paris {
   puff(t: Tub) {
     const { toss } = this, on = this.forWhom(t), way = this.wayOf(t);
     if (!toss.still && on !== t) {
-      const gap = Math.max(60 * t.spot.k, Math.min(Math.abs(on.spot.x - t.spot.x) - 62 * t.spot.k, 150 * t.spot.k));
+      // In the chat it goes all the way over to them, however far that is.
+      const gap = Math.max(60 * t.spot.k, Math.min(Math.abs(on.spot.x - t.spot.x) - 62 * t.spot.k, toss.oneRow ? Infinity : 150 * t.spot.k));
       this.streams.push({ id: toss.newId(), of: t.id, kind: "perfume", at: toss.clock, way, fast: gap / HANGS, sides: [1, 1] });
     }
     const id = on.id;

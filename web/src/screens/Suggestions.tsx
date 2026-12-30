@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { useApp } from "../app.tsx";
 import { Choice, Page, title } from "../ui.tsx";
 import { Card } from "../card.tsx";
@@ -16,21 +17,22 @@ export function Suggestions() {
   const here = list.filter((r) => !r.maybe && ["out", "airing", "early"].includes(r.state));
   const coming = list.filter((r) => !r.maybe && !here.includes(r));
   const fresh = [...here, ...coming, ...list.filter((r) => r.maybe)];
+  const comings = useComings();
   return (
     <Page tab="/shelf" lay="cards">
       <Head on="/new" />
-      <main style={{ gap: "2.25rem" }}>
+      <main ref={comings} style={{ gap: "2.25rem" }}>
         {!fresh.length && !s.suggestions.length && <p>{s.history.length ? "Nothing to suggest yet. We check every morning." : "Nothing to suggest yet. Finish something together and check back the next morning."}</p>}
         {fresh.length > 0 && (
           <section className="stack">
             <h2 className="big">New from your history</h2>
-            <div className="news">{fresh.map((r) => <One key={r.id} r={r} />)}</div>
+            <div ref={comings} className="news">{fresh.map((r) => <One key={r.id} r={r} />)}</div>
           </section>
         )}
         {s.suggestions.length > 0 && (
           <section className="stack">
             <h2 className="big">You might like</h2>
-            <div className="news">{s.suggestions.map((x) => <Like key={x.id} x={x} />)}</div>
+            <div ref={comings} className="news">{s.suggestions.map((x) => <Like key={x.id} x={x} />)}</div>
           </section>
         )}
         <Credits />
@@ -63,7 +65,7 @@ function Like({ x }: { x: Suggestion }) {
       first={<span className="b">{KIND[x.kind]}</span>}
       under={<LikeActions x={x} />}
     >
-      {x.nights && <span>{`About ${x.nights} ${x.nights === 1 ? "night" : "nights"}`}</span>}
+      {x.nights && <span>{`About ${x.nights} ${x.nights === 1 ? "session" : "sessions"}`}</span>}
       {x.hours && <span>{runtimeText(x.hours)}</span>}
       {x.whereOn && <span>On {x.whereOn}</span>}
       <span>Because you finished {x.because}</span>

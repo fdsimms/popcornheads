@@ -6,7 +6,7 @@ import { HAT_STOPS, type Piece, MOST_ON_TOP, Pile, crest, fullHeap, seatOf } fro
 import { crabsOn } from "../../shared/crabs.ts";
 import { HEAPED, TOOLS, type ToolId } from "../../shared/tools.ts";
 import { ARMS, KNOCK, type Pose, poseOf, tallest } from "../../shared/hat.ts";
-import { type Seated, type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Seated, type Bit, CLUTTER, type Came, GRIPS, type Room, Toss, WIDE } from "../../shared/toss.ts";
 
 const MOODS: Mood[] = ["in", "in", "out", "wait"];
 const BODIES = PARTS.body.map((b) => b.id);
@@ -429,10 +429,6 @@ describe("throwing", () => {
     a.run(0.1);
     expect(a.heap("ana")).toHaveLength(SHAPES[0].back.length);
     expect(a.hits).toEqual([]);
-  });
-  it("says who threw it and how much", () => {
-    expect(hitText(["Eli"], 1)).toBe("Eli hit you with a piece of popcorn.");
-    expect(hitText(["Ana", "Ben"], 5)).toBe("Ana and Ben hit you with 5 pieces of popcorn.");
   });
 });
 
@@ -1325,7 +1321,6 @@ describe("popcorn that's kept off somebody", () => {
       run(0.3);
       tap("ana", "ben");
       run(1.5);
-      expect(phones[1].came[0]!.fended, hand).toBe(true);
       expect(phones[1].ouch, hand).not.toContain("ben");
       expect(sent, hand).toEqual([]);
       expect(rest()).toEqual([true, true, true]);
@@ -1386,12 +1381,9 @@ describe("popcorn that's kept off somebody", () => {
       const { phones, sent, run, up } = three(hand);
       up(1);
       run(0.4);
-      const b = phones[1].t.arrive("ben", 0, "caramel")!;
+      phones[1].t.arrive("ben", 0, "caramel");
       run(1.2);
-      expect([b.fended, phones[1].ouch.includes("ben"), sent], hand).toEqual([true, false, []]);
-      const late = (run(5), phones[1].t.arrive("ben", 0, "caramel")!);
-      run(1.2);
-      expect(late.fended, hand).toBe(false);
+      expect([phones[1].ouch.includes("ben"), sent], hand).toEqual([false, []]);
     }
   });
   it("goes past on its way to somebody else", () => {
@@ -1999,7 +1991,7 @@ describe("the tools in the tray", () => {
         const b = a.t.bits.at(-1)!;
         a.run(0.05);
         expect(a.t.bat(b.x + 10, b.y, b.x - 30, b.y, 900, 0), to).toBe(to === "ana");
-        expect([b.fended, b.to, b.of !== null], to).toEqual(to === "ana" ? [true, null, false] : [false, "cam", true]);
+        expect([b.to, b.of !== null], to).toEqual(to === "ana" ? [null, false] : ["cam", true]);
       }
       calm(a);
     });

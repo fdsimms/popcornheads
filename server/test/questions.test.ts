@@ -27,8 +27,8 @@ describe("what counts as right", () => {
     expect([twice(["A", "b", "B"]), twice(["A", "b"])]).toEqual(["B", null]);
   });
   it("says when it locks in the words for what it is", () => {
-    expect([locksText("show", 10), locksText("game", 3), locksText("movie", 1), locksText("other", 1)]).toEqual(["before episode 10", "before night 3", "before it starts", "before it starts"]);
-    expect([startsText("show", 10), startsText("game", 3), startsText("movie", 1), startsText("other", 1)]).toEqual(["episode 10 starts", "night 3 starts", "the movie starts", "it starts"]);
+    expect([locksText("show", 10), locksText("game", 3), locksText("movie", 1), locksText("other", 1)]).toEqual(["before episode 10", "before session 3", "before it starts", "before it starts"]);
+    expect([startsText("show", 10), startsText("game", 3), startsText("movie", 1), startsText("other", 1)]).toEqual(["episode 10 starts", "session 3 starts", "the movie starts", "it starts"]);
     expect([lastLock({ kind: "show", episodes: 12, nights: null }), lastLock({ kind: "show", episodes: null, nights: null }), lastLock({ kind: "game", episodes: null, nights: 4 }), lastLock({ kind: "movie", episodes: null, nights: 1 })]).toEqual([12, null, null, 1]);
   });
 });
@@ -170,7 +170,7 @@ describe("asking a question", () => {
     const g = await asked({ locks: 2 }, { kind: "game", name: "Tiny Lighthouse", watched: 0 });
     await g.guess(g.Ben, [1]);
     await g.log(2);
-    expect(await g.Ben.no(`/api/questions/${g.id}/guess`, { picks: [0] })).toBe("Night 2 has started, so guesses are locked.");
+    expect(await g.Ben.no(`/api/questions/${g.id}/guess`, { picks: [0] })).toBe("Session 2 has started, so guesses are locked.");
     const a = await asked();
     await a.agree();
     const movie = (await a.Ana.post("/api/titles", { kind: "movie", name: "Goose Chase" })).shelf[0].id;

@@ -103,3 +103,19 @@ export type Round = readonly [x: number, y: number, r: number];
 export const reaches = (id: Placed["id"], x: number, y: number, k: number, [cx, cy, r]: Round) => Math.abs(x - cx) <= thingFor(id).half * k + r && y - thingFor(id).tall * k <= cy + r;
 /** Whether nothing is. */
 export const isClear = (things: readonly Placed[], round: Round) => !things.some((p) => reaches(p.id, p.x, p.y, sizeAt(p.y), round));
+
+// A flare in the sky, or fireworks, lights the camp too while it burns (web/src/skylight.ts; the owner's choice, 30 December 2026, over only adding its shadows).
+
+/** How much of the dark it takes away at its brightest. */
+export const SKY_LIFT = 0.45;
+/** How far down the page its shadows go for each unit of what casts them. It's high up, so they're shorter than the fire's can get. */
+export const SKY_DOWN = 0.45;
+/** Where the light is from, and how much of it is left, from 1 to 0: among all that are burning, more toward the brighter ones, so shadows don't jump as one goes out. */
+export function skyOf(lights: readonly { x: number; y: number; left: number }[]): { x: number; y: number; left: number } | null {
+  const all = lights.reduce((sum, l) => sum + l.left, 0);
+  if (all <= 0) return null;
+  const mean = (of: "x" | "y") => lights.reduce((sum, l) => sum + l[of] * l.left, 0) / all;
+  return { x: mean("x"), y: mean("y"), left: Math.min(1, Math.max(...lights.map((l) => l.left))) };
+}
+/** How far to the side a shadow goes for each unit of what casts it, away from a light that's `dx` to the side of its foot and `height` above it, on the page. */
+export const skyLean = (dx: number, height: number) => Math.max(-1.8, Math.min(1.8, (-dx / Math.max(60, height)) * 1.3));

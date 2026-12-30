@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "../app.tsx";
 import { ApiError, api, messageOf } from "../api.ts";
@@ -102,6 +103,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
   const { s, act, busy, say } = useApp();
   const [stopped, setStopped] = useState("");
   const [picking, setPicking] = useState<number | null>(null);
+  const comings = useComings();
   const put = (id: number, more: Partial<Row>) => setRows((all) => all && all.map((r) => (r.id === id ? { ...r, ...more } : r)));
   const drop = (id: number) => setRows((all) => all && all.filter((r) => r.id !== id));
   const waiting = rows.filter((r) => r.state === "waiting");
@@ -178,7 +180,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
           </div>
         )}
         {check.length > 0 && (
-          <section className="stack" style={{ gap: "1.25rem" }}>
+          <section ref={comings} className="stack" style={{ gap: "1.25rem" }}>
             <h2 className="big">Which one?</h2>
             {check.map((r) => (
               <Which key={r.id} r={r} loading={picking === r.id} pick={(f) => void pick(r, f)} name={() => void pick(r, byName(kind, r.line.name))} drop={() => drop(r.id)} />
@@ -188,7 +190,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
         {failed.length > 0 && (
           <section className="stack">
             <h2 className="big">Couldn't look these up</h2>
-            <div>{failed.map((r) => (
+            <div ref={comings}>{failed.map((r) => (
               <div key={r.id} className="bar">
                 <span className="b">{r.line.name}</span>
                 <button className="link" onClick={() => drop(r.id)} aria-label={`Leave out ${r.line.name}`}>Leave out</button>
@@ -201,7 +203,7 @@ function Review({ kind, rows, setRows, over, back }: { kind: Kind; rows: Row[]; 
           <section className="stack">
             <h2 className="big">Ready to add</h2>
             {kind === "show" && <p>Tap the seasons you finished. We'll tell you when the next one is out.</p>}
-            <div className="items">{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
+            <div ref={comings} className="items">{ready.map((r) => <Ready key={r.id} r={r} put={(more) => put(r.id, more)} drop={() => drop(r.id)} />)}</div>
           </section>
         )}
         {ready.length > 0 ? (
