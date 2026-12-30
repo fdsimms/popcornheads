@@ -10,7 +10,7 @@ import { MOST_THROWN, type Thrown, type Tooled, type Used, type Volley, asSent, 
 import { MOST_WAITING } from "../../shared/toss.ts";
 
 // Popcorn going between phones that have Now open, or Start together before it starts. Which phones those are is kept in memory, like live.ts,
-// and nothing says so: only throwing, using a tool on somebody, or tapping what somebody is holding, shows that they're here.
+// and nothing says so: only throwing, using a tool on somebody, or tapping what you're holding, shows that they're here.
 
 /**
  * Popcorn thrown on this person's screen. What hit someone is saved until it has landed on theirs too, right away if they're here or the next
@@ -44,23 +44,23 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
 }
 
 /**
- * Something somebody is holding has been tapped on Now, their own or anyone else's, or they've tapped their own box while everyone gets ready, so
- * every phone there is told. A guest has no Now, so they only ever use their own, on their own night. Not everyone sees a prize that somebody is
- * holding (`seenOn`), so each is told about what they see there. Answers with that for each person, by id.
+ * Somebody has tapped what they're holding on Now, or their own box while everyone gets ready, so every phone there is told. It's only ever your own.
+ * A guest has no Now, so they only use it on their own night. Not everyone sees a prize that somebody is holding (`seenOn`), so each is told about
+ * what they see there. Answers with that for each person, by id.
  */
 export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   const said = readUsed(sent), night = tonight(ctx)?.night.id, people = thereOn(ctx, night);
-  if (!said) throw new HttpError(400, "Tap what somebody is holding.");
+  if (!said) throw new HttpError(400, "Tap what you're holding.");
   if (ctx.visit && (!night || said.of !== ctx.me!.id || said.left)) throw new HttpError(409, "You can use what you're holding on the night.");
-  const p = people.find((x) => x.id === said.of);
-  if (!p) throw new HttpError(404, "That person isn't here anymore.");
+  if (said.of !== ctx.me!.id) throw new HttpError(409, "You can only use what you're holding.");
+  const p = people.find((x) => x.id === said.of)!;
   // Who has the item that gets passed around depends on what each person has looked at, so only those who see it on them are told.
   if (said.left) {
-    if (!heldBy(ctx).has(p.id)) throw new HttpError(409, `${p.name} doesn't have it anymore.`);
+    if (!heldBy(ctx).has(p.id)) throw new HttpError(409, "You don't have that anymore.");
     delete said.to;
     return new Map(people.filter((x) => heldBy({ ...ctx, me: x }).has(p.id)).map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }]));
   }
-  if (seenOn(ctx, p).hand === "none") throw new HttpError(409, `${p.name} isn't holding anything.`);
+  if (seenOn(ctx, p).hand === "none") throw new HttpError(409, "You aren't holding anything.");
   if (!people.some((x) => x.id === said.to)) delete said.to;
   return new Map(people.map((x) => [x.id, { ...said, hand: seenOn({ ...ctx, me: x }, p).hand }] as const).filter(([, used]) => used.hand !== "none"));
 }

@@ -316,7 +316,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
   useVolleys(throws === "room", (v) => {
     // Scenery and tools are only on Now.
     if (v.touched || v.tooled) return;
-    // Somebody tapped what somebody is holding, here or on Now.
+    // Somebody tapped what they're holding, here or on Now.
     if (v.used) return void (v.used.on && !v.used.left && worksHere(v.used.hand) && use(v.used.of, v.used.hand, v.used.to));
     // Only on Now does popcorn stay on a box, or lie about.
     hop([v.by]);
