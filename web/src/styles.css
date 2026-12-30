@@ -174,6 +174,8 @@ main > .lead, main > .rest { display: flex; flex-direction: column; gap: 1.5rem;
 .row { display: flex; gap: 0.625rem; flex-wrap: wrap; }
 .row > .btn { flex: 1 1 7rem; }
 .row.fit > .btn { flex: 0 1 auto; }
+/* Narrower buttons on a small screen, so both fit with large text. */
+.stepper .btn { padding-inline: min(1.25rem, 5.2vw); }
 
 .field { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .field > label, .field > .b { font-weight: 800; }
@@ -198,7 +200,7 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 /* One that's on and isn't pinned, or a night after the next (alsoOn.tsx, coming.tsx). */
 .also { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; background: var(--soft); border-radius: 22px; padding: 1.125rem; }
 .also > a { flex: 1 1 8rem; min-width: 0; text-decoration: none; }
-.also > .btn, .also > .row { flex: 1 1 100%; }
+.also > .btn, .also > .row, .also > .link { flex: 1 1 100%; }
 .also .btn:not([aria-pressed="true"]) { background: var(--page); }
 a.also.away { flex-wrap: nowrap; text-decoration: none; }
 a.also.away > .tight { flex: 1; }
@@ -920,6 +922,8 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .ticket .btn, .ticket .link { background: var(--paper-soft); }
 .ticket .btn[aria-pressed="true"] { background: var(--on-paper); color: var(--paper); }
 .ticket .btn.main { background: var(--main); color: var(--on-main); }
+/* Changing an answer that's been given: there to find, without asking to be tapped. */
+.link.change, .ticket .link.change { align-self: center; background: none; text-decoration: underline; font-weight: 600; }
 /* As wide for either answer, so nothing moves when it's tapped. */
 .ticket .can { min-width: 9.75rem; padding: 0.5rem 0.75rem; font-size: 1rem; }
 .ticket .note { background: var(--paper-soft); }
