@@ -174,10 +174,8 @@ export function Guest() {
               <div className="tight">
                 <span className="b">{over ? "You were in for" : "You're in for"}</span>
                 <h2 className="huge">{n.on === s.today ? "Tonight" : dayText(n.on, s.today)}</h2>
-                <div className="split">
-                  <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
-                  {n.what && <span>{n.what}</span>}
-                </div>
+                <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
+                {n.what && <span>{n.what}</span>}
                 {whenHere(visit) && <span>{whenHere(visit)}</span>}
               </div>
             }

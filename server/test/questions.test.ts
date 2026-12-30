@@ -418,7 +418,7 @@ describe("the prize", () => {
     await b.say(b.Dee, RIGHT);
     await b.look(b.Ben);
     await b.wear(b.Ben, "gold-flare-gun");
-    expect(await b.Cam.no("/api/popcorn/use", { of: b.ids.Ben, row: "front", on: true })).toBe("Ben isn't holding anything.");
+    expect(await b.Cam.no("/api/popcorn/use", { of: b.ids.Ben, row: "front", on: true })).toBe("You can only use what you're holding.");
   });
   it("stays theirs when it's taken out of History", async () => {
     const a = await over();

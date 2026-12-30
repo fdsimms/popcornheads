@@ -289,11 +289,9 @@ function NextNight() {
         <div className="tight">
           <span className="b">Next night</span>
           <h2 className="huge">{dayText(n.on, s.today)}</h2>
-          <div className="split">
-            <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
-            {n.what && <span>{n.what}</span>}
-          </div>
+          <span className="h" style={{ fontSize: "1.45rem" }}>{timeText(n.at)}</span>
           <span className="b">{title(n.instead ?? n.of)}</span>
+          {n.what && <span>{n.what}</span>}
         </div>
       }
     >
