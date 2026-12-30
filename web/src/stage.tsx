@@ -26,7 +26,7 @@ import { dayText } from "../../shared/rules.ts";
 import { AFTER, BEFORE, type Line, MOST_PIECES, type Reaction, during, threwText } from "../../shared/talk.ts";
 import { tapped } from "../../shared/thrown.ts";
 import { clockText } from "../../shared/together.ts";
-import { type Doing, hitText } from "../../shared/toss.ts";
+import { type Doing } from "../../shared/toss.ts";
 import { TAKES, trickOf } from "../../shared/tricks.ts";
 
 // Everyone's boxes in a row, with what they say popping out of the top (the owner's choice, 26 December 2026, over a list of messages).
@@ -320,9 +320,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     if (v.used) return void (v.used.on && !v.used.left && worksHere(v.used.hand) && use(v.used.of, v.used.hand, v.used.to));
     // Only on Now does popcorn stay on a box, or lie about.
     hop([v.by]);
-    const at = v.thrown.filter((t) => t.to === me.id && !t.blocked).length;
     if (!calm()) v.thrown.forEach((t, i) => toss(v.by, t.to, 1, t, i * EACH));
-    else if (at) say(hitText([name(v.by)], at));
     if (v.saved) saw([v.saved]);
   });
 
