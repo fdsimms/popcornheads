@@ -186,7 +186,7 @@ export function useRow(ref: RefObject<HTMLElement | null>, people: number, whole
  * whoever is there in it. `children` gets how far everyone in it is from its middle, by where they are in the row, and whoever is in the lean-to.
  */
 export function InScenery({ of: { place, background, light, setLight, things, fresh = NOTHING, saw, naps, editing, picked, pick, change, edit, full, fill, races }, children }: { of: Shown; children: (aboard: ReadonlyMap<number, number>, stay: Stay | null, casts: Casts[] | null) => ReactNode }) {
-  const { s } = useApp(), stage = useStage(), shakes = useShakeChoice();
+  const { s } = useApp(), stage = useStage(), shakes = useShakeChoice("Shaking is on. Try it.");
   const ref = useRef<HTMLDivElement>(null), menu = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState<ThingId | null>(null);
   const row = useRow(ref, s.people.length, full), up = row?.up ?? 0;
@@ -360,7 +360,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   const choices: Choice[] = [
     ...(rains(place) && !matchMedia("(prefers-reduced-motion: reduce)").matches ? [{ label: "Start the rain", icon: ICONS.rain, run: () => stage.touch({ id: "rain" }) }] : []),
     lightChoice(light, setLight),
-    ...shakes,
+    ...(shakes ? [shakes] : []),
     ...(!full && races ? [{ label: "Race to a supply drop", icon: ICONS.drop, href: "/race" }] : []),
     { label: "Change the scenery", icon: ICONS.pencil, run: () => edit(true) },
     full ? { label: "Leave full screen", icon: ICONS.shrink, run: () => fill(false) } : { label: "Full screen", icon: ICONS.expand, run: () => fill(true) },

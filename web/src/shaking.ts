@@ -7,7 +7,7 @@ import { Swings } from "../../shared/shake.ts";
 
 // Feels when the phone is shaken, on Now and in a scene from History. When that counts as a swing, and what it does, is shared/shake.ts. The iPhone app says how the phone is
 // moving, and only while somebody listens here. In Safari and on the Home Screen the page can feel that itself, but iOS has to be asked first. It only asks when something is
-// tapped, and may forget the answer when the app is closed, so until something has been felt there's a choice for it in the scenery's menu.
+// tapped, and may forget the answer when the app is closed, so until something has been felt there's a choice for it in the scenery's menu and in Settings.
 
 /** Whether this is an app that can say so. One built before it could takes every message for the card, and would take it down. */
 const appShakes = !!app && !!(window as { popcornheadsShakes?: boolean }).popcornheadsShakes;
@@ -56,10 +56,13 @@ export function useShaking(swung: (x: number, y: number) => void) {
   }, [on, swung]);
 }
 
-/** For the scenery's menu, on a phone where nothing has been felt yet. With less motion turned on nothing comes of a shake, so there's none. */
-export function useShakeChoice(): Choice[] {
-  const { say } = useApp(), on = useFeels();
-  if (on || !ask || !matchMedia("(pointer: coarse)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+/**
+ * What turns it on, for the scenery's menu and for Settings, because not everything that's on has scenery. Only on a phone where nothing has been felt yet, and null
+ * everywhere else. With less motion turned on nothing comes of a shake, so there's none. `on` is what it says once that's done.
+ */
+export function useShakeChoice(on: string): (Choice & { run: () => void }) | null {
+  const { say } = useApp(), can = useFeels();
+  if (can || !ask || !matchMedia("(pointer: coarse)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   const no = () => say(`Shaking is still off. To turn it on, close ${installed() ? "this app" : "your browser"}, open it again and choose Allow.`);
-  return [{ label: "Turn on shaking", icon: ICONS.shake, run: () => void ask().then((said) => (said === "granted" ? (felt(), say("Shaking is on. Try it.")) : no()), no) }];
+  return { label: "Turn on shaking", icon: ICONS.shake, run: () => void ask().then((said) => (said === "granted" ? (felt(), say(on)) : no()), no) };
 }
