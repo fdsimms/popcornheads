@@ -133,7 +133,7 @@ export function Groups() {
       {s.people.length > 1 ? (
         <p>To delete {s.group.name}, remove everyone else from it first.</p>
       ) : (
-        <Sure ask={`Delete ${s.group.name}`} warn={`Everything in ${s.group.name} is deleted: the shelf, nights, History and what was said during shows. You can't get it back.`} yes="Delete" no="Keep" onYes={() => void leaveFor(api("POST", "/group/delete"))} />
+        <Sure ask={`Delete ${s.group.name}`} warn={`Everything in ${s.group.name} is deleted: the shelf, dates, History and what was said during shows. You can't get it back.`} yes="Delete" no="Keep" onYes={() => void leaveFor(api("POST", "/group/delete"))} />
       )}
     </section>
   );

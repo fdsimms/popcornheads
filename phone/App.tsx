@@ -115,7 +115,7 @@ export function App() {
     } catch (e) {
       const why = `\n\n(${e instanceof Error ? e.message : String(e)})`;
       if (asked.icon !== undefined) Alert.alert("Couldn't change the icon", `Try again in a moment.${why}`);
-      else Alert.alert("Couldn't put tonight's card on your Lock Screen", `Close Popcornheads and open it again to try once more.${why}`);
+      else Alert.alert("Couldn't put today's card on your Lock Screen", `Close Popcornheads and open it again to try once more.${why}`);
     }
   };
 

@@ -27,7 +27,7 @@ export function Finale({ of }: { of?: string }) {
   const people = s.people.filter((p) => !last.missed.includes(p.id) || p.id in last.ratings);
   const others = last.rated - (mine ? 1 : 0);
   const picking = s.round && s.round.state !== "picked";
-  const next = s.nights.length ? { href: "/nights", text: `Pick nights for ${s.nights[0].of.name}` } : picking ? { href: "/vote", text: "Vote on what's next" } : { href: "/", text: "Back to Now" };
+  const next = s.nights.length ? { href: "/nights", text: `Pick dates for ${s.nights[0].of.name}` } : picking ? { href: "/vote", text: "Vote on what's next" } : { href: "/", text: "Back to Now" };
   return (
     <Page of={t} lay="show">
       <Poster t={t} beside><Flying drop /></Poster>

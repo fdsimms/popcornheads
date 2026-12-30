@@ -15,7 +15,7 @@ export function Instead() {
   if (!n || n.begun) {
     return (
       <Page>
-        <Back title="There's no night to change" />
+        <Back title="There's nothing to change" />
         <main><A href="/" className="btn main">Back to Now</A></main>
       </Page>
     );
@@ -28,7 +28,7 @@ export function Instead() {
     <Page>
       <Back title={`What will you do on ${dayText(n.on, s.today)}?`} />
       <main>
-        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that night.{` ${n.of.name} is on hold until the next night.`}</p>
+        <p>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it. ` : ""}Pick something for that day.{` ${n.of.name} is on hold until next time.`}</p>
         {ideas.length > 0 ? (
           <div className="stack" style={{ margin: "0 -7px" }}>
             {ideas.map((t) => (
@@ -45,7 +45,7 @@ export function Instead() {
             ))}
           </div>
         ) : (
-          <p>Nothing on the shelf takes only one night yet.</p>
+          <p>Nothing on the shelf takes only one session yet.</p>
         )}
         <A href="/add?to=shelf&then=instead" className={`btn${ideas.length ? "" : " main"}`}>Add an idea</A>
         {ideas.length > 0 && <button className="btn main tall" style={{ marginTop: "auto" }} disabled={!on || busy || on.id === n.instead?.id} onClick={save}>{on ? `Do ${on.name}` : "Tap one to pick"}</button>}

@@ -36,7 +36,7 @@ export function ComingUp() {
           </div>
         );
       })}
-      <A href="/nights" className="btn">Pick nights</A>
+      <A href="/nights" className="btn">Pick dates</A>
     </section>
   );
 }

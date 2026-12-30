@@ -849,7 +849,7 @@ export function createApp(deps: Deps) {
   });
   me.post("/cant-come", (c) => {
     const ctx = c.get("ctx");
-    if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the night's ticket.");
+    if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the ticket for that day.");
     guests.cantCome(ctx);
     deps.deliver();
     tellAll(ctx.group.id);

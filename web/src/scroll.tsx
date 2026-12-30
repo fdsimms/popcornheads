@@ -93,7 +93,7 @@ function Unrolled({ mine, close }: { mine: boolean; close: () => void }) {
             })}
           </div>
           <div className="tight">
-            <span>They're gone until the next night starts.</span>
+            <span>They're gone until next time starts.</span>
             <span>You can only use the scroll once.</span>
           </div>
           <button type="button" className="banish" disabled={!chosen || voted} onClick={() => void vote()}>{chosen || voted ? `Vote ${others.find((p) => p.id === picked)?.name} off` : "Pick someone"}</button>

@@ -7,7 +7,7 @@ import type { Title } from "../../shared/types.ts";
 
 /** How far one has got. */
 const farText = (t: Title) =>
-  t.kind === "game" ? (t.watched === 1 ? "1 night so far" : `${t.watched} nights so far`)
+  t.kind === "game" ? (t.watched === 1 ? "1 session so far" : `${t.watched} sessions so far`)
   : t.kind !== "show" ? null
   : t.episodes ? `${t.watched} of ${t.episodes} watched` : `${t.watched} watched`;
 

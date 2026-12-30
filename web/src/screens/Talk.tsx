@@ -73,7 +73,7 @@ function Gone() {
       <Back title="Nothing to read here" />
       <main>
         <p>What everyone says while you watch something together is kept with it. This one isn't here anymore.</p>
-        <A href="/" className="btn main">{s.visit ? "See your night" : "Back to Now"}</A>
+        <A href="/" className="btn main">{s.visit ? "See the details" : "Back to Now"}</A>
       </main>
     </Page>
   );
@@ -93,7 +93,7 @@ function One({ id, episode, back }: { id: string; episode: number | null; back: 
 }
 const Tonight = ({ t, back }: { t: Title; back: string }) => (
   <Page of={t}>
-    <Back title="On tonight" to={back} />
+    <Back title="On today" to={back} />
     <main>
       <p>You can start {t.name} together with everyone.</p>
       <A href="/together" className="btn main">Start together</A>

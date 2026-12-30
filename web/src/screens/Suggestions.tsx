@@ -63,7 +63,7 @@ function Like({ x }: { x: Suggestion }) {
       first={<span className="b">{KIND[x.kind]}</span>}
       under={<LikeActions x={x} />}
     >
-      {x.nights && <span>{`About ${x.nights} ${x.nights === 1 ? "night" : "nights"}`}</span>}
+      {x.nights && <span>{`About ${x.nights} ${x.nights === 1 ? "session" : "sessions"}`}</span>}
       {x.hours && <span>{runtimeText(x.hours)}</span>}
       {x.whereOn && <span>On {x.whereOn}</span>}
       <span>Because you finished {x.because}</span>

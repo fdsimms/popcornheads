@@ -96,7 +96,7 @@ export function addPast(ctx: Ctx, lines: NewTitle[][]): string[] {
 
 function notBooked(ctx: Ctx, t: TitleRow) {
   const night = booked(ctx.db, ctx.group.id).get(t.id);
-  if (night) throw new HttpError(409, `You're doing ${t.name} on ${dayText(night.on_date, ctx.today)}. Change that night first.`);
+  if (night) throw new HttpError(409, `You're doing ${t.name} on ${dayText(night.on_date, ctx.today)}. Change that date first.`);
 }
 
 /** What a vote can be about: everything on the shelf that isn't already set for a night. */
@@ -209,7 +209,7 @@ export function takeBreak(ctx: Ctx, titleId?: string) {
     db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL WHERE id = ?").run(t.id);
     const next = pinned ? titlesIn(db, group.id, "picked")[0] : undefined;
     // With no vote or question about nights to say so, a night that was set is still news.
-    const sayOff = () => off.length && tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The nights you set for ${t.name} are off.`, button: "Take a look", path: "/" });
+    const sayOff = () => off.length && tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, subject: `${t.name} is on a break`, body: `The dates you set for ${t.name} are off.`, button: "Take a look", path: "/" });
     if (next) {
       begin(ctx, next, "now");
       tellNights(ctx, next);
@@ -324,7 +324,7 @@ export function finish(ctx: Ctx, quit = false, titleId?: string) {
         tell(ctx, others(ctx), {
           about: `finale:${t.id}`,
           subject: ended(t).subject,
-          body: `${ended(t).body} Rate it, then say which nights you can start ${fullName(naming(next))}.`,
+          body: `${ended(t).body} Rate it, then say which dates you can start ${fullName(naming(next))}.`,
           button: "Give your rating",
           path: "/finale",
         });
@@ -471,8 +471,8 @@ function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
   tell(ctx, others(ctx), {
     about: `pick:${r.id}:${t.id}`,
     subject: `Next up: ${t.name}`,
-    body: `${what}${where}${prep}${starting ? " Say which nights you can start it." : ""}`,
-    button: starting ? "Pick nights" : "Take a look",
+    body: `${what}${where}${prep}${starting ? " Say which dates you can start it." : ""}`,
+    button: starting ? "Pick dates" : "Take a look",
     path: starting ? "/nights" : "/",
   });
 }
@@ -480,7 +480,7 @@ function choose(ctx: Ctx, r: RoundRow, t: TitleRow, byVote: boolean) {
 /** For the message about a game that was picked: who doesn't have it yet, or else that they should say. */
 function whoNeeds(ctx: Ctx, titleId: string): string {
   const said = copiesText(copiesOf(ctx.db, titleId), everyone(ctx));
-  return said.length ? `${said.join(". ")}.` : "Say whether you have a copy before the first night.";
+  return said.length ? `${said.join(". ")}.` : "Say whether you have a copy before the first session.";
 }
 
 /** Hands this turn to whoever is next. */
@@ -566,7 +566,7 @@ const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
   ctx.db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET can = excluded.can").run(nightId, personId, can ? 1 : 0);
 export const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
 
-const OFF = "That night is off now";
+const OFF = "That date is off now";
 /** Guests get no messages, so when something happens to their night, everyone in the group is told to let them know. `news` is what happened, and `still` is for a night that goes ahead. */
 function tellOfGuests(ctx: Ctx, nights: NightRow[], news: string, { more = "", still = false } = {}) {
   for (const n of nights) {
@@ -589,9 +589,9 @@ function tellNights(ctx: Ctx, t: TitleRow) {
   const ids = askedNights(ctx).filter((n) => n.title_id === t.id).map((n) => n.id).sort();
   tell(ctx, others(ctx), {
     about: `nights:${ids.join()}`,
-    subject: t.watched ? "When's the next night?" : `When do we start ${t.name}?`,
-    body: `${t.watched ? `When can you do the next night of ${t.name}?` : `When can you start ${fullName(naming(t))}?`} Say which nights work.`,
-    button: "Pick nights",
+    subject: t.watched ? "When's the next one?" : `When do we start ${t.name}?`,
+    body: `${t.watched ? `When can you next do ${t.name}?` : `When can you start ${fullName(naming(t))}?`} Say which dates work.`,
+    button: "Pick dates",
     path: "/nights",
   });
 }
@@ -606,18 +606,18 @@ export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false, titl
     const { db, group } = ctx;
     const t = onNow(ctx, titleId);
     const list = Array.isArray(nights) ? nights : [];
-    if (!list.length) throw new HttpError(400, "Pick at least one night.");
-    if (agreed === true && list.length > 1) throw new HttpError(400, "Pick the one night you agreed on.");
+    if (!list.length) throw new HttpError(400, "Pick at least one date.");
+    if (agreed === true && list.length > 1) throw new HttpError(400, "Pick the one date you agreed on.");
     const asked = askedNights(ctx);
     const fresh: { on: string; at: string; episodes: number | null }[] = [];
     for (const n of list) {
-      if (!isDay(n?.on) || !isTime(n?.at)) throw new HttpError(400, "Pick a day and a time for each night.");
+      if (!isDay(n?.on) || !isTime(n?.at)) throw new HttpError(400, "Pick a day and a time for each date.");
       if (instantOf(n.on, n.at, group.tz) <= ctx.now) throw new HttpError(400, `${dayText(n.on, ctx.today)} at ${timeText(n.at)} has already passed.`);
-      if (n.on > addDays(ctx.today, 180)) throw new HttpError(400, "Pick nights in the next six months.");
+      if (n.on > addDays(ctx.today, 180)) throw new HttpError(400, "Pick dates in the next six months.");
       const same = (x: { on: string; at: string }) => x.on === n.on && x.at === n.at;
       if (!fresh.some(same) && !asked.some((a) => a.title_id === t.id && same({ on: a.on_date, at: a.at_time }))) fresh.push({ on: n.on, at: n.at, episodes: episodesFor(n.episodes) });
     }
-    if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} nights to choose from. Take some off first.`);
+    if (asked.length + fresh.length > MOST_NIGHTS) throw new HttpError(400, `That's more than ${MOST_NIGHTS} dates to choose from. Take some off first.`);
     db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     for (const n of fresh) answer(ctx, addNight(ctx, t.id, n.on, n.at, "asked", n.episodes), me(ctx).id, true);
     if (agreed === true) return setNight(ctx, askedNights(ctx).find((n) => n.title_id === t.id && n.on_date === list[0].on && n.at_time === list[0].at)!.id);
@@ -629,7 +629,7 @@ export function suggest(ctx: Ctx, nights: unknown, agreed: unknown = false, titl
 export function planEpisodes(ctx: Ctx, id: string, episodes: unknown) {
   return tx(ctx.db, () => {
     const n = [...askedNights(ctx), ...nightsIn(ctx.db, ctx.group.id, "set")].find((x) => x.id === id);
-    if (!n) throw new HttpError(404, "That night has changed. Check it, then try again.");
+    if (!n) throw new HttpError(404, "That date has changed. Check it, then try again.");
     ctx.db.prepare("UPDATE nights SET episodes = ? WHERE id = ?").run(episodesFor(episodes), id);
   });
 }
@@ -645,7 +645,7 @@ export function removeNight(ctx: Ctx, id: string) {
 
 const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
   const n = (state === "asked" ? askedNights(ctx) : nightsIn(ctx.db, ctx.group.id, state)).find((x) => x.id === id);
-  if (!n) throw new HttpError(404, "That night has changed. Check it, then try again.");
+  if (!n) throw new HttpError(404, "That date has changed. Check it, then try again.");
   return n;
 };
 
@@ -653,7 +653,7 @@ const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
 export function answerNights(ctx: Ctx, answers: unknown) {
   return tx(ctx.db, () => {
     const asked = askedNights(ctx);
-    if (!asked.length) throw new HttpError(409, "There are no nights to answer about. One may be set already.");
+    if (!asked.length) throw new HttpError(409, "There are no dates to answer about. One may be set already.");
     const said = (answers ?? {}) as Record<string, unknown>;
     for (const n of asked) answer(ctx, n.id, me(ctx).id, said[n.id] === true);
     settleNights(ctx);
@@ -680,9 +680,9 @@ function settleNights(ctx: Ctx) {
     if (good) setNight(ctx, good.id);
     else tell(ctx, others(ctx), {
       about: `none:${asked.map((n) => n.id).sort().join()}`,
-      subject: "No night works for everyone yet",
-      body: "Everyone has answered, and no night works for all of you. Suggest another one.",
-      button: "Suggest a night",
+      subject: "No date works for everyone yet",
+      body: "Everyone has answered, and no date works for all of you. Suggest another one.",
+      button: "Suggest a date",
       path: "/nights",
     });
   }
@@ -695,7 +695,7 @@ export function setNight(ctx: Ctx, id: string) {
     const n = nightById(ctx, id, "asked");
     // A night for something else stays, unless this is that same day. And nobody can do two things at once.
     const goes = nightsIn(db, group.id, "set").filter((x) => (x.title_id === n.title_id && !x.instead_id) || (x.on_date === n.on_date && (x.instead_id || x.at_time === n.at_time)));
-    tellOfGuests(ctx, goes, `The next night is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
+    tellOfGuests(ctx, goes, `The next date is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
     for (const x of goes) db.prepare("DELETE FROM nights WHERE id = ?").run(x.id);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND title_id = ? AND id <> ? AND state = 'asked'").run(group.id, n.title_id, id);
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
@@ -713,7 +713,7 @@ export function rsvp(ctx: Ctx, id: string, can: unknown) {
     const before = answersTo(ctx.db, id)[me(ctx).id];
     answer(ctx, id, me(ctx).id, can === true);
     if (can !== true && before !== false) {
-      tell(ctx, others(ctx), { about: `cant:${id}:${me(ctx).id}`, subject: `${me(ctx).name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${me(ctx).name} can't make ${whenText(ctx, n)}.${n.instead_id ? "" : " You can suggest another night, do something else that night, or go ahead without them."}`, button: "Take a look", path: "/" });
+      tell(ctx, others(ctx), { about: `cant:${id}:${me(ctx).id}`, subject: `${me(ctx).name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${me(ctx).name} can't make ${whenText(ctx, n)}.${n.instead_id ? "" : " You can suggest another date, do something else that day, or go ahead without them."}`, button: "Take a look", path: "/" });
     }
   });
 }
@@ -723,7 +723,7 @@ export function cancelNight(ctx: Ctx, id: string) {
     const n = nightById(ctx, id, "set");
     tellOfGuests(ctx, [n], OFF);
     ctx.db.prepare("DELETE FROM nights WHERE id = ?").run(id);
-    tell(ctx, others(ctx), { about: `off:${id}`, subject: `${dayText(n.on_date, ctx.today)} is off`, body: `${me(ctx).name} called off ${whenText(ctx, n)}.`, button: "Suggest a night", path: "/nights" });
+    tell(ctx, others(ctx), { about: `off:${id}`, subject: `${dayText(n.on_date, ctx.today)} is off`, body: `${me(ctx).name} called off ${whenText(ctx, n)}.`, button: "Suggest a date", path: "/nights" });
   });
 }
 
@@ -734,14 +734,14 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "set");
-    if (hasBegun(ctx, n)) throw new HttpError(409, "That night has already started.");
+    if (hasBegun(ctx, n)) throw new HttpError(409, "That one has already started.");
     const was = getTitle(db, group.id, n.title_id);
     const main = was && (was.status === "now" || was.status === "aside") ? was : undefined;
-    if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the night off instead.");
+    if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the date off instead.");
     const t = titleId === null ? null : getTitle(db, group.id, titleId);
     if (t === undefined || (t && t.status !== "shelf")) throw new HttpError(404, "That isn't on the shelf anymore.");
     if (t) mustBeOut(ctx, t);
-    if (t && !oneNight(t)) throw new HttpError(409, `${t.name} takes more than one night. Pick something that takes one.`);
+    if (t && !oneNight(t)) throw new HttpError(409, `${t.name} takes more than one session. Pick something that takes only one.`);
     if ((t?.id ?? null) === n.instead_id) return;
     db.prepare("UPDATE nights SET instead_id = ? WHERE id = ?").run(t?.id ?? null, id);
     // It may have been the only thing someone hadn't voted on.
@@ -750,9 +750,9 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     // Changing it back and forth is news each time, so the time is part of what it's about.
     const about = `instead:${id}:${ctx.now.getTime()}`;
     const day = dayText(n.on_date, ctx.today);
-    tellOfGuests(ctx, [n], `You're doing ${(t ?? main!).name} that night now`, { still: true });
+    tellOfGuests(ctx, [n], `You're doing ${(t ?? main!).name} that day now`, { still: true });
     if (!t) return tell(ctx, others(ctx), { about, subject: `Back to ${main!.name} on ${day}`, body: `You're doing ${fullName(naming(main!))} on ${whenText(ctx, n)} after all.`, button: "Take a look", path: "/", nightId: id });
-    const waits = main ? ` ${main.name} waits until the next night.` : "";
+    const waits = main ? ` ${main.name} waits until next time.` : "";
     const where = t.where_on ? ` It's on ${t.where_on}.` : "";
     tell(ctx, others(ctx).filter((p) => !out.has(p.id)), { about, subject: `${t.name} on ${day}`, body: `You're doing ${t.name}${main ? ` instead of ${main.name}` : ""} on ${whenText(ctx, n)}.${where}${waits}`, button: "Take a look", path: "/", nightId: id });
     tell(ctx, others(ctx).filter((p) => out.has(p.id)), { about, subject: main ? `You won't miss any ${main.name}` : `${t.name} on ${day}`, body: `The others are doing ${t.name} on ${whenText(ctx, n)}.${waits}`, button: "Take a look", path: "/" });
@@ -766,7 +766,7 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
     const { db, group } = ctx;
     const n = nightById(ctx, id, "set");
     const t = getTitle(db, group.id, n.instead_id);
-    if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That night has changed. Check it, then try again.");
+    if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That date has changed. Check it, then try again.");
     if (did === true) {
       db.prepare("UPDATE titles SET status = 'done', finished_on = ? WHERE id = ?").run(n.on_date, t.id);
       db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(id);
@@ -834,7 +834,7 @@ export function editTitle(ctx: Ctx, id: string, b: Record<string, unknown>) {
   const episodes = "episodes" in b ? (b.episodes === null ? null : count(b.episodes, Math.max(1, t.watched), 200)) : t.episodes;
   if (b.episodes != null && episodes === null) throw new HttpError(400, "Pick how many episodes there are, at least as many as you've watched.");
   const perNight = "perNight" in b ? count(b.perNight, 1, 10) : t.per_night;
-  if (perNight === null) throw new HttpError(400, "Pick from 1 to 10 episodes a night.");
+  if (perNight === null) throw new HttpError(400, "Pick from 1 to 10 episodes each time.");
   const nights = "nights" in b ? (b.nights === null ? null : count(b.nights, 1, 100)) : t.set_nights;
   const whereOn = "whereOn" in b ? String(b.whereOn ?? "").trim().slice(0, 40) : t.where_on;
   ctx.db.prepare("UPDATE titles SET episodes = ?, per_night = ?, nights = ?, where_on = ? WHERE id = ?").run(episodes, perNight, nights, whereOn, id);

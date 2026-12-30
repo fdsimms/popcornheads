@@ -339,7 +339,7 @@ function Made({ me, others }: { me: Person; others: Person[] }) {
           <div className="seats">{others.map((p, i) => <span key={p.id} style={{ animationDelay: `${1.05 + i * 0.09}s` }}><Box of={p} size="100%" label={p.name} /></span>)}</div>
           <Edge />
         </div>
-        <div className="under"><button type="button" className="btn main" onClick={() => go("/", true)}>{me.box === GUEST_BOX ? "See the night" : "Go to Now"}</button></div>
+        <div className="under"><button type="button" className="btn main" onClick={() => go("/", true)}>{me.box === GUEST_BOX ? "See the details" : "Go to Now"}</button></div>
       </main>
     </Page>
   );

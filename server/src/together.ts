@@ -51,7 +51,7 @@ export const cantMakeIt = (ctx: Ctx, night: NightRow) => Object.entries(answersT
 function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }) => Play): [Play, Play, NightRow] {
   return tx(ctx.db, () => {
     const on = tonight(ctx);
-    if (!on) throw new HttpError(409, "There's nothing to start together right now. Check the night, then try again.");
+    if (!on) throw new HttpError(409, "There's nothing to start together right now. Check the date, then try again.");
     const before = playOf(ctx, on);
     const p = fn(before, on);
     if (p !== before) {

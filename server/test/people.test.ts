@@ -291,7 +291,7 @@ describe("messages", () => {
     const s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-05", at: "20:00" }] });
     await a.deliver();
     await a.deliver();
-    expect(a.push.sent).toEqual([{ to: "https://push.example/cam", push: { title: "When do we start Low Tide?", body: "When can you start Low Tide, season 1? Say which nights work.", url: `${WEB}/nights` } }]);
+    expect(a.push.sent).toEqual([{ to: "https://push.example/cam", push: { title: "When do we start Low Tide?", body: "When can you start Low Tide, season 1? Say which dates work.", url: `${WEB}/nights` } }]);
     expect(a.mailer.sent.map((m) => [m.to, m.subject])).toEqual([["ben@example.com", "When do we start Low Tide?"]]);
     // The night that's set comes with a calendar event, and the button signs them in.
     await a.Ana.post(`/api/nights/${s.nights[0].id}/set`);
@@ -324,12 +324,12 @@ describe("messages", () => {
     a.go("2026-12-03T15:05:00Z");
     a.remind();
     a.remind();
-    expect(a.told("Cam").slice(before)).toEqual(["Tonight at 8:30 PM"]);
-    expect(a.told("Dee")).not.toContain("Tonight at 8:30 PM");
+    expect(a.told("Cam").slice(before)).toEqual(["Today at 8:30 PM"]);
+    expect(a.told("Dee")).not.toContain("Today at 8:30 PM");
   });
   it("ask about the next night once, when two days have gone by and nobody has", async () => {
     const a = await called();
-    const asked = () => a.told("Cam").filter((x) => x === "When's the next night?").length;
+    const asked = () => a.told("Cam").filter((x) => x === "When's the next one?").length;
     await a.agree();
     a.go("2026-12-04T16:00:00Z");
     await a.Ana.post("/api/progress", { watched: 2 });
