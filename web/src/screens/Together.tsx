@@ -62,7 +62,7 @@ const Plain = ({ t, live, children }: { t: Going; live: boolean; children: React
         {(t.episode || kindText(t.title)) && <span className="b">{t.episode ? `Episode ${t.episode}` : kindText(t.title)}</span>}
       </div>
       {children}
-      {!live && <p className="wait" role="status">Connecting. What's on this screen may be out of date.</p>}
+      {!live && <p className="wait unheard" role="status">Can't connect. What's on this screen may be out of date.</p>}
     </main>
   </Page>
 );
