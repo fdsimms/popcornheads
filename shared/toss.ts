@@ -752,8 +752,8 @@ export class Toss {
     if (what !== "everything" || n !== ENOUGH) return;
     // One after another, or it's all one crash.
     (this.room.scenery?.things ?? []).forEach(({ id }, i) => this.later(i * 0.09, () => void this.touch({ id })));
-    // What fizzes goes off, whoever is holding it.
-    for (const t of this.tubs.values()) if (["champagne", "soda"].includes(t.hand)) this.later(0.25, () => void this.use(t.id));
+    // What fizzes goes off, in your own hand only: nobody can use what somebody else is holding.
+    for (const t of this.tubs.values()) if (t.me && ["champagne", "soda"].includes(t.hand)) this.later(0.25, () => void this.use(t.id));
   }
 
   /** Something that was holding others up may have gone, so nothing stays where it is without checking. */
