@@ -581,6 +581,13 @@ export class Stage {
     this.toss.hop(key);
     this.wake();
   }
+  /** The phone was swung this hard, in g, and this way. Only this phone shows it. */
+  swung(x: number, y: number, what: Parameters<Toss["swung"]>[2]) {
+    this.toss.place(this.room());
+    this.toss.still = less.matches;
+    this.toss.swung(x, y, what);
+    this.wake();
+  }
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
   get calm() {
     return !this.toss.paused && this.toss.settled && !this.tools.busy && !this.ride && !this.hut?.moving;

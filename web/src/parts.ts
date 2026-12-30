@@ -266,6 +266,9 @@ export const smitten = (eye: IdOf<"eyes">) =>
   (eye === "one" ? solid(heartD(60, EY - 1, 10), RED, THIN) + bit(oval(55.6, EY - 5, 2), "#FFDCE9") : pair((x) => solid(heartD(x, EY + 0.4, 7), RED, HAIR) + bit(oval(x - 3, EY - 2.6, 1.4), "#FFDCE9"))) +
   blushing();
 
+/** Somebody whose phone has just been shaken. Their eyes go around (styles.css). */
+export const dazed = (eye: IdOf<"eyes">) => (eye === "one" ? [[60, 1, 1.25] as const] : [[49, -1, 1] as const, [71, 1, 1] as const]).map(([x, s, k]) => turn(`translate(${x} ${EY}) scale(${k}) translate(${-x} ${-EY})`, solid(oval(x, EY, 7.8), CREAM, THIN) + `<g class="dazed${s < 0 ? " other" : ""}">${bit(oval(x, EY, 7), "transparent")}${pen(spiral(x, s), 1.4)}</g>`)).join("");
+
 const frame = (d: string, c: string) => ring(d, c, 0.9);
 const glint = (x: number, y: number) => bit(`M${x} ${y}l3 -6h2.2l-3 6Z`, "#8B7484");
 export const GLASSES: Record<IdOf<"glasses">, (f: Face) => string> = {

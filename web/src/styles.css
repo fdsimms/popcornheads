@@ -319,6 +319,9 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 /* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
 .tosser > .wake { position: absolute; z-index: 1; inset: 0 -8%; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tosser.asleep .box { transform-origin: 18% 60%; animation: dozes 1.7s ease-in-out infinite alternate; }
+.dazed { transform-box: fill-box; transform-origin: center; animation: dazed 0.75s linear infinite; }
+.dazed.other { animation-direction: reverse; }
+@keyframes dazed { to { transform: rotate(1turn); } }
 @keyframes dozes { to { transform: scale(1.045, 0.99); } }
 .snore { animation: snores 3.6s linear infinite; }
 .snore.z1 { animation-delay: -1.2s; }
