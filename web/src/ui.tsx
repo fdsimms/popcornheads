@@ -328,7 +328,7 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
       <span id={id} className="b" style={{ flex: "1 1 8rem" }}>
         {label}
       </span>
-      <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+      <span className="stepper" style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
         <button type="button" className="btn" aria-label="One less" disabled={value <= min} onClick={() => onChange(value - 1)}>
           <Icon d="M5 12h14" size={20} />
         </button>
