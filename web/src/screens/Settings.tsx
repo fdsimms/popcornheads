@@ -8,6 +8,7 @@ import { Box } from "../popcorn.tsx";
 import { useNotifications } from "../notifications.tsx";
 import { A } from "../route.tsx";
 import { Does, Part, Row, Standing, useSamePlace } from "../settingsParts.tsx";
+import { useShakeChoice } from "../shaking.ts";
 import { Back, ICONS, LOGO, Page, useSend } from "../ui.tsx";
 import { hoursText, listText } from "../../../shared/rules.ts";
 
@@ -26,6 +27,7 @@ export function Settings() {
   const icon = useIconRow();
   const groups = useGroups();
   const alerts = useNotifications();
+  const shakes = useShakeChoice("Shaking is on. Try it on Now.");
   const invite = useSend({ text: `Join ${s.group.name}:`, path: s.group.inviteUrl });
   const had = (list: string[] | null | undefined) => (!list ? "Not picked yet" : list.length ? listText(list) : "None");
   return (
@@ -56,6 +58,7 @@ export function Settings() {
           <Part name="The app" whose={<img className="logo" src={LOGO} alt="" />}>
             <Row to="/settings/groups" head="Your groups" now={!groups ? "" : groups.length ? listText([s.group.name, ...groups.map((g) => g.group)]) : "Only this one"} />
             <Row to="/settings/demo" head="Try the demo" now="With pretend people" />
+            {shakes && <Does head={shakes.label} now="Shake your phone, and everything on Now flies about" icon={shakes.icon} onClick={shakes.run} />}
             {installed() && <Does head="Reload" now="If something looks wrong or out of date" icon={ICONS.again} onClick={() => location.reload()} />}
             <Row to="/settings/credits" head="Where the info comes from" />
             <Row to="/settings/out" head="Sign out on this device" />

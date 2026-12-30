@@ -87,7 +87,7 @@ come up at every finale: what's next, and when.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. The pigeon flies back, and coos, pecks and washes in the rain while it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
 - **Shaking the phone** throws all the loose popcorn on Now about. Shake it hard a few times in a row and hats come off, everyone gets dizzy, and what's in the scenery falls over, sways or goes off. Only your own phone shows it.
-  The iPhone app does it from the start. In a browser or from the Home Screen, an iPhone has to be asked first: "Turn on shaking" is in the scenery's menu.
+  The iPhone app does it from the start. In a browser or from the Home Screen, an iPhone has to be asked first: "Turn on shaking" is in the scenery's menu, and in Settings under The app.
 - **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. One that's from a show is under that show's name. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
   The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they

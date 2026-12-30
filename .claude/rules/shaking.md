@@ -17,7 +17,8 @@ paths:
 - **When it counts as a swing is all in `Swings`**, and the iPhone app only passes on what its sensor says (`feel`, `phone/App.tsx`). So how hard or how often it takes can be changed without a new build. The app leaves out what's
   under `MOVES`, which has to stay well below `LEAST`. Readings are without gravity, or tilting the phone would count.
 - **Apple's axes are the other way around from everyone else's** (`WAY`, `web/src/shaking.ts`), in Safari and in the app. Go by `iphone()`, not by whether it has `requestPermission`: Chrome has that as well.
-- **iOS has to be asked before a website can feel anything, and only shows its message after a tap.** So until something has been felt there's "Turn on shaking" in the scenery's menu. The app never has to ask. It's only sent
+- **iOS has to be asked before a website can feel anything, and only shows its message after a tap.** So until something has been felt there's "Turn on shaking" in the scenery's menu, and in Settings,
+  because not everything that's on has scenery. The app never has to ask. It's only sent
   `{ shake }` when it has said that it can (`popcornheadsShakes`), because an older one would take the card down.
 - **iOS would ask to undo typing when the phone is shaken**, on top of all of it. The app turns that off (`PhoneShake.keep`), and there's no setting for it outside of Swift. A website can't.
 - Nothing happens with less motion turned on, under a page that's open, or while the scenery is being changed (`swung`, `web/src/toss.tsx`). The one-time tip about holding your popcornhead doesn't count as open.
