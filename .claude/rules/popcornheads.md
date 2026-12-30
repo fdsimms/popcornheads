@@ -106,5 +106,6 @@ paths:
 - **There's a checklist of what to have drawn before a season starts** (`shared/checklist.ts`, `web/src/screens/Drawings.tsx`; the owner asked for it, 27 December 2026): the set, its title, the scene
   for who won, the prize, the scenery, its reveal ("ways in" in the code, `web/src/ways.ts`; the owner's choice of word, 29 December 2026) and the passed item, with what's there already checked off. It's only for whoever has been in the group longest (`isKeeper`), who's reminded on Now, and by message,
   once a show is picked, has a night or is on (`drawings`), and can open it before that from any show on the shelf. Nothing is checked off by hand: `checklistFor` asks what draws each thing whether it's
-  there. The prize isn't asked for, on Now, by message or in what's copied, until they're halfway through the season (`tooSoon`; the owner's choice,
+  there. They can say they won't add art for a season, and take that back, at the bottom of the checklist (`noDrawings`; that season only, the owner's choice,
+  30 December 2026). The prize isn't asked for, on Now, by message or in what's copied, until they're halfway through the season (`tooSoon`; the owner's choice,
   29 December 2026). So something new that every show gets drawn for it goes in `DRAWINGS` and `checklistFor`, or nobody is reminded to ask for it.
