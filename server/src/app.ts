@@ -1,4 +1,6 @@
 import { Readable } from "node:stream";
+import { createHash } from "node:crypto";
+import { RELOAD } from "../../shared/reload.ts";
 import { changeTest, testingOn } from "./testing.ts";
 import type { ReadableStream } from "node:stream/web";
 import { Hono, type Context } from "hono";
@@ -54,6 +56,9 @@ import { guestView, liveFor, stateFor, talkFor } from "./views.ts";
 import * as wanted from "./wanted.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import type { About, FoundShow, Kind, OtherGroup, SignedIn } from "../../shared/types.ts";
+
+/** The one script written into the page itself. */
+const RELOAD_HASH = `'sha256-${createHash("sha256").update(RELOAD).digest("base64")}'`;
 
 export interface Deps {
   db: DB;
@@ -168,7 +173,7 @@ export function createApp(deps: Deps) {
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
     c.header("X-Frame-Options", "DENY");
-    c.header("Content-Security-Policy", `default-src 'self'; img-src 'self' ${[...PICTURE_HOSTS, ...GIF_HOSTS].join(" ")} data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
+    c.header("Content-Security-Policy", `default-src 'self'; script-src 'self' ${RELOAD_HASH}; img-src 'self' ${[...PICTURE_HOSTS, ...GIF_HOSTS].join(" ")} data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`);
     if (secure) c.header("Strict-Transport-Security", "max-age=31536000");
   });
   const upTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) });
@@ -771,7 +776,7 @@ export function createApp(deps: Deps) {
   change("/questions/:id/look", (ctx, _b, id) => questions.look(ctx, id));
   change("/questions/:id/remove", (ctx, _b, id) => questions.removeQuestion(ctx, id));
   change("/titles/:id/weekly", (ctx, b, id) => weekly.setUp(ctx, id, b));
-  change("/titles/:id/no-drawings", (ctx, _b, id) => weekly.noDrawings(ctx, id));
+  change("/titles/:id/no-drawings", (ctx, b, id) => weekly.noDrawings(ctx, id, b.back));
 
   // Things to wear that people would like drawn
   change("/wanted", (ctx, b) => wanted.suggestWear(ctx, b));
@@ -849,7 +854,7 @@ export function createApp(deps: Deps) {
   });
   me.post("/cant-come", (c) => {
     const ctx = c.get("ctx");
-    if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the night's ticket.");
+    if (!ctx.visit) throw new HttpError(409, "You're in the group. Say you can't make it on the ticket for that day.");
     guests.cantCome(ctx);
     deps.deliver();
     tellAll(ctx.group.id);

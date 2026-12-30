@@ -50,11 +50,11 @@ describe("the card on the night", () => {
     const a = await night();
     await a.go("2026-12-04T00:29:00Z");
     expect((await a.Ana.state()).card).toBeNull();
-    expect(await a.Ana.no("/api/cards")).toBe("There's no night to show a card for right now.");
+    expect(await a.Ana.no("/api/cards")).toBe("There's nothing to show a card for right now.");
     await a.go("2026-12-04T00:30:00Z");
     expect((await a.Ana.state()).card).toBe((await a.Ana.state()).night!.id);
     const c = await a.put(a.Ana);
-    expect(said(c.card.face)).toEqual({ head: "Lantern Hill", sub: "Episode 5 tonight", text: "8:30", button: undefined });
+    expect(said(c.card.face)).toEqual({ head: "Lantern Hill", sub: "Episode 5 today", text: "8:30", button: undefined });
     expect(c.card.next).toEqual({ at: Date.parse("2026-12-04T01:20:00Z") / 1000, face: expect.objectContaining({ head: "Waiting for you and 3 others" }) });
     await a.go("2026-12-04T01:20:00Z");
     expect(said(a.last(c).face)).toEqual({ head: "Waiting for you and 3 others", sub: "Pause episode 5 right at the start", button: "I'm ready" });
@@ -182,7 +182,7 @@ describe("what's kept off it", () => {
     const a = await night();
     a.apple.ready = false;
     expect((await a.Ana.state()).card).toBeNull();
-    expect(await a.Ana.no("/api/cards")).toContain("no night to show a card for");
+    expect(await a.Ana.no("/api/cards")).toContain("nothing to show a card for");
   });
 });
 
@@ -216,7 +216,7 @@ describe("a card's key", () => {
       await end(a);
       await settle();
       expect(a.told(c).at(-1)).toMatchObject({ event: "end" });
-      expect(await a.tap(c, c.card, "ready")).toBe("This card is out of date. Open Popcornheads to see tonight's.");
+      expect(await a.tap(c, c.card, "ready")).toBe("This card is out of date. Open Popcornheads to see today's.");
     }
   });
 });

@@ -42,7 +42,7 @@ export function BusyOthers({ ids }: { ids: string[] }) {
 /** How it is now, for Settings' row. */
 export const calendarText = ({ link, phone }: MyCalendarState) => (link?.failed ? "Couldn't read your calendar link" : phone ? "Connected to your iPhone's calendars" : link ? "Connected with a calendar link" : "Your plans aren't connected");
 
-/** `/settings/calendar`, "Your plans when you pick a night". */
+/** `/settings/calendar`, "Your plans when you pick a date". */
 export function MyCalendar() {
   const { s, act, busy, say } = useApp();
   const { link, phone } = s.calendar;
@@ -64,8 +64,8 @@ export function MyCalendar() {
   };
   return (
     <section className="stack">
-      <h2>Your plans when you pick a night</h2>
-      <p>Connect your calendar to see what you've already got on when you pick a night. Only you see what it is. Everyone else sees that you're busy on nights that are up for answers or set.</p>
+      <h2>Your plans when you pick a date</h2>
+      <p>Connect your calendar to see what you've already got on when you pick a date. Only you see what it is. Everyone else sees that you're busy on dates that are up for answers or set.</p>
       {phone && (
         <>
           <span className="b">Connected to your iPhone's calendars</span>

@@ -203,6 +203,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 a.also.away { flex-wrap: nowrap; text-decoration: none; }
 a.also.away > .tight { flex: 1; }
 a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
+.joining { display: flex; align-items: center; gap: 0.75rem; }
+.joining > .who { display: flex; }
 .going .far { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 0.875rem; }
 /* The show's picture, when there's scenery where it usually is. */
 .going > .poster { --page: var(--soft); height: auto; aspect-ratio: 16 / 9; margin: -1.125rem -1.125rem 0; border-radius: 22px 22px 0 0; }
@@ -276,7 +278,7 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 .late { animation: clears 1s ease-in-out backwards; }
 /* With the fire out it's all dark, so there are no shadows to see, and none are drawn. */
 @property --fire { syntax: "<number>"; inherits: false; initial-value: 1; }
-.unlit :is(.shadows, .nightfall [data-thing], .walled, .cast, .darker) { display: none; }
+.unlit :is(.shadows, .nightfall [data-thing]:not(.skylit [data-thing]), .walled, .cast, .darker) { display: none; }
 .wavers { animation: wavers 1.7s step-end infinite; }
 .wobbles, .cast > svg { animation: wobbles 1.7s step-end infinite; }
 @keyframes wavers { 0% { transform: none; } 9% { transform: scale(1.018); } 21% { transform: scale(0.99); } 34% { transform: scale(1.03); } 45% { transform: scale(1.006); } 58% { transform: scale(1.024); } 71% { transform: scale(0.984); } 86% { transform: scale(1.012); } }
@@ -286,6 +288,9 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 .poster[data-exiled] .moonless { transform: scale(0); }
 /* A popcornhead's shadow, from its feet. */
 .cast { position: absolute; inset: 0; opacity: calc(0.5 * var(--lit) * var(--fire, 1)); transform-origin: 50% 96%; transform: matrix(1, 0, calc(-1 * var(--along)), calc(-1 * var(--toward)), 0, 0); animation: clears 1.8s ease-in-out backwards; }
+/* The shadows that a flare casts, which are only there while it burns (skylight.ts). They don't flicker. */
+.skylit, .skycast { display: none; }
+.cast.skycast, .skycast > svg, .skylit .wobbles { animation: none; }
 /* And the side of them that's turned away from the fire (shading.tsx). */
 .darker { opacity: calc((0.24 + 0.26 * var(--lit)) * var(--fire, 1)); animation: clears 1.8s ease-in-out backwards; }
 :is(.cast, .darker).dimming { animation: dims 1.8s ease-in-out both; }
@@ -447,8 +452,8 @@ main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-ra
 /* `--raised` is how much higher somebody is with shoes on, out of the 156 of their drawing (`raisedBy`, shared/outfit.ts). */
 .tosser, .spot { --raised: 0; --higher: calc(var(--raised) / 156 * 100%); }
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.tosser > :first-child, .tosser > .cast + div { transform-origin: 50% 96%; }
-.tosser > .cast + div { position: relative; }
+.tosser > :first-child, .tosser > .cast + div:not(.cast) { transform-origin: 50% 96%; }
+.tosser > .cast + div:not(.cast) { position: relative; }
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: calc(52.5% + var(--higher)); height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
 .tosser > .use { position: absolute; z-index: 1; left: 0; right: -14%; top: calc(47.5% - var(--higher)); bottom: 0; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -643,7 +648,7 @@ button.quote::after { content: ""; position: absolute; inset: -0.4rem -0.4rem -0
 .quote > .box { flex: none; }
 .quote > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .puff.yours .quote { background: color-mix(in srgb, var(--main) 78%, #fff); }
-.edited { display: block; margin-top: 0.1rem; font-size: 0.8125rem; line-height: 1.3; }
+.edited, .sending { display: block; margin-top: 0.1rem; font-size: 0.8125rem; line-height: 1.3; }
 /* Only an emoji, or up to three: big, and with nothing around it. In a reply it's still in a bubble, with what it's to. */
 .puff.emoji:not(:has(.quote)) { padding: 0.35rem 0.6rem 0.1rem; color: var(--ink); }
 .puff.emoji:not(:has(.quote)) > svg { display: none; }
@@ -745,7 +750,7 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .do > button.red { color: #b3122d; }
 @keyframes over { 0% { opacity: 0; } }
 /* Only when it's taking a while. */
-.puff.going > * { animation: going 0.2s 0.6s forwards; }
+.puff.is-going > * { animation: going 0.2s 0.6s forwards; }
 .retry { margin-bottom: -0.5rem; font-size: 0.9375rem; }
 .lost { position: absolute; z-index: 2; top: 0; left: 50%; translate: -50%; width: max-content; max-width: 100%; border-radius: 999px; background: var(--soft); border: 3px solid var(--page); padding: 0.3rem 0.9rem; font-size: 0.875rem; font-weight: 600; text-align: center; }
 .newest { position: absolute; z-index: 2; right: 0.25rem; bottom: 0.5rem; gap: 0.35rem; min-width: 2.75rem; padding: 0.4rem 0.75rem; border: 3px solid var(--page); }
@@ -1127,6 +1132,9 @@ main.loose { gap: 2.5rem; }
 .rows > div + div:not(.opened) { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .rows > div:not(.opened) > :is(a, button):not(.btn) { flex: 1 1 9rem; min-width: 0; align-self: stretch; margin-right: -1rem; padding: 0.7rem 1rem 0.7rem 1.125rem; display: flex; align-items: center; gap: 0.875rem; border: 0; border-radius: 22px; background: none; text-align: left; text-decoration: none; cursor: pointer; }
 .rows > div:not(.opened) > :is(a, button):not(.btn):focus-visible { outline-offset: -4px; }
+/* With a mark before the words (`Goes`), they drop under it when there isn't room, and the arrow stays put. */
+.rows > div:not(.opened) > a:has(> .mark) { position: relative; flex-wrap: wrap; align-content: center; padding-left: 0.875rem; padding-right: 2.5rem; }
+.rows > div > a:has(> .mark) > svg:last-child { position: absolute; right: 0.875rem; top: calc(50% - 10px); }
 .rows > div > .box:first-child, .rows > div > .lines:first-child { margin-left: 1.125rem; }
 /* The room over it is for a hat. */
 .rows .box { margin-block: 1.1rem 0.7rem; }
@@ -1201,15 +1209,20 @@ main.loose { gap: 2.5rem; }
 /* With large text, or on a small phone, there's less stage: how it answers is left out, the buttons lose what they can do without, and it moves over from under them. */
 @container mirror (max-height: 18rem) { .moods .box { display: none; } .moods > button { padding: 0.45rem 0; } }
 @container mirror (max-height: 18rem) or (max-width: 24rem) { .undo { padding: 0; width: 2.75rem; justify-content: center; } .undo > span { position: absolute; clip-path: inset(50%); } }
-/* The words for all three only fit on a wide one. On a phone, saving is a hanger beside Undo, so nothing is over the middle, where a tall hat goes. */
-@container mirror (max-width: 31rem) { .keep { padding: 0; width: 2.75rem; justify-content: center; } .keep > span { position: absolute; clip-path: inset(50%); } }
-@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
+/* The words for all three only fit on a wide one. On a phone, saving goes under Undo with its words, so nothing is over the middle, where a tall hat
+ * goes (the owner's choice, 30 December 2026, over a hanger alone, and over the words in the top row beside an Undo that's only its arrow). */
+@container mirror (max-width: 31rem) { .keep { position: absolute; left: 0; top: 3.25rem; } }
+.keep i { font-style: normal; }
+/* Too narrow for the icon as well, or with large text even for both words. */
+@container mirror (max-width: 21rem) { .keep { padding: 0 0.8rem; } .keep > svg { display: none; } }
+@container mirror (max-width: 17rem) { .keep { left: auto; right: 0; } .keep i { display: none; } }
+@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; left: auto; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
 @container mirror (max-width: 21rem) or ((max-width: 25rem) and (max-height: 18rem)) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
-/* Too narrow for the whole row, so saving goes under it. */
-@container mirror (max-width: 19.5rem) { .keep { position: absolute; right: 0; top: 3.25rem; } }
 @container mirror (max-width: 15rem) { .pill:last-child { padding: 0 0.5rem; width: min-content; white-space: normal; line-height: 1.15; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. The corners are narrow beside a box that big, so the name goes under it. */
-@container mirror (min-height: 22rem) { .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+@container mirror (min-height: 22rem) { .keep { position: static; } .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+/* A tall one in a narrow column, where saving is in the top row: Surprise me gives up its icon to make room. */
+@container mirror (min-height: 22rem) and (max-width: 23rem) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 .kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scroll-padding-inline: 0.5rem; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
@@ -1520,12 +1533,14 @@ button.band { cursor: pointer; }
 .parchment .keeps { align-self: center; font: inherit; font-weight: 700; }
 .unrolled :focus-visible { outline: 3px solid #2b1020; outline-offset: 2px; }
 .unrolled h2:focus-visible { outline: none; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(5.5rem + env(safe-area-inset-bottom)); width: min(calc(100% - 2rem), 31rem); background: #2b1020; color: #ffefc9; border: 2px solid #ffefc9; border-radius: 22px; padding: 0.625rem 0.5rem 0.625rem 1.125rem; display: flex; align-items: center; gap: 0.75rem; z-index: 5; }
+.toast { position: fixed; left: 0; right: 0; margin-inline: auto; bottom: calc(5.5rem + env(safe-area-inset-bottom)); width: min(calc(100% - 2rem), 31rem); background: #2b1020; color: #ffefc9; border: 2px solid #ffefc9; border-radius: 22px; padding: 0.625rem 0.5rem 0.625rem 1.125rem; display: flex; align-items: center; gap: 0.75rem; z-index: 5; }
 .toast span { flex: 1; font-weight: 700; }
 /* The toast is dark whatever the page is, so its button is light. */
 .toast button { flex: none; background: #ffefc9; color: #2b1020; }
 .toast :focus-visible { outline-color: #ffefc9; }
 .wait { opacity: 0; animation: show 0.2s 0.4s forwards; }
+/* A connection is often gone for a moment and back by itself, so it isn't said right away. */
+.wait.unheard { animation-delay: 4s; }
 /* What there is to have drawn for a show (screens/Drawings.tsx). */
 .to-draw { display: flex; flex-direction: column; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .to-draw > li { display: flex; align-items: flex-start; gap: 0.75rem; }
@@ -2112,6 +2127,14 @@ main.titled { gap: 1.9rem; }
 /* Pictures from somewhere else (arriving.tsx). */
 img.fades:not(.in) { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) { img.fades { transition: opacity 0.25s; } }
+
+/* What opens in front of you (comings.ts does it for lists). */
+@media (prefers-reduced-motion: no-preference) {
+  .note.opens, .toast { animation: opens 0.24s cubic-bezier(0.3, 1.45, 0.6, 1); }
+  /* The last reaction on something is seen leaving before the button does. */
+  .reacts { transition: opacity 0.2s 0.25s; }
+}
+@keyframes opens { from { opacity: 0; scale: 0.9; } }
 
 /* What's there while something loads: see waiting.tsx. */
 .wait-line { display: flex; align-items: center; gap: 0.75rem; }

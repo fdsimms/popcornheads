@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LIGHTS } from "../../shared/daylight.ts";
 import { standsAt, WAYS_OUT } from "../../shared/exile.ts";
-import { BODY, DARKEST, awayBy, clearAt, darkBy, darkOn, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, reaches, ringsAt, shadeOn, walledOff, wallOf } from "../../shared/firelight.ts";
+import { BODY, DARKEST, awayBy, clearAt, darkBy, darkOn, fireIn, inLight, isClear, isPast, liesBy, lightOf, loomsBy, reaches, ringsAt, shadeOn, skyLean, skyOf, walledOff, wallOf } from "../../shared/firelight.ts";
 import { type BackgroundId, HOME, LASTS, type Placed, THINGS, fresh } from "../../shared/scenery.ts";
 import { CAMP, MOONS } from "../../web/src/camp.ts";
 import { outlineOf } from "../../web/src/draw.ts";
@@ -166,5 +166,22 @@ describe("the moon", () => {
       expect(Math.abs(x - stands)).toBeLessThan(80);
       expect(y).toBeLessThan(foot);
     }
+  });
+});
+
+describe("a flare in the sky", () => {
+  it("is nothing once it has burned out", () => {
+    expect(skyOf([])).toBeNull();
+    expect(skyOf([{ x: 10, y: 10, left: 0 }])).toBeNull();
+  });
+  it("is between the ones that burn, more toward the brighter one", () => {
+    expect(skyOf([{ x: 0, y: 100, left: 1 }, { x: 100, y: 200, left: 0.25 }])).toEqual({ x: 20, y: 120, left: 1 });
+  });
+  it("casts shadows away from itself, longer the lower it is, and only so long", () => {
+    expect(skyLean(-100, 300)).toBeGreaterThan(0);
+    expect(skyLean(100, 300)).toBeLessThan(0);
+    expect(skyLean(-100, 150)).toBeGreaterThan(skyLean(-100, 300));
+    expect(skyLean(-4000, 100)).toBe(1.8);
+    expect(skyLean(100, -50)).toBe(skyLean(100, 60));
   });
 });

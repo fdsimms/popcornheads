@@ -240,7 +240,7 @@ export function moveCamp(toss: Toss, el: HTMLElement, k: number) {
   let sails = { x: 0, y: 0, turn: 0 }, big = 1;
   const tips = rockAt(toss.stirredFor("canoe")) + toss.wind.near * (Math.sin(toss.wind.t * 5.3) * 2.6 + Math.sin(toss.wind.t * 8.9) * 1.1), tip = (tips * Math.PI) / 180;
   // With the fire out there are no shadows to move (firelight.tsx).
-  for (const thing of el.querySelectorAll<SVGElement>(toss.burning ? "[data-thing]" : "[data-thing]:not(.nightfall *, .shadows *)")) {
+  for (const thing of el.querySelectorAll<SVGElement>(toss.burning ? "[data-thing]" : "[data-thing]:not(.nightfall *, .shadows *), .skylit [data-thing]")) {
     const id = thing.dataset.thing as ThingId, { burning } = toss;
     if (id !== "campfire" || burning === 1) poseThing(thing, id, toss.stirredFor(id), without(toss.furniture.away(id), blownBy(toss, thing)));
     else {

@@ -1062,6 +1062,29 @@ it("something new grows past its own size and back to it", () => {
   expect([popIn(0) < 0.2, popIn(0.15) > 1.1, popIn(0.3), popIn(1e6)]).toEqual([true, true, 1, 1]);
 });
 
+it("everything that can be held does something", () => {
+  expect(PARTS.hand.map((h) => h.id).filter((id) => id !== "none" && trickOf(id) === "raise")).toEqual([]);
+});
+
+describe("a wand, a gold goblet, a room key and a ticket", () => {
+  it("each say what happened, and the wand and the goblet reach everybody else", () => {
+    for (const [hand, word] of [["wand", "Ting!"], ["goblet", "Cheers!"], ["gold-key", "Click!"], ["ticket", "Rip!"]] as const) {
+      const { t, said, run, rest, box } = start([hand]);
+      t.use("front/ana");
+      run(WHEN[trickOf(hand)] + 0.1);
+      expect(said.words).toContain(word);
+      if (hand === "goblet") expect(box("front/ben").act?.trick).toBe("raise");
+      if (hand === "wand") {
+        let awed = false;
+        run(1.5, () => (awed ||= box("front/dee").aweTill > 0));
+        expect(awed).toBe(true);
+      }
+      expect(rest()).toBeLessThan(8);
+      expect(said.hits).toBe(0);
+    }
+  });
+});
+
 describe("the Just-married goblets", () => {
   const MARRIED = "just-married";
   /** Everything there is of the big heart. */

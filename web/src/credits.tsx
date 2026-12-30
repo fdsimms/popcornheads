@@ -57,6 +57,7 @@ const HOP = [{ transform: "none" }, { transform: "scale(1.08, 0.88)", offset: 0.
  * the end (`data-who`, and `data-of` on each box). With less motion turned on it's a page to read, and Skip is how to go on.
  */
 function useRoll(done: () => void) {
+  const [ended, setEnded] = useState(false);
   const all = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (calm()) return;
@@ -64,15 +65,23 @@ function useRoll(done: () => void) {
     // How far it has gone when something is in the middle. It's worked out here because Safari may not say what's on the screen while it's moving.
     const far = (el: HTMLElement) => page.clientHeight / 2 + el.offsetTop + el.offsetHeight / 2;
     const end = far(roll.querySelector<HTMLElement>(".end")!);
-    const rolling = roll.animate([{ transform: "none" }, { transform: `translateY(${-end}px)` }], { duration: end / pace, endDelay: HOLD, fill: "forwards" });
-    rolling.onfinish = done;
+    const rolling = roll.animate([{ transform: "none" }, { transform: `translateY(${-end}px)` }], { duration: end / pace, fill: "forwards" });
+    // The hold is a timer, never the animation's `endDelay`: WebKit stops checking on an animation once it has stopped moving, so it never says it's over.
+    let hold: number | undefined;
+    rolling.onfinish = () => {
+      setEnded(true);
+      hold = window.setTimeout(done, HOLD);
+    };
     const hops = [...roll.querySelectorAll<HTMLElement>("[data-who]")].flatMap((el) =>
       el.dataset.who!.split(" ").flatMap((id, i) => page.querySelector(`[data-of="${id}"] > .box`)?.animate(HOP, { duration: 620, iterations: 2, easing: "ease-out", delay: far(el) / pace + i * 60 }) ?? []),
     );
-    return () => [rolling, ...hops].forEach((x) => x.cancel());
+    return () => {
+      clearTimeout(hold);
+      [rolling, ...hops].forEach((x) => x.cancel());
+    };
     // Once: what's asked for again while it rolls doesn't start it over.
   }, []);
-  return all;
+  return { all, ended };
 }
 
 function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
@@ -80,7 +89,7 @@ function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
   const { title: t, episode } = talk;
   const who = useMemo(() => cast(talk.lines, me.id).flatMap((id) => person(id) ?? []), [talk.lines, me.id, person]);
   const awards = useMemo(() => credits(talk.lines, clockText), [talk.lines]);
-  const all = useRoll(done), show = showFor(t), places = seats(who.length);
+  const { all, ended } = useRoll(done), show = showFor(t), places = seats(who.length);
   // What isn't about a person is in the lighter of these, because the line around it closes up dark letters. It's never the color of the page's title, which
   // can be as yellow as somebody's box.
   const { ink, soft } = lookOf(t), light = hexToLch(soft).l > hexToLch(ink).l ? soft : ink;
@@ -114,7 +123,7 @@ function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
           </p>
           <h2 className="end" data-who={who.map((p) => p.id).join(" ")}><Sticker color={light} size="5rem * var(--k)" lines={["The", "end"]}>The end</Sticker></h2>
         </div>
-        <button type="button" className="btn small skip" onClick={done}>Skip</button>
+        {!ended && <button type="button" className="btn small skip" onClick={done}>Skip</button>}
       </div>
     </Page>
   );

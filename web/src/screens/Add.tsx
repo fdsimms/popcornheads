@@ -102,9 +102,9 @@ function Takes({ hours }: { hours: number }) {
   return (
     <Facts
       rows={[
-        ["Length", <span className="b">About {nights} {nights === 1 ? "night" : "nights"}</span>],
+        ["Length", <span className="b">About {nights} {nights === 1 ? "session" : "sessions"}</span>],
         ["To beat", `About ${hoursText(hours)}`],
-        ["A night", hoursText(s.group.nightMinutes / 60)],
+        ["A session", hoursText(s.group.nightMinutes / 60)],
       ]}
     />
   );
@@ -248,7 +248,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
             {show && shown != null && <SeasonAbout key={shown} season={shown} text={list.find((x) => x.number === shown)?.about ?? ""} />}
             {show && to === "now" && <Stepper label="Episodes watched so far" value={watched} min={0} max={Math.max(0, (episodes ?? 200) - 1)} onChange={setWatched} />}
             {f.kind === "game" && to !== "past" && !tonight && f.hours != null && <Takes hours={f.hours} />}
-            {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many nights will it take?" hint={to === "shelf" ? "With 1, you can also do it on a night someone can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
+            {f.kind === "game" && to !== "past" && !tonight && f.hours == null && <Field label="About how many sessions will the game take?" hint={to === "shelf" ? "With 1, you can also play on a day someone else can't make." : undefined} optional>{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={100} value={nights} onChange={(e) => setNights(e.target.value)} placeholder="e.g. 5" />}</Field>}
             {to !== "past" && f.kind === "game" && <PlayOn value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && (f.kind === "show" || f.kind === "movie") && <WhereOnPick value={whereOn} onChange={setWhereOn} />}
             {to !== "past" && f.kind === "other" && <Field label="Where" optional>{(id) => <input id={id} value={whereOn} onChange={(e) => setWhereOn(e.target.value)} placeholder="e.g. On our video call" maxLength={40} />}</Field>}

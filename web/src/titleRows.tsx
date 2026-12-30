@@ -3,12 +3,25 @@ import { WhatAbout } from "./about.tsx";
 import { useApp } from "./app.tsx";
 import { seasonText } from "./found.tsx";
 import { WhereForm, useCopy, useMissing } from "./have.tsx";
+import { Mark } from "./prompt.tsx";
+import { A } from "./route.tsx";
 import { Said, useTapped } from "./settingsParts.tsx";
 import { ICONS, Icon } from "./ui.tsx";
 import type { ShowMore, Title } from "../../shared/types.ts";
 
 // The rows on the page for one show, game or movie: what there is to know about it and what can be changed, on cards like the ones in Settings (the
 // owner's choice, 29 December 2026, over tiles with the answers in big letters, and over one card where every number waits for a tap). They go in `Rows`.
+
+/** One that opens a page, with a mark before its words. */
+export const Goes = ({ to, mark, head, now }: { to: string; mark: string; head: string; now?: string | string[] }) => (
+  <div>
+    <A href={to}>
+      <Mark d={mark} />
+      <Said head={head} now={now} />
+      <Icon d={ICONS.next} size={20} />
+    </A>
+  </div>
+);
 
 /** One that only says something. */
 export const Says = ({ head, now }: { head: string; now: string | string[] }) => <div><Said head={head} now={now} /></div>;

@@ -37,8 +37,8 @@ export function Together() {
       <Page>
         <Back title="Nothing to start right now" />
         <main>
-          <p>{s.group.ownCountdown ? "On the day of a night, everyone can get ready here, count down together and press play." : "On the day of a night, everyone can get the same countdown here and press play at the same time."}</p>
-          <A href="/" className="btn main">{s.visit ? "See your night" : "Back to Now"}</A>
+          <p>{s.group.ownCountdown ? "On the day of a date, everyone can get ready here, count down together and press play." : "On the day of a date, everyone can get the same countdown here and press play at the same time."}</p>
+          <A href="/" className="btn main">{s.visit ? "See the details" : "Back to Now"}</A>
           {!DEMO && !s.visit && <OpenDemo label="Try with pretend people" />}
         </main>
       </Page>
@@ -63,7 +63,7 @@ const Plain = ({ t, live, children }: { t: Going; live: boolean; children: React
         {(t.episode || kindText(t.title)) && <span className="b">{t.episode ? `Episode ${t.episode}` : kindText(t.title)}</span>}
       </div>
       {children}
-      {!live && <p className="wait" role="status">Connecting. What's on this screen may be out of date.</p>}
+      {!live && <p className="wait unheard" role="status">Can't connect. What's on this screen may be out of date.</p>}
     </main>
   </Page>
 );
@@ -94,7 +94,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
           </div>
         )}
         {!t.position && t.by && <span className="b">{name(t.by)} {t.ownCountdown ? "paused at the start." : "stopped the countdown."}</span>}
-        {cant && <p>You can't make it tonight. When you watch {what} later, what everyone said will be here. If you can after all, tap I'm ready.</p>}
+        {cant && <p>You can't make it today. When you watch {what} later, what everyone said will be here. If you can after all, tap I'm ready.</p>}
         <p>{t.position ? `Go to ${at} on your TV and leave it paused.` : `Open ${what} on your TV and pause it right at the start.`} Pick up your remote, then tap I'm ready.</p>
       </div>
       <Stage
@@ -268,7 +268,7 @@ function Cant({ what }: { what: string }) {
   const night = s.coming.find((n) => n.id === s.together?.night);
   return (
     <div className="stack">
-      <h3>You can't make it tonight</h3>
+      <h3>You can't make it today</h3>
       <p>When you watch {what} later, what everyone said will be here, at the minute they said it.</p>
       {night?.answers[s.me.id] === false && <button className="btn" disabled={busy} onClick={() => void act(`/nights/${night.id}/rsvp`, { can: true })}>I can make it after all</button>}
     </div>

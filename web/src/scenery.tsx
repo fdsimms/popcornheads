@@ -1,3 +1,4 @@
+import { fadeOut } from "./comings.ts";
 import { type CSSProperties, Fragment, type KeyboardEvent, type PointerEvent as Press, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "./app.tsx";
 import { Art } from "./art.tsx";
@@ -316,7 +317,7 @@ export function InScenery({ of: { place, background, light, setLight, things, fr
   const shadowOf = (p: Placed) => <Shadow key={`${p.id} shadow`} p={p} {...lit} />;
   // Nobody is ever in the dark themselves, so while somebody is in there it's behind them, with every shadow. Each thing from there on has its own.
   const from = stay ? Math.min(split, firstLit(behind)) : firstLit(behind);
-  const dark = <Dark key="dark" {...lit} canoe={canoe && { p: canoe, k: moored!.k }} sea />;
+  const dark = <Dark key="dark" {...lit} canoe={canoe && { p: canoe, k: moored!.k }} sea sky />;
   const layer = (which: Placed[], what: "far" | "near" | "back" | "front") => {
     const all = which.map((p) => {
       const { size, place } = placed(p), { name, half, tall } = thingFor(p.id);
@@ -450,7 +451,7 @@ export function Handling({ p, of: { pick, change } }: { p: Placed; of: Scenery }
   return (
     <>
       {p.id !== "camp-sign" && <button type="button" className="btn" onClick={() => change(p.id, { ...p, flip: !p.flip }, "now")}>Turn around</button>}
-      <button type="button" className="btn" onClick={() => (change(p.id, null, "now"), pick(null))}>Remove</button>
+      <button type="button" className="btn" onClick={() => fadeOut(document.querySelector(`[data-thing="${p.id}"]`), () => (change(p.id, null, "now"), pick(null)), false)}>Remove</button>
     </>
   );
 }

@@ -87,7 +87,7 @@ export function useRide(): Rides {
   const went = useCallback((has: Has, done: boolean) => {
     // Right away, because where they're drawn changes with it in the same frame.
     flushSync(() => setRiding((r) => (r && !done ? { ...r, ...has } : null)));
-    if (done && now?.leg === "leaves") say(`${now.who === me ? "You're" : `${name(now.who)} is`} on the island until the next night starts.`);
+    if (done && now?.leg === "leaves") say(`${now.who === me ? "You're" : `${name(now.who)} is`} on the island until next time starts.`);
   }, [now?.leg, now?.who, me, say]);
   return { now: now ?? (was ? { ...was, ...beginsWith("away"), leg: "away", since: 0 } : null), went };
 }
@@ -164,5 +164,5 @@ export function Passing({ rides: { now }, background, light }: { rides: Rides; b
 export function VotedOff() {
   const { s, name } = useApp(), x = s.exile;
   if (!x) return null;
-  return <div className="tight"><span className="b">{name(x.by)} voted {x.who === s.me.id ? "you" : name(x.who)} off the island</span><span>Back when the next night starts</span></div>;
+  return <div className="tight"><span className="b">{name(x.by)} voted {x.who === s.me.id ? "you" : name(x.who)} off the island</span><span>Back when next time starts</span></div>;
 }
