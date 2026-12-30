@@ -108,7 +108,7 @@ describe("popcorn thrown while others have the app open", () => {
     expect(await a.Ana.no("/api/popcorn/throw", { thrown: [piece(a.ids.Ana, { hit: how, blocked: true })] })).toContain("someone else");
     await Promise.all([ben.close(), cam.close()]);
   });
-  it("sees what somebody is holding do the same everywhere, whoever taps it", async () => {
+  it("sees what somebody is holding do the same everywhere, when they tap it", async () => {
     const a = await setup();
     const [ana, ben] = [await open(a.Ana), await open(a.Ben)];
     await ana.sent(), await ben.sent();
@@ -130,14 +130,16 @@ describe("popcorn thrown while others have the app open", () => {
       expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], used: { ...on, hand: "bow-and-arrow", ...said }, saved: null }]);
     }
     await hold("torch");
-    // Cam taps what Ben is holding, and says it's something else.
-    await a.Cam.post("/api/popcorn/use", { ...on, row: "night", on: false, hand: "remote" });
-    for (const x of [ana, ben]) expect(await x.sent()).toEqual([{ by: a.ids.Cam, thrown: [], used: { of: a.ids.Ben, row: "night", on: false, hand: "torch" }, saved: null }]);
+    // What it is comes from the server, whatever the phone says.
+    await a.Ben.post("/api/popcorn/use", { ...on, row: "night", on: false, hand: "remote" });
+    expect(await ana.sent()).toEqual([{ by: a.ids.Ben, thrown: [], used: { of: a.ids.Ben, row: "night", on: false, hand: "torch" }, saved: null }]);
+    // Nobody can use what somebody else is holding.
+    for (const of of [a.ids.Ben, "nobody"]) expect(await a.Cam.no("/api/popcorn/use", { ...on, of })).toBe("You can only use what you're holding.");
+    expect(await ana.sent()).toEqual([]);
     expect((await a.Ben.state()).hits).toEqual([]);
     await hold("none");
-    expect(await a.Cam.no("/api/popcorn/use", on)).toBe("Ben isn't holding anything.");
-    expect(await a.Cam.no("/api/popcorn/use", { ...on, of: "nobody" })).toBe("That person isn't here anymore.");
-    for (const x of [{}, { ...on, of: 4 }, { ...on, row: "x".repeat(21) }, { ...on, on: "yes" }]) expect(await a.Cam.no("/api/popcorn/use", x)).toBe("Tap what somebody is holding.");
+    expect(await a.Ben.no("/api/popcorn/use", on)).toBe("You aren't holding anything.");
+    for (const x of [{}, { ...on, of: 4 }, { ...on, row: "x".repeat(21) }, { ...on, on: "yes" }]) expect(await a.Cam.no("/api/popcorn/use", x)).toBe("Tap what you're holding.");
     expect(await ana.sent()).toEqual([]);
     expect((await a.device().call("POST", "/api/popcorn/use", on)).status).toBe(401);
     await Promise.all([ana.close(), ben.close()]);

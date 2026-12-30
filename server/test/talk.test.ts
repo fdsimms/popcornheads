@@ -961,30 +961,30 @@ describe("a night", () => {
       return { ...a, line, sent, urls: () => urls };
     };
 
-    it("are only replies during a show, once that person's own TV gets there", async () => {
+    it("are every message during a show, once that person's own TV gets there", async () => {
       const a = await quiet();
       await a.begin(10 * MIN);
       await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
       const first = await a.line(a.Cam, "Who is that");
-      expect(await a.sent()).toEqual([]);
+      expect(await a.sent()).toEqual(["Ana: Cam, on episode 5: Who is that", "Ben: Cam, on episode 5: Who is that", "Dee: Cam, on episode 5: Who is that"]);
       a.wait(1000);
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         await a.line(a.Ana, "Her sister", first);
-        // Cam's TV isn't there yet, and saying that there's something would be a clue as well.
+        // Cam's TV isn't there yet (Dee watches on it too), and saying that there's something would be a clue as well.
         vi.advanceTimersByTime(9_990);
-        expect(await a.sent()).toEqual([]);
+        expect(await a.sent()).toEqual(["Ben: Ana, on episode 5: Her sister"]);
         a.wait(10_000);
         vi.advanceTimersByTime(20);
       } finally {
         vi.useRealTimers();
       }
-      expect(await a.sent()).toEqual(["Cam: Ana replied to you: Her sister"]);
+      expect(await a.sent()).toEqual(["Cam: Ana replied to you: Her sister", "Dee: Ana, on episode 5: Her sister"]);
       expect(a.urls()).toEqual([`${WEB}/together`]);
-      // Once, and nobody hears about answering themselves.
+      // Once, and nobody hears about what they said themselves.
       a.wait(60_000);
       await a.line(a.Cam, "Oh right", first);
-      expect(await a.sent()).toEqual([]);
+      expect((await a.sent()).filter((x) => x.startsWith("Cam:"))).toEqual([]);
       // It's no use by email.
       await a.deliver();
       expect(a.mailer.sent.map((m) => m.subject).filter((x) => x.includes("replied"))).toEqual([]);
@@ -994,17 +994,20 @@ describe("a night", () => {
       const a = await quiet();
       await a.begin(10 * MIN);
       const first = await a.line(a.Cam, "Who is that");
+      await a.sent();
+      /** What Cam is sent. */
+      const cams = async () => (await a.sent()).filter((x) => x.startsWith("Cam:"));
       const cam = await a.listen(a.Cam);
       await cam.next();
       await a.line(a.Ana, "Her sister", first);
       expect((await cam.next()).lines).toMatchObject([{ words: "Her sister" }]);
       await cam.close();
       await new Promise((done) => setTimeout(done, 5));
-      expect(await a.sent()).toEqual([]);
+      expect(await cams()).toEqual([]);
       // Having another one open doesn't count.
       const other = await a.listen(a.Cam, { ...a.ep, episode: 4 });
       await a.line(a.Ana, "Or her twin", first);
-      expect(await a.sent()).toEqual(["Cam: Ana replied to you: Or her twin"]);
+      expect(await cams()).toEqual(["Cam: Ana replied to you: Or her twin"]);
       await other.close();
       await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
       const wrong = await a.line(a.Ana, "It's her mom", first), typo = await a.line(a.Ben, "Hre mom", first);
@@ -1012,13 +1015,24 @@ describe("a night", () => {
       await a.Ben.post("/api/talk/edit", { ...a.ep, id: typo, words: "Her mom" });
       a.wait(10_000);
       await a.Dee.post("/api/talk/throw", { ...a.ep, pieces: 1 });
-      expect(await a.sent()).toEqual(["Cam: Ben replied to you: Her mom"]);
+      expect(await cams()).toEqual(["Cam: Ben replied to you: Her mom"]);
+    });
+
+    it("don't pile up for somebody who missed the night", async () => {
+      const a = await quiet();
+      await a.Dee.post(`/api/nights/${(await a.Dee.state()).night!.id}/rsvp`, { can: false });
+      await a.begin(10 * MIN);
+      await a.sent();
+      await a.line(a.Ana, "Who is that");
+      expect((await a.sent()).map((x) => x.split(":")[0])).toEqual(["Ben", "Cam"]);
+      expect(a.db.prepare("SELECT COUNT(*) AS n FROM pings WHERE person_id = ?").get(a.ids.Dee)).toEqual({ n: 0 });
     });
 
     it("are everything after the end, for whoever has finished it", async () => {
       const a = await quiet();
       await a.begin(40 * MIN);
       const first = await a.line(a.Cam, "Who is that");
+      await a.sent();
       // One tap is for a home.
       await a.Ana.post("/api/talk/seen", a.ep);
       const re = await a.line(a.Ana, "That ending", first);
@@ -1035,14 +1049,16 @@ describe("a night", () => {
       const c = await quiet();
       await c.begin(40 * MIN);
       const asked = await c.line(c.Cam, "Who is that");
+      await c.sent();
       await c.Cam.post("/api/talk/place", { ...c.ep, position: 20 * MIN });
       await c.line(c.Ana, "Her sister", asked);
       c.wait(2 * MIN);
       await c.Cam.post("/api/talk/seen", c.ep);
-      expect([await c.sent(), c.db.prepare("SELECT COUNT(*) AS n FROM pings").get()]).toEqual([[], { n: 0 }]);
+      expect((await c.sent()).filter((x) => x.startsWith("Cam:"))).toEqual([]);
+      expect(c.db.prepare("SELECT COUNT(*) AS n FROM pings WHERE person_id = ?").get(c.ids.Cam)).toEqual({ n: 0 });
       // One from somebody who's still watching comes right away.
       await c.line(c.Ana, "Or her twin", asked);
-      expect(await c.sent()).toEqual(["Cam: Ana replied to you: Or her twin"]);
+      expect((await c.sent()).filter((x) => x.startsWith("Cam:"))).toEqual(["Cam: Ana replied to you: Or her twin"]);
       // Not to somebody in the middle of another one.
       await a.Ben.post("/api/talk/alone", { ...a.ep, episode: 4 });
       await a.line(a.Dee, "Ready for six");
@@ -1058,11 +1074,11 @@ describe("a night", () => {
       await a.begin(10 * MIN);
       const theirs = await a.line(riley, "Who is that"), first = await a.line(a.Cam, "Good question");
       await a.line(a.Ana, "Her sister", theirs);
-      expect(a.db.prepare("SELECT COUNT(*) AS n FROM pings").get()).toEqual({ n: 0 });
-      expect(await a.sent()).toEqual([]);
+      // A guest gets none, and what they say is sent like anyone's.
+      expect((await a.sent()).filter((x) => x.startsWith("Cam:"))).toEqual(["Cam: Ana, on episode 5: Her sister", "Cam: Riley, on episode 5: Who is that"]);
       expect((await a.Cam.post("/api/me", { pingReplies: false })).me.pings).toEqual({ replies: false, after: true });
       await a.line(riley, "Not her sister", first);
-      expect(await a.sent()).toEqual([]);
+      expect((await a.sent()).filter((x) => x.startsWith("Cam:"))).toEqual([]);
       expect((await a.Ben.post("/api/me", { pingAfter: false })).me.pings).toEqual({ replies: true, after: false });
       await a.Ana.post("/api/talk/seen", a.ep);
       await a.Cam.post("/api/talk/seen", a.ep);
@@ -1088,7 +1104,7 @@ describe("a night", () => {
       expect(a.db.prepare("SELECT test FROM iphones").get()).toEqual({ test: 1 });
       // It's somebody else's now.
       await a.Dee.post("/api/push/on", { iphone });
-      expect([(await a.Cam.state()).me.pushOn, (await a.Dee.state()).me.pushOn, await say("Her twin")]).toEqual([false, true, []]);
+      expect([(await a.Cam.state()).me.pushOn, (await a.Dee.state()).me.pushOn, await say("Her twin")]).toEqual([false, true, [[iphone, "Her twin"]]]);
       await a.Cam.post("/api/push/off", { iphone });
       expect((await a.Dee.state()).me.pushOn).toBe(true);
       await a.Cam.post("/api/push/on", { iphone });

@@ -495,6 +495,13 @@ body:has(.beside) { -webkit-user-select: none; user-select: none; -webkit-touch-
 .holding-from > .band { padding: 0; overflow: hidden; border-width: 2.5px; border-radius: 13px; margin-bottom: 0.15rem; }
 .holding-from .title { display: block; height: auto; }
 .things svg { width: min(2.5rem, 50px); height: min(2.5rem, 50px); max-width: 88%; }
+.holding .dress { padding-top: 0.3rem; background: var(--paper); }
+.holding .dress > .btn { background: var(--paper-soft); color: inherit; }
+/* It's always in sight where there's height for it. On a short screen, or with large text, it would leave no room for the things, so it's at their end. */
+@media (min-height: 38rem) {
+  .holding .dress { position: sticky; bottom: 0; z-index: 1; }
+  .holding .wardrobe { scroll-padding-bottom: 3.5rem; }
+}
 .holding.tip { width: max-content; max-width: min(19rem, 100% - 1.5rem); flex-flow: row wrap; align-items: center; gap: 0.4rem 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; line-height: 1.3; }
 .holding.tip > span { flex: 1 1 11rem; }
 .holding.tip > .btn { flex: none; margin-left: auto; background: var(--paper-soft); color: inherit; }
@@ -614,6 +621,9 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .stage > ol { flex: none; list-style: none; margin: 0; padding: 2.25rem 0 0.75rem; display: flex; flex-direction: column; align-items: flex-start; }
 .stage > ol:empty { padding: 0; }
 .hush { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; padding: 1rem 2rem; }
+/* On the chat it says what there is to do and then goes, or it's in front of the scenery until somebody says something. */
+.page.talk .hush { animation: hushed 0.6s 8s forwards; }
+@keyframes hushed { to { opacity: 0; visibility: hidden; } }
 /* While everyone gets ready it takes only the room it needs, until somebody says something. */
 .page:not(.talk) .show:not(.talking) :is(.stage, .hush) { position: static; }
 .page:not(.talk) .hush { padding: 0 0 0.75rem; }

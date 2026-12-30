@@ -8,7 +8,7 @@ import { Reveal, canReveal } from "../reveal.tsx";
 import { A, go } from "../route.tsx";
 import { Back, ICONS, Icon, Name, Page, People, Poster, Sure, title } from "../ui.tsx";
 import { prizeWords } from "../../../shared/kinds.ts";
-import { allRight, isSaved, locksText, nobodyText, offBy, putFor, scoreText, sendOf, toldOf } from "../../../shared/questions.ts";
+import { allRight, closesText, isSaved, nobodyText, offBy, putFor, scoreText, sendOf, startsText, toldOf } from "../../../shared/questions.ts";
 import { isFew, wonText } from "../../../shared/reveal.ts";
 import { dayText, listText } from "../../../shared/rules.ts";
 import type { Question as Asked, Person, Title } from "../../../shared/types.ts";
@@ -87,7 +87,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
       {q.prize && <PrizeLine t={t} head={`${prize.win} to win this`} text={prize.tie} />}
       <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not guessed")} />
       <button className="btn main tall" disabled={busy || !body || same} onClick={() => void save()}>{q.mine ? (same ? "Your guess is saved" : "Change my guess") : "Save my guess"}</button>
-      <p>You can change it until guesses lock {locksText(t.kind, q.locks)}. Nobody sees yours until then.</p>
+      <p>You can change it until {startsText(t.kind, q.locks)}. Nobody sees yours until then.</p>
       {!q.weekly && (q.by === s.me.id || !q.by) && <Remove q={q} back={back} />}
     </>
   );
@@ -368,7 +368,7 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
       return [how, ...(q.won ? [] : [due ? seeText(q, due, item) : `${q.kind === "own" ? "The" : "It's a tie, and the"} voting isn't over`])];
     }
     if (q.answered) return [q.mine && q.kind !== "own" ? "See if you were right" : "See what happened"];
-    const locks = q.locked ? "Nobody has said what happened yet" : `Locks ${locksText(t.kind, q.locks)}`;
+    const locks = q.locked ? "Nobody has said what happened yet" : closesText(t.kind, q.locks);
     const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
     return q.season ? ["The whole season", ...mine] : mine;
   };
