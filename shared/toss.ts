@@ -10,6 +10,7 @@ import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { listText } from "./rules.ts";
 import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
+import { Shake } from "./shake.ts";
 import { isFlat, pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
@@ -56,12 +57,6 @@ const FASTEST = 2600;
 const FLICK = 55;
 /** How fast a piece on the tabs hops for each pixel the page moves, and the fastest, which is too slow to pop a kernel. */
 const JOLT = 22, HIGHEST_JOLT = 520;
-/** How fast one swing of the phone sends what's loose the other way, for each g of it, how much of that also goes up off the tabs, and the fastest anything gets, in pixels a second. */
-const SWUNG = 430, LEAPT = 0.75, WILDEST = 1750;
-/** How hard a swing has to be to do more than move what's loose, in g, how many of those in a row knock hats off and set the scenery going, and how long between two still counts as in a row, in seconds. */
-const HARD = 1.4, ENOUGH = 4, IN_A_ROW = 0.6;
-/** How long everybody is dizzy after that, in seconds, and how much of a full box can jump out: never more, or it would look like another answer. */
-const DIZZY = 2.2, SPILLS = 1 / 3;
 /** Let go faster than this, it's thrown, and slower it's only dropped. */
 const THROW = 600;
 /** Faster than this in a hand, it hits what it comes to. Slower it's only being taken somewhere, and goes in front of everyone on the way. */
@@ -499,6 +494,8 @@ export interface Hooks {
   sparks?: (x: number, y: number, ux: number, uy: number) => void;
   /** Something burned up here. */
   ash?: (x: number, y: number) => void;
+  /** The phone is being shaken, which wakes whoever is in the lean-to, or gets them out of there. Answers whether somebody is still in it. */
+  wakes?: () => boolean;
   /** Something for whoever is looking to feel: what hits their own box, a hat they knock off, and what comes of a tap of theirs. */
   feel?: (tap: Tap) => void;
   random?: () => number;
@@ -556,6 +553,8 @@ export class Toss {
   bubbly: Bubbly;
   /** What the sofa and the bar cart do. */
   furniture: Furniture;
+  /** What shaking the phone does. */
+  quake: Shake;
   wind = new Wind(this);
   /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
   farOff: string | null = null;
@@ -572,6 +571,7 @@ export class Toss {
     this.paris = new Paris(this, hooks);
     this.bubbly = new Bubbly(this, hooks);
     this.furniture = new Furniture(this, hooks);
+    this.quake = new Shake(this, hooks);
   }
 
   /**
@@ -703,57 +703,6 @@ export class Toss {
       b.spin += this.between(-0.02, 0.02) * up;
       Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: true });
     }
-  }
-
-  /** The swings of the phone so far in this shake, and when the last one was. */
-  private swings = { n: 0, at: -9 };
-  /**
-   * The phone was swung: `x` and `y` are how hard, in g, and which way on the screen. What's loose stays behind, so it goes the other way. `what` is how
-   * much of the page feels it.
-   */
-  swung(x: number, y: number, what: "popcorn" | "everyone" | "everything") {
-    const hard = Math.hypot(x, y);
-    if (this.still || this.paused) return;
-    for (const b of this.bits) {
-      if (b.held || b.going || b.beak || b.to !== null) continue;
-      const lying = b.on !== null, much = this.between(0.65, 1.1) * SWUNG;
-      b.vx = clamp(b.vx * 0.5 - x * much, -WILDEST, WILDEST);
-      b.vy = clamp((lying ? 0 : b.vy * 0.6) - y * much - (lying ? hard * LEAPT * much : 0), -WILDEST, WILDEST);
-      b.spin = this.between(-6, 6) * hard;
-      Object.assign(b, { on: null, calm: 0, awake: 0, thrown: false, jolted: b.jolted || lying, up: b.up || lying });
-    }
-    for (const { loose: l } of [...[...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()]), ...this.offTree.values()]) {
-      if (!l || l.back || l.hop || l.home || l.cling || l.race || l.kept) continue;
-      const lying = l.on !== null;
-      Object.assign(l, { on: null, lain: 0, vx: clamp(l.vx * 0.5 - x * SWUNG * 0.7, -WILDEST, WILDEST), vy: (lying ? 0 : l.vy * 0.6) - y * SWUNG * 0.7 - (lying ? hard * 220 : 0), spin: this.between(-7, 7) });
-    }
-    if (what === "popcorn") return;
-    for (const t of this.tubs.values()) {
-      t.rockV -= x * this.between(2.2, 3.2);
-      t.squashV += y * 3 + hard * 1.2;
-      t.hat.nudge(-x * 1.6);
-    }
-    if (hard < HARD) return;
-    this.swings = { n: this.clock - this.swings.at < IN_A_ROW ? this.swings.n + 1 : 1, at: this.clock };
-    const { n } = this.swings;
-    for (const t of this.tubs.values()) {
-      t.ouchTill = Math.max(t.ouchTill, this.clock + 0.2);
-      if (n >= ENOUGH - 1) t.dizzyTill = this.clock + DIZZY;
-      if (t.mood === "in" && n % 2 && t.pile.pieces.length > t.pile.whole * (1 - SPILLS)) {
-        const p = t.pile.nearest(60 - x * 14 + this.between(-20, 20), 0), b = p && this.pluck(t, p.id);
-        if (b) Object.assign(b, { vx: -x * this.between(180, 320), vy: -this.between(620, 900), spin: this.between(-12, 12), jolted: true, past: t.id });
-      }
-      if (n !== ENOUGH) continue;
-      const { at, turn } = this.hatAt(t);
-      if (t.hat.on && t.hat.knock(at, turn, t.spot.k, [-x * 260, -this.between(620, 860), -Math.sign(x || 1) * this.between(6, 11)])) t.stale = true;
-      const crabs = crabsOn(t.covered, t.mood, t.pile.pieces).filter((c) => !t.crabs.has(c.id));
-      for (const c of crabs) this.letGo(t, c, -x * 300);
-    }
-    if (what !== "everything" || n !== ENOUGH) return;
-    // One after another, or it's all one crash.
-    (this.room.scenery?.things ?? []).forEach(({ id }, i) => this.later(i * 0.09, () => void this.touch({ id })));
-    // What fizzes goes off, in your own hand only: nobody can use what somebody else is holding.
-    for (const t of this.tubs.values()) if (t.me && ["champagne", "soda"].includes(t.hand)) this.later(0.25, () => void this.use(t.id));
   }
 
   /** Something that was holding others up may have gone, so nothing stays where it is without checking. */
@@ -2567,6 +2516,19 @@ export class Toss {
   blowOut(id: string, way: number) {
     const t = this.tubs.get(id), p = t?.pile.nearest(60 + way * this.between(4, 20), 0), b = p && this.pluck(t!, p.id);
     if (b) Object.assign(b, { vx: way * this.between(150, 340), vy: -this.between(260, 460), spin: way * this.between(6, 14), jolted: true });
+  }
+  /** The same when the phone is shaken (shake.ts), going this fast. */
+  shakeOut(t: Tub, way: number, v: [vx: number, vy: number, spin: number]) {
+    const p = t.pile.nearest(60 + way * this.between(4, 34), 0), b = p && this.pluck(t, p.id);
+    if (b) Object.assign(b, { vx: v[0], vy: v[1], spin: v[2], jolted: true, past: t.id });
+  }
+  /** Every crab that's still holding on lets go of this box. */
+  shakeCrabs(t: Tub, vx: number) {
+    for (const c of crabsOn(t.covered, t.mood, t.pile.pieces)) if (!t.crabs.has(c.id)) this.letGo(t, c, vx);
+  }
+  /** Every hat and crab that has come off, wherever it is. */
+  get off(): Loose[] {
+    return [...[...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()]), ...this.offTree.values()].flatMap(({ loose }) => loose ?? []);
   }
   /** Everyone's eyes go to this place for a moment. */
   watch(x: number, y: number) {

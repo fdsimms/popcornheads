@@ -110,6 +110,7 @@ The rules about one area are in `.claude/rules/`, one file each. Each loads when
 | `throwing-popcorn.md` | Popcorn, hats and tools on Now, what's in a hand and what a tap on it does, idle faces |
 | `scenery.md` | The scenery, its backgrounds and light, unveiling, rain, the lean-to, the ride to the island |
 | `race.md` | The race to the supply drop |
+| `shaking.md` | What shaking the phone does, and how that's felt |
 | `stickers.md` | Stickers on a show's picture |
 
 A new rule about one area goes in its file, and a new file gets `paths:` and a row here. This file is for rules that cut across the app.
