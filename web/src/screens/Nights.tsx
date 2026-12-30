@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Answering } from "../answer.tsx";
 import { useApp } from "../app.tsx";
 import { BusyOthers, Clashes, ConnectCalendar } from "../conflicts.tsx";
 import { Guests, untold } from "../guests.tsx";
@@ -92,7 +93,7 @@ function Answer() {
           <h2>{title(t)}</h2>
           <div className="nights">{s.nights.filter((n) => n.of.id === t.id).map((n) => {
             const mine = n.answers[s.me.id];
-            const say = (can: boolean) => () => void act(`/nights/${n.id}/answer`, { can });
+            const say = (can: boolean) => void act(`/nights/${n.id}/answer`, { can });
             const goes = s.coming.filter((x) => (x.of.id === t.id && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at)));
             return (
               <Ticket
@@ -107,11 +108,8 @@ function Answer() {
                   </div>
                 }
               >
-                <div className="row">
-                  <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={say(true)} aria-label={`I can make ${when(n, s.today)}`}>I can make it</button>
-                  <button className="btn" aria-pressed={mine === false} disabled={busy} onClick={say(false)} aria-label={`I can't make ${when(n, s.today)}`}>I can't</button>
-                </div>
-                <People mood={(p) => moodFor(n.answers[p.id])} said={(p) => (n.answers[p.id] === undefined ? "No answer:" : n.answers[p.id] ? "Can make it:" : "Can't make it:")} />
+                <People mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
+                <Answering mine={mine} busy={busy} yes="I can make it" no="I can't" when={when(n, s.today)} say={say} />
                 {mine !== undefined && <Episodes t={t} value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
                 <div className="bar">
                   <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.${untold(goes, s.today)}`} yes="Set this night" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />

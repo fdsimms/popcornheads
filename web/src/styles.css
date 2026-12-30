@@ -908,6 +908,8 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
 .ticket .btn, .ticket .link { background: var(--paper-soft); }
 .ticket .btn[aria-pressed="true"] { background: var(--on-paper); color: var(--paper); }
 .ticket .btn.main { background: var(--main); color: var(--on-main); }
+/* Changing an answer that's been given: there to find, without asking to be tapped. */
+.ticket .link.change { align-self: center; background: none; text-decoration: underline; font-weight: 600; }
 /* As wide for either answer, so nothing moves when it's tapped. */
 .ticket .can { min-width: 9.75rem; padding: 0.5rem 0.75rem; font-size: 1rem; }
 .ticket .note { background: var(--paper-soft); }

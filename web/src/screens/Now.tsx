@@ -3,6 +3,7 @@ import { DRAWINGS } from "../../../shared/checklist.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { A, DEMO } from "../route.tsx";
+import { Answering } from "../answer.tsx";
 import { MyFace } from "../face.tsx";
 import { AlsoOn } from "../alsoOn.tsx";
 import { ComingUp, nextNight } from "../coming.tsx";
@@ -296,14 +297,7 @@ function NextNight() {
       }
     >
       <TossPeople mood={(p) => moodFor(n.answers[p.id])} word={(p) => (n.answers[p.id] === undefined ? "No answer" : n.answers[p.id] ? "In" : "Can't")} />
-      <div className="row">
-        <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: true })}>
-          {mine === true ? "You're in" : "I'm in"}
-        </button>
-        <button className="btn" aria-pressed={mine === false} disabled={busy} onClick={() => void act(`/nights/${n.id}/rsvp`, { can: false })}>
-          {mine === false ? "You can't make it" : "Can't make it"}
-        </button>
-      </div>
+      <Answering mine={mine} busy={busy} yes="I'm in" no="Can't make it" say={(can) => void act(`/nights/${n.id}/rsvp`, { can })} />
       <Guests night={n.id} on={n.on} at={n.at} guests={n.guests} url={n.guestUrl} what={title(n.instead ?? n.of)} begun={false} />
       {n.instead ? (
         <>
