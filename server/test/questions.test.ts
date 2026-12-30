@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
-import { type Guessed, MOST_OPEN, allRight, closest, dueOn, isRight, lastLock, linesOf, locksText, picksFrom, rightOf, twice, votedFor, votersOn } from "../../shared/questions.ts";
+import { type Guessed, MOST_OPEN, allRight, closest, dueOn, isRight, lastLock, linesOf, locksText, picksFrom, rightOf, startsText, twice, votedFor, votersOn } from "../../shared/questions.ts";
 import type { Volley } from "../../shared/thrown.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard, Question, State } from "../../shared/types.ts";
@@ -28,6 +28,7 @@ describe("what counts as right", () => {
   });
   it("says when it locks in the words for what it is", () => {
     expect([locksText("show", 10), locksText("game", 3), locksText("movie", 1), locksText("other", 1)]).toEqual(["before episode 10", "before night 3", "before it starts", "before it starts"]);
+    expect([startsText("show", 10), startsText("game", 3), startsText("movie", 1), startsText("other", 1)]).toEqual(["episode 10 starts", "night 3 starts", "the movie starts", "it starts"]);
     expect([lastLock({ kind: "show", episodes: 12, nights: null }), lastLock({ kind: "show", episodes: null, nights: null }), lastLock({ kind: "game", episodes: null, nights: 4 }), lastLock({ kind: "movie", episodes: null, nights: 1 })]).toEqual([12, null, null, 1]);
   });
 });
@@ -250,7 +251,7 @@ describe("what happened", () => {
     const a = await asked();
     await a.guess(a.Ben, RIGHT);
     await a.guess(a.Cam, [0, 1]);
-    expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: RIGHT })).toBe("Guesses are still open. They lock before episode 7.");
+    expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: RIGHT })).toBe("Guesses are still open. They close when episode 7 starts.");
     expect(await a.Dee.no(`/api/questions/${a.id}/look`)).toBe("Nobody has said what happened yet.");
     await a.log(7);
     expect(await a.Dee.no(`/api/questions/${a.id}/answer`, { picks: "x" })).toBe("Pick everything that happened.");

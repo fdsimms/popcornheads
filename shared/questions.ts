@@ -158,6 +158,9 @@ export const VOTE_DAYS = 3;
 const unitOf = (kind: Kind) => (kind === "show" ? "episode" : kind === "game" ? "night" : null);
 /** "before episode 10". */
 export const locksText = (kind: Kind, locks: number) => (unitOf(kind) ? `before ${unitOf(kind)} ${locks}` : "before it starts");
+/** "episode 10 starts": when guesses close, or what to guess before. */
+export const startsText = (kind: Kind, locks: number) => `${unitOf(kind) ? `${unitOf(kind)} ${locks}` : kind === "movie" ? "the movie" : "it"} starts`;
+export const closesText = (kind: Kind, locks: number) => `Guesses close when ${startsText(kind, locks)}`;
 /** "Episode 10 has started." */
 export const startedText = (kind: Kind, locks: number) => (unitOf(kind) ? `${unitOf(kind) === "night" ? "Night" : "Episode"} ${locks} has started.` : "It has started.");
 /** The last thing a question can lock before, or null when nobody knows how many there are. */
