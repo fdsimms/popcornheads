@@ -177,7 +177,7 @@ function Gifs({ pick, busy, close }: { pick: (gif: Gif) => void; busy: boolean; 
         <input type="search" aria-label="Search GIFs" placeholder="Search KLIPY" autoComplete="off" enterKeyHint="search" maxLength={50} value={query} onMouseDown={(e) => e.stopPropagation()} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" className="link" onClick={close}>Close</button>
       </div>
-      {wrong ? <p role="alert">{wrong}</p> : !found ? <p role="status">Looking…</p> : !found.length ? <p>No GIFs for that.</p> : (
+      {wrong ? <p role="alert">{wrong}</p> : !found ? <p role="status">Loading GIFs…</p> : !found.length ? <p>{query.trim() ? "No GIFs for that." : "No GIFs right now."}</p> : (
         <div className="gifs" onMouseDown={keepTyping}>
           {found.map((g) => (
             <button key={g.url} type="button" disabled={busy} onClick={() => pick(g)}><Arriving src={g.preview} alt={g.title || "GIF"} width={g.w} height={g.h} loading="lazy" /></button>
