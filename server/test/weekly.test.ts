@@ -97,16 +97,18 @@ describe("weekly questions", () => {
     expect(await a.holds(a.Ana)).toEqual(["Dee"]);
     expect(a.at(await a.Ana.state(), 6, rose).weekly!.gone).toEqual([]);
   });
-  it("can be tapped only by and for people who see who has it", async () => {
+  it("can be tapped only by whoever has it", async () => {
     const a = await weekly();
     await a.guess(a.Dee, 5, [2]);
     await a.log(5);
     await a.say(a.Ana, 5, [2]);
     const dee = (await a.Ana.state()).people.find((p) => p.name === "Dee")!.id;
     const tap = { of: dee, row: "front", on: true, left: true };
-    await a.Ana.post("/api/popcorn/use", tap);
-    // Ben hasn't looked, so to him there's nothing there.
-    expect(await a.Ben.no("/api/popcorn/use", tap)).toContain("doesn't have it");
+    // Until they've looked, there's nothing on their own screen to tap.
+    expect(await a.Dee.no("/api/popcorn/use", tap)).toContain("don't have that");
+    await a.look(a.Dee, 5);
+    await a.Dee.post("/api/popcorn/use", tap);
+    expect(await a.Ana.no("/api/popcorn/use", tap)).toBe("You can only use what you're holding.");
   });
   it("send no messages", async () => {
     const a = await weekly();
