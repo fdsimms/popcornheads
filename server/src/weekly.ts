@@ -211,10 +211,12 @@ export function remind(ctx: Ctx) {
     }
   }
 }
-/** Nothing to draw for this one. */
-export function noDrawings(ctx: Ctx, titleId: string) {
+/** What whoever gets the reminder has said they won't add art for. */
+export const noArt = (ctx: Ctx) => (ctx.db.prepare("SELECT id FROM titles WHERE group_id = ? AND no_drawings = 1").all(ctx.group.id) as { id: string }[]).map((x) => x.id);
+/** They won't add art for this one (one season of a show: the owner's choice, 30 December 2026, over every season of it), or with `back`, they will after all. */
+export function noDrawings(ctx: Ctx, titleId: string, back: unknown) {
   const t = getTitle(ctx.db, ctx.group.id, titleId);
   if (!t) throw new HttpError(404, "That isn't here anymore.");
-  if (!isKeeper(ctx, ctx.me!.id)) throw new HttpError(403, "Only whoever gets the reminder can turn it off.");
-  ctx.db.prepare("UPDATE titles SET no_drawings = 1 WHERE id = ?").run(t.id);
+  if (!isKeeper(ctx, ctx.me!.id)) throw new HttpError(403, "Only whoever gets the reminder can change that.");
+  ctx.db.prepare("UPDATE titles SET no_drawings = ? WHERE id = ?").run(back === true ? 0 : 1, t.id);
 }

@@ -87,7 +87,7 @@ export function Weekly({ id, at, back }: { id: string; at?: string; back: string
 }
 /** What there is to do with the ones that do something. */
 const ItemDoes = ({ item }: { item: ItemId }) =>
-  item === "scroll" ? <p>They can vote someone off the island with it, until the next night starts.</p> : item === "outlast" ? <p>It's a fire starter you can tap to throw sparks.</p> : null;
+  item === "scroll" ? <p>They can vote someone off the island with it, until next time starts.</p> : item === "outlast" ? <p>It's a fire starter you can tap to throw sparks.</p> : null;
 
 /** Writing one, or changing it. */
 function Edit({ t, item, was, start, asked, back, onSave, onRemove }: { t: Title; item: ItemId; was: WeeklyAsk | null; start: WeeklyAsk; asked: string[]; back: string; onSave: (a: WeeklyAsk) => void; onRemove: () => void }) {

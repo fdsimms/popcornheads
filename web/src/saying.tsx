@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { useAttach } from "./attach.tsx";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Replying } from "./answers.tsx";
@@ -49,8 +50,9 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
     write("");
   };
   const attach = useAttach(talk);
+  const comings = useComings();
   return (
-    <div className="say" onMouseDown={keepTyping}>
+    <div ref={comings} className="say" onMouseDown={keepTyping}>
       {!editing && attach.panel}
       {about && <Replying about={about} stop={stop} />}
       <form onSubmit={(e) => (e.preventDefault(), say())}>

@@ -205,7 +205,7 @@ describe("nights", () => {
     for (const n of [a.Ben, a.Cam]) await n.post("/api/nights/answers", { answers: { [s.nights[0].id]: true } });
     s = await a.Dee.post("/api/nights/answers", { answers: {} });
     expect(s.night).toBeNull();
-    expect(a.told("Ana").at(-1)).toBe("No night works for everyone yet");
+    expect(a.told("Ana").at(-1)).toBe("No date works for everyone yet");
     // They can go ahead with it anyway.
     s = await a.Ana.post(`/api/nights/${s.nights[0].id}/set`);
     expect(s.night).toMatchObject({ on: "2026-12-05" });
@@ -246,7 +246,7 @@ describe("nights", () => {
   it("sets one they've agreed on without asking, and only one", async () => {
     const a = await planned();
     const nights = [{ on: "2026-12-05", at: "20:00" }, { on: "2026-12-06", at: "20:00" }];
-    expect(await a.Ana.no("/api/nights", { nights, agreed: true })).toBe("Pick the one night you agreed on.");
+    expect(await a.Ana.no("/api/nights", { nights, agreed: true })).toBe("Pick the one date you agreed on.");
     // Even when everyone was already being asked about it.
     await a.Ben.post("/api/nights", { nights });
     const s = await a.Ana.post("/api/nights", { nights: [nights[1]], agreed: true });

@@ -22,13 +22,13 @@ export function Try() {
         <People mood={() => "in"} />
         <div className="stack">
           <p>{listText([...them, ...s.guests].map((p) => p.name))} aren't real, and neither is what you're watching. They do their part by themselves.</p>
-          {s.guests.length > 0 && <p>{s.guests[0].name} is a guest, who's only there tonight.</p>}
+          {s.guests.length > 0 && <p>{s.guests[0].name} is a guest, who's only there today.</p>}
           <p>Nobody in your group sees anything you do here.</p>
           <p>You don't need a TV. When you're asked about yours, pretend.</p>
         </div>
         <section className="prompts">
           {s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} head="Watch an episode together" text="Talk, react, throw popcorn, pause, and stop for ads" />}
-          {missed && <Prompt href={talk(missed)} left={<Mark d={ICONS.talk} />} head="Catch up on a night you missed" text="What they said shows up at the right minute" />}
+          {missed && <Prompt href={talk(missed)} left={<Mark d={ICONS.talk} />} head="Catch up on one you missed" text="What they said shows up at the right minute" />}
           {seen && <Prompt href={talk(seen)} left={<Mark d={ICONS.history} />} head="Read back what everyone said" text="And find out whose guess was right" />}
           {prize && <Prompt href={questionPath(prize, "/try")} left={<Mark d={ICONS.star} />} head={prize.vote ? "Vote on who gets a prize" : prize.answered ? "See if you won a prize" : prize.locked ? "See what everyone guessed" : "Guess what happens and win a prize"} text={prize.words} />}
           {s.toRate && <ShowPrompt t={s.toRate} href={`/finale/${s.toRate.id}`} head={`Rate ${s.toRate.name}`} text="Then see what everyone else thought" />}

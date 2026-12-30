@@ -21,7 +21,7 @@ import { MOST_WAITING } from "../../shared/toss.ts";
  */
 export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved: Map<string, string>; there: string[] } {
   const night = tonight(ctx)?.night.id;
-  if (ctx.visit && !night) throw new HttpError(409, "You can throw popcorn on the night.");
+  if (ctx.visit && !night) throw new HttpError(409, "You can throw popcorn on the day.");
   const thrown = Array.isArray(sent) && sent.length > 0 && sent.length <= MOST_THROWN ? sent.map(readThrown) : [null];
   if (!thrown.every((t) => t !== null)) throw new HttpError(400, `Throw between 1 and ${MOST_THROWN} pieces at once.`);
   const people = thereOn(ctx, night), there = people.map((p) => p.id);
@@ -51,7 +51,7 @@ export function throwPopcorn(ctx: Ctx, sent: unknown): { thrown: Thrown[]; saved
 export function tapHand(ctx: Ctx, sent: unknown): Map<string, Used> {
   const said = readUsed(sent), night = tonight(ctx)?.night.id, people = thereOn(ctx, night);
   if (!said) throw new HttpError(400, "Tap what you're holding.");
-  if (ctx.visit && (!night || said.of !== ctx.me!.id || said.left)) throw new HttpError(409, "You can use what you're holding on the night.");
+  if (ctx.visit && (!night || said.of !== ctx.me!.id || said.left)) throw new HttpError(409, "You can use what you're holding on the day.");
   if (said.of !== ctx.me!.id) throw new HttpError(409, "You can only use what you're holding.");
   const p = people.find((x) => x.id === said.of)!;
   // Who has the item that gets passed around depends on what each person has looked at, so only those who see it on them are told.

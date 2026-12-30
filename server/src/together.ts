@@ -5,7 +5,7 @@ import { follow } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
 import { instantOf } from "./time.ts";
 import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
-import { count } from "./actions.ts";
+import { answer, count } from "./actions.ts";
 
 // Pressing play at the same time, on the night. What's kept is where everyone is, so it's still there after the server restarts. Phones hear
 // about a change right away (live.ts).
@@ -51,7 +51,7 @@ export const cantMakeIt = (ctx: Ctx, night: NightRow) => Object.entries(answersT
 function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }) => Play): [Play, Play, NightRow] {
   return tx(ctx.db, () => {
     const on = tonight(ctx);
-    if (!on) throw new HttpError(409, "There's nothing to start together right now. Check the night, then try again.");
+    if (!on) throw new HttpError(409, "There's nothing to start together right now. Check the date, then try again.");
     const before = playOf(ctx, on);
     const p = fn(before, on);
     if (p !== before) {
@@ -63,9 +63,16 @@ function change(ctx: Ctx, fn: (p: Play, on: { night: NightRow; title: TitleRow }
   });
 }
 
-/** Ready at the spot they were shown. If that has moved since, they aren't, and their screen says where to go instead. */
+/**
+ * Ready at the spot they were shown. If that has moved since, they aren't, and their screen says where to go instead. Somebody who said they
+ * can't make it has come after all, so that answer goes too, or it would be back the next time anyone paused.
+ */
 export const ready = (ctx: Ctx, b: Record<string, unknown>) =>
-  change(ctx, (p, { night }) => (b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, ctx.me!.id, b.ready === true, thereOn(ctx, night.id), cantMakeIt(ctx, night), !!ctx.group.own_countdown, ctx.now.getTime())));
+  change(ctx, (p, { night }) => {
+    const me = ctx.me!.id;
+    if (b.ready === true && cantMakeIt(ctx, night).includes(me)) answer(ctx, night.id, me, true);
+    return b.position !== p.position || b.episode !== p.episode ? p : sayReady(p, me, b.ready === true, thereOn(ctx, night.id), cantMakeIt(ctx, night), !!ctx.group.own_countdown, ctx.now.getTime());
+  });
 
 /** Without whoever isn't ready. When someone counts down out loud, this is also how they say everyone has pressed play. */
 export const startAnyway = (ctx: Ctx) =>

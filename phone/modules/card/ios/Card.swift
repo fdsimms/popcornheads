@@ -116,7 +116,7 @@ enum CardServer {
 
 /// The card's button. iOS runs this in the app without opening it, starting it first when it isn't running.
 struct CardTap: LiveActivityIntent {
-  static let title: LocalizedStringResource = "Answer on tonight's card"
+  static let title: LocalizedStringResource = "Answer on today's card"
   static let isDiscoverable = false
 
   @Parameter(title: "Server") var server: String

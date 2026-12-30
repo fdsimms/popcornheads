@@ -36,7 +36,7 @@ export const MISSED = 6;
 export const SHELF: { t: NewTitle; by: Who; votes: [Vote, Vote, Vote] }[] = [
   { t: { ...show("Marmalade Street", 1, 6, "Hulu"), why: "Everybody at work is talking about the marmalade" }, by: 2, votes: ["want", "fine", "want"] },
   { t: { ...base, kind: "movie", name: "Goose Chase", nights: 1, whereOn: "Netflix" }, by: 0, votes: ["want", "want", "fine"] },
-  { t: { ...base, kind: "game", name: "Tiny Lighthouse", nights: 3, why: "It's only 3 nights, and one of us gets to be the foghorn" }, by: 1, votes: ["no", "want", "no"] },
+  { t: { ...base, kind: "game", name: "Tiny Lighthouse", nights: 3, why: "It's only 3 sessions, and one of us gets to be the foghorn" }, by: 1, votes: ["no", "want", "no"] },
   { t: show("The Understudies", 2, 10, "Netflix"), by: "you", votes: ["fine", "want", "no"] },
 ];
 /** What they have the game on, in order. */

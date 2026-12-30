@@ -7,7 +7,7 @@ import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { hasPush } from "./push.ts";
 import { questionsFor } from "./questions.ts";
 import { exileOn, isSpent } from "./exile.ts";
-import { type Held, drawings, fill, heldBy, isKeeper, itemOf, remind, weeklySetup } from "./weekly.ts";
+import { type Held, drawings, fill, heldBy, isKeeper, itemOf, noArt, remind, weeklySetup } from "./weekly.ts";
 import { itemOn } from "../../shared/weekly.ts";
 import { invited } from "./guests.ts";
 import { wantsFor } from "./wanted.ts";
@@ -281,7 +281,7 @@ function guestState(ctx: Ctx, here: string[], can: Can): State {
     guests: guestsOf(ctx.db, n.id).map((p) => personView(ctx, p)),
     today: ctx.today,
     talked: talked(ctx),
-    now: null, aside: [], night: null, after: null, coming: [], nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, stickers: {}, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], keeper: false,
+    now: null, aside: [], night: null, after: null, coming: [], nights: [], nightTime: "", calendar: NO_CALENDAR, answered: [], shelf: [], releases: [], suggestions: [], round: null, nextPickerId: "", toRate: null, hits: [], history: [], chat: null, questions: [], later: [], sets: setsFor(ctx), scenery: null, stickers: {}, light: lightOn(ctx), unveil: null, exile: null, prizes: [], wants: { drawer: null, show: null, list: [], later: [] }, atRiver: [], card: null, ...can, pushKey: null, pushApp: false, checkedAt: null, drawings: [], noArt: [], keeper: false,
   };
 }
 
@@ -346,6 +346,7 @@ export function stateFor(ctx: Ctx, webUrl: string, here: string[], card: string 
     chat: lately(ctx),
     ...questionsFor(ctx),
     drawings: isKeeper(ctx, me.id) ? drawings(ctx) : [],
+    noArt: isKeeper(ctx, me.id) ? noArt(ctx) : [],
     keeper: isKeeper(ctx, me.id),
     sets: setsFor(ctx),
     scenery: sceneryOn(ctx),

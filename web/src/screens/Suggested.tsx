@@ -129,7 +129,7 @@ function LikeOne({ x }: { x: Suggestion }) {
             [x.kind === "show" ? "First aired" : "Came out", about?.year],
             ["Kind", about && about.genres.length > 0 && <div>{about.genres.map((g) => <div key={g}>{g}</div>)}</div>],
             ["Length", x.hours !== null && runtimeText(x.hours)],
-            ["To beat", x.nights !== null && `About ${x.nights} ${x.nights === 1 ? "night" : "nights"}`],
+            ["To beat", x.nights !== null && `About ${x.nights} ${x.nights === 1 ? "session" : "sessions"}`],
             ["On", x.whereOn],
           ]}
         />
