@@ -116,6 +116,17 @@ describe("perfume", () => {
       expect(a.t.paris.scents.map((s) => s.on)).toEqual([on]);
     }
   });
+  it("goes all the way over to the other one in the chat, where two boxes are far apart", () => {
+    const boxes: Room["boxes"] = new Map([["ana", { x: 60, y: 330, k: 52 / WIDE }], ["ben", { x: 270, y: 330, k: 52 / WIDE }]]);
+    const a = start({ ben: { hand: "perfume" } }, { ids: ["ana", "ben"], boxes });
+    a.t.oneRow = true;
+    a.t.use("ben");
+    let nearest = Infinity;
+    a.run(1.4, () => { for (const j of a.t.paris.streams) for (const f of a.t.paris.fingers(j)) nearest = Math.min(nearest, ...f.line.map(([x]) => x - a.t.at(a.tub("ana"), 106, 0)[0])); });
+    // It stops just short of her side, as it does on Now.
+    expect(nearest).toBeLessThan(20);
+    expect(a.t.paris.scents.map((s) => s.on)).toEqual(["ana"]);
+  });
   it("is for the same person on every phone", () => {
     const a = start({ ben: { hand: "perfume" } }), b = start({ ben: { hand: "perfume" } });
     a.t.use("ben");
