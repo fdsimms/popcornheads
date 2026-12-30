@@ -562,7 +562,7 @@ const addNight = (ctx: Ctx, titleId: string, on: string, at: string, state: "ask
 /** When their last night was, which is the best guess for the next one. */
 export const lastTime = (ctx: Ctx) =>
   (ctx.db.prepare("SELECT at_time FROM nights WHERE group_id = ? AND state <> 'asked' ORDER BY on_date DESC, at_time DESC LIMIT 1").get(ctx.group.id) as { at_time: string } | undefined)?.at_time ?? FIRST_TIME;
-const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
+export const answer = (ctx: Ctx, nightId: string, personId: string, can: boolean) =>
   ctx.db.prepare("INSERT INTO night_answers (night_id, person_id, can) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET can = excluded.can").run(nightId, personId, can ? 1 : 0);
 export const whenText = (ctx: Ctx, n: { on_date: string; at_time: string }) => `${dayText(n.on_date, ctx.today)} at ${timeText(n.at_time)}`;
 

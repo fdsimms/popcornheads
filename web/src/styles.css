@@ -203,6 +203,8 @@ textarea { padding: 0.75rem 1rem; line-height: 1.5; resize: vertical; }
 a.also.away { flex-wrap: nowrap; text-decoration: none; }
 a.also.away > .tight { flex: 1; }
 a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
+.joining { display: flex; align-items: center; gap: 0.75rem; }
+.joining > .who { display: flex; }
 .going .far { border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding-top: 0.875rem; }
 /* The show's picture, when there's scenery where it usually is. */
 .going > .poster { --page: var(--soft); height: auto; aspect-ratio: 16 / 9; margin: -1.125rem -1.125rem 0; border-radius: 22px 22px 0 0; }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Join, useSession } from "../join.tsx";
 import { useApp } from "../app.tsx";
 import { A, go } from "../route.tsx";
 import { Where } from "../have.tsx";
@@ -59,11 +60,13 @@ export function DidYou({ n }: { n: Night }) {
   const { s, act, busy } = useApp();
   const t = n.instead!;
   const there = n.answers[s.me.id] !== false;
+  const session = useSession(t);
   const say = (did: boolean) => async () => (await act(`/nights/${n.id}/done`, { did })) && did && there && go(`/finale/${t.id}`);
   return (
     <Ticket stub={<div className="tight"><span className="b">{dayText(n.on, s.today)} at {timeText(n.at)}</span><h2 className="big">Did you do {t.name}?</h2></div>}>
+      {session && <Join x={session} />}
       <div className="row">
-        <button className="btn main" disabled={busy} onClick={say(true)}>Yes</button>
+        <button className={`btn${session ? "" : " main"}`} disabled={busy} onClick={say(true)}>Yes</button>
         <button className="btn" disabled={busy} onClick={say(false)}>No, save for later</button>
       </div>
     </Ticket>
