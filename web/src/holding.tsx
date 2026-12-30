@@ -57,6 +57,10 @@ const TAP: Record<Trick, string> = {
   sing: "Everyone sways",
   macaron: "Gone in three bites",
   bop: "Bops whoever's near",
+  spell: "Casts a spell",
+  toast: "Makes a toast",
+  unlock: "Unlocks something",
+  tear: "Gets torn",
 };
 const tapText = (hand: Thing) => (hand === "none" ? "" : TAP[trickOf(hand)]);
 
