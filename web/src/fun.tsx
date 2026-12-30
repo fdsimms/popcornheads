@@ -40,6 +40,7 @@ export class ChatEngine extends Engine {
   private mine = 0;
   constructor() {
     super();
+    this.toss.oneRow = true;
     this.draw = () => this.watching.forEach((draw) => draw());
   }
   /** Calls `draw` when something is there that wasn't, so only what shows it is drawn again. Answers how to stop. */

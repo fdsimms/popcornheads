@@ -538,6 +538,8 @@ export class Toss {
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
   still = false;
+  /** Whether everyone on the page is in one row, however far apart, as in the chat during a show (web/src/fun.tsx). What goes to whoever is beside somebody goes by this (paris.ts). */
+  oneRow = false;
   /** How many of the throws that come near a frog or a pigeon it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
   catches = 1 / 3;
   /** Popcorn that's on fire, and the wind under a helicopter. */
