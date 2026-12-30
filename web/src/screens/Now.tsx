@@ -12,6 +12,7 @@ import { Fix, Where, useHome } from "../have.tsx";
 import { GroupName } from "../groupName.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
+import { Join, useSession } from "../join.tsx";
 import { togetherText } from "./Together.tsx";
 import { afterPath, talkPath, thing } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, Sure, kindText, title } from "../ui.tsx";
@@ -32,7 +33,7 @@ import { Sitting } from "../popcorn.tsx";
 import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
-import type { Night, Person, Release, Title } from "../../../shared/types.ts";
+import type { Night, Person, Release, State, Title } from "../../../shared/types.ts";
 import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, onList, onlyOn, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
 
 /**
@@ -70,7 +71,7 @@ export function Now() {
           </div>
           {scenery?.editing ? <Arranging of={scenery} unveils={unveils} /> : (
             <div className="rest">
-              {s.together?.title.id !== s.now?.id && <Tonight />}
+              {!onCard(s) && <Tonight />}
               {/* With no night set there's nothing to be on time for, so asking for some waits down here. */}
               {onList(s).length > 0 && !s.coming.length && <NextNight />}
               <ComingUp />
@@ -85,6 +86,8 @@ export function Now() {
 }
 
 const NONE: readonly Placed[] = [];
+/** Whether what there is to start together already has a card up here, with its own way in. */
+const onCard = (s: State) => !!s.together && (s.together.title.id === s.now?.id || s.coming.some((n) => n.begun && (n.instead ?? n.of).id === s.together!.title.id));
 /** How full each box in the front row is: that person's answer for the next night. With no night coming up, they're all full. */
 function useMoods() {
   const { s } = useApp(), answers = nextNight(s)?.answers ?? null;
@@ -146,7 +149,9 @@ function Nothing() {
 function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
   const { s, act, busy } = useApp();
   const [open, setOpen] = useState(false);
-  const asking = s.coming.some((n) => n.begun && !n.instead && n.of.id === t.id);
+  const session = useSession(t);
+  // While tonight's is still on, how far you got waits behind the button.
+  const asking = !session && s.coming.some((n) => n.begun && !n.instead && n.of.id === t.id);
   const game = t.kind === "game";
   // Nothing to count for a movie or anything else that's one night: they did it or they didn't.
   const once = t.kind === "movie" || t.kind === "other";
@@ -180,6 +185,7 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
             </span>
             {t.episodes ? <Meter done={t.watched} of={t.episodes} aria-hidden /> : null}
           </div>}
+          {session && <Join x={session} />}
           {asking || open ? (
             once ? <Once t={t} asking={asking} close={() => setOpen(false)} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking={asking} close={() => setOpen(false)} />
           ) : (
@@ -190,7 +196,6 @@ function Watching({ t, pictured }: { t: Title; pictured: boolean }) {
           {open && !asking && once && <Sure {...stopping(t)} onYes={() => (setOpen(false), void act("/finish", { quit: true, title: t.id }))} />}
         </div>
       </section>
-      {s.together?.title.id === t.id && <Tonight />}
     </div>
   );
 }
@@ -214,10 +219,15 @@ function Begun() {
 function Ask({ n }: { n: Night }) {
   const t = n.of;
   const once = t.kind === "movie" || t.kind === "other";
+  const session = useSession(t);
+  const [open, setOpen] = useState(false);
   return (
     <div className="stack">
       <span className="h" style={{ fontSize: "1.45rem" }}>{title(t)}</span>
-      {once ? <Once t={t} asking close={() => {}} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking close={() => {}} />}
+      {session && <Join x={session} />}
+      {session && !open ? (
+        <button className="btn" onClick={() => setOpen(true)}>{once ? "Finish or stop" : "Update progress"}</button>
+      ) : once ? <Once t={t} asking close={() => {}} /> : <HowFar key={`${t.id}:${t.watched}`} t={t} asking close={() => {}} />}
     </div>
   );
 }
