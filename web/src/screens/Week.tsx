@@ -5,7 +5,7 @@ import { Answering, HowTo } from "../kinds.tsx";
 import { go } from "../route.tsx";
 import { Back, Page, title } from "../ui.tsx";
 import { prizeWords } from "../../../shared/kinds.ts";
-import { type Put, isSaved, locksText, putFor, sendOf } from "../../../shared/questions.ts";
+import { type Put, closesText, isSaved, putFor, sendOf } from "../../../shared/questions.ts";
 import { listText } from "../../../shared/rules.ts";
 import { itemName, itemOn } from "../../../shared/weekly.ts";
 
@@ -42,7 +42,7 @@ export function Week({ id, episode }: { id: string; episode: number }) {
       <main>
         <div className="lines">
           <span className="b">{title(t)}</span>
-          <span>Locks {locksText(t.kind, episode)}</span>
+          <span>{closesText(t.kind, episode)}</span>
         </div>
         {passes && (
           <div className="note tight">
