@@ -128,8 +128,8 @@ group and sends the invite link, and everyone else adds themselves: their email,
 that stands for them. Up to eight people. A guest doesn't sign in, and isn't one of the eight.
 
 Messages (a vote is open, someone picked, a night is set, a new season is out, tonight at 8:30) go out as notifications on devices that
-have them on, otherwise by email, which anyone can turn off for themselves. The chat has notifications too, on devices only: during a show, when somebody
-replies to you, once your own TV has got that far, and after the end, everything said about an episode you've finished. Neither comes while you have that chat
+have them on, otherwise by email, which anyone can turn off for themselves. The chat has notifications too, on devices only: during a show, every message,
+once your own TV has got that far, and after the end, everything said about an episode you've finished. Neither comes while you have that chat
 open, and each can be turned off (Settings, Notifications). Nights are also in a calendar anyone in the group can add (Settings).
 
 You can also connect your own calendar (Settings, Calendar), with a private link from Google, iCloud or Outlook, or from the

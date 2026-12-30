@@ -120,10 +120,22 @@ function add(ctx: Ctx, on: On, { kind, words, at, pieces = 0, to = null, id = ne
     )
     .run(id, title.id, episode ?? 0, ctx.me!.id, kind, words, pieces, at, ctx.today, to, re ?? null, ctx.now.getTime());
   if (!MESSAGES.includes(kind)) return;
-  // Who's to be notified, once they could read it (pings.ts): whoever it's a reply to, and after the end everyone else who has finished it. Never a guest.
-  const done = at === AFTER ? whoIsDone(ctx, on) : [];
-  const answered = re && (ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(re) as { person_id: string }).person_id;
-  for (const p of everyone(ctx)) if (p.id !== ctx.me!.id && (at === AFTER ? done.includes(p.id) : p.id === answered)) ctx.db.prepare("INSERT INTO pings (said_id, person_id) VALUES (?, ?)").run(id, p.id);
+  // Who's to be notified, once they could read it (pings.ts). Never a guest.
+  const answered = re ? (ctx.db.prepare("SELECT person_id FROM said WHERE id = ?").get(re) as { person_id: string }).person_id : undefined;
+  const wants = toNotify(ctx, on, at, answered);
+  for (const p of everyone(ctx)) if (p.id !== ctx.me!.id && wants(p.id)) ctx.db.prepare("INSERT INTO pings (said_id, person_id) VALUES (?, ?)").run(id, p.id);
+}
+/**
+ * After the end, whoever has finished it. During a show, whoever is watching it or is expected tonight, and whoever it's a reply to. Somebody who
+ * missed it isn't, because every message would reach them one after another when they caught up.
+ */
+function toNotify(ctx: Ctx, on: On, at: number, answered: string | undefined): (id: string) => boolean {
+  if (at === AFTER) {
+    const done = whoIsDone(ctx, on);
+    return (id) => done.includes(id);
+  }
+  const places = placesIn(ctx.db, on), night = tonights(ctx, on);
+  return (id) => id === answered || places.has(id) || (!!night && night.there.includes(id) && !night.out.includes(id));
 }
 
 /** Something somebody said that can be answered, reacted to or changed. Only someone who's been sent it knows its id. */
