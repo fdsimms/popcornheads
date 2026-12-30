@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { mailButton } from "../../shared/mail.ts";
 import { api, messageOf } from "./api.ts";
-import { app, appOpensApps } from "./phone.ts";
+import { app, appOpensApps, iphone } from "./phone.ts";
 import { Corn } from "./popcorn.tsx";
 import { Field } from "./ui.tsx";
 
@@ -13,9 +13,6 @@ export interface Checked {
 
 /** How long a code is being checked before the answer shows. The server is quick enough that going straight on looks like nothing checked it. */
 const CHECKING = 1100;
-
-/** An iPad says it's a Mac, and only its touch screen gives it away. */
-const iphone = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /** Opens the email the code went to, when the address says where that is. An older iPhone app can't, so it has no button. */
 function OpenMail({ to }: { to: string }) {

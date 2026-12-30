@@ -86,6 +86,8 @@ come up at every finale: what's next, and when.
   whoever you hit while they were away is hit the next time they open it.
   Throw it hard enough and it knocks their hat off for a few seconds. The tree frog hops back by itself, and catches flies while
   it's on. The pigeon flies back, and coos, pecks and washes in the rain while it's on. Any hit knocks some of the crabs off a popcornhead that's covered in them.
+- **Shaking the phone** throws all the loose popcorn on Now about. Shake it hard a few times in a row and hats come off, everyone gets dizzy, and what's in the scenery falls over, sways or goes off. Only your own phone shows it.
+  The iPhone app does it from the start. In a browser or from the Home Screen, an iPhone has to be asked first: "Turn on shaking" is in the scenery's menu.
 - **Tools**: the tab at the bottom right of Now, or the toolbox in full screen, opens a tray of them. Drag one off it to use it. One that's from a show is under that show's name. The one you used last waits in the corner, and when
   10 or more pieces are lying about, that's the vacuum.
   The vacuum takes popcorn off the screen. It takes hats too, off a popcornhead or off the floor, and spits them out when you let go, so they
@@ -285,8 +287,9 @@ server sends with the card's own code and takes pictures of every card in the si
 One Node server (`server/`, Hono and Node's own SQLite) answers the API and serves the web app (`web/`, React and Vite). `shared/` has the
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
-The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and When the page doesn't arrive, the app says so and keeps trying (`phone/down.tsx`).
-says which of its icons to use (`web/src/appIcons.ts`). What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
+The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and
+says which of its icons to use (`web/src/appIcons.ts`). The app tells the site how the phone is being moved, for shaking it (`web/src/shaking.ts`). When the page doesn't arrive, the app says so and keeps trying (`phone/down.tsx`).
+What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
 whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people

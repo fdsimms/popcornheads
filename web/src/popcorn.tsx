@@ -9,7 +9,7 @@ import { Pigeon, usePigeon } from "./pigeon.tsx";
 import { OUT_OF_MOUTH, ROUND, crabArt } from "./outlast.ts";
 import { Outline, Silhouette, useOutline } from "./outline.tsx";
 import { Shade, Thrown } from "./shading.tsx";
-import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
+import { DOING, type Dressed, EYES, GLASSES, MOUTHS, dazed, dress, hatAlone, shocked, smitten, squeezed } from "./parts.ts";
 import { KERNELS, type Mood } from "../../shared/boxes.ts";
 import { type Crab, crabsOn } from "../../shared/crabs.ts";
 import { type Outfit, hairOf, plainOutfit, raisedBy, sitsOf } from "../../shared/outfit.ts";
@@ -77,7 +77,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
   // As far as an eye can go is 1.
   // Asleep, their eyes are shut as they are when somebody can't make it. What's over their head still says whether they can.
   const face = { ...does, mood: asleep ? ("out" as const) : mood, x: does.x ?? x / 3.2, y: does.y ?? y / 3.2, skin: parts.skin };
-  const mouth = asleep ? agape(4.6, 3.8) : doing && doing !== "love" ? DOING[doing]() : (does.mouth ?? MOUTHS[outfit.mouth](mood));
+  const mouth = asleep ? agape(4.6, 3.8) : doing && doing !== "love" && doing !== "dizzy" ? DOING[doing]() : (does.mouth ?? MOUTHS[outfit.mouth](mood));
   const crabs = look?.crabs ?? crabsOn({ ...outfit, shape: hair }, mood, heap);
   // On a lively box each crab wiggles now and then, at its own moment (the owner's choice, 27 December 2026, over wiggling without stopping,
   // and over holding still on Now). How long between wiggles is in styles.css.
@@ -107,7 +107,7 @@ export function Box({ of, mood = "in", size, label, style, pop, look, view, aliv
         <Thrown front={BODIES[outfit.body].front}>{hands}</Thrown>
         <g transform={down ? `translate(0 ${num(down)})` : undefined}>
           <Art svg={parts.beard} />
-          <Art svg={squeezes ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} inner />
+          <Art svg={squeezes ? squeezed(outfit.eyes) : doing === "bare" ? shocked(outfit.eyes, face) : doing === "dizzy" ? dazed(outfit.eyes) : doing === "love" ? smitten(outfit.eyes) : EYES[outfit.eyes](face, outfit.glasses !== "none")} inner />
           <Art svg={mx || my || mouthSize !== 1 ? turn(`translate(${num(60 + mx)} ${num(MY + my)}) scale(${num(mouthSize)}) translate(-60 ${-MY})`, mouth) : mouth} inner />
           <Art svg={parts.face} />
           {climbing("face")}

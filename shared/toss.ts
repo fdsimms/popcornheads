@@ -9,6 +9,7 @@ import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
 import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
+import { Shake } from "./shake.ts";
 import { isFlat, pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
@@ -128,7 +129,7 @@ export interface Room {
 }
 
 /** What a face is doing besides its answer. "bare" is somebody whose box is empty, and only the chat has anyone laugh (web/src/stage.tsx). */
-export type Doing = "ouch" | "laugh" | "open" | "bite" | "chew" | "bare" | "love" | null;
+export type Doing = "dizzy" | "ouch" | "laugh" | "open" | "bite" | "chew" | "bare" | "love" | null;
 /** How a box is drawn while something is going on. `x` and `y` are where it's looking. */
 export interface Look {
   heap: Piece[];
@@ -329,6 +330,8 @@ export interface Tub extends Omit<Seated, "hat" | "print" | "face"> {
   scareTill: number;
   /** It has hearts for eyes until then. */
   loveTill: number;
+  /** They're dizzy from the phone being shaken until then. */
+  dizzyTill: number;
   /** There's champagne all over it until then, or 0. */
   soakedTill: number;
   /** Which of `GRIPS` its animal has, or is after. */
@@ -486,6 +489,8 @@ export interface Hooks {
   sparks?: (x: number, y: number, ux: number, uy: number) => void;
   /** Something burned up here. */
   ash?: (x: number, y: number) => void;
+  /** The phone is being shaken, which wakes whoever is in the lean-to, or gets them out of there. Answers whether somebody is still in it. */
+  wakes?: () => boolean;
   /** Something for whoever is looking to feel: what hits their own box, a hat they knock off, and what comes of a tap of theirs. */
   feel?: (tap: Tap) => void;
   random?: () => number;
@@ -545,6 +550,8 @@ export class Toss {
   bubbly: Bubbly;
   /** What the sofa and the bar cart do. */
   furniture: Furniture;
+  /** What shaking the phone does. */
+  quake: Shake;
   wind = new Wind(this);
   /** Whose box is out on the island (exile.ts). What's thrown at it gets smaller on its way there, because it's far off. */
   farOff: string | null = null;
@@ -561,6 +568,7 @@ export class Toss {
     this.paris = new Paris(this, hooks);
     this.bubbly = new Bubbly(this, hooks);
     this.furniture = new Furniture(this, hooks);
+    this.quake = new Shake(this, hooks);
   }
 
   /**
@@ -610,7 +618,7 @@ export class Toss {
       const pile = new Pile(shape, mood, body);
       const at = { x: mood === "wait" ? 2 : 0, y: mood === "wait" ? -3 : 0 }, { size, tied, hops, flies } = sitsOf(hat);
       const tub: Tub = same ? { ...old, ...held } : {
-        me, outside, raised, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, soakedTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops, flies), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
+        me, outside, raised, limp: 0, shakeAt: -9, dryAt: -9, id, shape, flavor, mood, body, ...held, hopAt: -9, lift: 0, loveTill: 0, dizzyTill: 0, soakedTill: 0, leap: { y: 0, v: 0, twice: false, flip: -9, ours: false }, aweTill: 0, scareTill: 0, grip: 0, pile, worn: hat, hat: new Hat(size, tied, hops, flies), pulled: 0, covered: { body, print, face, hat, shape }, crabs: new Map(), lick: null, spot: old?.spot ?? { x: 0, y: 0, k: 0 }, rock: 0, rockV: 0, squash: 0, squashV: 0, leant: 0, eyes: [at.x, at.y], ouchTill: 0, chewTill: 0, open: false, tug: null, fresh: new Map(), growAt: 0,
         emptied: false, moving: false, stale: false, look: { heap: pile.pieces, short: false, hat: 0, tip: 0, off: false, crabs: null, licks: 0, ...at, doing: null, wets: false },
       };
       this.tubs.set(id, tub);
@@ -900,14 +908,15 @@ export class Toss {
     b.shookAt = this.clock;
     const [u, v] = this.on(t, b.x, b.y), many = SHAKES.filter((s) => Math.hypot(vx, vy) > s).length;
     const holding = crabsOn(t.covered, t.mood, t.pile.pieces).filter((c) => !t.crabs.has(c.id)).sort((a, b) => Math.hypot(a.x - u, a.y - v) - Math.hypot(b.x - u, b.y - v));
-    for (const c of holding.slice(0, many)) {
-      const crab = new Hat(sizeOf(c.k)), { at, turn } = this.crabAt(t, c), out = Math.sign(c.x - 60) || 1;
-      crab.knock(at, turn, t.spot.k, [vx * 0.2 + out * this.between(40, 190), -this.between(260, 480), out * this.between(6, 13)]);
-      // They don't all come back at once.
-      crab.loose!.lain = -this.between(0, 1.4);
-      t.crabs.set(c.id, crab);
-      t.stale = true;
-    }
+    for (const c of holding.slice(0, many)) this.letGo(t, c, vx * 0.2);
+  }
+  private letGo(t: Tub, c: Crab, vx: number) {
+    const crab = new Hat(sizeOf(c.k)), { at, turn } = this.crabAt(t, c), out = Math.sign(c.x - 60) || 1;
+    crab.knock(at, turn, t.spot.k, [vx + out * this.between(40, 190), -this.between(260, 480), out * this.between(6, 13)]);
+    // They don't all come back at once.
+    crab.loose!.lain = -this.between(0, 1.4);
+    t.crabs.set(c.id, crab);
+    t.stale = true;
   }
   private moveCrabs(t: Tub, dt: number, ground: Ground) {
     if (!t.crabs.size) return;
@@ -932,7 +941,7 @@ export class Toss {
     const { clock } = this;
     const sings = this.paris.sings(t);
     const doing: Doing =
-      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : (t.open || sings || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
+      clock < t.scareTill ? "bare" : clock < t.chewTill ? (this.still || Math.floor(clock * 9) % 2 ? "bite" : "chew") : clock < t.loveTill && clock >= t.ouchTill ? "love" : clock < t.dizzyTill && clock >= t.ouchTill ? "dizzy" : (t.open || sings || clock < t.aweTill) && t.mood !== "out" ? "open" : clock < t.ouchTill ? "ouch" : t.emptied ? "bare" : null;
     const [x, y] = t.eyes.map((e) => Math.round(e * 2) / 2);
     const fluff = this.clock - t.dryAt, fluffs = fluff < FLUFFS ? 1 + 0.26 * Math.sin((Math.PI * fluff) / FLUFFS) : 1, wets = this.rainsOn(t);
     const same = !t.stale && !t.moving && !t.fresh.size && fluff > FLUFFS + 0.1;
@@ -2545,6 +2554,19 @@ export class Toss {
     const t = this.tubs.get(id), p = t?.pile.nearest(60 + way * this.between(4, 20), 0), b = p && this.pluck(t!, p.id);
     if (b) Object.assign(b, { vx: way * this.between(150, 340), vy: -this.between(260, 460), spin: way * this.between(6, 14), jolted: true });
   }
+  /** The same when the phone is shaken (shake.ts), going this fast. */
+  shakeOut(t: Tub, way: number, v: [vx: number, vy: number, spin: number]) {
+    const p = t.pile.nearest(60 + way * this.between(4, 34), 0), b = p && this.pluck(t, p.id);
+    if (b) Object.assign(b, { vx: v[0], vy: v[1], spin: v[2], jolted: true, past: t.id });
+  }
+  /** Every crab that's still holding on lets go of this box. */
+  shakeCrabs(t: Tub, vx: number) {
+    for (const c of crabsOn(t.covered, t.mood, t.pile.pieces)) if (!t.crabs.has(c.id)) this.letGo(t, c, vx);
+  }
+  /** Every hat and crab that has come off, wherever it is. */
+  get off(): Loose[] {
+    return [...[...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()]), ...this.offTree.values()].flatMap(({ loose }) => loose ?? []);
+  }
   /** Everyone's eyes go to this place for a moment. */
   watch(x: number, y: number) {
     this.gaze = { x, y, till: this.clock + 0.3 };
@@ -3769,7 +3791,7 @@ export class Toss {
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>
-        !t.act && !t.lift && !t.stock.gone && !t.soakedTill && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
+        !t.act && !t.lift && !t.stock.gone && !t.soakedTill && this.clock > Math.max(t.stock.back + 0.3, t.aweTill, t.loveTill, t.dizzyTill) && !t.puff.n && !t.puff.gone && Math.abs(t.puff.size - 1) + Math.abs(t.puff.v) < 0.02 && this.clock > t.scareTill &&
         !t.pile.short && !t.moving && t.hat.settled && !t.crabs.size && !t.fresh.size && this.clock > Math.max(t.ouchTill, t.chewTill) + 0.1 && Math.abs(t.rock) + Math.abs(t.rockV) + Math.abs(t.squash) + Math.abs(t.squashV) < 0.02,
     );
   }

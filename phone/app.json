@@ -28,6 +28,7 @@
         "calendarPermission": "Popcornheads shows what you've already got on when you pick a night. Event names stay on this iPhone, and your group only sees when you're busy.",
         "remindersPermission": "Popcornheads doesn't read your reminders."
       }],
+      ["expo-sensors", { "motionPermission": "Popcornheads feels when you shake this iPhone, and throws the popcorn on the screen about. Nothing about how it moves leaves this iPhone." }],
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#FFC94A" }]
     ],
     "extra": { "eas": { "projectId": "0888ace0-1ef8-4023-9eeb-7c978203fae6" } },

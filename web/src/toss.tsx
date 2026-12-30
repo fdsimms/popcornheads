@@ -19,6 +19,7 @@ import { Cast, lightCamp } from "./firelight.tsx";
 import { ByFire } from "./shading.tsx";
 import { ParisDrawn, type ParisEls, ParisLoose, drawParis } from "./parisAir.tsx";
 import { CrabWalking, PropArt, isDrop, wornArt } from "./props.tsx";
+import { useShaking } from "./shaking.ts";
 import { landed, saw, send, sendTooled, sendTouched, sendUsed, useVolleys } from "./thrown.ts";
 import { Tools, Tray } from "./tools.tsx";
 import { ToucanArt, drawToucan } from "./toucan.tsx";
@@ -121,6 +122,7 @@ export class Stage {
     bonked: (key, tool, hit) => this.did({ to: personOf(key), row: rowOf(key), tool, hit }),
     sparks: (...a) => sparksIn(this.dust, ...a),
     ash: (x, y) => ashIn(this.dust, x, y),
+    wakes: () => (this.hut?.out() ?? null) !== null,
   });
   /** Whose boxes are on the page, from the top down. */
   private sitting = new Map<string, Omit<Seated, "id">>();
@@ -588,6 +590,14 @@ export class Stage {
     this.toss.hop(key);
     this.wake();
   }
+  /** The phone was swung this hard, in g, and this way (shaking.ts). Only this phone shows it. Nothing comes of it under something that's open, or while the scenery is being moved around. */
+  swung = (x: number, y: number) => {
+    if (less.matches || this.covered || document.querySelector('[aria-modal="true"], .holding:not(.tip), .scenery.editing')) return;
+    this.toss.place(this.room());
+    this.toss.still = false;
+    this.toss.quake.swung(x, y);
+    this.wake();
+  };
   /** Nothing is moving, and nobody has stopped it or is holding anything. */
   get calm() {
     return !this.toss.paused && this.toss.settled && !this.tools.busy && !this.ride && !this.hut?.moving;
@@ -726,6 +736,7 @@ export function Tossing({ children, place, local = false }: { children: ReactNod
   stage.tools.offers(toolsIn(place));
   stage.draw = draw;
   useEffect(() => stage.open(), [stage]);
+  useShaking(stage.swung);
 
   /** Thrown at them just now, with their own box out of view. */
   const [missed, setMissed] = useState<State["hits"]>([]);

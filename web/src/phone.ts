@@ -7,6 +7,8 @@ import { DEMO, go, inside } from "./route.tsx";
 
 /** The iPhone app, when this is open in it. */
 export const app = (window as { ReactNativeWebView?: { postMessage(text: string): void } }).ReactNativeWebView;
+/** Whether this is an iPhone or an iPad, in the app or not. An iPad says it's a Mac, and only its touch screen gives it away. */
+export const iphone = () => /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** Whether it can open another app, such as an email one. One built before it could does nothing when asked. */
 export const appOpensApps = !!(window as { popcornheadsOpensApps?: boolean }).popcornheadsOpensApps;
 /** Whether a photo can be sent. An app built before it had leave to use the camera would close when somebody chose to take one. */

@@ -68,6 +68,10 @@ export class Pile {
   get extra(): Piece[] {
     return this.pieces.filter((p) => p.id >= LANDED || this.filled.has(p.id));
   }
+  /** How many of its own there are when none are missing. */
+  get whole() {
+    return this.own.length;
+  }
   /** Some of its own are missing. */
   get short() {
     return this.gone.size > 0;

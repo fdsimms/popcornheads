@@ -1,6 +1,7 @@
 import * as Calendar from "expo-calendar";
 import * as Haptics from "expo-haptics";
 import * as Notifications from "expo-notifications";
+import { DeviceMotion } from "expo-sensors";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Linking, StyleSheet, View, useColorScheme } from "react-native";
@@ -8,9 +9,10 @@ import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Down, useDown } from "./down";
 import { PhoneCard } from "./modules/card";
 import { PhoneIcon } from "./modules/icon";
+import { PhoneShake } from "./modules/shake";
 
 // The site, full screen, the card it hands over for the Lock Screen, the icon, the calendar and the notifications it asks for (web/src/phone.ts),
-// and the taps it asks for (web/src/buzz.ts). Everything else is the site's.
+// the taps it asks for (web/src/buzz.ts), and how the phone moves while it wants to know (web/src/shaking.ts). Everything else is the site's.
 
 const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesimms.com").replace(/\/+$/, "");
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
@@ -64,6 +66,9 @@ async function onThePhone(ask: boolean) {
     });
 }
 
+/** How hard the phone has to be moved for the site to hear about it, in meters a second, every second. That's about 0.4 g, well under what counts as a swing (shared/shake.ts). */
+const MOVES = 4;
+
 void SplashScreen.preventAutoHideAsync();
 
 export function App() {
@@ -89,11 +94,30 @@ export function App() {
   /** Tells the site something, as an event. */
   const tell = (event: string, detail: unknown) => web.current?.injectJavaScript(`dispatchEvent(new CustomEvent(${JSON.stringify(event)}, { detail: ${JSON.stringify(detail)} })); true;`);
 
+  const motion = useRef<{ remove(): void } | null>(null);
+  /** Says how the phone is moving, while it's being moved hard, and once more as it eases off. What counts as a shake is up to the site. */
+  const feel = (on: boolean) => {
+    motion.current?.remove();
+    motion.current = null;
+    if (!on) return;
+    let hard = false;
+    void PhoneShake.keep();
+    DeviceMotion.setUpdateInterval(16);
+    motion.current = DeviceMotion.addListener(({ acceleration: a }) => {
+      if (!a) return;
+      const was = hard;
+      hard = Math.hypot(a.x, a.y, a.z) > MOVES;
+      if (hard || was) tell("popcornheads-moved", [a.x, a.y, a.z, a.timestamp]);
+    });
+  };
+  useEffect(() => () => motion.current?.remove(), []);
+
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
-    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read"; notify?: "ask" | "read"; read?: string };
+    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read"; notify?: "ask" | "read"; read?: string; shake?: boolean };
     // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
     if (asked.buzz) return void Haptics.impactAsync(asked.buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
+    if (asked.shake !== undefined) return feel(asked.shake);
     if (asked.calendar) {
       // Without an answer the site says it couldn't read it.
       tell("popcornheads-calendar", await onThePhone(asked.calendar === "ask").catch(() => null));
@@ -133,8 +157,8 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, show notifications, and which icons it has.
-          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsNotifies = true; ${icons} true;`}
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, show notifications, say how the phone moves, and which icons it has.
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsNotifies = window.popcornheadsShakes = true; ${icons} true;`}
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}

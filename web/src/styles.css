@@ -326,6 +326,9 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 /* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
 .tosser > .wake { position: absolute; z-index: 1; inset: 0 -8%; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .tosser.asleep .box { transform-origin: 18% 60%; animation: dozes 1.7s ease-in-out infinite alternate; }
+.dazed { transform-box: fill-box; transform-origin: center; animation: dazed 0.75s linear infinite; }
+.dazed.other { animation-direction: reverse; }
+@keyframes dazed { to { transform: rotate(1turn); } }
 @keyframes dozes { to { transform: scale(1.045, 0.99); } }
 .snore { animation: snores 3.6s linear infinite; }
 .snore.z1 { animation-delay: -1.2s; }
@@ -455,6 +458,8 @@ main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-ra
 .tosser, .spot { --raised: 0; --higher: calc(var(--raised) / 156 * 100%); }
 .tosser { position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .tosser > :first-child, .tosser > .cast + div:not(.cast) { transform-origin: 50% 96%; }
+/* Each has a layer of its own (`will-change`), or everything behind it is drawn again on every frame while it leans. Without it, WebKit drew twice as much during a shake of the phone, and three times as much when nothing was going on. */
+.tosser > :first-child:not(.cast), .tosser > .cast + div:not(.cast) { will-change: transform; }
 .tosser > .cast + div:not(.cast) { position: relative; }
 .tosser > .grab { position: absolute; z-index: 1; left: -10%; right: -10%; bottom: calc(52.5% + var(--higher)); height: max(62%, 2.75rem); border: 0; border-radius: 14px; background: none; padding: 0; touch-action: none; cursor: grab; }
 /* What's tapped to use what a box is holding: all of it below the popcorn, and the hand beside it. */
