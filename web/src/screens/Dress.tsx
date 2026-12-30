@@ -161,7 +161,7 @@ export function Dress({ fresh, over }: { fresh: boolean; over: ReactNode }) {
           <h1 className="off">Make your popcornhead</h1>
           <div className="helpers">
             <button type="button" className="pill undo" disabled={!past.length} onClick={undo}><Icon d={UNDO} size={20} /><span>Undo</span></button>
-            {!guest && <button type="button" className="pill keep" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : "Save outfit"}</span></button>}
+            {!guest && <button type="button" className="pill keep" aria-pressed={!!saved.kept} disabled={saved.busy} onClick={saved.toggle}><Icon d={HANGER} size={20} /><span>{saved.kept ? "Saved" : <>Save<i> outfit</i></>}</span></button>}
             {canHide && <OnlyButton only={only} onToggle={() => setOnly(!only)} />}
             <button type="button" className="pill" onClick={surprise}><Icon d={DICE} size={20} /><span>Surprise me</span></button>
           </div>

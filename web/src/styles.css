@@ -1203,15 +1203,20 @@ main.loose { gap: 2.5rem; }
 /* With large text, or on a small phone, there's less stage: how it answers is left out, the buttons lose what they can do without, and it moves over from under them. */
 @container mirror (max-height: 18rem) { .moods .box { display: none; } .moods > button { padding: 0.45rem 0; } }
 @container mirror (max-height: 18rem) or (max-width: 24rem) { .undo { padding: 0; width: 2.75rem; justify-content: center; } .undo > span { position: absolute; clip-path: inset(50%); } }
-/* The words for all three only fit on a wide one. On a phone, saving is a hanger beside Undo, so nothing is over the middle, where a tall hat goes. */
-@container mirror (max-width: 31rem) { .keep { padding: 0; width: 2.75rem; justify-content: center; } .keep > span { position: absolute; clip-path: inset(50%); } }
-@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
+/* The words for all three only fit on a wide one. On a phone, saving goes under Undo with its words, so nothing is over the middle, where a tall hat
+ * goes (the owner's choice, 30 December 2026, over a hanger alone, and over the words in the top row beside an Undo that's only its arrow). */
+@container mirror (max-width: 31rem) { .keep { position: absolute; left: 0; top: 3.25rem; } }
+.keep i { font-style: normal; }
+/* Too narrow for the icon as well, or with large text even for both words. */
+@container mirror (max-width: 21rem) { .keep { padding: 0 0.8rem; } .keep > svg { display: none; } }
+@container mirror (max-width: 17rem) { .keep { left: auto; right: 0; } .keep i { display: none; } }
+@container mirror (max-height: 14rem) { .moods { display: none; } .keep { position: absolute; left: auto; right: 0; top: 3.25rem; } .star, .spray, .mirror::before { left: 36%; } .plate { left: auto; right: 0.6rem; max-width: calc(64% - (100cqh - var(--plate)) * 0.25 - 0.9rem); } .star { width: calc((100cqh - var(--plate)) * 0.5); } }
 @container mirror (max-width: 21rem) or ((max-width: 25rem) and (max-height: 18rem)) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
-/* Too narrow for the whole row, so saving goes under it. */
-@container mirror (max-width: 19.5rem) { .keep { position: absolute; right: 0; top: 3.25rem; } }
 @container mirror (max-width: 15rem) { .pill:last-child { padding: 0 0.5rem; width: min-content; white-space: normal; line-height: 1.15; } }
 /* On a tall one there's room for them over its head, clear of what it's holding. The corners are narrow beside a box that big, so the name goes under it. */
-@container mirror (min-height: 22rem) { .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+@container mirror (min-height: 22rem) { .keep { position: static; } .mirror > * { --plate: 4.6rem; } .plate { left: 50%; translate: -50% 0; max-width: 80%; } .moods { right: auto; bottom: auto; left: 50%; top: 4.4rem; translate: -50% 0; grid-auto-flow: column; } .star { width: calc((100cqh - var(--plate)) * 0.47); } }
+/* A tall one in a narrow column, where saving is in the top row: Surprise me gives up its icon to make room. */
+@container mirror (min-height: 22rem) and (max-width: 23rem) { .pill:last-child { padding: 0 0.8rem; } .pill:last-child > svg { display: none; } }
 .kinds { position: sticky; top: calc(var(--tall) + env(safe-area-inset-top) - 1px); z-index: 2; margin-top: -1px; flex: none; background: var(--page); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scroll-padding-inline: 0.5rem; scrollbar-width: none; padding: 0.35rem 0.4rem 0.5rem; border-bottom: 2px solid var(--line); }
 .kinds > button { border: 0; background: none; padding: 0.25rem 0; min-width: 2.75rem; display: grid; justify-items: center; gap: 2px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 /* Too narrow for all of them, so the last one that shows is cut off, which says there are more. */
