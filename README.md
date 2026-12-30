@@ -278,7 +278,7 @@ The key ID is on the key's page, and the team ID is under Membership details.
 
 `npm run draw` in `phone/` draws the popcornheads on the card and the app's icons again, after a change to how they look on the site or when there's a new hat. The new ones are on phones after
 the next build. `phone/check/run.sh` reads what the
-server sends with the card's own code and takes pictures of every card in the simulator. The iPhone app workflow does that on GitHub after any change to the app, and keeps the pictures.
+server sends with the card's own code and takes pictures of every card in the simulator. Nothing does that on GitHub, so run it on your Mac after a change to the card.
 
 ## How it's built
 
