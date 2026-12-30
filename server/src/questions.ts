@@ -12,7 +12,7 @@ import { topTalker, topThrower } from "../../shared/credits.ts";
 import { MOST_SAID, MOST_THROWN, howTo, isKind } from "../../shared/kinds.ts";
 import {
   type AnswerKind, FEWEST_CHOICES, FEWEST_LISTED, type Guessed, MOST_ASK, MOST_CHOICE, MOST_CHOICES, MOST_COUNT, MOST_MINUTES, MOST_OPEN, VOTE_DAYS,
-  allRight, answerText, closest, givenFrom, isNames, isNumber, isRight, lastLock, locksText, pickedText, rightIn, spelled, startedText, takesOne, twice, votedFor, votersOn,
+  allRight, answerText, closest, givenFrom, isNames, isNumber, isRight, lastLock, locksText, pickedText, rightIn, spelled, startedText, startsText, takesOne, twice, votedFor, votersOn,
 } from "../../shared/questions.ts";
 import { addDays, fullName } from "../../shared/rules.ts";
 import { tvAt } from "../../shared/talk.ts";
@@ -275,7 +275,7 @@ export const nameNew = (db: Ctx["db"], groupId: string, personId: string) =>
 export function answer(ctx: Ctx, id: string, b: Record<string, unknown>) {
   tx(ctx.db, () => {
     const { q, t } = find(ctx, id);
-    if (q.answer === null && begunTo(ctx, t) < q.locks) throw new HttpError(409, `Guesses are still open. They lock ${locksText(t.kind, q.locks)}.`);
+    if (q.answer === null && begunTo(ctx, t) < q.locks) throw new HttpError(409, `Guesses are still open. They close when ${startsText(t.kind, q.locks)}.`);
     const happened = givenIn(q, b, true), same = q.answer !== null && isRight(happened.picks, listIn(q.answer)) && happened.wrote === q.wrote;
     ctx.db.prepare("UPDATE questions SET answer = ?, wrote = ?, answered_after = ? WHERE id = ?").run(JSON.stringify(happened.picks), happened.wrote, Math.max(reached(ctx, t), q.locks), id);
     // Somebody else may have just said the same, and there can be votes by now.
