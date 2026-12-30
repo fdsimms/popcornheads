@@ -135,7 +135,7 @@ function toNotify(ctx: Ctx, on: On, at: number, answered: string | undefined): (
     return (id) => done.includes(id);
   }
   const places = placesIn(ctx.db, on), night = tonights(ctx, on);
-  return (id) => id === answered || places.has(id) || (!!night && night.there.includes(id) && !night.out.includes(id));
+  return (id) => id === answered || places.has(id) || (!!night && night.there.some((p) => p.id === id) && !night.out.includes(id));
 }
 
 /** Something somebody said that can be answered, reacted to or changed. Only someone who's been sent it knows its id. */
