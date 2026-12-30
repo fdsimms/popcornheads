@@ -86,7 +86,8 @@ The full rules are in the files below. This much applies wherever something from
 
 ## Working with the owner
 
-- **Mock up a new screen or a layout change as an Artifact, and let the owner pick before building it.** The PR says `Mock: <shown and picked>` or
+- **Mock up a new screen or a layout change, and let the owner pick before building it.** Send the mock as an HTML file in the chat, not as
+  an Artifact unless they ask (the owner's choice, 30 December 2026, over publishing an Artifact: the account ran out of room for them). The PR says `Mock: <shown and picked>` or
   `Mock: skipped, <why>`.
 - **"The owner's choice" in a comment or a rule marks a decision: ask before changing what it describes.** When the owner picks between options, leave a
   mark where it's built: what was picked, what was turned down, and the date. `npm run verify` prints any such line your branch removes.
