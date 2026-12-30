@@ -1,3 +1,4 @@
+import { useComings } from "../comings.ts";
 import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { BusyOthers, Clashes, ConnectCalendar } from "../conflicts.tsx";
@@ -32,13 +33,14 @@ export function Nights() {
   /** What has no night yet, or has one that somebody can't make. */
   const free = targets.filter((t) => !s.nights.some((n) => n.of.id === t.id) && !sets.some((n) => n.of.id === t.id && !n.instead && !Object.values(n.answers).includes(false)));
   const start = named ?? free[0] ?? targets[0];
+  const main = useComings();
   const suggesting = !!start && !!(named || free.length || more);
   const only = targets.length === 1 ? targets[0] : null;
   const heading = sets.length && !s.nights.length && !free.length ? "You're all set" : !only ? "Pick nights" : only.watched ? "Pick the next night" : `When do we start ${only.name}?`;
   return (
     <Page lay={s.nights.length ? "cards" : "side"}>
       <Back title={heading} />
-      <main>
+      <main ref={main}>
         {sets.map((n) => <Set key={n.id} n={n} />)}
         {s.nights.length > 0 && <Answer />}
         {start && (suggesting ? <Suggest key={start.id} targets={targets} first={start.id} /> : !s.nights.length && <button className="btn" onClick={() => setMore(true)}>Pick other nights</button>)}
@@ -80,6 +82,7 @@ function Set({ n }: { n: Night }) {
 function Answer() {
   const { s, act, busy, name } = useApp();
   const waiting = s.people.filter((p) => !s.answered.includes(p.id));
+  const comings = useComings();
   const unsaid = s.nights.some((n) => n.answers[s.me.id] === undefined);
   const of = [...new Map(s.nights.map((n) => [n.of.id, n.of])).values()];
   return (
@@ -90,7 +93,7 @@ function Answer() {
       {of.map((t) => (
         <section key={t.id} className="stack">
           <h2>{title(t)}</h2>
-          <div className="nights">{s.nights.filter((n) => n.of.id === t.id).map((n) => {
+          <div ref={comings} className="nights">{s.nights.filter((n) => n.of.id === t.id).map((n) => {
             const mine = n.answers[s.me.id];
             const say = (can: boolean) => () => void act(`/nights/${n.id}/answer`, { can });
             const goes = s.coming.filter((x) => (x.of.id === t.id && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at)));
