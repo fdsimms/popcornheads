@@ -30,12 +30,12 @@ export function Guests({ night, on, at, guests, url, what, begun }: { night: str
         <div key={g.id} className="stack" style={{ gap: "0.5rem" }}>
           <div className="guest">
             <Box of={g} size="2.6rem" />
-            <span className="lines"><b>{g.name}</b><span>{on === s.today ? "Guest tonight" : "Guest that night"}</span></span>
+            <span className="lines"><b>{g.name}</b><span>{on === s.today ? "Guest today" : "Guest that day"}</span></span>
             {asking !== g.id && <button type="button" className="link" aria-label={`Remove ${g.name}`} onClick={() => setAsking(g.id)}>Remove</button>}
           </div>
           {asking === g.id && (
             <div className="note stack">
-              <p>{g.name} won't be able to open this night anymore{begun ? `, and what ${g.name} said during it gets deleted` : ""}.</p>
+              <p>{g.name} won't be able to open this anymore{begun ? `, and what ${g.name} said during it gets deleted` : ""}.</p>
               <p>The link you sent stops working too. Anyone who hasn't used it yet needs a new one.</p>
               <div className="row">
                 <button type="button" className="btn main" disabled={busy} onClick={() => void remove(g)}>Remove</button>
@@ -45,13 +45,13 @@ export function Guests({ night, on, at, guests, url, what, begun }: { night: str
           )}
         </div>
       ))}
-      {!invites ? null : guests.length >= MOST_GUESTS ? <span>{MOST_GUESTS} guests is the most for one night.</span> : !open ? (
+      {!invites ? null : guests.length >= MOST_GUESTS ? <span>{MOST_GUESTS} guests is the most for one date.</span> : !open ? (
         <button type="button" className="link" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>Invite a guest</button>
       ) : (
         <div className="note stack">
           <div className="tight" style={{ gap: "0.5rem" }}>
             <h3>Invite a guest</h3>
-            <p>They can watch and talk with you on {day} without joining the group. The link only works for that night.</p>
+            <p>They can watch and talk with you on {day} without joining the group. The link only works for that day.</p>
           </div>
           <div className="row">
             <Send text={`Join us for ${what} on ${day} at ${timeText(at)}:`} path={url} label="Send link" copied="Copied. Paste it into a message to them." main />

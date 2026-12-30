@@ -96,7 +96,7 @@ function askForNext(ctx: Ctx) {
   if (!last || last.on_date > addDays(ctx.today, -2)) return;
   const t = getTitle(db, group.id, last.title_id);
   if (!t || (t.status !== "now" && t.status !== "aside") || t.on_break) return;
-  tell(ctx, everyone(ctx), { about: `next:${last.id}`, subject: "When's the next night?", body: `There's no night set for ${fullName(t)} yet. Say which nights you can make, and everyone else gets asked.`, button: "Pick nights", path: "/nights" });
+  tell(ctx, everyone(ctx), { about: `next:${last.id}`, subject: "When's the next one?", body: `There's no date set for ${fullName(t)} yet. Say which dates you can make, and everyone else gets asked.`, button: "Pick dates", path: "/nights" });
 }
 
 /** "Tonight at 8:30", to everyone who hasn't said they can't make it. */
@@ -112,8 +112,8 @@ export function remind(db: DB, now: Date) {
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));
       tell(ctx, everyone(ctx).filter((p) => !out.has(p.id)), {
         about: `tonight:${n.id}`,
-        subject: `Tonight at ${timeText(n.at_time)}`,
-        body: `${fullName(t)}, tonight at ${timeText(n.at_time)}.${what ? ` ${what}.` : ""}${t.where_on ? ` It's on ${t.where_on}.` : ""}`,
+        subject: `Today at ${timeText(n.at_time)}`,
+        body: `${fullName(t)}, today at ${timeText(n.at_time)}.${what ? ` ${what}.` : ""}${t.where_on ? ` It's on ${t.where_on}.` : ""}`,
         button: "Say you're in",
         path: "/",
       });
