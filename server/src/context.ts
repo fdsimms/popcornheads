@@ -24,7 +24,7 @@ export function contextFor(db: DB, groupId: string, me: PersonRow | null, now: D
   const today = dayIn(group.tz, now);
   if (!me?.guest) return { db, group, me, now, today, visit: null };
   const visit = visitOf(db, me.id, today);
-  if (!visit) throw new HttpError(410, "You don't have a night coming up. Ask someone in the group for a new link.");
+  if (!visit) throw new HttpError(410, "You don't have a date coming up. Ask someone in the group for a new link.");
   return { db, group, me: guestsOf(db, visit.id).find((p) => p.id === me.id)!, now, today, visit };
 }
 /** The next night they're a guest for. Through the day after it, they can still read back what everyone said. */

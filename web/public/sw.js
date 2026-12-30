@@ -1,6 +1,6 @@
 // Keeps Popcornheads's own files (the page and its scripts, styles and icons) so the app opens with no signal.
 // It never touches the server's answers, which go straight to the network.
-const CACHE = "popcornheads-v1";
+const CACHE = "popcornheads-v2";
 const SCOPE = new URL(self.registration.scope).pathname;
 
 // The page and what it loads are kept right away, so the app opens with no signal after a single visit.

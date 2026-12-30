@@ -15,8 +15,8 @@ import { MOST_GUESTS, addDays, dayText } from "../../shared/rules.ts";
 // and no email, and their phone knows them the next time they're sent one (the owner's choice, 27 December 2026, over signing in once with an email).
 // Everything a guest is sent is `guestState` (views.ts), and everything they can ask for is in FOR_GUESTS (app.ts).
 
-const GONE = "That link doesn't work anymore. The night may have been moved or called off. Ask someone in the group for a new link.";
-const OVER = "That night is over. Ask someone in the group for a link to the next one.";
+const GONE = "That link doesn't work anymore. The date may have been moved or called off. Ask someone in the group for a new link.";
+const OVER = "That's over. Ask someone in the group for a link to the next one.";
 
 function nightWith(db: DB, code: string): NightRow {
   const n = db.prepare("SELECT * FROM nights WHERE guest_code = ?").get(code) as unknown as NightRow | undefined;
@@ -48,7 +48,7 @@ export function joinNight(db: DB, code: string, who: PersonRow | undefined, b: R
     const back = b.again === true ? known : null;
     if (b.again === true && !back) throw new HttpError(409, "This phone doesn't know you anymore. Type your name.");
     const guests = guestsOf(db, night.id);
-    if (guests.length >= MOST_GUESTS) throw new HttpError(409, `${MOST_GUESTS} guests is the most for one night.`);
+    if (guests.length >= MOST_GUESTS) throw new HttpError(409, `${MOST_GUESTS} guests is the most for one date.`);
     const name = back?.name ?? words(b.name, "your name", 30);
     const there = thereOn(ctx, night.id).find((p) => same(p.name, name));
     if (there) {
@@ -65,8 +65,8 @@ export function joinNight(db: DB, code: string, who: PersonRow | undefined, b: R
       tell(ctx, everyone(ctx), {
         about: `guest:${night.id}:${id}`,
         subject: `${name} is coming on ${dayText(night.on_date, ctx.today)}`,
-        body: `${name} is coming as a guest on ${whenText(ctx, night)}. If you don't know who that is, you can remove them where you see the night.`,
-        button: "See the night",
+        body: `${name} is coming as a guest on ${whenText(ctx, night)}. If you don't know who that is, you can remove them where you see the date.`,
+        button: "See the details",
         path: "/",
       });
     }
@@ -94,7 +94,7 @@ export function cantCome(ctx: Ctx) {
   tx(ctx.db, () => {
     takeOff(ctx, n.id, ctx.me!.id);
     if (hasBegun(ctx, n)) return;
-    tell(ctx, everyone(ctx), { about: `guest-out:${n.id}:${ctx.me!.id}`, subject: `${ctx.me!.name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${ctx.me!.name} was coming as a guest on ${whenText(ctx, n)}, and can't make it.`, button: "See the night", path: "/" });
+    tell(ctx, everyone(ctx), { about: `guest-out:${n.id}:${ctx.me!.id}`, subject: `${ctx.me!.name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${ctx.me!.name} was coming as a guest on ${whenText(ctx, n)}, and can't make it.`, button: "See the details", path: "/" });
   });
 }
 /**
@@ -106,7 +106,7 @@ export function removeGuest(ctx: Ctx, nightId: string, personId: unknown) {
     const { db, group } = ctx;
     const n = db.prepare("SELECT * FROM nights WHERE id = ? AND group_id = ? AND state <> 'asked'").get(nightId, group.id) as unknown as NightRow | undefined;
     const g = n && guestsOf(db, n.id).find((p) => p.id === personId);
-    if (!g) throw new HttpError(404, "They aren't coming that night anymore.");
+    if (!g) throw new HttpError(404, "They aren't coming that day anymore.");
     takeOff(ctx, n.id, g.id);
     const title = n.instead_id ?? n.title_id;
     db.prepare("DELETE FROM reactions WHERE person_id = ? AND said_id IN (SELECT id FROM said WHERE title_id = ? AND said_on >= ?)").run(g.id, title, n.on_date);

@@ -17,7 +17,7 @@ export function ByFire({ casts, children }: { casts: Casts | null; children: Rea
   return <Casting.Provider value={kept.current}>{children}</Casting.Provider>;
 }
 /** The same, but the last one stays as long as it takes the light to change, so a shadow can fade. `going` is while it does. */
-export function useCasts(): { at: Casts | null; going: boolean } {
+export function useCasts(): { at: Casts | null; going: boolean; /** By a fire, burning or not. */ night: boolean } {
   const casts = useContext(Casting), [last, keep] = useState(casts);
   if (casts && casts !== last) keep(casts);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useCasts(): { at: Casts | null; going: boolean } {
     return () => clearTimeout(timer);
   }, [casts, last]);
   const at = casts ?? last;
-  return { at: at?.out ? null : at, going: !casts };
+  return { at: at?.out ? null : at, going: !casts, night: !!casts };
 }
 
 /** Everything past this is in the shade, on somebody whose right side is turned away: bumpy down their popcorn, and then straight down the front of what holds it. */

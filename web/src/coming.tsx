@@ -1,3 +1,4 @@
+import { Answering } from "./answer.tsx";
 import { useApp } from "./app.tsx";
 import { titlePath } from "./opening.tsx";
 import { A } from "./route.tsx";
@@ -19,7 +20,7 @@ export function ComingUp() {
       {later.map((n) => {
         const what = n.instead ?? n.of, mine = n.answers[s.me.id];
         const out = s.people.filter((p) => n.answers[p.id] === false), waiting = s.people.filter((p) => !(p.id in n.answers));
-        const say = (can: boolean) => () => void act(`/nights/${n.id}/rsvp`, { can });
+        const say = (can: boolean) => void act(`/nights/${n.id}/rsvp`, { can });
         return (
           <div key={n.id} className="also">
             <Thumb t={what} size="s" />
@@ -28,15 +29,14 @@ export function ComingUp() {
               <span>{timeText(n.at)}</span>
               <span className="b">{title(what)}</span>
               <span>{out.length ? `${listText(out.map((p) => name(p.id)))} can't make it` : waiting.length ? `No answer from ${listText(waiting.map((p) => name(p.id)))}` : "Everyone is in"}</span>
+              {/* The line above says so when everyone is in, or when you're one who can't. */}
+              {mine && (out.length > 0 || waiting.length > 0) && <span>You're in</span>}
             </A>
-            <div className="row">
-              <button className="btn" aria-pressed={mine === true} disabled={busy} onClick={say(true)}>I can make it</button>
-              <button className="btn" aria-pressed={mine === false} disabled={busy} onClick={say(false)}>I can't</button>
-            </div>
+            <Answering mine={mine} busy={busy} yes="I can make it" no="I can't" when={`${dayText(n.on, s.today)} at ${timeText(n.at)}`} say={say} side />
           </div>
         );
       })}
-      <A href="/nights" className="btn">Pick nights</A>
+      <A href="/nights" className="btn">Pick dates</A>
     </section>
   );
 }

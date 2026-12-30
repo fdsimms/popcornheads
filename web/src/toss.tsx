@@ -9,6 +9,7 @@ import { Holding, useHolding, useTried } from "./holding.tsx";
 import type { Hut } from "./lodger.ts";
 import { type Real, RealPopcorn } from "./idle.ts";
 import { LightArt, PauseSign } from "./lights.tsx";
+import { Skylight } from "./skylight.ts";
 import { Box, Corn, CrabAlone, HatAlone, NOBODY, raisedIn, useRaised } from "./popcorn.tsx";
 import { STRIP } from "./outlast.ts";
 import { playItem, useLabel } from "./passing.ts";
@@ -32,7 +33,7 @@ import { hairOf, nameOf } from "../../shared/outfit.ts";
 import type { Flavor } from "../../shared/pile.ts";
 import { type PlaceId, type Placed, type Touched, sceneIn } from "../../shared/scenery.ts";
 import { type Thrown, type Tooled, type Used, toolOf } from "../../shared/thrown.ts";
-import { type Bit, type Came, type Room, type Seated, Toss, WIDE, hitText } from "../../shared/toss.ts";
+import { type Bit, type Came, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import { toolsIn } from "../../shared/tools.ts";
 import { AJAR, SLASH, TAKES, type Arm, type Trick, WHEN, blocks, popIn, slashOf, trickOf } from "../../shared/tricks.ts";
 import type { Person, State } from "../../shared/types.ts";
@@ -83,6 +84,10 @@ const DOES: Record<Trick, string> = {
   sing: "Sing into your microphone",
   macaron: "Eat one of your macarons",
   bop: "Bop whoever is beside you with your baguette",
+  spell: "Wave your wand at everyone",
+  toast: "Raise your goblet in a toast",
+  unlock: "Turn your room key",
+  tear: "Tear your ticket",
 };
 /** How long a remote stops everything for, in milliseconds. */
 const STOPPED = 10_000;
@@ -150,6 +155,7 @@ export class Stage {
   /** Opens your own scroll, while there's one that hasn't been used (scroll.tsx). */
   scroll: (() => void) | null = null;
   private fire = new FireDrawn();
+  private sky = new Skylight();
   private sprays = new ParisDrawn();
   /** Something in it isn't as it rests. */
   private stirred = false;
@@ -358,6 +364,7 @@ export class Stage {
       el.style.transform = `translate(${l.x}px, ${l.y - this.tall}px) scale(${l.scale})`;
       el.style.opacity = `${Math.min(1, l.left * 2)}`;
     }
+    this.sky.draw(this.camp?.el ?? null, this.boxes.values(), toss.lights, now / 1000, toss.still);
     const moving = this.tools.draw(dt, room, this.tall) || ((this.ride || strolls) && !toss.paused);
     if (this.tint) this.tint.style.opacity = `${glow * 0.13}`;
     this.stop(toss.paused !== null);
@@ -691,27 +698,25 @@ export class Stage {
     this.timers.push(window.setTimeout(what, ms));
   }
   /** Throws what they were hit with at one of their own boxes, then calls `after` with what each was, unless nothing moves. `from` is the popcorn of whoever threw each. */
-  pelt(key: string, from: Flavor[], after: (came: (Bit | undefined)[]) => void) {
-    const pieces = from.length, came: (Bit | undefined)[] = [];
-    if (less.matches) return buzz(hitTap(0)), after(came);
+  pelt(key: string, from: Flavor[], after: () => void) {
+    const pieces = from.length;
+    if (less.matches) return buzz(hitTap(0)), after();
     // Nobody could see it land while everything is stopped.
     if (this.toss.play()) this.wake();
-    from.forEach((flavor, i) => this.later(i * 170, () => ((came[i] = this.toss.arrive(key, i, flavor)), this.wake())));
-    this.later(pieces * 170 + 700, () => after(came));
+    from.forEach((flavor, i) => this.later(i * 170, () => (this.toss.arrive(key, i, flavor), this.wake())));
+    this.later(pieces * 170 + 700, after);
   }
-  /** Somebody is throwing right now. What hits a box that isn't in view isn't shown. Answers with what each is here, once it has been thrown. */
-  play(by: string, thrown: Thrown[]): Map<Thrown, Bit | undefined> {
-    const here = new Map<Thrown, Bit | undefined>();
-    if (less.matches) return here;
+  /** Somebody is throwing right now. What hits a box that isn't in view isn't shown. */
+  play(by: string, thrown: Thrown[]) {
+    if (less.matches) return;
     thrown.forEach((t, i) => this.later(i * EACH, () => {
       const to = this.find(t.to ?? by, t.hit?.row), row = to ? rowOf(to) : undefined;
       if (!to) return;
       this.toss.place(this.room());
       if (t.to === null) this.toss.hop(to);
-      else here.set(t, this.toss.replay({ ...t, of: `${by} ${t.piece}`, by: this.find(by, row), from: t.from && this.find(t.from, row), to }));
+      else this.toss.replay({ ...t, of: `${by} ${t.piece}`, by: this.find(by, row), from: t.from && this.find(t.from, row), to });
       this.wake();
     }));
-    return here;
   }
 }
 
@@ -722,7 +727,7 @@ export const useStage = () => useContext(Around)!.stage;
 /** Goes around a screen whose boxes have popcorn to throw. When it hits someone, it hits them on their own phone too: now if they're here, or else the next time they are.
  * A `local` one is only on this phone: nothing is sent from it or played on it. `place` is what's around everyone, which some of the tools go by. */
 export function Tossing({ children, place, local = false }: { children: ReactNode; place: PlaceId | null; local?: boolean }) {
-  const { s, say, name, person, refresh } = useApp();
+  const { s, person, refresh } = useApp();
   const [stage] = useState(() => new Stage());
   const [drawn, draw] = useReducer((n: number) => n + 1, 0);
   const around = useMemo(() => ({ stage, drawn }), [stage, drawn]);
@@ -735,17 +740,6 @@ export function Tossing({ children, place, local = false }: { children: ReactNod
 
   /** Thrown at them just now, with their own box out of view. */
   const [missed, setMissed] = useState<State["hits"]>([]);
-  /** Who has hit them while they're here. They're told the first time. After that they can see it, unless nothing moves. */
-  const told = useRef(new Set<string>());
-  const news = useRef<{ by: string; piece: () => Bit | undefined }[]>([]);
-  const tell = useRef(() => {});
-  tell.current = () => {
-    // What their own blade or umbrella kept off them never hit them.
-    const by = news.current.splice(0).filter((n) => !n.piece()?.fended).map((n) => n.by);
-    if (!by.length) return;
-    for (const id of by) told.current.add(id);
-    say(hitText([...new Set(by)].map((id) => name(id)), by.length));
-  };
   useVolleys(!local, (v) => {
     if (v.touched) return stage.touch(v.touched, true);
     if (v.tooled) return stage.tooled(v.by, v.tooled);
@@ -757,15 +751,11 @@ export function Tossing({ children, place, local = false }: { children: ReactNod
     }
     const at = v.thrown.filter((t) => t.to === stage.me && !t.blocked), { saved } = v;
     const here = less.matches || stage.find(stage.me) !== null;
-    const played = stage.play(v.by, here ? v.thrown : v.thrown.filter((t) => t.to !== stage.me));
+    stage.play(v.by, here ? v.thrown : v.thrown.filter((t) => t.to !== stage.me));
     if (!at.length) return;
     if (!here) return void (saved && setMissed((old) => [...old, { id: saved, from: v.by, pieces: at.length }]));
     if (saved) saw([saved]);
     if (less.matches && !stage.toss.covered) buzz(hitTap(0));
-    if (less.matches ? stage.toss.covered : told.current.has(v.by)) return;
-    // By then they have all been thrown and got here.
-    if (!news.current.length) setTimeout(() => tell.current(), 1000 + v.thrown.length * EACH);
-    news.current.push(...at.map((t) => ({ by: v.by, piece: () => played.get(t) })));
   });
 
   // What they were hit with waits until their own box has been on the screen for a moment, so they see it land.
@@ -785,11 +775,7 @@ export function Tossing({ children, place, local = false }: { children: ReactNod
       if (!now.length) return;
       for (const h of now) landed.add(h.id);
       const from = now.flatMap((h) => Array<string>(h.pieces).fill(h.from));
-      stage.pelt(mine, from.map((id) => (person(id) ?? NOBODY).outfit.flavor), (came) => {
-        const by = from.filter((_, i) => !came[i]?.fended);
-        if (by.length) say(hitText([...new Set(by)].map((id) => name(id)), by.length));
-        saw(now.map((h) => h.id));
-      });
+      stage.pelt(mine, from.map((id) => (person(id) ?? NOBODY).outfit.flavor), () => saw(now.map((h) => h.id)));
     }, 400);
     return () => clearInterval(timer);
   }, [waiting, stage]);

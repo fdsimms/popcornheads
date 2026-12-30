@@ -288,7 +288,8 @@ One Node server (`server/`, Hono and Node's own SQLite) answers the API and serv
 rules both use. Nothing on the server is compiled: Node runs the TypeScript as it is.
 
 The iPhone app (`phone/`, Expo) shows the site, and the site hands it the card for its Lock Screen (`web/src/phone.ts`), tells it when to buzz (`web/src/buzz.ts`) and
-says which of its icons to use (`web/src/appIcons.ts`). The app tells the site how the phone is being moved, for shaking it (`web/src/shaking.ts`). What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
+says which of its icons to use (`web/src/appIcons.ts`). The app tells the site how the phone is being moved, for shaking it (`web/src/shaking.ts`). When the page doesn't arrive, the app says so and keeps trying (`phone/down.tsx`).
+What's on the card is written by the server (`server/src/cards.ts`), which sends it through Apple (`apple.ts`)
 whenever it changes.
 
 The demo (`server/src/demo.ts`) is the same server code again, at `/api/demo`, over a database that's only in memory. Its pretend people

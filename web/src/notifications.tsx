@@ -42,7 +42,7 @@ export function Notifications() {
   const { email, emails } = s.me;
   return (
     <section className="stack">
-      <p>Get notified about votes, picks, proposed nights and new seasons, with a reminder at 10 AM on the day of a night.</p>
+      <p>Get notified about votes, picks, proposed dates and new seasons, with a reminder at 10 AM on the day of a date.</p>
       <Rows>
         {here.sends && (
           <div>

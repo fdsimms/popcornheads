@@ -50,7 +50,7 @@ export function Settings() {
             <Row to="/settings/people" head="People" now={listText([me, ...others].map((p) => name(p.id)))} />
             <Does head="Invite someone" now="Send the link they can join with" icon={ICONS.share} onClick={() => void invite()} />
             <Row to="/settings/group" head="Group name" now={s.group.name} />
-            <Row to="/settings/nights" head="Nights" now={[`${hoursText(s.group.nightMinutes / 60)} a night`, `${s.group.tz.split("/").pop()!.replace(/_/g, " ")} time`]} />
+            <Row to="/settings/nights" head="Dates" now={[`${hoursText(s.group.nightMinutes / 60)} a session`, `${s.group.tz.split("/").pop()!.replace(/_/g, " ")} time`]} />
             {s.wants.drawer && s.wants.list.length + s.wants.later.length > 0 && <Row to="/box?wanted" head="What people would like to wear" />}
           </Part>
           <Part name="The app" whose={<img className="logo" src={LOGO} alt="" />}>

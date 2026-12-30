@@ -1,3 +1,4 @@
+import { useComings } from "./comings.ts";
 import { type ReactNode, useState } from "react";
 import { useApp } from "./app.tsx";
 import { CaughtUp, titleIn, waitingFor } from "./asking.tsx";
@@ -79,6 +80,7 @@ function List() {
   const mine = drawer === me.id;
   // They stay in the order they were in when this opened, or one would move out from under a finger that just said "I want this too".
   const [order] = useState(() => list.map((x) => x.id));
+  const comings = useComings();
   const all = [...list].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const from = (x: Wanted) => called(titleIn(s, x.title)!);
   const copy = async () => {
@@ -92,7 +94,7 @@ function List() {
   return (
     <Page>
       <Back title="Suggested so far" to="/box" label="Back to your popcornhead" />
-      <main className="wanted">
+      <main ref={comings} className="wanted">
         <p>{mine ? "What your group would like to see added." : `What people would like ${name(drawer)} to add.`}</p>
         {!mine && show && <A className="btn main" href="/box?suggest">Suggest something</A>}
         {mine && all.length > 0 && <button type="button" className="btn" onClick={() => void copy()}>Copy them all</button>}

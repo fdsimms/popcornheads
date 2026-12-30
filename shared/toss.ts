@@ -8,7 +8,6 @@ import { Paris } from "./paris.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf, tallest } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
-import { listText } from "./rules.ts";
 import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
 import { Shake } from "./shake.ts";
 import { isFlat, pourAt } from "./stir.ts";
@@ -25,8 +24,6 @@ import { Wind } from "./wind.ts";
 
 /** How many pieces can be on their way to one person, so nobody comes back to a pelting. */
 export const MOST_WAITING = 12;
-/** What someone is told once it has hit them. */
-export const hitText = (names: string[], pieces: number) => `${listText(names)} hit you with ${pieces === 1 ? "a piece" : `${pieces} pieces`} of popcorn.`;
 
 /** The most loose pieces at once. Past that the oldest goes. */
 const MOST_LOOSE = 44;
@@ -432,8 +429,6 @@ export interface Bit {
   tried: string[];
   /** The box whose blade cut it. That one leaves it alone until it has been picked up again. */
   cutBy: string | null;
-  /** Whoever is looking kept it off their own box, so it never hit them. */
-  fended: boolean;
   /** On its way straight back to a box, past everything. */
   going: { id: string; at: number; x: number; y: number; takes: number; up: number } | null;
   /** Whose hat it has bounced off. It does that once, and then it can drop into the box, or a hat would keep all the popcorn out. */
@@ -543,6 +538,8 @@ export class Toss {
   stale = false;
   /** For someone who has asked for less motion: nothing flies, and a piece that's let go is back in its box. */
   still = false;
+  /** Whether everyone on the page is in one row, however far apart, as in the chat during a show (web/src/fun.tsx). What goes to whoever is beside somebody goes by this (paris.ts). */
+  oneRow = false;
   /** How many of the throws that come near a frog or a pigeon it catches, from 0 to 1. Not most of them, or nobody could hit whoever is wearing it. */
   catches = 1 / 3;
   /** Popcorn that's on fire, and the wind under a helicopter. */
@@ -961,7 +958,7 @@ export class Toss {
 
   private add(popped: boolean, flavor: Flavor, x: number, y: number): Bit {
     const id = this.next++;
-    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, rises: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, tried: [], cutBy: null, fended: false, going: null };
+    const b: Bit = { id, popped, half: 0, drawn: id, flavor, x, y, wasX: x, wasY: y, vx: 0, vy: 0, turn: this.between(0, 6), spin: 0, scale: 1, held: false, calm: 0, since: this.clock, on: null, past: null, awake: 0, jolted: false, up: false, rises: false, to: null, from: null, of: null, aims: [], thrown: false, came: { x: 0, y: 0, vx: 0, vy: 0, popped }, hitAt: -9, shookAt: -9, bounced: null, beak: false, tried: [], cutBy: null, going: null };
     this.bits = [...this.bits, b];
     if (this.bits.length > MOST_LOOSE) this.remove(this.bits.find((o) => !o.held)!);
     this.stale = true;
@@ -1029,7 +1026,7 @@ export class Toss {
     const t = this.tubs.get(to);
     if (!t || this.still) return;
     const b = this.bits.find((o) => o.of === of && !o.held && (o.aims.length > 0 || o.on === null)) ?? this.appear(t, by === null ? undefined : this.tubs.get(by), from === null ? undefined : this.tubs.get(from));
-    Object.assign(b, { popped, half: half ? b.half || 1 : 0, flavor, of, calm: 0, awake: 0, past: null, bounced: null, cutBy: null, thrown: false, fended: false });
+    Object.assign(b, { popped, half: half ? b.half || 1 : 0, flavor, of, calm: 0, awake: 0, past: null, bounced: null, cutBy: null, thrown: false });
     if (lit) this.flames.light(b);
     if (hit) {
       b.aims.push({ to, hit, blocked, caught, left: 0 });
@@ -1171,6 +1168,10 @@ export class Toss {
       if (trick === "pizza") this.bite(t);
       if (trick === "jump") this.jump(t);
       if (trick === "clink") this.clink(t);
+      if (trick === "spell") this.cast(t);
+      if (trick === "toast") this.toastAll(t);
+      if (trick === "unlock") this.unlock(t);
+      if (trick === "tear") this.tear(t);
       if (trick === "gull") this.loose(t);
       if (trick === "spray") this.paris.spray(t);
       if (trick === "scent") this.paris.puff(t);
@@ -1404,8 +1405,6 @@ export class Toss {
   }
   /** Something is kept off a box. Thrown here, everyone is told. */
   private block(t: Tub, b: Bit) {
-    // It was on its way to whoever is looking, from another phone or from while they were away, and it's theirs to block.
-    if (t.me && b.to === t.id && !b.aims[0]?.blocked) b.fended = true;
     if (!b.thrown || this.clock - b.hitAt < 0.5) return;
     b.hitAt = this.clock;
     const [x, y] = this.on(t, b.x, b.y);
@@ -1981,6 +1980,44 @@ export class Toss {
     this.stale = true;
     return made;
   }
+  // ----- A wand, a gold goblet, a room key and a ticket
+
+  /** Sparks go from the wand to everybody else, and each of them jumps with surprise as theirs gets there. */
+  private cast(t: Tub) {
+    const [x, y] = this.at(t, 110, 56), size = 0.6 * t.spot.k;
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Ting!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.4, size });
+    if (this.still) return;
+    for (const o of this.tubs.values()) {
+      if (o === t || !this.inView(o)) continue;
+      const to = this.at(o, 60, this.headOf(o)), takes = 0.2 + Math.hypot(to[0] - x, to[1] - y) / 900;
+      for (let i = 1; i <= 4; i++) {
+        const p = i / 4;
+        this.later(takes * p, () => this.light({ kind: "spark", from: [x + (to[0] - x) * p, y + (to[1] - y) * p - 60 * o.spot.k * 4 * p * (1 - p)], to: [0, 0], takes: 0.35, size }));
+      }
+      this.later(takes, () => [o.aweTill, o.hopAt] = [this.clock + 0.8, this.clock]);
+    }
+  }
+  /** A toast, and everybody else raises what they're holding to it. */
+  private toastAll(t: Tub) {
+    const [x, y] = this.at(t, 104, 62);
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Cheers!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.4, size: 0.7 * t.spot.k });
+    for (const o of this.tubs.values()) if (o !== t && !this.busy(o) && !(o.act && this.clock - o.act.at < TAKES[o.act.trick])) o.act = { trick: "raise", at: this.clock };
+  }
+  /** The key turns, and everybody looks to see what it opened. */
+  private unlock(t: Tub) {
+    const [x, y] = this.at(t, 110, 66);
+    this.hooks.word?.(x, y - 34 * t.spot.k, "Click!");
+    this.light({ kind: "spark", from: [x, y], to: [0, 0], takes: 0.45, size: 0.7 * t.spot.k });
+    this.gaze = { x, y, till: this.clock + 1 };
+  }
+  private tear(t: Tub) {
+    const [x, y] = this.at(t, 106, 66);
+    this.hooks.word?.(x, y - 30 * t.spot.k, "Rip!");
+    if (!this.still) t.squashV += 4;
+  }
+
   // ----- The Just-married goblets
 
   /** Hearts come out where they touch and make one big one over the boxes. It beats twice, and then everybody gets one of them. */
@@ -3055,8 +3092,8 @@ export class Toss {
         [b.vx, b.vy] = [b.vx + nx * into * 1.75, b.vy + ny * into * 1.75 - 60];
         const f = Math.min(1, FASTEST / (Math.hypot(b.vx, b.vy) || 1));
         [b.x, b.y] = [px + (dx / d) * need, py + (dy / d) * need];
-        // Kept off whoever is looking, so it never hit them (`fended`). Whoever it's in front of right now is behind it, as when it leaves the scoop.
-        Object.assign(b, { fended: b.fended || b.to !== null, vx: b.vx * f, vy: b.vy * f, spin: clamp(b.vx * 0.02, -22, 22), to: null, of: null, aims: [], on: null, past: this.under(b.x, b.y, 0)[0] ?? null, bounced: null, tried: [], cutBy: null, calm: 0, awake: 0, thrown: true, jolted: false, up: false, since: this.clock, hitAt: -9, wasX: b.x, wasY: b.y });
+        // Kept off whoever it was on its way to. Whoever it's in front of right now is behind it, as when it leaves the scoop.
+        Object.assign(b, { vx: b.vx * f, vy: b.vy * f, spin: clamp(b.vx * 0.02, -22, 22), to: null, of: null, aims: [], on: null, past: this.under(b.x, b.y, 0)[0] ?? null, bounced: null, tried: [], cutBy: null, calm: 0, awake: 0, thrown: true, jolted: false, up: false, since: this.clock, hitAt: -9, wasX: b.x, wasY: b.y });
         if (ripe(b) && into > 700) this.pop(b);
         else this.crumbs(b, into > 500 ? 3 : 1);
         this.batted.set(b.id, this.clock);
