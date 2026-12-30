@@ -133,14 +133,6 @@ export function Page({ children, tab, of, lay = "side", bare = false }: { childr
   );
 }
 
-/** A screen that's still loading. It has no popcorn along the bottom, which would flash up by itself before the page arrives. `children` is what's known already. */
-export const Loading = ({ children }: { children?: ReactNode }) => (
-  <Page bare>
-    {children}
-    <main><p className="wait">Loading</p></main>
-  </Page>
-);
-
 /** A screen reached from another: its name, and the way back. */
 export function Back({ title, to = "/", label = "Back" }: { title: string; to?: string; label?: string }) {
   return (

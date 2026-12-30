@@ -12,6 +12,7 @@ import { COUNT, CRABS, type Heard, type Race as Going, TIES, isOver, nth } from 
 import type { Light } from "../../../shared/daylight.ts";
 import { listText } from "../../../shared/rules.ts";
 import { type InIt, Run } from "../../../shared/run.ts";
+import { Waiting as Loading } from "../waiting.tsx";
 
 // Racing out to sea to a supply drop (shared/race.ts), over the whole page. What's here is waiting for others, paddling, and who got there first. How it looks is sea.tsx.
 
@@ -45,7 +46,7 @@ function AtBeach() {
   useBack(COAST[light].sky);
   return (
     <div className={light === "night" ? "racing at-night" : "racing"} style={{ background: COAST[light].sky }}>
-      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} light={light} /> : <><Leave /><p className="wait">Loading</p></>}
+      {race && offset !== null ? <Racing race={race} offset={offset} run={run} on={on} light={light} /> : <><Leave /><Loading /></>}
     </div>
   );
 }

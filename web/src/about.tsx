@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, messageOf } from "./api.ts";
 import type { About } from "../../shared/types.ts";
+import { Waiting } from "./waiting.tsx";
 
 // What a show, a season, a game or a movie is about. A season's can give away what came before it, so it's only there for whoever taps.
 
@@ -21,7 +22,7 @@ function Words({ t, about, error }: { t: Told; about: About | null; error: strin
   return (
     <div className="stack" aria-live="polite">
       {error && <p className="bad">{error}</p>}
-      {!about && !error && <p className="g wait">Loading</p>}
+      {!about && !error && <Waiting />}
       {about?.show && <p>{about.show}</p>}
       {about && t.season !== null && <SeasonAbout season={t.season} text={about.season} />}
       {about && !about.show && !about.season && <p>There's no description yet.</p>}

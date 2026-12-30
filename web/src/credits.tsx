@@ -8,6 +8,7 @@ import { Tail } from "./speech.tsx";
 import { type Talk, useTalk } from "./talk.ts";
 import { Title as ShowTitle, Sticker } from "./titles.tsx";
 import { Back, Choice, Field, Name, Page, Sure, lookOf } from "./ui.tsx";
+import { TalkWait } from "./waiting.tsx";
 import { boxColor } from "../../shared/boxes.ts";
 import { hexToLch } from "../../shared/color.ts";
 import type { Title, Wanted } from "../../shared/types.ts";
@@ -33,7 +34,7 @@ export function Credits({ id, episode }: { id: string; episode?: string }) {
   const talk = useTalk(id, n);
   const [over, setOver] = useState(false);
   if (talk === "gone") return <Page><Back title="Nothing to show here" /><main><p>These credits aren't here anymore.</p></main></Page>;
-  if (!talk) return <Page><Back title="Credits" /><main><p className="wait">Loading</p></main></Page>;
+  if (!talk) return <TalkWait id={id} episode={n} back="/" />;
   if (!talk.done) {
     return (
       <Page of={talk.title}>

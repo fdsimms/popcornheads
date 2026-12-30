@@ -7,6 +7,7 @@ import { type Talk, makeId } from "./talk.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { type Gif, MOST_PHOTO, MOST_VIDEO, PHOTO_SIDE, tooLongVideo } from "../../shared/pics.ts";
 import { Arriving } from "./arriving.tsx";
+import { Waiting } from "./waiting.tsx";
 
 // Sending a GIF, a photo or a video: the two buttons beside what you type, and what opens above it.
 
@@ -177,7 +178,7 @@ function Gifs({ pick, busy, close }: { pick: (gif: Gif) => void; busy: boolean; 
         <input type="search" aria-label="Search GIFs" placeholder="Search KLIPY" autoComplete="off" enterKeyHint="search" maxLength={50} value={query} onMouseDown={(e) => e.stopPropagation()} onChange={(e) => setQuery(e.target.value)} />
         <button type="button" className="link" onClick={close}>Close</button>
       </div>
-      {wrong ? <p role="alert">{wrong}</p> : !found ? <p role="status">Loading GIFs…</p> : !found.length ? <p>{query.trim() ? "No GIFs for that." : "No GIFs right now."}</p> : (
+      {wrong ? <p role="alert">{wrong}</p> : !found ? <Waiting>Loading GIFs</Waiting> : !found.length ? <p>{query.trim() ? "No GIFs for that." : "No GIFs right now."}</p> : (
         <div className="gifs" onMouseDown={keepTyping}>
           {found.map((g) => (
             <button key={g.url} type="button" disabled={busy} onClick={() => pick(g)}><Arriving src={g.preview} alt={g.title || "GIF"} width={g.w} height={g.h} loading="lazy" /></button>
