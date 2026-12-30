@@ -43,7 +43,7 @@ import type { Person, State } from "../../shared/types.ts";
 // Everyone can be there twice, in the front row and on the ticket. Popcorn goes from either to either, and a hit on one is a hit on them.
 //
 // A hit goes to everyone else who has the app open (thrown.ts), and is played again there. So does one that was kept off somebody by their blade or
-// their umbrella, and so does a tap on what anybody is holding, which does the same on every phone.
+// their umbrella, and so does a tap on what you're holding, which does the same on every phone.
 
 const less = matchMedia("(prefers-reduced-motion: reduce)");
 const keyOf = (row: string, person: string) => `${row}/${person}`;
@@ -171,7 +171,7 @@ export class Stage {
   private did(what: Parameters<typeof sendTooled>[0]) {
     if (!this.local) sendTooled(what);
   }
-  /** Tells everyone else what somebody is holding was used. */
+  /** Tells everyone else you've used what you're holding. */
   protected tapped(used: Omit<Used, "hand">) {
     if (!this.local) sendUsed(used);
   }
@@ -622,7 +622,7 @@ export class Stage {
     if (did) this.tapped({ of, row: rowOf(key), on: did === "on", ...(to && { to: personOf(to) }) });
     this.wake();
   }
-  /** What somebody is holding was tapped on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
+  /** Somebody tapped what they're holding on another phone, so it does the same here. Whether it did: this one may not have heard yet what they're holding. */
   follow({ of, row, hand, on, to, left }: Used): boolean {
     const key = this.find(of, row) ?? this.all(of)[0];
     if (left) {
@@ -849,7 +849,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
   const real = useMemo((): Real => ({ calm: () => stage.calm, sneeze: (side: Side) => stage.sneeze(key, side), soaked: () => { const wet = stage.toss.soaked(key); return wet && { ...wet, dry: !!stage.hut?.has(key) }; } }), [stage, key]);
   useLayoutEffect(() => (stage.faces.set(key, real), () => void stage.faces.delete(key)), [stage, key, real]);
   const { hold, swap, menu, open } = useHolding({ mine, stop: mine && row !== "night", box: () => stage.boxes.get(key), floor: stage.floor, drop: stage.drop });
-  // A tap on what they're holding, or anywhere on the box under the popcorn, because a hand is only as wide as a finger at best.
+  // A tap on what you're holding, or anywhere on your box under the popcorn, because a hand is only as wide as a finger at best. Only your own: nobody
+  // else can set off what somebody is holding (the owner's choice, 30 December 2026, over anybody being able to).
   const use = { className: "use", onClick: () => (hand === "none" ? open() : stage.use(key)) };
   const grab = { className: "grab", onPointerDown: (e: Press) => stage.press(e, { box: key }) };
   const look = t?.mood === mood && t.shape === shape ? t.look : undefined;
@@ -870,8 +871,8 @@ export function TossBox({ row, p: who, mood, size }: { row: "front" | "night"; p
         ) : (
           <div {...grab} />
         ))}
-      {!asleep && (mine || hand !== "none") && (mine && row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
-      {left && mood !== "out" && (mine && row !== "night"
+      {!asleep && mine && (row !== "night" ? <button type="button" aria-label={hand === "none" ? "Pick something to hold" : DOES[trickOf(hand)].replace("{it}", nameOf("hand", hand).toLowerCase())} {...use} /> : <div {...use} />)}
+      {left && mood !== "out" && mine && (row !== "night"
         ? <button type="button" className="use-left" aria-label={useLabel(left, left === "scroll" && !spent && !stage.local)} onClick={() => stage.useLeft(key, left)} />
         : <div className="use-left" onClick={() => stage.useLeft(key, left)} />)}
       {!asleep && swap}
