@@ -269,8 +269,9 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 .thing { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
 .painted { font-family: "Bagel Fat One", "Arial Black", sans-serif; }
 .thing > .dashes, .thing:focus-visible > rect:last-of-type { fill: #fff9e8; fill-opacity: 0.16; stroke: #fff9e8; stroke-width: 4.5; stroke-dasharray: 13 10; }
-.flickers { animation: burn 0.5s ease-in-out infinite alternate; }
-@keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 100% { transform: scale(1.03, 1.07) rotate(1.5deg); } }
+/* It goes from one pose to the next, four a second. Moved smoothly, all of the camp around it was drawn again in every frame, and at night that had a walk to the lean-to jerking. */
+.flickers { animation: burn 1s step-end infinite; }
+@keyframes burn { 0% { transform: scale(1, 0.94) rotate(-1.5deg); } 25% { transform: scale(1.02, 1.04) rotate(0.5deg); } 50% { transform: scale(1.03, 1.07) rotate(1.5deg); } 75% { transform: scale(1.01, 0.99) rotate(-0.5deg); } }
 /* At night by the fire (firelight.tsx). It flickers in steps, a few times a second, so little has to be drawn again. */
 .shape path:not([fill="none"]) { fill: #050a24; }
 .shape path[stroke] { stroke: #050a24; }
@@ -1340,13 +1341,10 @@ button.band { cursor: pointer; }
   .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
   .lively .climb.later { animation-delay: -3.4s; }
   /* The ones on the crab tree wiggle too, each from its own moment (camp.ts). */
-  .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out var(--wiggle, 0s) infinite; }
-  .jigs.at1 { --wiggle: -1s; }
-  .jigs.at2 { --wiggle: -2s; }
-  .jigs.at3 { --wiggle: -3s; }
-  .jigs.at4 { --wiggle: -4s; }
-  .jigs.at5 { --wiggle: -5s; }
-  .jigs.at6 { --wiggle: -6s; }
+  /* The ones on the tree jig in three turns, a jump at a time. With each at a time of its own, and moving smoothly, something was moving in every frame (`.flickers`). */
+  .jigs { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s step-end var(--wiggle, 0s) infinite; }
+  .jigs:is(.at1, .at4) { --wiggle: -2.333s; }
+  .jigs:is(.at2, .at5) { --wiggle: -4.667s; }
 }
 /* A hermit crab pinches twice every 6 seconds, and then once with its little claw (outlast.ts). */
 @media (prefers-reduced-motion: no-preference) {
