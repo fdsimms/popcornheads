@@ -284,7 +284,10 @@ export class Paris {
       p.vy += GRAVITY * 0.8 * dt;
       [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
       const floor = toss.room.floor - 7 * p.size;
-      if (p.y > floor) Object.assign(p, { doing: "goes", since: toss.clock, y: floor });
+      if (p.y > floor) {
+        if (toss.keeps) return void toss.litter.add(Object.assign(p, { y: floor }));
+        Object.assign(p, { doing: "goes", since: toss.clock, y: floor });
+      }
       return;
     }
     // Whoever had the pan or was about to have it on their head has gone, or put the pan down.

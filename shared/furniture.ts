@@ -12,8 +12,8 @@ import type { Hooks, Prop, Toss, Tub } from "./toss.ts";
 export const LOST = ["heel", "lipstick", "phone", "beret", "macaron", "sunglasses", "tower", "croissant"] as const;
 /** Where the two cushions are on the sofa, and where everything comes out of it, in the units of its drawing. */
 const CUSHIONS = [[-52, -60], [54, -59]] as const, SEAT = -44;
-/** When the first of it goes, when it all starts to go back, how long it takes to get there, and how long the last of it waits, in seconds. */
-const FLINGS = 0.16, BACK = 3.7, HOPS = 0.55, WAITS = 0.4;
+/** When the first of it goes, and how long it takes to get back, in seconds. */
+const FLINGS = 0.16, HOPS = 0.55;
 
 /** Where the mouth of the bottle in the bucket is, and each glass in the tower, from the top one down. */
 const BOTTLE = [-28.8, -169] as const, GLASSES = [[24, -152], [13, -131], [35, -131], [2, -110], [24, -110], [46, -110]] as const;
@@ -24,7 +24,7 @@ const FLIES = 0.62, NEXT = 0.07, MOST = 12;
 
 /** One that's on its way to somebody or back, or in their hand: which it is in the tower, and which side of them it's on. */
 interface Glass { p: Prop; i: number; to: string; side: 1 | -1; leaves: number; back: number; from: Pt | null }
-/** Something off the sofa. `home` is where on it that goes back to, `hit` when it has bounced off somebody, and `size` how big it is over everyone's heads. */
+/** Something off the sofa, while it's in the air. Once it lands it stays there (litter.ts). `home` is where on the sofa that goes back to, `hit` when it has bounced off somebody, and `size` how big it is over everyone's heads. */
 interface Flung { p: Prop; home: readonly [number, number]; hit: boolean; size: number; back: number | null; from: Pt }
 
 export class Furniture {
@@ -43,7 +43,7 @@ export class Furniture {
   }
   /** The parts of the drawing that aren't there, because they're flying about on the page. */
   away(id: string): ReadonlySet<string> {
-    if (id === "sofa") return new Set(this.flung.flatMap(({ p }) => (p.kind === "cushion" ? [p.v ? "flops" : "tosses"] : [])));
+    if (id === "sofa") return new Set([...this.flung.map(({ p }) => p), ...this.toss.litter.props].flatMap((p) => (p.kind === "cushion" ? [p.v ? "flops" : "tosses"] : [])));
     if (id === "champagne-cart" && this.toastAt !== null) return new Set(["pops", ...this.glasses.filter(({ p }) => p.left > 0).map(({ i }) => `glass${i}`)]);
     return NONE;
   }
@@ -51,7 +51,7 @@ export class Furniture {
   seen(t: Tub): Pt | null {
     const own = this.glasses.find((g) => g.to === t.id);
     if (own) return [own.p.x, own.p.y];
-    const up = this.flung.filter(({ p }) => p.doing !== "lies").sort((a, b) => Math.abs(a.p.x - t.spot.x) - Math.abs(b.p.x - t.spot.x))[0];
+    const up = this.flung.slice().sort((a, b) => Math.abs(a.p.x - t.spot.x) - Math.abs(b.p.x - t.spot.x))[0];
     if (up) return [up.p.x, up.p.y];
     return this.toastAt !== null && this.toss.clock - this.toastAt < TOAST.leaves ? this.on("champagne-cart", GLASSES[0]) : null;
   }
@@ -70,7 +70,8 @@ export class Furniture {
 
   fling() {
     const { toss } = this, seat = this.on("sofa", [0, SEAT]);
-    if (!seat || this.flung.length) return;
+    // With some of it still lying about, this time it all jumps back instead.
+    if (!seat || this.flung.length || toss.litter.home()) return;
     this.flungAt = toss.clock;
     const all = this.everyone(), k = Math.max(0.5, ...all.map((t) => t.spot.k)), { k: small } = toss.standing("sofa")!;
     toss.later(FLINGS, () => {
@@ -91,12 +92,19 @@ export class Furniture {
       this.flung.push({ p, home, hit: false, size: k * (kind === "cushion" ? 1.2 : 0.95), back: null, from });
     }));
   }
+  /** Jumps back into the sofa from wherever it is. */
+  send(p: Prop, home: Flung["home"], size: number) {
+    const { toss } = this;
+    Object.assign(p, { doing: "up", since: toss.clock });
+    toss.props = [...toss.props, p];
+    this.flung.push({ p, home, hit: true, size, back: toss.clock, from: [p.x, p.y] });
+    toss.stale = true;
+  }
   private falls(f: Flung, dt: number) {
-    const { toss } = this, { p } = f, { floor, w } = toss.room, r = (p.kind === "cushion" ? 22 : 13) * f.size, home = this.on("sofa", f.home), since = toss.clock - this.flungAt;
-    if (f.back !== null || since > BACK + (p.id % 5) * (WAITS / 5)) {
+    const { toss } = this, { p } = f, { floor, w } = toss.room, r = (p.kind === "cushion" ? 22 : 13) * f.size, home = this.on("sofa", f.home);
+    if (f.back !== null) {
       // It jumps back in between the others, or it's gone if somebody has put the sofa away.
-      if (f.back === null) Object.assign(f, { back: toss.clock, from: [p.x, p.y] }), (p.doing = "up");
-      const u = clamp((toss.clock - f.back!) / HOPS), small = toss.standing("sofa")?.k ?? 0;
+      const u = clamp((toss.clock - f.back) / HOPS), small = toss.standing("sofa")?.k ?? 0;
       if (!home) return void (p.left = 1 - u);
       const far = Math.hypot(home[0] - f.from[0], home[1] - f.from[1]);
       [p.x, p.y] = [f.from[0] + (home[0] - f.from[0]) * u, f.from[1] + (home[1] - f.from[1]) * u - (40 + far * 0.35) * 4 * u * (1 - u)];
@@ -105,7 +113,7 @@ export class Furniture {
       if (u >= 1) p.left = 0;
       return;
     }
-    if (p.doing === "lies") return;
+    if (!home) p.left -= dt * 3;
     // It gets bigger on its way out, because everyone is nearer than the sofa.
     p.size += (f.size - p.size) * Math.min(1, dt * 7);
     p.vy += GRAVITY * dt * (p.kind === "cushion" ? 0.8 : 1);
@@ -115,7 +123,8 @@ export class Furniture {
     if (p.y < floor - r) return;
     p.y = floor - r;
     if (p.vy > 190) return void Object.assign(p, { vy: -p.vy * (p.kind === "cushion" ? 0.24 : 0.42), vx: p.vx * 0.6, spin: p.spin * 0.5 });
-    p.doing = "lies";
+    p.size = f.size;
+    toss.litter.add(p, { home: f.home, size: f.size });
   }
   /** On somebody's head. It's only a cushion, so it's never a hit. */
   private lands(f: Flung, r: number) {
@@ -203,7 +212,7 @@ export class Furniture {
     if (!this.busy) return;
     const { toss } = this;
     for (const f of this.flung) this.falls(f, dt);
-    this.flung = this.flung.filter(({ p }) => p.left > 0);
+    this.flung = this.flung.filter(({ p }) => p.left > 0 && p.doing !== "lies");
     if (this.toastAt === null) return;
     const s = toss.clock - this.toastAt;
     if (s > TOAST.pops && s < TOAST.pours) this.fill(s);

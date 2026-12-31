@@ -4,6 +4,7 @@ import { type Crab, type Worn, crabsOn, sizeOf } from "./crabs.ts";
 import { Bubbly } from "./bubbly.ts";
 import { Fire } from "./fire.ts";
 import { Furniture } from "./furniture.ts";
+import { Litter } from "./litter.ts";
 import { Paris } from "./paris.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf, tallest } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
@@ -239,7 +240,7 @@ export interface Gull {
 }
 /** The popcorn a hermit crab has on, in place of its own shell. */
 export interface Shell { flavor: Flavor; v: number; popped: boolean }
-/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone, or what flies off the sofa and the bar cart (furniture.ts). It's never popcorn, so nobody can pick it up. */
+/** Something that comes off what's being held: a bill, a drop of soda, a pizza crust, a hermit crab's own shell, a heart, or a champagne cork and what drips off people after it (paris.ts). Or a tool that was thrown on another phone, or what flies off the sofa and the bar cart (furniture.ts). It's never popcorn. Nobody can pick one up in the air, and the ones that stay once they've landed are litter.ts's. */
 export interface Prop {
   id: number;
   kind: "bill" | "drop" | "crust" | "shell" | "heart" | "tool" | "water" | "cork" | "fizz" | "cushion" | "lost" | "coupe" | "omelette" | "note" | "macaron";
@@ -550,6 +551,10 @@ export class Toss {
   bubbly: Bubbly;
   /** What the sofa and the bar cart do. */
   furniture: Furniture;
+  /** What has come off things and stays where it fell (litter.ts). */
+  litter = new Litter(this);
+  /** Whether it does stay. In the chat during a show there's no vacuum, so it goes away by itself (web/src/fun.tsx). */
+  keeps = true;
   /** What shaking the phone does. */
   quake: Shake;
   wind = new Wind(this);
@@ -678,6 +683,7 @@ export class Toss {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
       if (hat.loose?.on === "shelf" && was.shelf && room.shelf) hat.carry(room.shelf.left - was.shelf.left, room.shelf.y - was.shelf.y);
     }
+    this.litter.place(was);
   }
 
   /** Whether something is now `by` times as big as it was. It's only drawn at its new size when everything is drawn again (`stale`). */
@@ -693,6 +699,7 @@ export class Toss {
   jolt(by: number) {
     const up = Math.min(HIGHEST_JOLT, Math.abs(by) * JOLT);
     if (this.still || !up) return;
+    this.litter.jolt(up);
     for (const b of this.bits) {
       if (b.held || b.going || b.beak || b.on !== "floor") continue;
       b.vx += this.between(-0.3, 0.3) * up;
@@ -1289,6 +1296,7 @@ export class Toss {
       if (!this.still) o.squashV += 5;
     }
     for (const c of this.offTree.values()) c.comeBack();
+    this.litter.home();
     if (this.still) return void (this.bits = this.bits.filter((b) => b.held));
     for (const b of this.bits) this.sendHome(b, this.between(0, 0.22));
   }
@@ -2170,7 +2178,8 @@ export class Toss {
           p.to = [p.x, p.y];
           go("down");
         }
-      } else {
+      } else if (this.keeps) this.litter.add(p);
+      else {
         p.y = floor - 5;
         if (s > 1.1 + (p.v % 1)) go("goes");
       }
@@ -2333,6 +2342,7 @@ export class Toss {
       if (c.vy > 190) return void Object.assign(c, { vy: -c.vy * 0.38, vx: c.vx * 0.6, spin: c.spin * 0.5 });
       return void Object.assign(c, { doing: "lies", since: this.clock });
     }
+    if (this.keeps) return this.litter.add(c);
     // Flat on its back.
     c.turn += (Math.round(c.turn / (Math.PI * 2)) * Math.PI * 2 - c.turn) * Math.min(1, dt * 12);
     c.y = floor - 6 * c.size;
@@ -2527,12 +2537,13 @@ export class Toss {
       // furniture.ts moves these.
       else if (p.kind === "cushion" || p.kind === "lost" || p.kind === "coupe") continue;
       else {
-        // An old shell or a cork rolls a little way, and is gone.
+        // An old shell or a cork rolls a little way, and stays there, or is gone.
         const { floor } = this.room, r = 13 * p.size;
         p.vy += GRAVITY * dt;
         [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
         if (p.y > floor - r) [p.y, p.vy, p.vx, p.spin] = [floor - r, p.vy > 150 ? -p.vy * 0.4 : 0, p.vx * 0.8, p.spin * 0.8];
-        p.left = clamp((2.2 - (this.clock - p.born)) / 0.35, 0, 1);
+        if (!this.keeps) p.left = clamp((2.2 - (this.clock - p.born)) / 0.35, 0, 1);
+        else if (p.y >= floor - r && !p.vy && (Math.abs(p.vx) < 25 || this.clock - p.born > 2.2)) this.litter.add(p);
       }
     }
     if (!this.props.some((p) => p.left <= 0)) return;
@@ -2867,6 +2878,7 @@ export class Toss {
   /** Everything at once, for a keyboard, which can't take it anywhere. */
   vacuumAll() {
     for (const b of this.bits.filter((o) => !o.held && !o.beak)) this.gulp(b);
+    this.litter.clear();
   }
   private gulp(b: Bit) {
     this.inside = [...this.inside, { flavor: b.flavor, popped: b.popped }].slice(-SEEN_INSIDE);
@@ -2896,6 +2908,7 @@ export class Toss {
   private pull() {
     const m = this.mouth;
     if (!m) return;
+    this.litter.pull(m, SUCKS * this.size, GULP * this.size);
     for (const b of this.bits) {
       if (b.held || b.going || b.beak || b.to !== null) continue;
       const dx = m.x - b.x, dy = m.y - b.y, far = Math.hypot(dx, dy) || 1;
@@ -3217,9 +3230,9 @@ export class Toss {
   }
 
   private tidy() {
-    const many = this.bits.filter((b) => b.to === null).length;
+    const many = this.bits.filter((b) => b.to === null).length + this.litter.lying.length;
     // Once it's been used, that's over unless there's still a mess.
-    const out = this.mouth !== null || (this.cluttered && !this.used ? this.bits.length > 0 : many >= CLUTTER);
+    const out = this.mouth !== null || (this.cluttered && !this.used ? this.bits.length + this.litter.lying.length > 0 : many >= CLUTTER);
     if (this.mouth) this.used = true;
     else if (!out) this.used = false;
     if (out === this.cluttered) return;
@@ -3230,10 +3243,11 @@ export class Toss {
   // ===== Hands =====
 
   /** A finger or the mouse goes down on a loose piece, or on somebody's heap. */
-  press(pointer: number, x: number, y: number, at: number, touch: boolean, what: { bit: number } | { box: string }) {
+  press(pointer: number, x: number, y: number, at: number, touch: boolean, what: { bit: number } | { box: string } | { prop: number }) {
     // A finger can only come down again once it's up, so if nothing said it had lifted, what it was holding drops now.
     const old = this.hands.get(pointer);
     if (old) this.release(pointer, old.x, old.y, at, true);
+    if ("prop" in what) return this.litter.press(pointer, x, y, at, touch, what.prop);
     const h: Hand = { x, y, fromX: x, fromY: y, downAt: at, trail: [[x, y, at]], touch, lift: 0, moved: false, quiet: 0, bit: null, home: null, tub: null, piece: 0 };
     if ("bit" in what) {
       const b = this.bits.find((o) => o.id === what.bit);
@@ -3276,6 +3290,7 @@ export class Toss {
   }
 
   move(pointer: number, x: number, y: number, at: number) {
+    if (this.litter.move(pointer, x, y, at)) return;
     const h = this.hands.get(pointer);
     if (!h) return;
     this.track(h, x, y, at);
@@ -3303,6 +3318,7 @@ export class Toss {
 
   /** It's let go. `cut` is when the phone took over (a call, a swipe between apps), so nobody meant to throw. */
   release(pointer: number, x: number, y: number, at: number, cut = false) {
+    if (this.litter.release(pointer, x, y, at, cut)) return;
     const h = this.hands.get(pointer);
     if (!h) return;
     this.hands.delete(pointer);
@@ -3733,6 +3749,7 @@ export class Toss {
   tick(dt: number) {
     if (!this.paused) this.clock += dt;
     this.carryCrab(dt);
+    this.litter.carry(dt);
     for (const [pointer, h] of this.hands) {
       const b = h.bit;
       h.quiet += dt;
@@ -3765,6 +3782,7 @@ export class Toss {
     this.paris.tick(dt);
     this.bubbly.tick(dt);
     this.furniture.tick(dt);
+    this.litter.tick(dt);
     for (let i = 0; i < 4; i++) {
       this.pull();
       this.fly(dt / 4);
@@ -3787,7 +3805,7 @@ export class Toss {
   /** Nothing is going to change until somebody touches something, so nobody has to call `tick`. */
   get settled(): boolean {
     if (this.paused) return !this.hands.size && !this.caught && !this.stale;
-    if (this.stirring || this.flames.burning || this.paris.busy || this.bubbly.busy || this.furniture.busy || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
+    if (this.stirring || this.flames.burning || this.paris.busy || this.bubbly.busy || this.furniture.busy || this.litter.busy || this.mouth || this.birds.length || this.gulls.length || this.props.length || this.walkers.length || this.lights.length || this.due.length || (this.gaze && this.clock < this.gaze.till)) return false;
     if (this.hands.size || this.bits.some((b) => b.held || b.going || b.beak || b.calm <= 0.5 || Math.abs(b.scale - 1) > 0.01)) return false;
     return [...this.tubs.values()].every(
       (t) =>

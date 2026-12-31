@@ -159,6 +159,9 @@ export class Stage {
   private sprays = new ParisDrawn();
   /** Something in it isn't as it rests. */
   private stirred = false;
+  /** The parts of the sofa that aren't on it. */
+  private gone = "";
+  private goneFrom?: HTMLElement;
   /** Whose arm isn't where it rests. */
   private busy = new Set<string>();
   /** A remote has stopped everything, and what starts it again. */
@@ -329,7 +332,7 @@ export class Stage {
       const el = this.birds.get(b.id);
       if (el) drawToucan(toss, b, el, this.tall);
     }
-    for (const p of toss.props) {
+    for (const p of [...toss.props, ...toss.litter.props]) {
       const el = this.props.get(p.id);
       if (!el) continue;
       const wide = isDrop(p.kind) ? p.size / Math.sqrt(p.flat) : p.kind === "heart" ? p.size * p.flat : p.size, tall = p.size * p.flat;
@@ -347,7 +350,9 @@ export class Stage {
       for (const l of el.querySelectorAll(".wearing")) l.setAttribute("transform", g === 1 ? "" : `translate(1 -14) scale(${g}) translate(-1 14)`);
     }
     drawGulls(toss, this.gulls, this.tall);
-    const stirred = toss.stirring || toss.wind.blowing;
+    // What has come out of the sofa, or gone back into it, has to be taken out of its drawing or put back.
+    const gone = [...toss.furniture.away("sofa")].join(), changed = gone !== this.gone || (!!gone && this.goneFrom !== this.camp?.el), stirred = toss.stirring || toss.wind.blowing || changed;
+    [this.gone, this.goneFrom] = [gone, this.camp?.el];
     if (this.camp && room.scenery && (stirred || this.stirred)) {
       moveCamp(toss, this.camp.el, room.scenery.k);
       lightCamp(this.camp.el, lightOf(toss.stirredFor("campfire"), toss.burning));
@@ -572,7 +577,7 @@ export class Stage {
 
   // ===== Hands =====
 
-  press(e: Press, what: { box: string } | { bit: number }) {
+  press(e: Press, what: { box: string } | { bit: number } | { prop: number }) {
     if (e.button) return;
     e.preventDefault();
     this.toss.place(this.room());
@@ -807,8 +812,12 @@ export function Air({ stage }: { stage: Stage }) {
           <ToucanArt size={stage.toss.tubs.get(id)?.spot.k ?? 1} />
         </div>
       ))}
-      {stage.toss.props.map(({ id, kind, v }) => (
-        <div key={id} className="fallen" ref={(el) => void (el ? stage.props.set(id, el) : stage.props.delete(id))}><PropArt kind={kind} v={kind === "bill" ? 0 : v} /></div>
+      {/* One list, so what comes to stay isn't drawn over again. */}
+      {[...stage.toss.props, ...stage.toss.litter.props].map((p) => (
+        <div key={p.id} className="fallen" ref={(el) => void (el ? stage.props.set(p.id, el) : stage.props.delete(p.id))}>
+          <PropArt kind={p.kind} v={p.kind === "bill" ? 0 : p.v} />
+          {stage.toss.litter.lying.some((l) => l.p === p) && <span className="leftover" style={{ "--half": `${Math.max(stage.toss.litter.half(p), 20) / p.size}px` } as CSSProperties} onPointerDown={(e) => stage.press(e, { prop: p.id })} onTouchEnd={(e) => e.preventDefault()} />}
+        </div>
       ))}
       {stage.toss.walkers.map((w) => (
         <div key={w.id} className="fallen" ref={(el) => void (el ? stage.walkers.set(w.id, el) : stage.walkers.delete(w.id))}><CrabWalking shell={w.shell} bare={w.bare} /></div>
