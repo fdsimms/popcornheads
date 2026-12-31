@@ -366,7 +366,7 @@ describe("the iPhone app", () => {
   it("is the one Apple is told to send to", () => {
     expect(JSON.parse(readFileSync("phone/app.json", "utf8")).expo.ios.bundleIdentifier).toBe(APP_ID);
   });
-  // The Swift that has to fit these exactly isn't compiled here. A Mac reads and draws them with it after any change to them (phone/check/run.sh).
+  // The Swift that has to fit these exactly isn't compiled here. On a Mac, phone/check/run.sh reads and draws them with it.
   // When what the server sends is meant to change, change phone/modules/card/ios/Card.swift too, then run this with -u.
   it("is checked against what the server really sends", async () => {
     const a = await night();
