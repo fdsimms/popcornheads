@@ -93,6 +93,14 @@ describe("something else for a night when someone can't make it", () => {
     expect(await a.Ana.no("/api/titles", { kind: "movie", name: "heat", to: "shelf" })).toBe("heat is already on the shelf.");
     expect(await a.Ana.no("/api/titles", { kind: "movie", name: "Ran", to: "past" })).toContain("a show or a game");
   });
+  it("isn't picked or undone by someone who can't make it", async () => {
+    const { a, night, heat } = await thursday();
+    expect(await a.Dee.no(`/api/nights/${night}/instead`, { title: heat })).toContain("the others pick");
+    await a.Ana.post(`/api/nights/${night}/instead`, { title: heat });
+    expect(await a.Dee.no(`/api/nights/${night}/instead`, { title: null })).toContain("the others pick");
+    await a.Dee.post(`/api/nights/${night}/rsvp`, { can: true });
+    expect((await a.Dee.post(`/api/nights/${night}/instead`, { title: null })).night!.instead).toBeNull();
+  });
   it("only takes something that's one night", async () => {
     const { a, night } = await thursday();
     let s = await a.Ana.post("/api/titles", { kind: "game", name: "Lantern", nights: 5, to: "shelf" });

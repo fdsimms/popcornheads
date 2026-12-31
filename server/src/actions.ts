@@ -7,7 +7,7 @@ import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, pace, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, picksInstead, pace, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -735,6 +735,7 @@ export function doInstead(ctx: Ctx, id: string, titleId: unknown) {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "set");
     if (hasBegun(ctx, n)) throw new HttpError(409, "That one has already started.");
+    if (!picksInstead({ answers: answersTo(db, id) }, me(ctx).id)) throw new HttpError(403, "You said you can't make it, so the others pick what to do that day.");
     const was = getTitle(db, group.id, n.title_id);
     const main = was && (was.status === "now" || was.status === "aside") ? was : undefined;
     if (titleId === null && !main) throw new HttpError(409, "There's nothing on to go back to. You can call the date off instead.");

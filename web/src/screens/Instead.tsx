@@ -5,7 +5,7 @@ import { A, go } from "../route.tsx";
 import { Where } from "../have.tsx";
 import { Back, Name, Page, Ticket, Thumb, inLook, kindText, lookOf } from "../ui.tsx";
 import type { Night } from "../../../shared/types.ts";
-import { dayText, listText, oneNight, timeText } from "../../../shared/rules.ts";
+import { dayText, listText, oneNight, picksInstead, timeText } from "../../../shared/rules.ts";
 
 /** Picking what to do on a night that someone can't make. */
 export function Instead() {
@@ -13,7 +13,8 @@ export function Instead() {
   const asked = new URLSearchParams(location.search).get("night");
   const n = s.coming.find((x) => x.id === asked) ?? s.coming[0];
   const [id, setId] = useState<string | null>(n?.instead?.id ?? null);
-  if (!n || n.begun) {
+  // Also for a page that was already open when they said they can't make it.
+  if (!n || n.begun || !picksInstead(n, s.me.id)) {
     return (
       <Page>
         <Back title="There's nothing to change" />

@@ -74,6 +74,7 @@ paths:
   not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what it was for waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
+  Somebody who said they can't make that night can't pick or undo it (`picksInstead`, `shared/rules.ts`).
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy
