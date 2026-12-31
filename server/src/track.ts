@@ -157,6 +157,7 @@ export function shelveIfReady(ctx: Ctx, id: string) {
   const what = r.kind === "game" ? (all ? "is out." : "is out in early access.") : all ? `is out, all ${r.episodes ?? ""} episodes.`.replace("  ", " ") : "has started.";
   tell(ctx, everyone(ctx), {
     about: `out:${id}:${all ? "all" : "start"}`,
+    titleId: getRelease(ctx, id)!.title_id!,
     subject: `${r.name} is ${r.kind === "game" ? "out" : "back"}`,
     body: `${r.season ? `Season ${r.season} of ${r.name}` : r.name} ${what} It's on the shelf.`,
     button: "See the shelf",

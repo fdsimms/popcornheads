@@ -36,6 +36,7 @@ export async function checkBack(db: DB, sources: Sources, now: () => Date, only?
     // Told once for each day it's back, however often this runs.
     tell(ctx, everyone(ctx), {
       about: `back:${t.id}:${t.back_on}`,
+      titleId: t.id,
       subject: `${t.name} is back`,
       body: `New episodes of ${fullName(t)} are out. Pick dates when you're ready.`,
       button: "Take a look",

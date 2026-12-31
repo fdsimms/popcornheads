@@ -65,6 +65,7 @@ export function suggestWear(ctx: Ctx, b: Record<string, unknown>) {
     if (to.id === me.id) return;
     tell(ctx, [to], {
       about: `wanted:${id}`,
+      titleId: t.id,
       subject: `${me.name} suggested something to add`,
       body: `${me.name} would like to see something added from ${fullName(t)}. What it is isn't in this message, in case you haven't seen that far.`,
       button: "Take a look",
