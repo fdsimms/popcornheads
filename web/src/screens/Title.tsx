@@ -45,7 +45,7 @@ export function Title({ id, back }: { id: string; back: string | null }) {
     <Page of={t} lay="show">
       <Poster t={t} beside>
         <Closes t={t} to={home} className="btn round leaves" aria-label="Back"><Icon d={ICONS.back} /></Closes>
-        <Decorates t={t} back={here} swaps={!!t.art} />
+        <Decorates t={t} back={here} swaps={!!t.wide && !!t.art} />
       </Poster>
       <main className="titled">
         {past && <Standing p={past} change={() => write("rating")} />}

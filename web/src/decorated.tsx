@@ -26,11 +26,12 @@ export function AllStickers({ list, shape, fresh = null }: { list: readonly Stuc
   const down = ACROSS / shape;
   return <svg className="deco-all" viewBox={`0 0 ${ACROSS} ${down}`} aria-hidden="true">{list.map((s) => <One key={s.id} s={s} down={down} lands={s.id === fresh} />)}</svg>;
 }
-/** What's on a picture that's cut to fit a `Poster`, over the same parts of it. `swaps` is for one with the tall picture there instead when there's room, which has none. */
-export function Decorated({ picture, shape, swaps }: { picture: string; shape: number | null; swaps: boolean }) {
+/** What's on a picture that's cut to fit a `Poster`, over the same parts of it. `at` is how far down it's cut from, when
+ * the page's own styles don't say. `swaps` is for one with the tall picture there instead of the wide one when there's room, which has none. */
+export function Decorated({ picture, shape, at, swaps }: { picture: string; shape: number | null; at: string | undefined; swaps: boolean }) {
   const list = useAppIfIn()?.s.stickers[picture];
   if (!list?.length || !shape) return null;
-  return <div className={`deco-on${swaps ? " deco-swaps" : ""}`} style={{ "--shape": shape } as CSSProperties}><AllStickers list={list} shape={shape} /></div>;
+  return <div className={`deco-on${swaps ? " deco-swaps" : ""}`} style={{ "--shape": shape, "--at": at } as CSSProperties}><AllStickers list={list} shape={shape} /></div>;
 }
 
 /** Where on its page the picture was, so Done goes back to it. */

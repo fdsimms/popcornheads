@@ -1,3 +1,4 @@
+import { sharp } from "../../shared/pictures.ts";
 import { fadeOut } from "./comings.ts";
 import { GroupSwitch } from "./groups.tsx";
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
@@ -165,14 +166,14 @@ export function Name({ children: text, as: As = "h2", most = 1.85, first, tail =
 
 /** A window with room for more than one column: the same as in styles.css. */
 const ROOMY = "(min-width: 56rem)";
+/** How far down a tall picture that's cut to fit across the top is shown from, so faces aren't cut off. */
+const TALL_AT = "25%";
 type Pictured = Named & Pick<Title, "art"> & { wide?: string | null };
 export const initial = (name: string) => name.replace(/^(the|a|an) /i, "")[0]?.toUpperCase();
 function usePicture(src: string | null): [string | null, () => void] {
   const [broken, setBroken] = useState<string | null>(null);
   return [src && broken !== src ? src : null, () => setBroken(src)];
 }
-/** The sharp version of a tall picture. */
-export const sharp = (art: string | null | undefined) => art?.replace("/medium_portrait/", "/original_untouched/").replace("/t_cover_big/", "/t_720p/").replace("/t/p/w342/", "/t/p/w780/") ?? null;
 /** The picture across the top of a page: the wide one, or the sharp version of a tall one. `beside` is for a page with it at the side when
  * there's room, where the tall one fits better. `back` is something else to have there instead of it, and all there is when nothing is on. */
 export function Poster({ t, more, beside, back, children }: { t: Pictured | null; more?: boolean; beside?: boolean; back?: ReactNode; children?: ReactNode }) {
@@ -184,9 +185,9 @@ export function Poster({ t, more, beside, back, children }: { t: Pictured | null
         <>
           <picture>
             {beside && tall && <source media={ROOMY} srcSet={tall} />}
-            <Arriving src={src} alt="" style={t?.wide ? undefined : { objectPosition: "50% 25%" }} onError={broke} onShape={setShape} />
+            <Arriving src={src} alt="" style={t?.wide ? undefined : { objectPosition: `50% ${TALL_AT}` }} onError={broke} onShape={setShape} />
           </picture>
-          {t?.wide && <Decorated picture={t.wide} shape={shape} swaps={!!beside && !!tall} />}
+          <Decorated picture={src} shape={shape} at={t?.wide ? undefined : TALL_AT} swaps={!!beside && !!t?.wide && !!tall} />
         </>
       ) : t && (
         <>
