@@ -162,6 +162,9 @@ export const gameNights = (hours: number, nightMinutes: number) => Math.max(1, M
 /** Whether one night is all it takes, so it can be done while what's on waits. A game counts when somebody said it takes one. */
 export const oneNight = (t: Pick<Title, "kind" | "nights">) => t.kind === "movie" || t.kind === "other" || (t.kind === "game" && t.nights === 1);
 
+/** Whether someone has a say in what a night is for instead: not once they've said they can't make it. No answer yet still counts. */
+export const picksInstead = (n: Pick<Night, "answers">, personId: string) => n.answers[personId] !== false;
+
 /** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
 export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
 /** The ideas a vote would be on: everything on the shelf that's out, and isn't set for a night already. */

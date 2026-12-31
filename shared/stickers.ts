@@ -1,3 +1,4 @@
+import { sharp } from "./pictures.ts";
 import { HAIRY, choicesOf, nameOf } from "./outfit.ts";
 import type { Title } from "./types.ts";
 
@@ -86,9 +87,11 @@ export function readStuck(value: unknown): Stuck | null {
 
 /**
  * The picture that can have stickers on it, or null when there's none. Only a show's, which is from TVmaze: whether TMDB's (movies) and IGDB's (games) terms
- * allow it isn't clear. Every season of a show has the same picture, so they have the same stickers.
+ * allow it isn't clear. It's the wide one, or for a show TVmaze has none for, the tall one that's cut to fit instead (`Poster`; the owner's choice,
+ * 30 December 2026, over no stickers there). Every season of a show has the same picture, so they have the same stickers.
  */
-export const pictureOf = (t: Pick<Title, "kind" | "wide"> | null | undefined): string | null => (t?.kind === "show" ? t.wide : null);
+export const pictureOf = (t: Pick<Title, "kind" | "wide" | "art"> | null | undefined): string | null =>
+  t?.kind !== "show" ? null : (t.wide ?? (t.art?.startsWith("https://static.tvmaze.com/") ? sharp(t.art) : null));
 
 /**
  * The sticker under a finger, or null. `at` is where that is and `least` is half of how big something has to be to hit it, both in parts of the picture's

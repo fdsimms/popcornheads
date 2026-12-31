@@ -47,6 +47,9 @@ paths:
 - **Your groups lists every group your email is in, and says which ones this device isn't signed in to** (`elsewhere`, `members.ts`). It used to leave those out, so a
   group started on a phone was missing on a computer with nothing said. Tapping one emails a code rather than opening it, because a device that came in by a
   link has never shown that the email is theirs.
+- **An email about one show, game or movie has its picture and name on it, and the date when it's about one** (`titleId` and `onNight` on a `tell`; `ticketFor`,
+  `notices.ts`). Give a new message whichever it's about. The page is white and the yellow is in pictures, because Gmail's dark mode recolors everything else
+  (`mail.ts`, which has the owner's choice).
 - **Notifications come from the group that's open on a device** (`bringPush`, `web/src/push.ts`), so tapping one never opens the wrong group. The others' go to email.
 - **Only the last person in a group can delete it** (`deleteGroup`, `members.ts`), so nobody's History goes with somebody else's tap. A new table goes with its group
   by `ON DELETE CASCADE`, and `server/test/groups.test.ts` says so when something is left behind.

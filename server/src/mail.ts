@@ -107,35 +107,76 @@ export class NoMailer implements Mailer {
   async send() {}
 }
 
-const C = { page: "#ffe9a8", card: "#fff7e0", ink: "#2b1020", muted: "#63393f", main: "#c8203a" };
+// How emails look. Gmail's dark mode recolors backgrounds and text, and turned a butter yellow page olive, but it leaves pictures alone. So the
+// page is white and the yellow is in a picture, with a show's own picture and date on a ticket (the owner's choice, 31 December 2026, over a banner
+// with no ticket and over the app's icon above centered text). The pictures and the heading's font are in web/public/email.
+const C = { page: "#ffffff", ink: "#2b1020", muted: "#63393f", main: "#c8203a", soft: "#f6f3f4" };
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const line = (size: number, color: string, text: string, margin = "12px 0 0") => `<p style="margin:${margin};font:400 ${size}px/1.5 ${FONT};color:${color}">${text}</p>`;
-/** An email's page: a card with whose it is, a heading, and what's inside, which is HTML already. */
-const card = (from: string, heading: string, inside: string[]) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(heading)}</title></head>
-<body bgcolor="${C.page}" style="margin:0;padding:0;background:${C.page}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px"><tr><td bgcolor="${C.card}" style="padding:28px 24px;background:${C.card};border-radius:22px">
-<p style="margin:0 0 20px;font:700 15px/1.4 ${FONT};color:${C.main}">${esc(from)}</p>
-<h1 style="margin:0 0 12px;font:800 28px/1.15 ${FONT};color:${C.ink}">${esc(heading)}</h1>
+/** For the mail apps that read it, which Gmail isn't one of: dark colors of our own, and the app's heading font. */
+const styles = (web: string) => `<style>
+@font-face{font-family:'Bagel Fat One';src:url('${web}/email/heading.woff2') format('woff2')}
+@media (prefers-color-scheme: dark){
+.page{background:#141216!important}.ink{color:#f4eef1!important}.muted,.muted a{color:#c3b4bb!important}.main{color:#e06a7a!important}
+.soft{background:#242027!important}.button{background:#e06a7a!important}.button a{color:#1d1014!important}
+}
+</style>`;
+const line = (size: number, color: "ink" | "muted", text: string, margin = "12px 0 0") => `<p class="${color}" style="margin:${margin};font:400 ${size}px/1.5 ${FONT};color:${C[color]}">${text}</p>`;
+/** An email's page: a picture across the top, whose it is, a heading, and what's inside, which is HTML already. */
+const page = (web: string, art: "banner" | "strip", from: string | null, heading: string, inside: string[]) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc(heading)}</title>${styles(web)}</head>
+<body class="page" bgcolor="${C.page}" style="margin:0;padding:0;background:${C.page}">
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.page}" style="background:${C.page}"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+<tr><td><img src="${esc(web)}/email/${art}.png" width="520" alt="" style="display:block;width:100%;max-width:520px;height:auto"></td></tr>
+<tr><td align="left" style="padding:20px 24px 28px">
+${from === null ? "" : `<p class="main" style="margin:0 0 8px;font:700 14px/1.4 ${FONT};color:${C.main}">${esc(from)}</p>`}
+<h1 class="ink" style="margin:0 0 12px;font:800 28px/1.15 'Bagel Fat One', ${FONT};color:${C.ink}">${esc(heading)}</h1>
 ${inside.join("\n")}
 </td></tr></table></td></tr></table></body></html>`;
 
-/** One heading, one line and one button, written once and made into a plain and an HTML version. */
-export function compose(to: string, group: string, e: { subject: string; body: string; button: string; href: string; note?: string; ics?: string }): Email {
-  const note = e.note ?? "This link signs you in, so don't forward it.";
+/** What an email about one show, game or movie shows of it. */
+export interface Ticket {
+  name: string;
+  season: number | null;
+  picture: string | null;
+  /** For one that's about a date: "Fri, Jan 8" and "8:30 PM". */
+  date?: string;
+  time?: string;
+}
+const stub = (t: Ticket) => {
+  const row = (color: "ink" | "muted", style: string, text: string) => `<div class="${color}" style="font:${style} ${FONT};color:${C[color]}">${esc(text)}</div>`;
+  const words = [
+    row("ink", "700 18px/1.35", t.name),
+    t.season ? row("muted", "400 15px/1.5", `Season ${t.season}`) : "",
+    t.date ? row("ink", "700 15px/1.5", t.date) : "",
+    t.time ? row("ink", "700 15px/1.5", t.time) : "",
+  ].join("");
+  const picture = t.picture ? `<td width="92" valign="top" style="padding-right:14px"><img src="${esc(t.picture)}" width="92" alt="" style="display:block;width:92px;height:auto;border-radius:8px"></td>` : "";
+  return `<table role="presentation" class="soft" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.soft}" style="margin:0 0 16px;background:${C.soft};border-radius:16px"><tr><td style="padding:12px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>${picture}<td valign="top">${words}</td></tr></table></td></tr></table>`;
+};
+
+/** A body without the sentence that only says the subject again, which is right above it. */
+const unsaid = (body: string, subject: string) => (body.startsWith(`${subject}. `) ? body.slice(subject.length + 2) : body.replace(`. ${subject}. `, ". "));
+
+/** One heading, one line and one button, written once and made into a plain and an HTML version. `off` is where to turn emails off. */
+export function compose(web: string, to: string, group: string, e: { subject: string; body: string; button: string; href: string; off: string; ics?: string; ticket?: Ticket; heading?: string; short?: string }): Email {
+  const note = "This link signs you in, so don't forward it.";
+  const said = e.short ?? unsaid(e.body, e.subject);
+  const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.muted};text-decoration:underline">${text}</a>`;
+  // With a ticket the button goes all the way across, as the ticket does.
+  const wide = !!e.ticket;
   return {
     to,
     subject: e.subject,
     ics: e.ics,
-    text: [e.body, `${e.button}:\n${e.href}`, note, `--\n${group}`].join("\n\n"),
-    html: card(group, e.subject, [
-      line(17, C.ink, esc(e.body), "0 0 20px"),
-      `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:${C.main}"><a href="${esc(e.href)}" style="display:inline-block;padding:14px 28px;font:700 17px/1.2 ${FONT};color:#ffffff;text-decoration:none">${esc(e.button)}</a></td></tr></table>`,
-      line(13, C.muted, `If the button doesn't work, copy this into your browser:<br><a href="${esc(e.href)}" style="color:${C.ink};word-break:break-all">${esc(e.href)}</a>`, "16px 0 0"),
-      line(13, C.muted, esc(note)),
+    text: [e.body, `${e.button}:\n${e.href}`, note, `Turn off these emails:\n${e.off}`, `--\n${group}`].join("\n\n"),
+    html: page(web, wide ? "strip" : "banner", group, e.heading ?? e.subject, [
+      e.ticket ? stub(e.ticket) : "",
+      said ? line(17, "ink", esc(said), "0 0 20px") : "",
+      `<table role="presentation" cellpadding="0" cellspacing="0"${wide ? ' width="100%"' : ""}><tr><td class="button" align="center" style="border-radius:999px;background:${C.main}"><a href="${esc(e.href)}" style="display:${wide ? "block" : "inline-block"};padding:14px 34px;font:700 17px/1.2 ${FONT};color:#ffffff;text-decoration:none">${esc(e.button)}</a></td></tr></table>`,
+      line(13, "muted", `${note}<br>${link(e.href, "Open in your browser")}<br>${link(e.off, "Turn off these emails")}`, "28px 0 0"),
     ]),
   };
 }
@@ -144,18 +185,18 @@ export function compose(to: string, group: string, e: { subject: string; body: s
  * The code to sign in with, first in the subject so a notification shows it. No link: on an iPhone that would open in Safari,
  * and sign that in instead of the Home Screen app that's waiting.
  */
-export function codeEmail(to: string, code: string, minutes: number): Email {
+export function codeEmail(web: string, to: string, code: string, minutes: number): Email {
   const subject = `${code} is your code`;
-  const body = `Type it where you're signing in. It works for ${minutes} minutes.`;
-  const note = "If you didn't ask for it, you can ignore this email.";
+  const body = `Type this code where you're signing in. The code works for ${minutes} minutes.`;
+  const note = "If you didn't ask for a code, you can ignore this email.";
   return {
     to,
     subject,
     text: [`Your code is ${code}`, body, note, "--\nPopcornheads"].join("\n\n"),
-    html: card("Popcornheads", "Your code", [
-      `<p style="margin:0 0 16px;font:800 40px/1.1 ${FONT};letter-spacing:6px;color:${C.ink}">${code}</p>`,
-      line(17, C.ink, body, "0"),
-      line(13, C.muted, note),
+    html: page(web, "strip", null, "Your code", [
+      `<p class="ink soft" style="margin:0 0 18px;padding:18px 0;border-radius:14px;background:${C.soft};text-align:center;font:800 40px/1.1 ${FONT};letter-spacing:6px;color:${C.ink}">${code}</p>`,
+      line(17, "ink", body, "0"),
+      line(13, "muted", note, "20px 0 0"),
     ]),
   };
 }

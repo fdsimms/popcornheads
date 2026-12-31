@@ -35,7 +35,7 @@ import { Tossing, TossBox, TossPeople } from "../toss.tsx";
 import type { Light } from "../../../shared/daylight.ts";
 import type { BackgroundId, Placed } from "../../../shared/scenery.ts";
 import type { Night, Person, Release, State, Title } from "../../../shared/types.ts";
-import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, onList, onlyOn, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
+import { dayText, daysBetween, halfway, isNews, listText, nextEpisodeText, onList, onlyOn, picksInstead, timeText, upForVote, votingEarly } from "../../../shared/rules.ts";
 
 /**
  * The first screen, so it opens on the group: their name, then everyone's boxes in front of what's on, like the front row at a movie
@@ -294,6 +294,7 @@ function NextNight() {
   const then = s.coming.find((x) => x.id !== n.id && x.of.id === n.of.id && !x.instead && !x.begun), on = onList(s).some((t) => t.id === n.of.id);
   const mine = n.answers[s.me.id];
   const out = s.people.filter((p) => n.answers[p.id] === false);
+  const picks = picksInstead(n, s.me.id);
   return (
     <Ticket
       stub={
@@ -315,14 +316,16 @@ function NextNight() {
             <Where t={n.instead} />
             {on && <span>{then ? `Then ${n.of.name} on ${dayText(then.on, s.today)} at ${timeText(then.at)}` : `${n.of.name} is on hold until next time`}</span>}
           </div>
-          <div className="bar">
-            {on && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {n.of.name} after all</button>}
-            <A href={`/instead?night=${n.id}`} className="link">Pick something else</A>
-          </div>
+          {picks && (
+            <div className="bar">
+              {on && <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/instead`, { title: null })}>Do {n.of.name} after all</button>}
+              <A href={`/instead?night=${n.id}`} className="link">Pick something else</A>
+            </div>
+          )}
         </>
       ) : out.length > 0 && (
         <div className="stack">
-          <A href={`/instead?night=${n.id}`} className="btn">Do something else that day</A>
+          {picks && <A href={`/instead?night=${n.id}`} className="btn">Do something else that day</A>}
           {!s.nights.length && <A href="/nights" className="btn">Suggest another date</A>}
         </div>
       )}
@@ -386,7 +389,7 @@ function Unvoted({ voted }: { voted: Person[] }) {
   return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(onlyOn(s), voted.length ? have(voted, "voted") : "Takes about a minute")} />;
 }
 /** A card's lines about a vote, saying first what it's after when something is on. */
-const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`For after ${now.name}`, ...lines] : lines);
+const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`What comes after ${now.name}`, ...lines] : lines);
 const onShelf = (ideas: Title[]) => (ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`);
 const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
 

@@ -64,6 +64,7 @@ export function joinNight(db: DB, code: string, who: PersonRow | undefined, b: R
     if (!hasBegun(ctx, night)) {
       tell(ctx, everyone(ctx), {
         about: `guest:${night.id}:${id}`,
+        onNight: night.id,
         subject: `${name} is coming on ${dayText(night.on_date, ctx.today)}`,
         body: `${name} is coming as a guest on ${whenText(ctx, night)}. If you don't know who that is, you can remove them where you see the date.`,
         button: "See the details",
@@ -94,7 +95,7 @@ export function cantCome(ctx: Ctx) {
   tx(ctx.db, () => {
     takeOff(ctx, n.id, ctx.me!.id);
     if (hasBegun(ctx, n)) return;
-    tell(ctx, everyone(ctx), { about: `guest-out:${n.id}:${ctx.me!.id}`, subject: `${ctx.me!.name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${ctx.me!.name} was coming as a guest on ${whenText(ctx, n)}, and can't make it.`, button: "See the details", path: "/" });
+    tell(ctx, everyone(ctx), { about: `guest-out:${n.id}:${ctx.me!.id}`, onNight: n.id, subject: `${ctx.me!.name} can't make ${dayText(n.on_date, ctx.today)}`, body: `${ctx.me!.name} was coming as a guest on ${whenText(ctx, n)}, and can't make it.`, button: "See the details", path: "/" });
   });
 }
 /**

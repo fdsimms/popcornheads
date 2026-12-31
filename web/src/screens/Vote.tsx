@@ -22,7 +22,7 @@ export function Vote() {
 function After() {
   const { s } = useApp();
   const after = onlyOn(s);
-  return after && <p className="b">For after {after.name}</p>;
+  return after && <p className="b">What comes after {after.name}</p>;
 }
 
 /** Only while something is on: with nothing on, the vote is how the next thing gets chosen. */
