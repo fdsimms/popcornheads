@@ -386,7 +386,7 @@ function Unvoted({ voted }: { voted: Person[] }) {
   return <Prompt href="/vote" left={<Who people={voted.length ? voted : [me]} mood={voted.length ? "in" : "wait"} />} head="Vote on what's next" text={forAfter(onlyOn(s), voted.length ? have(voted, "voted") : "Takes about a minute")} />;
 }
 /** A card's lines about a vote, saying first what it's after when something is on. */
-const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`For after ${now.name}`, ...lines] : lines);
+const forAfter = (now: Title | null, ...lines: string[]) => (now ? [`What comes after ${now.name}`, ...lines] : lines);
 const onShelf = (ideas: Title[]) => (ideas.length === 1 ? "1 idea on the shelf" : `${ideas.length} ideas on the shelf`);
 const have = (people: Person[], what: string) => `${listText(people.map((p) => p.name))} ${people.length === 1 ? "has" : "have"} ${what}`;
 
