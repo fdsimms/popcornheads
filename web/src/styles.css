@@ -522,6 +522,8 @@ body:has(.beside) { -webkit-user-select: none; user-select: none; -webkit-touch-
 .air { position: fixed; left: 0; right: 0; bottom: 0; height: 100%; z-index: 3; overflow: hidden; pointer-events: none; }
 .fallen { position: absolute; left: 0; bottom: 0; width: 0; height: 0; will-change: transform; }
 .fallen svg { position: absolute; left: 0; bottom: 0; overflow: visible; }
+/* What a finger lands on, for something that has come to stay (shared/litter.ts). `--half` is how far it goes each way, before the scale it's drawn at. */
+.leftover { position: absolute; left: calc(-1 * var(--half)); top: calc(-1 * var(--half)); width: calc(2 * var(--half)); height: calc(2 * var(--half)); border-radius: 50%; pointer-events: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* What burns, all in one drawing (fire.ts), and what the wind takes with it (wind.ts). */
 .blaze { position: absolute; left: 0; bottom: 0; width: 0; height: 0; }
 .blaze svg { position: absolute; left: 0; bottom: 0; overflow: visible; }

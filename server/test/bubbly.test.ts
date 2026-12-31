@@ -131,26 +131,55 @@ describe("the champagne in the tray", () => {
 });
 
 describe("the sofa", () => {
-  it("throws its cushions and everything that was lost in it at everybody, and has it all back", () => {
+  it("throws its cushions and everything that was lost in it at everybody, and it all stays where it lands", () => {
     for (const seed of [1, 2, 3, 4, 5]) for (const w of [320, 390, 1440]) {
       const a = start({ seed, w });
       expect(a.t.touch({ id: "sofa" })).toEqual({ id: "sofa" });
       const flew = new Set<string>(), ouch = new Set<string>();
       a.run(LASTS.sofa, () => {
-        for (const { kind, v, x, y } of a.t.props) {
+        for (const { kind, v, x, y } of [...a.t.props, ...a.t.litter.props]) {
           if (kind === "cushion" || kind === "lost") flew.add(kind + v);
           // It stays on the page.
           if (kind === "cushion" || kind === "lost") expect([x > -30 && x < w + 30, y < 702], `${kind} ${v} at ${x}, ${y}`).toEqual([true, true]);
         }
         for (const id of IDS) if (a.tub(id).ouchTill > a.t.clock) ouch.add(id);
         // What's in the air isn't on the sofa.
-        expect(a.t.furniture.away("sofa").size).toBe(a.t.props.filter((p) => p.kind === "cushion" && p.left > 0).length);
+        expect(a.t.furniture.away("sofa").size).toBe([...a.t.props, ...a.t.litter.props].filter((p) => p.kind === "cushion" && p.left > 0).length);
       });
       expect(flew.size).toBe(2 + LOST.length);
       expect(ouch.size, `${seed}, ${w}`).toBeGreaterThan(0);
       expect(a.said).toContain("Boing!");
-      expect([a.hits, a.t.props.filter((p) => p.kind === "cushion" || p.kind === "lost"), a.t.furniture.busy]).toEqual([[], [], false]);
+      a.rest();
+      expect([a.hits, a.t.props, a.t.litter.lying.length, a.t.furniture.busy]).toEqual([[], [], 2 + LOST.length, false]);
+      // All of it is down, on the floor.
+      for (const p of a.t.litter.props) expect(Math.abs(p.y + a.t.litter.half(p) - 700)).toBeLessThan(1);
     }
+  });
+  it("has it all jump back at the next tap, and throws it again at the one after", () => {
+    const a = start();
+    a.t.touch({ id: "sofa" });
+    a.run(LASTS.sofa), a.rest();
+    a.t.touch({ id: "sofa" });
+    a.run(1.5);
+    expect([a.t.props, a.t.litter.lying, a.t.furniture.away("sofa").size]).toEqual([[], [], 0]);
+    a.run(LASTS.sofa);
+    a.t.touch({ id: "sofa" });
+    a.run(1);
+    expect(a.t.props.filter((p) => p.kind === "lost" || p.kind === "cushion").length).toBeGreaterThan(0);
+  });
+  it("has what's lying about jump back at the clapperboard, and drops it when the sofa is put away", () => {
+    const a = start({ who: { ana: { hand: "clapperboard" } } });
+    a.t.touch({ id: "sofa" });
+    a.run(LASTS.sofa), a.rest();
+    a.t.use("ana");
+    a.run(2);
+    expect([a.t.props.filter((p) => p.kind === "lost" || p.kind === "cushion"), a.t.litter.lying]).toEqual([[], []]);
+    a.run(LASTS.sofa), a.rest();
+    a.t.touch({ id: "sofa" });
+    a.run(LASTS.sofa), a.rest();
+    expect(a.t.litter.lying.length).toBe(2 + LOST.length);
+    a.clear();
+    expect(a.t.litter.lying).toEqual([]);
   });
   it("lets go of what's in the air when it's put away", () => {
     const a = start();
@@ -158,7 +187,7 @@ describe("the sofa", () => {
     a.run(1);
     a.clear();
     a.run(5);
-    expect([a.t.props, a.t.furniture.busy]).toEqual([[], false]);
+    expect([a.t.props, a.t.litter.lying, a.t.furniture.busy]).toEqual([[], [], false]);
   });
 });
 

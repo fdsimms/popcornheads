@@ -115,6 +115,8 @@ come up at every finale: what's next, and when.
   while. A camera phone takes photos of them and whoever is beside them. A croissant is gone in three bites, and a pigeon comes for the crumbs. If you're wearing the pigeon, yours gets down for them and flies back up. An omelette
   flips back into its pan, but now and then it lands on the head of somebody beside them. Sing into a microphone and everyone sways. Macarons are eaten one at a time, and a baguette bops
   whoever is beside them. Everyone who has Now open sees all of it as it happens.
+- **What's left lying about**: what flies off the sofa in Paris, prize money, a pizza crust, a champagne cork, a hermit crab's old shell and a dropped
+  omelette stay at the bottom of the page. Pick them up and throw them, or vacuum them. Tap the sofa again and all of its things jump back.
 - **What's in your hand**: hold your own popcornhead on Now, slide to something else and let go. Or let go first, and then tap one. Each show's
   things are under its title, after the everyday ones. Your saved outfits are in a row at the top, and picking one puts the whole outfit on. With nothing in your hand, a tap
   opens it too. Everyone who has Now open sees what you picked right away.

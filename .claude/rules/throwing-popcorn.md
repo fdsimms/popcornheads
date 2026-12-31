@@ -133,9 +133,15 @@ paths:
   tapped on says whose head that is, and who the baguette is for (`landsOn`). A blade or an umbrella keeps both off, and neither is ever a hit. Somebody who can't make it only hums, because an open mouth would look
   like another answer.
 - **The prize money, hermit crab, soda, popcorn, pizza and controller do what they did in a mock** (the owner's choice, 27 December 2026). What comes off them and isn't popcorn (bills, drops of soda or champagne, a
-  cork, a crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up, and what it bumps into is never saved as a hit. What's used up
+  cork, a crust, a shell, hearts) is a `Prop` (`shared/toss.ts`, drawn in `web/src/props.tsx`): nobody can pick it up while it's in the air, and what it bumps into is never saved as a hit. What's used up
   comes back by itself after a few seconds (`stock`), and until then a tap only holds up what's left. What a held thing hides or shows is a group with a name in its
   drawing, and everywhere but on Now the drawing is shown as it is, so it has to look right before anything has been tapped.
+- **What has come off something stays at the bottom of the page until somebody clears it up** (`shared/litter.ts`; the owner's choice, 31 December 2026, over it
+  fading or jumping back by itself): the sofa's cushions and what was lost in it, prize money, a pizza crust, a cork, a hermit crab's old shell and a dropped omelette.
+  It can be picked up and thrown, and the vacuum takes it. Hats, crabs, tools and champagne glasses still go back by themselves, and hearts, notes, macarons and
+  anything wet still fade. What's from the sofa jumps home at the clapperboard or at the sofa's next tap, and the rest of it is kept to `MOST_LITTER`. Each phone has
+  its own. In the chat during a show there's no vacuum, so there it all goes away by itself (`Toss.keeps`). Something new that comes off a thing has to be put
+  on one side or the other.
 - **Holding your own box on Now opens everything you could hold instead** (`web/src/holding.tsx`; the owner's choice, 27 December 2026, over a button under the
   boxes and a row along the bottom that stays open). Slide to one and let go, or let go and then tap one. Your boxes try on what the finger is over, and a pick
   is saved right away. A plain tap still uses what's in your hand, and opens this when that's nothing. Each device is told about it once. A new trick needs a few words in `TAP`
