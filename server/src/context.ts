@@ -43,6 +43,16 @@ export interface Notice {
   path: string;
   /** A night to attach to the email as a calendar event. */
   nightId?: string;
+  /**
+   * The show, game or movie it's about, whose picture and name the email shows. With a night (`onNight`, or `nightId`) it shows the date and time too, and
+   * this can be left out, because the night says which.
+   */
+  titleId?: string;
+  /** A date for the email to show without attaching it to a calendar. One that's gone by the time it's sent isn't shown. */
+  onNight?: string;
+  /** For an email that shows the date, in place of the subject and body, which say it in words for a notification. An empty `short` is no line at all. */
+  heading?: string;
+  short?: string;
 }
 
 export const everyone = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id);
@@ -58,7 +68,7 @@ export const askedNights = (ctx: Ctx) => nightsIn(ctx.db, ctx.group.id, "asked")
 /** Lines a message up for people. notices.ts sends it, as a notification or an email. */
 export function tell(ctx: Ctx, people: { id: string }[], n: Notice) {
   const add = ctx.db.prepare(
-    "INSERT OR IGNORE INTO notices (id, person_id, about, subject, body, button, path, night_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT OR IGNORE INTO notices (id, person_id, about, subject, body, button, path, night_id, title_id, on_night, heading, short, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
-  for (const p of people) add.run(newId(), p.id, n.about, n.subject, n.body, n.button, n.path, n.nightId ?? null, ctx.now.toISOString());
+  for (const p of people) add.run(newId(), p.id, n.about, n.subject, n.body, n.button, n.path, n.nightId ?? null, n.titleId ?? null, n.onNight ?? null, n.heading ?? null, n.short ?? null, ctx.now.toISOString());
 }

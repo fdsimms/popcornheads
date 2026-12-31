@@ -217,6 +217,7 @@ export function ask(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
     if (prize) {
       tell(ctx, others(ctx), {
         about: `question:${id}`,
+        titleId: t.id,
         subject: `The closest guess about ${t.name} wins a prize`,
         body: `${ctx.me!.name} asked everyone a question about ${fullName(t)}. Make your guess ${locksText(t.kind, locks)}.`,
         button: "Make your guess",
@@ -284,6 +285,7 @@ export function answer(ctx: Ctx, id: string, b: Record<string, unknown>) {
     if (!q.prize) return;
     tell(ctx, others(ctx), {
       about: `answer:${id}`,
+      titleId: t.id,
       subject: `See if you won the prize for ${t.name}`,
       body: `Somebody said what happened in ${fullName(t)}. It's not in this message, in case you haven't seen it yet.`,
       button: "See how you did",
@@ -330,6 +332,7 @@ export function settlePrizes(ctx: Ctx) {
     giveOut(ctx, q, t, votedFor(tied, votes), guessText(ctx, q));
     tell(ctx, others(ctx).filter((p) => guesses.some((g) => g.person_id === p.id && g.opened)), {
       about: `won:${q.id}`,
+      titleId: t.id,
       subject: `See who won the prize for ${t.name}`,
       body: `The vote on who gets the prize for ${fullName(t)} is over.`,
       button: "See who won",

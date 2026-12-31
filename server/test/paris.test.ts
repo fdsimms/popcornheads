@@ -206,6 +206,8 @@ describe("a croissant", () => {
     expect([a.tub("ana").bites, t.paris.visits.length]).toEqual([2, 1]);
     const [pigeon] = t.paris.visits, did = new Set<string>();
     expect(pigeon.crumbs).toBe(CRUMBS);
+    // Higher up than their feet, which are just behind the edge of the picture.
+    expect(pigeon.mid[1]).toBeLessThan(t.at(a.tub("ana"), 60, 138)[1]);
     a.run(7, () => did.add(pigeon.doing));
     expect([...did]).toEqual(["comes", "walks", "pecks", "looks", "goes"]);
     expect([pigeon.crumbs, t.paris.visits.length]).toEqual([0, 0]);

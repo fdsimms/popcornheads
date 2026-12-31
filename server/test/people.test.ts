@@ -108,7 +108,8 @@ describe("signing in", () => {
     expect([mail.to, mail.subject]).toEqual([ben, `${emailCode} is your code`]);
     expect(mail.text).toContain(emailCode);
     // An email app that opens links can't use it up, and it can't be forwarded as a way in.
-    expect(mail.text + mail.html).not.toContain("http");
+    expect(mail.text).not.toContain("http");
+    expect(mail.html).not.toContain("href=");
     expect(await x.post("/api/sign-in", { email: "BEN@example.com", emailCode: `${emailCode.slice(0, 3)} ${emailCode.slice(3)}` })).toEqual({ ok: true });
     expect((await x.state()).me).toMatchObject({ id: a.ids.Ben, email: ben });
     // Once each. The device they already had stays in.

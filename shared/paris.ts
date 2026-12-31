@@ -98,6 +98,8 @@ export interface Visit {
 }
 /** How long it takes to get there, walk over, eat, look around for more and be gone, in seconds. How many crumbs there are. */
 export const COMES = 0.95, WALKS = 0.8, PECKING = 1.35, LOOKS = 0.45, GOES = 0.95, CRUMBS = 5;
+/** How far down a popcornhead's drawing the crumbs fall, and the pigeon stands. It's higher up than their feet, which are just behind the edge of the picture: what's loose is drawn over that edge. */
+const CRUMBS_AT = 134;
 
 /** An omelette comes down on somebody's head instead of in the pan one time in this many. How long it takes to get there, and how long it lies there before it slides off, in seconds. How big it is there, beside in the pan. */
 export const MISSES = 6, LANDS_ON = 0.95, RESTS = 1.9, ONTO = 1.45;
@@ -250,7 +252,7 @@ export class Paris {
     const { toss } = this, { k } = t.spot;
     if (toss.still || this.visits.some((v) => v.of === t.id)) return;
     // On whichever side there's room for it.
-    const [x, y] = toss.at(t, 60, 144 + t.raised), way = x + 175 * k < toss.room.w ? 1 : -1, mid: Pt = [x + way * 66 * k, y];
+    const [x, y] = toss.at(t, 60, CRUMBS_AT + t.raised), way = x + 175 * k < toss.room.w ? 1 : -1, mid: Pt = [x + way * 66 * k, y];
     const own = t.worn === "pigeon", to: Pt = [mid[0] + way * 58 * k, y], from: Pt = own ? toss.perchOf(t).at : [to[0] + way * 260 * k, y - 330 * k];
     this.visits = [...this.visits, { id: toss.newId(), of: t.id, own, x: from[0], y: from[1], k, face: way > 0 ? -1 : 1, doing: "comes", since: toss.clock + 0.5, from, to, crumbs: CRUMBS, mid, turn: 0, left: 1 }];
     toss.stale = true;

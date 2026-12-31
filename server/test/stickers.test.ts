@@ -76,7 +76,11 @@ describe("stickers on a show's picture", () => {
     expect(await add(a.title)).toBe("There's no picture to put stickers on.");
     expect(await add("nothing")).toBe("That isn't here anymore.");
     expect(await add(undefined)).toBe("That isn't here anymore.");
-    expect([pictureOf({ kind: "show", wide: PICTURE }), pictureOf({ kind: "movie", wide: PICTURE }), pictureOf({ kind: "game", wide: PICTURE }), pictureOf({ kind: "show", wide: null }), pictureOf(null)]).toEqual([PICTURE, null, null, null, null]);
+    const of = (kind: "show" | "movie" | "game", wide: string | null, art: string | null = null) => pictureOf({ kind, wide, art });
+    expect([of("show", PICTURE), of("movie", PICTURE), of("game", PICTURE), of("show", null), pictureOf(null)]).toEqual([PICTURE, null, null, null, null]);
+    // With no wide one, it's the tall one, as sharp as it's shown, and only from TVmaze.
+    const tall = "https://static.tvmaze.com/uploads/images/medium_portrait/1/2.jpg", sharper = tall.replace("medium_portrait", "original_untouched");
+    expect([of("show", null, tall), of("show", PICTURE, tall), of("movie", null, tall), of("show", null, "https://image.tmdb.org/t/p/w342/a.jpg")]).toEqual([sharper, PICTURE, null, null]);
   });
   it("stay when whoever put them there leaves", async () => {
     const a = await on();

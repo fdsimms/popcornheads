@@ -231,7 +231,7 @@ export function createApp(deps: Deps) {
     guard(c, codes.pair, `${caller(c)} ${email}`, sent);
     guard(c, codes.address, email, sent);
     try {
-      await deps.mailer.send(codeEmail(email, newCode(db, email, deps.now()), CODE_MINUTES));
+      await deps.mailer.send(codeEmail(webUrl, email, newCode(db, email, deps.now()), CODE_MINUTES));
     } catch (e) {
       console.error("Couldn't email a code:", e instanceof Error ? e.message : e);
       throw new HttpError(502, "Couldn't send an email there. Check the address, then try again in a minute.");
