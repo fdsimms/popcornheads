@@ -1,20 +1,25 @@
 import type { DB } from "./db.ts";
 import { type Ctx, type Notice, askedNights, contextFor, everyone, tell } from "./context.ts";
 import { oneNight } from "./calendar.ts";
-import { type Mailer, compose } from "./mail.ts";
+import { type Mailer, type Ticket, compose } from "./mail.ts";
+import { isPicture } from "./sources.ts";
 import { EMAIL_LINK_DAYS, addLink } from "./members.ts";
 import { A_DAY, type Iphone, type Push, type PushSender, devicesOf, iphonesOf } from "./push.ts";
-import { type PersonRow, getGroup, getTitle, nightsIn, whatOn } from "./rows.ts";
+import { type NightRow, type PersonRow, getGroup, getTitle, nightsIn, whatOn } from "./rows.ts";
 import { dayIn, instantOf, timeIn } from "./time.ts";
-import { addDays, fullName, timeText } from "../../shared/rules.ts";
+import { addDays, dayText, fullName, timeText } from "../../shared/rules.ts";
 
 // Sends what actions.ts lines up: a notification to every device that has them on, otherwise an email. Someone with neither sees
 // it when they open the app. Texts would go here too, as a third way.
 
-interface Row extends Omit<Notice, "nightId"> {
+interface Row extends Pick<Notice, "about" | "subject" | "body" | "button" | "path"> {
   id: string;
   person_id: string;
   night_id: string | null;
+  title_id: string | null;
+  on_night: string | null;
+  heading: string | null;
+  short: string | null;
   tries: number;
 }
 
@@ -35,9 +40,16 @@ export async function sendNotices(db: DB, mailer: Mailer, push: PushSender, webU
           const group = getGroup(db, p.group_id);
           // Works for a month, on any device, so the email can be opened wherever they read it.
           // It says who it's for, so a device that's in several groups opens the one it's about.
-          const link = `${webUrl}/in/${addLink(db, p.id, now, EMAIL_LINK_DAYS, false)}?as=${p.id}&to=${encodeURIComponent(n.path)}`;
+          const token = addLink(db, p.id, now, EMAIL_LINK_DAYS, false);
+          const link = (path: string) => `${webUrl}/in/${token}?as=${p.id}&to=${encodeURIComponent(path)}`;
           const ics = n.night_id ? (oneNight(db, n.night_id, now, webUrl) ?? undefined) : undefined;
-          await mailer.send(compose(p.email, group.name, { subject: n.subject, body: n.body, button: n.button, href: link, ics }));
+          const ticket = ticketFor(db, p.group_id, n, now);
+          // The shorter words only make sense beside the date they leave out.
+          const dated = !!ticket?.date;
+          await mailer.send(compose(webUrl, p.email, group.name, {
+            subject: n.subject, body: n.body, button: n.button, href: link(n.path), off: link("/settings/notifications"), ics, ticket,
+            heading: (dated && n.heading) || undefined, short: dated ? (n.short ?? undefined) : undefined,
+          }));
         }
         db.prepare("UPDATE notices SET sent_at = ? WHERE id = ?").run(now.toISOString(), n.id);
       } catch (e) {
@@ -48,6 +60,21 @@ export async function sendNotices(db: DB, mailer: Mailer, push: PushSender, webU
   } finally {
     sending = false;
   }
+}
+
+/** The picture, name and date the email shows, for a message that's about one thing. */
+function ticketFor(db: DB, groupId: string, n: Row, now: Date): Ticket | undefined {
+  const night = db.prepare("SELECT * FROM nights WHERE id = ? AND group_id = ?").get(n.on_night ?? n.night_id, groupId) as unknown as NightRow | undefined;
+  const t = getTitle(db, groupId, n.title_id ?? night?.instead_id ?? night?.title_id);
+  if (!t) return undefined;
+  const today = dayIn(getGroup(db, groupId).tz, now);
+  return {
+    name: t.name,
+    season: t.season,
+    picture: isPicture(t.art) ? t.art : null,
+    date: night && dayText(night.on_date, today),
+    time: night && timeText(night.at_time),
+  };
 }
 
 /** True once at least one of their devices has it. */
@@ -96,7 +123,7 @@ function askForNext(ctx: Ctx) {
   if (!last || last.on_date > addDays(ctx.today, -2)) return;
   const t = getTitle(db, group.id, last.title_id);
   if (!t || (t.status !== "now" && t.status !== "aside") || t.on_break) return;
-  tell(ctx, everyone(ctx), { about: `next:${last.id}`, subject: "When's the next one?", body: `There's no date set for ${fullName(t)} yet. Say which dates you can make, and everyone else gets asked.`, button: "Pick dates", path: "/nights" });
+  tell(ctx, everyone(ctx), { about: `next:${last.id}`, titleId: t.id, subject: "When's the next one?", body: `There's no date set for ${fullName(t)} yet. Say which dates you can make, and everyone else gets asked.`, button: "Pick dates", path: "/nights" });
 }
 
 /** "Tonight at 8:30", to everyone who hasn't said they can't make it. */
@@ -112,6 +139,8 @@ export function remind(db: DB, now: Date) {
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));
       tell(ctx, everyone(ctx).filter((p) => !out.has(p.id)), {
         about: `tonight:${n.id}`,
+        onNight: n.id,
+        short: [what && `${what}.`, t.where_on && `It's on ${t.where_on}.`].filter(Boolean).join(" "),
         subject: `Today at ${timeText(n.at_time)}`,
         body: `${fullName(t)}, today at ${timeText(n.at_time)}.${what ? ` ${what}.` : ""}${t.where_on ? ` It's on ${t.where_on}.` : ""}`,
         button: "Say you're in",

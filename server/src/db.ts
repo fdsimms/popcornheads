@@ -643,6 +643,14 @@ export const MIGRATIONS: string[] = [
   `,
   // Somebody tapped Take a break, so it's under On hiatus on Now (views.ts).
   `ALTER TABLE titles ADD COLUMN on_break INTEGER NOT NULL DEFAULT 0;`,
+  `
+  -- What a message's email shows a picture and a date of, and its shorter words beside them (notices.ts). No references, because a message about a date
+  -- that's been called off is lined up after it's gone.
+  ALTER TABLE notices ADD COLUMN title_id TEXT;
+  ALTER TABLE notices ADD COLUMN on_night TEXT;
+  ALTER TABLE notices ADD COLUMN heading TEXT;
+  ALTER TABLE notices ADD COLUMN short TEXT;
+  `,
 ];
 
 export function openDb(path: string): DB {

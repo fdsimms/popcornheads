@@ -203,7 +203,7 @@ export function remind(ctx: Ctx) {
   for (const d of drawings(ctx)) {
     const t = getTitle(ctx.db, ctx.group.id, d.title)!;
     const note = (about: string, subject: string) =>
-      tell(ctx, [keeper], { about, subject, body: "Ask now so it's ready for everyone.", button: "See what's missing", path: `/drawings/${t.id}` });
+      tell(ctx, [keeper], { about, titleId: t.id, subject, body: "Ask now so it's ready for everyone.", button: "See what's missing", path: `/drawings/${t.id}` });
     if (t.watched === 0) note(`drawings:${t.id}`, `Ask for art for ${t.name} before you start`);
     else {
       if (t.watched >= ITEM_BY && d.missing.includes("item")) note(`item:${t.id}`, `${t.name} is missing art for the item that gets passed around`);
