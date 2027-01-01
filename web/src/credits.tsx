@@ -3,7 +3,7 @@ import { useApp } from "./app.tsx";
 import { Box, NOBODY } from "./popcorn.tsx";
 import { calm } from "./reveal.tsx";
 import { A, go } from "./route.tsx";
-import { afterPath, talkPath, thing } from "./saying.tsx";
+import { afterPath, movesAll, talkPath, thing } from "./saying.tsx";
 import { Tail } from "./speech.tsx";
 import { type Talk, useTalk } from "./talk.ts";
 import { Title as ShowTitle, Sticker } from "./titles.tsx";
@@ -14,6 +14,7 @@ import { hexToLch } from "../../shared/color.ts";
 import type { Title, Wanted } from "../../shared/types.ts";
 import { cast, credits, roomEach, seats } from "../../shared/credits.ts";
 import { showFor } from "../../shared/outfit.ts";
+import { householdsOf } from "../../shared/rules.ts";
 import { clockText } from "../../shared/together.ts";
 import { MOST_WANTED_WORDS, PLACES, type WornAt, wantText } from "../../shared/wanted.ts";
 
@@ -129,17 +130,36 @@ function Rolling({ talk, done }: { talk: Talk; done: () => void }) {
   );
 }
 
-/** What's next once they've rolled: the way on to talking about it, and what they'd like added, while the show is the one that's on. There's nothing to add to anything else. */
+/**
+ * The way on to the next one, on a night with more than one. It comes before talking about the one that's over (the owner's choice, 1 January 2027, over after it, and over no way on from here).
+ * Which episode they're on is up to the group, so a guest only goes along once somebody else has gone on.
+ */
+function useNext(t: Title, episode: number | null) {
+  const { s, crowd, act } = useApp();
+  const on = s.together, next = episode && episode + 1;
+  if (!on || !next || on.title.id !== t.id || !on.last || next > on.last) return null;
+  if (on.episode === next) return <A href="/together" className="btn main tall">{on.startsAt === null ? `Start episode ${next} together` : `Go to episode ${next}`}</A>;
+  if (on.episode !== episode || s.visit) return null;
+  const ask = `Start episode ${next} together`, start = async () => (await act("/together/episode", { episode: next })) && go("/together");
+  // Another home may still be watching this one.
+  return householdsOf(crowd.filter((p) => !on.out.includes(p.id))).length > 1
+    ? <Sure main="tall" ask={ask} warn={movesAll(next, on.ownCountdown)} yes={`Go to episode\u00a0${next}`} no="Stay here" onYes={() => void start()} />
+    : <button className="btn main tall" onClick={() => void start()}>{ask}</button>;
+}
+
+/** What's next once they've rolled: another episode, talking about this one, and what they'd like added, while the show is the one that's on. There's nothing to add to anything else. */
 function After({ talk }: { talk: Talk }) {
   const { s, person } = useApp();
   const { title: t, episode } = talk;
   const asking = !!episode && !!s.wants.drawer && s.wants.show === t.id && !s.visit;
   const ideas = s.wants.list.filter((x) => x.title === t.id && x.episode === episode);
+  const next = useNext(t, episode);
   return (
     <Page of={t}>
       <Back title="The end" />
       <main>
-        <A href={afterPath(t, episode)} className="btn main tall">Talk about {thing(t, episode)}</A>
+        {next}
+        <A href={afterPath(t, episode)} className={`btn${next ? "" : " main tall"}`}>Talk about {thing(t, episode)}</A>
         {asking && (
           <section className="stack">
             <h2>What cosmetics would you like to see added from episode {episode}?</h2>

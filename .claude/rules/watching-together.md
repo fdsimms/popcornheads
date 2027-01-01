@@ -68,6 +68,8 @@ paths:
   (the owner's choice, 27 December 2026, over putting it away for more room to read), and the TV's part is at the top. Your own words are on the right, there
   the moment you send them, and say so when they couldn't be sent. Something new that's tapped while typing gets `onMouseDown={keepTyping}`
   (`web/src/keyboard.ts`), or it puts the keyboard away.
+- **Pausing everyone is one tap, at the top beside Your TV** (`pause`, `Playing`, `web/src/saying.tsx`; the owner's choice, 1 January 2027, over a row of buttons above what you type, where it's easier to hit by accident, and over
+  leaving it behind Your TV). It stops every home, so it stays far from where you type. A wide window has it in words down the side instead.
 - **Reactions work as in iMessage, which the owner asked for** (`web/src/reactions.tsx`): hold what someone said or tap it twice, and pick one of six. Each person has one
   on each thing. It's in their box's color, and holding shows who that is with their box and name. They're only on words, photos, videos and GIFs, and go with them. A phone never moves what's
   being read to make room for one, so they sit over a corner. One that's put on lands hard, knocks the words, and does something of its
@@ -118,6 +120,8 @@ paths:
   One tap speaks for a home, as I'm ready does (`sawIt`), and shows it everything. The words roll as real credits do while everyone's boxes fade in down the sides (over one box at a
   time in the middle), and then it asks what cosmetics they'd like to see added from that episode, each suggestion a speech bubble from whoever made it, with the boxes of who
   else wants it inside. An award nobody did anything to get isn't shown.
+- **On a night with more than one episode, the next one is the first thing after the credits** (`useNext`, `web/src/credits.tsx`; the owner's choice, 1 January 2027, over talking about the one that's over first, and over no way on from there).
+  Which one is the last that night is `lastTonight` (`server/src/together.ts`), and once somebody has said how far they got there's no telling. It asks first when there's another home, which may not be at the end, and never says so.
 - **Names in the credits are in each person's color, in crooked letters with a box's cream outline** (`Sticker`, `web/src/titles.tsx`; the owner's choice, 27 December 2026, over plain letters on a page that's
   always dark, and over a front row along the bottom). On a pale page the colors by themselves can't be read, and the outline is why none has to be changed. What isn't about a person is never in a color somebody
   could have. Whoever's name goes by the middle hops, and everybody does at "The end", which stops there for a moment. When is worked out as it starts (`useRoll`, `web/src/credits.tsx`), from how far down each name is.

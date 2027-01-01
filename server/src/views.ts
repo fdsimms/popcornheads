@@ -1,7 +1,7 @@
 import { NO_CALENDAR, busyOn, myCalendar } from "./busy.ts";
 import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
-import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
+import { canEnd, lastTime, optionIds, passTo, votesIn, wayBack, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { hasPush } from "./push.ts";
@@ -17,7 +17,7 @@ import { lightOn, sceneOf, sceneryOn } from "./scenery.ts";
 import { stickersOn } from "./stickers.ts";
 import { unveilOn } from "./unveil.ts";
 import { dayIn, instantOf } from "./time.ts";
-import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { cantMakeIt, lastTonight, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
 import { type On, doneIn, placesIn, whoIsDone } from "./places.ts";
 import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked } from "./talk.ts";
@@ -134,6 +134,8 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
     mine: Object.fromEntries(votes.filter((v) => v.personId === ctx.me?.id).map((v) => [v.titleId, v.vote])),
     voted: whoVoted(ctx, r.id),
     pickerId: r.picker_id,
+    canEnd: canEnd(ctx, r),
+    passTo: passTo(ctx, r),
     ...(r.by_vote ? { byVote: true } : {}),
     remaining: topOf(counted.left).length,
     left: topOf(left).map((l) => ({ title: titles.get(l.id)!, wants: l.wants, nos: l.nos })),
@@ -151,7 +153,7 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
   (ctx.db.prepare("SELECT a.person_id FROM night_answers a JOIN nights n ON n.id = a.night_id WHERE n.instead_id = ? AND n.state = 'done' AND a.can = 0").all(t.id) as { person_id: string }[]).map((a) => a.person_id);
 
 function pastView(ctx: Ctx, t: TitleRow): Past {
-  const all = ratingsOf(ctx, t.id);
+  const all = ratingsOf(ctx, t.id), way = wayBack(ctx, t);
   const told = all.some((r) => r.who === ctx.me?.id) ? all : [];
   const hearts = told.map((r) => [r.who, JSON.parse(r.hearts) as number[]] as const).filter(([, episodes]) => episodes.length);
   return {
@@ -164,6 +166,7 @@ function pastView(ctx: Ctx, t: TitleRow): Past {
     favorites: Object.fromEntries(hearts.map(([who, [first]]) => [who, first])),
     rated: all.length,
     quit: t.status === "quit",
+    putBack: way && { watched: way.was.watched, next: way.next?.name ?? null },
     missed: missedBy(ctx, t),
     scene: sceneOf(ctx, t),
   };
@@ -208,6 +211,7 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
       here: here.filter((id) => there!.includes(id)),
       out: cantMakeIt(ctx, on.night),
       ownCountdown: !!ctx.group.own_countdown,
+      last: lastTonight(on),
     },
   };
 }

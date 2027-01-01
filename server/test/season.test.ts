@@ -142,6 +142,50 @@ describe("the vote", () => {
     expect(a.told("Cam").at(-1)).toBe("Break the tie");
     expect((await a.Cam.post("/api/round/pick", { title: id })).round!.picked!.id).toBe(id);
   });
+  it("lets anyone who has voted end the voting once it has been open for a day", async () => {
+    const a = await midSeason();
+    const { options } = (await a.Ben.post("/api/round")).round!;
+    for (const o of options) await a.Ben.post("/api/round/vote", { title: o.id, vote: o.name === "Cam's idea" ? "want" : "fine" });
+    a.go("2026-12-02T16:59:00Z");
+    expect([(await a.Ben.state()).round!.canEnd, (await a.Ana.state()).round!.canEnd]).toEqual([false, true]);
+    expect(await a.Ben.no("/api/round/close")).toContain("on the first day");
+    a.go("2026-12-02T17:00:00Z");
+    expect(await a.Dee.no("/api/round/close")).toBe("Finish your own votes first.");
+    expect((await a.Ben.state()).round).toMatchObject({ canEnd: true, passTo: null });
+    const s = await a.Ben.post("/api/round/close");
+    expect(s.round).toMatchObject({ state: "picked", byVote: true, picked: { name: "Cam's idea" }, canEnd: false });
+  });
+  it("lets anyone pass the turn of somebody who hasn't picked for a day", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    // The vote had been open for most of a day, and the turn is only as long as it has been theirs.
+    a.go("2026-12-02T12:00:00Z");
+    await vote(a);
+    const turn = (d: App["Ana"], of: string) => d.no("/api/round/pass", { of });
+    expect((await a.Ben.state()).round).toMatchObject({ state: "picking", pickerId: a.ids.Ana, passTo: null });
+    a.go("2026-12-03T11:59:00Z");
+    expect(await turn(a.Ben, a.ids.Ana)).toBe("It's Ana's turn to pick.");
+    a.go("2026-12-03T12:00:00Z");
+    expect([(await a.Ben.state()).round!.passTo, (await a.Ana.state()).round!.passTo]).toEqual([a.ids.Cam, null]);
+    // A page from before this doesn't say whose turn it means.
+    expect(await a.Ben.no("/api/round/pass")).toBe("It's Ana's turn to pick.");
+    let s = await a.Ben.post("/api/round/pass", { of: a.ids.Ana });
+    expect(s.round).toMatchObject({ pickerId: a.ids.Cam, passTo: null });
+    expect(a.told("Cam").at(-1)).toBe("Break the tie");
+    // Somebody else tapped it a moment later, and Cam has a day too.
+    expect(await turn(a.Dee, a.ids.Ana)).toBe("It's Cam's turn to pick.");
+    a.go("2026-12-04T12:00:00Z");
+    s = await a.Ana.post("/api/round/pass", { of: a.ids.Cam });
+    expect(s.round!.pickerId).toBe(a.ids.Ben);
+  });
+  it("has nobody's turn to pass when every idea was voted out", async () => {
+    const a = await midSeason();
+    await a.Ana.post("/api/round");
+    await vote(a, Object.fromEntries(NAMES.map((n) => [`${n}'s idea`, { Dee: "veto" }])));
+    a.go("2026-12-05T17:00:00Z");
+    expect((await a.Ben.state()).round).toMatchObject({ state: "picking", remaining: 0, passTo: null });
+    expect(await a.Ben.no("/api/round/pass", { of: a.ids.Ana })).toBe("It's Ana's turn to pick.");
+  });
   it("won't let anyone pick something that was vetoed", async () => {
     const a = await midSeason();
     await a.Ana.post("/api/round");

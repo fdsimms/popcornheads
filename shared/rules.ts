@@ -59,6 +59,10 @@ export const hasCome = (date: string | null, today: string): boolean => {
 
 // ===== The vote =====
 
+/** How long everyone waits for one person before anybody can go ahead without them, in milliseconds (the owner's choice, 1 January 2027, over only the picker ever being able to). */
+const PATIENCE = 24 * 3_600_000;
+export const waitedEnough = (since: string, now: Date) => now.getTime() - new Date(since).getTime() >= PATIENCE;
+
 /** How many people have to "rather not" before something is off the list. A veto needs only one. */
 export const RATHER_NOTS = 2;
 

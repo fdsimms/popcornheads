@@ -350,6 +350,13 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
           ]}
         />
       </Part>
+      {p.putBack && (
+        <Sure
+          ask="Put back on Now" yes="Put back" no="Keep in History"
+          warn={`${t.name} goes back on Now${t.kind === "show" ? `, at episode ${p.putBack.watched + 1}` : ""}. Ratings are kept. You'll have to set the next date again.${p.putBack.next ? ` ${p.putBack.next} waits until you've finished this.` : ""}`}
+          onYes={async () => { if (await act(`/past/${t.id}/back`)) go("/"); }}
+        />
+      )}
       <Sure
         ask="Remove from History" yes="Remove" no="Keep"
         warn={`This deletes ${listText(lost)}.${asked.some((q) => q.prize) ? " Prizes people have won stay theirs." : ""} It can't be undone.`}

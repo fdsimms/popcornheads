@@ -528,6 +528,7 @@ export function createApp(deps: Deps) {
     await Promise.all([outSoon(id), backSoon(ctx)]);
   });
   change("/past/:id/remove", (ctx, _b, id) => act.removePast(ctx, id));
+  change("/past/:id/back", (ctx, _b, id) => act.putBack(ctx, id));
 
   // What's on now
   /** After finishing something: looks up what follows it, without holding up the answer. */
@@ -557,7 +558,7 @@ export function createApp(deps: Deps) {
   change("/round/vote", (ctx, b) => act.castVote(ctx, b.title, b.vote));
   change("/round/close", (ctx) => act.closeVote(ctx));
   change("/round/pick", (ctx, b) => act.pick(ctx, b.title));
-  change("/round/pass", (ctx) => act.passTurn(ctx));
+  change("/round/pass", (ctx, b) => act.passTurn(ctx, b.of));
   change("/round/again", (ctx) => act.voteAgain(ctx));
   change("/round/off", (ctx) => act.callOffVote(ctx));
 

@@ -643,6 +643,8 @@ body:has(.tray[data-open] .tray-from) { --more: calc(1.6rem + 5px); }
 .after-side { display: none; }
 .btn.tv { flex: none; flex-direction: column; gap: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .btn.tv > span { font-size: 0.8125rem; font-weight: 600; }
+.btn.halt { flex: none; width: 3rem; min-height: 3rem; padding: 0; }
+.btn.halt path { stroke-width: 3.4; }
 .aside { display: flex; flex-direction: column; gap: 0.75rem; }
 .aside:empty { display: none; }
 .nudge { display: flex; align-items: center; gap: 0.625rem; font-variant-numeric: tabular-nums; }
@@ -880,7 +882,15 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
   .page.talk .people > div { flex: 1 1 0; }
   .page.talk .people .b { margin-top: 0.25rem; font-size: 0.9375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .page.talk .people .w { font-size: 0.8125rem; min-height: 1.15em; }
-  @container chat (max-width: 18em) { header.on > .btn.small { max-width: 5.75rem; padding-inline: 0.5rem; white-space: normal; line-height: 1.15; } }
+  @container chat (max-width: 18em) {
+    header.on > .btn.small { max-width: 5.75rem; padding-inline: 0.5rem; white-space: normal; line-height: 1.15; }
+    /* With a pause button there as well, the name is under them, beside the episode. */
+    header.on:has(> .halt) { flex-wrap: wrap; }
+    header.on > .halt { margin-left: auto; }
+    header.on:has(> .halt) > .tight { order: 1; flex: 1 0 100%; flex-direction: row; align-items: baseline; gap: 0.5rem; }
+    header.on:has(> .halt) > .tight > .name { flex: 1; min-width: 0; }
+    header.on:has(> .halt) > .tight h1 { font-size: 1.125rem; }
+  }
   /* With large text on a small phone, Your TV is only its time, so it doesn't cover the name. The words are still read out. */
   @container chat (max-width: 15em) {
     header.on { gap: 0.25rem; }
@@ -898,6 +908,8 @@ ul.who { list-style: none; margin: 0 0.5rem 0 clamp(0.5rem, var(--in, 0px) - 0.5
   .page.talk .aside > .held { padding: 0.625rem 1rem; gap: 0.5rem; }
   .page.talk .aside:not(:has(> .held)), .page.talk .acts { margin-bottom: calc(-1 * var(--gap)); }
   .page.talk .aside > .stack:not(.held), .page.talk .acts > .menu { position: absolute; top: 0; left: -3px; right: -3px; max-height: calc(100cqh - 8rem); overflow-y: auto; overscroll-behavior: contain; border: 3px solid var(--page); border-radius: 25px; }
+  /* It's at the top here. */
+  .btn.halt-all { display: none; }
   .page.talk .acts > .menu { display: none; background: var(--soft); padding: 0.75rem; gap: 0.5rem; }
   .page.talk .acts > .menu.open { display: flex; }
   .page.talk .menu > * { flex-shrink: 0; }
@@ -1924,6 +1936,8 @@ body:has([aria-modal="true"]) :is(.climb, .jigs, .pinch, .drip, .flickers, .wave
   .page.talk > main > .say { grid-column: 1; grid-row: 4; }
   .page.talk .menu { gap: 1rem; }
   .page.talk .menu > .phone { display: none; }
+  /* It's down the side here, in words. */
+  .btn.halt { display: none; }
   .page.talk .people { padding-inline: max(0.125rem, calc((100% - 48rem) / 2)); }
   .after-side { grid-row: 2 / span 3; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.25rem; }
   .after-side > .stack { align-self: stretch; }

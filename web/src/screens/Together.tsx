@@ -7,7 +7,7 @@ import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
 import { JustHappened } from "../kinds.tsx";
-import { ADS, Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing, useSealTyped } from "../saying.tsx";
+import { ADS, Count, Guess, Playing, Say, TimeForm, afterPath, movesAll, talkPath, thing, useSealTyped } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
 import { ICONS, Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
@@ -76,7 +76,7 @@ function Onward({ t }: { t: Going }) {
   const { s, act } = useApp();
   const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
   if (!next || s.visit) return null;
-  return <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no={`Stay on episode ${t.episode}`} onYes={() => void act("/together/episode", { episode: next })} />;
+  return <Sure ask={`Go on to episode ${next}`} warn={movesAll(next, t.ownCountdown)} yes={`Go to episode\u00a0${next}`} no={`Stay on episode\u00a0${t.episode}`} onYes={() => void act("/together/episode", { episode: next })} />;
 }
 
 /** Once this home is through with it, whatever the others are doing. */
@@ -246,6 +246,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       offset={offset}
       back="/"
       cue={!t.ownCountdown}
+      pause={() => void act("/together/pause")}
       {...ADS}
       mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
       word={(p, at, now) => {
@@ -261,7 +262,6 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
         </>
       }
     >
-      <button className="btn" disabled={busy} aria-label="Pause everyone. Pause your TV first, then tap this so the others know to." onClick={() => void act("/together/pause")}>Pause everyone</button>
       <Over t={t} talk={talk} />
       <JustHappened t={t.title} episode={t.episode} />
     </Playing>

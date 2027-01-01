@@ -145,7 +145,8 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
         <button className="link" onClick={change}>Change my votes</button>
         <CallOff no="Keep voting" />
-        {picker && waiting.length > 0 && (
+        {/* Whoever picks at any time, and everyone once it has been open for a day (`canEnd`, server/src/actions.ts). */}
+        {r.canEnd && waiting.length > 0 && (
           <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={async () => { const was = s.now; const next = await act("/round/close"); if (next && !was && next.now) go("/nights", true); }} />
         )}
         <A href="/" className="btn">Back to Now</A>
@@ -218,7 +219,7 @@ function Pick({ r }: { r: Round }) {
 }
 
 function Picking({ r }: { r: Round }) {
-  const { name, act, busy, person } = useApp();
+  const { s, name, act, busy, person } = useApp();
   const picker = person(r.pickerId);
   return (
     <Page>
@@ -232,6 +233,9 @@ function Picking({ r }: { r: Round }) {
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>
             <button className="btn" disabled={busy} onClick={() => void act("/round/again")}>Vote again</button>
           </>
+        )}
+        {r.passTo && (
+          <Sure ask={`Skip ${name(r.pickerId)}'s turn`} warn={`${name(r.pickerId)} hasn't picked for a day. ${r.passTo === s.me.id ? "You pick" : `${name(r.passTo)} picks`} instead.`} yes="Skip this turn" no="Keep waiting" onYes={() => void act("/round/pass", { of: r.pickerId })} />
         )}
         <CallOff no="Keep the vote" />
         <A href="/" className="btn">Back to Now</A>

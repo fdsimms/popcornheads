@@ -52,6 +52,7 @@ export const ICONS = {
   history: "M5 20V11M10 20V5M15 20v-7M20 20V8",
   plus: "M12 5v14M5 12h14",
   check: "M4 12l5 5L20 6",
+  pause: "M8.5 5.5v13M15.5 5.5v13",
   no: "M6 6l12 12M18 6L6 18",
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
@@ -362,9 +363,9 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
 }
 
 /** For what can't be undone: the first tap says what will happen, and the second does it. */
-export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: string; yes: string; no: string; onYes: () => void; main?: boolean }) {
+export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: string; yes: string; no: string; onYes: () => void; /** It's the main button, "tall" when it's the page's own. */ main?: boolean | "tall" }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button className={main ? "btn main small" : "link"} onClick={() => setOpen(true)}>{ask}</button>;
+  if (!open) return <button className={main ? `btn main ${main === "tall" ? "tall" : "small"}` : "link"} onClick={() => setOpen(true)}>{ask}</button>;
   return (
     <div className="note stack opens">
       <span>{warn}</span>

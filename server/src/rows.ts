@@ -73,6 +73,8 @@ export interface TitleRow {
   back_weekly: number;
   watched: number;
   finished_on: string | null;
+  /** An `Ended` as JSON (actions.ts). Null for what was never on. */
+  ended_from: string | null;
   /** How the scenery was when it was finished, as a JSON list (scenery.ts). */
   scene: string | null;
   /** What was behind it then. Null when nobody had picked it. */
@@ -95,6 +97,9 @@ export interface RoundRow {
   picked_id: string | null;
   /** The vote picked it, and nobody's turn was used. */
   by_vote: number;
+  created_at: string;
+  /** When the picker's turn began. Null is when the vote opened. */
+  turn_at: string | null;
 }
 export interface NightRow {
   id: string;

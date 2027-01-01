@@ -75,6 +75,10 @@ paths:
   `calendar_id`, so calendars move it too, where a new one would leave the old one beside it.
 - **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
   not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
+- **Nobody is waited for longer than a day** (`waitedEnough`, `shared/rules.ts`; the owner's choice, 1 January 2027, over only the picker ending the voting or passing). Once a vote has been open that long, anyone who has voted can end it (`canEnd`), and
+  once somebody's turn to pick has lasted that long, anyone can pass it on (`passTo`). Both ask first. The page sends whose turn it means, so two people who tap it at once don't pass two.
+- **Something finished by mistake can go back on Now until the end of the next day** (`putBack`, `actions.ts`; the owner's choice, 1 January 2027, over only Remove from History). `finish` writes down how it was (`ended_from`), and whatever it starts has to
+  be undone there too: what took its place waits again unless they've got a date for it, and a vote that only opened because of it ends unless somebody has voted. Dates that were called off stay off, because people were told.
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what it was for waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
   Somebody who said they can't make that night can't pick or undo it (`picksInstead`, `shared/rules.ts`).

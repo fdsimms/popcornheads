@@ -2,7 +2,7 @@ import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, isOnNow, thereOn } from "./context.ts";
 import { follow, homesThrough, stillOn, whoIsDone } from "./places.ts";
-import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
+import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn, perNightOn } from "./rows.ts";
 import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
 import { answer, count } from "./actions.ts";
 
@@ -48,6 +48,9 @@ export function playOf(ctx: Ctx, { night, title }: { night: NightRow; title: Tit
   if (!r || r.title_id !== title.id || (r.episode !== null && r.episode <= title.watched && !isGoing(ctx, night))) return fresh(title.kind === "show" ? title.watched + 1 : null);
   return { episode: r.episode, position: r.position, startsAt: r.starts_at, by: r.by_id, ready: JSON.parse(r.ready) as string[] };
 }
+/** The last episode they're watching that night. Null for what has none, and once somebody has said how far they got, because then there's no telling. */
+export const lastTonight = ({ night, title }: { night: NightRow; title: TitleRow }): number | null =>
+  title.kind !== "show" || night.state === "done" ? null : Math.min(title.watched + perNightOn(title, night), title.episodes ?? 999);
 export const cantMakeIt = (ctx: Ctx, night: NightRow) => Object.entries(answersTo(ctx.db, night.id)).flatMap(([id, can]) => (can ? [] : [id]));
 
 /** Changes where everyone is, and answers with it before and after. */

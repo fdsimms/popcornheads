@@ -670,6 +670,12 @@ export const MIGRATIONS: string[] = [
   -- What a date is called in somebody's calendar, when it took the place of another one that may be in there (calendar.ts). Null is its own id.
   ALTER TABLE nights ADD COLUMN calendar_id TEXT;
   `,
+  `
+  -- When somebody's turn to pick began, for how long they've had. Null is since the vote opened.
+  ALTER TABLE rounds ADD COLUMN turn_at TEXT;
+  -- How it was right before it was finished, as JSON, to put it back when that was a mistake (putBack in actions.ts).
+  ALTER TABLE titles ADD COLUMN ended_from TEXT;
+  `,
 ];
 
 /** Far more than there are, unless one with a list in it turns up in every length. */
