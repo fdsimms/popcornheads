@@ -8,7 +8,7 @@ import { Groups, useGroups } from "../groups.tsx";
 import { OnHomeScreen } from "../homeScreen.tsx";
 import { Notifications } from "../notifications.tsx";
 import { Box } from "../popcorn.tsx";
-import { turnOffPush } from "../push.ts";
+import { forgetPush, pushAddress } from "../push.ts";
 import { Behind, Rows, useTapped } from "../settingsParts.tsx";
 import { Field, ICONS, Icon, Send, Sure } from "../ui.tsx";
 import { PickWith } from "../you.tsx";
@@ -100,13 +100,14 @@ function Email() {
 
 /** The group's nights on your own calendar. What's on yours is MyCalendar, under it. */
 function NightsOnIt() {
-  const { s } = useApp();
+  const { s, act, say } = useApp();
   return (
     <section className="stack">
       <h2>Our dates on your calendar</h2>
       <p>Add the calendar once, and every date you set shows up on it.</p>
       <a className="btn" href={s.group.calendarUrl.replace(/^https?:/, "webcal:")}>Add to my calendar</a>
       <Send text="" path={s.group.calendarUrl} label="Copy the calendar link" />
+      <Sure ask="Replace the calendar link" warn="The old link stops working for everyone, so each of you has to add the calendar again. Do this when somebody who left the group shouldn't see your dates." yes="Replace" no="Keep this one" onYes={async () => (await act("/group/calendar")) && say("The old calendar link no longer works.")} />
     </section>
   );
 }
@@ -170,7 +171,7 @@ function Somebody({ p }: { p: Person }) {
       <span className="lines">
         <span className="b">{mine ? `${p.name} (you)` : p.name}</span>
         {beside && <span className="g">Watches with {beside}</span>}
-        {!p.hasEmail && <span className="g">No email yet</span>}
+        {!p.hasEmail && <span className="g">No email</span>}
       </span>
     </>
   );
@@ -186,7 +187,7 @@ function Somebody({ p }: { p: Person }) {
       {open && (
         <div className="opened">
           {!p.hasEmail && <LinkFor p={p} />}
-          <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers, ratings and what they said during shows are deleted. What they added stays. To stop them rejoining, replace the invite link too.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />
+          <Sure ask={`Remove ${p.name}`} warn={`${p.name} is signed out, and their votes, answers, ratings and what they said during shows are deleted. What they added stays. To stop them rejoining, replace the invite link too. To stop them seeing your dates, replace the calendar link.`} yes={`Remove ${p.name}`} no="Keep them" onYes={async () => (await act(`/people/${p.id}/remove`)) && say(`${p.name} isn't in the group anymore.`)} />
         </div>
       )}
     </>
@@ -255,8 +256,7 @@ function SignOut() {
   const [busy, setBusy] = useState(false);
   const out = async () => {
     setBusy(true);
-    await turnOffPush().catch(() => {});
-    await api("POST", "/sign-out").then(() => location.assign("/"), (e) => (say(messageOf(e)), setBusy(false)));
+    await api("POST", "/sign-out", await pushAddress()).then(async () => (await forgetPush(), location.assign("/")), (e) => (say(messageOf(e)), setBusy(false)));
   };
   return (
     <section className="stack">

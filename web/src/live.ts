@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApp } from "./app.tsx";
 import { addressOf, api } from "./api.ts";
-import { type Sample, offsetFrom } from "../../shared/together.ts";
+import { BEAT, BEAT_EVERY, type Sample, offsetFrom } from "../../shared/together.ts";
 import type { Live } from "../../shared/types.ts";
 
 // What Start together needs: hearing about a change right away, and one clock for every phone.
@@ -17,6 +17,8 @@ export function useShown(): [boolean, number] {
   return [shown.on, shown.n];
 }
 
+/** Two beats that never came, and a bit for a slow connection. */
+const QUIET = BEAT_EVERY * 2 + 5000;
 /** Keeps a connection open while the page is showing, and hands `take` what comes. False while there isn't one, when what's on screen may be old. No `path` is no connection. */
 export function useStream(path: string | null, take: (data: unknown) => void): boolean {
   const [on, setOn] = useState(false);
@@ -24,15 +26,24 @@ export function useStream(path: string | null, take: (data: unknown) => void): b
   useEffect(() => {
     if (!shown || path === null) return;
     let from: EventSource;
-    let again: ReturnType<typeof setTimeout> | undefined;
+    let again: ReturnType<typeof setTimeout> | undefined, quiet: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
-      from = new EventSource(addressOf(path));
-      from.onmessage = (e) => {
+      const beats = () => {
         setOn(true);
+        clearTimeout(quiet);
+        // A phone that loses its signal isn't always told that the connection is gone. Then nothing comes, and nothing says so.
+        quiet = setTimeout(() => (setOn(false), from.close(), open()), QUIET);
+      };
+      from = new EventSource(addressOf(path));
+      from.onopen = beats;
+      from.addEventListener(BEAT, beats);
+      from.onmessage = (e) => {
+        beats();
         take(JSON.parse(e.data as string));
       };
       from.onerror = () => {
         setOn(false);
+        clearTimeout(quiet);
         // It tries again by itself after losing the connection, but not after being refused, as it is while the server restarts.
         if (from.readyState === EventSource.CLOSED) again = setTimeout(open, 3000);
       };
@@ -40,6 +51,7 @@ export function useStream(path: string | null, take: (data: unknown) => void): b
     open();
     return () => {
       clearTimeout(again);
+      clearTimeout(quiet);
       from.close();
       setOn(false);
     };

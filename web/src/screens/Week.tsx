@@ -4,6 +4,7 @@ import { titleIn } from "../asking.tsx";
 import { Answering, HowTo } from "../kinds.tsx";
 import { go } from "../route.tsx";
 import { Back, Page, title } from "../ui.tsx";
+import { TooLate, isLost } from "./Question.tsx";
 import { prizeWords } from "../../../shared/kinds.ts";
 import { type Put, closesText, isSaved, putFor, sendOf } from "../../../shared/questions.ts";
 import { listText } from "../../../shared/rules.ts";
@@ -20,7 +21,10 @@ export function Week({ id, episode }: { id: string; episode: number }) {
     return (
       <Page of={t}>
         <Back title={`Episode ${episode}`} />
-        <main><p>Guesses for this episode are locked.</p></main>
+        <main>
+          {s.questions.some((q) => q.id in mine && isLost(q, mine[q.id])) && <TooLate />}
+          <p>Guesses for this episode are locked.</p>
+        </main>
       </Page>
     );
   }

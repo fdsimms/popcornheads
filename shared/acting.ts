@@ -41,6 +41,10 @@ export function louder(word: string): (string | Grown[])[] {
   return parts;
 }
 
+/** Something this long is read, not seen at a glance, so it isn't drawn in the big letters, each of them bouncing. Everyone still hears a laugh in it. */
+const GLANCE = 48;
+export const drawnAs = (words: string, act = actOf(words)): Act | null => (act === "laugh" && [...words].length > GLANCE ? null : act);
+
 export function actOf(words: string): Act | null {
   // A link is only a link: an address can have "!!" or a run of one letter in it, and drawing it letter by letter would break it. And after the
   // end somebody can write a whole paragraph, which one "!!" doesn't make a shout.

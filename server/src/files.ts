@@ -28,10 +28,14 @@ export const photoName = (id: string) => `photos/${id}.jpg`;
 export const linkName = (id: string) => `links/${id}`;
 export const videoName = (id: string) => `videos/${id}.mp4`;
 
-export function memoryFiles(): Files {
+export function memoryFiles(most = Infinity): Files {
   const all = new Map<string, Uint8Array>();
   return {
-    put: async (name, bytes) => void all.set(name, bytes),
+    async put(name, bytes) {
+      all.set(name, bytes);
+      // The oldest go first, and never the one that was just sent.
+      for (const old of all.keys()) if (old !== name && [...all.values()].reduce((n, x) => n + x.length, 0) > most) all.delete(old);
+    },
     get: async (name) => all.get(name) ?? null,
     remove: async (name) => void all.delete(name),
     sweep: async (keep) => all.forEach((_, name) => keep.has(name) || all.delete(name)),

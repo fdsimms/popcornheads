@@ -78,18 +78,18 @@ export function facts(r: Release, today: string): string[] {
   const end = r.endOn && `Last episode ${r.endGuessed ? "around " : ""}${day(r.endOn)}`;
   if (r.kind === "game") {
     if (r.state === "out") return [r.endOn ? `Came out ${day(r.endOn)}` : "Out now"];
-    if (r.state === "early") return ["Playable now, but not finished", ...(r.endOn ? [`Finished version ${day(r.endOn)}`] : ["No date yet for the finished version"])];
+    if (r.state === "early") return ["Playable now, but not finished", ...(r.endOn ? [`Finished version ${day(r.endOn)}`] : ["No date for the finished version"])];
     if (r.state === "dated") return r.startOn !== r.endOn ? [`Playable early ${day(r.startOn!)}`, ...(r.endOn ? [`Finished version ${day(r.endOn)}`] : [])] : [`Comes out ${day(r.startOn!)}`];
-    return ["Announced", "No release date yet"];
+    return ["Announced", "No release date"];
   }
-  if (r.state === "out") return [r.episodes ? `All ${r.episodes} episodes are out` : "Every episode is out"];
+  if (r.state === "out") return [r.episodes && r.episodes > 1 ? `All ${r.episodes} episodes are out` : "Every episode is out"];
   if (r.state === "airing") return [`Started ${day(r.startOn!)}`, end || "More episodes to come"];
   if (r.state === "dated") return r.startOn === r.endOn ? [`Every episode comes out ${day(r.startOn!)}`] : [`Starts ${day(r.startOn!)}`, ...(end ? [end] : [])];
-  return ["Announced", "No date yet"];
+  return ["Announced", "No date"];
 }
 
 /** What everyone gave the last one, which is only said once you've rated it. */
-export const likedText = (r: Release) => r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `You gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
+export const likedText = (r: Release) => r.liked && (r.liked[0] === r.liked[1] ? `Everyone who rated the last one gave it a ${r.liked[0]}` : `The group gave the last one from ${r.liked[0]} to ${r.liked[1]}`);
 
 export function ReleaseActions({ r, after }: { r: Release; after?: () => void }) {
   const { act, busy } = useApp();

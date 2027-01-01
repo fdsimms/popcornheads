@@ -137,7 +137,7 @@ export async function setup(start = "2026-12-01T17:00:00Z", { files, lookAt }: {
     if (text === undefined) throw new Error("nothing there");
     return text;
   };
-  const app = createApp({ db, sources, mailer, push, cards, readLink, files, lookAt, webUrl: WEB, setupCode: "letmein", now, deliver: () => {} });
+  const app = createApp({ db, sources, mailer, push, cards, readLink, files, lookAt, webUrl: WEB, setupCode: "letmein", appleTeam: "TEAM123456", now, deliver: () => {} });
 
   const device = () => {
     let cookie = "";

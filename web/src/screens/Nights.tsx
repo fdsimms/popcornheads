@@ -8,12 +8,14 @@ import { A } from "../route.tsx";
 import { Back, Field, Page, People, Send, Stepper, Sure, Thumb, Ticket, title } from "../ui.tsx";
 import { moodFor } from "./Now.tsx";
 import type { Night, Title } from "../../../shared/types.ts";
-import { addDays, comingDays, dayText, listText, onList, timeText } from "../../../shared/rules.ts";
+import { addDays, comingDays, dayText, listText, onList, takesAway, timeText } from "../../../shared/rules.ts";
 import { instantOf } from "../../../shared/time.ts";
 
 export function Nights() {
   const { s } = useApp();
   const [more, setMore] = useState(false);
+  /** What the dates being picked are for, once one has been tapped. Somebody else can set a date meanwhile, and that would take the page away or start it over. */
+  const [kept, setKept] = useState<string | null>(null);
   const on = onList(s);
   /** The one they came here for, from its page. */
   const asked = new URLSearchParams(location.search).get("for");
@@ -33,9 +35,9 @@ export function Nights() {
   }
   /** What has no night yet, or has one that somebody can't make. */
   const free = targets.filter((t) => !s.nights.some((n) => n.of.id === t.id) && !sets.some((n) => n.of.id === t.id && !n.instead && !Object.values(n.answers).includes(false)));
-  const start = named ?? free[0] ?? targets[0];
+  const begun = targets.find((t) => t.id === kept), start = begun ?? named ?? free[0] ?? targets[0];
   const main = useComings();
-  const suggesting = !!start && !!(named || free.length || more);
+  const suggesting = !!start && !!(begun || named || free.length || more);
   const only = targets.length === 1 ? targets[0] : null;
   const heading = sets.length && !s.nights.length && !free.length ? "You're all set" : !only ? "Pick dates" : only.watched ? "Pick the next date" : `When do we start ${only.name}?`;
   return (
@@ -44,7 +46,7 @@ export function Nights() {
       <main ref={main}>
         {sets.map((n) => <Set key={n.id} n={n} />)}
         {s.nights.length > 0 && <Answer />}
-        {start && (suggesting ? <Suggest key={start.id} targets={targets} first={start.id} /> : !s.nights.length && <button className="btn" onClick={() => setMore(true)}>Pick other dates</button>)}
+        {start && (suggesting ? <Suggest key={start.id} targets={targets} first={start.id} onPick={() => setKept(start.id)} onSent={() => (setKept(null), setMore(false))} /> : !s.nights.length && <button className="btn" onClick={() => setMore(true)}>Pick other dates</button>)}
         {sets.length > 0 && <A href="/" className={`btn${s.nights.length || suggesting ? "" : " main"}`}>Back to Now</A>}
       </main>
     </Page>
@@ -52,6 +54,9 @@ export function Nights() {
 }
 
 const when = (n: { on: string; at: string }, today: string) => `${dayText(n.on, today)} at ${timeText(n.at)}`;
+/** The dates that are off once `next` is set for `of`, and what they're called there: one for something else says what it's for. */
+const offFor = (coming: Night[], of: string, next: { on: string; at: string }) => coming.filter((x) => !x.begun && takesAway({ on: next.on, at: next.at, of }, { ...x, of: x.of.id, instead: !!x.instead }));
+const offText = (off: Night[], of: string, today: string) => listText(off.map((x) => `${x.of.id === of && !x.instead ? "" : `${(x.instead ?? x.of).name}, `}${when(x, today)}`));
 
 function Set({ n }: { n: Night }) {
   const { s, act } = useApp();
@@ -79,6 +84,10 @@ function Set({ n }: { n: Night }) {
   );
 }
 
+/** What happens when a date gets set, for before somebody does it. */
+const setting = (n: { on: string; at: string }, off: Night[], of: string, today: string) =>
+  `${when(n, today)} gets set, and everyone is told.${off.length ? ` It takes the place of ${offText(off, of, today)}.` : ""}${untold(off, today)}`;
+
 /** Whether you can make each night that's being asked about, one tap each. The first night of each thing that works for all of you gets set. */
 function Answer() {
   const { s, act, busy, name } = useApp();
@@ -97,7 +106,7 @@ function Answer() {
           <div ref={comings} className="nights">{s.nights.filter((n) => n.of.id === t.id).map((n) => {
             const mine = n.answers[s.me.id];
             const say = (can: boolean) => void act(`/nights/${n.id}/answer`, { can });
-            const goes = s.coming.filter((x) => (x.of.id === t.id && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at)));
+            const off = offFor(s.coming, t.id, n);
             return (
               <Ticket
                 key={n.id}
@@ -106,6 +115,7 @@ function Answer() {
                     <h2>{dayText(n.on, s.today)}</h2>
                     <span>{timeText(n.at)}</span>
                     {n.what && <span>{n.what}</span>}
+                    {off.length > 0 && <span>Takes the place of {offText(off, t.id, s.today)}</span>}
                     <Clashes on={n.on} at={n.at} />
                     <BusyOthers ids={n.busy} />
                   </div>
@@ -115,7 +125,7 @@ function Answer() {
                 <Answering mine={mine} busy={busy} yes="I can make it" no="I can't" when={when(n, s.today)} say={say} />
                 {mine !== undefined && <Episodes t={t} value={n.perNight} onChange={(episodes) => void act(`/nights/${n.id}/episodes`, { episodes })} />}
                 <div className="bar">
-                  <Sure ask="Go with this one" warn={`${when(n, s.today)} gets set, and everyone is told.${untold(goes, s.today)}`} yes="Set this date" no="Not yet" onYes={() => void act(`/nights/${n.id}/set`)} />
+                  <Sure ask="Go with this one" warn={setting(n, off, t.id, s.today)} yes="Set this date" no="Keep asking" onYes={() => void act(`/nights/${n.id}/set`)} />
                   <button className="link" disabled={busy} onClick={() => void act(`/nights/${n.id}/remove`)} aria-label={`Remove ${when(n, s.today)}`}>Remove</button>
                 </div>
               </Ticket>
@@ -169,7 +179,7 @@ function Pickers({ on, at, setOn, setAt }: { on: string; at: string; setOn: (v: 
 }
 
 /** Say what the nights are for, then tap the ones you can make and ask everyone, or set the one you've already agreed on. */
-function Suggest({ targets, first }: { targets: Title[]; first: string }) {
+function Suggest({ targets, first, onPick, onSent }: { targets: Title[]; first: string; onPick: () => void; onSent: () => void }) {
   const { s, act, busy } = useApp();
   const [picking, setPicking] = useState(first);
   const t = targets.find((x) => x.id === picking) ?? targets[0];
@@ -183,9 +193,17 @@ function Suggest({ targets, first }: { targets: Title[]; first: string }) {
   const offered = comingDays(s.today, 0).filter((on) => on !== set?.on && (!at || instantOf(on, at, s.group.tz) > new Date()));
   const tapped = days.filter((d) => offered.includes(d));
   const picked = [...tapped, ...(later && !tapped.includes(later) ? [later] : [])].sort();
-  const send = (agreed: boolean) => void act("/nights", { nights: picked.map((on) => ({ on, at, episodes })), agreed, title: t.id });
+  // Usually that's one date, whichever of these it is. Something else at the same time is only off for one of them.
+  const offs = picked.map((on) => ({ on, off: offFor(s.coming, t.id, { on, at }) })), same = offs.every((x) => offText(x.off, t.id, s.today) === offText(offs[0].off, t.id, s.today));
+  const takes = (picked.length > 1 && same ? [{ ...offs[0], on: null }] : offs).filter((x) => x.off.length);
+  const send = async (agreed: boolean) => {
+    if (!(await act("/nights", { nights: picked.map((on) => ({ on, at, episodes })), agreed, title: t.id }))) return;
+    setDays([]);
+    setLater("");
+    onSent();
+  };
   return (
-    <form className="stack" style={{ gap: "1.5rem" }} onSubmit={(e) => (e.preventDefault(), send(false))}>
+    <form className="stack" style={{ gap: "1.5rem" }} onClick={onPick} onChange={onPick} onSubmit={(e) => (e.preventDefault(), void send(false))}>
       {set && <h2 className="big">Suggest another date</h2>}
       {targets.length > 1 && (
         <fieldset className="stack choices">
@@ -213,8 +231,9 @@ function Suggest({ targets, first }: { targets: Title[]; first: string }) {
       <Field label="Time">{(id) => <input id={id} type="time" value={at} onChange={(e) => setAt(e.target.value)} required />}</Field>
       <Episodes t={t} value={episodes} onChange={setEpisodes} />
       <div className="stack">
+        {takes.map(({ on, off }) => <p key={on}>{on ? `If ${dayText(on, s.today)} gets set, it takes` : "Whichever one gets set takes"} the place of {offText(off, t.id, s.today)}.{untold(off, s.today)}</p>)}
         <button className="btn main tall" disabled={busy || !picked.length}>{picked.length ? "Ask everyone" : "Tap a date first"}</button>
-        {picked.length === 1 && <button type="button" className="btn" disabled={busy} onClick={() => send(true)}>We've agreed: set {dayText(picked[0], s.today)}</button>}
+        {picked.length === 1 && <button type="button" className="btn" disabled={busy} onClick={() => void send(true)}>We've agreed: set {dayText(picked[0], s.today)}</button>}
       </div>
     </form>
   );

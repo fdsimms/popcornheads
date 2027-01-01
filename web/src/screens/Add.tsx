@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SeasonAbout } from "../about.tsx";
 import { useApp } from "../app.tsx";
 import { api, messageOf } from "../api.ts";
-import { A, go } from "../route.tsx";
+import { A, go, useStep } from "../route.tsx";
 import { FoundRow, addedText, byName, lastFinished, seasonText, toAdd } from "../found.tsx";
 import { SeasonPicker, picks } from "../seasons.tsx";
 import { useMissing } from "../have.tsx";
@@ -21,11 +21,11 @@ const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history" }
 const BUTTON: Record<To, string> = { shelf: "Add to the shelf", now: "Add to Now", past: "Add to History" };
 const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["Name", "e.g. Trivia night"] };
 
-export function Add({ to: raw, then }: { to: string | null; then: string | null }) {
+export function Add({ to: raw, then, night }: { to: string | null; then: string | null; night: string | null }) {
   const to: To = raw === "now" || raw === "past" ? raw : "shelf";
   // An idea can be added while picking what to do on a night, and then it goes back there. It has to take one night.
   const tonight = to === "shelf" && then === "instead";
-  const from = tonight ? "/instead" : BACK[to];
+  const from = tonight ? `/instead${night ? `?night=${encodeURIComponent(night)}` : ""}` : BACK[to];
   const { s, say } = useApp();
   const [kind, setKind] = useState<Kind>(tonight ? "movie" : "show");
   // Something else is added by name: there's nowhere to look it up.
@@ -33,7 +33,7 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
   const [error, setError] = useState("");
-  const [chosen, setChosen] = useState<Found | null>(null);
+  const [chosen, setChosen, unchoose] = useStep<Found>();
 
   useEffect(() => {
     setFound(null);
@@ -53,13 +53,14 @@ export function Add({ to: raw, then }: { to: string | null; then: string | null 
   }, [q, kind, looks]);
 
   const done = (name: string) => {
-    if (to !== "past") return go(from);
+    // In place of this step, so going back from there doesn't come to it again.
+    if (to !== "past") return go(from, true);
     // Usually there are several to add, so it's ready for the next one.
     say(`${name} Add another, or go back.`);
-    setChosen(null);
+    unchoose();
     setQ("");
   };
-  if (chosen) return <Page><Confirm to={to} tonight={tonight} f={chosen} back={() => setChosen(null)} done={done} /></Page>;
+  if (chosen) return <Page><Confirm to={to} tonight={tonight} f={chosen} back={unchoose} done={done} /></Page>;
   const typed = q.trim();
   return (
     <Page>
@@ -139,7 +140,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
   const known = f.sourceId !== "";
   const [info, setInfo] = useState<FoundShow | null>(show && known ? null : { about: "", seasons: [], wide: null });
   const [season, setSeason] = useState(1);
-  const [finding, setFinding] = useState(false);
+  const [finding, find, found] = useStep<true>();
   // Something finished can be several seasons at once.
   const [seasons, setSeasons] = useState<number[]>(known ? [] : [1]);
   const [about, setAbout] = useState("");
@@ -198,12 +199,12 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
     <>
       <header className="top">
         <div className="bar">
-          <button className="link" onClick={finding ? () => setFinding(false) : back}>Back</button>
+          <button className="link" onClick={finding ? found : back}>Back</button>
         </div>
       </header>
       {finding ? (
         <main>
-          <FindSeason seasons={findable} pick={(n) => (choose(n), setFinding(false))} />
+          <FindSeason seasons={findable} pick={(n) => (choose(n), found())} />
         </main>
       ) : (
       <main>
@@ -237,7 +238,7 @@ function Confirm({ to, tonight, f, back, done }: { to: To; tonight: boolean; f: 
                     </select>
                   )}
                 </Field>
-                {findable.length > 1 && <button className="link" onClick={() => setFinding(true)}>Not sure which?</button>}
+                {findable.length > 1 && <button className="link" onClick={() => find(true)}>Not sure which?</button>}
               </>
             ) : (
               <>

@@ -163,6 +163,10 @@ export interface Round {
   /** Who has voted on everything. */
   voted: string[];
   pickerId: string;
+  /** I can end the voting without whoever hasn't voted. */
+  canEnd: boolean;
+  /** Who it would be after the picker, when I can pass the turn of one who hasn't picked. */
+  passTo: string | null;
   /** The vote picked it by itself. */
   byVote?: boolean;
   /** Once the voting is over, how many things are left to pick from. */
@@ -235,6 +239,8 @@ export interface Past {
   favorites?: Record<string, number>;
   rated: number;
   quit: boolean;
+  /** It can still go back to how it was before it was finished: how many were watched, and the name of what would wait its turn again. */
+  putBack: { watched: number; next: string | null } | null;
   /** Who couldn't make it, when it was done while what was on waited. */
   missed: string[];
   /** The scenery it was left with, to visit (shared/scenery.ts), but for what's from an episode you haven't seen. `later` is as in `Around`. */
@@ -274,6 +280,8 @@ export interface Together extends Play {
   out: string[];
   /** The group's `ownCountdown`, so an open phone hears when it changes. */
   ownCountdown: boolean;
+  /** The last episode they're watching that night. Null for what has none. */
+  last: number | null;
 }
 /** What a phone with it open is sent whenever it changes. */
 export type Live = Pick<State, "sentAt" | "together">;

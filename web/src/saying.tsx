@@ -1,6 +1,6 @@
 import { useComings } from "./comings.ts";
 import { useAttach } from "./attach.tsx";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Replying } from "./answers.tsx";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
@@ -21,6 +21,8 @@ import { listText } from "../../shared/rules.ts";
 /** What to call the thing in a sentence: "episode 6", or its name. */
 export const thing = (t: Title, episode: number | null) => (episode ? `episode ${episode}` : t.name);
 export { afterPath, talkPath } from "../../shared/talk.ts";
+/** What going on to another episode does to everyone, for whoever is about to. */
+export const movesAll = (next: number, ownCountdown: boolean) => `Everyone's screen moves to the start of episode ${next}. ${ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`;
 
 /** What you type to say something. Sending it leaves the keyboard up, like any chat, and so does everything else that's used while typing. */
 export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
@@ -77,12 +79,26 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
   );
 }
 
+/** What's typed as a guess and not sealed, and what it's for. */
+let typed = { of: "", words: "" };
+const guessOn = (t: Title, episode: number | null) => `${t.id} ${episode}`;
+/** The countdown takes the place of the form, so what's typed in it is sealed then. */
+export function useSealTyped(t: Title, episode: number | null, talk: Talk, counting: boolean) {
+  const { say } = useApp(), of = guessOn(t, episode);
+  useEffect(() => {
+    if (!counting || typed.of !== of || !typed.words.trim()) return;
+    const { words } = typed;
+    typed = { of: "", words: "" };
+    void talk.send("guess", { words }).then((ok) => ok && say("Your guess is sealed."));
+  }, [counting, of]);
+}
 /** Before it starts. Nobody sees what anyone guessed until they've seen it themselves. */
 export function Guess({ t, episode, talk }: { t: Title; episode: number | null; talk: Talk }) {
   const { s, name, person } = useApp();
-  const mine = talk.guesses[s.me.id];
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
+  const mine = talk.guesses[s.me.id], of = guessOn(t, episode);
+  const [text, write] = useState(typed.of === of ? typed.words : "");
+  const [open, setOpen] = useState(!!text);
+  const setText = (words: string) => (write(words), void (typed = { of, words }));
   const others = talk.sealed.filter((id) => id !== s.me.id && person(id));
   const already = others.length > 0 && <p>{listText(others.map(name))} {others.length === 1 ? "has" : "have"} sealed one.</p>;
   if (mine && !open) {
@@ -97,7 +113,9 @@ export function Guess({ t, episode, talk }: { t: Title; episode: number | null; 
     );
   }
   const seal = async () => {
-    if (text.trim() && (await talk.send("guess", { words: text }))) setOpen(false);
+    if (!text.trim() || !(await talk.send("guess", { words: text }))) return;
+    setOpen(false);
+    setText("");
   };
   return (
     <form className="note stack" onSubmit={(e) => (e.preventDefault(), void seal())}>
@@ -161,8 +179,9 @@ function YourTime({ talk, at, close }: { talk: Talk; at: number; close: () => vo
  * The screen while it's on: the boxes talking, what to say, and your own TV's time. `held` is what's said about it being stopped. A phone gives
  * all of its height to what's said, so everything about the TV is behind the Your TV button (the owner's choice, 27 December 2026, over one row
  * of buttons, and over Ads are on and Pause staying beside it). A wide window has room to keep the buttons down the side.
+ * Only `pause`, which stops everyone, is beside Your TV now, so it's one tap (the owner's choice, 1 January 2027, over a row of buttons above what you type, and over leaving it behind Your TV).
  */
-export function Playing({ t, episode, talk, offset, back, cue, mood, word, held, stop, resume, more, children }: {
+export function Playing({ t, episode, talk, offset, back, cue, mood, word, held, stop, resume, more, pause, children }: {
   t: Title; episode: number | null; talk: Talk; offset: number; back: string;
   mood: (p: Person) => Mood;
   /** Whether to say to press play right as it starts. Not when they've just said they did. */
@@ -173,11 +192,14 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
   /** What the button that stops your own TV's part says, and the one that starts it again. */
   stop: string;
   resume: string;
+  /** Stops everyone. Left out when nobody else is watching. */
+  pause?: () => void;
   /** The other buttons for what the TV is doing. */
   children: ReactNode;
   /** What's only needed now and then. A phone keeps it behind a button. */
   more: ReactNode;
 }) {
+  const { busy } = useApp();
   const place = talk.place!;
   const now = useNow(offset, place.startsAt);
   const at = positionAt(place, now);
@@ -200,6 +222,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
             <Name as="h1" most={1.5}>{t.name}</Name>
             {episode && <span className="b">Episode {episode}</span>}
           </div>
+          {pause && <button className="btn small halt" disabled={busy} aria-label={PAUSE} onClick={pause}><Icon d={ICONS.pause} size={26} /></button>}
           <button className="btn small tv" aria-expanded={open !== null} onClick={tv}>
             <span>Your TV <span aria-hidden="true">▾</span></span>
             <b>{clockText(at)}</b>
@@ -218,6 +241,7 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
           <div className={`menu${open === "menu" || open === "more" ? " open" : ""}`}>
             <div className="row">
               {place.startsAt !== null && <button className="btn" onClick={() => going(false)}>{stop}</button>}
+              {pause && <button className="btn halt-all" disabled={busy} aria-label={PAUSE} onClick={pause}>Pause everyone</button>}
               {children}
             </div>
             <button className="btn phone" onClick={() => show("time")}>My TV shows a different time</button>
@@ -237,6 +261,10 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
     </Page>
   );
 }
+
+const PAUSE = "Pause everyone. Pause your TV first, then tap this so the others know to.";
+/** What the buttons for your own TV say while it's going with everyone's. */
+export const ADS = { held: "Your TV is stopped for the ads. What the others say will wait.", stop: "Ads are on", resume: "Ads are over" };
 
 /** The numbers before everyone presses play. */
 export const Count = ({ left }: { left: number }) => (

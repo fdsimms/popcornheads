@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays, byShow, countVotes, dayText, episodeCount, episodesText, firstThatWorks, gameDates, halfway, hasCome, isDay, isNews, dustyWeeks, isReady, listText, nearlyDone, nextEpisodeText, nextPicker, pickOptions, pickOrder, seasonDates, comingDays, timeText, upForVote, votingEarly, whereChoices, topOf, winnerOf,
+takesAway,
 } from "../../shared/rules.ts";
 import type { Night, Title, Vote } from "../../shared/types.ts";
 import { game, show } from "./helpers.ts";
@@ -79,6 +80,10 @@ describe("nights", () => {
     const n = (on: string, answers: Record<string, boolean>) => ({ on, at: "20:30", answers });
     expect(firstThatWorks([n("2026-12-17", { a: true, b: true }), n("2026-12-10", { a: true, b: true }), n("2026-12-03", { a: true, b: false })], ["a", "b"])?.on).toBe("2026-12-10");
     expect(firstThatWorks([n("2026-12-17", { a: true })], ["a", "b"])).toBeNull();
+    // It doesn't wait for an answer about a later one, but does for one about an earlier one, until somebody can't make that.
+    expect(firstThatWorks([n("2026-12-10", { a: true, b: true }), n("2026-12-17", { a: true })], ["a", "b"])?.on).toBe("2026-12-10");
+    expect(firstThatWorks([n("2026-12-03", { a: true }), n("2026-12-10", { a: true, b: true })], ["a", "b"])).toBeNull();
+    expect(firstThatWorks([n("2026-12-03", { a: false }), n("2026-12-10", { a: true, b: true })], ["a", "b"])?.on).toBe("2026-12-10");
   });
 });
 
@@ -249,4 +254,15 @@ it("calls a vote early while there's more than a night left, or no telling", () 
   expect(votingEarly(t, 6)).toBe(false);
   expect(votingEarly({ ...t, episodes: null }, 0)).toBe(true);
   expect(votingEarly({ kind: "game", episodes: null, perNight: 1, nights: 3 }, 2)).toBe(false);
+});
+
+it("takes away the date that was set before for the same thing, and whatever else there is at that time", () => {
+  const n = { of: "a", on: "2026-12-10", at: "20:30" };
+  const x = (more: Partial<typeof n & { instead: boolean }>) => ({ of: "b", on: "2026-12-12", at: "19:00", instead: false, ...more });
+  expect(takesAway(n, x({ of: "a" }))).toBe(true);
+  expect(takesAway(n, x({ of: "a", instead: true }))).toBe(false);
+  expect(takesAway(n, x({ on: n.on, at: n.at }))).toBe(true);
+  expect(takesAway(n, x({ on: n.on }))).toBe(false);
+  expect(takesAway(n, x({ on: n.on, instead: true }))).toBe(true);
+  expect(takesAway(n, x({}))).toBe(false);
 });

@@ -35,7 +35,7 @@ export function Shelf() {
         {!s.shelf.length && <p>Nothing on the shelf yet. Add something you'd like to watch or play with everyone.</p>}
         {coming.length > 0 && (
           <section className="stack">
-            <h2 className="big">Not out yet</h2>
+            <h2 className="big">Not out</h2>
             <div ref={comings} className="shelf">{coming.map(idea)}</div>
           </section>
         )}

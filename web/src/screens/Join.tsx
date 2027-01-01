@@ -12,6 +12,28 @@ import { type Checked, EmailCode } from "../email.tsx";
 import type { JoinView, Membership, SignedIn, State } from "../../../shared/types.ts";
 import { BOXES } from "../../../shared/boxes.ts";
 
+/** Somebody who has to add themselves to this group, until their code runs out: an iPhone drops a page that's left for a moment, and the code can't be typed in again. */
+const adding = {
+  key: "adding myself",
+  get(code: string): { checked: Checked; name: string } | null {
+    try {
+      const { at, of, ...rest } = JSON.parse(sessionStorage.getItem(this.key)!);
+      return of === code && Date.now() - at < 15 * 60_000 ? rest : null;
+    } catch {
+      return null;
+    }
+  },
+  set(code: string, checked: Checked | null, name = "") {
+    try {
+      const at = this.get(code) ? JSON.parse(sessionStorage.getItem(this.key)!).at : Date.now();
+      if (checked) sessionStorage.setItem(this.key, JSON.stringify({ of: code, at, checked, name }));
+      else sessionStorage.removeItem(this.key);
+    } catch {
+      // Storage is off. It's only lost if this page is.
+    }
+  },
+};
+
 // Getting in: with an email and the code sent to it, whether that's to sign in, to join from an invite, or to start a group.
 
 /** The page is a box of popcorn, or has one beside the form when there's room. One name on the front: a group is often called the same as the app, so it's never both. */
@@ -62,8 +84,10 @@ export function Join({ code }: { code: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   // Their email, once it's been checked and turns out not to be in the group yet.
-  const [checked, setChecked] = useState<Checked | null>(null);
-  const [name, setName] = useState("");
+  const [was] = useState(() => adding.get(code));
+  const [checked, setChecked] = useState<Checked | null>(was?.checked ?? null);
+  const [name, setName] = useState(was?.name ?? "");
+  useEffect(() => adding.set(code, checked, name), [code, checked, name]);
   const [beside, setBeside] = useState<string | null>();
   const load = useCallback(async () => setView(await api<JoinView>("GET", at)), [at]);
   useEffect(() => {
@@ -79,6 +103,7 @@ export function Join({ code }: { code: string }) {
     setError("");
     try {
       await api("POST", at, { ...checked, name, with: beside });
+      adding.set(code, null);
       go("/box?new", true);
     } catch (x) {
       setError(messageOf(x));

@@ -1,13 +1,14 @@
-import { newId, newKey, tx } from "./db.ts";
+import { type DB, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
+import { type Ctx, askedNights, contextFor, hasBegun, everyone, isOnNow, others, tell } from "./context.ts";
 import { type NightRow, type PersonRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
+import { notThrough, through } from "./places.ts";
 import { keepScene } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, picksInstead, pace, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, picksInstead, pace, pickOptions, pickOrder, timeText, hasCome, topOf, takesAway, waitedEnough, winnerOf } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -25,6 +26,7 @@ export function words(value: unknown, what: string, max = 80): string {
 export const count = (value: unknown, min: number, max: number): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
 
+const whenOf = (n: NightRow) => ({ of: n.title_id, on: n.on_date, at: n.at_time });
 const naming = (t: TitleRow) => ({ name: t.name, season: t.season });
 const shaped = (t: TitleRow) => ({ kind: t.kind, episodes: t.episodes, perNight: t.per_night });
 const paceOf = (t: TitleRow) => pace({ ...shaped(t), nights: t.nights });
@@ -206,7 +208,8 @@ export function takeBreak(ctx: Ctx, titleId?: string) {
     const t = onNow(ctx, titleId);
     const pinned = t.status === "now";
     const off = dropNights(ctx, t);
-    db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL WHERE id = ?").run(t.id);
+    // The day it was back on has gone by, and would end this break right away.
+    db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL, back_on = CASE WHEN length(back_on) = 10 AND back_on <= ? THEN NULL ELSE back_on END WHERE id = ?").run(ctx.today, t.id);
     const next = pinned ? titlesIn(db, group.id, "picked")[0] : undefined;
     // With no vote or question about nights to say so, a night that was set is still news.
     const sayOff = () => off.length && tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, titleId: t.id, subject: `${t.name} is on a break`, body: `The dates you set for ${t.name} are off.`, button: "Take a look", path: "/" });
@@ -283,8 +286,10 @@ export function logProgress(ctx: Ctx, watched: unknown, titleId?: string) {
     const n = count(watched, 0, t.episodes ?? 999);
     if (n === null) throw new HttpError(400, t.episodes ? `Pick a number from 0 to ${t.episodes}.` : "Pick a number.");
     db.prepare("UPDATE titles SET watched = ? WHERE id = ?").run(n, t.id);
+    if (n < t.watched) notThrough(ctx, t, n + 1);
+    else through(ctx, t, n);
     endNights(ctx, t.id);
-    if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx, false, t.id);
+    if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx, false, t.id, t.watched);
     if (n <= t.watched) return;
     if (halfway(paceOf(t), n)) {
       const has = new Set(titlesIn(db, group.id, "shelf").map((x) => x.added_by));
@@ -309,17 +314,30 @@ function endNights(ctx: Ctx, titleId: string) {
   for (const n of nightsIn(ctx.db, ctx.group.id, "set")) if (n.title_id === titleId && hasBegun(ctx, n) && !n.instead_id) ctx.db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(n.id);
 }
 
-/** Done with it (`quit` when they stopped partway). Whatever was picked next takes its place, and everyone is asked about nights for it. */
-export function finish(ctx: Ctx, quit = false, titleId?: string) {
+/** How something was before it was finished, what took its place, and the vote that opened because nothing did. */
+interface Ended {
+  watched: number;
+  status: "now" | "aside";
+  next?: { id: string; watched: number };
+  vote?: string;
+}
+
+/** Done with it (`quit` when they stopped partway). Whatever was picked next takes its place, and everyone is asked about nights for it. `from` is how many they'd watched before they said so. */
+export function finish(ctx: Ctx, quit = false, titleId?: string, from?: number) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const t = onNow(ctx, titleId);
     const pinned = t.status === "now";
+    const was: Ended = { watched: from ?? t.watched, status: pinned ? "now" : "aside" };
+    const keep = (more: Partial<Ended> = {}) => db.prepare("UPDATE titles SET ended_from = ? WHERE id = ?").run(JSON.stringify({ ...was, ...more }), t.id);
+    keep();
     if (pinned) keepScene(ctx);
+    through(ctx, t);
     dropNights(ctx, t);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
     const next = titlesIn(db, group.id, "picked")[0];
     if (next) {
+      keep({ next: { id: next.id, watched: next.watched } });
       begin(ctx, next, pinned ? "now" : "aside");
       if (!quit) {
         tell(ctx, others(ctx), {
@@ -337,7 +355,48 @@ export function finish(ctx: Ctx, quit = false, titleId?: string) {
     }
     if (!quit) tell(ctx, others(ctx), { about: `finale:${t.id}`, titleId: t.id, ...ended(t), body: `${ended(t).body} Rate it to see what everyone else thought.`, button: "Give your rating", path: "/finale" });
     // Giving up on one that wasn't pinned doesn't call for anything in its place.
-    if ((pinned || !quit) && !getRound(db, group.id) && votable(ctx).length) startRound(ctx, "Nothing is picked yet.");
+    if ((pinned || !quit) && !getRound(db, group.id) && votable(ctx).length) keep({ vote: startRound(ctx, "Nothing is picked yet.") });
+  });
+}
+
+/** How it was before it was finished, while it can still go back: until the end of the next day. `next` is what would wait its turn again, which it can't once they've started it or set a date. */
+export function wayBack(ctx: Ctx, t: TitleRow): { was: Ended; next: TitleRow | null } | null {
+  if ((t.status !== "done" && t.status !== "quit") || !t.ended_from || !t.finished_on || t.finished_on < addDays(ctx.today, -1)) return null;
+  const was = JSON.parse(t.ended_from) as Ended;
+  const next = was.next && getTitle(ctx.db, ctx.group.id, was.next.id);
+  const waits = next && (next.status === "now" || next.status === "aside") && next.watched === was.next!.watched && !ctx.db.prepare("SELECT 1 FROM nights WHERE title_id = ? AND state <> 'asked'").get(next.id);
+  return { was, next: waits ? next : null };
+}
+
+/**
+ * For something that was finished by mistake: it's on again, as far along as it was. Ratings stay, for when it's really over. Dates that were called off don't come back, because
+ * people have been told (the owner's choice, 1 January 2027, over only being able to remove it from History).
+ */
+export function putBack(ctx: Ctx, id: string) {
+  return tx(ctx.db, () => {
+    const { db, group } = ctx;
+    const t = getTitle(db, group.id, id);
+    const way = t && wayBack(ctx, t);
+    if (!t || !way) throw new HttpError(409, "That can't go back on Now anymore.");
+    const { was, next } = way;
+    // A vote that's only open because nothing was on, unless somebody has voted in it.
+    const vote = getRound(db, group.id);
+    if (vote && vote.id === was.vote && !votesIn(ctx, vote.id).length) endRound(ctx, vote.id);
+    if (next) {
+      db.prepare("DELETE FROM nights WHERE title_id = ? AND state = 'asked'").run(next.id);
+      db.prepare("DELETE FROM notices WHERE sent_at IS NULL AND title_id = ? AND about LIKE 'nights:%'").run(next.id);
+      const pick = getRound(db, group.id) ? undefined : (db.prepare("SELECT id FROM rounds WHERE group_id = ? AND picked_id = ? ORDER BY created_at DESC LIMIT 1").get(group.id, next.id) as { id: string } | undefined);
+      if (pick) db.prepare("UPDATE rounds SET state = 'picked' WHERE id = ?").run(pick.id);
+      db.prepare("UPDATE titles SET status = ? WHERE id = ?").run(pick ? "picked" : "shelf", next.id);
+    }
+    const pinned = was.status === "now" && getNow(db, group.id);
+    if (pinned) db.prepare("UPDATE titles SET status = 'aside', out_looked_at = NULL WHERE id = ?").run(pinned.id);
+    db.prepare("UPDATE titles SET status = ?, watched = ?, finished_on = NULL, ended_from = NULL, scene = NULL, scene_background = NULL, scene_light = NULL WHERE id = ?").run(was.status, was.watched, t.id);
+    notThrough(ctx, t, t.kind === "show" ? was.watched + 1 : 0);
+    // Nobody is told the same thing twice, so this one has to be about something else for them to hear when it's really finished.
+    db.prepare("DELETE FROM notices WHERE about = ? AND sent_at IS NULL").run(`finale:${t.id}`);
+    db.prepare("UPDATE notices SET about = ? WHERE about = ?").run(`finale:${t.id}:${ctx.now.getTime()}`, `finale:${t.id}`);
+    tell(ctx, others(ctx), { about: `back-on:${t.id}:${ctx.now.getTime()}`, titleId: t.id, subject: `${t.name} isn't finished`, body: `${me(ctx).name} put ${t.name} back on Now.`, button: "Take a look", path: "/", pushOnly: true });
   });
 }
 
@@ -367,7 +426,14 @@ export function startRound(ctx: Ctx, why = "") {
     db.prepare("INSERT INTO rounds (id, group_id, state, picker_id, created_at) VALUES (?, ?, 'voting', ?, ?)").run(id, group.id, picker.id, ctx.now.toISOString());
     options.forEach((o, i) => db.prepare("INSERT INTO round_options (round_id, title_id, place) VALUES (?, ?, ?)").run(id, o.id, i));
     tell(ctx, others(ctx), { about: `vote:${id}`, subject: "Vote on what's next", body: `${why ? `${why} ` : ""}Vote on what's next. It takes about a minute.`, button: "Vote", path: "/vote" });
+    return id;
   });
+}
+
+/** Ends one without a pick. Whatever hasn't been sent about it would be about a vote that's gone. */
+function endRound(ctx: Ctx, id: string) {
+  ctx.db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(id);
+  ctx.db.prepare("DELETE FROM notices WHERE sent_at IS NULL AND (about = ? OR about LIKE ?)").run(`vote:${id}`, `turn:${id}:%`);
 }
 
 const openRound = (ctx: Ctx) => {
@@ -427,18 +493,26 @@ function toPicking(ctx: Ctx, why: string) {
   const winner = winnerOf(left);
   if (winner) return choose(ctx, r, getTitle(ctx.db, ctx.group.id, winner.id)!, true);
   const tie = topOf(left).length > 1;
-  ctx.db.prepare("UPDATE rounds SET state = 'picking' WHERE id = ?").run(r.id);
+  ctx.db.prepare("UPDATE rounds SET state = 'picking', turn_at = ? WHERE id = ?").run(ctx.now.toISOString(), r.id);
+  // There's nothing to pick from, and anyone can do something about that.
+  if (!left.length) return tell(ctx, others(ctx), { about: `none-left:${r.id}`, subject: "Every idea was voted out", body: `${why} Every idea was voted out. Add more ideas to the shelf, then vote again.`, button: "Take a look", path: "/vote" });
   tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: tie ? "Break the tie" : "It's your turn to pick", body: `${why} ${tie ? "It's a tie, so you pick what's next." : "It's your turn to pick what's next."}`, button: "Pick", path: "/vote" });
 }
 
 const nameOf = (ctx: Ctx, id: string) => getPeople(ctx.db, ctx.group.id).find((p) => p.id === id)?.name ?? "Someone";
 
-/** The picker can go ahead without someone who hasn't voted. */
+/** Whether I can end the voting, once I've voted: the picker at any time, and everyone once it has been open for a day. */
+export const canEnd = (ctx: Ctx, r: RoundRow) => r.state === "voting" && (r.picker_id === me(ctx).id || waitedEnough(r.created_at, ctx.now));
+/** Who it would be after the picker, when I can pass their turn for them: once they've had a day to pick from what's left. */
+export const passTo = (ctx: Ctx, r: RoundRow): string | null =>
+  r.state === "picking" && r.picker_id !== me(ctx).id && waitedEnough(r.turn_at ?? r.created_at, ctx.now) && countVotes(optionIds(ctx, r.id), votesIn(ctx, r.id)).left.length ? nextPicker(everyone(ctx), r.picker_id).id : null;
+
+/** Goes ahead without whoever hasn't voted. */
 export function closeVote(ctx: Ctx) {
   return tx(ctx.db, () => {
     const r = openRound(ctx);
     if (r.state !== "voting") throw new HttpError(409, "The voting is over.");
-    if (r.picker_id !== me(ctx).id) throw new HttpError(403, `Only ${nameOf(ctx, r.picker_id)} can end the voting, since it's their turn to pick.`);
+    if (!canEnd(ctx, r)) throw new HttpError(403, `Only ${nameOf(ctx, r.picker_id)} can end the voting on the first day, since it's their turn to pick.`);
     if (!whoVoted(ctx, r.id).includes(me(ctx).id)) throw new HttpError(409, "Finish your own votes first.");
     toPicking(ctx, "The voting is over.");
   });
@@ -486,15 +560,16 @@ function whoNeeds(ctx: Ctx, titleId: string): string {
   return said.length ? `${said.join(". ")}.` : "Say whether you have a copy before the first session.";
 }
 
-/** Hands this turn to whoever is next. */
-export function passTurn(ctx: Ctx) {
+/** Hands this turn to whoever is next. `of` is whose turn the page said it was, so two people who pass it at once don't pass two. */
+export function passTurn(ctx: Ctx, of: unknown) {
   return tx(ctx.db, () => {
     const r = openRound(ctx);
     if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
-    if (r.picker_id !== me(ctx).id) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
+    const mine = r.picker_id === me(ctx).id;
+    if (!mine && (of !== r.picker_id || !passTo(ctx, r))) throw new HttpError(403, `It's ${nameOf(ctx, r.picker_id)}'s turn to pick.`);
     const next = nextPicker(everyone(ctx), r.picker_id);
     ctx.db.prepare("UPDATE rounds SET picker_id = ? WHERE id = ?").run(next.id, r.id);
-    if (r.state === "picking") toPicking(ctx, `${me(ctx).name} passed.`);
+    if (r.state === "picking") toPicking(ctx, mine ? `${me(ctx).name} passed.` : `${nameOf(ctx, r.picker_id)} hasn't picked, so ${me(ctx).name} passed the turn on.`);
   });
 }
 
@@ -518,9 +593,7 @@ export function callOffVote(ctx: Ctx) {
     const r = openRound(ctx);
     if (r.state === "picked") throw new HttpError(409, "Something is already picked.");
     if (!getNow(db, group.id) && !titlesIn(db, group.id, "aside").length) throw new HttpError(409, "Nothing is on, so this vote is for what you do next. Finish it or vote again.");
-    db.prepare("UPDATE rounds SET state = 'over' WHERE id = ?").run(r.id);
-    // Whatever hasn't been sent about it would be about a vote that's gone.
-    db.prepare("DELETE FROM notices WHERE sent_at IS NULL AND (about = ? OR about LIKE ?)").run(`vote:${r.id}`, `turn:${r.id}:%`);
+    endRound(ctx, r.id);
   });
 }
 
@@ -655,7 +728,7 @@ const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
   return n;
 };
 
-/** My answers about every suggested night. Once everyone has answered, the first one that works for all of them is set. */
+/** My answers about every suggested night. The first one that works for everyone is set, once nobody can still make an earlier one. */
 export function answerNights(ctx: Ctx, answers: unknown) {
   return tx(ctx.db, () => {
     const asked = askedNights(ctx);
@@ -675,19 +748,28 @@ export function answerNight(ctx: Ctx, id: string, can: unknown) {
   });
 }
 
+/** Settles what's been answered in every group. A date that nobody answered about can go by, and then everyone has answered about what's left. */
+export function settleAll(db: DB, now: Date) {
+  for (const { id } of db.prepare("SELECT id FROM groups").all() as { id: string }[]) tx(db, () => settleNights(contextFor(db, id, null, now)));
+}
+
+/** Whether they've been told that none of these works. That was about all of the dates there were then, so taking one off or one going by isn't news. */
+const toldOfNone = (ctx: Ctx, ids: string[]) =>
+  (ctx.db.prepare("SELECT DISTINCT n.about FROM notices n JOIN people p ON p.id = n.person_id WHERE p.group_id = ? AND n.about LIKE 'none:%'").all(ctx.group.id) as { about: string }[])
+    .some(({ about }) => ids.every((id) => about.slice("none:".length).split(",").includes(id)));
+
 /** Each thing's nights are settled by themselves. */
 function settleNights(ctx: Ctx) {
   const all = askedNights(ctx);
   const ids = everyone(ctx).map((p) => p.id);
   for (const titleId of new Set(all.map((n) => n.title_id))) {
     const asked = all.filter((n) => n.title_id === titleId).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
-    if (!asked.every((n) => ids.every((id) => id in n.answers))) continue;
     const good = firstThatWorks(asked, ids);
     if (good) setNight(ctx, good.id);
-    else tell(ctx, others(ctx), {
+    else if (asked.every((n) => ids.every((id) => id in n.answers)) && !toldOfNone(ctx, asked.map((n) => n.id))) tell(ctx, others(ctx), {
       about: `none:${asked.map((n) => n.id).sort().join()}`,
       titleId,
-      subject: "No date works for everyone yet",
+      subject: "No date works for everyone",
       body: "Everyone has answered, and no date works for all of you. Suggest another one.",
       button: "Suggest a date",
       path: "/nights",
@@ -700,16 +782,25 @@ export function setNight(ctx: Ctx, id: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "asked");
-    // A night for something else stays, unless this is that same day. And nobody can do two things at once.
-    const goes = nightsIn(db, group.id, "set").filter((x) => (x.title_id === n.title_id && !x.instead_id) || (x.on_date === n.on_date && (x.instead_id || x.at_time === n.at_time)));
+    // A night for something else stays, unless this is that same day. And nobody can do two things at once. One that's on right now stays too, whatever it's
+    // for: they're in the middle of it, and the next date is often set then.
+    const goes = nightsIn(db, group.id, "set").filter((x) => !isOnNow(ctx, x) && takesAway(whenOf(n), { ...whenOf(x), instead: !!x.instead_id }));
     tellOfGuests(ctx, goes, `The next date is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
-    for (const x of goes) db.prepare("DELETE FROM nights WHERE id = ?").run(x.id);
+    // One that went by without anyone saying how far they got still happened, if they had it on together.
+    const gone = goes.filter((x) => !db.prepare("SELECT 1 FROM plays WHERE night_id = ? AND (starts_at IS NOT NULL OR position > 0)").get(x.id));
+    for (const x of goes) db.prepare(gone.includes(x) ? "DELETE FROM nights WHERE id = ?" : "UPDATE nights SET state = 'done' WHERE id = ?").run(x.id);
+    // So a calendar that has the old date moves it, and doesn't keep both.
+    const moved = gone.find((x) => x.title_id === n.title_id && !x.instead_id) ?? gone[0];
+    if (moved) db.prepare("UPDATE nights SET calendar_id = ? WHERE id = ?").run(moved.calendar_id ?? moved.id, id);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND title_id = ? AND id <> ? AND state = 'asked'").run(group.id, n.title_id, id);
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
     const t = getTitle(db, group.id, n.title_id)!;
     db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     const what = whatOn(t, n);
-    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "Take a look", path: "/", nightId: id, heading: "It's a date", short: what ? `${what}.` : "" });
+    // Whoever had the old date down would turn up for it, so this says that it's off.
+    const off = goes.filter((x) => !hasBegun(ctx, x)).map((x) => `${x.title_id === t.id && !x.instead_id ? "" : `${getTitle(db, group.id, x.instead_id ?? x.title_id)?.name ?? "something"}, `}${whenText(ctx, x)}`);
+    const more = [what, off.length && `It takes the place of ${listText(off)}`].filter(Boolean).map((x) => `${x}.`).join(" ");
+    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${more && ` ${more}`}`, button: "Take a look", path: "/", nightId: id, heading: "It's a date", short: more });
   });
 }
 
@@ -776,6 +867,7 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
     const t = getTitle(db, group.id, n.instead_id);
     if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That date has changed. Check it, then try again.");
     if (did === true) {
+      through(ctx, t);
       db.prepare("UPDATE titles SET status = 'done', finished_on = ? WHERE id = ?").run(n.on_date, t.id);
       db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(id);
       const out = whoCant(ctx, id);

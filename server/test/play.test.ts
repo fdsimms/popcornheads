@@ -38,16 +38,21 @@ describe("where everyone is", () => {
     expect(positionAt(playing, T + COUNTDOWN + 1500)).toBe(10 * MIN + 1500);
   });
   it("is kept to the second when somebody pauses, and nobody is ready anymore", () => {
-    expect(stop(playing, "c", T + COUNTDOWN + 61_900)).toEqual({ episode: 5, position: 11 * MIN + 1000, startsAt: null, by: "c", ready: [] });
+    expect(stop(playing, "c", [], T + COUNTDOWN + 61_900)).toEqual({ episode: 5, position: 11 * MIN + 1000, startsAt: null, by: "c", ready: [] });
+  });
+  it("doesn't wait for a home that has finished it, also once the time changes", () => {
+    const p = stop(playing, "c", ["a", "b"], T + COUNTDOWN + 61_900);
+    expect(p.ready).toEqual(["a", "b"]);
+    expect(moveTo({ ...p, ready: ["a", "b", "c"] }, 9 * MIN, ["a", "b"]).ready).toEqual(["a", "b"]);
   });
   it("goes by the first of two people who pause at once", () => {
-    const first = stop(playing, "c", T + COUNTDOWN + 61_900);
-    expect(stop(first, "a", T + COUNTDOWN + 62_100)).toBe(first);
+    const first = stop(playing, "c", [], T + COUNTDOWN + 61_900);
+    expect(stop(first, "a", [], T + COUNTDOWN + 62_100)).toBe(first);
   });
   it("needs everyone to be ready again when the time changes, but not when it's the same", () => {
-    const p = { ...stop(playing, "c", T + COUNTDOWN), ready: ["a"] };
-    expect(moveTo(p, 9 * MIN)).toMatchObject({ position: 9 * MIN, ready: [], by: "c" });
-    expect(moveTo(p, p.position)).toBe(p);
+    const p = { ...stop(playing, "c", [], T + COUNTDOWN), ready: ["a"] };
+    expect(moveTo(p, 9 * MIN, [])).toMatchObject({ position: 9 * MIN, ready: [], by: "c" });
+    expect(moveTo(p, p.position, [])).toBe(p);
   });
   it("moves to the next episode once, however many people tap it", () => {
     const next = toEpisode(playing, 6);
@@ -195,6 +200,24 @@ describe("the night itself", () => {
     // Logged between episodes, it's still there for the rest of the night.
     expect(at((await a.Ana.post("/api/progress", { watched: 5 })).together)).toEqual({ episode: 6, position: 0 });
     expect(at((await a.Ana.post("/api/together/episode", { episode: 7 })).together)).toEqual({ episode: 7, position: 0 });
+  });
+  it("says which episode is the last one that night, until somebody says how far they got", async () => {
+    const a = await night();
+    const last = async () => (await a.Ben.state()).together!.last;
+    expect(await last()).toBe(6);
+    await a.Ana.post("/api/together/episode", { episode: 6 });
+    expect(await last()).toBe(6);
+    a.go("2026-12-04T02:30:00Z");
+    expect((await a.Ana.post("/api/progress", { watched: 5 })).together).toMatchObject({ episode: 6, last: null });
+  });
+  it("doesn't say that a night is for more episodes than there are left, or for any of a movie", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now", watched: 9 });
+    await a.agree();
+    a.go("2026-12-04T01:20:00Z");
+    expect((await a.Ana.state()).together).toMatchObject({ episode: 10, last: 10 });
+    const { shelf, night } = await a.Ana.post("/api/titles", { kind: "movie", name: "Night Kite" });
+    expect((await a.Ana.post(`/api/nights/${night!.id}/instead`, { title: shelf[0].id })).together).toMatchObject({ title: { name: "Night Kite" }, episode: null, last: null });
   });
   it("tells the other homes when someone pauses, and only by notification", async () => {
     const a = await night();

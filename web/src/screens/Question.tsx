@@ -8,7 +8,7 @@ import { Reveal, canReveal } from "../reveal.tsx";
 import { A, go } from "../route.tsx";
 import { Back, ICONS, Icon, Name, Page, People, Poster, Sure, title } from "../ui.tsx";
 import { prizeWords } from "../../../shared/kinds.ts";
-import { allRight, closesText, isSaved, nobodyText, offBy, putFor, scoreText, sendOf, startsText, toldOf } from "../../../shared/questions.ts";
+import { type Put, allRight, closesText, isSaved, lockedText, nobodyText, offBy, putFor, scoreText, sendOf, startsText, toldOf } from "../../../shared/questions.ts";
 import { isFew, wonText } from "../../../shared/reveal.ts";
 import { dayText, listText } from "../../../shared/rules.ts";
 import type { Question as Asked, Person, Title } from "../../../shared/types.ts";
@@ -35,6 +35,8 @@ export function Question({ id, says, back: from }: { id: string; says: boolean; 
   // there's only the end of it left to see (`late`), which waits here until the server has said who won.
   const [playing, setPlaying] = useState<"all" | "late" | null>(!says && toPlay === id ? "all" : null);
   useEffect(() => { if (!says) toPlay = null; }, [says]);
+  // What they've put in so far. It can start while they're here, and then it's too late to save.
+  const [put, setPut] = useState<Put | undefined>();
   if (!q || !t) return <Gone back={from ?? "/"} />;
   const back = from ?? (s.questions.filter((x) => x.title === t.id).length > 1 ? `/questions/${t.id}` : "/");
   if (says && q.locked === "all") return <Happened q={q} t={t} back={questionPath(q, from ?? undefined)} />;
@@ -46,7 +48,7 @@ export function Question({ id, says, back: from }: { id: string; says: boolean; 
   return (
     <Page of={t}>
       <Back title={q.words} to={back} />
-      <main>{q.answered ? <Waiting q={q} t={t} onLook={() => setPlaying("all")} /> : q.locked ? <Locked q={q} t={t} back={from} /> : <Guess q={q} t={t} back={back} />}</main>
+      <main>{q.answered ? <Waiting q={q} t={t} onLook={() => setPlaying("all")} /> : q.locked ? <>{put !== undefined && isLost(q, put) && <TooLate />}<Locked q={q} t={t} back={from} /></> : <Guess q={q} t={t} back={back} put={put === undefined ? putFor(q, false) : put} onPut={setPut} />}</main>
     </Page>
   );
 }
@@ -68,9 +70,12 @@ const Yours = ({ q, children }: { q: Asked; children?: ReactNode }) => q.mine &&
   </div>
 );
 
-function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
+/** A guess that was all there, and not saved before it started. */
+export const isLost = (q: Asked, put: Put) => !!sendOf(q, put, false) && !isSaved(q, put, false);
+export const TooLate = () => <p className="note" role="status">It started before you saved your guess, so your guess doesn't count.</p>;
+
+function Guess({ q, t, back, put, onPut }: { q: Asked; t: Title; back: string; put: Put; onPut: (put: Put) => void }) {
   const { s, act, busy, say } = useApp();
-  const [put, setPut] = useState(() => putFor(q, false));
   const body = sendOf(q, put, false), same = isSaved(q, put, false), prize = prizeWords(q.kind ?? null, q.one);
   const save = async () => {
     if (!(await act(`/questions/${q.id}/guess`, body!))) return;
@@ -82,7 +87,7 @@ function Guess({ q, t, back }: { q: Asked; t: Title; back: string }) {
       <About q={q} t={t} />
       <div className="stack">
         <HowTo q={q} />
-        <Answering q={q} put={put} onPut={setPut} />
+        <Answering q={q} put={put} onPut={onPut} />
       </div>
       {q.prize && <PrizeLine t={t} head={`${prize.win} to win this`} text={prize.tie} />}
       <People mood={(p) => (q.guessed.includes(p.id) ? "in" : "wait")} word={(p) => (q.guessed.includes(p.id) ? "Guessed" : "Not guessed")} />
@@ -368,8 +373,8 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
       return [how, ...(q.won ? [] : [due ? seeText(q, due, item) : `${q.kind === "own" ? "The" : "It's a tie, and the"} voting isn't over`])];
     }
     if (q.answered) return [q.mine && q.kind !== "own" ? "See if you were right" : "See what happened"];
-    const locks = q.locked ? "Nobody has said what happened yet" : closesText(t.kind, q.locks);
-    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    const locks = q.locked ? lockedText(q) : closesText(t.kind, q.locks);
+    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed", locks];
     return q.season ? ["The whole season", ...mine] : mine;
   };
   const prize = prizeFor(t);

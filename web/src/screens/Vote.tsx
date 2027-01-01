@@ -66,23 +66,22 @@ function Voting({ r }: { r: Round }) {
   // What's been tapped but may not have reached the server yet, so the next one shows right away.
   const [mine, setMine] = useState<Record<string, V>>(r.mine);
   const votes = { ...r.mine, ...mine };
-  const [at, setAt] = useState(() => {
-    const first = r.options.findIndex((o) => !(o.id in r.mine));
-    return first < 0 ? r.options.length : first;
-  });
-  const t = r.options[at];
-  if (!t) return <Voted r={r} change={() => setAt(0)} />;
-  const show = (i: number) => (setAt(i), scrollTo(0, 0));
+  // By its id and not by where it is, because an idea can be removed during the vote, and the ones after it move up.
+  const [id, setId] = useState<string | null>(null);
+  const t = r.options.find((o) => o.id === id) ?? r.options.find((o) => !(o.id in votes));
+  if (!t) return <Voted r={r} change={() => setId(r.options[0]?.id ?? null)} />;
+  const at = r.options.indexOf(t);
+  const show = (to: string | null) => (setId(to), scrollTo(0, 0));
   const cast = async (vote: V) => {
     setMine({ ...mine, [t.id]: vote });
-    show(at + 1);
+    show(r.options[at + 1]?.id ?? null);
     const was = s.now;
     const next = await act("/round/vote", { title: t.id, vote });
     // With nothing on, a winner goes straight on, and the next thing to say is which nights.
     if (next && !was && next.now) go("/nights", true);
     else if (!next) {
       setMine(({ [t.id]: _, ...rest }) => rest);
-      show(at);
+      show(t.id);
     }
   };
   const on = votes[t.id];
@@ -122,7 +121,7 @@ function Voting({ r }: { r: Round }) {
           <p>Nobody sees how you voted.{at === 0 && " An idea is out of this vote if anyone vetoes it, or if two people say Rather not."}</p>
           <div className="bar">
             <button className="link" onClick={() => cast("veto")}>{on === "veto" ? "You vetoed this" : "Veto"}</button>
-            {at > 0 && <button className="link" onClick={() => show(at - 1)}>Change my last vote</button>}
+            {at > 0 && <button className="link" onClick={() => show(r.options[at - 1].id)}>Change my last vote</button>}
           </div>
           <CallOff no="Keep voting" />
         </div>
@@ -146,7 +145,8 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
         <Send text="Vote on what we do next:" path="/vote" label="Remind the group chat" main />
         <button className="link" onClick={change}>Change my votes</button>
         <CallOff no="Keep voting" />
-        {picker && waiting.length > 0 && (
+        {/* Whoever picks at any time, and everyone once it has been open for a day (`canEnd`, server/src/actions.ts). */}
+        {r.canEnd && waiting.length > 0 && (
           <Sure ask="End the voting now" warn={`${listText(waiting.map((p) => p.name))} won't be able to vote or veto this time.`} yes="End the voting" no="Keep waiting" onYes={async () => { const was = s.now; const next = await act("/round/close"); if (next && !was && next.now) go("/nights", true); }} />
         )}
         <A href="/" className="btn">Back to Now</A>
@@ -157,9 +157,9 @@ function Voted({ r, change }: { r: Round; change: () => void }) {
 
 /** "3 of 4 want to", or how it did when nobody was keen. */
 function wantText(wants: number, nos: number, of: number): string {
-  if (wants === of) return `All ${of} want to`;
+  if (wants === of && of > 1) return `All ${of} want to`;
   if (wants) return `${wants} of ${of} ${wants === 1 ? "wants" : "want"} to`;
-  return nos ? "Nobody said they want to" : `Fine with all ${of}`;
+  return nos ? "Nobody said they want to" : of > 1 ? `Fine with all ${of}` : "Fine with the one who voted";
 }
 
 function Pick({ r }: { r: Round }) {
@@ -219,7 +219,7 @@ function Pick({ r }: { r: Round }) {
 }
 
 function Picking({ r }: { r: Round }) {
-  const { name, act, busy, person } = useApp();
+  const { s, name, act, busy, person } = useApp();
   const picker = person(r.pickerId);
   return (
     <Page>
@@ -233,6 +233,9 @@ function Picking({ r }: { r: Round }) {
             <A href="/add?to=shelf" className="btn main tall">Add an idea</A>
             <button className="btn" disabled={busy} onClick={() => void act("/round/again")}>Vote again</button>
           </>
+        )}
+        {r.passTo && (
+          <Sure ask={`Skip ${name(r.pickerId)}'s turn`} warn={`${name(r.pickerId)} hasn't picked for a day. ${r.passTo === s.me.id ? "You pick" : `${name(r.passTo)} picks`} instead.`} yes="Skip this turn" no="Keep waiting" onYes={() => void act("/round/pass", { of: r.pickerId })} />
         )}
         <CallOff no="Keep the vote" />
         <A href="/" className="btn">Back to Now</A>

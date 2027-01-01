@@ -12,11 +12,12 @@ import { land } from "./landing.ts";
 import { Chips, Picker, reactText, reactionsText, useHold } from "./reactions.tsx";
 import { ByFire } from "./shading.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
-import { Box, Corn, NOBODY, raisedIn } from "./popcorn.tsx";
+import { Corn, NOBODY, raisedIn } from "./popcorn.tsx";
+import { Small } from "./small.tsx";
 import { Picture } from "./pics.tsx";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
-import { AGAIN, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
+import { AGAIN, actOf, drawnAs, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
@@ -122,19 +123,29 @@ function place(el: HTMLElement) {
       const r = seatOf(el, by)?.getBoundingClientRect();
       middles.set(by, r ? r.left - left + r.width / 2 : 0);
     }
-    return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)! };
+    // Everything is read before anything is written, or the page is laid out again for each of them.
+    return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)!, marks: li.querySelector<HTMLElement>(".reacts")?.offsetWidth };
   });
-  for (const { li, w, h, middle } of found) {
-    li.querySelector(":scope > svg > path")!.setAttribute("d", li.classList.contains("shouted") ? burstPath(w, h) : puffPath(w, h));
+  for (const { li, w, h, middle, marks } of found) {
+    const edge = li.querySelector(":scope > svg > path")!, is = `${w} ${h} ${li.classList.contains("shouted")}`;
+    if (edgeOf.get(edge) !== is) {
+      edgeOf.set(edge, is);
+      edge.setAttribute("d", li.classList.contains("shouted") ? burstPath(w, h) : puffPath(w, h));
+    }
     const x = Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2));
-    li.style.setProperty("--x", `${x}px`);
-    const on = li.querySelector<HTMLElement>(".reacts");
-    const out = on ? Math.min(on.offsetWidth - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2) : 0;
-    li.style.setProperty("--out", `${out}px`);
+    put(li, "--x", x);
+    const out = marks === undefined ? 0 : Math.min(marks - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2);
+    put(li, "--out", out);
     // Popcorn that's stuck to it stays clear of that corner, and of where the first reaction will go.
-    li.style.setProperty("--clear", `${Math.max(IN, on ? on.offsetWidth - out : 0) + CLEAR}px`);
+    put(li, "--clear", Math.max(IN, marks === undefined ? 0 : marks - out) + CLEAR);
   }
 }
+/** The size that each edge was drawn for. */
+const edgeOf = new WeakMap<Element, string>();
+/** Only when it's another one: in a long chat, writing what's there already took longer than everything else. */
+const put = (li: HTMLElement, name: string, px: number) => {
+  if (li.style.getPropertyValue(name) !== `${px}px`) li.style.setProperty(name, `${px}px`);
+};
 /** How far a puff's edge sticks out, and what everyone else's leave clear on the right, where yours are. */
 const EDGE = 9, YOURS = 36;
 /** How far reactions go in over the corner of what they're on. */
@@ -471,12 +482,12 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     return (
       <div>
         <span className={(yours || same(i)) && !p.late ? "off" : "by"}>
-          {!yours && <Box of={person(l.by) ?? NOBODY} size="1.15rem" />}
+          {!yours && <Small of={person(l.by) ?? NOBODY} size="1.15rem" />}
           <b className={yours ? "off" : undefined}>{name(l.by)}</b>
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
         {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
-        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={actOf(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : actOf(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
+        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={drawnAs(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : drawnAs(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
         {l.edited && <span className="edited">Edited</span>}
         {l.state === "going" && <Sending grew={grew} />}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
@@ -510,7 +521,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
               // Taken back, and about to go.
               if (!l) return null;
               const yours = l.by === me.id;
-              const on = talk.on.get(l.id), big = onlyEmoji(l.words), how = big ? null : actOf(l.words), today = day(i);
+              const on = talk.on.get(l.id), big = onlyEmoji(l.words), how = big ? null : drawnAs(l.words), today = day(i);
               return [
                 i === end && <End key="end" of={after!} />,
                 today && <li key={`${p.id} day`} className="said-on">{today}</li>,

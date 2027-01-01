@@ -182,7 +182,7 @@ export function Guest() {
             }
           >
             <Coming people={there} can={can} size="4rem" you={s.me.id} />
-            {over ? <p>You can open this through {dayText(addDays(n.on, 1), s.today)}.</p> : !s.together && <p>{t.kind === "game" ? "This link only works for that day." : "On the day, open the same link again. You'll press play when everyone else does, and you can talk while it's on."}</p>}
+            {over ? <p>You can open this through {dayText(addDays(n.on, 1), s.today)}.</p> : !s.together && <p>{t.kind === "game" ? `This link works through ${dayText(addDays(n.on, 1), s.today)}.` : "On the day, open the same link again. You'll press play when everyone else does, and you can talk while it's on."}</p>}
           </Ticket>
           <div className="stack">
             <A href="/box" className="link">Change your popcornhead</A>

@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import { DeviceMotion } from "expo-sensors";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useRef, useState } from "react";
-import { Alert, Linking, StyleSheet, View, useColorScheme } from "react-native";
+import { Alert, Linking, StatusBar, StyleSheet, View, useColorScheme } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Down, useDown } from "./down";
 import { PhoneCard } from "./modules/card";
@@ -18,8 +18,8 @@ const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://popcornheads.frankiesim
 const ours = (url: string) => url === WEB || url.startsWith(`${WEB}/`);
 /** Another site, or the calendar, in its own app. */
 const open = (url: string) => void Linking.openURL(url).catch(() => Alert.alert("Couldn't open that link", url));
-/** "popcornheads://together", which a tap on the card opens, is /together on the site. */
-const pathOf = (url: string | null | undefined) => (url?.startsWith("popcornheads://") ? `/${url.slice("popcornheads://".length).replace(/^\/+/, "")}` : null);
+/** "popcornheads://together", which a tap on the card opens, is /together on the site. A link to the site itself, in an email or an invite, opens its own page. */
+const pathOf = (url: string | null | undefined) => (url?.startsWith("popcornheads://") ? `/${url.slice("popcornheads://".length).replace(/^\/+/, "")}` : url && ours(url) ? url.slice(WEB.length) || "/" : null);
 /** The page a notification opens. The server sends its whole address (server/src/apple.ts). */
 const pageOf = ({ request }: Notifications.Notification) => {
   const url = request.content.data?.url;
@@ -76,13 +76,23 @@ export function App() {
   const [first, setFirst] = useState<string | null>(null);
   const [icons, setIcons] = useState<string | null>(null);
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
+  /** Whether the clock and the battery are light or dark on this page. Null goes by the phone. */
+  const [bars, setBars] = useState<"light" | "dark" | null>(null);
+  /** A page that's been asked for, and the site may not have heard: iOS can have taken it out of memory while the app was in the background, and says so a moment after the tap. */
+  const wanted = useRef<{ path: string; at: number } | null>(null), here = useRef(false);
+  /** Another WebView in place of one that isn't getting anywhere. */
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     // Without an answer the site only leaves its part about the icon out.
     void iconsAre().then(setIcons, () => setIcons(""));
     const page = tapped();
     void Linking.getInitialURL().then((url) => setFirst(page ?? pathOf(url) ?? "/"), () => setFirst(page ?? "/"));
-    const go = (path: string | null) => path && tell("popcornheads", path);
+    const go = (path: string | null) => {
+      if (!path) return;
+      wanted.current = { path, at: Date.now() };
+      if (here.current) tell("popcornheads", path);
+    };
     const heard = Linking.addEventListener("url", ({ url }) => go(pathOf(url)));
     const tap = Notifications.addNotificationResponseReceivedListener(({ notification }) => go(pageOf(notification)));
     return () => (heard.remove(), tap.remove());
@@ -90,6 +100,18 @@ export function App() {
 
   const again = () => web.current?.reload();
   const down = useDown(again);
+  /** The page is there, so it can hear where to go. */
+  const arrived = () => {
+    here.current = true;
+    void SplashScreen.hideAsync();
+    const last = wanted.current;
+    wanted.current = null;
+    if (last && Date.now() - last.at < 60_000) tell("popcornheads", last.path);
+  };
+  useEffect(() => {
+    // Whatever there is to say about it is under the icon.
+    if (down.why) void SplashScreen.hideAsync();
+  }, [down.why]);
 
   /** Tells the site something, as an event. */
   const tell = (event: string, detail: unknown) => web.current?.injectJavaScript(`dispatchEvent(new CustomEvent(${JSON.stringify(event)}, { detail: ${JSON.stringify(detail)} })); true;`);
@@ -114,10 +136,11 @@ export function App() {
 
   const onMessage = async ({ nativeEvent: { url, data } }: WebViewMessageEvent) => {
     if (!ours(url)) return;
-    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read"; notify?: "ask" | "read"; read?: string; shake?: boolean };
+    const asked = JSON.parse(data) as { card?: object | null; icon?: string | null; buzz?: `${Haptics.ImpactFeedbackStyle}`; calendar?: "ask" | "read"; notify?: "ask" | "read"; read?: string; shake?: boolean; bars?: "light" | "dark" | null };
     // Which one, and when, is up to the site. A phone with haptics turned off does nothing, and that isn't worth telling anybody.
     if (asked.buzz) return void Haptics.impactAsync(asked.buzz as Haptics.ImpactFeedbackStyle).catch(() => {});
     if (asked.shake !== undefined) return feel(asked.shake);
+    if (asked.bars !== undefined) return setBars(asked.bars);
     if (asked.calendar) {
       // Without an answer the site says it couldn't read it.
       tell("popcornheads-calendar", await onThePhone(asked.calendar === "ask").catch(() => null));
@@ -147,23 +170,24 @@ export function App() {
     }
   };
 
-  const shown = () => void SplashScreen.hideAsync();
   return (
     <View style={[styles.all, { backgroundColor: PAGE[scheme] }]}>
+      <StatusBar barStyle={(down.why ? null : bars) === null ? "default" : bars === "light" ? "light-content" : "dark-content"} />
       {first !== null && icons !== null && (
         // Without the <object>, its types refuse every prop.
         <WebView<object>
+          key={round}
           ref={web}
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, show notifications, say how the phone moves, and which icons it has.
-          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsNotifies = window.popcornheadsShakes = true; ${icons} true;`}
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, save pictures, show notifications, say how the phone moves, color the clock, and which icons it has.
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsSaves = window.popcornheadsNotifies = window.popcornheadsShakes = window.popcornheadsBars = true; ${icons} true;`}
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}
-          onLoadEnd={shown}
-          onLoadStart={down.started}
+          onLoadEnd={arrived}
+          onLoadStart={() => ((here.current = false), setBars(null), down.started())}
           onLoad={down.finished}
           onError={down.unreached}
           onHttpError={({ nativeEvent }) => down.answered(nativeEvent.statusCode)}
@@ -174,10 +198,12 @@ export function App() {
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustContentInsets={false}
           allowsBackForwardNavigationGestures
+          // Holding a link would offer Safari, where they're signed out.
+          allowsLinkPreview={false}
           allowsInlineMediaPlayback
           mediaPlaybackRequiresUserAction={false}
           // iOS can take the page out of memory while the app is in the background, which leaves it blank.
-          onContentProcessDidTerminate={() => web.current?.reload()}
+          onContentProcessDidTerminate={() => ((here.current = false), web.current?.reload())}
           onShouldStartLoadWithRequest={(r) => {
             if (ours(r.url) || r.isTopFrame === false || r.url === "about:blank") return true;
             open(r.url);
@@ -186,7 +212,7 @@ export function App() {
           onOpenWindow={({ nativeEvent }) => open(nativeEvent.targetUrl)}
         />
       )}
-      {down.why && <Down why={down.why} page={PAGE[scheme]} ink={INK[scheme]} again={again} />}
+      {down.why && <Down why={down.why} page={PAGE[scheme]} ink={INK[scheme]} again={down.why === "slow" ? () => setRound(round + 1) : again} />}
     </View>
   );
 }

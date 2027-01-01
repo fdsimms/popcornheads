@@ -122,16 +122,20 @@ export function endOf(places: Place[]): number | null {
   return all.length && all.every((p) => p.startsAt === null) ? Math.max(...all.map((p) => p.position)) : null;
 }
 
+/** The furthest anyone's TV had got at `when`, of those who were watching with everyone. Where the group is through with it, that's where the end is, as far as anyone can tell. */
+export const furthest = (places: Place[], when: number) => Math.max(0, ...places.filter((p) => !p.alone).map((p) => tvAt(p, when)));
+
 /**
- * Whether there's nothing left to give away to someone. They've said they've seen it, or they were watching with everyone and the group has
- * finished it (`past`). `end` is where the group stopped it, if it did (`endOf`).
+ * Whether there's nothing left to give away to someone. They've said they've seen it, or they were watching with everyone, the group has
+ * finished it (`past`), and their own TV has got as far as the one that was `furthest` then. Somebody can say that it's over while ads have another home
+ * minutes behind, and the last minutes are the ones that give the most away. `end` is where the group stopped it, if it did (`endOf`).
  */
-export function finished(p: Place | null, past: boolean, end: number | null, now: number): boolean {
+export function finished(p: Place | null, past: boolean, end: number | null, furthest: number, now: number): boolean {
   if (!p) return false;
   if (p.seen) return true;
   if (p.alone) return false;
-  if (p.startsAt !== null) return past || longAgo(p, now);
-  return past && end !== null && wasThere(p, end, now);
+  if (longAgo(p, now)) return true;
+  return past && ((end !== null && wasThere(p, end, now)) || tvAt(p, now) >= furthest);
 }
 
 /** What someone can be shown: their own words, everyone else's up to where their TV is, and what was said before it started. What was said after the end is only for whoever has finished. */

@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { checkCode, newCode } from "../src/codes.ts";
+import { openDb } from "../src/db.ts";
+import { BadAddress, NoneLeft } from "../src/mail.ts";
 import { dayIn, instantOf } from "../src/time.ts";
 import type { State } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
@@ -161,6 +164,25 @@ describe("signing in", () => {
     expect(await x.no("/api/sign-in", { email: ben, emailCode: wrong })).toContain("expired");
     expect(await x.no("/api/sign-in", { email: ben, emailCode })).toContain("expired");
   });
+  it("isn't used up by somebody else's wrong guesses, unless there are a lot of them", () => {
+    const db = openDb(":memory:"), now = new Date("2026-12-01T17:00:00Z"), right = newCode(db, ben, now), wrong = right === "000000" ? "000001" : "000000";
+    const guess = (code: string, by: string) => {
+      try {
+        checkCode(db, ben, code, now, by);
+        return "right";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    };
+    const GONE = "That code has expired. Ask for a new one.";
+    for (let i = 0; i < 20; i++) guess(wrong, "a stranger");
+    expect([guess(right, "a stranger"), guess(right, "Ben's phone")]).toEqual([GONE, "right"]);
+    // One who keeps coming back from somewhere else never gets many out of a million.
+    for (let i = 0; i < 50; i++) guess(wrong, `place ${i}`);
+    expect(guess(right, "Ben's phone")).toBe(GONE);
+    // A new code starts over for everyone.
+    expect(guess(newCode(db, ben, now), "a stranger")).toBe("right");
+  });
   it("sends only so many codes to one address", async () => {
     const a = await setup();
     const x = a.device();
@@ -215,10 +237,18 @@ describe("signing in", () => {
   it("says so when email isn't set up, or doesn't go", async () => {
     const a = await setup();
     const x = a.device();
-    a.mailer.send = async () => {
-      throw new Error("Resend answered 422");
+    const fails = (e: Error) => {
+      a.mailer.send = async () => {
+        throw e;
+      };
+      return x.no("/api/code", { email: ben });
     };
-    expect(await x.no("/api/code", { email: ben })).toContain("Couldn't send an email there.");
+    expect(await fails(new BadAddress("Resend answered 422"))).toContain("Check the address");
+    expect(await fails(new Error("Resend answered 500"))).toBe("Couldn't send the email right now. Try again in a minute.");
+    // It isn't the address, so it says when there are more.
+    const IN = 2.5 * 3_600_000;
+    expect(await fails(new NoneLeft("none", new Date(Date.now() + IN)))).toBe("This app has sent all the emails it can for now. Try again in 3 hours.");
+    expect(await fails(new NoneLeft("none", null))).toBe("This app has sent all the emails it can for now. Try again tomorrow.");
     a.mailer.ready = false;
     expect(await x.no("/api/code", { email: ben })).toContain("This app can't send email yet");
   });
@@ -328,6 +358,14 @@ describe("messages", () => {
     expect(a.told("Cam").slice(before)).toEqual(["Today at 8:30 PM"]);
     expect(a.told("Dee")).not.toContain("Today at 8:30 PM");
   });
+  it("don't remind anyone of a date that was only just set for that day", async () => {
+    const a = await called();
+    await a.Ana.post("/api/progress", { watched: 4 });
+    a.go("2026-12-03T16:00:00Z"); // 11 AM
+    await a.agree("2026-12-03", "20:30");
+    a.remind();
+    expect(a.told("Cam")).not.toContain("Today at 8:30 PM");
+  });
   it("ask about the next night once, when two days have gone by and nobody has", async () => {
     const a = await called();
     const asked = () => a.told("Cam").filter((x) => x === "When's the next one?").length;
@@ -347,9 +385,40 @@ describe("messages", () => {
     a.remind();
     expect(asked()).toBe(2);
   });
+  it("ask about the next night as well when nobody wrote down how the last one went", async () => {
+    const a = await called();
+    const asked = () => a.told("Cam").filter((x) => x === "When's the next one?").length;
+    await a.agree();
+    a.go("2026-12-04T16:00:00Z");
+    a.remind();
+    expect(asked()).toBe(0);
+    a.go("2026-12-05T16:00:00Z");
+    a.remind();
+    a.remind();
+    expect(asked()).toBe(1);
+  });
 });
 
 describe("the calendar", () => {
+  it("moves a date that another one took the place of", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, to: "now" });
+    const uid = async () => (await (await a.app.request(new URL((await a.Ana.state()).group.calendarUrl).pathname)).text()).match(/UID:\S+|DTSTART:\S+|SEQUENCE:\d+/g)!;
+    await a.agree();
+    const [was, seq, day] = await uid();
+    a.go("2026-12-02T17:00:00Z");
+    await a.agree("2026-12-10", "20:30");
+    const [is, later, on] = await uid();
+    expect([is, day === on, Number(later.split(":")[1]) > Number(seq.split(":")[1])]).toEqual([was, false, true]);
+    a.go("2026-12-02T18:00:00Z");
+    await a.agree("2026-12-11", "20:30");
+    expect((await uid())[0]).toBe(was);
+  });
+  it("stops at an old link once it's replaced", async () => {
+    const a = await setup();
+    const old = new URL((await a.Ana.state()).group.calendarUrl).pathname, next = new URL((await a.Ben.post("/api/group/calendar")).group.calendarUrl).pathname;
+    expect([(await a.app.request(old)).status, (await a.app.request(next)).status]).toEqual([404, 200]);
+  });
   it("has the nights that are set, at the right instant", async () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Salt, and Water", season: 2, episodes: 8, to: "now" });

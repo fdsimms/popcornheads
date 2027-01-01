@@ -7,6 +7,7 @@ import { type Cast, type Phone, createCast } from "./cast.ts";
 import { contextFor } from "./context.ts";
 import { type DB, newId, newKey, openDb } from "./db.ts";
 import { NoMailer } from "./mail.ts";
+import { memoryFiles } from "./files.ts";
 import { joinNight } from "./guests.ts";
 import { addDevice, personWith } from "./members.ts";
 import { NoPush } from "./push.ts";
@@ -51,8 +52,12 @@ interface Deps {
 
 const IDLE = 30 * 60_000;
 const EVERY = 500;
-/** Each has a database in memory. Past this many, the one that hasn't been used for longest goes. */
-const MOST = 20;
+/** A page that's showing asks how things are every 3 seconds (web/src/app.tsx). While none does, the pretend people wait too, or a few demos that were left open slow the real group down. */
+const AWAY = 20_000;
+/** Each has a database in memory, about 12 MB of it. Past this many, the one that hasn't been used for longest goes. */
+const MOST = 6;
+/** And this much of it is for the photos somebody sends in one. */
+const PHOTOS = 8 * 1024 * 1024;
 
 export function createDemos(deps: Deps): Demos {
   const all = new Map<string, { demo: Demo; of: string; used: number; timer: ReturnType<typeof setInterval> }>();
@@ -71,7 +76,9 @@ export function createDemos(deps: Deps): Demos {
       const demo = createDemo(deps, who, group, testing);
       const { key } = demo;
       const timer = setInterval(() => {
-        if (deps.now().getTime() - all.get(key)!.used > IDLE) return end(key);
+        const idle = deps.now().getTime() - all.get(key)!.used;
+        if (idle > IDLE) return end(key);
+        if (idle > AWAY) return;
         demo.tick().catch((e) => console.error("The demo's pretend people got stuck:", e));
       }, EVERY).unref();
       all.set(key, { demo, of: who.id, used: deps.now().getTime(), timer });
@@ -92,7 +99,7 @@ export function createDemo({ sources, gifs, webUrl, now }: Deps, who: PersonRow,
   const { groupId, you, them, guest } = seed(db, who, tz, now());
   // Who counts down is your group's choice, and there's no Settings in here to make it.
   db.prepare("UPDATE groups SET own_countdown = ? WHERE id = ?").run(own_countdown, groupId);
-  const app = createApp({ db, sources, gifs, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE, testing });
+  const app = createApp({ db, files: memoryFiles(PHOTOS), sources, gifs, webUrl, now, mailer: new NoMailer(), push: new NoPush(), cards: createCards(db, new NoCards(), now), setupCode: newKey(), deliver: () => {}, cookie: DEMO_COOKIE, testing });
   const cast = createCast({ db, app, groupId, you: you.id, them, guest, now });
   return {
     app,

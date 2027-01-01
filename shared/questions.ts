@@ -161,6 +161,8 @@ export const locksText = (kind: Kind, locks: number) => (unitOf(kind) ? `before 
 /** "episode 10 starts": when guesses close, or what to guess before. */
 export const startsText = (kind: Kind, locks: number) => `${unitOf(kind) ? `${unitOf(kind)} ${locks}` : kind === "movie" ? "the movie" : "it"} starts`;
 export const closesText = (kind: Kind, locks: number) => `Guesses close when ${startsText(kind, locks)}`;
+/** What a question says once it's locked, until the answer is known. One about when something happens isn't said to be unanswered: to whoever has it on right now it never says that somebody has (`keptQuiet`, server/src/questions.ts). */
+export const lockedText = (q: Pick<Question, "kind">) => (q.kind === "when" ? "Guesses are locked" : "Nobody has said what happened");
 /** "Episode 10 has started." */
 export const startedText = (kind: Kind, locks: number) => (unitOf(kind) ? `${unitOf(kind) === "session" ? "Session" : "Episode"} ${locks} has started.` : "It has started.");
 /** The last thing a question can lock before, or null when nobody knows how many there are. */

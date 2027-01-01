@@ -174,7 +174,8 @@ export class Fire {
       if (mine.length && its.length && mine.length + its.length <= MOST && Math.hypot(a.x - b.x, (a.y - b.y) * 0.6) < near * 0.8) mine.push(...its.splice(0));
     }
     for (const [f, of] of had) {
-      const much = of.reduce((n, o) => n + o.up, 0), mean = (what: (o: Lies) => number) => of.reduce((n, o) => n + what(o) * o.up, 0) / much, more = Math.max(0, much - 1);
+      // One that has only just caught is at 0.
+      const much = of.reduce((n, o) => n + o.up, 0), mean = (what: (o: Lies) => number) => of.reduce((n, o) => n + what(o) * (much ? o.up / much : 1 / of.length), 0), more = Math.max(0, much - 1);
       if (of.length) {
         const x = mean((o) => o.b.x), y = mean((o) => o.b.y), goes = f.k ? ease : 1;
         [f.x, f.y] = [f.x + (x - f.x) * goes, f.y + (y - f.y) * goes];

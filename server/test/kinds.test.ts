@@ -283,6 +283,21 @@ describe("what the app knows itself", () => {
     expect(await a.say(a.Ben, a.id, { picks: [21] })).not.toHaveProperty("counted");
     expect(await a.Cam.no(`/api/questions/${a.id}/mark`)).toContain("already said when it happened");
   });
+  it("doesn't tell whoever still has it on that somebody has said when it happened", async () => {
+    const a = await watching("when");
+    a.go("2026-12-04T01:52:30Z");
+    const before = await a.q(a.Ben, a.id);
+    await a.say(a.Cam, a.id, { picks: [12] });
+    expect(await a.q(a.Ben, a.id)).toEqual(before);
+    expect(before).toMatchObject({ answered: false, locked: "all", behind: null });
+    // What they can do about it is the same as before, too.
+    expect((await a.mark(a.Ben, a.id)).marked).toBe(12);
+    for (const d of a.everyone) await d.post("/api/together/pause");
+    a.go("2026-12-04T02:40:00Z");
+    await a.log(5);
+    await a.Ben.post(`/api/titles/${a.title}/caught-up`, { episode: 5 });
+    expect((await a.q(a.Ben, a.id)).answered).toBe(true);
+  });
   it("only marks what's on, and never a guess", async () => {
     const a = await on(), { id } = await a.ask("when"), many = await a.ask("many");
     expect(await a.Ben.no(`/api/questions/${id}/mark`)).toBe("It isn't on for you right now.");

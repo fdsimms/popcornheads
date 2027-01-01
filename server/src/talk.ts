@@ -2,7 +2,7 @@ import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, thereOn } from "./context.ts";
 import { count, target, words } from "./actions.ts";
-import { type On, forget, homeOf, placesIn, savePlace } from "./places.ts";
+import { type On, doneWith, forget, homeOf, isPast, placesIn, savePlace, whoIsDone } from "./places.ts";
 import { type TitleRow, getTitle, pastGuests } from "./rows.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import { type Files, linkName, photoName, videoName } from "./files.ts";
@@ -13,7 +13,7 @@ import { type Pic, VIDEO_SECONDS, isGifAddress } from "../../shared/pics.ts";
 import { worksHere } from "../../shared/acting.ts";
 import { type Outfit, savedOutfit } from "../../shared/outfit.ts";
 import { addDays } from "../../shared/rules.ts";
-import { AFTER, BEFORE, type Edited, ID, type Line, MOST_GUESS, MOST_PIECES, type Place, type Preview, REACTIONS, type Reacted, type Reaction, endOf, finished, holding, lostTrack, mostWords, placedAt, tvAt, withEdits } from "../../shared/talk.ts";
+import { AFTER, BEFORE, type Edited, ID, type Line, MOST_GUESS, MOST_PIECES, type Place, type Preview, REACTIONS, type Reacted, type Reaction, holding, lostTrack, mostWords, placedAt, tvAt, watching, withEdits } from "../../shared/talk.ts";
 import { COUNTDOWN, LONGEST } from "../../shared/together.ts";
 import type { State, Talked } from "../../shared/types.ts";
 
@@ -39,17 +39,6 @@ function tonights(ctx: Ctx, on: On) {
   const play = playOf(ctx, now);
   return play.episode === on.episode ? { play, there: thereOn(ctx, now.night.id), out: cantMakeIt(ctx, now.night) } : null;
 }
-
-/** Whether the group is through with something: they've logged it, stopped watching it, or gone on to the next one that night. */
-const isPast = (ctx: Ctx, { title, episode }: On) =>
-  title.status === "done" || title.status === "quit" || (episode !== null && (episode <= title.watched || !!ctx.db.prepare("SELECT 1 FROM plays WHERE title_id = ? AND episode > ?").get(title.id, episode)));
-/** Everyone there's nothing left of it to give away to, by id. `places` is everyone's. */
-export function whoIsDone(ctx: Ctx, on: On, places = placesIn(ctx.db, on)): string[] {
-  const past = isPast(ctx, on), end = endOf([...places.values()]), now = ctx.now.getTime();
-  return [...places].flatMap(([id, p]) => (finished(p, past, end, now) ? [id] : []));
-}
-/** Whether that's me. */
-export const doneWith = (ctx: Ctx, on: On, places = placesIn(ctx.db, on)): boolean => places.has(ctx.me!.id) && whoIsDone(ctx, on, places).includes(ctx.me!.id);
 
 interface SaidRow { id: string; person_id: string; to_id: string | null; re_id: string | null; at: number; kind: string; words: string; pieces: number; said_on: string }
 /** Everything that was said, whoever can hear it, in the words it was said in. Only views.ts sends any of it to anyone. What somebody used is saved where words are, by its id. */
@@ -342,7 +331,9 @@ export function sawIt(ctx: Ctx, on: On) {
     const now = ctx.now.getTime();
     const night = tonights(ctx, on);
     const all = placesIn(ctx.db, on);
-    const home = p && !p.alone && night ? homeOf(night.there, [ctx.me!.id], night.out).filter((x) => all.get(x.id)?.alone === false) : [ctx.me!];
+    // Also once the others have gone on to the next one, while this home's TV is still on the last minutes of it.
+    const together = !!p && !p.alone && (!!night || watching(p, now));
+    const home = together ? homeOf(night?.there ?? thereOn(ctx, ctx.visit?.id), [ctx.me!.id], night?.out ?? []).filter((x) => all.get(x.id)?.alone === false) : [ctx.me!];
     for (const x of home) {
       const theirs = x.id === ctx.me!.id ? p : all.get(x.id);
       savePlace(ctx.db, on, x.id, { position: Math.floor(theirs ? tvAt(theirs, now) : 0), startsAt: null, alone: theirs?.alone ?? true, seen: true });

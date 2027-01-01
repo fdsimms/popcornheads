@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { settleAll } from "../src/actions.ts";
 import { readLinks } from "../src/busy.ts";
 import { WEB, setup } from "./helpers.ts";
 
@@ -95,5 +96,103 @@ describe("what somebody has on", () => {
     expect(s.calendar.events.length).toBeGreaterThan(0);
     await a.Ana.post(`/api/people/${a.ids.Ben}/remove`);
     expect(a.db.prepare("SELECT * FROM calendars").all()).toEqual([]);
+  });
+});
+
+describe("setting a date while one is on", () => {
+  /** A show that's on at 8:30 PM on Thursday, and both homes have started it. */
+  const watching = async () => {
+    const a = await setup();
+    const { now } = await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now" });
+    await a.agree();
+    a.go("2026-12-04T02:30:00Z");
+    for (const d of [a.Ana, a.Cam]) await d.post("/api/together/ready", { ready: true, episode: 1, position: 0 });
+    a.go("2026-12-04T03:00:00Z");
+    return { ...a, title: now!.id, days: async () => (await a.Cam.state()).coming.map((n) => n.on) };
+  };
+
+  it("leaves tonight's alone, for everyone who's in the middle of it", async () => {
+    const a = await watching();
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }], agreed: true });
+    expect(await a.days()).toEqual(["2026-12-03", "2026-12-10"]);
+    expect((await a.Cam.state()).together).toMatchObject({ episode: 1, startsAt: expect.any(Number) });
+    await a.Cam.post("/api/together/pause");
+    // Changing their minds about the next one only changes that one.
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-11", at: "20:30" }], agreed: true });
+    expect(await a.days()).toEqual(["2026-12-03", "2026-12-11"]);
+    // Saying how far they got is about tonight.
+    await a.Ana.post("/api/progress", { title: a.title, watched: 1 });
+    expect(await a.days()).toEqual(["2026-12-11"]);
+  });
+
+  it("says which date the new one takes the place of, and never one that has begun", async () => {
+    const a = await watching(), last = () => a.db.prepare("SELECT body FROM notices WHERE person_id = ? AND about LIKE 'set:%' ORDER BY rowid DESC LIMIT 1").get(a.ids.Cam)!.body;
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }], agreed: true });
+    expect(last()).not.toContain("takes the place");
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-11", at: "20:30" }], agreed: true });
+    expect(last()).toContain("It takes the place of Thu, Dec 10 at 8:30 PM.");
+    const { aside } = await a.Ana.post("/api/titles", { kind: "game", name: "Tiny Harbor", to: "now" });
+    await a.Ana.post("/api/nights", { title: aside[0].id, nights: [{ on: "2026-12-11", at: "20:30" }], agreed: true });
+    expect(last()).toContain("It takes the place of Lantern Hill, Fri, Dec 11 at 8:30 PM.");
+  });
+  it("leaves it alone when everyone's answers set the next one", async () => {
+    const a = await watching();
+    const s = await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }] });
+    for (const d of [a.Ben, a.Cam, a.Dee]) await d.post("/api/nights/answers", { answers: { [s.nights[0].id]: true } });
+    expect(await a.days()).toEqual(["2026-12-03", "2026-12-10"]);
+    expect((await a.Dee.state()).together).toMatchObject({ startsAt: expect.any(Number) });
+  });
+
+  it("keeps one they watched together when nobody said how far they got, and lets go of one they didn't", async () => {
+    const a = await watching();
+    a.go("2026-12-05T17:00:00Z");
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }], agreed: true });
+    expect(await a.days()).toEqual(["2026-12-10"]);
+    const all = () => a.db.prepare("SELECT on_date, state FROM nights ORDER BY on_date").all();
+    expect(all()).toEqual([{ on_date: "2026-12-03", state: "done" }, { on_date: "2026-12-10", state: "set" }]);
+    a.go("2026-12-12T17:00:00Z");
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-17", at: "20:30" }], agreed: true });
+    expect(all()).toEqual([{ on_date: "2026-12-03", state: "done" }, { on_date: "2026-12-17", state: "set" }]);
+  });
+});
+
+describe("dates that everyone has answered about", () => {
+  const asked = async (...days: string[]) => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { kind: "show", name: "Lantern Hill", season: 2, episodes: 10, to: "now" });
+    const s = await a.Ana.post("/api/nights", { nights: days.map((on) => ({ on, at: "20:30" })) });
+    return { ...a, nights: s.nights.map((n) => n.id) };
+  };
+
+  it("are set once the one somebody didn't answer about has gone by", async () => {
+    const a = await asked("2026-12-01", "2026-12-04");
+    const [today, friday] = a.nights;
+    for (const d of [a.Ben, a.Cam]) await d.post("/api/nights/answers", { answers: { [today]: true, [friday]: true } });
+    await a.Dee.post(`/api/nights/${friday}/answer`, { can: true });
+    settleAll(a.db, a.now());
+    expect((await a.Ana.state()).coming).toEqual([]);
+    a.go("2026-12-02T17:00:00Z");
+    settleAll(a.db, a.now());
+    expect((await a.Ana.state()).coming.map((n) => n.on)).toEqual(["2026-12-04"]);
+    // Nobody did this just now, so everyone is told, and only once.
+    settleAll(a.db, a.now());
+    for (const name of ["Ana", "Ben", "Cam", "Dee"]) expect(a.told(name).filter((s) => s.includes("Dec 4"))).toHaveLength(1);
+  });
+
+  it("aren't said not to work again each time one of them goes by", async () => {
+    const a = await asked("2026-12-02", "2026-12-04", "2026-12-05");
+    for (const d of [a.Ben, a.Cam, a.Dee]) await d.post("/api/nights/answers", { answers: Object.fromEntries(a.nights.map((id) => [id, d !== a.Dee])) });
+    const none = () => a.told("Ben").filter((s) => s.startsWith("No date works")).length;
+    expect(none()).toBe(1);
+    for (const day of ["03", "04", "05"]) {
+      a.go(`2026-12-${day}T17:00:00Z`);
+      settleAll(a.db, a.now());
+    }
+    expect(none()).toBe(1);
+    // A new one that doesn't work either is news.
+    a.go("2026-12-05T18:00:00Z");
+    const s = await a.Ana.post("/api/nights", { nights: [{ on: "2026-12-06", at: "20:30" }] });
+    for (const d of [a.Ben, a.Cam, a.Dee]) await d.post("/api/nights/answers", { answers: Object.fromEntries(s.nights.map((n) => [n.id, false])) });
+    expect(none()).toBe(2);
   });
 });

@@ -1,7 +1,7 @@
 import { NO_CALENDAR, busyOn, myCalendar } from "./busy.ts";
 import type { Ctx } from "./context.ts";
 import { askedNights, hasBegun, everyone, thereOn } from "./context.ts";
-import { lastTime, optionIds, votesIn, whoVoted } from "./actions.ts";
+import { canEnd, lastTime, optionIds, passTo, votesIn, wayBack, whoVoted } from "./actions.ts";
 import { colorsOf } from "./pictures.ts";
 import { prizesFor, seenOn, seenUsing, setsFor } from "./prizes.ts";
 import { hasPush } from "./push.ts";
@@ -17,10 +17,10 @@ import { lightOn, sceneOf, sceneryOn } from "./scenery.ts";
 import { stickersOn } from "./stickers.ts";
 import { unveilOn } from "./unveil.ts";
 import { dayIn, instantOf } from "./time.ts";
-import { cantMakeIt, playOf, tonight } from "./together.ts";
+import { cantMakeIt, lastTonight, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
-import { type On, placesIn } from "./places.ts";
-import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
+import { type On, doneIn, placesIn, whoIsDone } from "./places.ts";
+import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights, topOf } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
@@ -48,8 +48,10 @@ const personView = (ctx: Ctx, p: PersonRow): Person => {
  */
 function onHiatus(ctx: Ctx, t: TitleRow) {
   if (t.status !== "aside") return false;
-  if (t.back_on?.length === 10 && t.back_on <= ctx.today) return false;
-  if (t.on_break) return true;
+  const out = t.back_on?.length === 10 && t.back_on <= ctx.today;
+  // A break from something that's on every week goes on when the next episode comes out.
+  if (t.on_break && (!out || t.back_weekly)) return true;
+  if (out) return false;
   if (!t.back_on || t.back_on < ctx.today.slice(0, 7)) return false;
   const seasons = ctx.db
     .prepare("SELECT * FROM titles WHERE group_id = ? AND id <> ? AND kind = 'show' AND status IN ('shelf', 'picked', 'now', 'aside') AND (CASE WHEN ? IS NULL THEN lower(name) = lower(?) ELSE source_id = ? END)")
@@ -80,7 +82,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   why: t.why,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
-  back: t.status === "aside" && t.back_on && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
+  back: t.status === "aside" && t.back_on && !(t.on_break && t.back_on <= ctx.today && t.back_on.length === 10) && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
   hasAbout: t.source !== null,
   ...(onHiatus(ctx, t) ? { hiatus: true as const } : {}),
   addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
@@ -114,7 +116,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
 /** A night as a guest sees it, whether they've joined yet or not. */
 function visitView(ctx: Ctx, n: NightRow): Visit {
   const t = getTitle(ctx.db, ctx.group.id, n.instead_id) ?? getTitle(ctx.db, ctx.group.id, n.title_id)!;
-  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), of: plainTitle(ctx, t), instead: null, guestUrl: null }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
+  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), of: plainTitle(ctx, t), instead: null, guestUrl: null, busy: [] }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
 }
 
 function roundView(ctx: Ctx, r: RoundRow): Round {
@@ -132,6 +134,8 @@ function roundView(ctx: Ctx, r: RoundRow): Round {
     mine: Object.fromEntries(votes.filter((v) => v.personId === ctx.me?.id).map((v) => [v.titleId, v.vote])),
     voted: whoVoted(ctx, r.id),
     pickerId: r.picker_id,
+    canEnd: canEnd(ctx, r),
+    passTo: passTo(ctx, r),
     ...(r.by_vote ? { byVote: true } : {}),
     remaining: topOf(counted.left).length,
     left: topOf(left).map((l) => ({ title: titles.get(l.id)!, wants: l.wants, nos: l.nos })),
@@ -149,7 +153,7 @@ const missedBy = (ctx: Ctx, t: TitleRow) =>
   (ctx.db.prepare("SELECT a.person_id FROM night_answers a JOIN nights n ON n.id = a.night_id WHERE n.instead_id = ? AND n.state = 'done' AND a.can = 0").all(t.id) as { person_id: string }[]).map((a) => a.person_id);
 
 function pastView(ctx: Ctx, t: TitleRow): Past {
-  const all = ratingsOf(ctx, t.id);
+  const all = ratingsOf(ctx, t.id), way = wayBack(ctx, t);
   const told = all.some((r) => r.who === ctx.me?.id) ? all : [];
   const hearts = told.map((r) => [r.who, JSON.parse(r.hearts) as number[]] as const).filter(([, episodes]) => episodes.length);
   return {
@@ -162,6 +166,7 @@ function pastView(ctx: Ctx, t: TitleRow): Past {
     favorites: Object.fromEntries(hearts.map(([who, [first]]) => [who, first])),
     rated: all.length,
     quit: t.status === "quit",
+    putBack: way && { watched: way.was.watched, next: way.next?.name ?? null },
     missed: missedBy(ctx, t),
     scene: sceneOf(ctx, t),
   };
@@ -206,6 +211,7 @@ export function liveFor(ctx: Ctx, here: string[]): Live {
       here: here.filter((id) => there!.includes(id)),
       out: cantMakeIt(ctx, on.night),
       ownCountdown: !!ctx.group.own_countdown,
+      last: lastTonight(on),
     },
   };
 }
@@ -219,6 +225,7 @@ function asSeen(ctx: Ctx, lines: Line[]): Line[] {
     return used === "none" ? [] : used ? [{ ...l, used }] : [l];
   });
 }
+const soonest = (...times: (number | null)[]) => times.reduce((a, b) => (a === null ? b : b === null ? a : Math.min(a, b)), null);
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
 export function talkFor(ctx: Ctx, on: On): Reading {
   const me = ctx.me!.id;
@@ -232,6 +239,8 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const edits = editsIn(ctx, on);
   const previews = previewsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
+  // A TV that has got to the end is sent as if it's beside mine. That somebody else is through with it says how long it is, to whoever isn't.
+  const beside = p && !p.alone && !done ? { position: p.position, startsAt: p.startsAt ?? now } : null;
   return {
     talk: {
       title: plainTitle(ctx, on.title),
@@ -239,17 +248,20 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       place: p && { position: p.position, startsAt: p.startsAt, alone: p.alone },
       lost: !!p && lostTrack(p, now),
       done,
-      tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
+      tvs: Object.fromEntries([...places].flatMap(([id, x]) => {
+        const tv = x.seen ? beside : { position: x.position, startsAt: x.startsAt };
+        return id === me || x.alone || !tv ? [] : [[id, tv]];
+      })),
       lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
       edits: heard(edits, me, p, done, now),
       previews: heard(previews, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
-      // That somebody else is through with it says how long it is, to whoever isn't.
+      // For the same reason.
       finished: done ? finished : [],
     },
-    next: nextIn([...all, ...reactions, ...edits], me, p, done, now),
+    next: soonest(nextIn([...all, ...reactions, ...edits], me, p, done, now), doneIn(ctx, on, places)),
     ids: [...all, ...reactions, ...edits, ...previews].map((x) => x.id),
   };
 }

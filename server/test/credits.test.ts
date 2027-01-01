@@ -18,6 +18,8 @@ describe("credits", () => {
   it("gives a tie to everyone level, and leaves out what nobody did", () => {
     expect(credits([line("a", "ana", 0), line("b", "ben", 0)], at)).toEqual([{ head: "Said the most", who: ["ana", "ben"], detail: "1 message" }]);
     expect(credits([], at)).toEqual([]);
+    // A time of 0:00 would look as if nothing was.
+    expect(credits([line("a", "ana", 0), line("b", "ben", 0), line("c", "ana", 9 * 60_000)], at).at(-1)).toMatchObject({ head: "The loudest minute", detail: "The first one" });
   });
   it("is about what went on during it, and not what anyone says afterward", () => {
     const during = [line("a", "ana", 0)], after = [line("b", "ben", AFTER), line("c", "ben", AFTER)];

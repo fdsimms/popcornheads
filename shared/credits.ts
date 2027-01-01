@@ -34,7 +34,7 @@ export function credits(all: Line[], at: (ms: number) => string): Credit[] {
     ...award("Most popcorn thrown", topThrower(all), "piece", "pieces"),
     ...award("Hit the most", most(thrown.flatMap((l) => (l.to ? [[l.to, l.pieces] as [string, number]] : []))), "piece", "pieces"),
     ...award("Said the most", topTalker(all), "message", "messages"),
-    ...(loudest ? [{ head: "The loudest minute", who: [], detail: at(loudest.from) }] : []),
+    ...(loudest ? [{ head: "The loudest minute", who: [], detail: loudest.from ? at(loudest.from) : "The first one" }] : []),
   ];
 }
 /** How much of the screen's height people are spread over, in hundredths of it. */

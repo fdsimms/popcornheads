@@ -8,7 +8,13 @@ export async function drawn(svg: ReactElement, width: number, height: number): P
   await Promise.resolve();
   const page = document.createElement("div"), root = createRoot(page);
   flushSync(() => root.render(svg));
+  // styles.css hides some parts until they're needed, such as a claw that's pinching, and a picture doesn't know that. So it's looked up here, out of sight.
+  page.className = "off-page";
+  document.body.append(page);
+  const hidden = [...page.querySelectorAll("[class]")].filter((el) => { const is = getComputedStyle(el); return is.display === "none" || is.visibility === "hidden" || is.opacity === "0"; });
+  for (const el of hidden) el.remove();
   const drawing = new XMLSerializer().serializeToString(page.firstChild!);
+  page.remove();
   root.unmount();
   const img = new Image();
   await new Promise((done, no) => {

@@ -47,9 +47,9 @@ export function Instead() {
             ))}
           </div>
         ) : (
-          <p>Nothing on the shelf takes only one session yet.</p>
+          <p>Nothing on the shelf takes only one session.</p>
         )}
-        <A href="/add?to=shelf&then=instead" className={`btn${ideas.length ? "" : " main"}`}>Add an idea</A>
+        <A href={`/add?to=shelf&then=instead&night=${n.id}`} className={`btn${ideas.length ? "" : " main"}`}>Add an idea</A>
         {ideas.length > 0 && <button className="btn main tall" style={{ marginTop: "auto" }} disabled={!on || busy || on.id === n.instead?.id} onClick={save}>{on ? `Do ${on.name}` : "Tap one to pick"}</button>}
       </main>
     </Page>

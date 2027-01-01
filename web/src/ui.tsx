@@ -1,11 +1,12 @@
 import { sharp } from "../../shared/pictures.ts";
 import { fadeOut } from "./comings.ts";
 import { GroupSwitch } from "./groups.tsx";
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, type HTMLAttributes, useState } from "react";
 import { DemoBar } from "./demo.tsx";
-import { A, DEMO } from "./route.tsx";
+import { A, BASE, DEMO } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
 import { MyFace } from "./face.tsx";
+import { barsOn } from "./phone.ts";
 import { Box, Corn, Edge, Floor, Flying } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Person, Title } from "../../shared/types.ts";
@@ -51,6 +52,7 @@ export const ICONS = {
   history: "M5 20V11M10 20V5M15 20v-7M20 20V8",
   plus: "M12 5v14M5 12h14",
   check: "M4 12l5 5L20 6",
+  pause: "M8.5 5.5v13M15.5 5.5v13",
   no: "M6 6l12 12M18 6L6 18",
   star: "M12 4l2.5 5.2 5.5.8-4 4 1 5.6-5-2.6-5 2.6 1-5.6-4-4 5.5-.8z",
   moon: "M5 7h14v13H5zM5 11h14M9 4v4M15 4v4",
@@ -93,18 +95,40 @@ export function useBack(back: string) {
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--back", back || "var(--page)");
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
+    barsOn(back);
   }, [back]);
 }
+/** The page whose heading was last gone to, and that heading. */
+let arrived = location.pathname, heading: HTMLElement | null = null;
+/**
+ * Names the page after its heading, and goes there when it's another page than before. That's what a browser does by itself when it loads one: without
+ * it a screen reader says nothing, and is left where the link was. Whatever a page puts the cursor in itself stays there.
+ */
+function useHeading(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const h = root.current!.querySelector("h1"), words = h?.textContent?.trim();
+    document.title = words && location.pathname !== (BASE || "/") ? `${words} - ${APP}` : APP;
+    // Its shape while it loads had a heading of its own.
+    const moved = arrived !== location.pathname || (!!heading && !heading.isConnected);
+    arrived = location.pathname;
+    if (!moved || !h || document.activeElement !== document.body) return;
+    heading = h;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  });
+}
+const APP = "Popcornheads";
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, a scene from History's, the Join page's and Make your box's own. */
 export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "scene" | "deco" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
-  const l = of && lookOf(of);
+  const l = of && lookOf(of), root = useRef<HTMLDivElement>(null);
   useBack(l?.page ?? "");
+  useHeading(root);
   return (
-    <div className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
+    <div ref={root} className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
       {DEMO && <DemoBar />}
       {/* Along the bottom of a phone, on the three main screens. Along the top of a wide window, on all of them. */}
       {app && (
@@ -339,9 +363,9 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
 }
 
 /** For what can't be undone: the first tap says what will happen, and the second does it. */
-export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: string; yes: string; no: string; onYes: () => void; main?: boolean }) {
+export function Sure({ ask, warn, yes, no, onYes, main }: { ask: string; warn: string; yes: string; no: string; onYes: () => void; /** It's the main button, "tall" when it's the page's own. */ main?: boolean | "tall" }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button className={main ? "btn main small" : "link"} onClick={() => setOpen(true)}>{ask}</button>;
+  if (!open) return <button className={main ? `btn main ${main === "tall" ? "tall" : "small"}` : "link"} onClick={() => setOpen(true)}>{ask}</button>;
   return (
     <div className="note stack opens">
       <span>{warn}</span>

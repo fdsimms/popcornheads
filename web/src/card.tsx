@@ -58,7 +58,7 @@ export function Idea({ t }: { t: Title }) {
     >
       <Facts
         rows={[
-          ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date yet"}</span>],
+          ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date"}</span>],
           ["Length", lengthText(t)],
           ["On", t.whereOn],
           ["Copies", copies.length > 0 && copies.map((x) => <div key={x}>{x}</div>)],

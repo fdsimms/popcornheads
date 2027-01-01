@@ -51,6 +51,9 @@ paths:
   `notices.ts`). Give a new message whichever it's about. The page is white and the yellow is in pictures, because Gmail's dark mode recolors everything else
   (`mail.ts`, which has the owner's choice).
 - **Notifications come from the group that's open on a device** (`bringPush`, `web/src/push.ts`), so tapping one never opens the wrong group. The others' go to email.
+- **Emails can run out: the plan this app is on sends 100 a day, for everybody together.** So 30 of them are kept for codes, or nobody could sign in (`ResendMailer`, `mail.ts`), and what's nice to know but needs
+  nobody to do anything, such as that somebody joined, is a notification and never an email (`pushOnly`, `tell`). Somebody who can't get a code is told when to try again. What couldn't be sent is tried again for a day,
+  further and further apart (`notices.ts`), unless it was about a night that has begun.
 - **Only the last person in a group can delete it** (`deleteGroup`, `members.ts`), so nobody's History goes with somebody else's tap. A new table goes with its group
   by `ON DELETE CASCADE`, and `server/test/groups.test.ts` says so when something is left behind.
 - **A guest comes for one night and is never in the group** (`server/src/guests.ts`, the owner's choice, 27 December 2026). They get in with that night's
@@ -67,3 +70,4 @@ paths:
   starts signed out and is where notifications work, apart from the iPhone app.
 - **For the group, two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
   button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.
+- **The group's calendar link can be replaced** (Settings, Calendar), because somebody who was removed still has the old one. Everyone has to add the new one after that, so removing somebody only says that it can be done.

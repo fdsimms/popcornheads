@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere, louder } from "../../shared/acting.ts";
+import { AGAIN, CROWD, MOST_STUCK, TOGETHER, type Uproar, actOf, drawnAs, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere, louder } from "../../shared/acting.ts";
 import type { Outfit } from "../../shared/outfit.ts";
 import { AFTER, BEFORE, type Line, MOST_WORDS, moments, toRead } from "../../shared/talk.ts";
 import { TAKES, trickOf } from "../../shared/tricks.ts";
@@ -13,6 +13,9 @@ describe("how something is said", () => {
   it("is in the words", () => {
     const how = (all: string[]) => all.map(actOf);
     expect(how(["WHAT IS THAT", "RUN", "no way!!", "He WHAT?!", "WHY IS THE ICE MACHINE ON"])).toEqual(["shout", null, "shout", "shout", "shout"]);
+    // A laugh in something long is still heard, but the words are drawn like any others, or nobody could read them at a glance.
+    const long = "hahaha who is that guy, he looks exactly like somebody I know";
+    expect([actOf(long), drawnAs(long), drawnAs("Hahahaha stop"), drawnAs("NO WAY DID THEY JUST DO THAT AGAIN TO ALL OF THEM AT ONCE")]).toEqual(["laugh", null, "laugh", "shout"]);
     expect(how(["haha", "Hahahaha stop", "HAHAHA", "bahaha", "lol", "LMAO", "I can't 😂"])).toEqual(Array(7).fill("laugh"));
     expect(how(["aww", "Awwww look at him", "the dog ❤️"])).toEqual(["love", "love", "love"]);
     expect(how(["nooooo", "Sooo good", "whaaaat"])).toEqual(["drawn", "drawn", "drawn"]);

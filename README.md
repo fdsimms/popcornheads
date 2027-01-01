@@ -5,7 +5,7 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
-- **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
+- **Not out**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
   out. Early access counts as out. If the date is missing or wrong, anyone can tap Mark as out or Mark as not out under Edit on its page.
 - **Descriptions**: a show's, game's or movie's description is shown as you add it, and on its page. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.
@@ -13,6 +13,7 @@ come up at every finale: what's next, and when.
   A veto, or two "Rather not"s, takes it off this time, and it stays on the shelf. Nobody sees who voted for what.
 - **The winner** is the idea with more "Want to"s, less "Rather not"s, than every other, as long as somebody wants it. It's picked as soon as the voting ends, and everyone hears right away.
 - **Picking** is for when there's no winner. It goes round the group, a different household each time, and the picker chooses between the ones tied for best. A household is the people who watch in the same room.
+  Nobody has to be waited for longer than a day: after that, anyone who has voted can end the voting, and anyone can skip the turn of somebody who hasn't picked.
 - **The finale**: rate it from 1 to 5. You see the others' ratings once you've given yours.
 - **Nights**: say which ones you can make, and the first that works for everyone gets set. A night for a show also says how many
   episodes it's for.
@@ -30,6 +31,7 @@ come up at every finale: what's next, and when.
   watch later with everyone's words at the right minute, and it's all kept in History to read back.
 - **Roll credits**: when an episode ends, tap Roll credits. It shows your home everything that was said, and rolls the credits of who threw and said the most, with names in each person's
   color and everyone's popcornheads down the sides, who hop when their name goes by. Then it asks what you'd like to see added from that episode, to wear or for the scenery.
+  On a night with more than one episode, the next one is one tap away from there.
 - **Talking about it after**: the chat goes on once it's over, that night or days later. Only people who've finished the episode see any of it, and Now says when there's something new.
 - **Questions**: ask everyone something about what you're watching or playing. You pick what kind it is first: answers you type, a person, two people, yes or
   no, how many, how many minutes in, 3 things off a list, one of you, or everyone's own words. Whoever is closest wins the ones with a number, and everyone
@@ -73,7 +75,7 @@ come up at every finale: what's next, and when.
   everyone's favorite episodes (a heart on as many as you like), how loud each episode got when you watched it here, and its other seasons, to put on the Shelf. You see what anyone thought once you've rated it.
 - **History**: everything you've finished, with everyone's ratings. A show has one card, with a button for each season. Paste a list to
   add years of it at once: each name is looked up, and any that could be more than one thing waits for you to say which. A show with scenery keeps it as it was when
-  you finished, to visit and tap.
+  you finished, to visit and tap. Something finished by mistake can go back on Now until the end of the next day.
 - **Your popcornhead**: pick its body (a box, a tub, a paper bag or a microwave bag), color, pattern, clothes and what color they are, popcorn, face and hat, something for it to hold, and shoes, which come with short legs. There are a few everyday things, and then whatever was
   drawn for a show, like the jungle things for Outlast or the pigeon for Emily in Paris, under a title drawn for that show. Everything else is put away until a show suits it. Save the outfits you like, and put any of them back on later. Only you see the ones you've saved, and they come in
   whatever color your popcornhead is by then. Under Outfits, Share this outfit gives you a short code to send to someone, and Use a code puts on one you were
@@ -164,7 +166,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications in a browser and on the Home Screen. Without both, Settings doesn't offer them there. |
-| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. |
+| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. Links open in the app only with the last one. |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, trailers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `KLIPY_API_KEY` | GIFs in the chat, from [KLIPY](https://partner.klipy.com). Searches go through the server, and phones load the GIFs from KLIPY. Without it, there's no GIF button. |
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Where photos and videos from the chat are kept ("Photos and videos" below). Without the first four, photos are kept beside the database and there's no way to send a video. The region is `auto` unless set. |
@@ -225,6 +227,8 @@ It also buzzes, which a website can't do on an iPhone: when popcorn hits your po
 you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 It has notifications of its own, which you turn on in Settings, Notifications. If you also have the one from Safari on your Home Screen, turn them off in that one, or each comes twice.
+
+A link to the site, in an invite or an email, opens in it. The server needs `APPLE_TEAM_ID` for that (below), and Apple can take a day to notice.
 
 What it doesn't have yet:
 

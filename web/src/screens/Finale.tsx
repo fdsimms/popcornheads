@@ -17,7 +17,7 @@ export function Finale({ of }: { of?: string }) {
   if (!last) {
     return (
       <Page>
-        <Back title="Nothing to rate yet" />
+        <Back title="Nothing to rate" />
         <main><p>When you finish a show or a game, you rate it here.</p></main>
       </Page>
     );
@@ -37,7 +37,7 @@ export function Finale({ of }: { of?: string }) {
           {t.season && <span className="b">Season {t.season}</span>}
           <span role="status">{mine ? (last.rated < people.length ? `${last.rated} of ${people.length} have rated` : "Everyone has rated") : others ? `${others} of ${people.length} have rated. You'll see theirs once you've given yours.` : "You'll see everyone else's rating once you've given yours."}</span>
         </div>
-        <div className={`scores${mine ? " shown" : ""}`} style={{ "--n": people.length > 5 ? Math.ceil(people.length / 2) : people.length } as React.CSSProperties} role="img" aria-label={mine ? people.map((p) => `${name(p.id)}: ${last.ratings[p.id] ?? "not yet"}`).join(", ") : "Ratings are hidden until you give yours"}>
+        <div className={`scores${mine ? " shown" : ""}`} style={{ "--n": people.length > 5 ? Math.ceil(people.length / 2) : people.length } as React.CSSProperties} role="img" aria-label={mine ? people.map((p) => `${name(p.id)}: ${last.ratings[p.id] ?? "not rated"}`).join(", ") : "Ratings are hidden until you give yours"}>
           {people.map((p, i) => {
             const n = last.ratings[p.id];
             return (

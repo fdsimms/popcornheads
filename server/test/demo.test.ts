@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_COOKIE, createApp } from "../src/app.ts";
 import { createDemo, createDemos } from "../src/demo.ts";
+import { memoryFiles } from "../src/files.ts";
 import { getPeople } from "../src/rows.ts";
 import { ASKED, BACK, CHATTER, GUESSED, MISSED, NAMES, NO_IDEA, REACTED, SAID, SINCE, TONIGHT, WONDERS } from "../src/script.ts";
 import { uproars } from "../../shared/acting.ts";
@@ -583,9 +584,29 @@ describe("keeping it apart", () => {
     expect((await ana("GET", "/api/demo/state")).body.error).toContain("The demo is over");
   });
 
+  it("waits while nobody is looking at it, and keeps only so much of what's sent", async () => {
+    const a = await both();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const key = a.demos.start(getPeople(a.db, a.group)[0], { tz: "America/New_York", own_countdown: 0 }), tick = vi.spyOn(a.demos.find(key)!, "tick").mockResolvedValue();
+      const ticks = () => (tick.mockClear(), vi.advanceTimersByTime(1000), tick.mock.calls.length);
+      expect(ticks()).toBe(2);
+      a.go(new Date(a.now().getTime() + 21_000).toISOString());
+      expect(ticks()).toBe(0);
+      a.demos.find(key);
+      expect(ticks()).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+    const files = memoryFiles(10);
+    for (const name of ["a", "b", "c"]) await files.put(name, new Uint8Array(4), "image/jpeg");
+    expect(await Promise.all(["a", "b", "c"].map(async (x) => !!(await files.get(x))))).toEqual([false, true, true]);
+    await files.put("big", new Uint8Array(20), "image/jpeg");
+    expect([!!(await files.get("c")), !!(await files.get("big"))]).toEqual([false, true]);
+  });
   it("doesn't keep more than a few", async () => {
     const a = await both();
-    const keys = Array.from({ length: 21 }, (_, i) => a.demos.start({ ...getPeople(a.db, a.group)[0], id: `person ${i}` }, { tz: "America/New_York", own_countdown: 0 }));
-    expect(keys.map((k) => !!a.demos.find(k))).toEqual([false, ...Array(20).fill(true)]);
+    const keys = Array.from({ length: 7 }, (_, i) => a.demos.start({ ...getPeople(a.db, a.group)[0], id: `person ${i}` }, { tz: "America/New_York", own_countdown: 0 }));
+    expect(keys.map((k) => !!a.demos.find(k))).toEqual([false, ...Array(6).fill(true)]);
   });
 });

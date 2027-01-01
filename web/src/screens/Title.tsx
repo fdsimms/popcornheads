@@ -15,7 +15,7 @@ import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { AboutRow, CopyRow, Counts, Goes, Says, SeasonRow, SureRow, WhereRow } from "../titleRows.tsx";
 import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Sure, kindText, lengthText, title } from "../ui.tsx";
-import { closesText, didWin, dueOn } from "../../../shared/questions.ts";
+import { closesText, didWin, dueOn, lockedText } from "../../../shared/questions.ts";
 import { HowFar, Once } from "./Now.tsx";
 import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
@@ -111,7 +111,7 @@ function ShowQuestions({ t, back, here }: { t: OneTitle; back: string; here: str
   const { s } = useApp();
   const all = s.questions.filter((q) => q.title === t.id), ask = canAsk(s, t), on = !!t.weekly?.asks.length, about = useAboutQuestions(t, back);
   const row = (q: (typeof all)[number]) => {
-    const now = q.answered ? "See what happened" : q.locked ? "Nobody has said what happened yet" : closesText(t.kind, q.locks);
+    const now = q.answered ? "See what happened" : q.locked ? lockedText(q) : closesText(t.kind, q.locks);
     return <Goes key={q.id} to={questionPath(q, here)} mark={q.prize ? ICONS.star : ICONS.ask} head={q.words} now={q.season ? ["The whole season", now] : now} />;
   };
   // The ones that ask themselves are all behind one row, or there'd be more of them every episode.
@@ -155,7 +155,7 @@ function Waiting({ t }: { t: OneTitle }) {
       <Part head="Details">
         <Facts
           rows={[
-            ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date yet"}</span>],
+            ["Out", t.notOut && <span className="b">{t.notOut.on ? dayText(t.notOut.on, s.today) : "No date"}</span>],
             ["Episodes", t.kind === "show" && t.episodes],
             ["Each one", episodeLength(more)],
             ["Length", lengthText(t)],
@@ -179,7 +179,7 @@ function Waiting({ t }: { t: OneTitle }) {
               {t.kind !== "game" && <WhereRow t={t} />}
               <Does head={t.notOut ? "Mark as out" : "Mark as not out"} icon={t.notOut ? ICONS.check : ICONS.moon} disabled={busy} onClick={() => void act(`/titles/${t.id}/out`, { out: !!t.notOut })} />
               {s.keeper && !DEMO && t.kind === "show" && <div><A href={`/drawings/${t.id}`}><Said head="See the art checklist" /><Icon d={ICONS.next} size={20} /></A></div>}
-              {(mine || t.addedBy === null) && <Does head="Remove" icon={ICONS.trash} disabled={busy} onClick={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }} />}
+              {(mine || t.addedBy === null) && <SureRow ask="Remove" warn={`${t.name} comes off the shelf for everyone.`} yes="Remove" no="Keep" onYes={async () => { if (await act(`/titles/${t.id}/remove`)) go("/shelf"); }} />}
             </Rows>
           )}
         </div>
@@ -235,7 +235,7 @@ function Going({ t, here, aside }: { t: OneTitle; here: string; aside: boolean }
             <Rows>
               <SeasonRow t={t} more={more} idea={false} />
               <Counts head="Episodes each time" value={t.perNight} min={1} max={10} path={`/titles/${t.id}/edit`} body={(perNight) => ({ perNight })} />
-              <Counts head="Episodes in the season" value={t.episodes ?? 0} min={Math.max(1, t.watched)} max={200} path={`/titles/${t.id}/edit`} body={(episodes) => ({ episodes })} />
+              <Counts head="Episodes in the season" value={t.episodes} from={t.watched} min={Math.max(1, t.watched)} max={200} path={`/titles/${t.id}/edit`} body={(episodes) => ({ episodes })} />
             </Rows>
           )}
           <Rows>
@@ -276,7 +276,7 @@ function Aside({ t }: { t: OneTitle }) {
 const LONG = 12;
 function Episodes({ t, nameOf, back, aside }: { t: OneTitle; nameOf: (n: number) => string; back: string; aside: boolean }) {
   const { s } = useApp();
-  const last = t.episodes ?? t.watched + t.perNight, night = s.coming.find((n) => n.of.id === t.id && !n.instead), next = night ? dayText(night.on, s.today) : null;
+  const last = t.episodes ?? t.watched + t.perNight, night = s.coming.find((n) => n.of.id === t.id && !n.instead && n.on >= s.today), next = night ? dayText(night.on, s.today) : null;
   const [all, setAll] = useState(last <= LONG);
   if (last < 1) return null;
   const from = all ? 1 : Math.max(1, t.watched - 4), to = all ? last : Math.min(last, t.watched + 4);
@@ -350,6 +350,13 @@ function Finished({ p, here, writing, write }: { p: Past; here: string; writing:
           ]}
         />
       </Part>
+      {p.putBack && (
+        <Sure
+          ask="Put back on Now" yes="Put back" no="Keep in History"
+          warn={`${t.name} goes back on Now${t.kind === "show" ? `, at episode ${p.putBack.watched + 1}` : ""}. Ratings are kept. You'll have to set the next date again.${p.putBack.next ? ` ${p.putBack.next} waits until you've finished this.` : ""}`}
+          onYes={async () => { if (await act(`/past/${t.id}/back`)) go("/"); }}
+        />
+      )}
       <Sure
         ask="Remove from History" yes="Remove" no="Keep"
         warn={`This deletes ${listText(lost)}.${asked.some((q) => q.prize) ? " Prizes people have won stay theirs." : ""} It can't be undone.`}
@@ -369,7 +376,7 @@ function Season({ t, x, here }: { t: OneTitle; x: ShowMore["seasons"][number]; h
       <span className="tight">
         <span className="b">Season {x.number}</span>
         {x.episodes && <span>{x.episodes === 1 ? "1 episode" : `${x.episodes} episodes`}</span>}
-        <span>{x.out ? x.year : x.year ? `Out in ${x.year}` : "Not out yet"}</span>
+        <span>{x.out ? x.year : x.year ? `Out in ${x.year}` : "Not out"}</span>
       </span>
       {x.id ? <A href={titlePath({ id: x.id }, here)} className="btn">{at}</A> : (
         <span className="season-add">

@@ -10,6 +10,7 @@ import { streamSSE } from "hono/streaming";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
+import { APP_ID } from "./apple.ts";
 import * as busy from "./busy.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
@@ -22,7 +23,7 @@ import { createHearing } from "./hearing.ts";
 import * as keys from "./keys.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
-import { type Mailer, codeEmail } from "./mail.ts";
+import { BadAddress, type Mailer, NoneLeft, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
@@ -42,6 +43,7 @@ import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import { GIF_HOSTS, MOST_PHOTO, MOST_VIDEO } from "../../shared/pics.ts";
 import { ID } from "../../shared/talk.ts";
 import * as together from "./together.ts";
+import { BEAT, BEAT_EVERY } from "../../shared/together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { checkBack } from "./back.ts";
@@ -67,6 +69,8 @@ export interface Deps {
   push: PushSender;
   /** The cards on iPhones' Lock Screens. */
   cards: Cards;
+  /** Whose the iPhone app is, as Apple knows them. Without it links open in the browser. */
+  appleTeam?: string;
   /** Where people open the app, with no slash at the end. */
   webUrl: string;
   /** Needed to start a group, so strangers who find the address can't. Null leaves it open, for development. */
@@ -111,6 +115,7 @@ export function createApp(deps: Deps) {
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(20, deps.now);
+  const breaks = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
   const senders = createLimiter(10, deps.now, 60_000);
@@ -178,9 +183,15 @@ export function createApp(deps: Deps) {
   });
   const upTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) });
   // Photos and videos are the only things that are big. Base64 is a third longer than what it holds.
-  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4), video = upTo(MOST_VIDEO);
+  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4);
   const isVideo = (c: Context) => c.req.method === "PUT" && c.req.path.startsWith("/api/video/") && !!files.big;
-  app.use("/api/*", (c, next) => (isVideo(c) ? video : /\/talk\/(photo|video)$/.test(c.req.path) ? photo : small)(c, next));
+  app.use("/api/*", (c, next) => {
+    const film = isVideo(c), big = film || /\/talk\/(photo|video)$/.test(c.req.path);
+    // Before any of it is read.
+    if (big && !known(c)) throw new HttpError(401, "Sign in first.");
+    // A video is counted as it goes by (`VideoCleaner`), because one that doesn't say how big it is would be read into memory here to find out.
+    return film ? next() : (big ? photo : small)(c, next);
+  });
   app.use("/api/*", async (c, next) => {
     // A change has to come from this app's own pages, not a form on another site using someone's cookie.
     if (c.req.method !== "GET") {
@@ -210,8 +221,21 @@ export function createApp(deps: Deps) {
   // ===== Getting in =====
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+  // Apple reads this, and then a link to this address opens in the iPhone app for whoever has it (`associatedDomains`, phone/app.json).
+  app.get("/.well-known/apple-app-site-association", (c) => {
+    if (!deps.appleTeam) return c.json({ applinks: { details: [] } });
+    const not = (path: string) => ({ "/": path, exclude: true });
+    return c.json({ applinks: { details: [{ appIDs: [`${deps.appleTeam}.${APP_ID}`], components: [not("/api/*"), not("/demo"), not("/demo/*"), { "/": "/*" }] }] } });
+  });
   // For a phone to work out how far off its own clock is (offsetFrom, shared/together.ts), so it does as little as it can.
   app.get("/api/clock", (c) => c.json({ now: deps.now().getTime() }));
+  // A page that couldn't be drawn says why (web/src/broken.tsx). It goes in the log and nowhere else. Quoted, so nothing in it can look like another line of that.
+  app.post("/api/broken", async (c) => {
+    if (!breaks.take(caller(c))) return c.json({ ok: true });
+    const b = await body(c), text = (x: unknown, most: number) => (typeof x === "string" ? x.slice(0, most) : "");
+    console.error("A page couldn't be drawn:", JSON.stringify({ page: text(b.page, 200), words: text(b.words, 2000), where: text(b.where, 1000) }));
+    return c.json({ ok: true });
+  });
   app.get("/api/start", (c) => c.json({ needsCode: deps.setupCode !== null }));
   const canStart = (c: Context, setup: unknown) => {
     guard(c, starts);
@@ -234,12 +258,15 @@ export function createApp(deps: Deps) {
       await deps.mailer.send(codeEmail(webUrl, email, newCode(db, email, deps.now()), CODE_MINUTES));
     } catch (e) {
       console.error("Couldn't email a code:", e instanceof Error ? e.message : e);
-      throw new HttpError(502, "Couldn't send an email there. Check the address, then try again in a minute.");
+      if (e instanceof BadAddress) throw new HttpError(502, "Couldn't send an email there. Check the address, then try again.");
+      if (!(e instanceof NoneLeft)) throw new HttpError(502, "Couldn't send the email right now. Try again in a minute.");
+      const hours = e.until && Math.ceil((e.until.getTime() - Date.now()) / 3_600_000);
+      throw new HttpError(503, `This app has sent all the emails it can for now. ${hours ? `Try again in ${hours === 1 ? "an hour" : `${hours} hours`}.` : "Try again tomorrow."}`);
     }
     return c.json({ ok: true });
   });
   app.post("/api/sign-in", async (c) => {
-    const r = members.signIn(db, await body(c), deps.now());
+    const r = members.signIn(db, await body(c), deps.now(), caller(c));
     if (!("keys" in r)) return c.json(r satisfies SignedIn);
     keepIn(c, ...r.keys);
     return c.json({ ok: true } satisfies SignedIn);
@@ -247,13 +274,13 @@ export function createApp(deps: Deps) {
   app.post("/api/groups", async (c) => {
     const b = await body(c);
     canStart(c, b.setup);
-    keepIn(c, members.createGroup(db, b, deps.now()));
+    keepIn(c, members.createGroup(db, b, deps.now(), caller(c)));
     return c.json({ ok: true });
   });
   app.get("/api/join/:code", (c) => c.json(members.joinView(db, c.req.param("code"))));
   app.post("/api/join/:code", async (c) => {
     guard(c, guesses);
-    keepIn(c, members.join(db, c.req.param("code"), await body(c), deps.now()));
+    keepIn(c, members.join(db, c.req.param("code"), await body(c), deps.now(), caller(c)));
     deps.deliver();
     return c.json({ ok: true });
   });
@@ -444,7 +471,7 @@ export function createApp(deps: Deps) {
     if (b.why !== undefined) t.why = act.line(b.why);
     // Asked here and not taken from the page. Searching just asked too, so it's quick, and it's fine without.
     if (t.sourceId && (t.kind === "game" || t.kind === "movie")) {
-      const d = (await sources.details(t.kind, [t.sourceId]).catch(() => null))?.get(t.sourceId);
+      const d = (await Promise.race([sources.details(t.kind, [t.sourceId]).catch(() => null), new Promise<null>((done) => setTimeout(done, 5000, null).unref())]))?.get(t.sourceId);
       if (d) Object.assign(t, { art: t.art ?? d.art, hours: t.kind === "game" ? d.hours : null });
     }
     await colorSoon(t.art);
@@ -501,6 +528,7 @@ export function createApp(deps: Deps) {
     await Promise.all([outSoon(id), backSoon(ctx)]);
   });
   change("/past/:id/remove", (ctx, _b, id) => act.removePast(ctx, id));
+  change("/past/:id/back", (ctx, _b, id) => act.putBack(ctx, id));
 
   // What's on now
   /** After finishing something: looks up what follows it, without holding up the answer. */
@@ -530,7 +558,7 @@ export function createApp(deps: Deps) {
   change("/round/vote", (ctx, b) => act.castVote(ctx, b.title, b.vote));
   change("/round/close", (ctx) => act.closeVote(ctx));
   change("/round/pick", (ctx, b) => act.pick(ctx, b.title));
-  change("/round/pass", (ctx) => act.passTurn(ctx));
+  change("/round/pass", (ctx, b) => act.passTurn(ctx, b.of));
   change("/round/again", (ctx) => act.voteAgain(ctx));
   change("/round/off", (ctx) => act.callOffVote(ctx));
 
@@ -577,9 +605,10 @@ export function createApp(deps: Deps) {
       const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
       // Something every so often keeps the connection from being closed for being quiet, and ends it for someone who isn't in the group anymore.
+      // It's an event of its own, so a page can tell a quiet connection from one that's gone without saying so (`useStream`, web/src/live.ts).
       while (!s.aborted && still(key)) {
-        await s.sleep(20_000);
-        await s.write(": still here\n\n");
+        await s.sleep(BEAT_EVERY);
+        await s.writeSSE({ event: BEAT, data: "1" });
       }
       leave();
     });
@@ -836,12 +865,13 @@ export function createApp(deps: Deps) {
   });
   change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
   change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));
-  change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));
+  change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now, ctx.me!.id));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
   change("/plays-on", (ctx, b) => members.setPlaysOn(db, ctx.group, ctx.me!, b.playsOn));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
+  change("/group/calendar", (ctx) => members.newCalendar(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
   change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b));
   // For somebody who joined before signing in took an email, and is locked out. Everyone else signs in with theirs.
@@ -876,11 +906,13 @@ export function createApp(deps: Deps) {
     members.deleteGroup(c.get("ctx"));
     return c.json({ ok: true });
   });
-  me.post("/sign-out", (c) => {
-    // Out of every group, so a card that's up for any of them goes.
-    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person.group_id);
+  me.post("/sign-out", async (c) => {
+    // Out of every group, so a card that's up for any of them goes, and its notifications stop, whoever they were for.
+    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person);
+    const device = await body(c);
+    for (const p of were) unsubscribe(db, p.id, device);
     keys.signOut(db, getCookie(c, COOKIE));
-    for (const id of new Set(were)) void deps.cards.tell(id).catch(oops);
+    for (const id of new Set(were.map((p) => p.group_id))) void deps.cards.tell(id).catch(oops);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

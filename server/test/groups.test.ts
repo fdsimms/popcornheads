@@ -131,6 +131,16 @@ describe("being in more than one group", () => {
     const link = new URL(/https:\S+\/in\/\S+/.exec(a.mailer.sent[0].text)![0]);
     expect([link.origin, link.searchParams.get("as"), link.searchParams.get("to")]).toEqual([WEB, a.ids.Ben, "/"]);
   });
+  it("stops a device's notifications when it's signed out, whichever group they were for", async () => {
+    const a = await both();
+    await a.Ben.post("/api/switch", { person: a.ids.Ben });
+    await a.Ben.post("/api/push/on", sub);
+    await a.Ben.post("/api/push/on", { iphone: "ab".repeat(32) });
+    await a.Ben.post("/api/switch", { person: a.test });
+    await a.Ben.call("POST", "/api/sign-out", { endpoint: sub.endpoint });
+    expect(a.db.prepare("SELECT endpoint FROM push_devices").all()).toEqual([]);
+    expect(a.db.prepare("SELECT token FROM iphones").all()).toHaveLength(1);
+  });
   it("has nothing to switch to for a guest, and signing in leaves the guest behind", async () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, to: "now" });

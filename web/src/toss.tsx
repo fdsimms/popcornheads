@@ -192,7 +192,7 @@ export class Stage {
   private frame = 0;
   private covered = false;
   private last = 0;
-  private timers: number[] = [];
+  private timers = new Set<number>();
 
   /** Listens to the page. Answers how to stop. */
   open() {
@@ -700,7 +700,8 @@ export class Stage {
   // ===== Hits =====
 
   private later(ms: number, what: () => void) {
-    this.timers.push(window.setTimeout(what, ms));
+    const t = window.setTimeout(() => (this.timers.delete(t), what()), ms);
+    this.timers.add(t);
   }
   /** Throws what they were hit with at one of their own boxes, then calls `after` with what each was, unless nothing moves. `from` is the popcorn of whoever threw each. */
   pelt(key: string, from: Flavor[], after: () => void) {

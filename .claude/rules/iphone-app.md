@@ -29,3 +29,8 @@ paths:
 - **The iPhone app has notifications of its own** (the owner's choice, 27 December 2026, over only having them on the Home Screen). They go through Apple (`notify`, `apple.ts`), and a device is an address in `iphones`
   instead of a row in `push_devices`. `pushTo` (`notices.ts`) sends to both kinds, so nothing else has to know which somebody has. The page one opens goes in `body`, beside `aps`, because that's the only part Expo hands over.
   Whether they're on is kept by the site (`popcornheads-push-app`, `web/src/push.ts`), because iOS goes on allowing them after somebody turns them off in Settings here. The app says that it can show them with `popcornheadsNotifies`.
+- **Looking at another of your groups leaves tonight's card up** (`useCardOnPhone`, `web/src/phone.ts`): the site keeps who it was for, and only takes down its own.
+- **The clock and the battery go with the color at the top of the page** (`barsOn`, `web/src/phone.ts`), once the app says that it can color them (`popcornheadsBars`).
+- **Links to the site open in the app for whoever has it**, apart from the demo and `/api`. Apple reads which from the server (`/.well-known/apple-app-site-association`, `app.ts`), which needs `APPLE_TEAM_ID`, and the app names
+  the site in `associatedDomains` (`phone/app.json`). So a link that has to open in a browser goes on that list.
+- **iOS can take the page out of memory in the background, and only says so after a notification was tapped.** So the app keeps the page that was asked for until one has loaded (`wanted`, `phone/App.tsx`).

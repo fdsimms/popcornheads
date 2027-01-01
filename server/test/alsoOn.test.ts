@@ -200,6 +200,41 @@ describe("when one that's waiting is back", () => {
     await checkBack(a.db, a.sources, a.now);
     expect(said()).toBe(1);
   });
+  /** One that's on every Thursday, and they've seen every episode so far. */
+  async function everyWeek() {
+    const a = await setup(), real = facts("silo");
+    const episodes = Array.from({ length: 18 }, (_, i) => ({ number: i + 1, name: "", on: new Date(Date.UTC(2026, 9, 1 + i * 7)).toISOString().slice(0, 10) }));
+    a.sources.shows.set("1", { ...real, id: "1", seasons: [{ ...real.seasons[0], number: 1, episodes }] });
+    await a.Ana.post("/api/titles", show("Moss", { watched: 2 }));
+    const s = await a.Ana.post("/api/titles", show("Low Tide", { watched: 9, source: "tvmaze", sourceId: "1" }));
+    return { a, id: s.aside[0].id, next: episodes[9].on };
+  }
+  it("isn't said of something that's on every week", async () => {
+    const { a, next } = await everyWeek();
+    expect((await a.Ana.state()).aside[0].back).toBe(next);
+    a.go(`${next}T20:00:00Z`);
+    await checkBack(a.db, a.sources, a.now);
+    expect(a.told("Ben")).not.toContain("Low Tide is back");
+    expect((await a.Ana.state()).aside[0]).not.toHaveProperty("hiatus");
+  });
+  it("doesn't end a break from something that's on every week", async () => {
+    const { a, id, next } = await everyWeek();
+    await a.Ana.post("/api/break", { title: id });
+    a.go(`${next}T20:00:00Z`);
+    await checkBack(a.db, a.sources, a.now);
+    expect((await a.Ana.state()).aside[0]).toMatchObject({ hiatus: true, back: null });
+  });
+  it("can be given another break after that", async () => {
+    const { a, id } = await waiting();
+    await a.Ana.post("/api/break");
+    a.go("2027-02-05T15:00:00Z");
+    await checkBack(a.db, a.sources, a.now);
+    expect((await a.Ana.state()).aside[0]).not.toHaveProperty("hiatus");
+    await a.Ana.post("/api/break", { title: id });
+    a.go("2027-02-06T15:00:00Z");
+    await checkBack(a.db, a.sources, a.now);
+    expect((await a.Ana.state()).aside[0]).toMatchObject({ hiatus: true });
+  });
   it("goes by what somebody said when there's no date", async () => {
     const { a, id } = await waiting();
     a.sources.down = true;

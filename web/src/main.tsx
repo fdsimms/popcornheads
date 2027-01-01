@@ -5,11 +5,12 @@ import "@fontsource/bagel-fat-one/latin-400.css";
 import "@fontsource/bagel-fat-one/latin-ext-400.css";
 import "./styles.css";
 import { AppState, useApp } from "./app.tsx";
+import { Unbroken } from "./broken.tsx";
 import { useBringPush } from "./groups.tsx";
 import { useIcon } from "./homeScreen.tsx";
 import { DEMO, go, inside, useAddress } from "./route.tsx";
 import { Shared } from "./popcorn.tsx";
-import { openFromPhone } from "./phone.ts";
+import { keepPictures, openFromPhone } from "./phone.ts";
 import { registerWorker, useRead } from "./push.ts";
 import { FirstWait } from "./waiting.tsx";
 import { Welcome } from "./welcome.tsx";
@@ -83,7 +84,7 @@ function Inside({ address }: { address: string }) {
   return first === "" ? <Now />
     : first === "shelf" ? <Shelf />
     : first === "new" ? (second ? <Suggested key={second} id={second} /> : <Suggestions />)
-    : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
+    : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} night={searchParams.get("night")} />
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />
     : first === "race" ? <Race />
@@ -113,4 +114,5 @@ function Lost() {
 
 registerWorker();
 openFromPhone();
-createRoot(document.getElementById("root")!).render(<StrictMode><Shared /><Screen /><Welcome /></StrictMode>);
+keepPictures();
+createRoot(document.getElementById("root")!).render(<StrictMode><Unbroken><Shared /><Screen /><Welcome /></Unbroken></StrictMode>);

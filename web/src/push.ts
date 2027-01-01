@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { ApiError, api } from "./api.ts";
 import { useShown } from "./live.ts";
-import { app, appNotifies, askApple, readInApp } from "./phone.ts";
-import { DEMO } from "./route.tsx";
+import { app, appNotifies, askApple, iphone, readInApp } from "./phone.ts";
+import { DEMO, goFresh, inside } from "./route.tsx";
 import type { State } from "../../shared/types.ts";
 
 // Notifications on this device. In a browser they need the service worker (public/sw.js), so only the built app has them, and a browser that
@@ -13,9 +13,18 @@ const browserCan = () => built() && "PushManager" in window && "Notification" in
 /** Whether this device can have them, from this server. */
 export const canPush = (s: Pick<State, "pushKey" | "pushApp">) => (app ? s.pushApp && appNotifies : !!s.pushKey && browserCan());
 /** An iPhone or iPad in the browser, where adding it to the Home Screen is what's missing. */
-export const needsHomeScreen = () => !browserCan() && /iPhone|iPad/.test(navigator.userAgent);
+export const needsHomeScreen = () => !browserCan() && iphone();
 
+/** A notification that's tapped while the app is open only goes to its page. Loading it again would lose what's being typed. */
+function openFromWorker(e: MessageEvent) {
+  const to = new URL(String((e.data as { go?: string } | null)?.go), location.origin);
+  // The worker opens it itself when this doesn't answer.
+  if (DEMO || to.origin !== location.origin || !e.ports[0]) return;
+  e.ports[0].postMessage(true);
+  goFresh(inside(to.pathname + to.search));
+}
 export function registerWorker() {
+  if (built()) navigator.serviceWorker.addEventListener("message", openFromWorker);
   if (built()) addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
@@ -38,6 +47,8 @@ const remember = (key: string, what: string | null) => {
     // Not allowed. They're only brought along again the next time.
   }
 };
+/** They're brought again once a day, in case the server doesn't have this device anymore and it still says that they're on. */
+const today = () => new Date().toDateString().replace(/ /g, "-");
 const FAILED = "Couldn't turn on notifications. Check your internet connection, then try again.";
 async function address(ask: boolean): Promise<string | null> {
   const at = await askApple(ask);
@@ -45,7 +56,8 @@ async function address(ask: boolean): Promise<string | null> {
   return at;
 }
 
-const current = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+/** Null without a service worker. `ready` would wait for one forever. */
+const current = async () => (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null;
 export async function pushOnHere(): Promise<boolean> {
   if (app) return appNotifies && !!read(APP_HAS) && !!(await address(false));
   return browserCan() && Notification.permission === "granted" && !!(await current());
@@ -61,14 +73,17 @@ export async function bringPush(personId: string) {
   if (app) {
     if (!(await pushOnHere())) return;
     // Apple can give a phone another address, after an update for one.
-    const at = (await address(false))!, now = `${personId} ${at}`;
+    const at = (await address(false))!, now = `${personId} ${at} ${today()}`;
     if (read(APP_HAS) === now) return;
     await api<State>("POST", "/push/on", { iphone: at });
     return remember(APP_HAS, now);
   }
-  if (read(HAS) === personId || !(await pushOnHere())) return;
-  await api<State>("POST", "/push/on", (await current())!.toJSON());
-  remember(HAS, personId);
+  if (!(await pushOnHere())) return;
+  // A browser can change its address too, and then the server only has one that goes nowhere.
+  const sub = (await current())!, now = `${personId} ${sub.endpoint} ${today()}`;
+  if (read(HAS) === now) return;
+  await api<State>("POST", "/push/on", sub.toJSON());
+  remember(HAS, now);
 }
 
 /** False when they said no, now or before. */
@@ -87,18 +102,25 @@ export async function turnOnPush(key: string | null): Promise<boolean> {
   remember(HAS, null);
   return true;
 }
-/** Does nothing where they aren't on. */
-export async function turnOffPush() {
+/** Where this device gets them, for the server to forget. Empty where they aren't on. */
+export async function pushAddress(): Promise<{ iphone?: string; endpoint?: string }> {
   if (app) {
     const at = read(APP_HAS)?.split(" ")[1];
-    if (at) await api<State>("POST", "/push/off", { iphone: at });
-    return remember(APP_HAS, null);
+    return at ? { iphone: at } : {};
   }
-  const sub = browserCan() ? await current() : null;
-  if (!sub) return;
-  await api<State>("POST", "/push/off", { endpoint: sub.endpoint });
-  remember(HAS, null);
-  await sub.unsubscribe();
+  const sub = browserCan() ? await current().catch(() => null) : null;
+  return sub ? { endpoint: sub.endpoint } : {};
+}
+/** Once the server has. */
+export async function forgetPush() {
+  remember(app ? APP_HAS : HAS, null);
+  if (!app && browserCan()) await current().then((sub) => sub?.unsubscribe()).catch(() => {});
+}
+/** Does nothing where they aren't on. */
+export async function turnOffPush() {
+  const at = await pushAddress();
+  if (at.iphone || at.endpoint) await api<State>("POST", "/push/off", at);
+  await forgetPush();
 }
 
 /** Takes away the notifications that lead to the page that's showing, as Messages does with what's been read. */

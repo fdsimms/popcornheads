@@ -2,11 +2,11 @@ import { newId, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { count, words } from "./actions.ts";
 import { type Ctx, contextFor, everyone, others, tell } from "./context.ts";
-import { type On, placesIn, savePlace } from "./places.ts";
+import { type On, doneWith, placesIn, savePlace } from "./places.ts";
 import { giveOut, wonIt } from "./prizes.ts";
 import { weeklyFor } from "./weekly.ts";
 import { type TitleRow, booked, getTitle, nightsIn, perNightOn } from "./rows.ts";
-import { begun, doneWith, linesIn } from "./talk.ts";
+import { begun, linesIn } from "./talk.ts";
 import { instantOf } from "./time.ts";
 import { topTalker, topThrower } from "../../shared/credits.ts";
 import { MOST_SAID, MOST_THROWN, howTo, isKind } from "../../shared/kinds.ts";
@@ -139,6 +139,16 @@ function behindOn(ctx: Ctx, t: TitleRow, to: number): number | null {
   return null;
 }
 
+/**
+ * While something is on for me, that somebody has said when a thing in it happens tells me that it has, or that it's about to. So to me nobody has,
+ * until my own TV gets to the end, or I've asked to know.
+ */
+const keptQuiet = (ctx: Ctx, t: TitleRow, q: QuestionRow, mine: GuessRow | undefined): boolean => {
+  if (q.kind !== "when" || q.answer === null || mine?.opened) return false;
+  const on = onOf(t, q.locks), places = placesIn(ctx.db, on), place = places.get(ctx.me!.id);
+  return !!place && begun(place, ctx.now.getTime()) && !doneWith(ctx, on, places);
+};
+
 /** Whether I've seen everything up to an episode, as far as the app knows. */
 export const hasSeen = (ctx: Ctx, t: TitleRow, n: number) => (t.status === "done" || reached(ctx, t) >= n) && behindOn(ctx, t, n) === null;
 /**
@@ -251,7 +261,7 @@ export function guess(ctx: Ctx, id: string, b: Record<string, unknown>) {
 export function mark(ctx: Ctx, id: string, b: Record<string, unknown>) {
   const { q, t } = find(ctx, id), me = ctx.me!.id;
   if (q.kind !== "when") throw new HttpError(409, "That question isn't about when something happens.");
-  if (q.answer !== null) throw new HttpError(409, "Somebody has already said when it happened.");
+  if (q.answer !== null && !keptQuiet(ctx, t, q, guessesTo(ctx, id).find((g) => g.person_id === me))) throw new HttpError(409, "Somebody has already said when it happened.");
   const place = placesIn(ctx.db, onOf(t, q.locks)).get(me), now = ctx.now.getTime();
   if (b.off !== true && (!place || !begun(place, now))) throw new HttpError(409, "It isn't on for you right now.");
   const minute = b.off === true ? null : Math.min(MOST_MINUTES, Math.floor(tvAt(place!, now) / 60_000));
@@ -389,14 +399,15 @@ export function questionsFor(ctx: Ctx): { questions: Question[]; later: { title:
     const to = begunTo(ctx, t), mineTo = reached(ctx, t);
     let held: number | null = null;
     const rows = rowsFor(ctx, t.id), weekly = weeklyFor(ctx, rows);
-    for (const q of rows) {
-      if (waits(ctx, t, q)) {
-        held = Math.max(held ?? 0, q.asked_after);
+    for (const row of rows) {
+      if (waits(ctx, t, row)) {
+        held = Math.max(held ?? 0, row.asked_after);
         continue;
       }
       // There's nothing it could show to type in.
-      if (ctx.before && q.kind === "own") continue;
-      const guesses = guessesTo(ctx, q.id).filter((g) => people.has(g.person_id)), mine = guesses.find((g) => g.person_id === me);
+      if (ctx.before && row.kind === "own") continue;
+      const guesses = guessesTo(ctx, row.id).filter((g) => people.has(g.person_id)), mine = guesses.find((g) => g.person_id === me);
+      const q = keptQuiet(ctx, t, row, mine) ? { ...row, answer: null } : row;
       const locked = to >= q.locks, opened = q.answer !== null && !!mine?.opened;
       const behind = behindOn(ctx, t, q.answer === null ? q.locks - 1 : q.answered_after!);
       const made = guesses.filter((g) => g.picks !== null);

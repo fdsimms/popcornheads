@@ -30,7 +30,9 @@ function event(group: GroupRow, n: Row, now: Date, webUrl: string): string[] {
   const what = n.instead ? "" : n.state === "set" ? whatOn(n.t, n) : "";
   return [
     "BEGIN:VEVENT",
-    `UID:${n.id}@popcornheads`,
+    `UID:${n.calendar_id ?? n.id}@popcornheads`,
+    // A calendar that already has one by that name takes the newer of the two.
+    `SEQUENCE:${Math.floor(now.getTime() / 1000)}`,
     `DTSTAMP:${stamp(now)}`,
     `DTSTART:${stamp(start)}`,
     `DTEND:${stamp(new Date(start.getTime() + group.night_minutes * 60_000))}`,

@@ -59,6 +59,10 @@ export const hasCome = (date: string | null, today: string): boolean => {
 
 // ===== The vote =====
 
+/** How long everyone waits for one person before anybody can go ahead without them, in milliseconds (the owner's choice, 1 January 2027, over only the picker ever being able to). */
+const PATIENCE = 24 * 3_600_000;
+export const waitedEnough = (since: string, now: Date) => now.getTime() - new Date(since).getTime() >= PATIENCE;
+
 /** How many people have to "rather not" before something is off the list. A veto needs only one. */
 export const RATHER_NOTS = 2;
 
@@ -167,6 +171,9 @@ export const picksInstead = (n: Pick<Night, "answers">, personId: string) => n.a
 
 /** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
 export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
+interface SetFor { of: string; on: string; at: string }
+/** Whether setting a night takes one that was set already away: the one before for the same thing, unless that's for something else now, and whatever else there is that day at that time. One that has begun always stays. */
+export const takesAway = (n: SetFor, x: SetFor & { instead: boolean }): boolean => (x.of === n.of && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at));
 /** The ideas a vote would be on: everything on the shelf that's out, and isn't set for a night already. */
 export const upForVote = (s: Pick<State, "shelf" | "coming">): Title[] => s.shelf.filter((t) => !t.notOut && !nightFor(s.coming, t.id));
 /** What's on: the pinned one, and everything else that isn't on hiatus. */
@@ -294,10 +301,10 @@ export const FIRST_TIME = "20:30";
 /** The seven days to choose from, starting `soonest` days from now. No group has a usual night, so every day of the week is in it. */
 export const comingDays = (today: string, soonest: number) => Array.from({ length: 7 }, (_, i) => addDays(today, soonest + i));
 
-/** The first night everybody can make, once all of them have answered. */
+/** The first night everybody can make. It doesn't wait for answers about later ones, only for whether everyone can make an earlier one. */
 export function firstThatWorks<T extends Pick<Night, "on" | "at" | "answers">>(nights: T[], peopleIds: string[]): T | null {
-  const good = nights.filter((n) => peopleIds.every((id) => n.answers[id] === true));
-  return good.sort((a, b) => (a.on + a.at).localeCompare(b.on + b.at))[0] ?? null;
+  const open = nights.filter((n) => peopleIds.every((id) => n.answers[id] !== false)).sort((a, b) => (a.on + a.at).localeCompare(b.on + b.at))[0];
+  return open && peopleIds.every((id) => open.answers[id]) ? open : null;
 }
 
 // ===== New seasons and sequels =====

@@ -7,19 +7,40 @@ export interface Email {
   html: string;
   /** A calendar event to attach. */
   ics?: string;
+  /** What this one is, for one that's tried again later, so it can't arrive twice. */
+  key?: string;
+  /** Somebody is waiting for it to sign in, so it can use what's kept of the day's emails. */
+  code?: true;
 }
 export interface Mailer {
   /** False when there's nothing to send with. Nobody can sign in then, so asking for a code says so. */
   ready: boolean;
   send(email: Email): Promise<void>;
 }
+/** No more emails can go out until `until`. That's null when nobody can say. */
+export class NoneLeft extends Error {
+  until: Date | null;
+  constructor(message: string, until: Date | null) {
+    super(message);
+    this.until = until;
+  }
+}
+/** There's something wrong with the address, so trying again won't help. */
+export class BadAddress extends Error {}
 
 /** How far apart emails go, so many at once stay under the 10 requests a second Resend takes from one account. */
 const GAP_MS = 125;
 /** Tries for an email Resend didn't answer about, or had a problem with. */
 const TRIES = 3;
-/** The longest one waits for Resend to take more. Told to wait longer than this, the day's limit is probably used up. */
+/** The longest one waits for Resend to take more. */
 const LONGEST_WAIT_MS = 60_000;
+/**
+ * Resend's free plan sends 100 emails a day, counted from midnight UTC, for everything in one account. This many are kept for codes, or a busy
+ * evening's messages would leave nobody able to sign in until the next day.
+ */
+const FREE_A_DAY = 100;
+const KEPT_FOR_CODES = 30;
+const A_DAY = 86_400_000;
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
@@ -33,6 +54,8 @@ export class ResendMailer implements Mailer {
   from: string;
   line: Promise<void> = Promise.resolve();
   nextAt = 0;
+  /** How many have gone out today, by Resend's own count. It only says so on the free plan, so on any other this stays at none. */
+  used = { day: 0, n: 0 };
   constructor(apiKey: string, from: string) {
     this.apiKey = apiKey;
     this.from = from;
@@ -46,9 +69,10 @@ export class ResendMailer implements Mailer {
     return this.line;
   }
   async send(email: Email) {
-    const started = Date.now();
+    const started = Date.now(), today = () => Math.floor(Date.now() / A_DAY), tomorrow = () => new Date((today() + 1) * A_DAY);
+    if (!email.code && this.used.day === today() && this.used.n >= FREE_A_DAY - KEPT_FOR_CODES) throw new NoneLeft("The rest of today's emails are kept for codes", tomorrow());
     // The same for every try, so one that went out before its answer was lost isn't sent twice.
-    const key = randomUUID();
+    const key = email.key ?? randomUUID();
     let tries = 0;
     for (;;) {
       await this.turn();
@@ -72,15 +96,25 @@ export class ResendMailer implements Mailer {
         await sleep(tries * 1000);
         continue;
       }
+      const used = Number.parseInt(res.headers.get("x-resend-daily-quota") ?? "", 10);
+      if (used >= 0) this.used = { day: today(), n: used };
       if (res.ok) return;
-      const problem = new Error(`Resend answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      const said = (await res.text()).slice(0, 300), problem = new Error(`Resend answered ${res.status}: ${said}`);
+      if (said.includes("daily_quota_exceeded")) {
+        this.used = { day: today(), n: FREE_A_DAY };
+        throw new NoneLeft(problem.message, tomorrow());
+      }
+      if (said.includes("monthly_quota_exceeded")) throw new NoneLeft(problem.message, null);
+      // An earlier try got there after all. The link in this one is newer, so it isn't the same email to Resend, and the one they have works.
+      if (said.includes("invalid_idempotent_request")) return;
+      if (res.status === 422) throw new BadAddress(problem.message);
       if (res.status === 429) {
         // Too many: everyone in line waits, or they'd be refused too.
         const wait = (Number(res.headers.get("retry-after")) || 1) * 1000;
         if (Date.now() + wait - started > LONGEST_WAIT_MS) throw problem;
         this.nextAt = Math.max(this.nextAt, Date.now() + wait);
       } else {
-        if (res.status < 500 || ++tries >= TRIES) throw problem;
+        if ((res.status < 500 && !said.includes("concurrent_idempotent_requests")) || ++tries >= TRIES) throw problem;
         await sleep(tries * 1000);
       }
     }
@@ -161,7 +195,7 @@ const stub = (t: Ticket) => {
 const unsaid = (body: string, subject: string) => (body.startsWith(`${subject}. `) ? body.slice(subject.length + 2) : body.replace(`. ${subject}. `, ". "));
 
 /** One heading, one line and one button, written once and made into a plain and an HTML version. `off` is where to turn emails off. */
-export function compose(web: string, to: string, group: string, e: { subject: string; body: string; button: string; href: string; off: string; ics?: string; ticket?: Ticket; heading?: string; short?: string }): Email {
+export function compose(web: string, to: string, group: string, e: { subject: string; body: string; button: string; href: string; off: string; ics?: string; key?: string; ticket?: Ticket; heading?: string; short?: string }): Email {
   const note = "This link signs you in, so don't forward it.";
   const said = e.short ?? unsaid(e.body, e.subject);
   const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:${C.muted};text-decoration:underline">${text}</a>`;
@@ -171,6 +205,7 @@ export function compose(web: string, to: string, group: string, e: { subject: st
     to,
     subject: e.subject,
     ics: e.ics,
+    key: e.key,
     text: [e.body, `${e.button}:\n${e.href}`, note, `Turn off these emails:\n${e.off}`, `--\n${group}`].join("\n\n"),
     html: page(web, wide ? "strip" : "banner", group, e.heading ?? e.subject, [
       e.ticket ? stub(e.ticket) : "",
@@ -192,6 +227,7 @@ export function codeEmail(web: string, to: string, code: string, minutes: number
   return {
     to,
     subject,
+    code: true,
     text: [`Your code is ${code}`, body, note, "--\nPopcornheads"].join("\n\n"),
     html: page(web, "strip", null, "Your code", [
       `<p class="ink soft" style="margin:0 0 18px;padding:18px 0;border-radius:14px;background:${C.soft};text-align:center;font:800 40px/1.1 ${FONT};letter-spacing:6px;color:${C.ink}">${code}</p>`,

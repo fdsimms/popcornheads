@@ -117,10 +117,10 @@ function addPerson(db: DB, groupId: string, email: string, b: Record<string, unk
 /** What a group is called when whoever starts it doesn't say. */
 const FIRST_NAME = "Popcornheads";
 /** Starts a group with only whoever is starting it in it. Everyone else adds themselves. Answers their device's key. */
-export function createGroup(db: DB, b: Record<string, unknown>, now: Date): string {
+export function createGroup(db: DB, b: Record<string, unknown>, now: Date, by: string): string {
   if (!isZone(b.tz)) throw new HttpError(400, "Pick a time zone.");
   const email = emailOf(b.email);
-  checkCode(db, email, b.emailCode, now);
+  checkCode(db, email, b.emailCode, now, by);
   const name = typeof b.group === "string" && b.group.trim() ? words(b.group, "a name for the group", 40) : FIRST_NAME;
   return tx(db, () => {
     const id = newId();
@@ -164,11 +164,11 @@ export function mayGetCode(db: DB, email: string, invite: unknown) {
 /**
  * Signs in whoever has that email, once they've given its code. With an invite, somebody who isn't in that group yet is told to
  * add themselves. One email can be in more than one group, and then the answer is who they could be, for them to say. The device
- * is signed in to all of them, because the code is for the email, and the first key is for the one they said.
+ * is signed in to all of them, because the code is for the email, and the first key is for the one they said. `by` is the internet connection it came from.
  */
-export function signIn(db: DB, b: Record<string, unknown>, now: Date): { keys: string[] } | Exclude<SignedIn, { ok: true }> {
+export function signIn(db: DB, b: Record<string, unknown>, now: Date, by: string): { keys: string[] } | Exclude<SignedIn, { ok: true }> {
   const email = emailOf(b.email);
-  checkCode(db, email, b.emailCode, now);
+  checkCode(db, email, b.emailCode, now, by);
   const invited = typeof b.invite === "string" ? groupWith(db, b.invite).id : null;
   const all = withEmail(db, email);
   const who = all.filter((p) => !invited || p.group_id === invited);
@@ -186,9 +186,9 @@ export function signIn(db: DB, b: Record<string, unknown>, now: Date): { keys: s
 }
 
 /** Adds whoever opened the invite, and tells everyone else, since anyone who has the link can do this. Answers their device's key. */
-export function join(db: DB, code: string, b: Record<string, unknown>, now: Date): string {
+export function join(db: DB, code: string, b: Record<string, unknown>, now: Date, by: string): string {
   const email = emailOf(b.email);
-  checkCode(db, email, b.emailCode, now);
+  checkCode(db, email, b.emailCode, now, by);
   return tx(db, () => {
     const g = groupWith(db, code);
     const id = addPerson(db, g.id, email, b, now);
@@ -196,6 +196,7 @@ export function join(db: DB, code: string, b: Record<string, unknown>, now: Date
     const ctx = contextFor(db, g.id, p, now);
     tell(ctx, others(ctx), {
       about: `joined:${id}`,
+      pushOnly: true,
       subject: `${p.name} joined`,
       body: `${p.name} joined. If you don't know who that is, you can remove them in Settings.`,
       button: "See who's in it",
@@ -261,6 +262,8 @@ export function setPlaysOn(db: DB, group: GroupRow, me: PersonRow, value: unknow
   all[me.household] = PLAY_ON.filter((x) => value.includes(x));
   saveHomes(db, group.id, "plays_on", all);
 }
+/** Everyone with the old link stops getting dates, whoever has left the group included. */
+export const newCalendar = (db: DB, groupId: string) => db.prepare("UPDATE groups SET calendar_key = ? WHERE id = ?").run(newKey(), groupId);
 export const newInvite = (db: DB, groupId: string) => db.prepare("UPDATE groups SET invite_code = ? WHERE id = ?").run(newKey(), groupId);
 
 export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {
@@ -293,9 +296,9 @@ export function emailIsFree(db: DB, me: PersonRow, email: string) {
   if (getPeople(db, me.group_id).some((p) => p.id !== me.id && p.email === email)) throw new HttpError(409, EMAIL_TAKEN);
 }
 /** Adds or changes the email they sign in with, once it has given its code. */
-export function setEmail(db: DB, me: PersonRow, b: Record<string, unknown>, now: Date) {
+export function setEmail(db: DB, me: PersonRow, b: Record<string, unknown>, now: Date, by: string) {
   const email = emailOf(b.email);
-  checkCode(db, email, b.emailCode, now);
+  checkCode(db, email, b.emailCode, now, by);
   emailIsFree(db, me, email);
   tx(db, () => {
     db.prepare("UPDATE people SET email = ? WHERE id = ?").run(email, me.id);
