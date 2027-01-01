@@ -1,6 +1,6 @@
 import { useComings } from "./comings.ts";
 import { useAttach } from "./attach.tsx";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Replying } from "./answers.tsx";
 import { useApp } from "./app.tsx";
 import { keepTyping, stopTyping, useKeyboard } from "./keyboard.ts";
@@ -77,12 +77,26 @@ export function Say({ talk, onFocus }: { talk: Talk; onFocus?: () => void }) {
   );
 }
 
+/** What's typed as a guess and not sealed, and what it's for. */
+let typed = { of: "", words: "" };
+const guessOn = (t: Title, episode: number | null) => `${t.id} ${episode}`;
+/** The countdown takes the place of the form, so what's typed in it is sealed then. */
+export function useSealTyped(t: Title, episode: number | null, talk: Talk, counting: boolean) {
+  const { say } = useApp(), of = guessOn(t, episode);
+  useEffect(() => {
+    if (!counting || typed.of !== of || !typed.words.trim()) return;
+    const { words } = typed;
+    typed = { of: "", words: "" };
+    void talk.send("guess", { words }).then((ok) => ok && say("Your guess is sealed."));
+  }, [counting, of]);
+}
 /** Before it starts. Nobody sees what anyone guessed until they've seen it themselves. */
 export function Guess({ t, episode, talk }: { t: Title; episode: number | null; talk: Talk }) {
   const { s, name, person } = useApp();
-  const mine = talk.guesses[s.me.id];
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
+  const mine = talk.guesses[s.me.id], of = guessOn(t, episode);
+  const [text, write] = useState(typed.of === of ? typed.words : "");
+  const [open, setOpen] = useState(!!text);
+  const setText = (words: string) => (write(words), void (typed = { of, words }));
   const others = talk.sealed.filter((id) => id !== s.me.id && person(id));
   const already = others.length > 0 && <p>{listText(others.map(name))} {others.length === 1 ? "has" : "have"} sealed one.</p>;
   if (mine && !open) {
@@ -97,7 +111,9 @@ export function Guess({ t, episode, talk }: { t: Title; episode: number | null; 
     );
   }
   const seal = async () => {
-    if (text.trim() && (await talk.send("guess", { words: text }))) setOpen(false);
+    if (!text.trim() || !(await talk.send("guess", { words: text }))) return;
+    setOpen(false);
+    setText("");
   };
   return (
     <form className="note stack" onSubmit={(e) => (e.preventDefault(), void seal())}>

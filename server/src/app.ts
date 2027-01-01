@@ -10,6 +10,7 @@ import { streamSSE } from "hono/streaming";
 import { type DB, hash } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import * as act from "./actions.ts";
+import { APP_ID } from "./apple.ts";
 import * as busy from "./busy.ts";
 import { CODE_MINUTES, emailOf, newCode } from "./codes.ts";
 import { type Ctx, contextFor } from "./context.ts";
@@ -68,6 +69,8 @@ export interface Deps {
   push: PushSender;
   /** The cards on iPhones' Lock Screens. */
   cards: Cards;
+  /** Whose the iPhone app is, as Apple knows them. Without it links open in the browser. */
+  appleTeam?: string;
   /** Where people open the app, with no slash at the end. */
   webUrl: string;
   /** Needed to start a group, so strangers who find the address can't. Null leaves it open, for development. */
@@ -218,6 +221,12 @@ export function createApp(deps: Deps) {
   // ===== Getting in =====
 
   app.get("/api/health", (c) => c.json({ ok: true }));
+  // Apple reads this, and then a link to this address opens in the iPhone app for whoever has it (`associatedDomains`, phone/app.json).
+  app.get("/.well-known/apple-app-site-association", (c) => {
+    if (!deps.appleTeam) return c.json({ applinks: { details: [] } });
+    const not = (path: string) => ({ "/": path, exclude: true });
+    return c.json({ applinks: { details: [{ appIDs: [`${deps.appleTeam}.${APP_ID}`], components: [not("/api/*"), not("/demo"), not("/demo/*"), { "/": "/*" }] }] } });
+  });
   // For a phone to work out how far off its own clock is (offsetFrom, shared/together.ts), so it does as little as it can.
   app.get("/api/clock", (c) => c.json({ now: deps.now().getTime() }));
   // A page that couldn't be drawn says why (web/src/broken.tsx). It goes in the log and nowhere else. Quoted, so nothing in it can look like another line of that.

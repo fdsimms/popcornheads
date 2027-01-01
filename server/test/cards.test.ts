@@ -392,6 +392,12 @@ describe("Apple's side", () => {
 });
 
 describe("the iPhone app", () => {
+  it("opens links to the site, but not the demo or the server's own, which Apple hears from the server", async () => {
+    const a = await setup();
+    const { body } = await a.Ana.call("GET", "/.well-known/apple-app-site-association");
+    expect(body).toEqual({ applinks: { details: [{ appIDs: [`TEAM123456.${APP_ID}`], components: [{ "/": "/api/*", exclude: true }, { "/": "/demo", exclude: true }, { "/": "/demo/*", exclude: true }, { "/": "/*" }] }] } });
+    expect(JSON.parse(readFileSync("phone/app.json", "utf8")).expo.ios.associatedDomains).toEqual([`applinks:${/WEB_URL = "https:\/\/([^"]+)"/.exec(readFileSync("fly.toml", "utf8"))![1]}`]);
+  });
   it("is the one Apple is told to send to", () => {
     expect(JSON.parse(readFileSync("phone/app.json", "utf8")).expo.ios.bundleIdentifier).toBe(APP_ID);
   });

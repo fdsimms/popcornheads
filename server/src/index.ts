@@ -75,7 +75,7 @@ const gifs = env.KLIPY_API_KEY ? liveGifs(env.KLIPY_API_KEY, fetch) : undefined;
 const keys = keysIn(env);
 const files = keys ? movedOver(dirname(path), bucket(keys, now)) : diskFiles(dirname(path));
 
-const app = createApp({ db, gifs, files, lookAt: looksAt(get), sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, developer: env.DEVELOPER_EMAIL, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
+const app = createApp({ db, gifs, files, lookAt: looksAt(get), sources, mailer, push, cards, webUrl, readLink, setupCode: env.SETUP_CODE || null, appleTeam: env.APPLE_TEAM_ID, developer: env.DEVELOPER_EMAIL, now, deliver, demos: createDemos({ sources, gifs, webUrl, now }) });
 
 serveSite(app, "dist");
 

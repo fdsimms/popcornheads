@@ -6,6 +6,7 @@ import { DemoBar } from "./demo.tsx";
 import { A, BASE, DEMO } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
 import { MyFace } from "./face.tsx";
+import { barsOn } from "./phone.ts";
 import { Box, Corn, Edge, Floor, Flying } from "./popcorn.tsx";
 import type { Mood } from "../../shared/boxes.ts";
 import type { Person, Title } from "../../shared/types.ts";
@@ -93,6 +94,7 @@ export function useBack(back: string) {
   useLayoutEffect(() => {
     document.documentElement.style.setProperty("--back", back || "var(--page)");
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
+    barsOn(back);
   }, [back]);
 }
 /** The page whose heading was last gone to, and that heading. */

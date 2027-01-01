@@ -72,7 +72,7 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
     };
   }, [refresh]);
 
-  useCardOnPhone(gone ? null : s?.card);
+  useCardOnPhone(gone ? null : s?.card, gone ? null : (s?.me.id ?? null));
 
   const act = useCallback(
     (path: string, body?: unknown) => {

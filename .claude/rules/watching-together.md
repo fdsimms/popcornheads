@@ -84,6 +84,8 @@ paths:
   at a minute before what it's to, or somebody would hear the answer first.
 - **An edit is kept at the minute it was made** (`edits`, `withEdits` in `shared/talk.ts`; the owner's choice, 27 December 2026), so a home that's behind reads the words from before until its TV
   gets there: the new ones could say what's coming. It says "Edited".
+- **Words that couldn't be sent because there was no connection are sent by themselves** once there is one, for 5 minutes (`STILL_SENT`, `web/src/talk.ts`). After that it would be about a minute
+  that's long gone, so it takes a tap. What's typed and not sent is kept for each show while another page is open (`typed`). A guess that's typed and not sealed when the countdown starts is sealed then (`useSealTyped`, `saying.tsx`).
 - **During a show, a tap throws popcorn**: someone else's box throws it at them (the owner's choice, 26 December 2026), and your own uses what you're holding,
   as on Now (the owner's choice, 27 December 2026, over it always throwing popcorn in the air, which it still does with nothing in your hand). A remote does that too
   (`worksHere`, `shared/acting.ts`), because its sign would look as if the show was paused, beside the button that pauses it. Nothing under your box says that it can be tapped, which the owner had taken out.
@@ -92,7 +94,7 @@ paths:
   While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
 - **What's said during a show acts itself out** (`shared/acting.ts`, tested; `web/src/fun.tsx`; the owner's choice, 27 December 2026, all four of the ideas in a mock). Capitals are a shout that makes
   everyone flinch, a laugh bounces, each repeated letter in "nooooo" is bigger than the one before (every
-  run of them, in shouts and laughs too; the owner's choice, 29 December 2026, over the letters pulled wide, a wave, and the first run swelling in the middle), and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
+  run of them, in shouts and laughs too; the owner's choice, 29 December 2026, over the letters pulled wide, a wave, and the first run swelling in the middle), and "awww" lets go of hearts (`actOf`). A long message with a laugh in it is drawn as plain words (`drawnAs`), because those are read. Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
   loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
   sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
   nothing keeps moving by itself, because eyes are on the TV.

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api.ts";
 import { DEMO, goFresh, inside } from "./route.tsx";
+import { contrast } from "../../shared/color.ts";
 
 // The iPhone app (phone/) is this site with a card on the Lock Screen on the night. The site hands it that card: the server writes what's on it
 // (cards.ts), and the app puts it up and takes it down. The site also tells it which icon to have, when somebody asks for that (homeScreen.tsx).
@@ -25,17 +26,43 @@ export const installed = () => !!app || matchMedia("(display-mode: standalone)")
 /** What the app is sent: a card to put up, or null when there shouldn't be one. */
 const send = (card: unknown) => app!.postMessage(JSON.stringify({ card }));
 
-/** `night` is the one there should be a card for. Null is none, and undefined is not known yet. */
-export function useCardOnPhone(night: string | null | undefined) {
+/** Which group the card that's up is from, for as long as a night can last. Apple takes one that's left behind away by itself. */
+const CARD_OF = "card-of", A_NIGHT = 12 * 3_600_000;
+const cardOf = (): string | null => {
+  try {
+    const { group, at } = JSON.parse(localStorage.getItem(CARD_OF)!) as { group: string; at: number };
+    return Date.now() - at < A_NIGHT ? group : null;
+  } catch {
+    return null;
+  }
+};
+/**
+ * `night` is the one there should be a card for. Null is none, and undefined is not known yet. `group` is who they are in the group it's from,
+ * or null for somebody who's signed out. Looking at another of their groups leaves the card for tonight up.
+ */
+export function useCardOnPhone(night: string | null | undefined, group: string | null) {
   useEffect(() => {
     if (!app || DEMO || night === undefined) return;
-    if (night === null) return send(null);
+    if (night === null) {
+      const of = cardOf();
+      if (group && of && of !== group) return;
+      localStorage.removeItem(CARD_OF);
+      return send(null);
+    }
     // Again each time the app is opened, because someone may have swiped the card away.
-    const put = () => document.visibilityState === "visible" && void api("POST", "/cards", {}).then(send, () => {});
+    const put = () => document.visibilityState === "visible" && void api("POST", "/cards", {}).then((card) => {
+      localStorage.setItem(CARD_OF, JSON.stringify({ group, at: Date.now() }));
+      send(card);
+    }, () => {});
     put();
     document.addEventListener("visibilitychange", put);
     return () => document.removeEventListener("visibilitychange", put);
-  }, [night]);
+  }, [night, group]);
+}
+
+/** Says what color is behind the clock and the battery, so they can be read on it. Empty is the app's own, light or dark as the phone is. An app built before it could do this would take the card down. */
+export function barsOn(back: string) {
+  if (app && (window as { popcornheadsBars?: boolean }).popcornheadsBars) app.postMessage(JSON.stringify({ bars: back ? (contrast(back, "#ffffff") > contrast(back, "#000000") ? "light" : "dark") : null }));
 }
 
 /** Tapping the card opens the app, which asks for a page this way when it's running already. */

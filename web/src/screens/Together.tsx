@@ -7,7 +7,7 @@ import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
 import { JustHappened } from "../kinds.tsx";
-import { ADS, Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
+import { ADS, Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing, useSealTyped } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
 import { ICONS, Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
@@ -220,6 +220,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
   const left = Math.ceil((startsAt - now) / 1000);
   useCountBuzz(t.ownCountdown ? null : left);
   const what = thing(t.title, t.episode);
+  useSealTyped(t.title, t.episode, talk, t.position === 0);
   if (left > 0 && !t.ownCountdown) {
     return (
       <Plain t={t} live={live}>

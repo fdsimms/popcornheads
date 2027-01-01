@@ -69,7 +69,10 @@ paths:
   off that one's nights, and what the vote picked takes the place of whatever finishes next, pinned or not. So anything about a night reads the night's title, never the pinned one.
 - **On hiatus is a break somebody took (`titles.on_break`), or a day or month to come when it's back with no other season of it still to watch** (`onHiatus`, `server/src/views.ts`;
   the owner's choice, 29 December 2026). On the day, it's simply on again. Its cards have no button (the owner's choice, over cards like the others). When it's back is looked up from
-  TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`).
+  TVmaze's date for the next episode, and everyone is told on the day (`server/src/back.ts`), but not between episodes that are two weeks apart or less (`titles.back_weekly`), or it
+  would say so every week.
+- **The earliest date that everyone can make is set as soon as nobody can still make an earlier one** (`firstThatWorks`, `shared/rules.ts`). It doesn't wait for answers about later ones. A date that moves keeps its
+  `calendar_id`, so calendars move it too, where a new one would leave the old one beside it.
 - **A vote opened with more than a night left is an early one** (`votingEarly`; the owner's choices, 29 December 2026). Its card waits among the others,
   not under the picture, and says what it's for after. Anyone in the group can call off a vote while something is on (`callOffVote`).
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what it was for waits. It isn't deleted when the show is finished or another night is

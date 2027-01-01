@@ -70,3 +70,4 @@ paths:
   starts signed out and is where notifications work, apart from the iPhone app.
 - **For the group, two links still sign someone in** (`/in/:token`), and both wait for a tap, because chat and email apps open links to preview them: the
   button in a message by email, and the one others can make for somebody who joined before signing in took an email and hasn't added theirs.
+- **The group's calendar link can be replaced** (Settings, Calendar), because somebody who was removed still has the old one. Everyone has to add the new one after that, so removing somebody only says that it can be done.

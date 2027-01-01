@@ -14,6 +14,7 @@
       "supportsTablet": false,
       "config": { "usesNonExemptEncryption": false },
       "entitlements": { "aps-environment": "development" },
+      "associatedDomains": ["applinks:popcornheads.frankiesimms.com"],
       "infoPlist": {
         "NSSupportsLiveActivities": true,
         "NSSupportsLiveActivitiesFrequentUpdates": true,

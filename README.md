@@ -164,7 +164,7 @@ Without `SETUP_CODE`, anyone who can open the server can start a group. That's f
 | `DATABASE_PATH` | The SQLite file. `data/popcornheads.db` unless set. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, sent through [Resend](https://resend.com). Required in production: without both, nobody can sign in on a new device, join or start a group. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Notifications in a browser and on the Home Screen. Without both, Settings doesn't offer them there. |
-| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. |
+| `APPLE_KEY`, `APPLE_KEY_ID`, `APPLE_TEAM_ID` | The iPhone app's card on the Lock Screen, and its notifications ("The iPhone app" below). Without all three, it has neither. Links open in the app only with the last one. |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Game covers, trailers, how long games take and games like the ones you've finished, from [IGDB](https://www.igdb.com). From an app at [dev.twitch.tv/console](https://dev.twitch.tv/console). Without both, games have none of them. |
 | `KLIPY_API_KEY` | GIFs in the chat, from [KLIPY](https://partner.klipy.com). Searches go through the server, and phones load the GIFs from KLIPY. Without it, there's no GIF button. |
 | `BUCKET_NAME`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Where photos and videos from the chat are kept ("Photos and videos" below). Without the first four, photos are kept beside the database and there's no way to send a video. The region is `auto` unless set. |
@@ -225,6 +225,8 @@ It also buzzes, which a website can't do on an iPhone: when popcorn hits your po
 you tap what a popcornhead is holding, when you hold a message to react, and when your reaction lands. It doesn't in Low Power Mode, or with haptics turned off in the iPhone's settings.
 
 It has notifications of its own, which you turn on in Settings, Notifications. If you also have the one from Safari on your Home Screen, turn them off in that one, or each comes twice.
+
+A link to the site, in an invite or an email, opens in it. The server needs `APPLE_TEAM_ID` for that (below), and Apple can take a day to notice.
 
 What it doesn't have yet:
 
