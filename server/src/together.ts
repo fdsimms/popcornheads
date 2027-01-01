@@ -1,34 +1,37 @@
 import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, everyone, thereOn } from "./context.ts";
-import { follow } from "./places.ts";
+import { type Ctx, everyone, isOnNow, thereOn } from "./context.ts";
+import { follow, stillOn } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
-import { instantOf } from "./time.ts";
 import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
 import { answer, count } from "./actions.ts";
 
 // Pressing play at the same time, on the night. What's kept is where everyone is, so it's still there after the server restarts. Phones hear
 // about a change right away (live.ts).
 
-/** A night is over 12 hours after it began, if nobody has said how far they got. */
-export const LASTS = 12 * 3_600_000;
-
 /**
  * What there is to start together: tonight's show or movie, even when everyone is in one home, for the chat (the owner's choice, 30 December 2026,
- * over only for different homes). Not a game. Tonight's stays after somebody has said how far they got, because that may be between two episodes. For a guest there's only the night they were invited to.
+ * over only for different homes). Not a game. Tonight's stays after somebody has said how far they got, because that may be between two episodes, also once
+ * it's past midnight. For a guest there's only the night they were invited to.
+ *
+ * With more than one, it's the one somebody is watching, then the last one that has begun, and then the next one today.
  */
 export function tonight(ctx: Ctx): { night: NightRow; title: TitleRow } | null {
   const { db, group } = ctx;
-  const today = (n: NightRow) => n.on_date === ctx.today;
-  const late = (n: NightRow) => {
-    const since = ctx.now.getTime() - instantOf(n.on_date, n.at_time, group.tz).getTime();
-    return since >= 0 && since < LASTS;
-  };
-  const set = nightsIn(db, group.id, "set");
-  const night = set.find(today) ?? set.find(late) ?? nightsIn(db, group.id, "done").findLast(today);
+  const begun = (n: NightRow) => isOnNow(ctx, n);
+  const set = nightsIn(db, group.id, "set"), done = nightsIn(db, group.id, "done").filter((n) => n.on_date === ctx.today || begun(n));
+  const night = [...set, ...done].find((n) => isGoing(ctx, n)) ?? set.findLast(begun) ?? set.find((n) => n.on_date === ctx.today) ?? done.at(-1);
   if (!night || (ctx.visit && ctx.visit.id !== night.id)) return null;
-  const title = getTitle(db, group.id, night.instead_id) ?? getTitle(db, group.id, night.title_id);
-  return !title || title.kind === "game" || title.status === "done" || title.status === "quit" ? null : { night, title };
+  const title = titleOf(ctx, night);
+  // Somebody can say that it's over while another home is still a few minutes from the end.
+  return !title || title.kind === "game" || ((title.status === "done" || title.status === "quit") && !isGoing(ctx, night)) ? null : { night, title };
+}
+const titleOf = (ctx: Ctx, n: NightRow) => getTitle(ctx.db, ctx.group.id, n.instead_id) ?? getTitle(ctx.db, ctx.group.id, n.title_id);
+/** Somebody's TV is going with what was started together that night, and they haven't finished it. */
+function isGoing(ctx: Ctx, n: NightRow): boolean {
+  const r = ctx.db.prepare("SELECT title_id, episode FROM plays WHERE night_id = ? AND starts_at IS NOT NULL").get(n.id) as { title_id: string; episode: number | null } | undefined;
+  const title = r && titleOf(ctx, n);
+  return !!title && title.id === r.title_id && stillOn(ctx, { title, episode: r.episode });
 }
 
 interface PlayRow {
@@ -39,10 +42,10 @@ interface PlayRow {
   by_id: string | null;
   ready: string;
 }
-/** Where everyone is. It starts over when the night is for something else now, or they've said they finished that episode. */
+/** Where everyone is. It starts over when the night is for something else now, or they've said they finished that episode and nobody is still watching it. */
 export function playOf(ctx: Ctx, { night, title }: { night: NightRow; title: TitleRow }): Play {
   const r = ctx.db.prepare("SELECT * FROM plays WHERE night_id = ?").get(night.id) as unknown as PlayRow | undefined;
-  if (!r || r.title_id !== title.id || (r.episode !== null && r.episode <= title.watched)) return fresh(title.kind === "show" ? title.watched + 1 : null);
+  if (!r || r.title_id !== title.id || (r.episode !== null && r.episode <= title.watched && !isGoing(ctx, night))) return fresh(title.kind === "show" ? title.watched + 1 : null);
   return { episode: r.episode, position: r.position, startsAt: r.starts_at, by: r.by_id, ready: JSON.parse(r.ready) as string[] };
 }
 export const cantMakeIt = (ctx: Ctx, night: NightRow) => Object.entries(answersTo(ctx.db, night.id)).flatMap(([id, can]) => (can ? [] : [id]));

@@ -8,7 +8,7 @@ import { A } from "../route.tsx";
 import { Back, Field, Page, People, Send, Stepper, Sure, Thumb, Ticket, title } from "../ui.tsx";
 import { moodFor } from "./Now.tsx";
 import type { Night, Title } from "../../../shared/types.ts";
-import { addDays, comingDays, dayText, listText, onList, timeText } from "../../../shared/rules.ts";
+import { addDays, comingDays, dayText, listText, onList, takesAway, timeText } from "../../../shared/rules.ts";
 import { instantOf } from "../../../shared/time.ts";
 
 export function Nights() {
@@ -97,7 +97,7 @@ function Answer() {
           <div ref={comings} className="nights">{s.nights.filter((n) => n.of.id === t.id).map((n) => {
             const mine = n.answers[s.me.id];
             const say = (can: boolean) => void act(`/nights/${n.id}/answer`, { can });
-            const goes = s.coming.filter((x) => (x.of.id === t.id && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at)));
+            const goes = s.coming.filter((x) => !x.begun && takesAway({ ...n, of: t.id }, { ...x, of: x.of.id, instead: !!x.instead }));
             return (
               <Ticket
                 key={n.id}

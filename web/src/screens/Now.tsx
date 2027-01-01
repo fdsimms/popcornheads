@@ -13,7 +13,7 @@ import { Fix, Where, useHome } from "../have.tsx";
 import { GroupName } from "../groupName.tsx";
 import type { Mood } from "../../../shared/boxes.ts";
 import { DidYou } from "./Instead.tsx";
-import { Join, useSession } from "../join.tsx";
+import { Join, useSession, useTogether } from "../join.tsx";
 import { togetherText } from "./Together.tsx";
 import { afterPath, talkPath, thing } from "../saying.tsx";
 import { ICONS, Icon, LOGO, Meter, Name, Page, Poster, Send, Stepper, Ticket, Sure, kindText, title } from "../ui.tsx";
@@ -337,8 +337,8 @@ export const moodFor = (can: boolean | undefined): Mood => (can === undefined ? 
 
 /** Over everything else about what it's for, since it's what people open this for when a night begins. */
 function Tonight() {
-  const { s, name } = useApp();
-  return s.together && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(s.together, name)} />;
+  const { name } = useApp(), x = useTogether();
+  return x && <Prompt href="/together" left={<Mark d={ICONS.play} />} {...togetherText(x, name)} />;
 }
 /** What's new about it, under its name. */
 const newsText = (r: Release) => (r.season ? (r.state === "out" ? `All of season ${r.season} is out` : `Season ${r.season} has started`) : r.state === "early" ? "Out now in early access" : "Out now");

@@ -53,6 +53,8 @@ export interface Notice {
   /** For an email that shows the date, in place of the subject and body, which say it in words for a notification. An empty `short` is no line at all. */
   heading?: string;
   short?: string;
+  /** Only for a notification, never an email. There are so many emails a day, and codes to sign in with have to fit in them. */
+  pushOnly?: boolean;
 }
 
 export const everyone = (ctx: Ctx) => getPeople(ctx.db, ctx.group.id);
@@ -62,13 +64,20 @@ export const thereOn = (ctx: Ctx, nightId: string | undefined) => [...everyone(c
 export const others = (ctx: Ctx) => everyone(ctx).filter((p) => p.id !== ctx.me?.id);
 
 export const hasBegun = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.group.tz) <= ctx.now;
+/** A night is over 12 hours after it began, if nobody has said how far they got. */
+export const LASTS = 12 * 3_600_000;
+/** It has begun and isn't over, so they may be watching or playing right now. */
+export const isOnNow = (ctx: Ctx, n: NightRow) => {
+  const since = ctx.now.getTime() - instantOf(n.on_date, n.at_time, ctx.group.tz).getTime();
+  return since >= 0 && since < LASTS;
+};
 /** The nights everyone is being asked about. One that goes by before they've all answered isn't a choice anymore. */
 export const askedNights = (ctx: Ctx) => nightsIn(ctx.db, ctx.group.id, "asked").filter((n) => !hasBegun(ctx, n));
 
 /** Lines a message up for people. notices.ts sends it, as a notification or an email. */
 export function tell(ctx: Ctx, people: { id: string }[], n: Notice) {
   const add = ctx.db.prepare(
-    "INSERT OR IGNORE INTO notices (id, person_id, about, subject, body, button, path, night_id, title_id, on_night, heading, short, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "INSERT OR IGNORE INTO notices (id, person_id, about, subject, body, button, path, night_id, title_id, on_night, heading, short, push_only, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
-  for (const p of people) add.run(newId(), p.id, n.about, n.subject, n.body, n.button, n.path, n.nightId ?? null, n.titleId ?? null, n.onNight ?? null, n.heading ?? null, n.short ?? null, ctx.now.toISOString());
+  for (const p of people) add.run(newId(), p.id, n.about, n.subject, n.body, n.button, n.path, n.nightId ?? null, n.titleId ?? null, n.onNight ?? null, n.heading ?? null, n.short ?? null, n.pushOnly ? 1 : 0, ctx.now.toISOString());
 }

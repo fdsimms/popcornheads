@@ -3,6 +3,7 @@ import { useApp } from "./app.tsx";
 import { buzz } from "./buzz.ts";
 import { startTyping } from "./keyboard.ts";
 import { Box, NOBODY } from "./popcorn.tsx";
+import { Small } from "./small.tsx";
 import type { About, Talk } from "./talk.ts";
 import { ICONS, Icon } from "./ui.tsx";
 import { HELD } from "../../shared/buzz.ts";
@@ -21,7 +22,7 @@ export const inWords = (l: Line) => (l.pic ? picText(l.pic) : l.words);
 /** What a reply is to. `go` is for a tap on it. */
 export function Quote({ line, go }: { line: Line; go?: () => void }) {
   const { name, person } = useApp();
-  const inside = <><Box of={person(line.by) ?? NOBODY} size="1rem" /><span><b>{name(line.by)}</b> {inWords(line)}</span></>;
+  const inside = <><Small of={person(line.by) ?? NOBODY} size="1rem" /><span><b>{name(line.by)}</b> {inWords(line)}</span></>;
   return go ? <button type="button" className="quote" aria-label={`A reply to ${name(line.by)}: ${inWords(line)}`} onClick={go}>{inside}</button> : <span className="quote">{inside}</span>;
 }
 

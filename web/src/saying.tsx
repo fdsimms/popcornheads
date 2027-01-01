@@ -238,6 +238,9 @@ export function Playing({ t, episode, talk, offset, back, cue, mood, word, held,
   );
 }
 
+/** What the buttons for your own TV say while it's going with everyone's. */
+export const ADS = { held: "Your TV is stopped for the ads. What the others say will wait.", stop: "Ads are on", resume: "Ads are over" };
+
 /** The numbers before everyone presses play. */
 export const Count = ({ left }: { left: number }) => (
   <div className="count">

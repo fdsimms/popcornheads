@@ -7,7 +7,7 @@ import { Guests } from "../guests.tsx";
 import { useAwake, useLive, useNow, useOffset } from "../live.ts";
 import { A, DEMO, go } from "../route.tsx";
 import { JustHappened } from "../kinds.tsx";
-import { Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
+import { ADS, Count, Guess, Playing, Say, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { HOW, Stage } from "../stage.tsx";
 import { type Talk, useTalk } from "../talk.ts";
 import { ICONS, Back, Name, Page, Sure, kindText, title } from "../ui.tsx";
@@ -83,9 +83,11 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
   const what = thing(t.title, t.episode);
   // Partway through, a home that hasn't said it's there yet hasn't heard what's been said so far, so it can't answer.
   const joins = !talk.done && !cant && (!t.position || !!talk.place);
-  const last = t.episode && !t.position ? s.talked.find((x) => x.title === t.title.id && x.episode === t.episode! - 1 && x.done) : undefined;
+  const last = t.episode && !t.position ? s.talked.find((x) => x.title === t.title.id && x.episode === t.episode! - 1) : undefined;
   return (
     <>
+      {/* The others have gone on, and ads may have this home a few minutes from the end of the one before. */}
+      {last && !last.done && !cant && <Prompt href={`${talkPath(t.title, last.episode)}?back=/together`} left={<Mark d={ICONS.talk} />} head={`Still watching episode ${last.episode}?`} text="Go back to what everyone says during it" />}
       <div className="stack">
         {t.position > 0 && (
           <div className="tight">
@@ -127,7 +129,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
       {!t.position && !talk.done && !cant && <Guess t={t.title} episode={t.episode} talk={talk} />}
       {!t.position && !s.visit && <BeforeIt t={t} />}
       <div className="lines">
-        {last && <A href={afterPath(t.title, last.episode)} className="link">Talk about episode {last.episode}</A>}
+        {last?.done && <A href={afterPath(t.title, last.episode)} className="link">Talk about episode {last.episode}</A>}
         <Spot t={t} asking={t.by === s.me.id && t.position > 0} />
         {/* Which episode it is is up to the group. */}
         {t.episode && t.episode > t.title.watched + 1 && !t.position && !s.visit ? (
@@ -226,9 +228,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       offset={offset}
       back="/"
       cue={!t.ownCountdown}
-      held="Your TV is stopped for the ads. What the others say will wait."
-      stop="Ads are on"
-      resume="Ads are over"
+      {...ADS}
       mood={(p) => (p.id === s.me.id || p.id in talk.tvs ? "in" : t.out.includes(p.id) ? "out" : "wait")}
       word={(p, at, now) => {
         if (p.id === s.me.id) return held ? "Ad break" : "";

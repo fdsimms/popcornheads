@@ -12,7 +12,7 @@ import { A } from "../route.tsx";
 import { Box, NOBODY } from "../popcorn.tsx";
 import { RollCredits, creditsPath } from "../credits.tsx";
 import { JustHappened } from "../kinds.tsx";
-import { Count, Playing, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
+import { ADS, Count, Playing, TimeForm, afterPath, talkPath, thing } from "../saying.tsx";
 import { Chips, type On, reactionsText } from "../reactions.tsx";
 import { type Talk as Kept, useTalk } from "../talk.ts";
 import { TalkWait } from "../waiting.tsx";
@@ -85,12 +85,17 @@ function One({ id, episode, back }: { id: string; episode: number | null; back: 
   const { s } = useApp();
   const talk = useTalk(id, episode);
   const offset = useOffset();
+  /** Their TV was going with everyone's while this was open, so stopping it for ads doesn't change the page. */
+  const along = useRef(false);
   if (talk === "gone") return <Gone />;
   if (!talk) return <TalkWait id={id} episode={episode} back={back} />;
   if (talk.done) return <ReadBack talk={talk} back={back} />;
   // On the night itself, it's the screen everyone else has.
   if (s.together?.title.id === id && s.together.episode === episode && !talk.place?.alone) return <Tonight t={talk.title} back={back} />;
-  if (talk.place?.alone && !talk.lost && offset !== null && (talk.place.startsAt !== null || talk.place.position)) return <Alone talk={talk} offset={offset} startsAt={talk.place.startsAt} back={back} />;
+  const p = talk.place;
+  // The others have gone on to the next one, and this home is still on the last minutes of it.
+  if (p && !p.alone && p.startsAt !== null) along.current = true;
+  if (p && !talk.lost && offset !== null && (p.alone ? p.startsAt !== null || p.position : along.current)) return <Apart talk={talk} offset={offset} startsAt={p.startsAt} alone={p.alone} back={back} />;
   return <NotYet talk={talk} back={back} />;
 }
 const Tonight = ({ t, back }: { t: Title; back: string }) => (
@@ -143,8 +148,8 @@ const Seen = ({ talk, act, ask }: { talk: Kept; act: ReturnType<typeof useApp>["
   />
 );
 
-/** Watching it after missing the night, with everyone's words as they come. */
-function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; startsAt: number | null; back: string }) {
+/** Watching it after missing the night, or to the end once the others have finished, with everyone's words as they come. */
+function Apart({ talk, offset, startsAt, alone, back }: { talk: Kept; offset: number; startsAt: number | null; alone: boolean; back: string }) {
   const now = useNow(offset, startsAt);
   useAwake(true);
   const left = startsAt === null ? 0 : Math.ceil((startsAt - now) / 1000);
@@ -163,7 +168,7 @@ function Alone({ talk, offset, startsAt, back }: { talk: Kept; offset: number; s
     );
   }
   return (
-    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue held="Paused. Press play on your TV, then tap Play here." stop="Pause" resume="Play" mood={() => "in"} word={() => ""} more={null}>
+    <Playing t={t} episode={episode} talk={talk} offset={offset} back={back} cue={alone} {...(alone ? { held: "Paused. Press play on your TV, then tap Play here.", stop: "Pause", resume: "Play" } : ADS)} mood={() => "in"} word={() => ""} more={null}>
       <RollCredits t={t} episode={episode} />
       <JustHappened t={t} episode={episode} />
     </Playing>

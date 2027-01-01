@@ -12,7 +12,8 @@ import { land } from "./landing.ts";
 import { Chips, Picker, reactText, reactionsText, useHold } from "./reactions.tsx";
 import { ByFire } from "./shading.tsx";
 import { type Talk, type Unsent, makeId } from "./talk.ts";
-import { Box, Corn, NOBODY, raisedIn } from "./popcorn.tsx";
+import { Corn, NOBODY, raisedIn } from "./popcorn.tsx";
+import { Small } from "./small.tsx";
 import { Picture } from "./pics.tsx";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
@@ -122,19 +123,29 @@ function place(el: HTMLElement) {
       const r = seatOf(el, by)?.getBoundingClientRect();
       middles.set(by, r ? r.left - left + r.width / 2 : 0);
     }
-    return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)! };
+    // Everything is read before anything is written, or the page is laid out again for each of them.
+    return { li, w: li.offsetWidth, h: li.offsetHeight, middle: middles.get(by)!, marks: li.querySelector<HTMLElement>(".reacts")?.offsetWidth };
   });
-  for (const { li, w, h, middle } of found) {
-    li.querySelector(":scope > svg > path")!.setAttribute("d", li.classList.contains("shouted") ? burstPath(w, h) : puffPath(w, h));
+  for (const { li, w, h, middle, marks } of found) {
+    const edge = li.querySelector(":scope > svg > path")!, is = `${w} ${h} ${li.classList.contains("shouted")}`;
+    if (edgeOf.get(edge) !== is) {
+      edgeOf.set(edge, is);
+      edge.setAttribute("d", li.classList.contains("shouted") ? burstPath(w, h) : puffPath(w, h));
+    }
     const x = Math.max(EDGE, Math.min(wide - w - YOURS, middle - w / 2));
-    li.style.setProperty("--x", `${x}px`);
-    const on = li.querySelector<HTMLElement>(".reacts");
-    const out = on ? Math.min(on.offsetWidth - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2) : 0;
-    li.style.setProperty("--out", `${out}px`);
+    put(li, "--x", x);
+    const out = marks === undefined ? 0 : Math.min(marks - IN, wide - w - (li.classList.contains("yours") ? EDGE : x) - 2);
+    put(li, "--out", out);
     // Popcorn that's stuck to it stays clear of that corner, and of where the first reaction will go.
-    li.style.setProperty("--clear", `${Math.max(IN, on ? on.offsetWidth - out : 0) + CLEAR}px`);
+    put(li, "--clear", Math.max(IN, marks === undefined ? 0 : marks - out) + CLEAR);
   }
 }
+/** The size that each edge was drawn for. */
+const edgeOf = new WeakMap<Element, string>();
+/** Only when it's another one: in a long chat, writing what's there already took longer than everything else. */
+const put = (li: HTMLElement, name: string, px: number) => {
+  if (li.style.getPropertyValue(name) !== `${px}px`) li.style.setProperty(name, `${px}px`);
+};
 /** How far a puff's edge sticks out, and what everyone else's leave clear on the right, where yours are. */
 const EDGE = 9, YOURS = 36;
 /** How far reactions go in over the corner of what they're on. */
@@ -471,7 +482,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
     return (
       <div>
         <span className={(yours || same(i)) && !p.late ? "off" : "by"}>
-          {!yours && <Box of={person(l.by) ?? NOBODY} size="1.15rem" />}
+          {!yours && <Small of={person(l.by) ?? NOBODY} size="1.15rem" />}
           <b className={yours ? "off" : undefined}>{name(l.by)}</b>
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>

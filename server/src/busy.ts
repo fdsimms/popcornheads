@@ -3,7 +3,7 @@ import { contextFor } from "./context.ts";
 import type { DB } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { MOST_EVENTS, type Span, readIcs } from "./ics.ts";
-import { dayIn, instantOf, timeIn } from "./time.ts";
+import { instantOf, momentIn } from "./time.ts";
 import { type Busy, CALENDAR_HOSTS, DAYS_AHEAD, clashes } from "../../shared/busy.ts";
 import { addDays } from "../../shared/rules.ts";
 import type { MyCalendar } from "../../shared/types.ts";
@@ -122,14 +122,31 @@ export async function readLinks(db: DB, read: ReadLink, now: () => Date, ours: s
 
 /** A span on the group's clock, so it stays right when the group's time zone changes. */
 function local(s: Span, tz: string, phone: boolean): Busy {
-  const at = (x: string) => (x.length === 10 ? `${x}T00:00` : `${dayIn(tz, new Date(x))}T${timeIn(tz, new Date(x))}`);
+  const at = (x: string) => {
+    if (x.length === 10) return `${x}T00:00`;
+    const { day, time } = momentIn(tz, new Date(x));
+    return `${day}T${time}`;
+  };
   return { from: at(s.start), to: at(s.end), title: s.title, ...(phone ? { key: `${s.start}|${s.end}` } : {}) };
 }
 
 /** What one person has on from yesterday on. Only ever for that person, or to work out whether they're busy. */
 function eventsOf(ctx: Ctx, rows: Row[]): Busy[] {
   const since = `${addDays(ctx.today, -1)}T00:00`;
-  return rows.flatMap((r) => (JSON.parse(r.events) as Span[]).map((s) => local(s, ctx.group.tz, r.source === "phone"))).filter((e) => e.to > since);
+  // No clock is two days from another, so anything that ended before this is long over, without working out what time it was there.
+  const old = addDays(ctx.today, -3);
+  return rows.flatMap((r) => (JSON.parse(r.events) as Span[]).filter((s) => s.end > old).map((s) => local(s, ctx.group.tz, r.source === "phone"))).filter((e) => e.to > since);
+}
+/** What each person has on, kept for as long as one request takes. Every date asks about everyone, and a calendar can have a year of things in it. */
+const known = new WeakMap<Ctx, Map<string, Busy[]>>();
+function hasOn(ctx: Ctx, personId: string): Busy[] {
+  const all = known.get(ctx) ?? new Map<string, Busy[]>();
+  known.set(ctx, all);
+  const had = all.get(personId);
+  if (had) return had;
+  const events = eventsOf(ctx, rowsOf(ctx.db, personId));
+  all.set(personId, events);
+  return events;
 }
 
 export function myCalendar(ctx: Ctx): MyCalendar {
@@ -144,5 +161,5 @@ export const NO_CALENDAR: MyCalendar = { events: [], link: null, phone: false };
 export function busyOn(ctx: Ctx, people: { id: string }[], on: string, at: string): string[] {
   // A night that's over is nobody's business anymore.
   if (instantOf(on, at, ctx.group.tz) <= ctx.now) return [];
-  return people.filter((p) => p.id !== ctx.me?.id && clashes(eventsOf(ctx, rowsOf(ctx.db, p.id)), on, at, ctx.group.night_minutes).length).map((p) => p.id);
+  return people.filter((p) => p.id !== ctx.me?.id && clashes(hasOn(ctx, p.id), on, at, ctx.group.night_minutes).length).map((p) => p.id);
 }

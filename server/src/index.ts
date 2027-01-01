@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { serve } from "@hono/node-server";
+import { settleAll } from "./actions.ts";
 import { createApp } from "./app.ts";
 import { readLink, readLinks } from "./busy.ts";
 import { Apple, NoCards } from "./apple.ts";
@@ -56,7 +57,17 @@ const sources = liveSources(env.LOOKUP_CONTACT ? `${kind} (${env.LOOKUP_CONTACT}
   tmdb: env.TMDB_API_KEY ? liveTmdb(env.TMDB_API_KEY) : undefined,
 });
 const oops = (what: string) => (e: unknown) => console.error(`${what}:`, e);
-const deliver = () => void sendNotices(db, mailer, push, webUrl, now()).catch(oops("Couldn't send messages"));
+/** One thing that's done by itself in the background. When it can't be, the log says so, and the rest still is: an error out here would stop the whole server, for everyone. */
+const quietly = (what: string, fn: () => unknown) => {
+  try {
+    void Promise.resolve(fn()).catch(oops(what));
+  } catch (e) {
+    oops(what)(e);
+  }
+};
+// Whatever nothing else caught. One that's only a promise leaves everything as it was, so the server goes on.
+process.on("unhandledRejection", oops("Something went wrong in the background"));
+const deliver = () => quietly("Couldn't send messages", () => sendNotices(db, mailer, push, webUrl, now()));
 
 const cards = createCards(db, apple ?? new NoCards(), now);
 
@@ -93,29 +104,31 @@ async function lookUpAll() {
 }
 
 function sweep() {
-  remind(db, now());
-  sweepVotes(db, now());
+  quietly("Couldn't settle dates", () => settleAll(db, now()));
+  quietly("Couldn't line up reminders", () => remind(db, now()));
+  quietly("Couldn't end votes", () => sweepVotes(db, now()));
   deliver();
-  void cards.sweep().catch(oops("Couldn't change the cards"));
-  void readLinks(db, readLink, now, webUrl).catch(oops("Couldn't read calendars"));
-  void lookUpAll()
-    .then(() => fillIn(db, sources, now))
-    .then(() => checkOut(db, sources, now))
-    .then(() => checkBack(db, sources, now))
-    .then(deliver)
-    .then(() => readPictures(db, sources, now))
-    .catch(oops("Couldn't look up new seasons"));
+  quietly("Couldn't change the cards", () => cards.sweep());
+  quietly("Couldn't read calendars", () => readLinks(db, readLink, now, webUrl));
+  // One after another, because they all ask the same few sites. One that can't be done doesn't hold up the next.
+  quietly("Couldn't look things up", async () => {
+    const steps: [string, () => Promise<unknown>][] = [
+      ["Couldn't look up new seasons", lookUpAll],
+      ["Couldn't fill in details", () => fillIn(db, sources, now)],
+      ["Couldn't check what's out", () => checkOut(db, sources, now)],
+      ["Couldn't check what's back", () => checkBack(db, sources, now)],
+      ["Couldn't read pictures", () => readPictures(db, sources, now)],
+    ];
+    for (const [what, step] of steps) await step().catch(oops(what));
+    deliver();
+  });
 }
 function daily() {
-  sweepLinks(db, now());
-  sweepCodes(db, now());
-  void files.sweep(fileNames(db)).catch(oops("Couldn't clear away photos"));
-  db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString());
-  try {
-    backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP);
-  } catch (e) {
-    oops("Couldn't back up")(e);
-  }
+  quietly("Couldn't clear away old links", () => sweepLinks(db, now()));
+  quietly("Couldn't clear away old codes", () => sweepCodes(db, now()));
+  quietly("Couldn't clear away photos", () => files.sweep(fileNames(db)));
+  quietly("Couldn't clear away old messages", () => db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString()));
+  quietly("Couldn't back up", () => backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP));
 }
 sweep();
 daily();

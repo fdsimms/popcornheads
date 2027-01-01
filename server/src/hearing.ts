@@ -57,7 +57,15 @@ export function createHearing(read: (who: Listener) => Reading | null): Hearing 
     if (first || Object.values(fresh).some((x) => x.length) || gone.length || rest !== p.rest) p.send(JSON.stringify({ ...others, ...fresh, first, gone } satisfies Heard));
     p.rest = rest;
     // A few milliseconds late, so it never wakes just before the minute and has to wait again.
-    if (r.next !== null) p.timer = setTimeout(() => catchUp(p), r.next + 5).unref();
+    if (r.next !== null) p.timer = setTimeout(() => later(p), r.next + 5).unref();
+  };
+  /** Nobody asked for this, so there's nobody to tell that it went wrong, and it may not stop the server. */
+  const later = (p: Phone) => {
+    try {
+      catchUp(p);
+    } catch (e) {
+      console.error("Couldn't send what was said:", e);
+    }
   };
   return {
     join(who, send) {

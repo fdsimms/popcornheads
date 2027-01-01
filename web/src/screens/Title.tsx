@@ -276,7 +276,7 @@ function Aside({ t }: { t: OneTitle }) {
 const LONG = 12;
 function Episodes({ t, nameOf, back, aside }: { t: OneTitle; nameOf: (n: number) => string; back: string; aside: boolean }) {
   const { s } = useApp();
-  const last = t.episodes ?? t.watched + t.perNight, night = s.coming.find((n) => n.of.id === t.id && !n.instead), next = night ? dayText(night.on, s.today) : null;
+  const last = t.episodes ?? t.watched + t.perNight, night = s.coming.find((n) => n.of.id === t.id && !n.instead && n.on >= s.today), next = night ? dayText(night.on, s.today) : null;
   const [all, setAll] = useState(last <= LONG);
   if (last < 1) return null;
   const from = all ? 1 : Math.max(1, t.watched - 4), to = all ? last : Math.min(last, t.watched + 4);

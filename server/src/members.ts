@@ -196,6 +196,7 @@ export function join(db: DB, code: string, b: Record<string, unknown>, now: Date
     const ctx = contextFor(db, g.id, p, now);
     tell(ctx, others(ctx), {
       about: `joined:${id}`,
+      pushOnly: true,
       subject: `${p.name} joined`,
       body: `${p.name} joined. If you don't know who that is, you can remove them in Settings.`,
       button: "See who's in it",

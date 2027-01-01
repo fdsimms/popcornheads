@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BadAddress, NoneLeft } from "../src/mail.ts";
 import { dayIn, instantOf } from "../src/time.ts";
 import type { State } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
@@ -215,10 +216,18 @@ describe("signing in", () => {
   it("says so when email isn't set up, or doesn't go", async () => {
     const a = await setup();
     const x = a.device();
-    a.mailer.send = async () => {
-      throw new Error("Resend answered 422");
+    const fails = (e: Error) => {
+      a.mailer.send = async () => {
+        throw e;
+      };
+      return x.no("/api/code", { email: ben });
     };
-    expect(await x.no("/api/code", { email: ben })).toContain("Couldn't send an email there.");
+    expect(await fails(new BadAddress("Resend answered 422"))).toContain("Check the address");
+    expect(await fails(new Error("Resend answered 500"))).toBe("Couldn't send the email right now. Try again in a minute.");
+    // It isn't the address, so it says when there are more.
+    const IN = 2.5 * 3_600_000;
+    expect(await fails(new NoneLeft("none", new Date(Date.now() + IN)))).toBe("This app has sent all the emails it can for now. Try again in 3 hours.");
+    expect(await fails(new NoneLeft("none", null))).toBe("This app has sent all the emails it can for now. Try again tomorrow.");
     a.mailer.ready = false;
     expect(await x.no("/api/code", { email: ben })).toContain("This app can't send email yet");
   });

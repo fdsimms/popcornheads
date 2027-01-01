@@ -1,12 +1,12 @@
-import { type Ctx, contextFor, thereOn } from "./context.ts";
+import { LASTS, type Ctx, contextFor, thereOn } from "./context.ts";
 import { type CardSender, isToken } from "./apple.ts";
 import { type DB, hash, newKey } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { colorsOf } from "./pictures.ts";
-import { placesIn } from "./places.ts";
+import { doneWith, isWatching, placesIn } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo } from "./rows.ts";
 import { instantOf } from "./time.ts";
-import { LASTS, cantMakeIt, playOf, tonight } from "./together.ts";
+import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { type Look, look, standIn } from "../../shared/look.ts";
 import { listText, timeText } from "../../shared/rules.ts";
@@ -47,7 +47,9 @@ const beginsAt = (ctx: Ctx, n: NightRow) => instantOf(n.on_date, n.at_time, ctx.
 /** The night there's a card for now, unless they can't make it. A guest has none: they only have the page they were sent. */
 export function cardNight(ctx: Ctx): On | null {
   const on = ctx.me && !ctx.me.guest ? tonight(ctx) : null;
-  if (!on || on.night.state !== "set" || cantMakeIt(ctx, on.night).includes(ctx.me!.id)) return null;
+  if (!on || cantMakeIt(ctx, on.night).includes(ctx.me!.id)) return null;
+  // Somebody has said how far everyone got, so it goes, but not for a home that's still watching the end.
+  if (on.night.state !== "set" && !isWatching(ctx, { title: on.title, episode: playOf(ctx, on).episode })) return null;
   const since = ctx.now.getTime() - beginsAt(ctx, on.night);
   return since >= -BEFORE && since < LASTS ? on : null;
 }
@@ -96,6 +98,7 @@ export function cardFor(ctx: Ctx, on: On): Card {
     // Their own TV's time, since ads put a home behind the others.
     const mine = places.get(me);
     if (!mine || mine.alone) return { head: "Everyone started without you", sub: "Tap this to catch up", row: theirs };
+    if (doneWith(ctx, { title, episode: p.episode }, places)) return { head: "You've finished this one", sub: what, row: theirs };
     const button: Face["button"] = { label: "Pause everyone", does: "pause", main: false };
     if (mine.startsAt === null) return { head: "Ad break", sub: what, text: clockText(mine.position), button, row: theirs };
     return { head: "Watching together", sub: what, since: seconds(mine.startsAt - mine.position), button, row: theirs };

@@ -19,8 +19,8 @@ import { unveilOn } from "./unveil.ts";
 import { dayIn, instantOf } from "./time.ts";
 import { cantMakeIt, playOf, tonight } from "./together.ts";
 import type { Reading } from "./hearing.ts";
-import { type On, placesIn } from "./places.ts";
-import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked, whoIsDone } from "./talk.ts";
+import { type On, doneIn, placesIn, whoIsDone } from "./places.ts";
+import { editsIn, previewsIn, guessesIn, lately, linesIn, reactionsIn, talked } from "./talk.ts";
 import type { GuestView, Live, Night, Past, Person, Release, Round, State, Title, Visit } from "../../shared/types.ts";
 import { addDays, countVotes, fullName, nextPicker, gameNights, topOf } from "../../shared/rules.ts";
 import { type Line, heard, lostTrack, nextIn } from "../../shared/talk.ts";
@@ -219,6 +219,7 @@ function asSeen(ctx: Ctx, lines: Line[]): Line[] {
     return used === "none" ? [] : used ? [{ ...l, used }] : [l];
   });
 }
+const soonest = (...times: (number | null)[]) => times.reduce((a, b) => (a === null ? b : b === null ? a : Math.min(a, b)), null);
 /** What someone can hear of a talk now. Nothing in it says that there's more: that someone said something is a clue that something happens. */
 export function talkFor(ctx: Ctx, on: On): Reading {
   const me = ctx.me!.id;
@@ -249,7 +250,7 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       // That somebody else is through with it says how long it is, to whoever isn't.
       finished: done ? finished : [],
     },
-    next: nextIn([...all, ...reactions, ...edits], me, p, done, now),
+    next: soonest(nextIn([...all, ...reactions, ...edits], me, p, done, now), doneIn(ctx, on, places)),
     ids: [...all, ...reactions, ...edits, ...previews].map((x) => x.id),
   };
 }

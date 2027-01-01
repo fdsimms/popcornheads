@@ -157,8 +157,8 @@ export function App() {
           source={{ uri: WEB + first }}
           style={{ backgroundColor: PAGE[scheme] }}
           onMessage={onMessage}
-          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, show notifications, say how the phone moves, and which icons it has.
-          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsNotifies = window.popcornheadsShakes = true; ${icons} true;`}
+          // Tells the site this app can open other apps (web/src/phone.ts), and buzz, send photos and videos, save pictures, show notifications, say how the phone moves, and which icons it has.
+          injectedJavaScriptBeforeContentLoaded={`window.popcornheadsOpensApps = window.popcornheadsBuzzes = window.popcornheadsCalendar = window.popcornheadsPhotos = window.popcornheadsVideos = window.popcornheadsSaves = window.popcornheadsNotifies = window.popcornheadsShakes = true; ${icons} true;`}
           // Every address comes to onShouldStartLoadWithRequest. One that isn't listed here is opened only if iOS was told its
           // scheme ahead of time, so "googlegmail://" would do nothing.
           originWhitelist={["*"]}

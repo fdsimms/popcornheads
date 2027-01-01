@@ -64,6 +64,35 @@ describe("the card on the night", () => {
     expect(a.db.prepare("SELECT COUNT(*) AS n FROM cards").get()).toEqual({ n: 0 });
   });
 
+  it("stays for a home that's still watching when somebody says how far everyone got, and says when they've finished", async () => {
+    const a = await night();
+    for (const who of [a.Ana, a.Cam]) await who.post("/api/together/ready", { ready: true, ...START });
+    await a.go("2026-12-04T02:10:10Z");
+    const title = (await a.Ana.state()).now!.id;
+    await a.Dee.post("/api/talk/place", { title, episode: 5, position: 38 * 60_000 });
+    const [ana, cam] = [await a.put(a.Ana), await a.put(a.Cam)];
+    await a.Ana.post("/api/progress", { title, watched: 5 });
+    await settle();
+    expect(a.told(ana).at(-1)).toMatchObject({ event: "end" });
+    expect((await a.Ana.state()).card).toBeNull();
+    expect((await a.Cam.state()).card).not.toBeNull();
+    expect(said(a.last(cam)?.face ?? cam.card.face)).toMatchObject({ head: "Watching together" });
+    await a.go("2026-12-04T02:22:30Z");
+    expect(a.told(cam).at(-1)).toMatchObject({ event: "end" });
+  });
+
+  it("says so on the card of whoever has finished it, with no clock and nothing to pause", async () => {
+    const a = await night();
+    for (const who of [a.Ana, a.Cam]) await who.post("/api/together/ready", { ready: true, ...START });
+    await a.go("2026-12-04T02:10:10Z");
+    const title = (await a.Ana.state()).now!.id, ana = await a.put(a.Ana);
+    await a.Ben.post("/api/talk/seen", { title, episode: 5 });
+    await settle();
+    const { face } = a.last(ana);
+    expect(said(face)).toEqual({ head: "You've finished this one", sub: expect.stringContaining("Episode 5"), button: undefined });
+    expect(face.since).toBeUndefined();
+  });
+
   it("goes from ready to the countdown to watching to paused", async () => {
     const a = await night();
     const [ana, cam] = [await a.put(a.Ana), await a.put(a.Cam)];

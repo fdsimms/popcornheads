@@ -75,6 +75,8 @@ paths:
 - **A night can be for something else from the shelf** (`nights.instead_id`, only what takes one night, `oneNight`) while what it was for waits. It isn't deleted when the show is finished or another night is
   set, and it's asked about by itself afterwards. Code that reads a night's title checks `instead_id` first.
   Somebody who said they can't make that night can't pick or undo it (`picksInstead`, `shared/rules.ts`).
+- **A night that has begun stays when another is set**, for the same thing or the same time (`takesAway`, `shared/rules.ts`, which the page asks as well before it says what goes). It was deleted, and everybody who was watching lost
+  the chat in the middle of an episode. One that was watched together and never written down is finished, not deleted (`setNight`, `actions.ts`).
 - **TVmaze and Wikidata are asked politely**: every request goes through the queue in `server/src/sources.ts`, which keeps to their
   limits and waits when told to. The daily lookup is one pass per group.
 - **What's on somebody's own calendar is named only to them** (`server/src/busy.ts`, the owner's choice, 27 December 2026). Everyone else gets who is busy

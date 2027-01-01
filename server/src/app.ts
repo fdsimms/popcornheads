@@ -22,7 +22,7 @@ import { createHearing } from "./hearing.ts";
 import * as keys from "./keys.ts";
 import { createLive } from "./live.ts";
 import { DAY, type Limiter, clientOf, createLimiter } from "./limits.ts";
-import { type Mailer, codeEmail } from "./mail.ts";
+import { BadAddress, type Mailer, NoneLeft, codeEmail } from "./mail.ts";
 import * as members from "./members.ts";
 import { readPictures } from "./pictures.ts";
 import { pushNow } from "./notices.ts";
@@ -111,6 +111,7 @@ export function createApp(deps: Deps) {
   const secure = webUrl.startsWith("https:");
   const guesses = createLimiter(20, deps.now);
   const starts = createLimiter(20, deps.now);
+  const breaks = createLimiter(20, deps.now);
   const looks = createLimiter(600, deps.now);
   const talkers = createLimiter(90, deps.now, 60_000);
   const senders = createLimiter(10, deps.now, 60_000);
@@ -212,6 +213,13 @@ export function createApp(deps: Deps) {
   app.get("/api/health", (c) => c.json({ ok: true }));
   // For a phone to work out how far off its own clock is (offsetFrom, shared/together.ts), so it does as little as it can.
   app.get("/api/clock", (c) => c.json({ now: deps.now().getTime() }));
+  // A page that couldn't be drawn says why (web/src/broken.tsx). It goes in the log and nowhere else. Quoted, so nothing in it can look like another line of that.
+  app.post("/api/broken", async (c) => {
+    if (!breaks.take(caller(c))) return c.json({ ok: true });
+    const b = await body(c), text = (x: unknown, most: number) => (typeof x === "string" ? x.slice(0, most) : "");
+    console.error("A page couldn't be drawn:", JSON.stringify({ page: text(b.page, 200), words: text(b.words, 2000), where: text(b.where, 1000) }));
+    return c.json({ ok: true });
+  });
   app.get("/api/start", (c) => c.json({ needsCode: deps.setupCode !== null }));
   const canStart = (c: Context, setup: unknown) => {
     guard(c, starts);
@@ -234,7 +242,10 @@ export function createApp(deps: Deps) {
       await deps.mailer.send(codeEmail(webUrl, email, newCode(db, email, deps.now()), CODE_MINUTES));
     } catch (e) {
       console.error("Couldn't email a code:", e instanceof Error ? e.message : e);
-      throw new HttpError(502, "Couldn't send an email there. Check the address, then try again in a minute.");
+      if (e instanceof BadAddress) throw new HttpError(502, "Couldn't send an email there. Check the address, then try again.");
+      if (!(e instanceof NoneLeft)) throw new HttpError(502, "Couldn't send the email right now. Try again in a minute.");
+      const hours = e.until && Math.ceil((e.until.getTime() - Date.now()) / 3_600_000);
+      throw new HttpError(503, `This app has sent all the emails it can for now. ${hours ? `Try again in ${hours === 1 ? "an hour" : `${hours} hours`}.` : "Try again tomorrow."}`);
     }
     return c.json({ ok: true });
   });

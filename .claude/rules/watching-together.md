@@ -50,12 +50,17 @@ paths:
   so nothing that's only for one person goes in it.
   A guest is sent the same thing, but only on their own night (`app.ts`). Times are the server's: a phone's clock can be wrong by a minute, so a screen asks
   `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
+- **Who has finished an episode goes by their own TV, not by when somebody wrote it down** (`whoIsDone`, `server/src/places.ts`; `finished`, `shared/talk.ts`). A home that stopped for ads can be minutes behind, and saving how far
+  the group is used to send that home the end of the episode. So they're still watching until their TV gets to the end, and can go back to what everybody says from Start together. When it went up is in `overs`. Nobody is
+  told that somebody is still watching, because that says who has finished.
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
   `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
   they've seen it. A phone is never told that something is waiting, not even how much, because that's a clue too. So it has a connection of its own for each
   person (`hearing.ts`), separate from Start together's. A reaction is a clue as well, so it's kept at the minute and heard the same way. Changing one or taking
   it back adds a row to `reactions` instead of changing one, because someone who's behind still has the one from before. Anything new that shows, counts or sends a message about what was said gets a case in
   `server/test/talk.test.ts`.
+- **A popcornhead beside something that was said is a picture** (`Small`, `web/src/small.tsx`), made once for each outfit. As drawings, each was about 200 shapes: with 155 messages, WebKit stopped for 320 ms at every new one. Now it's
+  about 70, and 110 with 305 of them. So nothing that's in every message may be a whole `Box`, move by itself, or be measured after something has been written (`place`, `stage.tsx`).
 - **Boxes talk** (`web/src/stage.tsx`): words pop out of the box of whoever said them, and what was said is kept with the show in History (the owner's choice,
   26 December 2026, over a plain list of messages). Apart from that it's used like any other chat, which the owner asked for: on a phone the screen never
   scrolls, only what's said does. What you're typing is at the very bottom or on top of the keyboard, which stays up when you send and when you scroll back

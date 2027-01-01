@@ -196,7 +196,7 @@ describe("what a guest can't see or do", () => {
     const a = await night();
     a.evening();
     const riley = await a.joins("Riley");
-    const open = /^\/api\/(health|clock|start|code|sign-in|groups|join\/:code|guest\/:code|in|card\/token|card\/tap)$/;
+    const open = /^\/api\/(health|clock|broken|start|code|sign-in|groups|join\/:code|guest\/:code|in|card\/token|card\/tap)$/;
     const routes = [...new Set(a.app.routes.filter((r) => r.path.startsWith("/api/") && !r.path.includes("*") && !open.test(r.path)).map((r) => `${r.method} ${r.path}`))];
     expect(routes.length).toBeGreaterThan(50);
     expect([...FOR_GUESTS].filter((x) => !routes.includes(x))).toEqual([]);

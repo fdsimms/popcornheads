@@ -95,6 +95,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* One column, as wide as is comfortable to read. */
 .sheet { flex: 1; display: flex; flex-direction: column; }
+/* An iPhone app that can't save pictures (phone.ts). */
+.no-saving img { -webkit-touch-callout: none; }
+/* When a screen couldn't be drawn (broken.tsx). */
+.unshown main { max-width: 30rem; width: 100%; margin: 0 auto; justify-content: center; }
 /* Only where there's room for it: see the end. */
 .roomy, .nav a.roomy, .floor { display: none; }
 .page { flex: 1; width: 100%; max-width: 35rem; margin: 0 auto; display: flex; flex-direction: column; }
@@ -417,6 +421,10 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 
 /* Drawings (popcorn.tsx). */
 .box { flex: none; overflow: visible; height: auto; }
+/* One that's a picture (small.tsx). Its hat goes past it, as in a drawing. */
+.box.small { display: block; position: relative; aspect-ratio: 124 / 156; }
+.box.small > img { position: absolute; max-width: none; }
+.off-page { position: fixed; left: -1000px; top: 0; visibility: visible; pointer-events: none; }
 .corn { flex: none; overflow: visible; height: auto; }
 .meter { height: 0.875rem; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .meter > i { display: block; height: 100%; border-radius: 999px; background: var(--title); }

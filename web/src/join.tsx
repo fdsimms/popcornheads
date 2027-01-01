@@ -8,10 +8,13 @@ import type { Title, Together } from "../../shared/types.ts";
 
 /** What there is to start together for `t`, unless you've finished it. While there is, its card asks how far you got only when you ask it to. */
 export function useSession(t: Pick<Title, "id">): Together | null {
-  const { s } = useApp();
-  const x = s.together;
-  if (!x || x.title.id !== t.id) return null;
-  return s.talked.some((y) => y.title === t.id && y.episode === x.episode && y.done) ? null : x;
+  const x = useTogether();
+  return x?.title.id === t.id ? x : null;
+}
+/** What's on together, whatever that is, until you've finished it. Another home can still be watching the end of it then. */
+export function useTogether(): Together | null {
+  const { s } = useApp(), x = s.together;
+  return x && s.talked.some((y) => y.title === x.title.id && y.episode === x.episode && y.done) ? null : x;
 }
 
 /** The way in, on the card for what's on (the owner's choice, 30 December 2026, over a card of its own under it). */

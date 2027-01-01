@@ -167,6 +167,9 @@ export const picksInstead = (n: Pick<Night, "answers">, personId: string) => n.a
 
 /** The coming night something is already set for, in place of what's on. It sits out of the vote until then. */
 export const nightFor = <N extends Pick<Night, "instead">>(nights: (N | null)[], titleId: string): N | null => nights.find((n) => n?.instead?.id === titleId) ?? null;
+interface SetFor { of: string; on: string; at: string }
+/** Whether setting a night takes one that was set already away: the one before for the same thing, unless that's for something else now, and whatever else there is that day at that time. One that has begun always stays. */
+export const takesAway = (n: SetFor, x: SetFor & { instead: boolean }): boolean => (x.of === n.of && !x.instead) || (x.on === n.on && (x.instead || x.at === n.at));
 /** The ideas a vote would be on: everything on the shelf that's out, and isn't set for a night already. */
 export const upForVote = (s: Pick<State, "shelf" | "coming">): Title[] => s.shelf.filter((t) => !t.notOut && !nightFor(s.coming, t.id));
 /** What's on: the pinned one, and everything else that isn't on hiatus. */

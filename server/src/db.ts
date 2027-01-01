@@ -651,6 +651,19 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE notices ADD COLUMN heading TEXT;
   ALTER TABLE notices ADD COLUMN short TEXT;
   `,
+  `
+  -- When the group was through with something they'd had on together (places.ts), which says how far everyone's TV was then. A home that was behind is done
+  -- once its own gets that far. Episode 0 is a movie, as in places.
+  CREATE TABLE overs (
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    episode INTEGER NOT NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (title_id, episode)
+  );
+  -- A message that couldn't be sent waits until this before it's tried again (notices.ts). One that's only for notifications never goes by email.
+  ALTER TABLE notices ADD COLUMN next_at TEXT;
+  ALTER TABLE notices ADD COLUMN push_only INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(path: string): DB {

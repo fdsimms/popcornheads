@@ -1,13 +1,14 @@
-import { newId, newKey, tx } from "./db.ts";
+import { type DB, newId, newKey, tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
-import { type Ctx, askedNights, hasBegun, everyone, others, tell } from "./context.ts";
+import { type Ctx, askedNights, contextFor, hasBegun, everyone, isOnNow, others, tell } from "./context.ts";
 import { type NightRow, type PersonRow, type RoundRow, type TitleRow, answersTo, copiesOf, fromApp, getNow, getPeople, getRound, guestsOf, booked, getTitle, nightsIn, titlesIn, whatOn, isOut } from "./rows.ts";
+import { notThrough, through } from "./places.ts";
 import { keepScene } from "./scenery.ts";
 import { instantOf } from "./time.ts";
 import type { Kind, Vote } from "../../shared/types.ts";
 import { MOST_LINES } from "../../shared/paste.ts";
 import {
-  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, picksInstead, pace, pickOptions, pickOrder, timeText, hasCome, topOf, winnerOf } from "../../shared/rules.ts";
+  FIRST_TIME, MOST_LINE, PLAY_ON, addDays, comingDays, comingMonths, copiesText, countVotes, dayText, firstThatWorks, fullName, halfway, isDay, isTime, listText, nearlyDone, nextPicker, oneNight, picksInstead, pace, pickOptions, pickOrder, timeText, hasCome, topOf, takesAway, winnerOf } from "../../shared/rules.ts";
 
 // Everything the group can do. Each one checks what it's allowed to do here, never in the web app.
 
@@ -25,6 +26,7 @@ export function words(value: unknown, what: string, max = 80): string {
 export const count = (value: unknown, min: number, max: number): number | null =>
   typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
 
+const whenOf = (n: NightRow) => ({ of: n.title_id, on: n.on_date, at: n.at_time });
 const naming = (t: TitleRow) => ({ name: t.name, season: t.season });
 const shaped = (t: TitleRow) => ({ kind: t.kind, episodes: t.episodes, perNight: t.per_night });
 const paceOf = (t: TitleRow) => pace({ ...shaped(t), nights: t.nights });
@@ -283,6 +285,8 @@ export function logProgress(ctx: Ctx, watched: unknown, titleId?: string) {
     const n = count(watched, 0, t.episodes ?? 999);
     if (n === null) throw new HttpError(400, t.episodes ? `Pick a number from 0 to ${t.episodes}.` : "Pick a number.");
     db.prepare("UPDATE titles SET watched = ? WHERE id = ?").run(n, t.id);
+    if (n < t.watched) notThrough(ctx, t, n + 1);
+    else through(ctx, t, n);
     endNights(ctx, t.id);
     if (t.kind === "show" && t.episodes && n >= t.episodes) return finish(ctx, false, t.id);
     if (n <= t.watched) return;
@@ -316,6 +320,7 @@ export function finish(ctx: Ctx, quit = false, titleId?: string) {
     const t = onNow(ctx, titleId);
     const pinned = t.status === "now";
     if (pinned) keepScene(ctx);
+    through(ctx, t);
     dropNights(ctx, t);
     db.prepare("UPDATE titles SET status = ?, finished_on = ?, watched = ? WHERE id = ?").run(quit ? "quit" : "done", ctx.today, quit ? t.watched : (t.episodes ?? t.watched), t.id);
     const next = titlesIn(db, group.id, "picked")[0];
@@ -675,6 +680,16 @@ export function answerNight(ctx: Ctx, id: string, can: unknown) {
   });
 }
 
+/** Settles what's been answered in every group. A date that nobody answered about can go by, and then everyone has answered about what's left. */
+export function settleAll(db: DB, now: Date) {
+  for (const { id } of db.prepare("SELECT id FROM groups").all() as { id: string }[]) tx(db, () => settleNights(contextFor(db, id, null, now)));
+}
+
+/** Whether they've been told that none of these works. That was about all of the dates there were then, so taking one off or one going by isn't news. */
+const toldOfNone = (ctx: Ctx, ids: string[]) =>
+  (ctx.db.prepare("SELECT DISTINCT n.about FROM notices n JOIN people p ON p.id = n.person_id WHERE p.group_id = ? AND n.about LIKE 'none:%'").all(ctx.group.id) as { about: string }[])
+    .some(({ about }) => ids.every((id) => about.slice("none:".length).split(",").includes(id)));
+
 /** Each thing's nights are settled by themselves. */
 function settleNights(ctx: Ctx) {
   const all = askedNights(ctx);
@@ -684,7 +699,7 @@ function settleNights(ctx: Ctx) {
     if (!asked.every((n) => ids.every((id) => id in n.answers))) continue;
     const good = firstThatWorks(asked, ids);
     if (good) setNight(ctx, good.id);
-    else tell(ctx, others(ctx), {
+    else if (!toldOfNone(ctx, asked.map((n) => n.id))) tell(ctx, others(ctx), {
       about: `none:${asked.map((n) => n.id).sort().join()}`,
       titleId,
       subject: "No date works for everyone yet",
@@ -700,10 +715,12 @@ export function setNight(ctx: Ctx, id: string) {
   return tx(ctx.db, () => {
     const { db, group } = ctx;
     const n = nightById(ctx, id, "asked");
-    // A night for something else stays, unless this is that same day. And nobody can do two things at once.
-    const goes = nightsIn(db, group.id, "set").filter((x) => (x.title_id === n.title_id && !x.instead_id) || (x.on_date === n.on_date && (x.instead_id || x.at_time === n.at_time)));
+    // A night for something else stays, unless this is that same day. And nobody can do two things at once. One that's on right now stays too, whatever it's
+    // for: they're in the middle of it, and the next date is often set then.
+    const goes = nightsIn(db, group.id, "set").filter((x) => !isOnNow(ctx, x) && takesAway(whenOf(n), { ...whenOf(x), instead: !!x.instead_id }));
     tellOfGuests(ctx, goes, `The next date is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
-    for (const x of goes) db.prepare("DELETE FROM nights WHERE id = ?").run(x.id);
+    // One that went by without anyone saying how far they got still happened, if they had it on together.
+    for (const x of goes) db.prepare(db.prepare("SELECT 1 FROM plays WHERE night_id = ? AND (starts_at IS NOT NULL OR position > 0)").get(x.id) ? "UPDATE nights SET state = 'done' WHERE id = ?" : "DELETE FROM nights WHERE id = ?").run(x.id);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND title_id = ? AND id <> ? AND state = 'asked'").run(group.id, n.title_id, id);
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
     const t = getTitle(db, group.id, n.title_id)!;
@@ -776,6 +793,7 @@ export function insteadDone(ctx: Ctx, id: string, did: unknown): TitleRow | null
     const t = getTitle(db, group.id, n.instead_id);
     if (!t || !hasBegun(ctx, n)) throw new HttpError(409, "That date has changed. Check it, then try again.");
     if (did === true) {
+      through(ctx, t);
       db.prepare("UPDATE titles SET status = 'done', finished_on = ? WHERE id = ?").run(n.on_date, t.id);
       db.prepare("UPDATE nights SET state = 'done' WHERE id = ?").run(id);
       const out = whoCant(ctx, id);

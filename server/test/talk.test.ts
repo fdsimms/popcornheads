@@ -4,7 +4,7 @@ import { fileNames } from "../src/talk.ts";
 import { PNG, TAKEN_AT, bigFiles, video } from "./madeUp.ts";
 import { describe, expect, it, vi } from "vitest";
 import { type Outfit, plainOutfit } from "../../shared/outfit.ts";
-import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits, withPreviews } from "../../shared/talk.ts";
+import { AFTER, type Line, LONG_AGO, MOST_AFTER, type Place, type Reacted, type Reaction, apartText, best, endOf, finished, furthest, heard, holding, lostTrack, moments, nextIn, placedAt, reactionsOn, tvAt, threwText, withEdits, withPreviews } from "../../shared/talk.ts";
 import { COUNTDOWN } from "../../shared/together.ts";
 import type { Heard } from "../../shared/types.ts";
 import { WEB, setup } from "./helpers.ts";
@@ -51,7 +51,7 @@ describe("what someone hears", () => {
 });
 
 describe("having seen it", () => {
-  const done = (p: Place | null, past: boolean, end: number | null = null, now = T) => finished(p, past, end, now);
+  const done = (p: Place | null, past: boolean, end: number | null = null, now = T, far = 10 * MIN) => finished(p, past, end, far, now);
   it("is saying so, or having been there when the group finished it", () => {
     expect(done(null, true)).toBe(false);
     expect(done(place({ seen: true, alone: true }), false)).toBe(true);
@@ -61,10 +61,20 @@ describe("having seen it", () => {
     expect(done(place(), false, null, T + LONG_AGO + 1)).toBe(true);
     expect(done(place({ alone: true }), true, null, T + LONG_AGO + 1)).toBe(false);
   });
+  it("waits for a home whose TV is behind the one that was furthest when the group finished it", () => {
+    expect(furthest([place(), place({ position: 44 * MIN, startsAt: null }), place({ position: 50 * MIN, alone: true })], T)).toBe(44 * MIN);
+    expect(furthest([], T)).toBe(0);
+    const behind = place({ position: 41 * MIN });
+    expect(done(behind, true, null, T, 44 * MIN)).toBe(false);
+    expect(done(behind, true, null, T + 3 * MIN - 1, 44 * MIN)).toBe(false);
+    expect(done(behind, true, null, T + 3 * MIN, 44 * MIN)).toBe(true);
+    // One that's stopped for ads while the others are still going isn't at the end either, however close it is.
+    expect(done(place({ position: 43 * MIN, startsAt: null }), true, null, T, 44 * MIN)).toBe(false);
+  });
   it("isn't for a home that dropped out partway", () => {
-    expect(done(place({ startsAt: null }), true, 44 * MIN)).toBe(false);
-    expect(done(place({ startsAt: null, position: 43 * MIN }), true, 44 * MIN)).toBe(true);
-    expect(done(place({ startsAt: null }), true)).toBe(false);
+    expect(done(place({ startsAt: null }), true, 44 * MIN, T, 44 * MIN)).toBe(false);
+    expect(done(place({ startsAt: null, position: 43 * MIN }), true, 44 * MIN, T, 44 * MIN)).toBe(true);
+    expect(done(place({ startsAt: null }), true, null, T, 44 * MIN)).toBe(false);
   });
 });
 
@@ -312,6 +322,100 @@ describe("a night", () => {
     // Now it's about the whole of it, and not at a minute.
     await a.Dee.post("/api/talk/say", { ...a.ep, words: "More" });
     expect((await a.open(a.Ana)).lines.at(-1)).toMatchObject({ words: "More", at: AFTER });
+  });
+
+  describe("with a home that's 12 minutes behind when the others finish it", () => {
+    const late = async () => {
+      const a = await night();
+      await a.begin(50 * MIN);
+      await a.Dee.post("/api/talk/place", { ...a.ep, position: 38 * MIN });
+      await a.Ana.post("/api/talk/say", { ...a.ep, words: "They all leave" });
+      await a.Ana.post("/api/talk/seen", a.ep);
+      /** What Cam can read, and whether Cam's page says that it's over. */
+      const cam = async () => {
+        const { lines, done } = await a.open(a.Cam);
+        return { said: lines.map((l) => l.words), done };
+      };
+      return { ...a, cam };
+    };
+    const NOTHING = { said: [], done: false }, ALL = { said: ["They all leave"], done: true };
+    const going = async (a: Awaited<ReturnType<typeof late>>) => (await a.Cam.state()).together;
+
+    it("keeps the end from them when somebody saves how far everyone got, until their own TV is there", async () => {
+      const a = await late();
+      await a.Ana.post("/api/progress", { title: a.ep.title, watched: 5 });
+      expect(await a.cam()).toEqual(NOTHING);
+      // They can still pause it and say things: it hasn't stopped or gone on to the next one under them.
+      expect(await going(a)).toMatchObject({ episode: 5, startsAt: expect.any(Number) });
+      await a.Dee.post("/api/talk/say", { ...a.ep, words: "Who is that" });
+      const phone = await a.listen(a.Cam);
+      expect((await phone.next()).done).toBe(false);
+      a.wait(12 * MIN - 60);
+      expect((await a.cam()).done).toBe(false);
+      // Nobody does anything, and their phone still finds out once their TV gets there.
+      a.wait(60);
+      await a.Ben.post("/api/talk/say", { ...a.ep, words: "What a show" });
+      await phone.close();
+      expect(await a.cam()).toEqual({ said: ["Who is that", "They all leave", "What a show"], done: true });
+      expect(await going(a)).toMatchObject({ episode: 6, startsAt: null });
+    });
+
+    it("wakes their phone when their TV gets to the end, with nothing else going on", async () => {
+      const a = await late();
+      a.wait(12 * MIN - 60);
+      // Everything up to where the others finished, by their own TV.
+      await a.Ana.post("/api/progress", { title: a.ep.title, watched: 5 });
+      const phone = await a.listen(a.Cam);
+      expect(await phone.next()).toMatchObject({ done: false });
+      a.wait(60);
+      expect(await phone.next()).toMatchObject({ done: true });
+      await phone.close();
+    });
+
+    it("keeps it from them when it was the last one, and everything is over", async () => {
+      const a = await late();
+      await a.Ana.post("/api/finish", { title: a.ep.title });
+      expect(await a.cam()).toEqual(NOTHING);
+      expect(await going(a)).toMatchObject({ episode: 5, startsAt: expect.any(Number) });
+      a.wait(12 * MIN);
+      expect(await a.cam()).toEqual(ALL);
+      expect(await going(a)).toBeNull();
+    });
+
+    it("keeps it from them when the others go on to the next one", async () => {
+      const a = await late();
+      await a.Ana.post("/api/together/episode", { episode: 6 });
+      expect(await a.cam()).toEqual(NOTHING);
+      a.wait(12 * MIN);
+      expect(await a.cam()).toEqual(ALL);
+      // Gone back to, it's going on again, so it isn't over for anyone.
+      await a.Ana.post("/api/together/episode", { episode: 5 });
+      expect((await a.open(a.Ben)).done).toBe(false);
+    });
+
+    it("is over for everyone in their home when one of them says so, with the others on the next one", async () => {
+      const a = await late();
+      await a.Ana.post("/api/together/episode", { episode: 6 });
+      await a.Dee.post("/api/talk/seen", a.ep);
+      expect(await a.cam()).toEqual(ALL);
+      // And nobody is put back into the one after it.
+      expect(await going(a)).toMatchObject({ episode: 6, startsAt: null });
+    });
+
+    it("starts over when somebody says that it wasn't finished after all", async () => {
+      const a = await night();
+      await a.begin(50 * MIN);
+      await a.Dee.post("/api/talk/place", { ...a.ep, position: 38 * MIN });
+      await a.Ana.post("/api/progress", { title: a.ep.title, watched: 5 });
+      await a.Ana.post("/api/progress", { title: a.ep.title, watched: 4 });
+      a.wait(8 * MIN);
+      // Now it's wherever the furthest one is by then, 58 minutes in.
+      await a.Ana.post("/api/progress", { title: a.ep.title, watched: 5 });
+      a.wait(12 * MIN - 60);
+      expect((await a.open(a.Cam)).done).toBe(false);
+      a.wait(60);
+      expect((await a.open(a.Cam)).done).toBe(true);
+    });
   });
 
   it("keeps guesses sealed until each person has seen it", async () => {
