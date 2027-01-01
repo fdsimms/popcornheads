@@ -8,8 +8,8 @@ export function Answering({ mine, say, busy, yes, no, when, side }: { mine: bool
   if (mine === undefined) {
     return (
       <div className={side ? "row" : "stack"} style={side ? undefined : { gap: "0.625rem" }}>
-        <button className="btn" disabled={busy} onClick={() => say(true)} aria-label={when && `I can make ${when}`}>{yes}</button>
-        <button className="btn" disabled={busy} onClick={() => say(false)} aria-label={when && `I can't make ${when}`}>{no}</button>
+        <button className="btn" disabled={busy} onClick={() => say(true)} aria-label={when && `${yes}: ${when}`}>{yes}</button>
+        <button className="btn" disabled={busy} onClick={() => say(false)} aria-label={when && `${no}: ${when}`}>{no}</button>
       </div>
     );
   }

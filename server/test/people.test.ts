@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { checkCode, newCode } from "../src/codes.ts";
+import { openDb } from "../src/db.ts";
 import { BadAddress, NoneLeft } from "../src/mail.ts";
 import { dayIn, instantOf } from "../src/time.ts";
 import type { State } from "../../shared/types.ts";
@@ -161,6 +163,25 @@ describe("signing in", () => {
     for (let i = 0; i < 4; i++) expect(await x.no("/api/sign-in", { email: ben, emailCode: wrong })).toContain("isn't the code");
     expect(await x.no("/api/sign-in", { email: ben, emailCode: wrong })).toContain("expired");
     expect(await x.no("/api/sign-in", { email: ben, emailCode })).toContain("expired");
+  });
+  it("isn't used up by somebody else's wrong guesses, unless there are a lot of them", () => {
+    const db = openDb(":memory:"), now = new Date("2026-12-01T17:00:00Z"), right = newCode(db, ben, now), wrong = right === "000000" ? "000001" : "000000";
+    const guess = (code: string, by: string) => {
+      try {
+        checkCode(db, ben, code, now, by);
+        return "right";
+      } catch (e) {
+        return (e as Error).message;
+      }
+    };
+    const GONE = "That code has expired. Ask for a new one.";
+    for (let i = 0; i < 20; i++) guess(wrong, "a stranger");
+    expect([guess(right, "a stranger"), guess(right, "Ben's phone")]).toEqual([GONE, "right"]);
+    // One who keeps coming back from somewhere else never gets many out of a million.
+    for (let i = 0; i < 50; i++) guess(wrong, `place ${i}`);
+    expect(guess(right, "Ben's phone")).toBe(GONE);
+    // A new code starts over for everyone.
+    expect(guess(newCode(db, ben, now), "a stranger")).toBe("right");
   });
   it("sends only so many codes to one address", async () => {
     const a = await setup();
@@ -336,6 +357,14 @@ describe("messages", () => {
     a.remind();
     expect(a.told("Cam").slice(before)).toEqual(["Today at 8:30 PM"]);
     expect(a.told("Dee")).not.toContain("Today at 8:30 PM");
+  });
+  it("don't remind anyone of a date that was only just set for that day", async () => {
+    const a = await called();
+    await a.Ana.post("/api/progress", { watched: 4 });
+    a.go("2026-12-03T16:00:00Z"); // 11 AM
+    await a.agree("2026-12-03", "20:30");
+    a.remind();
+    expect(a.told("Cam")).not.toContain("Today at 8:30 PM");
   });
   it("ask about the next night once, when two days have gone by and nobody has", async () => {
     const a = await called();

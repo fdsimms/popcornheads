@@ -52,6 +52,16 @@ describe("what has come to stay", () => {
     expect(over.length).toBeGreaterThan(0);
     for (const p of over) expect(p.y + t.litter.half(p)).toBeLessThanOrEqual(661);
   });
+  it("comes back from past the edge of the page, also beside what's in the corner, and when the page gets narrower", () => {
+    const tray: Room["tray"] = [[280, 40], [390, 40]], { t, run, rest, room } = start("money", { tray });
+    for (const x of [384, 300, 6]) t.prop({ kind: "cork", x, y: 300, size: 1, vx: (x - 100) * 2, vy: -500, spin: 10 });
+    const inside = (w: number) => t.litter.props.map((p) => p.x >= t.litter.half(p) && p.x <= w - t.litter.half(p));
+    run(3), rest();
+    expect(inside(390)).toEqual([true, true, true]);
+    t.place({ ...room, w: 320, tray: [[210, 40], [320, 40]] });
+    run(3), rest();
+    expect([inside(320), t.settled]).toEqual([[true, true, true], true]);
+  });
   it("can be picked up and thrown, stays on the page, and is never a hit", () => {
     const { t, run, rest, hits } = rained(), p = t.litter.props[0];
     t.press(1, p.x, p.y, 0, false, { prop: p.id });

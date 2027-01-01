@@ -192,8 +192,8 @@ export class Litter {
     [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
     if (p.x < r || p.x > w - r) [p.x, p.vx] = [clamp(p.x, r, w - r), -p.vx * 0.6];
     let low = this.level(p.x, r), on: Left["on"] = "floor";
-    // It has run into the side of what's in the corner.
-    if (wasX !== p.x && wasY > low + LEDGE && p.y > low) {
+    // It has run into the side of what's in the corner. One that comes back from past the edge of the page hasn't, and it would stay out there.
+    if (wasX !== p.x && wasX >= r && wasX <= w - r && wasY > low + LEDGE && p.y > low) {
       [p.x, p.vx] = [wasX, -p.vx * 0.4];
       low = this.level(p.x, r);
     }

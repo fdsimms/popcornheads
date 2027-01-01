@@ -368,8 +368,8 @@ export function Questions({ id, back }: { id: string; back: string | null }) {
       return [how, ...(q.won ? [] : [due ? seeText(q, due, item) : `${q.kind === "own" ? "The" : "It's a tie, and the"} voting isn't over`])];
     }
     if (q.answered) return [q.mine && q.kind !== "own" ? "See if you were right" : "See what happened"];
-    const locks = q.locked ? "Nobody has said what happened yet" : closesText(t.kind, q.locks);
-    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed yet", locks];
+    const locks = q.locked ? "Nobody has said what happened" : closesText(t.kind, q.locks);
+    const mine = q.mine ? ["You've guessed", locks] : q.locked ? [locks] : ["You haven't guessed", locks];
     return q.season ? ["The whole season", ...mine] : mine;
   };
   const prize = prizeFor(t);

@@ -702,7 +702,7 @@ function settleNights(ctx: Ctx) {
     else if (!toldOfNone(ctx, asked.map((n) => n.id))) tell(ctx, others(ctx), {
       about: `none:${asked.map((n) => n.id).sort().join()}`,
       titleId,
-      subject: "No date works for everyone yet",
+      subject: "No date works for everyone",
       body: "Everyone has answered, and no date works for all of you. Suggest another one.",
       button: "Suggest a date",
       path: "/nights",
@@ -726,7 +726,10 @@ export function setNight(ctx: Ctx, id: string) {
     const t = getTitle(db, group.id, n.title_id)!;
     db.prepare("UPDATE titles SET on_break = 0 WHERE id = ?").run(t.id);
     const what = whatOn(t, n);
-    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${what ? ` ${what}.` : ""}`, button: "Take a look", path: "/", nightId: id, heading: "It's a date", short: what ? `${what}.` : "" });
+    // Whoever had the old date down would turn up for it, so this says that it's off.
+    const off = goes.filter((x) => !hasBegun(ctx, x)).map((x) => `${x.title_id === t.id && !x.instead_id ? "" : `${getTitle(db, group.id, x.instead_id ?? x.title_id)?.name ?? "something"}, `}${whenText(ctx, x)}`);
+    const more = [what, off.length && `It takes the place of ${listText(off)}`].filter(Boolean).map((x) => `${x}.`).join(" ");
+    tell(ctx, others(ctx), { about: `set:${id}`, subject: whenText(ctx, n), body: `It's set: ${fullName(naming(t))}, ${whenText(ctx, n)}.${more && ` ${more}`}`, button: "Take a look", path: "/", nightId: id, heading: "It's a date", short: more });
   });
 }
 

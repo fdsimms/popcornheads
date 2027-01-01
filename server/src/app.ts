@@ -42,6 +42,7 @@ import { KNOWS_KINDS } from "../../shared/kinds.ts";
 import { GIF_HOSTS, MOST_PHOTO, MOST_VIDEO } from "../../shared/pics.ts";
 import { ID } from "../../shared/talk.ts";
 import * as together from "./together.ts";
+import { BEAT, BEAT_EVERY } from "../../shared/together.ts";
 import { lookUp, shelve, shelveIfReady } from "./track.ts";
 import { checkOut } from "./released.ts";
 import { checkBack } from "./back.ts";
@@ -179,9 +180,15 @@ export function createApp(deps: Deps) {
   });
   const upTo = (maxSize: number) => bodyLimit({ maxSize, onError: (c) => c.json({ error: "That's too much to send at once." }, 400) });
   // Photos and videos are the only things that are big. Base64 is a third longer than what it holds.
-  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4), video = upTo(MOST_VIDEO);
+  const small = upTo(64 * 1024), photo = upTo(MOST_PHOTO * 1.4);
   const isVideo = (c: Context) => c.req.method === "PUT" && c.req.path.startsWith("/api/video/") && !!files.big;
-  app.use("/api/*", (c, next) => (isVideo(c) ? video : /\/talk\/(photo|video)$/.test(c.req.path) ? photo : small)(c, next));
+  app.use("/api/*", (c, next) => {
+    const film = isVideo(c), big = film || /\/talk\/(photo|video)$/.test(c.req.path);
+    // Before any of it is read.
+    if (big && !known(c)) throw new HttpError(401, "Sign in first.");
+    // A video is counted as it goes by (`VideoCleaner`), because one that doesn't say how big it is would be read into memory here to find out.
+    return film ? next() : (big ? photo : small)(c, next);
+  });
   app.use("/api/*", async (c, next) => {
     // A change has to come from this app's own pages, not a form on another site using someone's cookie.
     if (c.req.method !== "GET") {
@@ -250,7 +257,7 @@ export function createApp(deps: Deps) {
     return c.json({ ok: true });
   });
   app.post("/api/sign-in", async (c) => {
-    const r = members.signIn(db, await body(c), deps.now());
+    const r = members.signIn(db, await body(c), deps.now(), caller(c));
     if (!("keys" in r)) return c.json(r satisfies SignedIn);
     keepIn(c, ...r.keys);
     return c.json({ ok: true } satisfies SignedIn);
@@ -258,13 +265,13 @@ export function createApp(deps: Deps) {
   app.post("/api/groups", async (c) => {
     const b = await body(c);
     canStart(c, b.setup);
-    keepIn(c, members.createGroup(db, b, deps.now()));
+    keepIn(c, members.createGroup(db, b, deps.now(), caller(c)));
     return c.json({ ok: true });
   });
   app.get("/api/join/:code", (c) => c.json(members.joinView(db, c.req.param("code"))));
   app.post("/api/join/:code", async (c) => {
     guard(c, guesses);
-    keepIn(c, members.join(db, c.req.param("code"), await body(c), deps.now()));
+    keepIn(c, members.join(db, c.req.param("code"), await body(c), deps.now(), caller(c)));
     deps.deliver();
     return c.json({ ok: true });
   });
@@ -588,9 +595,10 @@ export function createApp(deps: Deps) {
       const leave = join((data) => void s.writeSSE({ data }));
       s.onAbort(leave);
       // Something every so often keeps the connection from being closed for being quiet, and ends it for someone who isn't in the group anymore.
+      // It's an event of its own, so a page can tell a quiet connection from one that's gone without saying so (`useStream`, web/src/live.ts).
       while (!s.aborted && still(key)) {
-        await s.sleep(20_000);
-        await s.write(": still here\n\n");
+        await s.sleep(BEAT_EVERY);
+        await s.writeSSE({ event: BEAT, data: "1" });
       }
       leave();
     });
@@ -847,7 +855,7 @@ export function createApp(deps: Deps) {
   });
   change("/me/outfits", (ctx, b) => members.saveOutfit(db, ctx.me!, b.outfit));
   change("/me/outfits/:id/remove", (ctx, _b, id) => members.removeOutfit(db, ctx.me!, id));
-  change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now));
+  change("/me/email", (ctx, b) => members.setEmail(db, ctx.me!, b, ctx.now, ctx.me!.id));
   change("/group", (ctx, b) => members.editGroup(db, ctx.group, b));
   change("/people/:id/remove", (ctx, _b, id) => members.removePerson(ctx, id));
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));

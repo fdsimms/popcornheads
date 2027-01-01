@@ -5,7 +5,7 @@ import { Box } from "./popcorn.tsx";
 import { DEMO } from "./route.tsx";
 import { Send } from "./ui.tsx";
 import type { Night, Person } from "../../shared/types.ts";
-import { MOST_GUESTS, dayText, listText, timeText } from "../../shared/rules.ts";
+import { MOST_GUESTS, addDays, dayText, listText, timeText } from "../../shared/rules.ts";
 
 // People who come for one night without being in the group (server/src/guests.ts), as the group sees them. What a guest sees is screens/Guest.tsx.
 
@@ -53,7 +53,7 @@ export function Guests({ night, on, at, guests, url, what, begun }: { night: str
         <div className="note stack">
           <div className="tight" style={{ gap: "0.5rem" }}>
             <h3>Invite a guest</h3>
-            <p>They can watch and talk with you on {day} without joining the group. The link only works for that day.</p>
+            <p>They can watch and talk with you on {day} without joining the group. The link works through {dayText(addDays(on, 1), s.today)}.</p>
           </div>
           <div className="row">
             <Send text={`Join us for ${what} on ${day} at ${timeText(at)}:`} path={url} label="Send link" copied="Copied. Paste it into a message to them." main />

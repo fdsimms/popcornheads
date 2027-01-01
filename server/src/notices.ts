@@ -157,6 +157,9 @@ export function remind(db: DB, now: Date) {
     askForNext(ctx);
     for (const n of nightsIn(db, id, "set")) {
       if (n.on_date !== dayIn(ctx.group.tz, now) || instantOf(n.on_date, n.at_time, ctx.group.tz) <= now) continue;
+      // One that was set later than that today was news a moment ago.
+      const told = db.prepare("SELECT MAX(created_at) AS at FROM notices WHERE about = ?").get(`set:${n.id}`) as { at: string | null };
+      if (told.at && told.at >= instantOf(n.on_date, REMIND_AT, ctx.group.tz).toISOString()) continue;
       const t = getTitle(db, id, n.instead_id) ?? getTitle(db, id, n.title_id)!;
       const what = whatOn(t, n);
       const out = new Set((db.prepare("SELECT person_id FROM night_answers WHERE night_id = ? AND can = 0").all(n.id) as { person_id: string }[]).map((a) => a.person_id));

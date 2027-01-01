@@ -241,7 +241,7 @@ export function Once({ t, asking, close }: { t: Title; asking: boolean; close: (
       {asking && <h2>Did you do {t.name}?</h2>}
       <div className="row">
         <button className="btn main" disabled={busy} onClick={() => void act("/finish", { title: t.id })}>{asking ? "Yes" : "We're done"}</button>
-        {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: t.watched, title: t.id })}>No, not yet</button> : <button className="btn" onClick={close}>Cancel</button>}
+        {asking ? <button className="btn" disabled={busy} onClick={() => void act("/progress", { watched: t.watched, title: t.id })}>No</button> : <button className="btn" onClick={close}>Cancel</button>}
       </div>
     </div>
   );
@@ -252,7 +252,9 @@ export function HowFar({ t, asking, close }: { t: Title; asking: boolean; close:
   const game = t.kind === "game";
   const max = t.episodes ?? 999;
   const night = s.coming.find((n) => n.begun && !n.instead && n.of.id === t.id);
-  const [n, setN] = useState(asking ? Math.min(max, t.watched + (game ? 1 : (night?.perNight ?? t.perNight))) : t.watched);
+  // What they've rolled the credits on says it best: a night for two episodes can end after one.
+  const seen = Math.max(0, ...s.talked.filter((x) => x.title === t.id && x.done).map((x) => x.episode ?? 0));
+  const [n, setN] = useState(!asking ? t.watched : Math.min(max, !game && seen > t.watched ? seen : t.watched + (game ? 1 : (night?.perNight ?? t.perNight))));
   const save = async (path: string, body: object = {}) => (await act(path, { ...body, title: t.id })) && close();
   return (
     <div className="note stack">
@@ -283,7 +285,7 @@ function NextNight() {
   if (!n) {
     if (s.nights.length) return null;
     return (
-      <Ticket stub={<div className="tight"><span className="b">Next up</span><h2 className="huge">Not set yet</h2></div>}>
+      <Ticket stub={<div className="tight"><span className="b">Next up</span><h2 className="huge">No date</h2></div>}>
         <A href="/nights" className="btn main">
           Suggest some dates
         </A>
@@ -424,7 +426,7 @@ function Prompts() {
           href="/nights"
           left={waitingOn.length ? <Who people={waitingOn} mood="wait" /> : <Mark d={ICONS.moon} />}
           head={s.answered.includes(s.me.id) ? "See which dates work" : "Say which dates you can make"}
-          text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No date works for everyone yet"}
+          text={waitingOn.length ? `Waiting for ${listText(waitingOn.map((p) => (p.id === s.me.id ? "you" : p.name)))}` : "No date works for everyone"}
         />
       )}
       {r?.state === "voting" && !unvoted && <Prompt href="/vote" left={<Who people={voted} />} head="You've voted" text={forAfter(onlyOn(s), `${voted.length} of ${s.people.length} have voted`)} />}

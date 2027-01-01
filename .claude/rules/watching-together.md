@@ -52,7 +52,8 @@ paths:
   `useOffset` (`web/src/live.ts`) and never uses its own `Date.now()` as it is. A pause goes out with `pushNow`, not `tell`, because it's no use a minute later.
 - **Who has finished an episode goes by their own TV, not by when somebody wrote it down** (`whoIsDone`, `server/src/places.ts`; `finished`, `shared/talk.ts`). A home that stopped for ads can be minutes behind, and saving how far
   the group is used to send that home the end of the episode. So they're still watching until their TV gets to the end, and can go back to what everybody says from Start together. When it went up is in `overs`. Nobody is
-  told that somebody is still watching, because that says who has finished.
+  told that somebody is still watching, because that says who has finished. So a home that's through with it isn't paused or waited for (`homesThrough`, `places.ts`), and whoever isn't gets its TV as if it's beside
+  their own (`talkFor`): "Not started" and "Finished" under somebody's name both gave it away.
 - **Talking during it never gives anything away** (`shared/talk.ts` has its rules). What someone says is kept at the minute of the episode, and
   `talkFor` (`views.ts`) is the only place that answers with it: up to where that person's own TV is (`places`, `places.ts`), or all of it once
   they've seen it. A phone is never told that something is waiting, not even how much, because that's a clue too. So it has a connection of its own for each

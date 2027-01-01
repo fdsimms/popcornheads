@@ -5,7 +5,7 @@ come up at every finale: what's next, and when.
 
 - **Now**: what you're on, how far you are, the next night, and who's in.
 - **Shelf**: ideas anyone can add at any time. Suggestions has new seasons and sequels of what you've finished, and things like them you might enjoy.
-- **Not out yet**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
+- **Not out**: an idea that can't be watched or played yet sits on its own at the bottom of the shelf, and isn't voted on until it's
   out. Early access counts as out. If the date is missing or wrong, anyone can tap Mark as out or Mark as not out under Edit on its page.
 - **Descriptions**: a show's, game's or movie's description is shown as you add it, and on its page. A season's can give away the seasons before,
   so it always waits for a tap. Some seasons have none.

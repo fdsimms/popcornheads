@@ -170,7 +170,7 @@ function Somebody({ p }: { p: Person }) {
       <span className="lines">
         <span className="b">{mine ? `${p.name} (you)` : p.name}</span>
         {beside && <span className="g">Watches with {beside}</span>}
-        {!p.hasEmail && <span className="g">No email yet</span>}
+        {!p.hasEmail && <span className="g">No email</span>}
       </span>
     </>
   );

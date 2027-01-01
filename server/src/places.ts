@@ -84,6 +84,15 @@ export const homeOf = (people: PersonRow[], ids: string[], out: string[]) => {
   return people.filter((p) => homes.has(p.household) && (ids.includes(p.id) || !out.includes(p.id)));
 };
 
+/**
+ * Everyone in a home that has nothing left of it to watch, out of who is `done`. Somebody who has seen it by themselves doesn't count while others
+ * at their TV haven't, because one of them speaks for all of them. `people` is everyone that night.
+ */
+export function homesThrough(people: PersonRow[], out: string[], done: string[]): string[] {
+  const going = new Set(people.filter((p) => !out.includes(p.id) && !done.includes(p.id)).map((p) => p.household));
+  return people.filter((p) => done.includes(p.id) && !going.has(p.household)).map((p) => p.id);
+}
+
 /** Moves people's own times along with everyone's: called with every change to where everyone is (together.ts). `people` is everyone that night, and `out` is who can't make it. */
 export function follow(ctx: Ctx, title: TitleRow, before: Play, p: Play, people: PersonRow[], out: string[]) {
   const { db } = ctx;
@@ -102,8 +111,10 @@ export function follow(ctx: Ctx, title: TitleRow, before: Play, p: Play, people:
     }
     return;
   }
+  // Partway through, a home that has finished it counts as ready, and it's still finished once the others go on.
+  const over = p.position ? homesThrough(people, out, whoIsDone(ctx, on)) : [];
   const sit = (ids: string[], startsAt: number | null) => {
-    for (const x of homeOf(people, ids, out)) savePlace(db, on, x.id, { position: p.position, startsAt, alone: false, seen: false });
+    for (const x of homeOf(people, ids.filter((id) => !over.includes(id)), out)) savePlace(db, on, x.id, { position: p.position, startsAt, alone: false, seen: false });
   };
   // Tapping "I'm ready" says their TV is at the spot everyone's waiting at.
   sit(p.ready.filter((id) => !before.ready.includes(id)), null);

@@ -1346,9 +1346,10 @@ button.band { cursor: pointer; }
 .star .flicker { transform-box: fill-box; transform-origin: 50% 90%; animation: flicker 0.35s ease-in-out infinite alternate; }
 .star .bob { transform-origin: 101px 113px; animation: bob 1.2s ease-in-out infinite alternate; }
 
-/* The crabs on a lively box (popcorn.tsx): still, apart from a quick wiggle every 7 seconds. */
+/* The crabs on a lively box (popcorn.tsx): still, apart from a quick wiggle every 7 seconds, a jump at a time. Moving smoothly, they had the whole box drawn
+   again in every frame, also while they stood still. */
 @media (prefers-reduced-motion: no-preference) {
-  .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s ease-in-out infinite; }
+  .lively .climb { transform-box: fill-box; transform-origin: 50% 60%; animation: climb 7s step-end infinite; }
   .lively .climb.later { animation-delay: -3.4s; }
   /* The ones on the crab tree wiggle too, each from its own moment (camp.ts). */
   /* The ones on the tree jig in three turns, a jump at a time. With each at a time of its own, and moving smoothly, something was moving in every frame (`.flickers`). */

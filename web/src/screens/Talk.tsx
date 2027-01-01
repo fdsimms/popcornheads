@@ -143,7 +143,7 @@ const Seen = ({ talk, act, ask }: { talk: Kept; act: ReturnType<typeof useApp>["
     ask={ask}
     warn={`This shows everything everyone said and guessed about ${thing(talk.title, talk.episode)}, all at once.`}
     yes="Show me everything"
-    no="Not yet"
+    no="Keep it hidden"
     onYes={() => void act("/talk/seen", { title: talk.title.id, episode: talk.episode })}
   />
 );

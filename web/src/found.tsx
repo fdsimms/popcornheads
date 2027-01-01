@@ -20,7 +20,7 @@ export function FoundRow({ f, onPick }: { f: Found; onPick: () => void }) {
 
 /** Most likely they finished the latest season that's all out. Failing that, one that has started. */
 export const lastFinished = (info: FoundShow) => info.seasons.filter((x) => x.over).at(-1) ?? info.seasons.filter((x) => x.out).at(-1) ?? info.seasons[0];
-export const seasonText = (x: Pick<FoundShow["seasons"][number], "number" | "episodes" | "out">) => `Season ${x.number}${x.episodes ? `, ${x.episodes} episodes` : ""}${x.out ? "" : ", not out yet"}`;
+export const seasonText = (x: Pick<FoundShow["seasons"][number], "number" | "episodes" | "out">) => `Season ${x.number}${x.episodes ? `, ${x.episodes} ${x.episodes === 1 ? "episode" : "episodes"}` : ""}${x.out ? "" : ", not out"}`;
 
 /** What happened, after adding to History. What was there already is passed over. */
 export const addedText = (added: number, already: number, seasons: boolean) => {

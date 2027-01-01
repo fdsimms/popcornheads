@@ -53,11 +53,11 @@ export function sayReady(p: Play, who: string, on: boolean, people: Who[], out: 
   return ownCountdown || waitingFor(people, out, next.ready).length ? next : begin(next, false, now);
 }
 
-/** Stops everyone, or the countdown. When two people pause at once, the first one counts. */
-export const stop = (p: Play, who: string, now: number): Play => (p.startsAt === null ? p : { ...p, position: Math.floor(positionAt(p, now) / 1000) * 1000, startsAt: null, by: who, ready: [] });
+/** Stops everyone, or the countdown. When two people pause at once, the first one counts. Nobody waits for the homes that have finished it (`through`): they have nothing to press play on. */
+export const stop = (p: Play, who: string, through: string[], now: number): Play => (p.startsAt === null ? p : { ...p, position: Math.floor(positionAt(p, now) / 1000) * 1000, startsAt: null, by: who, ready: through });
 
 /** Whoever paused picked up their phone after their remote, so the time is a little late until they say what their TV says. */
-export const moveTo = (p: Play, position: number): Play => (p.startsAt !== null || p.position === position ? p : { ...p, position, ready: [] });
+export const moveTo = (p: Play, position: number, through: string[]): Play => (p.startsAt !== null || p.position === position ? p : { ...p, position, ready: through });
 
 /** On to another episode, from its beginning. Two people tapping it at once is one move. */
 export const toEpisode = (p: Play, episode: number): Play => (p.episode === episode ? p : fresh(episode));
@@ -87,6 +87,12 @@ export function readTime(text: string): number | null {
   const ms = ((h * 60 + m) * 60 + s) * 1000;
   return ms <= LONGEST ? ms : null;
 }
+
+// ===== Staying connected =====
+
+/** What's sent on a connection that stays open when there's nothing else to say, and how often, in milliseconds. */
+export const BEAT = "beat";
+export const BEAT_EVERY = 20_000;
 
 // ===== One clock for every phone =====
 

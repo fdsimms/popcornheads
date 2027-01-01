@@ -205,7 +205,7 @@ describe("nights", () => {
     for (const n of [a.Ben, a.Cam]) await n.post("/api/nights/answers", { answers: { [s.nights[0].id]: true } });
     s = await a.Dee.post("/api/nights/answers", { answers: {} });
     expect(s.night).toBeNull();
-    expect(a.told("Ana").at(-1)).toBe("No date works for everyone yet");
+    expect(a.told("Ana").at(-1)).toBe("No date works for everyone");
     // They can go ahead with it anyway.
     s = await a.Ana.post(`/api/nights/${s.nights[0].id}/set`);
     expect(s.night).toMatchObject({ on: "2026-12-05" });

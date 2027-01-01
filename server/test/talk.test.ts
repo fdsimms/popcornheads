@@ -341,6 +341,24 @@ describe("a night", () => {
     const NOTHING = { said: [], done: false }, ALL = { said: ["They all leave"], done: true };
     const going = async (a: Awaited<ReturnType<typeof late>>) => (await a.Cam.state()).together;
 
+    it("lets them pause without the ones who have finished, and never says that they have", async () => {
+      const a = await late();
+      // Each phone draws everybody's TV beside its own. Theirs is sent as if it's going along with Cam's.
+      const { tvs, place } = await a.open(a.Cam);
+      expect([tvs[a.ids.Ana], tvs[a.ids.Ben]]).toEqual([{ position: place!.position, startsAt: place!.startsAt }, { position: place!.position, startsAt: place!.startsAt }]);
+      const before = a.push.sent.length;
+      await a.Cam.post("/api/together/pause");
+      expect(a.push.sent.length).toBe(before);
+      expect((await going(a))!.ready.sort()).toEqual([a.ids.Ana, a.ids.Ben].sort());
+      await a.Dee.post("/api/together/time", { position: 39 * MIN });
+      // Cam's TV has Dee in front of it too, so that's everyone.
+      await a.Cam.post("/api/together/ready", { ready: true, episode: 5, position: 39 * MIN });
+      expect((await going(a))!.startsAt).toEqual(expect.any(Number));
+      a.wait(COUNTDOWN + MIN);
+      expect([(await a.open(a.Ana)).done, (await a.open(a.Ben)).done, (await a.cam()).done]).toEqual([true, true, false]);
+      a.wait(11 * MIN);
+      expect((await a.cam()).said).toEqual(["They all leave"]);
+    });
     it("keeps the end from them when somebody saves how far everyone got, until their own TV is there", async () => {
       const a = await late();
       await a.Ana.post("/api/progress", { title: a.ep.title, watched: 5 });
@@ -567,6 +585,12 @@ describe("a night", () => {
     await a.Cam.post("/api/talk/place", { ...a.ep, by: -10_000 });
     const send = (d: typeof a.Ana, as: string, bytes = video(), type = "video/mp4") => a.app.request(`/api/video/${as}?size=${bytes.length}`, { method: "PUT", headers: { "Content-Type": type, Cookie: d.cookie() }, body: new Uint8Array(bytes) });
     const said = { ...a.ep, id, frame: JPEG, seconds: 12 };
+    // Somebody who isn't signed in is turned away before any of it is read.
+    const big = { read: false };
+    const body = new ReadableStream({ pull: (x) => ((big.read = true), x.close()) }, { highWaterMark: 0 });
+    for (const [method, path, type] of [["PUT", `/api/video/${id}?size=9`, "video/mp4"], ["POST", "/api/talk/photo", "application/json"]])
+      expect((await a.app.request(path, { method, headers: { "Content-Type": type }, body, duplex: "half" } as RequestInit)).status).toBe(401);
+    expect(big.read).toBe(false);
     expect(await a.Ana.no("/api/talk/video", said)).toBe("Couldn't send that video. Try again.");
     expect((await send(a.Ana, id)).status).toBe(200);
     expect(Buffer.from(all.get(`videos/${id}.mp4`)!).includes(TAKEN_AT)).toBe(false);

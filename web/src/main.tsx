@@ -84,7 +84,7 @@ function Inside({ address }: { address: string }) {
   return first === "" ? <Now />
     : first === "shelf" ? <Shelf />
     : first === "new" ? (second ? <Suggested key={second} id={second} /> : <Suggestions />)
-    : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} />
+    : first === "add" ? <Add key={address} to={searchParams.get("to")} then={searchParams.get("then")} night={searchParams.get("night")} />
     : first === "paste" ? <Paste />
     : first === "instead" ? <Instead />
     : first === "race" ? <Race />

@@ -21,11 +21,11 @@ const BACK: Record<To, string> = { shelf: "/shelf", now: "/", past: "/history" }
 const BUTTON: Record<To, string> = { shelf: "Add to the shelf", now: "Add to Now", past: "Add to History" };
 const NAME: Record<Kind, [label: string, example: string]> = { show: ["Name of the show", "e.g. Severance"], game: ["Name of the game", "e.g. Overcooked"], movie: ["Name of the movie", "e.g. Knives Out"], other: ["Name", "e.g. Trivia night"] };
 
-export function Add({ to: raw, then }: { to: string | null; then: string | null }) {
+export function Add({ to: raw, then, night }: { to: string | null; then: string | null; night: string | null }) {
   const to: To = raw === "now" || raw === "past" ? raw : "shelf";
   // An idea can be added while picking what to do on a night, and then it goes back there. It has to take one night.
   const tonight = to === "shelf" && then === "instead";
-  const from = tonight ? "/instead" : BACK[to];
+  const from = tonight ? `/instead${night ? `?night=${encodeURIComponent(night)}` : ""}` : BACK[to];
   const { s, say } = useApp();
   const [kind, setKind] = useState<Kind>(tonight ? "movie" : "show");
   // Something else is added by name: there's nowhere to look it up.

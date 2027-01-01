@@ -38,16 +38,21 @@ describe("where everyone is", () => {
     expect(positionAt(playing, T + COUNTDOWN + 1500)).toBe(10 * MIN + 1500);
   });
   it("is kept to the second when somebody pauses, and nobody is ready anymore", () => {
-    expect(stop(playing, "c", T + COUNTDOWN + 61_900)).toEqual({ episode: 5, position: 11 * MIN + 1000, startsAt: null, by: "c", ready: [] });
+    expect(stop(playing, "c", [], T + COUNTDOWN + 61_900)).toEqual({ episode: 5, position: 11 * MIN + 1000, startsAt: null, by: "c", ready: [] });
+  });
+  it("doesn't wait for a home that has finished it, also once the time changes", () => {
+    const p = stop(playing, "c", ["a", "b"], T + COUNTDOWN + 61_900);
+    expect(p.ready).toEqual(["a", "b"]);
+    expect(moveTo({ ...p, ready: ["a", "b", "c"] }, 9 * MIN, ["a", "b"]).ready).toEqual(["a", "b"]);
   });
   it("goes by the first of two people who pause at once", () => {
-    const first = stop(playing, "c", T + COUNTDOWN + 61_900);
-    expect(stop(first, "a", T + COUNTDOWN + 62_100)).toBe(first);
+    const first = stop(playing, "c", [], T + COUNTDOWN + 61_900);
+    expect(stop(first, "a", [], T + COUNTDOWN + 62_100)).toBe(first);
   });
   it("needs everyone to be ready again when the time changes, but not when it's the same", () => {
-    const p = { ...stop(playing, "c", T + COUNTDOWN), ready: ["a"] };
-    expect(moveTo(p, 9 * MIN)).toMatchObject({ position: 9 * MIN, ready: [], by: "c" });
-    expect(moveTo(p, p.position)).toBe(p);
+    const p = { ...stop(playing, "c", [], T + COUNTDOWN), ready: ["a"] };
+    expect(moveTo(p, 9 * MIN, [])).toMatchObject({ position: 9 * MIN, ready: [], by: "c" });
+    expect(moveTo(p, p.position, [])).toBe(p);
   });
   it("moves to the next episode once, however many people tap it", () => {
     const next = toEpisode(playing, 6);

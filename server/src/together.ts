@@ -1,7 +1,7 @@
 import { tx } from "./db.ts";
 import { HttpError } from "./errors.ts";
 import { type Ctx, everyone, isOnNow, thereOn } from "./context.ts";
-import { follow, stillOn } from "./places.ts";
+import { follow, homesThrough, stillOn, whoIsDone } from "./places.ts";
 import { type NightRow, type PersonRow, type TitleRow, answersTo, getTitle, nightsIn } from "./rows.ts";
 import { LONGEST, type Play, begin, clockText, fresh, moveTo, sayReady, stop, toEpisode } from "../../shared/together.ts";
 import { answer, count } from "./actions.ts";
@@ -86,24 +86,28 @@ export const startAnyway = (ctx: Ctx) =>
   });
 
 /**
- * Pauses everyone, or stops the countdown. Answers with what to tell the other homes, leaving out whoever can't make it: only that it's paused,
+ * Pauses everyone, or stops the countdown. Answers with what to tell the other homes, leaving out whoever can't make it or has finished it: only that it's paused,
  * since a countdown is only seen by people looking at it. A guest has no notifications, so they only see it on their screen.
  */
 export function pause(ctx: Ctx): { to: PersonRow[]; title: string; body: string } | null {
   const now = ctx.now.getTime();
-  const [before, p, night] = change(ctx, (x) => stop(x, ctx.me!.id, now));
+  let done: string[] = [];
+  const [before, p, night] = change(ctx, (x, { night, title }) => {
+    done = whoIsDone(ctx, { title, episode: x.episode });
+    return stop(x, ctx.me!.id, homesThrough(thereOn(ctx, night.id), cantMakeIt(ctx, night), done), now);
+  });
   if (before.startsAt === null || before.startsAt > now) return null;
   const out = cantMakeIt(ctx, night);
-  const to = everyone(ctx).filter((x) => x.household !== ctx.me!.household && !out.includes(x.id));
+  const to = everyone(ctx).filter((x) => x.household !== ctx.me!.household && !out.includes(x.id) && !done.includes(x.id));
   return { to, title: `${ctx.me!.name} paused at ${clockText(p.position)}`, body: "Pause your TV too. Open this to start again together." };
 }
 
 export const setTime = (ctx: Ctx, position: unknown) =>
-  change(ctx, (p) => {
+  change(ctx, (p, { night, title }) => {
     const at = count(position, 0, LONGEST);
     if (at === null) throw new HttpError(400, "Type the time your TV shows, e.g. 12:41.");
     if (p.startsAt !== null) throw new HttpError(409, "It's already playing. Pause everyone first.");
-    return moveTo(p, at);
+    return moveTo(p, at, homesThrough(thereOn(ctx, night.id), cantMakeIt(ctx, night), whoIsDone(ctx, { title, episode: p.episode })));
   });
 
 export const setEpisode = (ctx: Ctx, episode: unknown) =>

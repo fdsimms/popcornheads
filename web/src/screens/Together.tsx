@@ -37,7 +37,7 @@ export function Together() {
       <Page>
         <Back title="Nothing to start right now" />
         <main>
-          <p>{s.group.ownCountdown ? "On the day of a date, everyone can get ready here, count down together and press play." : "On the day of a date, everyone can get the same countdown here and press play at the same time."}</p>
+          <p>{s.group.ownCountdown ? "On the day you watch something together, everyone gets ready here, counts down and presses play." : "On the day you watch something together, everyone gets the same countdown here and presses play at the same time."}</p>
           <A href="/" className="btn main">{s.visit ? "See the details" : "Back to Now"}</A>
           {!DEMO && !s.visit && <OpenDemo label="Try with pretend people" />}
         </main>
@@ -51,6 +51,9 @@ function Tonight({ t, offset, live }: { t: Going; offset: number | null; live: b
   const kept = useTalk(t.title.id, t.episode);
   const talk = kept === "gone" ? null : kept;
   if (offset === null || !talk) return <TalkWait id={t.title.id} episode={t.episode} back="/" />;
+  // Somebody who's still watching can pause after this home is through with it, and there's nothing here for them to press play on.
+  const over = talk.done && (t.position > 0 || t.startsAt !== null);
+  if (over) return <Plain t={t} live={live}><Finished t={t} /></Plain>;
   return t.startsAt === null ? <Plain t={t} live={live}><Stopped t={t} talk={talk} /></Plain> : <Started t={t} talk={talk} offset={offset} startsAt={t.startsAt} live={live} />;
 }
 /** Everything but the screen while it's on, which has a layout of its own. */
@@ -66,6 +69,25 @@ const Plain = ({ t, live, children }: { t: Going; live: boolean; children: React
       {!live && <p className="wait unheard" role="status">Can't connect. What's on this screen may be out of date.</p>}
     </main>
   </Page>
+);
+
+/** Everyone's screen goes to the next episode, which anyone can do. */
+function Onward({ t }: { t: Going }) {
+  const { s, act } = useApp();
+  const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
+  if (!next || s.visit) return null;
+  return <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no={`Stay on episode ${t.episode}`} onYes={() => void act("/together/episode", { episode: next })} />;
+}
+
+/** Once this home is through with it, whatever the others are doing. */
+const Finished = ({ t }: { t: Going }) => (
+  <>
+    <p>You've finished this one.</p>
+    <A href={afterPath(t.title, t.episode)} className="btn main">Talk about {thing(t.title, t.episode)}</A>
+    <A href={creditsPath(t.title, t.episode)} className="btn">Roll credits</A>
+    <A href={talkPath(t.title, t.episode)} className="btn">What everyone said</A>
+    <Onward t={t} />
+  </>
 );
 
 /** Before it starts, and whenever someone has paused. */
@@ -103,7 +125,7 @@ function Stopped({ t, talk }: { t: Going; talk: Talk }) {
         talk={talk}
         at={talk.place?.position ?? 0}
         mood={(p) => (there.includes(p) ? "in" : t.out.includes(p.id) ? "out" : "wait")}
-        word={(p) => (there.includes(p) ? "Ready" : t.out.includes(p.id) ? "Can't" : here.includes(p) ? "Here" : "Not here yet")}
+        word={(p) => (there.includes(p) ? "Ready" : t.out.includes(p.id) ? "Can't" : here.includes(p) ? "Here" : "Not here")}
         // Once it has started, what's thrown belongs to a minute of it, as what's said does.
         throws={!joins ? undefined : t.position ? "talk" : "room"}
       >
@@ -149,7 +171,7 @@ function BeforeIt({ t }: { t: Going }) {
   const open = s.questions.filter((q) => q.title === t.title.id && !q.locked && q.locks <= n);
   return (
     <section className="prompts">
-      {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed yet", ...(q.prize ? ["The closest guess wins a prize"] : [])]} />)}
+      {open.map((q) => <Prompt key={q.id} href={questionPath(q, "/together")} left={<Mark d={q.prize ? ICONS.star : ICONS.ask} />} head={q.words} text={q.mine ? "You've guessed. You can still change it." : ["You haven't guessed", ...(q.prize ? ["The closest guess wins a prize"] : [])]} />)}
       {canAsk(s, t.title) && <A href={askPath(t.title, { back: "/together" })} className="link">Ask everyone a question</A>}
     </section>
   );
@@ -197,8 +219,6 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
   useAwake(true);
   const left = Math.ceil((startsAt - now) / 1000);
   useCountBuzz(t.ownCountdown ? null : left);
-  const next = t.episode && t.episode < (t.title.episodes ?? 999) ? t.episode + 1 : null;
-  const onward = next && !s.visit && <Sure ask={`Go on to episode ${next}`} warn={`Everyone's screen moves to the start of episode ${next}. ${t.ownCountdown ? "Count down when everyone is ready." : "The countdown starts when everyone is ready."}`} yes={`Go to episode ${next}`} no="Not yet" onYes={() => void act("/together/episode", { episode: next })} />;
   const what = thing(t.title, t.episode);
   if (left > 0 && !t.ownCountdown) {
     return (
@@ -208,14 +228,11 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       </Plain>
     );
   }
-  if (talk.done || !talk.place) {
+  if (!talk.place) {
     return (
       <Plain t={t} live={live}>
-        {talk.done ? <p>You've finished this one.</p> : t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
-        {talk.done && <A href={afterPath(t.title, t.episode)} className="btn main">Talk about {thing(t.title, t.episode)}</A>}
-        {talk.done && <A href={creditsPath(t.title, t.episode)} className="btn">Roll credits</A>}
-        {talk.done && <A href={talkPath(t.title, t.episode)} className="btn">What everyone said</A>}
-        {onward}
+        {t.out.includes(s.me.id) ? <Cant what={what} /> : <Late t={t} talk={talk} at={positionAt(t, now)} />}
+        <Onward t={t} />
       </Plain>
     );
   }
@@ -237,7 +254,7 @@ function Started({ t, talk, offset, startsAt, live }: { t: Going; talk: Talk; of
       }}
       more={
         <>
-          {onward}
+          <Onward t={t} />
           <Tonights t={t} />
           {(s.pushKey || s.pushApp) && !s.me.pushOn && <p>Keep this open to see when someone pauses, or <A href="/settings/notifications">turn on notifications</A>.</p>}
         </>

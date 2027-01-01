@@ -29,14 +29,14 @@ export function Settings() {
   const alerts = useNotifications();
   const shakes = useShakeChoice("Shaking is on. Try it on Now.");
   const invite = useSend({ text: `Join ${s.group.name}:`, path: s.group.inviteUrl });
-  const had = (list: string[] | null | undefined) => (!list ? "Not picked yet" : list.length ? listText(list) : "None");
+  const had = (list: string[] | null | undefined) => (!list ? "Not picked" : list.length ? listText(list) : "None");
   return (
     <Page tab="/settings" lay="cards">
       <Back title="Settings" />
       <main className="parts">
         <div>
           <Part name="You" whose={<Box of={me} size="6rem" lively idles />} more={<A href="/box" className="btn small">Change your popcornhead</A>}>
-            <Row to="/settings/name" head="Name and email" now={[me.name, s.me.email || "No email yet"]} fix={!s.me.email && <A href="/settings/name" className="btn main small">Add email</A>} />
+            <Row to="/settings/name" head="Name and email" now={[me.name, s.me.email || "No email"]} fix={!s.me.email && <A href="/settings/name" className="btn main small">Add email</A>} />
             {alerts.any && <Row to="/settings/notifications" head="Notifications" now={alerts.now} fix={alerts.can && alerts.on === false && <button type="button" className="btn main small" disabled={alerts.busy} onClick={alerts.flip}>Turn on</button>} />}
             <Row to="/settings/calendar" head="Calendar" now={calendarText(s.calendar)} />
             {icon && <Row to="/settings/icon" head={icon.head} now={icon.now} />}

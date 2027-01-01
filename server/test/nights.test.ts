@@ -125,6 +125,16 @@ describe("setting a date while one is on", () => {
     expect(await a.days()).toEqual(["2026-12-11"]);
   });
 
+  it("says which date the new one takes the place of, and never one that has begun", async () => {
+    const a = await watching(), last = () => a.db.prepare("SELECT body FROM notices WHERE person_id = ? AND about LIKE 'set:%' ORDER BY rowid DESC LIMIT 1").get(a.ids.Cam)!.body;
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }], agreed: true });
+    expect(last()).not.toContain("takes the place");
+    await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-11", at: "20:30" }], agreed: true });
+    expect(last()).toContain("It takes the place of Thu, Dec 10 at 8:30 PM.");
+    const { aside } = await a.Ana.post("/api/titles", { kind: "game", name: "Tiny Harbor", to: "now" });
+    await a.Ana.post("/api/nights", { title: aside[0].id, nights: [{ on: "2026-12-11", at: "20:30" }], agreed: true });
+    expect(last()).toContain("It takes the place of Lantern Hill, Fri, Dec 11 at 8:30 PM.");
+  });
   it("leaves it alone when everyone's answers set the next one", async () => {
     const a = await watching();
     const s = await a.Ana.post("/api/nights", { title: a.title, nights: [{ on: "2026-12-10", at: "20:30" }] });

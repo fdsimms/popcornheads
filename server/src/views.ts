@@ -233,6 +233,8 @@ export function talkFor(ctx: Ctx, on: On): Reading {
   const edits = editsIn(ctx, on);
   const previews = previewsIn(ctx, on);
   const guesses = guessesIn(ctx, on);
+  // A TV that has got to the end is sent as if it's beside mine. That somebody else is through with it says how long it is, to whoever isn't.
+  const beside = p && !p.alone && !done ? { position: p.position, startsAt: p.startsAt ?? now } : null;
   return {
     talk: {
       title: plainTitle(ctx, on.title),
@@ -240,14 +242,17 @@ export function talkFor(ctx: Ctx, on: On): Reading {
       place: p && { position: p.position, startsAt: p.startsAt, alone: p.alone },
       lost: !!p && lostTrack(p, now),
       done,
-      tvs: Object.fromEntries([...places].filter(([id, x]) => id !== me && !x.alone && !x.seen).map(([id, x]) => [id, { position: x.position, startsAt: x.startsAt }])),
+      tvs: Object.fromEntries([...places].flatMap(([id, x]) => {
+        const tv = x.seen ? beside : { position: x.position, startsAt: x.startsAt };
+        return id === me || x.alone || !tv ? [] : [[id, tv]];
+      })),
       lines: asSeen(ctx, heard(all, me, p, done, now)),
       reactions: heard(reactions, me, p, done, now),
       edits: heard(edits, me, p, done, now),
       previews: heard(previews, me, p, done, now),
       guesses: done ? guesses : me in guesses ? { [me]: guesses[me] } : {},
       sealed: Object.keys(guesses),
-      // That somebody else is through with it says how long it is, to whoever isn't.
+      // For the same reason.
       finished: done ? finished : [],
     },
     next: soonest(nextIn([...all, ...reactions, ...edits], me, p, done, now), doneIn(ctx, on, places)),

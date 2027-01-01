@@ -72,14 +72,15 @@ function Picks({ head, now, value, choices, onPick }: { head: string; now: strin
 }
 
 /** One to count up or down. It's saved as it's tapped, and `body` is what to send. */
-export function Counts({ head, value, min, max, path, body }: { head: string; value: number; min: number; max: number; path: string; body: (n: number) => unknown }) {
-  const [n, tap] = useTapped(value, path, body);
+export function Counts({ head, value, from = 0, min, max, path, body }: { head: string; value: number | null; from?: number; min: number; max: number; path: string; body: (n: number) => unknown }) {
+  // While nobody knows, it says so, and the first tap counts from `from`.
+  const [known, tap] = useTapped<number | null>(value, path, (x) => body(x!)), n = known ?? from;
   return (
     <div className="counts" role="group" aria-label={head}>
       <Said head={head} />
       <span>
         <button type="button" aria-label="One less" disabled={n <= min} onClick={() => tap(n - 1)}><Icon d={ICONS.minus} size={18} /></button>
-        <span className="h" aria-live="polite">{n}</span>
+        <span className={known === null ? "b" : "h"} aria-live="polite">{known ?? "Not sure"}</span>
         <button type="button" aria-label="One more" disabled={n >= max} onClick={() => tap(n + 1)}><Icon d={ICONS.plus} size={18} /></button>
       </span>
     </div>

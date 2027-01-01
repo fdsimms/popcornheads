@@ -25,7 +25,7 @@ export const creditsPath = (t: { id: string }, episode: number | null) => `/cred
 export function RollCredits({ t, episode }: { t: Title; episode: number | null }) {
   const { act } = useApp();
   const roll = async () => (await act("/talk/seen", { title: t.id, episode })) && go(creditsPath(t, episode));
-  return <Sure main ask="Roll credits" warn={`Wait until your TV gets to the end. Your whole home will see everything anyone has said and guessed about ${thing(t, episode)}.`} yes="Roll credits" no="Not yet" onYes={() => void roll()} />;
+  return <Sure main ask="Roll credits" warn={`Wait until your TV gets to the end. Your whole home will see everything anyone has said and guessed about ${thing(t, episode)}.`} yes="Roll credits" no="Keep watching" onYes={() => void roll()} />;
 }
 
 /** `/credits/:title/:episode` */
