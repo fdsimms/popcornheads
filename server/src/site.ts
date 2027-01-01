@@ -7,7 +7,13 @@ import type { Hono } from "hono";
  * in its place left a phone on a white screen, and a browser's own copy of the app kept it (web/public/sw.js).
  */
 export function serveSite(app: Hono<any, any, any>, root: string) {
-  app.use("/*", serveStatic({ root, onFound: (file, c) => c.header("Cache-Control", file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache") }));
+  // Each file is there squeezed as well (vite.config.ts), for whoever can read that.
+  const files = { root, precompressed: true };
+  app.use("/*", async (c, next) => {
+    await next();
+    c.header("Cache-Control", c.res.ok && c.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+  });
+  app.use("/*", serveStatic(files));
   app.get("/assets/*", (c) => c.text("Not found", 404));
-  app.get("/*", serveStatic({ root, path: "index.html" }));
+  app.get("/*", serveStatic({ ...files, path: "index.html" }));
 }

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api.ts";
-import { DEMO, go, inside } from "./route.tsx";
+import { DEMO, goFresh, inside } from "./route.tsx";
 
 // The iPhone app (phone/) is this site with a card on the Lock Screen on the night. The site hands it that card: the server writes what's on it
 // (cards.ts), and the app puts it up and takes it down. The site also tells it which icon to have, when somebody asks for that (homeScreen.tsx).
@@ -39,7 +39,7 @@ export function useCardOnPhone(night: string | null | undefined) {
 }
 
 /** Tapping the card opens the app, which asks for a page this way when it's running already. */
-export const openFromPhone = () => app && addEventListener("popcornheads", (e) => go(inside(String((e as CustomEvent).detail))));
+export const openFromPhone = () => app && addEventListener("popcornheads", (e) => goFresh(inside(String((e as CustomEvent).detail))));
 
 /** The icons that are built into the app (appIcons.ts), and which of them it has on now. Null is the usual one. */
 interface AppIcon { all: string[]; now: string | null }

@@ -15,7 +15,7 @@ import { Speech } from "../speech.tsx";
 import { Favorites, Line, Standing, Thoughts, type Writing } from "../thoughts.tsx";
 import { AboutRow, CopyRow, Counts, Goes, Says, SeasonRow, SureRow, WhereRow } from "../titleRows.tsx";
 import { Facts, Field, ICONS, Icon, Meter, Name, Page, Poster, Sure, kindText, lengthText, title } from "../ui.tsx";
-import { closesText, didWin, dueOn } from "../../../shared/questions.ts";
+import { closesText, didWin, dueOn, lockedText } from "../../../shared/questions.ts";
 import { HowFar, Once } from "./Now.tsx";
 import { backText, comingMonths, copiesText, dayText, dustyWeeks, hoursText, listText, monthText, nightFor, runtimeText } from "../../../shared/rules.ts";
 import type { Loud, Past, ShowMore, Title as OneTitle } from "../../../shared/types.ts";
@@ -111,7 +111,7 @@ function ShowQuestions({ t, back, here }: { t: OneTitle; back: string; here: str
   const { s } = useApp();
   const all = s.questions.filter((q) => q.title === t.id), ask = canAsk(s, t), on = !!t.weekly?.asks.length, about = useAboutQuestions(t, back);
   const row = (q: (typeof all)[number]) => {
-    const now = q.answered ? "See what happened" : q.locked ? "Nobody has said what happened" : closesText(t.kind, q.locks);
+    const now = q.answered ? "See what happened" : q.locked ? lockedText(q) : closesText(t.kind, q.locks);
     return <Goes key={q.id} to={questionPath(q, here)} mark={q.prize ? ICONS.star : ICONS.ask} head={q.words} now={q.season ? ["The whole season", now] : now} />;
   };
   // The ones that ask themselves are all behind one row, or there'd be more of them every episode.

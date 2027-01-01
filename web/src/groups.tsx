@@ -16,16 +16,27 @@ import type { Membership, OtherGroup } from "../../shared/types.ts";
 // The last answer, so the arrow by the group's name is there as soon as the next page is.
 let seen: { me: string; groups: OtherGroup[] } | null = null;
 
-/** Your other groups, whether or not this device is signed in to them. Null until they're here. A guest has none. */
-export function useGroups(): OtherGroup[] | null {
+/** Your other groups, whether or not this device is signed in to them. Null until they're here, and when they can't be loaded, which `failed` is told. A guest has none. */
+export function useGroups(failed?: (why: string) => void): OtherGroup[] | null {
   const s = useAppIfIn()?.s, me = s && !s.visit ? s.me.id : null;
   const [groups, setGroups] = useState<OtherGroup[] | null>(seen && seen.me === me ? seen.groups : null);
+  const tell = useRef(failed);
+  tell.current = failed;
   useEffect(() => {
     if (!me) return;
-    void api<OtherGroup[]>("GET", "/groups").then((g) => {
+    let over = false;
+    const load = () => api<OtherGroup[]>("GET", "/groups").then((g) => {
+      if (over) return;
       seen = { me, groups: g };
       setGroups(g);
-    }, () => setGroups((g) => g ?? []));
+      tell.current?.("");
+    }, (e) => void (over || tell.current?.(messageOf(e))));
+    void load();
+    addEventListener("online", load);
+    return () => {
+      over = true;
+      removeEventListener("online", load);
+    };
   }, [me]);
   return groups;
 }
@@ -107,9 +118,10 @@ export const GroupButton = ({ of, disabled, onClick }: { of: Membership; disable
 /** `/settings/groups`: the other groups you're in, on this device or not, and getting into or starting one. */
 export function Groups() {
   const { s, say } = useApp();
-  const groups = useGroups(), { open, sending } = useOpenGroup();
+  const [wrong, setWrong] = useState("");
+  const groups = useGroups(setWrong), { open, sending } = useOpenGroup();
   const leaveFor = (doing: Promise<unknown>) => doing.then(() => location.assign("/"), (e) => say(messageOf(e)));
-  if (!groups) return null;
+  if (!groups) return wrong ? <p className="bad" role="alert">{wrong}</p> : null;
   const here = groups.filter((g) => !g.email), away = groups.filter((g) => g.email);
   const [these, them, one] = away.length === 1 ? ["this group", "it", "it"] : ["these groups", "them", "one"];
   return (

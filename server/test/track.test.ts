@@ -176,6 +176,10 @@ describe("asking the sites", () => {
     expect(found.map((f) => f.name)).toEqual(["Hades", "Hades II"]);
     expect(found[0].about).toBe("Game, 2020");
   });
+  it("doesn't take it for an answer when Wikidata says that it's too busy", async () => {
+    const s = liveSources("test", (async () => answer({ error: { code: "maxlag", info: "Waiting for a database server" } })) as typeof fetch);
+    await expect(s.games(["Q29300592"])).rejects.toThrow("Try again in a minute");
+  });
   it("gives up with something a person can act on", async () => {
     const s = liveSources("test", (async () => answer({}, 429, { "retry-after": "60" })) as typeof fetch);
     await expect(s.findShows("x")).rejects.toThrow("Try again in a minute, or add it by name.");

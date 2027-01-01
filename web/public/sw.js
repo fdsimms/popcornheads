@@ -45,7 +45,9 @@ self.addEventListener("fetch", (event) => {
     // The page: the network first, so a new version shows up, and the last copy when there's no signal.
     event.respondWith(
       fetch(request).then(
-        (res) => {
+        async (res) => {
+          // The server is starting again, as it does for each new version. The page tries by itself until it's back.
+          if (res.status >= 500) return (await caches.match(SCOPE)) ?? res;
           if (res.ok) {
             const copy = res.clone();
             event.waitUntil(
@@ -98,13 +100,24 @@ self.addEventListener("push", (event) => {
   );
 });
 
+/** Asks the page that's open to go there by itself (openFromWorker, web/src/push.ts), which keeps what's being typed on it. False when it doesn't answer. */
+const goesThere = (page, url) =>
+  new Promise((done) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => done(true);
+    setTimeout(() => done(false), 1000);
+    page.postMessage({ go: url }, [port2]);
+  });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = event.notification.data?.url || self.registration.scope;
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      const open = windows[0];
-      return open ? open.focus().then(() => open.navigate(url)) : self.clients.openWindow(url);
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {
+      // The demo is somebody else's group, so a notification never opens in it.
+      const open = windows.find((w) => !/^\/demo(\/|$)/.test(new URL(w.url).pathname)) ?? windows[0];
+      if (!open) return self.clients.openWindow(url);
+      const page = (await open.focus()) ?? open;
+      if (!(await goesThere(page, url))) await page.navigate(url);
     }),
   );
 });

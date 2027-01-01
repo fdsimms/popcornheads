@@ -208,7 +208,8 @@ export function takeBreak(ctx: Ctx, titleId?: string) {
     const t = onNow(ctx, titleId);
     const pinned = t.status === "now";
     const off = dropNights(ctx, t);
-    db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL WHERE id = ?").run(t.id);
+    // The day it was back on has gone by, and would end this break right away.
+    db.prepare("UPDATE titles SET status = 'aside', on_break = 1, out_looked_at = NULL, back_on = CASE WHEN length(back_on) = 10 AND back_on <= ? THEN NULL ELSE back_on END WHERE id = ?").run(ctx.today, t.id);
     const next = pinned ? titlesIn(db, group.id, "picked")[0] : undefined;
     // With no vote or question about nights to say so, a night that was set is still news.
     const sayOff = () => off.length && tell(ctx, others(ctx), { about: `break:${t.id}:${ctx.now.getTime()}`, titleId: t.id, subject: `${t.name} is on a break`, body: `The dates you set for ${t.name} are off.`, button: "Take a look", path: "/" });
@@ -433,6 +434,8 @@ function toPicking(ctx: Ctx, why: string) {
   if (winner) return choose(ctx, r, getTitle(ctx.db, ctx.group.id, winner.id)!, true);
   const tie = topOf(left).length > 1;
   ctx.db.prepare("UPDATE rounds SET state = 'picking' WHERE id = ?").run(r.id);
+  // There's nothing to pick from, and anyone can do something about that.
+  if (!left.length) return tell(ctx, others(ctx), { about: `none-left:${r.id}`, subject: "Every idea was voted out", body: `${why} Every idea was voted out. Add more ideas to the shelf, then vote again.`, button: "Take a look", path: "/vote" });
   tell(ctx, others(ctx).filter((p) => p.id === r.picker_id), { about: `turn:${r.id}:${r.picker_id}`, subject: tie ? "Break the tie" : "It's your turn to pick", body: `${why} ${tie ? "It's a tie, so you pick what's next." : "It's your turn to pick what's next."}`, button: "Pick", path: "/vote" });
 }
 
@@ -660,7 +663,7 @@ const nightById = (ctx: Ctx, id: string, state: "asked" | "set") => {
   return n;
 };
 
-/** My answers about every suggested night. Once everyone has answered, the first one that works for all of them is set. */
+/** My answers about every suggested night. The first one that works for everyone is set, once nobody can still make an earlier one. */
 export function answerNights(ctx: Ctx, answers: unknown) {
   return tx(ctx.db, () => {
     const asked = askedNights(ctx);
@@ -696,10 +699,9 @@ function settleNights(ctx: Ctx) {
   const ids = everyone(ctx).map((p) => p.id);
   for (const titleId of new Set(all.map((n) => n.title_id))) {
     const asked = all.filter((n) => n.title_id === titleId).map((n) => ({ id: n.id, on: n.on_date, at: n.at_time, answers: answersTo(ctx.db, n.id) }));
-    if (!asked.every((n) => ids.every((id) => id in n.answers))) continue;
     const good = firstThatWorks(asked, ids);
     if (good) setNight(ctx, good.id);
-    else if (!toldOfNone(ctx, asked.map((n) => n.id))) tell(ctx, others(ctx), {
+    else if (asked.every((n) => ids.every((id) => id in n.answers)) && !toldOfNone(ctx, asked.map((n) => n.id))) tell(ctx, others(ctx), {
       about: `none:${asked.map((n) => n.id).sort().join()}`,
       titleId,
       subject: "No date works for everyone",
@@ -720,7 +722,11 @@ export function setNight(ctx: Ctx, id: string) {
     const goes = nightsIn(db, group.id, "set").filter((x) => !isOnNow(ctx, x) && takesAway(whenOf(n), { ...whenOf(x), instead: !!x.instead_id }));
     tellOfGuests(ctx, goes, `The next date is ${whenText(ctx, n)} instead`, { more: " If they can make that one, send them its link." });
     // One that went by without anyone saying how far they got still happened, if they had it on together.
-    for (const x of goes) db.prepare(db.prepare("SELECT 1 FROM plays WHERE night_id = ? AND (starts_at IS NOT NULL OR position > 0)").get(x.id) ? "UPDATE nights SET state = 'done' WHERE id = ?" : "DELETE FROM nights WHERE id = ?").run(x.id);
+    const gone = goes.filter((x) => !db.prepare("SELECT 1 FROM plays WHERE night_id = ? AND (starts_at IS NOT NULL OR position > 0)").get(x.id));
+    for (const x of goes) db.prepare(gone.includes(x) ? "DELETE FROM nights WHERE id = ?" : "UPDATE nights SET state = 'done' WHERE id = ?").run(x.id);
+    // So a calendar that has the old date moves it, and doesn't keep both.
+    const moved = gone.find((x) => x.title_id === n.title_id && !x.instead_id) ?? gone[0];
+    if (moved) db.prepare("UPDATE nights SET calendar_id = ? WHERE id = ?").run(moved.calendar_id ?? moved.id, id);
     db.prepare("DELETE FROM nights WHERE group_id = ? AND title_id = ? AND id <> ? AND state = 'asked'").run(group.id, n.title_id, id);
     db.prepare("UPDATE nights SET state = 'set', guest_code = ? WHERE id = ?").run(newKey(), id);
     const t = getTitle(db, group.id, n.title_id)!;

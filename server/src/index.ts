@@ -123,12 +123,14 @@ function sweep() {
     deliver();
   });
 }
+/** The day it is for the first group there was, so a copy is made once their evening is over and not in the middle of it. */
+const groupsDay = () => dayIn((db.prepare("SELECT tz FROM groups ORDER BY created_at, rowid LIMIT 1").get() as { tz: string } | undefined)?.tz ?? "UTC", now());
 function daily() {
   quietly("Couldn't clear away old links", () => sweepLinks(db, now()));
   quietly("Couldn't clear away old codes", () => sweepCodes(db, now()));
   quietly("Couldn't clear away photos", () => files.sweep(fileNames(db)));
   quietly("Couldn't clear away old messages", () => db.prepare("DELETE FROM notices WHERE created_at < ? AND sent_at IS NOT NULL AND about LIKE 'tonight:%'").run(new Date(Date.now() - 30 * 86_400_000).toISOString()));
-  quietly("Couldn't back up", () => backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), now().toISOString().slice(0, 10), Number(env.BACKUP_KEEP) || DEFAULT_KEEP));
+  quietly("Couldn't back up", () => backUp(db, env.BACKUP_DIR || join(dirname(path), "backups"), groupsDay(), Number(env.BACKUP_KEEP) || DEFAULT_KEEP));
 }
 sweep();
 daily();

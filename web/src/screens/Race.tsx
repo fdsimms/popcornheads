@@ -25,6 +25,9 @@ const LEAVES = -3.4, ARRIVES = -0.8;
 /** How long it says that the paddle is fixed, in seconds. */
 const FIXED = 0.7;
 
+/** How long after a race there's still something to see: what flew out of the crate, and everyone slowing down. In milliseconds. */
+const SETTLES = 8000;
+
 export function Race() {
   const { s } = useApp(), can = !!s.scenery?.offered.includes("canoe");
   // It goes with the show and the episode the canoe is from.
@@ -42,7 +45,15 @@ function AtBeach() {
     if ("race" in heard) setRace(heard.race);
     else run.current?.hear(heard.by, heard.spot);
   }, []));
-  useAwake(true);
+  // Nobody has to look at how a race went for longer than this.
+  const over = !!race?.got, [done, setDone] = useState(false);
+  useEffect(() => {
+    setDone(false);
+    if (!over) return;
+    const t = setTimeout(() => setDone(true), 60_000);
+    return () => clearTimeout(t);
+  }, [over]);
+  useAwake(!done);
   useBack(COAST[light].sky);
   return (
     <div className={light === "night" ? "racing at-night" : "racing"} style={{ background: COAST[light].sky }}>
@@ -78,7 +89,7 @@ function Racing({ race, offset, run, on, light }: { race: Going; offset: number;
 
   useEffect(() => {
     const el = canvas.current!, c = el.getContext("2d")!, faces = new Map<string, Faces | "coming">();
-    let art: Pictures | null = null, scene: Scene | null = null, frame = 0, over = false, was = "", opened = false, broke = false, fixed = -9;
+    let art: Pictures | null = null, scene: Scene | null = null, frame = 0, last = 0, busyTo = Infinity, over = false, was = "", opened = false, broke = false, fixed = -9;
     const eye = { x: 0, y: 0, foot: 0, for: null as Run | null }, bumps = new Map<string, number>(), strokes = new Map<string, number>();
     void artFor(innerWidth, innerHeight, light).then((made) => { if (!over) scene = new Scene((art = made), calm()); });
     const faceOf = (id: string): Faces | null => {
@@ -91,9 +102,13 @@ function Racing({ race, offset, run, on, light }: { race: Going; offset: number;
     };
     const draw = () => {
       frame = requestAnimationFrame(draw);
-      const now = run.current;
-      if (!now) return;
+      const now = run.current, at = performance.now();
+      // With nobody racing it's only the sea that moves, and half as many frames are enough for that.
+      if (!now || (at - last < 30 && (latest.current.race.startsAt === null || at > busyTo))) return;
+      last = at;
       const { race, offset, person } = latest.current, clock = Date.now() + offset, s = race.startsAt === null ? -99 : (clock - race.startsAt) / 1000;
+      if (race.startsAt === null || !(race.got || isOver(race, clock))) busyTo = Infinity;
+      else if (busyTo === Infinity) busyTo = at + SETTLES;
       const { spot, got } = now.go(s);
       const still = () => { const { race: r, offset } = latest.current; return r.id === race.id && !r.got && !isOver(r, Date.now() + offset); };
       if (spot && still()) void api("POST", "/race/move", { id: race.id, spot }).catch(() => {});

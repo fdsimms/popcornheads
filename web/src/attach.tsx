@@ -109,11 +109,20 @@ export function useAttach(talk: Talk): { buttons: ReactNode; panel: ReactNode } 
     // Sending a video takes a while, and something else can be said meanwhile.
     const re = talk.about?.line.id;
     setBusy(true);
-    if ((!first || (await first())) && (await talk.send(path, { ...body, re }))) {
+    const went = (!first || (await first())) && (await talk.send(path, { ...body, re }));
+    if (went) {
       setOpen(null);
       if (now.current.about?.line.id === re) now.current.setAbout(null);
     }
     setBusy(false);
+    return went;
+  };
+  /** The same one again is the same message, so the server has it once however often it's tried. */
+  const tried = useRef({ url: "", id: "" });
+  const pickGif = (gif: Gif) => {
+    if (tried.current.url !== gif.url) tried.current = { url: gif.url, id: makeId() };
+    const { id } = tried.current;
+    void send("gif", { gif, id }).then((went) => went && (tried.current = { url: "", id: "" }));
   };
   const sendVideo = (v: Video) => {
     const mine = (stop.current = new AbortController()), as = id.current;
@@ -137,7 +146,7 @@ export function useAttach(talk: Talk): { buttons: ReactNode; panel: ReactNode } 
     </>
   );
   const panel = open === "gif" ? (
-    <Gifs busy={busy} pick={(gif) => void send("gif", { gif, id: makeId() })} close={() => setOpen(null)} />
+    <Gifs busy={busy} pick={pickGif} close={() => setOpen(null)} />
   ) : open && (
     <div className="attached">
       {"video" in open ? <video className="chosen" src={open.video.url} poster={open.video.frame} controls playsInline aria-label="The video you picked" /> : <img className="chosen" src={open.photo} alt="The photo you picked" />}

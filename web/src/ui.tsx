@@ -1,9 +1,9 @@
 import { sharp } from "../../shared/pictures.ts";
 import { fadeOut } from "./comings.ts";
 import { GroupSwitch } from "./groups.tsx";
-import { type CSSProperties, type ReactNode, useId, useLayoutEffect, type HTMLAttributes, useState } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, type HTMLAttributes, useState } from "react";
 import { DemoBar } from "./demo.tsx";
-import { A, DEMO } from "./route.tsx";
+import { A, BASE, DEMO } from "./route.tsx";
 import { useApp, useAppIfIn } from "./app.tsx";
 import { MyFace } from "./face.tsx";
 import { Box, Corn, Edge, Floor, Flying } from "./popcorn.tsx";
@@ -95,16 +95,37 @@ export function useBack(back: string) {
     for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = back || (m.media.includes("dark") ? "#1f0c18" : "#ffe9a8");
   }, [back]);
 }
+/** The page whose heading was last gone to, and that heading. */
+let arrived = location.pathname, heading: HTMLElement | null = null;
+/**
+ * Names the page after its heading, and goes there when it's another page than before. That's what a browser does by itself when it loads one: without
+ * it a screen reader says nothing, and is left where the link was. Whatever a page puts the cursor in itself stays there.
+ */
+function useHeading(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const h = root.current!.querySelector("h1"), words = h?.textContent?.trim();
+    document.title = words && location.pathname !== (BASE || "/") ? `${words} - ${APP}` : APP;
+    // Its shape while it loads had a heading of its own.
+    const moved = arrived !== location.pathname || (!!heading && !heading.isConnected);
+    arrived = location.pathname;
+    if (!moved || !h || document.activeElement !== document.body) return;
+    heading = h;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  });
+}
+const APP = "Popcornheads";
 /** A screen. With `of`, it's in the colors of what it's about, the same in light and dark. A phone has one column whatever it is. With room for
  * more, `lay` says how: its name beside the rest, its name over rows of cards, a poster beside the rest, everyone talking beside the rest, or Now's, a scene from History's, the Join page's and Make your box's own. */
 export function Page({ children, tab, of, lay = "side", bare = false }: { children: ReactNode; tab?: Tab | "/settings"; of?: Named; lay?: "side" | "cards" | "show" | "talk" | "now" | "scene" | "deco" | "dress" | "out"; bare?: boolean }) {
   const app = useAppIfIn();
   // Who has nowhere else to go.
   const guest = !!app?.s.visit;
-  const l = of && lookOf(of);
+  const l = of && lookOf(of), root = useRef<HTMLDivElement>(null);
   useBack(l?.page ?? "");
+  useHeading(root);
   return (
-    <div className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
+    <div ref={root} className={`sheet${l ? " look" : ""}${DEMO ? " demo" : ""}`} style={l && inLook(l)}>
       {DEMO && <DemoBar />}
       {/* Along the bottom of a phone, on the three main screens. Along the top of a wide window, on all of them. */}
       {app && (

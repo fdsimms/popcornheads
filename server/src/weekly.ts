@@ -46,13 +46,16 @@ const keyOf = (a: StoredAsk) => (a.pass ? "home" : a.id);
 const typedFor = (s: Stored, a: WeeklyAsk) => (a.kind === "list" ? a.list : s.people);
 
 const on = (ctx: Ctx) => ctx.db.prepare("SELECT * FROM titles WHERE group_id = ? ORDER BY rowid").all(ctx.group.id) as unknown as TitleRow[];
-const isOn = (ctx: Ctx, t: TitleRow) => t.status === "now" || (t.status === "aside" && !t.on_break) || booked(ctx.db, ctx.group.id).has(t.id);
+const nowOn = (ctx: Ctx) => {
+  const taken = booked(ctx.db, ctx.group.id);
+  return on(ctx).filter((t) => t.status === "now" || (t.status === "aside" && !t.on_break) || taken.has(t.id));
+};
 
 /** Asks what's due about the next episode. Safe to run as often as anyone likes. */
 export function fill(ctx: Ctx) {
-  for (const row of on(ctx)) {
+  for (const row of nowOn(ctx)) {
     const s = setupOf(row);
-    if (!s || !isOn(ctx, row)) continue;
+    if (!s) continue;
     const t = getTitle(ctx.db, ctx.group.id, row.id)!;
     const next = begunTo(ctx, t) + 1, last = lastLock(t);
     if (!Number.isFinite(next) || (last !== null && next > last)) continue;
@@ -96,7 +99,7 @@ const isSame = (a: WeeklyAsk, b: WeeklyAsk) => a.words === b.words && (a.kind ==
 export function setUp(ctx: Ctx, titleId: string, b: Record<string, unknown>) {
   tx(ctx.db, () => {
     const t = getTitle(ctx.db, ctx.group.id, titleId);
-    if (!t || t.kind !== "show" || !isOn(ctx, t)) throw new HttpError(409, "You can only set these up for a show while it's on.");
+    if (!t || t.kind !== "show" || !nowOn(ctx).some((x) => x.id === t.id)) throw new HttpError(409, "You can only set these up for a show while it's on.");
     const was = setupOf(t), asks = asksFrom(b, was);
     if (asks.length > MOST_WEEKLY) throw new HttpError(400, `That's too many. Ask up to ${MOST_WEEKLY} before every episode.`);
     if (asks.filter((a) => a.pass).length > 1) throw new HttpError(400, "Only one question can be for the item that gets passed around.");
@@ -190,9 +193,9 @@ export const isKeeper = (ctx: Ctx, personId: string) => keeperOf(ctx)?.id === pe
 
 /** The shows that are on or coming up, with something still to draw. */
 export function drawings(ctx: Ctx): State["drawings"] {
-  const picked = getRound(ctx.db, ctx.group.id)?.picked_id;
-  return on(ctx)
-    .filter((t) => !t.no_drawings && (isOn(ctx, t) || t.id === picked))
+  const picked = getTitle(ctx.db, ctx.group.id, getRound(ctx.db, ctx.group.id)?.picked_id), all = nowOn(ctx);
+  return [...all, ...(picked && !all.some((t) => t.id === picked.id) ? [picked] : [])]
+    .filter((t) => !t.no_drawings)
     .map((t) => ({ title: t.id, name: fullName(t), missing: toAsk(checklistFor(t, !!setupOf(t)?.asks.some((a) => a.pass)), t) }))
     .filter((x) => x.missing.length);
 }

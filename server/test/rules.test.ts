@@ -80,6 +80,10 @@ describe("nights", () => {
     const n = (on: string, answers: Record<string, boolean>) => ({ on, at: "20:30", answers });
     expect(firstThatWorks([n("2026-12-17", { a: true, b: true }), n("2026-12-10", { a: true, b: true }), n("2026-12-03", { a: true, b: false })], ["a", "b"])?.on).toBe("2026-12-10");
     expect(firstThatWorks([n("2026-12-17", { a: true })], ["a", "b"])).toBeNull();
+    // It doesn't wait for an answer about a later one, but does for one about an earlier one, until somebody can't make that.
+    expect(firstThatWorks([n("2026-12-10", { a: true, b: true }), n("2026-12-17", { a: true })], ["a", "b"])?.on).toBe("2026-12-10");
+    expect(firstThatWorks([n("2026-12-03", { a: true }), n("2026-12-10", { a: true, b: true })], ["a", "b"])).toBeNull();
+    expect(firstThatWorks([n("2026-12-03", { a: false }), n("2026-12-10", { a: true, b: true })], ["a", "b"])?.on).toBe("2026-12-10");
   });
 });
 

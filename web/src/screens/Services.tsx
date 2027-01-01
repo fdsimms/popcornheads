@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useApp } from "../app.tsx";
 import { useHome } from "../have.tsx";
 import { useTapped } from "../settingsParts.tsx";
-import { A } from "../route.tsx";
+import { go } from "../route.tsx";
 import { Back, Field, Page } from "../ui.tsx";
 import { SERVICES, serviceKey } from "../../../shared/rules.ts";
 
 /** What my household can watch, so an idea can say who doesn't have it. In Settings, and `/services` from Now. */
-export function Services() {
+export function Services({ done }: { /** What Done does, on a page that has one. */ done?: () => void }) {
   const { s, me } = useApp();
   const home = useHome();
   const [mine, save] = useTapped(s.group.services[me.household] ?? null, "/services", (services) => ({ services }));
@@ -17,8 +17,8 @@ export function Services() {
   const has = (x: string) => !!mine?.some((m) => serviceKey(m) === serviceKey(x));
   const flip = (x: string) => save(has(x) ? mine!.filter((m) => serviceKey(m) !== serviceKey(x)) : [...(mine ?? []), x]);
   const all = [...SERVICES, ...named, ...(mine ?? [])].filter((x, i, list) => list.findIndex((y) => serviceKey(y) === serviceKey(x)) === i);
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
+  const add = (e?: React.FormEvent) => {
+    e?.preventDefault();
     const x = extra.trim();
     if (!x) return;
     setNamed([...named, x]);
@@ -44,6 +44,8 @@ export function Services() {
           )}
         </Field>
       </form>
+      {/* One that's typed and not added yet is meant too. */}
+      {done && <button type="button" className="btn main tall" onClick={() => (add(), done())}>Done</button>}
     </>
   );
 }
@@ -53,8 +55,7 @@ export const FirstServices = () => (
   <Page>
     <Back title="Streaming services" />
     <main className="loose">
-      <Services />
-      <A href="/" className="btn main tall">Done</A>
+      <Services done={() => go("/")} />
     </main>
   </Page>
 );

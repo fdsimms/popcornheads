@@ -70,6 +70,7 @@ export interface TitleRow {
   back_on: string | null;
   /** Somebody tapped Take a break. */
   on_break: number;
+  back_weekly: number;
   watched: number;
   finished_on: string | null;
   /** How the scenery was when it was finished, as a JSON list (scenery.ts). */
@@ -103,6 +104,7 @@ export interface NightRow {
   at_time: string;
   state: "asked" | "set" | "done";
   instead_id: string | null;
+  calendar_id: string | null;
   episodes: number | null;
   /** What the link for its guests ends in. Null until it's set. */
   guest_code: string | null;

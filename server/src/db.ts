@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 
 export type DB = DatabaseSync;
@@ -664,10 +664,27 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE notices ADD COLUMN next_at TEXT;
   ALTER TABLE notices ADD COLUMN push_only INTEGER NOT NULL DEFAULT 0;
   `,
+  `
+  -- The episode that back_on is the day of comes out soon after the one before it, as they do every week, so it isn't back from anything (back.ts).
+  ALTER TABLE titles ADD COLUMN back_weekly INTEGER NOT NULL DEFAULT 0;
+  -- What a date is called in somebody's calendar, when it took the place of another one that may be in there (calendar.ts). Null is its own id.
+  ALTER TABLE nights ADD COLUMN calendar_id TEXT;
+  `,
 ];
 
+/** Far more than there are, unless one with a list in it turns up in every length. */
+const MOST_KEPT = 1000;
 export function openDb(path: string): DB {
-  const db = new DatabaseSync(path);
+  const db = new DatabaseSync(path), prepare = db.prepare.bind(db), kept = new Map<string, StatementSync>();
+  // Reading what was asked takes longer than answering it, and one page asks the same few things about everything in History.
+  db.prepare = (sql: string) => {
+    let s = kept.get(sql);
+    if (!s) {
+      if (kept.size >= MOST_KEPT) kept.clear();
+      kept.set(sql, (s = prepare(sql)));
+    }
+    return s;
+  };
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
   const { user_version } = db.prepare("PRAGMA user_version").get() as { user_version: number };
   for (let v = user_version; v < MIGRATIONS.length; v++) {

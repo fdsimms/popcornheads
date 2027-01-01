@@ -110,10 +110,15 @@ const Tonight = ({ t, back }: { t: Title; back: string }) => (
 
 /** They haven't seen it, so all there is to say is how it works. */
 function NotYet({ talk, back }: { talk: Kept; back: string }) {
-  const { me, act, busy } = useApp();
+  const { me, act, busy: acting } = useApp();
+  const [starting, setStarting] = useState(false), busy = acting || starting;
   const { title: t, episode, place } = talk;
   const what = thing(t, episode);
-  const start = (body: Record<string, unknown> = {}) => void talk.send("alone", body);
+  // A second tap would start the countdown over. Once it has gone through, this page makes way for the one with the countdown.
+  const start = (body: Record<string, unknown> = {}) => {
+    setStarting(true);
+    void talk.send("alone", body).then((went) => went || setStarting(false));
+  };
   const partway = !!place && place.position > 0;
   return (
     <Page of={t}>

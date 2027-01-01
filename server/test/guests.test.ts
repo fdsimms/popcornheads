@@ -177,12 +177,15 @@ describe("what a guest can't see or do", () => {
     await a.Ana.post("/api/stickers", { title: a.ep.title, add: { id: "on-the-picture", sticker: "mustache", color: "black", x: 0.5, y: 0.5, wide: 0.1, turn: 0, flip: false } });
     const { round } = await a.Ana.post("/api/round");
     await a.Ana.post("/api/round/vote", { title: round!.options[0].id, vote: "veto" });
+    // The rest of the group hears that she's busy then. A guest doesn't.
+    await a.Ana.post("/api/calendar/phone", { events: [{ start: "2026-12-04T00:00:00.000Z", end: "2026-12-04T05:00:00.000Z", title: "Dentist" }] });
     a.evening();
     const at = await a.link();
     const door = JSON.stringify((await a.look(a.device())).body);
     const riley = await a.joins("Riley");
     const s = await riley.state();
     const ana = await a.Ana.state();
+    expect([s.visit!.night.busy, JSON.parse(door).visit.night.busy]).toEqual([[], []]);
     const sent = [door, JSON.stringify(s), JSON.stringify(await a.hears(riley)), JSON.stringify(await (await a.stream<Live>(riley, "/api/together/live")).next())];
     for (const x of sent) for (const secret of ["Quarry", "Old Favorite", "Hulu", "foghorn", "veto", "on-the-picture", "@", ana.group.calendarUrl.split("/").pop()!, a.code, at.split("/").pop()!, '"addedBy":"']) expect(x).not.toContain(secret);
     // Everything else in the state is empty. A new field belongs in one list or the other.

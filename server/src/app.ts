@@ -462,7 +462,7 @@ export function createApp(deps: Deps) {
     if (b.why !== undefined) t.why = act.line(b.why);
     // Asked here and not taken from the page. Searching just asked too, so it's quick, and it's fine without.
     if (t.sourceId && (t.kind === "game" || t.kind === "movie")) {
-      const d = (await sources.details(t.kind, [t.sourceId]).catch(() => null))?.get(t.sourceId);
+      const d = (await Promise.race([sources.details(t.kind, [t.sourceId]).catch(() => null), new Promise<null>((done) => setTimeout(done, 5000, null).unref())]))?.get(t.sourceId);
       if (d) Object.assign(t, { art: t.art ?? d.art, hours: t.kind === "game" ? d.hours : null });
     }
     await colorSoon(t.art);
@@ -861,6 +861,7 @@ export function createApp(deps: Deps) {
   change("/services", (ctx, b) => members.setServices(db, ctx.group, ctx.me!, b.services));
   change("/plays-on", (ctx, b) => members.setPlaysOn(db, ctx.group, ctx.me!, b.playsOn));
   change("/group/invite", (ctx) => members.newInvite(db, ctx.group.id));
+  change("/group/calendar", (ctx) => members.newCalendar(db, ctx.group.id));
   change("/push/on", (ctx, b) => subscribe(db, ctx.me!.id, b));
   change("/push/off", (ctx, b) => unsubscribe(db, ctx.me!.id, b));
   // For somebody who joined before signing in took an email, and is locked out. Everyone else signs in with theirs.
@@ -895,11 +896,13 @@ export function createApp(deps: Deps) {
     members.deleteGroup(c.get("ctx"));
     return c.json({ ok: true });
   });
-  me.post("/sign-out", (c) => {
-    // Out of every group, so a card that's up for any of them goes.
-    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person.group_id);
+  me.post("/sign-out", async (c) => {
+    // Out of every group, so a card that's up for any of them goes, and its notifications stop, whoever they were for.
+    const were = keys.signedInAs(db, getCookie(c, COOKIE)).map(({ person }) => person);
+    const device = await body(c);
+    for (const p of were) unsubscribe(db, p.id, device);
     keys.signOut(db, getCookie(c, COOKIE));
-    for (const id of new Set(were)) void deps.cards.tell(id).catch(oops);
+    for (const id of new Set(were.map((p) => p.group_id))) void deps.cards.tell(id).catch(oops);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({ ok: true });
   });

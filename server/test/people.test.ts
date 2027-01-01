@@ -385,9 +385,40 @@ describe("messages", () => {
     a.remind();
     expect(asked()).toBe(2);
   });
+  it("ask about the next night as well when nobody wrote down how the last one went", async () => {
+    const a = await called();
+    const asked = () => a.told("Cam").filter((x) => x === "When's the next one?").length;
+    await a.agree();
+    a.go("2026-12-04T16:00:00Z");
+    a.remind();
+    expect(asked()).toBe(0);
+    a.go("2026-12-05T16:00:00Z");
+    a.remind();
+    a.remind();
+    expect(asked()).toBe(1);
+  });
 });
 
 describe("the calendar", () => {
+  it("moves a date that another one took the place of", async () => {
+    const a = await setup();
+    await a.Ana.post("/api/titles", { kind: "show", name: "Low Tide", season: 1, episodes: 8, to: "now" });
+    const uid = async () => (await (await a.app.request(new URL((await a.Ana.state()).group.calendarUrl).pathname)).text()).match(/UID:\S+|DTSTART:\S+|SEQUENCE:\d+/g)!;
+    await a.agree();
+    const [was, seq, day] = await uid();
+    a.go("2026-12-02T17:00:00Z");
+    await a.agree("2026-12-10", "20:30");
+    const [is, later, on] = await uid();
+    expect([is, day === on, Number(later.split(":")[1]) > Number(seq.split(":")[1])]).toEqual([was, false, true]);
+    a.go("2026-12-02T18:00:00Z");
+    await a.agree("2026-12-11", "20:30");
+    expect((await uid())[0]).toBe(was);
+  });
+  it("stops at an old link once it's replaced", async () => {
+    const a = await setup();
+    const old = new URL((await a.Ana.state()).group.calendarUrl).pathname, next = new URL((await a.Ben.post("/api/group/calendar")).group.calendarUrl).pathname;
+    expect([(await a.app.request(old)).status, (await a.app.request(next)).status]).toEqual([404, 200]);
+  });
   it("has the nights that are set, at the right instant", async () => {
     const a = await setup();
     await a.Ana.post("/api/titles", { kind: "show", name: "Salt, and Water", season: 2, episodes: 8, to: "now" });

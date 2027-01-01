@@ -262,6 +262,8 @@ export function setPlaysOn(db: DB, group: GroupRow, me: PersonRow, value: unknow
   all[me.household] = PLAY_ON.filter((x) => value.includes(x));
   saveHomes(db, group.id, "plays_on", all);
 }
+/** Everyone with the old link stops getting dates, whoever has left the group included. */
+export const newCalendar = (db: DB, groupId: string) => db.prepare("UPDATE groups SET calendar_key = ? WHERE id = ?").run(newKey(), groupId);
 export const newInvite = (db: DB, groupId: string) => db.prepare("UPDATE groups SET invite_code = ? WHERE id = ?").run(newKey(), groupId);
 
 export function editMe(db: DB, me: PersonRow, b: Record<string, unknown>) {

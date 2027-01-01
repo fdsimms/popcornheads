@@ -48,8 +48,10 @@ const personView = (ctx: Ctx, p: PersonRow): Person => {
  */
 function onHiatus(ctx: Ctx, t: TitleRow) {
   if (t.status !== "aside") return false;
-  if (t.back_on?.length === 10 && t.back_on <= ctx.today) return false;
-  if (t.on_break) return true;
+  const out = t.back_on?.length === 10 && t.back_on <= ctx.today;
+  // A break from something that's on every week goes on when the next episode comes out.
+  if (t.on_break && (!out || t.back_weekly)) return true;
+  if (out) return false;
   if (!t.back_on || t.back_on < ctx.today.slice(0, 7)) return false;
   const seasons = ctx.db
     .prepare("SELECT * FROM titles WHERE group_id = ? AND id <> ? AND kind = 'show' AND status IN ('shelf', 'picked', 'now', 'aside') AND (CASE WHEN ? IS NULL THEN lower(name) = lower(?) ELSE source_id = ? END)")
@@ -80,7 +82,7 @@ const titleView = (ctx: Ctx, t: TitleRow): Title => ({
   why: t.why,
   fromApp: !t.added_by && fromApp(ctx.db, t.id),
   watched: t.watched,
-  back: t.status === "aside" && t.back_on && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
+  back: t.status === "aside" && t.back_on && !(t.on_break && t.back_on <= ctx.today && t.back_on.length === 10) && (t.back_on.length === 10 || t.back_on >= ctx.today.slice(0, 7)) ? t.back_on : null,
   hasAbout: t.source !== null,
   ...(onHiatus(ctx, t) ? { hiatus: true as const } : {}),
   addedOn: dayIn(ctx.group.tz, new Date(t.created_at)),
@@ -114,7 +116,7 @@ function nightView(ctx: Ctx, n: NightRow, webUrl: string): Night {
 /** A night as a guest sees it, whether they've joined yet or not. */
 function visitView(ctx: Ctx, n: NightRow): Visit {
   const t = getTitle(ctx.db, ctx.group.id, n.instead_id) ?? getTitle(ctx.db, ctx.group.id, n.title_id)!;
-  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), of: plainTitle(ctx, t), instead: null, guestUrl: null }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
+  return { title: plainTitle(ctx, t), night: { ...nightView(ctx, n, ""), of: plainTitle(ctx, t), instead: null, guestUrl: null, busy: [] }, startsAt: instantOf(n.on_date, n.at_time, ctx.group.tz).getTime() };
 }
 
 function roundView(ctx: Ctx, r: RoundRow): Round {

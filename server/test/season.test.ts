@@ -85,6 +85,8 @@ describe("the vote", () => {
     let s = await a.Ana.state();
     expect(s.round).toMatchObject({ state: "picking", left: [] });
     expect(s.round!.vetoed).toHaveLength(4);
+    // Nobody is told that it's their turn when there's nothing to pick from, and everyone can add to it.
+    for (const who of ["Ben", "Cam", "Dee"]) expect([who, a.told(who).includes("Every idea was voted out"), a.told(who).includes("It's your turn to pick")]).toEqual([who, who !== s.people.find((p) => p.id === s.round!.voted.at(-1))?.name, false]);
     await a.Cam.post("/api/titles", idea("Something new"));
     s = await a.Cam.post("/api/round/again");
     expect(s.round).toMatchObject({ state: "voting", voted: [] });

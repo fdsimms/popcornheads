@@ -297,10 +297,10 @@ export const FIRST_TIME = "20:30";
 /** The seven days to choose from, starting `soonest` days from now. No group has a usual night, so every day of the week is in it. */
 export const comingDays = (today: string, soonest: number) => Array.from({ length: 7 }, (_, i) => addDays(today, soonest + i));
 
-/** The first night everybody can make, once all of them have answered. */
+/** The first night everybody can make. It doesn't wait for answers about later ones, only for whether everyone can make an earlier one. */
 export function firstThatWorks<T extends Pick<Night, "on" | "at" | "answers">>(nights: T[], peopleIds: string[]): T | null {
-  const good = nights.filter((n) => peopleIds.every((id) => n.answers[id] === true));
-  return good.sort((a, b) => (a.on + a.at).localeCompare(b.on + b.at))[0] ?? null;
+  const open = nights.filter((n) => peopleIds.every((id) => n.answers[id] !== false)).sort((a, b) => (a.on + a.at).localeCompare(b.on + b.at))[0];
+  return open && peopleIds.every((id) => open.answers[id]) ? open : null;
 }
 
 // ===== New seasons and sequels =====

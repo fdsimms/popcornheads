@@ -17,7 +17,7 @@ import { Small } from "./small.tsx";
 import { Picture } from "./pics.tsx";
 import { saw, sendUsed, send as sendThrown, useVolleys } from "./thrown.ts";
 import { ICONS, Icon } from "./ui.tsx";
-import { AGAIN, actOf, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
+import { AGAIN, actOf, drawnAs, keptOff, onlyEmoji, pieceKey, rainOf, stuckOn, uproars, worksHere } from "../../shared/acting.ts";
 import type { Mood } from "../../shared/boxes.ts";
 import { HELD, REACTION_FEELS } from "../../shared/buzz.ts";
 import type { Outfit } from "../../shared/outfit.ts";
@@ -487,7 +487,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
           {p.late && <span>at {clockText(l.at)}</span>}
         </span>
         {re && <Quote line={re} go={still ? undefined : () => goTo(re.id)} />}
-        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={actOf(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : actOf(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
+        {l.pic ? <Picture pic={l.pic} id={l.id} by={yours ? "you" : name(l.by)} /> : l.words ? (l.preview ? <>{besideLink(l.words) && <Words words={besideLink(l.words)} act={drawnAs(l.words)} />}<LinkCard of={l.preview} /></> : <Words words={l.words} act={big ? null : drawnAs(l.words)} />) : <p>{threwText(l, me.id, name)}</p>}
         {l.edited && <span className="edited">Edited</span>}
         {l.state === "going" && <Sending grew={grew} />}
         {l.state === "failed" && <button type="button" className="retry" onMouseDown={keepTyping} onClick={() => talk.again(l.id)}>Not sent. Tap to try again.</button>}
@@ -521,7 +521,7 @@ export function Stage({ talk, at, mood, word, throws, framed = false, after, chi
               // Taken back, and about to go.
               if (!l) return null;
               const yours = l.by === me.id;
-              const on = talk.on.get(l.id), big = onlyEmoji(l.words), how = big ? null : actOf(l.words), today = day(i);
+              const on = talk.on.get(l.id), big = onlyEmoji(l.words), how = big ? null : drawnAs(l.words), today = day(i);
               return [
                 i === end && <End key="end" of={after!} />,
                 today && <li key={`${p.id} day`} className="said-on">{today}</li>,

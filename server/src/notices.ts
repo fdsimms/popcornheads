@@ -138,11 +138,11 @@ export const pushNow = (db: DB, push: PushSender, people: { id: string }[], p: P
 /** When the day's reminder goes out. */
 const REMIND_AT = "10:00";
 
-/** Two days after a night, when nobody has picked the next one. Asked once, so it's never a nag. */
+/** Two days after a night, when nobody has picked the next one. Asked once, so it's never a nag. One that nobody wrote down was still a night. */
 function askForNext(ctx: Ctx) {
   const { db, group } = ctx;
-  if (askedNights(ctx).length || nightsIn(db, group.id, "set").length) return;
-  const last = nightsIn(db, group.id, "done").at(-1);
+  if (askedNights(ctx).length) return;
+  const last = [...nightsIn(db, group.id, "done"), ...nightsIn(db, group.id, "set")].sort((a, b) => a.on_date.localeCompare(b.on_date)).at(-1);
   if (!last || last.on_date > addDays(ctx.today, -2)) return;
   const t = getTitle(db, group.id, last.title_id);
   if (!t || (t.status !== "now" && t.status !== "aside") || t.on_break) return;

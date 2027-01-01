@@ -3,7 +3,7 @@ import { type ReactNode, createContext, useCallback, useContext, useEffect, useM
 import { ApiError, api, messageOf } from "./api.ts";
 import { useCardOnPhone } from "./phone.ts";
 import { usePhoneCalendar } from "./conflicts.tsx";
-import { DEMO } from "./route.tsx";
+import { DEMO, FRESH } from "./route.tsx";
 import type { Live, Person, State } from "../../shared/types.ts";
 
 // Everything the server knows that this person can see, and the one way to change it.
@@ -61,11 +61,13 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
     const again = () => document.visibilityState === "visible" && void refresh();
     document.addEventListener("visibilitychange", again);
     addEventListener("online", again);
+    addEventListener(FRESH, again);
     // The pretend people do in seconds what takes real ones hours, so there's more to see.
     const timer = setInterval(again, DEMO ? 3_000 : 30_000);
     return () => {
       document.removeEventListener("visibilitychange", again);
       removeEventListener("online", again);
+      removeEventListener(FRESH, again);
       clearInterval(timer);
     };
   }, [refresh]);
@@ -118,13 +120,16 @@ export function AppState({ children, out, loading }: { children: ReactNode; /** 
 }
 
 function Toast({ text, close, retry }: { text: string; close: () => void; retry?: () => void }) {
-  useEffect(() => {
-    if (retry) return;
-    const t = setTimeout(leave, 7000);
-    return () => clearTimeout(t);
-  });
   const ref = useRef<HTMLDivElement>(null);
   const leave = () => fadeOut(ref.current, close);
+  const go = useRef(leave), stays = !!retry;
+  go.current = leave;
+  // Once, or the page coming up to date behind it would start the time again.
+  useEffect(() => {
+    if (stays) return;
+    const t = setTimeout(() => go.current(), 7000);
+    return () => clearTimeout(t);
+  }, [stays]);
   return (
     <div ref={ref} className="toast" role="alert">
       <span>{text}</span>

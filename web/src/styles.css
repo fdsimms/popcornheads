@@ -72,6 +72,8 @@ h1, h2, h3, p { margin: 0; }
 h1, h2, h3, .h { font-family: "Bagel Fat One", "Arial Black", sans-serif; font-weight: 400; line-height: 1.04; overflow-wrap: anywhere; }
 /* Never so big that "Popcornheads" breaks in two on a small phone with large text. */
 h1 { font-size: min(2.875rem, 11.5vw); }
+/* Only gone to so a screen reader starts there (`useHeading`, ui.tsx). */
+h1:focus { outline: none; }
 h2 { font-size: 1.6rem; }
 h3 { font-size: 1.4rem; }
 .big { font-size: 1.9rem; }
@@ -330,11 +332,20 @@ a.also.away > .tight > .h { font-size: 1.4rem; line-height: 1.04; }
 @media (prefers-reduced-motion: reduce) { :is(.dawns, .goes) :is(.rises, .sets) { animation: none; } }
 /* Somebody asleep in the lean-to (hut.tsx). They're on their side, so it's to the side that they breathe. */
 .tosser > .wake { position: absolute; z-index: 1; inset: 0 -8%; border: 0; border-radius: 14px; background: none; padding: 0; touch-action: manipulation; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tosser.asleep .box { transform-origin: 18% 60%; animation: dozes 1.7s ease-in-out infinite alternate; }
+/* A breath in and out, less than a pixel at a time. Moving smoothly, they were drawn again in every frame, also while they held their breath. */
+.tosser.asleep .box { transform-origin: 18% 60%; animation: dozes 4s step-end infinite; }
 .dazed { transform-box: fill-box; transform-origin: center; animation: dazed 0.75s linear infinite; }
 .dazed.other { animation-direction: reverse; }
 @keyframes dazed { to { transform: rotate(1turn); } }
-@keyframes dozes { to { transform: scale(1.045, 0.99); } }
+@keyframes dozes {
+  0%, 84% { transform: none; }
+  6%, 78% { transform: scale(1.0075, 0.9983); }
+  11%, 73% { transform: scale(1.015, 0.9967); }
+  16%, 68% { transform: scale(1.0225, 0.995); }
+  21%, 63% { transform: scale(1.03, 0.9933); }
+  26%, 58% { transform: scale(1.0375, 0.9917); }
+  32% { transform: scale(1.045, 0.99); }
+}
 .snore { animation: snores 3.6s linear infinite; }
 .snore.z1 { animation-delay: -1.2s; }
 .snore.z2 { animation-delay: -2.4s; }
@@ -458,6 +469,8 @@ span.thumb { display: flex; align-items: center; justify-content: center; line-h
 main > :is(.people:first-child, .stack + .people, .prize + .people):has([data-raised]) { margin-top: 1rem; }
 .people > div { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.15; }
 .people .b { margin-top: 0.35rem; font-weight: 800; font-size: 1rem; overflow-wrap: anywhere; max-width: 100%; }
+/* The longest name there can be is six lines this narrow. All of it is in their row in Settings. */
+.people > div > .b, .people .seat > .b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .people .w { font-size: 0.9375rem; }
 /* Someone who's there for one night, or the show they're invited to. */
 .guest { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
@@ -1357,6 +1370,10 @@ button.band { cursor: pointer; }
   .jigs:is(.at1, .at4) { --wiggle: -2.333s; }
   .jigs:is(.at2, .at5) { --wiggle: -4.667s; }
 }
+/* Behind the chat it's only to look at (behind.tsx), and eyes are on the TV. */
+.behind :is(.jigs, .pinch) { animation: none; }
+/* Whatever covers the whole window hides all of this, and it was all still drawn. */
+body:has([aria-modal="true"]) :is(.climb, .jigs, .pinch, .drip, .flickers, .wavers, .wobbles, .snore, .cast > svg, .tosser.asleep *):not([aria-modal="true"] *) { animation-play-state: paused; }
 /* A hermit crab pinches twice every 6 seconds, and then once with its little claw (outlast.ts). */
 @media (prefers-reduced-motion: no-preference) {
   .pinch { animation: unpinched 6s step-end infinite; }

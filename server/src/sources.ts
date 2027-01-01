@@ -288,7 +288,12 @@ export function liveSources(about: string, fetcher: typeof fetch = fetch, also: 
   // Adding a show asks for it twice: for its seasons, then for what's next.
   const kept = new Map<string, { at: number; show: ShowFacts }>();
   const KEEP = 10 * 60_000;
-  const wiki = (q: Record<string, string>, patience: number) => wd(`${WD}?${new URLSearchParams({ format: "json", ...q })}`, patience);
+  const wiki = async (q: Record<string, string>, patience: number) => {
+    const r = await wd(`${WD}?${new URLSearchParams({ format: "json", ...q })}`, patience);
+    // It says that it's too busy, or broken, with a 200. Taken for an answer, everything it knows would seem to be gone.
+    if (r?.error) throw new HttpError(502, BUSY);
+    return r;
+  };
   const entities = async (ids: string[], patience: number): Promise<any[]> => {
     const out: any[] = [];
     const clean = [...new Set(ids)].filter(isId);
