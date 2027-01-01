@@ -94,10 +94,10 @@ paths:
   While everyone gets ready, before the start, there's no minute for it to belong to: a tap throws it live, to Now as well, and it isn't kept in History.
 - **What's said during a show acts itself out** (`shared/acting.ts`, tested; `web/src/fun.tsx`; the owner's choice, 27 December 2026, all four of the ideas in a mock). Capitals are a shout that makes
   everyone flinch, a laugh bounces, each repeated letter in "nooooo" is bigger than the one before (every
-  run of them, in shouts and laughs too; the owner's choice, 29 December 2026, over the letters pulled wide, a wave, and the first run swelling in the middle), and "awww" lets go of hearts (`actOf`). A long message with a laugh in it is drawn as plain words (`drawnAs`), because those are read. Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
+  run of them, in shouts and laughs too; the owner's choice, 29 December 2026, over the letters pulled wide, a wave, and the first run swelling in the middle), and "awww" lets go of hearts (`actOf`). Popcorn that hits somebody sticks to the last thing they said (`stuckOn`), and when three people are
   loud within ten seconds everyone's popcorn goes up and rains on what was said (`uproars`), at most every minute and a half. None of it is saved: it's worked out from the lines that person has been
   sent and the minute they're at, so it's the same on every phone, still there after opening the page again, and never a clue. Something new here has to work like that too. All of it is short, and
-  nothing keeps moving by itself, because eyes are on the TV.
+  nothing keeps moving by itself, because eyes are on the TV. More than 48 characters with a laugh in them are drawn as plain words (`drawnAs`), because those are read.
 - **Popcorn that's stuck to words is small and behind their edge, all the way round**, away from the corner where reactions go (`spotOf`, `fun.tsx`; `--clear`, `place` in `stage.tsx`). Both are the owner's choice, 27 December
   2026: behind them over big pieces on top, which took away from the reactions, and all the way round over only the top, and over the top and sides.
 - **Tricks in the chat run in the same engine as on Now** (`ChatEngine`, `web/src/fun.tsx`, over `Engine`, `toss.tsx`), so a new thing to hold works there by itself. What's left lying about goes back to a box
