@@ -136,7 +136,7 @@ paths:
 - **A tap on the scenery does the same on every phone** (`Volley.touched`; `touch`, `shared/toss.ts`), by the clock in `toss.ts`, so a remote stops it too. A crab that's off its
   tree is a small `Hat`, as one that's off a box is, so it falls to the bottom of the page as everything loose does (the owner asked for that, 27 December 2026), lies there and jumps back. One can also be pulled off
   and taken anywhere on the page: it's only where somebody dropped it on their own phone, and on the others it drops off the tree. Popcorn goes past the crab tree as if it weren't there,
-  and only knocks crabs off, or a throw would end differently on another phone. None may be left lying on the lean-to's roof, because the lean-to can be moved.
+  and only knocks crabs off, or a throw would end differently on another phone. It goes past the lean-to as well (the owner's choice, 2 January 2027, over it bouncing off the roof), and can only hit whoever is in there.
 - **Everyone in the scenery reacts to the rain** (`shared/wet.ts`, tested; faces in `web/src/wet.ts`; the owner's choice, 27 December 2026, all five of the ideas in a mock). A face takes it the way its eyes
   say, or else its mouth (`takesRain`): it catches drops, enjoys it, glares or shivers. So new eyes or a new mouth that's cross or scared goes in the lists there, or it catches drops like any other. Popcorn goes limp, but
   stays well over the rim, because how full a box is is somebody's answer. A coconut's umbrella opens by itself, and whoever is beside it leans in. Crabs dance, frogs ribbit, and when it's over they shake it off one after another. Water

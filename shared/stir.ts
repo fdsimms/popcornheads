@@ -1,4 +1,4 @@
-import { FLAT, LASTS, ROUND, type ThingId } from "./scenery.ts";
+import { LASTS, ROUND, type ThingId } from "./scenery.ts";
 
 // What moves in the scenery on Now (shared/scenery.ts) when it's tapped or popcorn hits it, `s` seconds in. All of it goes by the clock in
 // shared/toss.ts, as what's held does, so a remote stops it too. web/src/camp.ts puts it on the drawings. Turns are in degrees.
@@ -156,8 +156,6 @@ const MOVES: Partial<Record<ThingId, Record<string, Stop[]>>> = {
 };
 /** The parts of a thing that move, and how each is `s` seconds after it was tapped. Null is when nothing has happened to it. */
 export const posesOf = (id: ThingId, s: number | null): [part: string, pose: Pose][] => Object.entries(MOVES[id] ?? {}).map(([part, stops]) => [part, s === null || s >= LASTS[id] ? { ...REST, ...stops[0][1] } : along(stops, s)]);
-/** Whether the lean-to's roof is lying on the ground, where popcorn goes past it. */
-export const isFlat = (s: number | null) => s !== null && s > FLAT[0] && s < FLAT[1];
 
 /** How far the canoe tips over while it rocks, in degrees. */
 export const rockAt = (s: number | null) => (s === null || s <= 0 || s >= LASTS.canoe ? 0 : 8 * Math.sin(s * Math.PI * 2.7) * (1 - s / LASTS.canoe) ** 1.3);
