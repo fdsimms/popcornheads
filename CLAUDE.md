@@ -118,6 +118,15 @@ A new rule about one area goes in its file, and a new file gets `paths:` and a r
 `server/test/claudeRules.test.ts` fails when this file passes 20,000 characters or a rules file passes 38,000 (past about 40,000 a session sees only the
 start of one), when a path matches nothing, or when this table leaves a file out.
 
+## Model and effort
+
+**Before starting a task, judge whether this session's model and effort fit it** (the owner's choice, 2 January
+2027). If they're clearly wrong, say which to switch to and why in a line, then wait for the switch or a go-ahead.
+If they fit, start without mentioning it. Never suggest a change of only one effort level on the same model
+(e.g. Sonnet low to Sonnet medium). Speak up again if the task turns out much bigger than it looked. In a
+scheduled or unattended session, don't wait. Look the current setting up with `get_session` where there is one,
+and if you can't tell what it is, don't guess.
+
 ## Copy
 
 Plain and literal. Say what happened, then what to do. Buttons say what they do. American English. No em dashes in anything a person reads,
