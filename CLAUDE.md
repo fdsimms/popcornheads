@@ -131,6 +131,9 @@ placeholder is only an example ("e.g. Severance").
 
 ## Pull requests
 
+**End a PR body with `Model:` and `Effort:` lines** for the session that did most of the work
+(`get_session`). Leave out one you can't read or are told not to write.
+
 Merge `origin/main` into your branch and run `npm run verify` before every push. Open every PR against `main`, never against another PR's
 branch. `.githooks/pre-push` (set up by `npm install`) refuses a push to a branch whose PR has already merged. A merge to `main` goes
 online by itself once the repository has a `FLY_API_TOKEN`.
