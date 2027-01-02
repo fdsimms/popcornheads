@@ -481,7 +481,7 @@ describe("popcorn in the scenery", () => {
   const PEOPLE = ["ana", "ben", "cam", "dee"];
   const scene = (things: Placed[]): Scene => sceneIn({ x: 0, bottom: 330, width: 390, height: 236 }, things, false);
   const now = (things: Placed[]): Room => ({
-    w: 390, floor: 700, shelf: { y: 420, left: 26, right: 364 },
+    w: 390, floor: 700,
     boxes: new Map(PEOPLE.map((id, i) => [id, { x: 45 + i * 79, y: 590, k: 64 / WIDE }])),
     scenery: scene(things),
   });
@@ -542,18 +542,6 @@ describe("popcorn in the scenery", () => {
       expect([lay.size, off(t), t.fallen, t.settled]).toEqual([TREE_CRABS.length, [], [], true]);
       for (const [i, [x, y]] of last) expect([i, Math.hypot(x - from.get(i)![0], y - from.get(i)![1]) < 24]).toEqual([i, true]);
     }
-  });
-  it("lands them on what's in the way, as it does with everything that's loose", () => {
-    const t = start([fresh("crab-tree")]), on = new Set<string | null>();
-    t.touch({ id: "crab-tree" });
-    run(t, 1.4, () => t.fallen.forEach((f) => on.add(f.loose.on)));
-    // The top of the ticket is under the whole tree here.
-    expect(on.has("shelf")).toBe(true);
-    // The page scrolls, and they go with what they're lying on.
-    const lying = off(t).filter((i) => loose(t, i).on === "shelf"), was = lying.map((i) => loose(t, i).y), up = now([fresh("crab-tree")]);
-    t.place({ ...up, shelf: { ...up.shelf!, y: up.shelf!.y - 30 } });
-    expect(lying.length).toBeGreaterThan(0);
-    expect(lying.map((i) => loose(t, i).y)).toEqual(was.map((y) => y - 30));
   });
   it("pours for a while when somebody makes it rain, and a remote stops it", () => {
     const t = start([]);

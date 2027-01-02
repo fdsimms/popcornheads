@@ -12,7 +12,7 @@ function camp(seed = 1, hand: Seated["hand"] = "none") {
   const t = new Toss({ random: seeded(seed), hit: (id) => hits.push(id), word: (_, __, text) => words.push(text), smoke: () => void smoke++, sparks: () => void sparks++, ash: (x) => ash.push(x) });
   t.seat(ROW.map((id): Seated => ({ outside: true, id, shape: "big", flavor: "butter", hat: "cap", body: "box", print: "plain", face: "none", hand, mood: "in" })));
   const k = 62 / WIDE, scenery = sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, [fresh("crab-tree")], false);
-  t.place({ w: 390, h: 844, floor: FLOOR, shelf: null, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
+  t.place({ w: 390, h: 844, floor: FLOOR, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
   const run = (seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
   /** Popcorn lying at the bottom of the page, at these places. */
   const lay = (...xs: number[]) => {

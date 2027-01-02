@@ -20,7 +20,7 @@ function start({ who = {}, ids = IDS, still = false, seed = 3, w = 390, things =
   t.still = still;
   t.catches = 0;
   t.seat(ids.map((id, i) => seated(id, i, who[id] ?? {})));
-  const room = (things: Scene["things"]): Room => ({ w, floor: 700, shelf: null, boxes: new Map(ids.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])), scenery: { things, x: 0, y: 420, k: 0.5, up: 0 } });
+  const room = (things: Scene["things"]): Room => ({ w, floor: 700, boxes: new Map(ids.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])), scenery: { things, x: 0, y: 420, k: 0.5, up: 0 } });
   t.place(room(things));
   const run = (seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (each?.(), t.tick(1 / 60)); };
   const rest = () => { let s = 0; for (; s < 40 && !t.settled; s += 1 / 60) t.tick(1 / 60); return s; };

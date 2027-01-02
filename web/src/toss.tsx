@@ -241,12 +241,10 @@ export class Stage {
     const nav = document.querySelector<HTMLElement>(".nav");
     const tall = (this.tall = this.air?.clientHeight ?? innerHeight);
     const boxes: Room["boxes"] = new Map();
-    let ticket: DOMRect | undefined;
     for (const [id, el] of this.boxes) {
       const { x, y, width } = el.getBoundingClientRect(), k = width / WIDE;
       // The drawing starts a little above and to the left of its 0, and further down for whoever has shoes on.
       boxes.set(id, this.hut?.spotOf(id) ?? { x: x + 2 * k, y: y + (8 - (this.sitting.get(id)?.raised ?? 0)) * k, k });
-      ticket ??= el.closest(".ticket")?.getBoundingClientRect();
     }
     const w = this.air?.clientWidth ?? innerWidth;
     return {
@@ -254,7 +252,6 @@ export class Stage {
       // The tabs are fixed along the bottom of a phone, and along the top of a wide window. Only their height is asked, never where they are,
       // which a phone can answer wrongly while the page is pulled past one of its ends.
       floor: nav && getComputedStyle(nav).position === "fixed" ? tall - nav.offsetHeight : tall,
-      shelf: ticket ? { y: ticket.top, left: ticket.left + 6, right: ticket.right - 6 } : null,
       tray: this.tools.corner(w),
       boxes,
       scenery: this.camp && sceneIn(this.camp.el.getBoundingClientRect(), this.camp.things, this.camp.whole),

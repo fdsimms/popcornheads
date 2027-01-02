@@ -17,7 +17,7 @@ function start(who: Record<string, Who>, { ids = IDS, still = false, seed = 3, b
   t.still = still;
   t.catches = 0;
   t.seat(ids.map((id, i) => seated(id, i, who[id] ?? {})));
-  t.place({ w: 390, floor: 700, shelf: null, boxes: boxes ?? new Map(ids.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])) });
+  t.place({ w: 390, floor: 700, boxes: boxes ?? new Map(ids.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])) });
   const run = (seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
   const rest = () => { let s = 0; for (; s < 40 && !t.settled; s += 1 / 60) t.tick(1 / 60); return s; };
   return { t, said, hits, run, rest, tub: (id: string) => t.tubs.get(id)! };
@@ -42,7 +42,7 @@ describe("champagne", () => {
   it("leaves alone a row that happens to be beside theirs in a wide window", () => {
     const k = 0.97, boxes: Room["boxes"] = new Map([["ana", { x: 200, y: 334, k }], ["ben", { x: 332, y: 334, k }], ["cam", { x: 620, y: 305, k: 0.52 }], ["dee", { x: 714, y: 305, k: 0.52 }]]);
     const a = start({ ana: { hand: "champagne" } }, { boxes });
-    a.t.place({ w: 1440, floor: 880, shelf: null, boxes });
+    a.t.place({ w: 1440, floor: 880, boxes });
     a.t.use("ana");
     expect(soaked(a)).toEqual(["ben"]);
   });

@@ -17,7 +17,7 @@ const LEDGE = 8;
 
 export interface Left {
   p: Prop;
-  on: "floor" | "shelf" | null;
+  on: "floor" | null;
   calm: boolean;
   /** Somebody threw it, so it can land on a head. */
   thrown: boolean;
@@ -145,9 +145,6 @@ export class Litter {
       if (left.on === "floor" && changed) {
         p.y += room.floor - was.floor;
         left.calm = false;
-      } else if (left.on === "shelf") {
-        if (was.shelf && room.shelf) [p.x, p.y] = [p.x + room.shelf.left - was.shelf.left, p.y + room.shelf.y - was.shelf.y];
-        else Object.assign(left, { on: null, calm: false });
       } else if (changed) left.calm = false;
     }
   }
@@ -187,17 +184,16 @@ export class Litter {
     }
   }
   private fall(left: Left, dt: number) {
-    const { toss } = this, { p } = left, { w, shelf, floor } = toss.room, r = this.half(p), [wasX, wasY] = [p.x, p.y];
+    const { toss } = this, { p } = left, { w } = toss.room, r = this.half(p), [wasX, wasY] = [p.x, p.y];
     p.vy += GRAVITY * dt * (p.kind === "cushion" ? 0.8 : 1);
     [p.x, p.y, p.turn] = [p.x + p.vx * dt, p.y + p.vy * dt, p.turn + p.spin * dt];
     if (p.x < r || p.x > w - r) [p.x, p.vx] = [clamp(p.x, r, w - r), -p.vx * 0.6];
-    let low = this.level(p.x, r), on: Left["on"] = "floor";
+    let low = this.level(p.x, r);
     // It has run into the side of what's in the corner. One that comes back from past the edge of the page hasn't, and it would stay out there.
     if (wasX !== p.x && wasX >= r && wasX <= w - r && wasY > low + LEDGE && p.y > low) {
       [p.x, p.vx] = [wasX, -p.vx * 0.4];
       low = this.level(p.x, r);
     }
-    if (shelf && shelf.y > r * 2 && shelf.y < floor - 20 && p.vy >= 0 && p.x > shelf.left && p.x < shelf.right && wasY + r <= shelf.y + 3 && p.y + r > shelf.y) [low, on] = [shelf.y - r, "shelf"];
     if (left.thrown && p.vy > 0) this.bonk(left, r);
     if (p.y < low) return void (left.on = null);
     p.y = low;
@@ -208,7 +204,7 @@ export class Litter {
     p.spin = 0;
     p.turn += (upright - p.turn) * Math.min(1, dt * 12);
     p.flat += (rest - p.flat) * Math.min(1, dt * 14);
-    Object.assign(left, { on, thrown: false, calm: Math.abs(p.vx) < 8 && Math.abs(upright - p.turn) < 0.02 && Math.abs(rest - p.flat) < 0.02 });
+    Object.assign(left, { on: "floor", thrown: false, calm: Math.abs(p.vx) < 8 && Math.abs(upright - p.turn) < 0.02 && Math.abs(rest - p.flat) < 0.02 });
     if (left.calm) [p.vx, p.turn, p.flat] = [0, upright, rest];
   }
   /** One that was thrown comes down on somebody. */

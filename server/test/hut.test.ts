@@ -58,7 +58,7 @@ describe("getting out of the rain", () => {
   it("keeps them dry, so they have nothing to shake off, and everyone else gets wet", () => {
     const t = new Toss({ random: seeded(1) }), k = 62 / WIDE;
     t.seat(ROW.map((id): Seated => ({ ...plainOutfit(0), outside: true, id, shape: "big", print: "plain", face: "none", hat: "none", hand: "none", mood: "in" })));
-    t.place({ w: 390, h: 844, floor: 780, shelf: null, scenery: sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, [fresh("lean-to")], false), boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
+    t.place({ w: 390, h: 844, floor: 780, scenery: sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, [fresh("lean-to")], false), boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
     const limp = () => ROW.map((id) => t.tubs.get(id)!.limp > 0), was = () => ROW.map((id) => JSON.stringify(t.tubs.get(id)!.look.heap));
     const before = was(), shook = new Set<string>();
     t.touch({ id: "rain" });

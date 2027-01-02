@@ -48,6 +48,8 @@ paths:
   gets a message about it. What moves and where it lands is `shared/toss.ts` and `shared/pile.ts`, which know nothing of the page, so
   `server/test/toss.test.ts` can throw it about at random and check that none is left hanging in the air. Run that after any change to them, or to a
   shape in `shared/outfit.ts`, which is where the pieces of a full box are.
+- **Nothing lands on top of a card** (the owner's choice, 2 January 2027, over the ticket on Now and the sign-in form in a wide window catching popcorn, hats,
+  crabs and what comes off things). It all falls past to the bottom of the page.
 - **Popcorn is live between phones** (`shared/thrown.ts`; `web/src/thrown.ts`, `server/src/tossing.ts`). Only the phone it was thrown on decides whether it
   hit, and says how it was going when it did. The others play that throw again from box to box (`replay`, `shared/toss.ts`), because no two screens are the
   same size, and what they play never counts as a hit. A blade or an umbrella that's up blocks popcorn for everyone, so a throw can come with `blocked`
@@ -66,7 +68,7 @@ paths:
   anything else that's part of the box have neither. A hat can't be picked up, because it would get in the way of the popcorn under it, and it mustn't keep
   popcorn out of the box. An animal `hops`: it goes back on its own legs, so its drawing needs every way it holds itself (`poseOf`), as the frog's does. A bird `flies`: it never
   lands, and flies back a moment after it's knocked off, a few feathers short.
-  What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs and the ticket (`under`, `shared/hat.ts`), so it's drawn in front of it.
+  What's off, hats and crabs alike, lands on the popcorn that's lying about as well as on the tabs (`under`, `shared/hat.ts`), so it's drawn in front of it.
   The hand vacuum takes in any hat it comes near, on its box or off it, and keeps it until it's let go of. Then the hat is spat out and goes back on by itself, so
   nobody loses one (`goIn` and `spit`, `shared/hat.ts`). One on a box holds on for a moment first, and one that's `tied` only tips and shakes. Crabs stay out of it.
   When the hand vacuum comes near an animal that hops, on its box or off it, it's pulled in and hangs from the rim until the vacuum is let go of or swung hard (`hang`,

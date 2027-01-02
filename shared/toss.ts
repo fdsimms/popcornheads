@@ -120,8 +120,6 @@ export interface Room {
   w: number;
   /** What pieces land on: the tabs along the bottom of a phone, or the bottom of the window. */
   floor: number;
-  /** The top edge of the ticket the boxes are on, which catches what falls on it. */
-  shelf: { y: number; left: number; right: number } | null;
   /** What stands on the floor in the right corner, which pieces land on: the tray's pull, and the end of a tool. It's the outline of both, from left to right, and how far up from the floor each of its corners is. */
   tray?: readonly (readonly [x: number, up: number])[] | null;
   boxes: Map<string, Spot>;
@@ -293,7 +291,6 @@ export interface Walker {
   takes: number;
   /** The piece it's after, and what that's lying on. */
   bit: number;
-  ground: "floor" | "shelf";
   /** What it has on, or null for its own. In between it's `bare`. `fresh` is when it put this one on. */
   shell: Shell | null;
   bare: boolean;
@@ -398,13 +395,13 @@ export interface Bit {
   /** How long it has been still. */
   calm: number;
   since: number;
-  /** What it's resting on: "floor", "shelf" or the id of a box with its lid on. */
+  /** What it's resting on: "floor" or the id of a box with its lid on. */
   on: string | null;
   /** A box it goes past instead of into, until it's clear of it. */
   past: string | null;
   /** How long it has been going without coming to rest. */
   awake: number;
-  /** The page moving bounced it up, or it has just been cut in half, so it goes past the ticket and the boxes until it has come to rest. */
+  /** The page moving bounced it up, or it has just been cut in half, so it goes past the boxes until it has come to rest. */
   jolted: boolean;
   /** That was up off the tabs, where it was lying (the page moved, a wave, a bang), so a hat that was on it goes up with it. A piece that's only falling or being pulled past carries nothing. */
   up: boolean;
@@ -562,7 +559,7 @@ export class Toss {
   farOff: string | null = null;
   /** Whoever is in the lean-to (hut.ts), where the rain doesn't get to them. */
   indoors: string | null = null;
-  room: Room = { w: 390, floor: 700, shelf: null, boxes: new Map() };
+  room: Room = { w: 390, floor: 700, boxes: new Map() };
   private hands = new Map<number, Hand>();
   clock = 0;
   private next = 0;
@@ -638,7 +635,7 @@ export class Toss {
   }
 
   /**
-   * Where everything is now. What's resting on something goes with it: the ticket or a lid when the page scrolls or something above it changes
+   * Where everything is now. What's resting on something goes with it: a lid when the page scrolls or something above it changes
    * size, and the tabs when a phone's browser puts its own bars away. The tabs don't scroll: what the page moving does to what's on them is `jolt`.
    */
   place(room: Room) {
@@ -664,7 +661,7 @@ export class Toss {
     for (const b of this.bits) {
       if (room.w !== was.w || String(room.tray) !== String(was.tray)) b.calm = 0;
       if (b.held || !b.on) continue;
-      const [from, to] = b.on === "floor" ? [{ x: 0, y: was.floor }, { x: 0, y: room.floor }] : b.on === "shelf" ? [was.shelf && { x: was.shelf.left, y: was.shelf.y }, room.shelf && { x: room.shelf.left, y: room.shelf.y }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
+      const [from, to] = b.on === "floor" ? [{ x: 0, y: was.floor }, { x: 0, y: room.floor }] : [was.boxes.get(b.on), room.boxes.get(b.on)];
       if (!from || !to) {
         b.on = null;
         b.calm = 0;
@@ -681,7 +678,6 @@ export class Toss {
     }
     for (const hat of [...[...this.tubs.values()].flatMap((t) => [t.hat, ...t.crabs.values()]), ...this.offTree.values()]) {
       if (hat.loose?.on === "floor") hat.carry(0, room.floor - was.floor);
-      if (hat.loose?.on === "shelf" && was.shelf && room.shelf) hat.carry(room.shelf.left - was.shelf.left, room.shelf.y - was.shelf.y);
     }
     this.litter.place(was);
   }
@@ -718,7 +714,7 @@ export class Toss {
     if (b.on === null) return false;
     if (b.on === "floor" && (b.y > this.low(b) - 1 || Math.abs(b.y - (this.ledge(b) ?? -9)) < 1 || (this.onTray(b)?.deep ?? -9) > -1)) return true;
     const r = this.radius(b), t = this.tubs.get(b.on);
-    const y = b.on === "shelf" ? this.room.shelf?.y : t && this.at(t, 0, LID)[1];
+    const y = t && this.at(t, 0, LID)[1];
     return (y !== undefined && b.y + r > y - 1) || this.bits.some((o) => o !== b && !o.held && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + this.radius(o) + 1);
   }
 
@@ -866,12 +862,12 @@ export class Toss {
     ]);
     return [...fromBoxes, ...fromTree];
   }
-  /** What a hat, a crab or a tool can land on: the tabs, the ticket's top edge, and the popcorn that's lying on either. */
+  /** What a hat, a crab or a tool can land on: the tabs, and the popcorn that's lying on them. */
   get ground(): Ground {
     const corn = this.bits.flatMap((b) => {
       const bounced = b.jolted && b.up, on = bounced ? "floor" : b.on;
       const lying = !b.held && !b.going && !b.beak && b.to === null && (bounced || Math.hypot(b.vx, b.vy) < 150);
-      return lying && (on === "floor" || on === "shelf") ? [{ x: b.x, y: b.y, r: this.radius(b), on, air: bounced } as const] : [];
+      return lying && on === "floor" ? [{ x: b.x, y: b.y, r: this.radius(b), air: bounced }] : [];
     });
     return { ...this.room, corn };
   }
@@ -2394,7 +2390,7 @@ export class Toss {
   /** What a crab goes for: the nearest whole piece that's lying still on something it can walk on, and a kernel only when there's nothing else. */
   private shellFor(w: { x: number; y: number }): Bit | undefined {
     const far = (b: Bit) => Math.hypot(b.x - w.x, (b.y - w.y) * 0.4) + (b.popped ? 0 : 1e5);
-    return this.bits.filter((b) => !b.half && !b.held && !b.going && !b.beak && b.to === null && (b.on === "floor" || b.on === "shelf")).sort((a, b) => far(a) - far(b))[0];
+    return this.bits.filter((b) => !b.half && !b.held && !b.going && !b.beak && b.to === null && b.on === "floor").sort((a, b) => far(a) - far(b))[0];
   }
   private sendCrab(t: Tub) {
     const [x, y] = this.at(t, 101, 108);
@@ -2408,7 +2404,7 @@ export class Toss {
     // With nothing lying about, one comes out of its own box. It falls behind the others, or it could end up in one of them.
     const own = this.shellFor({ x, y }) || t.mood === "out" ? null : this.hop(t.id);
     if (own) own.jolted = true;
-    this.walkers = [...this.walkers, { id: t.id, x, y, from: [x, y], doing: "wait", since: this.clock, takes: 0, bit: own?.id ?? -1, ground: "floor", way: 1, step: 0, shell: t.shell, bare: false, turn: 0, hop: 0, fresh: -9 }];
+    this.walkers = [...this.walkers, { id: t.id, x, y, from: [x, y], doing: "wait", since: this.clock, takes: 0, bit: own?.id ?? -1, way: 1, step: 0, shell: t.shell, bare: false, turn: 0, hop: 0, fresh: -9 }];
   }
   private moveWalkers(dt: number) {
     for (const w of this.walkers) {
@@ -2418,15 +2414,14 @@ export class Toss {
         this.stale = true;
         continue;
       }
-      const s = this.clock - w.since, { k } = t.spot, { floor, shelf } = this.room, hand = this.at(t, 101, 108 - t.lift);
+      const s = this.clock - w.since, { k } = t.spot, { floor } = this.room, hand = this.at(t, 101, 108 - t.lift);
       const now = (doing: Walker["doing"], takes = 0) => Object.assign(w, { doing, since: this.clock, from: [w.x, w.y], takes });
-      const ground = () => (w.ground === "shelf" && shelf ? shelf.y : floor);
       const walk = (to: number, most: number) => {
         const over = to - w.x, fast = Math.min(most, Math.abs(over) * 6 + 40);
         if (Math.abs(over) > 1) w.way = over < 0 ? -1 : 1;
         w.x += Math.sign(over) * Math.min(Math.abs(over), fast * dt);
         w.step += dt * (6 + fast / 22);
-        w.y = ground();
+        w.y = floor;
         w.turn += (w.way * 0.13 - w.turn) * Math.min(1, dt * 14);
         w.hop = Math.abs(Math.sin(w.step * Math.PI)) * 3.2;
       };
@@ -2436,16 +2431,15 @@ export class Toss {
         const own = this.bits.find((o) => o.id === w.bit), b = own && !own.held && own.vy > 0 && own.y > w.y ? own : this.shellFor(w);
         if (b) {
           w.bit = b.id;
-          w.ground = b.on === "shelf" ? "shelf" : "floor";
           t.away = this.stale = true;
           t.squashV += 4;
           w.way = b.x < w.x ? -1 : 1;
-          now("down", 0.34 + (ground() - w.y) / 1500);
+          now("down", 0.34 + (floor - w.y) / 1500);
         } else if (s > 3) this.walkers = this.walkers.filter((o) => o !== w);
       } else if (w.doing === "down") {
         const p = clamp(s / w.takes, 0, 1), over = w.way * 46 * k;
         w.x = clamp(w.from[0] + over * p, 20 * k, this.room.w - 20 * k);
-        w.y = w.from[1] + (ground() - w.from[1]) * p * p - 44 * k * 4 * p * (1 - p) * (1 - p);
+        w.y = w.from[1] + (floor - w.from[1]) * p * p - 44 * k * 4 * p * (1 - p) * (1 - p);
         w.turn = w.way * Math.sin(p * Math.PI) * 0.5;
         w.step += dt * 16;
         if (p >= 1) {
@@ -2462,8 +2456,6 @@ export class Toss {
           continue;
         }
         w.bit = b.id;
-        // It landed somewhere else than it was going to.
-        if (b.on === "floor" || b.on === "shelf") w.ground = b.on;
         // On whichever side of it the crab already is, or it would never make up its mind. Against the edge of the window, there's only one.
         const reach = this.radius(b) + 8 * k, side = w.x < b.x ? -1 : 1, beside = b.x + (b.x + side * reach < 16 * k || b.x + side * reach > this.room.w - 16 * k ? -side : side) * reach;
         walk(beside, Math.max(330, this.room.w * 0.5));
@@ -2471,7 +2463,7 @@ export class Toss {
           now("back");
           continue;
         }
-        if (Math.abs(beside - w.x) < 4 && b.on !== null && Math.hypot(b.vx, b.vy) < 120 && Math.abs(b.y - ground()) < 60 * this.size) {
+        if (Math.abs(beside - w.x) < 4 && b.on !== null && Math.hypot(b.vx, b.vy) < 120 && Math.abs(b.y - floor) < 60 * this.size) {
           // The old one goes: its own is thrown off, and popcorn is left there for whoever wants it.
           // Without either, somebody took what it was about to put on.
           if (w.shell) Object.assign(this.add(w.shell.popped, w.shell.flavor, w.x - w.way * 10 * k, w.y - 30 * k), { drawn: w.shell.v, vx: -w.way * this.between(120, 190), vy: -this.between(300, 380), spin: -w.way * 7, from: t.id });
@@ -2483,7 +2475,7 @@ export class Toss {
       } else if (w.doing === "swap") {
         const b = this.bits.find((o) => o.id === w.bit);
         w.turn *= Math.exp(-10 * dt);
-        w.y = ground();
+        w.y = floor;
         // Without one it's in a hurry.
         if (s < 0.34) {
           w.step += dt * 13;
@@ -2918,7 +2910,7 @@ export class Toss {
       }
       if (far > SUCKS * this.size) continue;
       const speed = 320 + 800 * (1 - far / (SUCKS * this.size));
-      // Like one the page has bounced, it goes past the ticket and the boxes on its way.
+      // Like one the page has bounced, it goes past the boxes on its way.
       Object.assign(b, { vx: (dx / far) * speed, vy: (dy / far) * speed, on: null, calm: 0, awake: 0, thrown: false, jolted: true, up: false });
     }
   }
@@ -3499,12 +3491,12 @@ export class Toss {
   }
 
   private fly(dt: number) {
-    const { w, floor, shelf } = this.room;
+    const { w, floor } = this.room;
     for (const b of this.bits) {
       [b.wasX, b.wasY] = [b.x, b.y];
       if (b.held || b.going || b.beak || b.calm > 0.5) continue;
       const r = this.radius(b), slow = Math.exp(-dragOf(b) * dt);
-      // The page goes by behind what's on the tabs, lying or bounced up, so the ticket and the boxes don't pick it up on their way past.
+      // The page goes by behind what's on the tabs, lying or bounced up, so the boxes don't pick it up on their way past.
       const lying = b.jolted || (b.on === "floor" && Math.hypot(b.vx, b.vy) < 150);
       // Knocked away from there, it still starts in front of whoever that is.
       if (b.on === "floor" && !lying) b.past ??= this.under(b.x, b.y, 0)[0] ?? null;
@@ -3540,11 +3532,6 @@ export class Toss {
       if (b.y > this.low(b)) {
         this.bump(b, 0, -1, b.y - this.low(b));
         b.on = "floor";
-      }
-      // The ticket's top edge holds what falls on it, while there's room for it in the window. From below, pieces go straight past.
-      if (!lying && shelf && shelf.y > r * 2 && shelf.y < floor - 20 && b.vy >= 0 && b.x > shelf.left && b.x < shelf.right && b.wasY + r <= shelf.y + 3 && b.y + r > shelf.y) {
-        this.bump(b, 0, -1, b.y + r - shelf.y);
-        b.on = "shelf";
       }
       if (!lying) (this.meetRoof(b), this.meetFire(b));
       if (!lying && b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
@@ -3594,7 +3581,7 @@ export class Toss {
     return top > 0 ? floor - top - need : null;
   }
   /**
-   * The tray's corner is a ledge: what lands on it stays there, as on the ticket (the owner's choice, 29 December 2026, over it rolling off to the left,
+   * The tray's corner is a ledge: what lands on it stays there (the owner's choice, 29 December 2026, over it rolling off to the left,
    * over tumbling off, and over moving the pull into the tabs). Only what runs into its side is turned back.
    */
   private meetTray(b: Bit) {
