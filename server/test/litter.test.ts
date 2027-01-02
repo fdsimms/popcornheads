@@ -12,7 +12,7 @@ function start(hand: Outfit["hand"] = "money", { tray = null as Room["tray"], ke
   t.keeps = keeps;
   t.catches = 0;
   t.seat(IDS.map((id, i): Seated => ({ id, hat: "none", hand: i ? "none" : hand, body: "box", print: "plain", face: "none", flavor: "butter", shape: HAIR[i % HAIR.length].id, mood: "in" })));
-  const room: Room = { w: 390, floor: 700, shelf: null, tray, boxes: new Map(IDS.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])) };
+  const room: Room = { w: 390, floor: 700, tray, boxes: new Map(IDS.map((id, i) => [id, { x: 20 + i * 92, y: 330, k: 70 / WIDE }])) };
   t.place(room);
   const run = (seconds: number) => { for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60); };
   const rest = () => { let s = 0; for (; s < 40 && !t.settled; s += 1 / 60) t.tick(1 / 60); return s; };

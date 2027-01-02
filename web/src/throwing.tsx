@@ -75,9 +75,7 @@ class Yard {
 
   room(): Room {
     const w = this.air?.clientWidth ?? innerWidth, floor = this.air?.clientHeight ?? innerHeight;
-    // Only with the form beside the box does its top catch popcorn. On a phone what lies there would be over the name.
-    const form = document.querySelector(".carton .whole")?.getBoundingClientRect().width ? document.querySelector(".carton > .dark")?.getBoundingClientRect() : undefined;
-    return { w, floor, shelf: form ? { y: form.top, left: form.left + 20, right: form.right - 20 } : null, tray: this.tools.corner(w), boxes: new Map() };
+    return { w, floor, tray: this.tools.corner(w), boxes: new Map() };
   }
   /** Pieces are about as big as the ones they're pulled from: the whole box beside the form, or else the top of one across the page. */
   private ready() {

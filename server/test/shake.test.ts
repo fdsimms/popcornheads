@@ -63,7 +63,7 @@ function page(people: ReturnType<typeof person>[], ids: ThingId[] = [], hooks: H
   t.catches = 0;
   t.seat(people);
   const things: Placed[] = ids.map(fresh);
-  t.place({ w: 390, floor: 700, shelf: null, tray: null, boxes: new Map(people.map(({ id }, i) => [id, { x: 14 + i * 92, y: 180, k: 0.6 }])), scenery: { x: 0, y: 290, k, up: 0, things } });
+  t.place({ w: 390, floor: 700, tray: null, boxes: new Map(people.map(({ id }, i) => [id, { x: 14 + i * 92, y: 180, k: 0.6 }])), scenery: { x: 0, y: 290, k, up: 0, things } });
   const run = (seconds: number) => { for (let s = 0; s < seconds; s += 1 / 60) t.tick(1 / 60); };
   /** So many swings, each the other way, as far apart as in a hand. */
   const shake = (many: number, hard: number) => { for (let i = 0; i < many; i++) (t.quake.swung(i % 2 ? -hard : hard, 0.2), run(0.12)); };

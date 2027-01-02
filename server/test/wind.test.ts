@@ -11,7 +11,7 @@ function camp(who: Partial<Seated>[] = [], seed = 1) {
   const t = new Toss({ random: seeded(seed), hit: (id) => hits.push(id) });
   t.seat(ROW.map((id, i): Seated => ({ outside: true, id, shape: "big", flavor: "butter", hat: "cap", body: "box", print: "plain", face: "none", hand: "none", mood: "in", ...who[i] })));
   const k = 62 / WIDE, scenery = sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, [fresh("crab-tree")], false);
-  t.place({ w: 390, h: 844, floor: 780, shelf: null, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
+  t.place({ w: 390, h: 844, floor: 780, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
   /** It comes, blows for a while and leaves. */
   const blows = (seconds = 3, each?: () => void) => {
     for (let s = 0; s < seconds; s += 1 / 60) (t.wind.blow(Math.min(1, s * 2, (seconds - s) * 2), 0, 146, "Ben"), t.tick(1 / 60), each?.());

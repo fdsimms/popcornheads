@@ -19,7 +19,7 @@ function camp(who: Partial<Seated>[] = [], seed = 1) {
   t.catches = 0;
   t.seat(ROW.map((id, i): Seated => ({ outside: true, id, shape: "big", flavor: "butter", hat: "none", body: "box", print: "plain", face: "none", hand: "none", mood: "in", ...who[i] })));
   const k = 62 / WIDE, scenery = sceneIn({ x: 0, bottom: 470, width: 390, height: 350 }, THINGS, false);
-  t.place({ w: 390, h: 844, floor: 780, shelf: null, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
+  t.place({ w: 390, h: 844, floor: 780, scenery, boxes: new Map(ROW.map((id, i) => [id, { x: 30 + i * 85, y: 390, k }])) } as unknown as Room);
   const run = (seconds: number, each?: () => void) => { for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), each?.()); };
   const top = (id: string) => Math.min(...t.tubs.get(id)!.look.heap.map((p) => p.y - p.r));
   const fire = () => { const p = THINGS[0]; return { x: scenery.x + p.x * scenery.k, y: scenery.y + p.y * scenery.k, k: scenery.k * sizeAt(p.y) }; };

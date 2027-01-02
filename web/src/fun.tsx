@@ -61,7 +61,7 @@ export class ChatEngine extends Engine {
   override room(): Room {
     // Not their names, which aren't there when the screen is short.
     const box = this.show?.querySelector(".in-seat")?.getBoundingClientRect();
-    return { ...super.room(), shelf: null, scenery: null, ...(box && { floor: box.bottom + 5 }) };
+    return { ...super.room(), scenery: null, ...(box && { floor: box.bottom + 5 }) };
   }
   private clip() {
     if (!this.show || !this.air || !this.framed) return;

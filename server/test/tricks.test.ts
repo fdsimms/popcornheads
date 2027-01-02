@@ -14,7 +14,7 @@ function start(hands: Outfit["hand"][], moods: Mood[] = ["in", "in", "in", "in"]
   const t = new Toss({ random: seeded(1), smoke: () => said.smoke++, word: (_x, _y, text) => said.words.push(text), hit: () => said.hits++ });
   t.still = still;
   const ids = ["front", "night"].flatMap((row) => ["ana", "ben", "cam", "dee"].map((p) => `${row}/${p}`));
-  const room: Room = { w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, i < 4 ? { x: 20 + i * 90, y: 240, k: 81 / WIDE } : { x: 40 + (i - 4) * 79, y: 560, k: 64 / WIDE }])) };
+  const room: Room = { w: 390, floor: 770, boxes: new Map(ids.map((id, i) => [id, i < 4 ? { x: 20 + i * 90, y: 240, k: 81 / WIDE } : { x: 40 + (i - 4) * 79, y: 560, k: 64 / WIDE }])) };
   const seat = (m = moods) => t.seat(ids.map((id, i): Seated => ({ id, hand: hands[i % 4] ?? "none", mood: m[i % 4], hat: i % 2 ? "cap" : "none", body: "box", shape: "mound", flavor: "butter", print: "plain", face: "none" })));
   seat();
   t.place(room);
@@ -87,7 +87,7 @@ describe("a flare gun", () => {
   });
   it("always goes up, even from a box right at the top of the window", () => {
     const { t, run } = start(["flare-gun"]);
-    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map([...t.tubs.keys()].map((id) => [id, { x: 20, y: -30, k: 0.6 }])) });
+    t.place({ w: 390, floor: 770, boxes: new Map([...t.tubs.keys()].map((id) => [id, { x: 20, y: -30, k: 0.6 }])) });
     t.use("front/ana");
     run(0.2);
     const from = t.lights[0].from[1];
@@ -131,7 +131,7 @@ describe("a gold flare gun", () => {
     for (const w of [320, 390, 1440])
       for (const id of ["front/ana", "front/dee", "night/dee"]) {
         const { t, run } = start([GOLD, "none", "none", GOLD]);
-        t.place({ w, floor: 770, shelf: null, boxes: new Map([...t.tubs.keys()].map((id, i) => [id, { x: 12 + (i % 4) * ((w - 90) / 3.2), y: i < 4 ? 240 : 560, k: 64 / WIDE }])) });
+        t.place({ w, floor: 770, boxes: new Map([...t.tubs.keys()].map((id, i) => [id, { x: 12 + (i % 4) * ((w - 90) / 3.2), y: i < 4 ? 240 : 560, k: 64 / WIDE }])) });
         t.use(id);
         const burst = new Map<number, { x: number; y: number; r: number }>();
         run(WHEN.fireworks + (SHELLS - 1) * APART + CLIMB + 0.1, () => {
@@ -484,7 +484,7 @@ describe("a toucan", () => {
     const { t, run, ids } = start(["toucan"], ["in", "out", "out", "out"]);
     t.use("front/ana");
     run(0.5);
-    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map([...t.tubs].map(([id, b]) => [id, { ...b.spot, y: b.spot.y - 200 }])) });
+    t.place({ w: 390, floor: 770, boxes: new Map([...t.tubs].map(([id, b]) => [id, { ...b.spot, y: b.spot.y - 200 }])) });
     run(8);
     expect(t.birds).toEqual([]);
     t.use("front/ana");
@@ -979,7 +979,7 @@ describe("a slice of pizza", () => {
   });
   it("only goes to boxes that are in view", () => {
     const { t, run, said, ids } = start(["pizza"]);
-    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: i < 4 ? -200 : i < 6 ? 300 : 900, k: 0.6 }])) });
+    t.place({ w: 390, floor: 770, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: i < 4 ? -200 : i < 6 ? 300 : 900, k: 0.6 }])) });
     for (let i = 0; i < 3; i++) (t.use("night/ana"), run(0.7));
     run(2);
     expect(said.words).toEqual(["Bonk!"]);
@@ -1032,7 +1032,7 @@ describe("a controller", () => {
   });
   it("leaves no dust under boxes that are behind the tabs", () => {
     const { t, run, said, ids } = start(["controller"]);
-    t.place({ w: 390, floor: 770, shelf: null, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: 720, k: 0.6 }])) });
+    t.place({ w: 390, floor: 770, boxes: new Map(ids.map((id, i) => [id, { x: 20 + (i % 4) * 90, y: 720, k: 0.6 }])) });
     t.use("front/ana");
     run(1);
     expect(said.smoke).toBe(0);
@@ -1100,7 +1100,7 @@ describe("the Just-married goblets", () => {
       for (const [id, y] of [["front/ana", 240], ["front/dee", 240], ["night/dee", 560], ["front/ana", 10]] as const) {
         const { t, run, said } = start([MARRIED, "none", "none", MARRIED]), k = w > 1000 ? 1.4 : 64 / WIDE;
         const x = (i: number) => 12 + (i % 4) * ((w > 1000 ? 600 : w - 90) / 3.2);
-        t.place({ w, floor: 900, shelf: null, boxes: new Map([...t.tubs.keys()].map((o, i) => [o, { x: x(i), y: i < 4 ? Math.min(y, 240) : 560, k }])) });
+        t.place({ w, floor: 900, boxes: new Map([...t.tubs.keys()].map((o, i) => [o, { x: x(i), y: i < 4 ? Math.min(y, 240) : 560, k }])) });
         t.use(id);
         run(WHEN.clink + WHOLE + 0.03);
         expect(said.words).toEqual(["Clink!"]);

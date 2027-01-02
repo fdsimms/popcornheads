@@ -15,7 +15,7 @@ function start(hand: Outfit["hand"] = "none", { still = false, hat = "cap" as Ou
   const t = new Toss({ random: seeded(1), feel: (tap) => felt.push({ at, tap }) });
   [t.still, t.catches] = [still, 0];
   t.seat(["ana", "ben"].map((id): Seated => ({ id, me: id === "ana", hand, mood: "in", hat, body: "box", shape: "mound", flavor: "butter", print: "none" as Seated["print"], face: "none" as Seated["face"] })));
-  t.place({ w: 390, floor: 700, shelf: null, boxes: new Map([["ana", { x: 40, y: 400, k: 81 / WIDE }], ["ben", { x: 230, y: 400, k: 81 / WIDE }]]) });
+  t.place({ w: 390, floor: 700, boxes: new Map([["ana", { x: 40, y: 400, k: 81 / WIDE }], ["ben", { x: 230, y: 400, k: 81 / WIDE }]]) });
   const run = (seconds: number) => {
     for (let s = 0; s < seconds; s += 1 / 60) (t.tick(1 / 60), (at += 1 / 60));
   };
@@ -41,7 +41,7 @@ describe("popcorn that hits your box", () => {
       let at = 0;
       const t = new Toss({ random: seeded(seed), feel: () => felt.push(at) });
       t.seat(["ana", "ben"].map((id): Seated => ({ id, me: id === "ana", hand: "none", mood: "in", hat: "none", body: "box", shape: "mound", flavor: "butter", print: "none" as Seated["print"], face: "none" as Seated["face"] })));
-      t.place({ w: 390, floor: 700, shelf: null, boxes: new Map([["ana", { x: 102, y: 189, k: 81 / WIDE }], ["ben", { x: 200, y: 189, k: 81 / WIDE }]]) });
+      t.place({ w: 390, floor: 700, boxes: new Map([["ana", { x: 102, y: 189, k: 81 / WIDE }], ["ben", { x: 200, y: 189, k: 81 / WIDE }]]) });
       const ana = t.tubs.get("ana")!;
       t.replay({ of: "x", by: "ben", from: null, to: "ana", popped: true, flavor: "butter", hit: { x: 4, y: 86, vx: 920, vy: 40 } });
       // Every time it hits her box is another moment that it looks hurt for.

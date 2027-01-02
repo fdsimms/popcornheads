@@ -14,9 +14,9 @@ const BODIES = PARTS.body.map((b) => b.id);
 const seated = (id: string, n: number, mood: Mood, hat: Outfit["hat"] = "none", crabs = false, hand: Outfit["hand"] = "none", body: Outfit["body"] = "box") => ({ id, hat, hand, body, print: crabs ? ("crabs" as const) : ("plain" as const), face: crabs ? ("crabs" as const) : ("none" as const), shape: HAIR[n % HAIR.length].id, flavor: (["butter", "caramel", "cheddar", "rainbow"] as const)[n % 4], mood });
 const TRICKY: Outfit["hand"][] = ["flare-gun", "machete", "remote", "coconut", "clapperboard", "toucan", "torch", "balloon", "foam-finger", "sword", "coconut", "soda", "money", "hermit-crab", "popcorn", "pizza", "controller", "bow-and-arrow", "champagne", "perfume", "camera-phone", "croissant", "omelette-pan", "microphone", "macarons", "baguette"];
 const IDS = ["ana", "ben", "cam", "dee"];
-/** A phone with four boxes on a ticket, scrolled so the ticket's top edge is at `y`. */
+/** A phone with four boxes on a ticket, scrolled so the ticket's top is at `y`. */
 const phone = (y = 330): Room => ({
-  w: 390, floor: 700, shelf: { y, left: 26, right: 364 },
+  w: 390, floor: 700,
   boxes: new Map(IDS.map((id, i) => [id, { x: 45 + i * 79, y: y + 170, k: 64 / WIDE }])),
 });
 const FRONT = IDS.map((id) => `front/${id}`);
@@ -83,13 +83,13 @@ const offTray = ({ tray, floor }: Room, b: Bit): number => {
   const over = all.filter(([x]) => Math.abs(x - b.x) < 1).map(([, up]) => up);
   return over.length && floor - b.y < Math.max(...over) ? -near : near;
 };
-/** The same for loose pieces: not on the floor, the ticket, a lid, the tray or another piece. One under a heap can be pressed a little way into the ticket. */
+/** The same for loose pieces: not on the floor, a lid, the tray or another piece. */
 const hanging = (t: Toss, room: Room) =>
   t.bits.filter((b) => {
     const r = t.radius(b);
     const on = (y: number) => b.y + r > y - 2 && b.y + r < y + 5;
     const lid = [...t.tubs.values()].some((o) => o.mood === "out" && on(o.spot.y + 45 * o.spot.k));
-    return !on(room.floor - rimOf(t, b)) && offTray(room, b) > r + rimOf(t, b) + 3 && !(room.shelf && on(room.shelf.y)) && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
+    return !on(room.floor - rimOf(t, b)) && offTray(room, b) > r + rimOf(t, b) + 3 && !lid && !t.bits.some((o) => o !== b && o.y > b.y && Math.hypot(o.x - b.x, o.y - b.y) < r + t.radius(o) + 2);
   });
 
 /** The tray's pull in the corner of a window this wide, and the end of a tool beside it unless that's out. */
@@ -182,7 +182,7 @@ describe("the heap in a box", () => {
     const { t } = { t: new Toss() }, was: Seated = { id: "ana", hat: "cap", hand: "none", body: "box", print: "plain", face: "none", shape: "mound", flavor: "butter", mood: "in" }, k = 0.5, foot = 141.8;
     t.seat([was]);
     // Somebody with shoes on is drawn that much higher, so what's 27 further down in their drawing is where the ground is for everyone.
-    const stand = (raised: number) => (t.seat([{ ...was, raised }]), t.place({ w: 390, floor: 700, shelf: null, boxes: new Map([["ana", { x: 20, y: 300 - raised * k, k }]]) }), t.tubs.get("ana")!);
+    const stand = (raised: number) => (t.seat([{ ...was, raised }]), t.place({ w: 390, floor: 700, boxes: new Map([["ana", { x: 20, y: 300 - raised * k, k }]]) }), t.tubs.get("ana")!);
     const { pile, hat, spot } = stand(0), ground = t.drawnAt(t.tubs.get("ana")!, 60, foot)[1], top = spot.y;
     const raised = stand(27);
     expect(raised.pile).toBe(pile);
@@ -320,7 +320,7 @@ describe("throwing", () => {
   });
   it("lets what was resting on a piece fall when that one is picked up", () => {
     // So narrow that they have to lie on top of each other.
-    const room: Room = { w: 90, floor: 700, shelf: null, boxes: new Map([["ana", { x: 13, y: 100, k: 64 / WIDE }]]) };
+    const room: Room = { w: 90, floor: 700, boxes: new Map([["ana", { x: 13, y: 100, k: 64 / WIDE }]]) };
     const a = start(seeded(3), MOODS, room);
     for (let i = 0; i < 12; i++) {
       a.throwFrom("ana", [30 + (i % 3) * 14, 500]);
@@ -338,7 +338,7 @@ describe("throwing", () => {
     }
   });
   it("sends what someone was hit with straight to their box, from outside the window, on a phone or a wide one", () => {
-    const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 64 / WIDE }])) };
+    const wide: Room = { w: 1440, floor: 900, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 64 / WIDE }])) };
     for (const room of [phone(), phone(120), wide]) {
       for (const id of IDS) {
         const a = start(seeded(5), MOODS, room);
@@ -358,7 +358,7 @@ describe("throwing", () => {
   });
   it("is easy to get hold of on a phone, and no bigger than what's in a box once the boxes are huge", () => {
     /** Everyone side by side in a window this wide, each with a box of this many pixels. */
-    const wide = (w: number, box: number): Room => ({ w, floor: w * 0.6, shelf: null, boxes: new Map(IDS.map((id, i) => [id, { x: w / 2 + (i - 2) * box * 1.1, y: w * 0.6 - 36 - box * 1.2, k: box / WIDE }])) });
+    const wide = (w: number, box: number): Room => ({ w, floor: w * 0.6, boxes: new Map(IDS.map((id, i) => [id, { x: w / 2 + (i - 2) * box * 1.1, y: w * 0.6 - 36 - box * 1.2, k: box / WIDE }])) });
     const across = (box: number) => 2 * start(seeded(1), MOODS, wide(1440, box)).t.radius({ popped: true, half: 0 });
     expect([64, 88, 120].map((box) => across(box) / box)).toEqual([0.375, 0.375, 0.375]);
     expect([across(150), across(230)]).toEqual([across(120), across(120)]);
@@ -548,13 +548,14 @@ describe("hats", () => {
       }
     }
   });
-  it("go with what they're lying on when the page is scrolled, and find their way back", () => {
+  it("fall past the ticket, stay on the tabs when the page is scrolled, and find their way back", () => {
     for (const scrolled of [-180, 90]) {
       const a = wearing("cap");
       at(a, KNOCK * 2);
       const { on, y } = lying(a, 0.7);
+      expect(on).toBe("floor");
       a.t.place(phone(330 + scrolled));
-      expect(hatOf(a).loose!.y - y).toBeCloseTo(on === "shelf" ? scrolled : 0, 5);
+      expect(hatOf(a).loose!.y - y).toBeCloseTo(0, 5);
       a.run(0.6);
       expect(hatOf(a).loose!.back).not.toBeNull();
       a.t.place(phone(330));
@@ -562,18 +563,18 @@ describe("hats", () => {
       expect(hatOf(a).loose).toBeNull();
     }
   });
-  it("land on what they hopped along, also when that's scrolled in the middle of it", () => {
+  it("land on what they hopped along, also when that moves in the middle of it", () => {
     const a = wearing("tree-frog");
     at(a, KNOCK * 2);
-    const l = lying(a, 0.7), { shelf } = phone(), y = shelf!.y - 8;
+    const l = lying(a, 0.7), { floor } = phone(), y = floor - 8;
     // What knocked it off is lying there too.
     a.t.bits = [];
-    Object.assign(l, { on: "shelf", x: shelf!.right - 20, y, vx: 0, vy: 0, turn: 0, spin: 0 });
+    Object.assign(l, { on: "floor", x: 340, y, vx: 0, vy: 0, turn: 0, spin: 0 });
     for (let i = 0; i < 60 && !l.hop; i++) a.run(1 / 60);
     a.run(0.1);
-    a.t.place(phone(330 + 40));
+    a.t.place({ ...phone(), floor: floor + 40 });
     for (let i = 0; i < 60 && l.hop; i++) a.run(1 / 60);
-    expect(l).toMatchObject({ on: "shelf", hops: 1, back: null });
+    expect(l).toMatchObject({ on: "floor", hops: 1, back: null });
     expect(l.y - y).toBeGreaterThan(30);
     a.rest();
     expect(hatOf(a).loose).toBeNull();
@@ -1112,7 +1113,7 @@ describe("a throw on another phone", () => {
     };
     return { a, b, run, ouch, off };
   };
-  const wide: Room = { w: 1440, floor: 900, shelf: { y: 330, left: 900, right: 1330 }, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 90 / WIDE }])) };
+  const wide: Room = { w: 1440, floor: 900, boxes: new Map(IDS.map((id, i) => [id, { x: 930 + i * 100, y: 500, k: 90 / WIDE }])) };
 
   it("hits the same person, takes a piece out of the same box, and doesn't count again", () => {
     for (const mood of ["in", "wait", "out"] as const) for (const room of [phone(180), wide]) for (const [x, y, vx, vy] of [[20, -60, 500, 900], [60, -70, 0, 1500], [95, -60, -700, 1300], [60, 175, 0, -1500], [70, 20, 900, 2000]]) {
@@ -2118,11 +2119,11 @@ describe("a sneeze", () => {
 });
 
 describe("where popcorn can't be left lying about", () => {
-  /** During a show (web/src/fun.tsx): no ticket, and one piece at a time is tidied away. */
+  /** During a show (web/src/fun.tsx): one piece at a time is tidied away. */
   const during = (hand: Outfit["hand"], seed: number) => {
-    const { t, heap } = start(seeded(seed), ["in", "in", "in", "in"], { ...phone(), shelf: null });
+    const { t, heap } = start(seeded(seed), ["in", "in", "in", "in"], phone());
     t.seat(IDS.map((id, i) => seated(id, i, "in", "none", false, i ? "none" : hand)));
-    t.place({ ...phone(), shelf: null });
+    t.place(phone());
     const full = IDS.map((id) => heap(id).length);
     const run = (seconds: number) => {
       for (let i = 1; i <= seconds * 60; i++) {
