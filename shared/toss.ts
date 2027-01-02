@@ -9,9 +9,9 @@ import { Paris } from "./paris.ts";
 import { BELOW, GRAVITY, type Ground, type Rim, Hat, KNOCK, type Loose, middleOf, tallest } from "./hat.ts";
 import { type Hair, type IdOf, halfOf, sitsOf, tuckOf } from "./outfit.ts";
 import { type Flavor, type Piece, Pile, crest, seatOf } from "./pile.ts";
-import { LASTS, ROOF, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
+import { LASTS, ROUND, type Scene, TREE_CRABS, type Stirs, type ThingId, type Touched, sizeAt } from "./scenery.ts";
 import { Shake } from "./shake.ts";
-import { isFlat, pourAt } from "./stir.ts";
+import { pourAt } from "./stir.ts";
 import { DOUSES, GOES, LIGHTS, OUT_FOR, SHAKE, SHEDS, driedBy, flameOf, sag, shakeGap, shakeOf } from "./wet.ts";
 import type { Hit } from "./thrown.ts";
 import { HEAPED, type Out, SHAPES, TOOLS, type ToolId } from "./tools.ts";
@@ -2697,19 +2697,6 @@ export class Toss {
       if (Math.hypot(b.x - tree.x - x * tree.way * tree.k, b.y - tree.y - y * tree.k) < this.radius(b) * 0.6 + 14 * size * tree.k) this.offTheTree(i, b.vx);
     });
   }
-  /** It bounces off the lean-to's roof and over the side, or the other side when the roof goes to the edge of the page there, so there's never any left on it. While that's lying on the ground, it goes past. */
-  private meetRoof(b: Bit) {
-    const hut = this.standing("lean-to"), r = this.radius(b);
-    if (!hut || b.vy < 0 || isFlat(this.stirredFor("lean-to"))) return;
-    const top = hut.y - ROOF.up * hut.k, over = b.x - hut.x;
-    if (Math.abs(over) > ROOF.half * hut.k || b.wasY + r > top + 3 || b.y + r <= top) return;
-    this.bump(b, 0, -1, b.y + r - top);
-    let side = Math.sign(over) || 1;
-    // Against the edge of the page it can't get past the end of the roof, and would bounce there for good.
-    const end = hut.x + side * ROOF.half * hut.k;
-    if (end < r || end > this.room.w - r) side = -side;
-    [b.vx, b.vy] = [b.vx + side * this.between(50, 120), Math.min(b.vy, -this.between(170, 250))];
-  }
   /** A kernel that comes down in the campfire pops. */
   private meetFire(b: Bit) {
     const fire = ripe(b) && b.vy > 0 && this.flame > 0.5 ? this.standing("campfire") : null;
@@ -3533,7 +3520,7 @@ export class Toss {
         this.bump(b, 0, -1, b.y - this.low(b));
         b.on = "floor";
       }
-      if (!lying) (this.meetRoof(b), this.meetFire(b));
+      if (!lying) this.meetFire(b);
       if (!lying && b.awake < TIRED) for (const t of this.tubs.values()) if (this.meet(t, b)) break;
     }
     this.jostle();

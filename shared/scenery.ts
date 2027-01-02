@@ -263,8 +263,6 @@ export const TREE_CRABS: readonly Spot[] = [
   ["spooky", "climb", -44, -186, -52, 0.9, 1], ["rusty", "climb", -88, -214, -58, 0.8, -1], ["sandy", "climb", 58, -198, 56, 0.85, 1], ["spooky", "climb", 100, -226, 60, 0.95, -1],
   ["rusty", "hang", 72, -166, 10, 0.9, 1], ["spooky", "climb", -42, -22, 34, 0.8, 1], ["sandy", "climb", 46, -26, -36, 0.85, 1], ["spooky", "climb", -2, -196, 0, 0.85, 1], ["rusty", "proud", 4, -246, 0, 1.35, 1],
 ];
-/** Where the lean-to's roof is over its foot, and how far it goes to each side. */
-export const ROOF = { up: 146, half: 118 } as const;
 /** The places where somebody can make it pour. The rain isn't a thing: it isn't put anywhere, moved or taken away. */
 const WET: readonly PlaceId[] = ["jungle"];
 export const rains = (place: PlaceId) => WET.includes(place);
@@ -285,5 +283,3 @@ export interface Touched {
 /** How long what a tap does takes, in seconds. The canoe rocks for that long, and takes `ROUND` to go around. */
 export const LASTS: Record<Stirs, number> = { rain: 7, "crab-tree": 4.8, "lean-to": 2.6, canoe: 1.9, campfire: 1.4, palm: 3, ferns: 3, "camp-sign": 2.3, couch: 3.4, tv: 4, "floor-lamp": 2, houseplant: 3, portrait: 3, "cafe-table": 2.2, "flower-bucket": 2.6, "street-pigeon": 2, sofa: 5, "clothes-rack": 2.6, "dress-form": 3.4, "champagne-cart": 5.6, "dressing-table": 3, "ring-light": 2.6, bouquet: 2.8, "model-in-red": 2.4, "model-in-teal": 2.4, "model-in-yellow": 2.4, gondolier: 2.6 };
 export const ROUND = 3.4;
-/** From when until when the lean-to is lying on the ground. */
-export const FLAT: readonly [number, number] = [0.45, 2.1];

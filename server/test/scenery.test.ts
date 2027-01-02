@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listen, onNow, setup } from "./helpers.ts";
 import { seeded } from "./seeded.ts";
-import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROOF, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsIn, backgroundsOf, boat, covers, fresh, freshBeside, inFront, keelAt, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
+import { BACKGROUNDS, HOME, LASTS, MOST_WORDS, PLACES, type PlaceId, type Placed, ROUND, type Row, type Scene, THINGS, TREE_CRABS, type ThingId, backBy, backgroundIn, backgroundsIn, backgroundsOf, boat, covers, fresh, freshBeside, inFront, keelAt, placeOf, readPlaced, sceneIn, settled, signLines, sizeAt, startWith, stepped, thingFor, thingsFor } from "../../shared/scenery.ts";
 import { type Pose, posesOf, rockAt, spinAt } from "../../shared/stir.ts";
 import { type Bit, type Room, type Seated, Toss, WIDE } from "../../shared/toss.ts";
 import type { Heard } from "../../shared/race.ts";
@@ -650,35 +650,17 @@ describe("popcorn in the scenery", () => {
     run(t, 0.1);
     expect(t.stirring).toBe(false);
   });
-  it("bounces off the lean-to, and none is ever left lying on it", () => {
-    const top = spot("lean-to", 0, ROOF.up)[1];
+  it("falls past the lean-to as if it weren't there", () => {
     for (let i = 0; i < 40; i++) {
-      const t = start([fresh("lean-to")], i), b = drop(t, spot("lean-to", (i / 39 - 0.5) * 200, 230));
-      let highest = 0, bounced = false;
-      run(t, 20, () => { if (b.vy < -100) bounced = true; if (bounced) highest = Math.max(highest, top - b.y); });
-      expect([i, bounced]).toEqual([i, true]);
-      expect(t.settled).toBe(true);
-      expect(t.bits.filter((x) => Math.abs(x.y + t.radius(x) - top) < 4)).toEqual([]);
-    }
-    // While its roof is on the ground, what falls goes past.
-    const t = start([fresh("lean-to")]);
-    t.touch({ id: "lean-to" });
-    run(t, 0.6);
-    const b = drop(t, spot("lean-to", 0, 190));
-    let up = false;
-    run(t, 0.4, () => { if (b.y < top + 30 && b.vy < 0) up = true; });
-    expect(up).toBe(false);
-  });
-  it("gets off the lean-to's roof on the other side when the roof goes to the edge of the page", () => {
-    for (const edge of ["left", "right"]) for (let i = 0; i < 20; i++) {
-      const [mid] = spot("lean-to", 0, 0), [x0] = spot("lean-to", -ROOF.half, 0), half = mid - x0;
-      // Moved until its roof ends at that side of the page.
-      const dx = (edge === "left" ? half : 390 - half) - mid, hut = { ...fresh("lean-to") };
-      hut.x += dx / (spot("lean-to", 1, 0)[0] - mid) * sizeAt(hut.y);
-      const t = start([hut], i), [, y] = spot("lean-to", 0, 230), top = spot("lean-to", 0, ROOF.up)[1];
-      const b = drop(t, [mid + dx + (edge === "left" ? -1 : 1) * (i / 19) * half * 0.9, y]);
-      run(t, 20);
-      expect([edge, i, t.settled, b.y > top]).toEqual([edge, i, true, true]);
+      // From over the roof, and thrown at it from the side.
+      const from = spot("lean-to", (i / 39 - 0.5) * 240, 230), at: [number, number] = i % 2 ? [(i - 20) * 30, 200] : [0, 0];
+      const [past, without] = [[fresh("lean-to")], []].map((things) => {
+        const t = start(things, i), b = drop(t, from, at), way: number[][] = [];
+        run(t, 20, () => way.push([b.x, b.y]));
+        expect([i, t.settled]).toEqual([i, true]);
+        return way;
+      });
+      expect(past).toEqual(without);
     }
   });
   it("pops when it's a kernel that lands in the campfire, and the campfire pops some of its own", () => {
